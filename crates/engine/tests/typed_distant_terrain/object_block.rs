@@ -15,7 +15,8 @@ use engine_typed::{
 };
 
 use super::world::{
-    crt_thread, ni_allocator, scene_object, shape, storage, take_lod_fixes_seam, World,
+    crt_thread, empty_child_slot, ni_allocator, scene_object, shape, storage, take_lod_fixes_seam,
+    World,
 };
 use crate::world::free_allocation;
 use crate::world::{GET_CURRENT_THREAD_ID, MEMORY_MANAGER_ALLOCATE, MEMORY_MANAGER_FREE};
@@ -1954,7 +1955,8 @@ fn prepares_stinger_leaf_geometry_and_skips_empty_children() {
 /// geometry without one is never drawn.
 const GEOMETRY_SHADER: u32 = 0xc0;
 
-/// A block whose scene node holds three geometries and an empty slot, the first its mesh, none
+/// A block whose scene node holds three geometries and an empty slot before the last two (the
+/// child array's used length 4, its occupied count 3), the first its mesh, none
 /// prepared or shaded; with `row`, the row `NV_LOD_FIXES_INSTALLED` takes the prepare's seam
 /// (`006f67d7`).
 fn every_shape_block(
@@ -1975,8 +1977,7 @@ fn every_shape_block(
     ];
     let spare = shape(e);
     let scene = scene_object(e, &[shapes[0], spare, shapes[1], shapes[2]]);
-    let children = e.mem.u32(scene.addr() + 0xa0);
-    e.mem.set_u32(children + 4, 0);
+    empty_child_slot(e, scene, 1);
     for geometry in shapes {
         e.mem.set_u32(geometry.addr() + 0x18, 0);
         e.mem.set_u32(geometry.addr() + GEOMETRY_SHADER, 0);
