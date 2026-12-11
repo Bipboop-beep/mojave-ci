@@ -517,6 +517,7 @@ fn magic_save() {
     // Big-endian or not; which of the eight pointers are set; the counter effects' list.
     Diff::new(entry!(0x0040_7300, setting::save(Ptr<_>)))
         .settings()
+        .family(&crt::CRT)
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 0x55, 0xaa, 0xff]),
@@ -548,6 +549,7 @@ fn magic_save() {
 fn magic_swap_data() {
     Diff::new(entry!(0x0040_78c0, setting::swap_data(Ptr)))
         .settings()
+        .family(&crt::CRT)
         .inputs(&[Input::Of(&[0, 1, 0x9e37_79b9])])
         .setup(|e, c| {
             world(e);
