@@ -24,6 +24,10 @@
 #[path = "rtti/records.rs"]
 mod rtti_records;
 
+#[allow(dead_code)]
+#[path = "speedtree/crt_fixture.rs"]
+mod crt_fixture;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -3456,8 +3460,7 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
 /// The template's `TESLeveledList` (at +0x30): a vtable of its own whose chance of none, mult calc
 /// and level difference are 0, and empty lists, so the template container's build (`00488350`,
 /// this family's) runs to its end. Its callees outside the family are doubles: the reference's
-/// level modifiers (`004214f0`) left as they start, the player's level 3 its calculated level, the level's rounding
-/// 2.0, and the container's multiply and merge.
+/// level modifiers (`004214f0`) left as they start, the player's level 3 its calculated level, the level's real floor, and the container's multiply and merge.
 fn leveled_template(e: &mut Engine, c: u32) {
     const LIST_SLOTS: u32 = 0x00ff_7000;
     const SSE2_PAGE: u32 = 0x0127_0000;
@@ -3483,10 +3486,7 @@ fn leveled_template(e: &mut Engine, c: u32) {
     e.register(0x0087_f9f0, |_, _| ret(3));
     e.register(0x0057_5d70, |_, _| ret(0));
     e.register(0x0054_6a90, |_, _| ret(0x0077_5c00));
-    e.register(0x0040_6cc0, |_, _| Ret {
-        st0: 2.0,
-        ..Ret::default()
-    });
+    crt_fixture::install_floor(e);
     e.register(0x0048_2040, |_, _| ret(0));
     e.register(0x0048_1fd0, |_, _| ret(0));
 }

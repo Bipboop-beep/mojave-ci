@@ -1,7 +1,7 @@
 use super::actor_base_data::{node_item, node_next as next_node};
-use super::FAMILY;
+use super::{component_parts, FAMILY};
 use crate::native::{self, Real};
-use crate::{ai, crt, draw_f, extra_data, magic, pathing, scene};
+use crate::{ai, crt, dispatch, draw_f, extra_data, magic, pathing, scene};
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine, Ptr};
@@ -48,8 +48,6 @@ const IGNORE_CASE: bool = true;
 const TEXTURE: u32 = 8;
 const TEXTURE_SIZE: u32 = 0xc;
 const LANDSCAPE_SIZE: u32 = 0xc;
-const TEXTURE_CONSTRUCT: u32 = 0x0048_e270;
-const TEXTURE_DESTRUCT: u32 = 0x0048_e2e0;
 const TEXTURE_NAME: u32 = 0x0040_8da0;
 const SET_TEXTURE_NAME: u32 = 0x0048_9100;
 const WEATHER_LIST_DESTRUCT: u32 = 0x0058_2320;
@@ -90,7 +88,6 @@ const READ_CHUNK: u32 = 0x0047_2890;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
 const LOAD_TEXTURE: u32 = 0x0048_e3d0;
-const TEXTURE_HAS_NAME: u32 = 0x0048_cee0;
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const EMPTY_STRING: u32 = 0x0101_1584;
 const PIXEL_REVISION: u32 = 0x68;
@@ -184,7 +181,6 @@ const AS_SOUND_SLOT: u32 = 0x1c;
 const AS_IMPOSTER_SLOT: u32 = 0x20;
 const POINTS_CHUNK: u32 = 0x444c_5052;
 const INVALID_POINTS: u32 = 0x0102_4180;
-const FORM_SKIPS_INIT: u32 = 0x0040_13e0;
 const CAST_WORLD: u32 = 0x0118_3fd0;
 const INIT_ITEM_SLOT: u32 = 0xc;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
@@ -210,7 +206,6 @@ const POINT_CAPACITY_STEP: u32 = 0x400;
 const TRIVIAL_CONSTRUCT: u32 = 0x0068_15c0;
 const INVALID_GRASS_DATA: u32 = 0x0102_3b50;
 const LOADING_HOLDER: u32 = 0x0074_0940;
-const FORM_TYPE: u32 = 0x0040_1170;
 const HAS_FORM_NAME: u32 = 0x0047_4cb0;
 const GRASS_FORM_TYPE: u32 = 0x24;
 const LAND_TEXTURE_TYPE: u32 = 0x12;
@@ -1149,14 +1144,24 @@ pub fn load_grass_object(e: &mut Engine, this: Ptr, record: Ptr) -> Ptr {
     e.mem.set_u32(this.byte_add(OBJECT).addr(), 0);
     if object == 0 {
         warn_grass_object(e, NO_GRASS_REGION, NO_GRASS);
-    } else if e.call(FORM_TYPE, &args![object]).u32() == GRASS_FORM_TYPE {
+    } else if u32::from(typed_call!(
+        dispatch::FAMILY,
+        0x0040_1170,
+        dispatch::form_words::byte_at_4(e, Ptr::new(object))
+    )) == GRASS_FORM_TYPE
+    {
         e.mem.set_u32(this.byte_add(OBJECT).addr(), object);
     } else {
         warn_grass_object(e, WRONG_GRASS_REGION, WRONG_GRASS);
     }
     e.mem.set_u32(this.byte_add(PARENT).addr(), 0);
     if e.mem.u32(this.byte_add(OBJECT).addr()) != 0 && parent != 0 {
-        if e.call(FORM_TYPE, &args![parent]).u32() == LAND_TEXTURE_TYPE {
+        if u32::from(typed_call!(
+            dispatch::FAMILY,
+            0x0040_1170,
+            dispatch::form_words::byte_at_4(e, Ptr::new(parent))
+        )) == LAND_TEXTURE_TYPE
+        {
             e.mem.set_u32(this.byte_add(PARENT).addr(), parent);
         } else {
             e.call(WARNING, &args![WRONG_GRASS_PARENT]);
@@ -1532,7 +1537,11 @@ pub fn blend_landscape_data(e: &mut Engine, this: Ptr, source: Ptr, enabled: u32
 
 // Typed from 004f0f80
 pub fn init_region(e: &mut Engine, this: Ptr) {
-    if e.call(FORM_SKIPS_INIT, &args![this]).bool() {
+    if typed_call!(
+        dispatch::FAMILY,
+        0x0040_13e0,
+        dispatch::form_words::flag_8(e, this)
+    ) {
         return;
     }
     let world = e.with_stack(SECOND_WORD, |e, id| {
@@ -2760,7 +2769,12 @@ pub fn set_canopy_texture(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
     if texture == 0 {
         return false;
     }
-    if e.call(TEXTURE_HAS_NAME, &args![texture]).u32() != 0 {
+    if typed_call!(
+        FAMILY,
+        0x0048_cee0,
+        component_parts::string_part_length(e, texture)
+    ) != 0
+    {
         let new_text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name));
         let texture = e.mem.u32(this.addr().wrapping_add(TEXTURE));
         let old_text = e.call(TEXTURE_NAME, &args![texture]).u32();
@@ -2777,7 +2791,12 @@ pub fn set_canopy_texture(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
 // Typed from 004f2eb0
 pub fn validate_landscape_data(e: &mut Engine, this: Ptr) -> bool {
     let texture = e.mem.u32(this.addr().wrapping_add(TEXTURE));
-    texture != 0 && e.call(TEXTURE_HAS_NAME, &args![texture]).u32() != 0
+    texture != 0
+        && typed_call!(
+            FAMILY,
+            0x0048_cee0,
+            component_parts::string_part_length(e, texture)
+        ) != 0
 }
 
 // Typed from 004f31b0
@@ -3295,7 +3314,11 @@ fn new_texture(e: &mut Engine) -> u32 {
     if block.is_null() {
         0
     } else {
-        e.call(TEXTURE_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            FAMILY,
+            0x0048_e270,
+            component_parts::texture_construct(e, block.addr())
+        )
     }
 }
 
@@ -3495,7 +3518,11 @@ pub fn destruct_landscape_data(e: &mut Engine, this: Ptr) {
 
 // Typed from 004f29c0
 pub fn delete_texture(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(TEXTURE_DESTRUCT, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x0048_e2e0,
+        component_parts::texture_destruct(e, this.addr())
+    );
     finish_delete(e, this, flags)
 }
 

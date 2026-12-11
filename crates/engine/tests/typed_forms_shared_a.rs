@@ -10,6 +10,10 @@
 //! their translations run. The RTTI cast, `BSStringT::StrCmp` and `_ftol2` are answered by doubles
 //! and go by address here.
 
+#[allow(dead_code)]
+#[path = "speedtree/crt_fixture.rs"]
+mod crt_fixture;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -76,6 +80,7 @@ const IN_PLACE: &[u32] = &[
 
 /// The typed calls answered by doubles here.
 const BY_ADDRESS: &[u32] = &[
+    0x0040_6cc0,
     0x00ec_43fb,
     0x0040_8a80,
     0x00ec_62c0,
@@ -247,10 +252,7 @@ fn world(e: &mut Engine, seed: u32) {
         e.mem.set_u32(a[2], mode);
         Ret::default()
     });
-    e.register(0x0040_6cc0, |_, a| Ret {
-        st0: (f64::from(f32::from_bits(a[0])) + 0.5).floor(),
-        ..Ret::default()
-    });
+    crt_fixture::install_floor(e);
     e.register(0x00ec_62c0, |_, a| {
         let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
         word(engine_core::x87::fistp_chop(value) as u32)

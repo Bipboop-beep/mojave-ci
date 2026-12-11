@@ -62,7 +62,6 @@ const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const STRING_TEXT: u32 = 0x0040_8da0;
-const STRING_COPY: u32 = 0x0040_6d30;
 const STRING_FIND_LAST: u32 = 0x0040_ab30;
 /// The memory manager's `Deallocate`, which the native `operator delete` calls.
 const DEALLOCATE: u32 = 0x00aa_4060;
@@ -828,12 +827,6 @@ const PATHS: &[&[u8]] = &[b"a.b/face.dds", b"noext", b".dds", b"textures\\x."];
 
 /// `strcpy_s` and `strrchr` doing their work, and the exe's suffixes.
 fn string_functions(e: &mut Engine) {
-    e.register(STRING_COPY, |e, a| {
-        let text = e.mem.cstr(a[2]);
-        assert!(text.len() < a[1] as usize, "the copy fits its buffer");
-        e.mem.set_cstr(a[0], &text);
-        ret(0)
-    });
     e.register(STRING_FIND_LAST, |e, a| {
         let text = e.mem.cstr(a[0]);
         let found = text.iter().rposition(|&c| u32::from(c) == a[1]);
@@ -860,6 +853,7 @@ fn normal_map_path() {
         component_parts::normal_map_path(u32, u32)
     ))
     .components()
+    .family(&CRT)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| path_case(e, case.word(0)))
     .run()
@@ -873,6 +867,7 @@ fn skin_map_path() {
         component_parts::skin_map_path(u32, u32)
     ))
     .components()
+    .family(&CRT)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| path_case(e, case.word(0)))
     .run()

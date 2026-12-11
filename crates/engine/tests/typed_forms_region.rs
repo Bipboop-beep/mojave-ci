@@ -35,8 +35,6 @@ const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;
-const TEXTURE_CONSTRUCT: u32 = 0x0048_e270;
-const TEXTURE_DESTRUCT: u32 = 0x0048_e2e0;
 const TEXTURE_NAME: u32 = 0x0040_8da0;
 const SET_TEXTURE_NAME: u32 = 0x0048_9100;
 const WEATHER_LIST_DESTRUCT: u32 = 0x0058_2320;
@@ -74,7 +72,6 @@ const READ_CHUNK: u32 = 0x0047_2890;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
 const LOAD_TEXTURE: u32 = 0x0048_e3d0;
-const TEXTURE_HAS_NAME: u32 = 0x0048_cee0;
 const FORM_MAP: u32 = 0x011c_54c0;
 const FORM_MAP_VTABLE: u32 = 0x0300_2000;
 const MAP_HASH_FN: u32 = 0x0300_1080;
@@ -944,9 +941,6 @@ fn grass_record_fixture(e: &mut Engine, loading: u32, object_kind: u32, parent_k
     });
     e.register_double(HAS_NAME, move |_, _| (loading == 3).into_ret());
     e.register(0x0047_1a10, |_, _| 0u32.into_ret());
-    e.register(0x0040_1170, |e, a| {
-        u32::from(e.mem.u8(a[0] + WORD_SIZE)).into_ret()
-    });
     e.register(0x005b_5e40, |_, _| Ret::default());
     let map = e.mem.u32(FORM_MAP);
     let buckets = e.mem.u32(map + MEMBER);
@@ -1253,7 +1247,6 @@ fn point_saving_preserves_float_bits_and_grows_at_capacity_boundaries() {
 #[test]
 fn data_blends_preserve_override_precedence_payloads_and_thread_rounding() {
     const BLEND_SCALE: u32 = 0x0102_3b88;
-    const ROUND_DOWN: u32 = 0x0040_6cc0;
     const SET_PAYLOAD: u32 = 0x0300_1200;
     const KIND: u32 = 0x1c;
     const OBJECT_VTABLE: u32 = TEST_VTABLE + 0x100;
@@ -1277,9 +1270,7 @@ fn data_blends_preserve_override_precedence_payloads_and_thread_rounding() {
                 e.mem.set_u64(0x0101_7a40, 100.0f64.to_bits());
                 e.map(BLEND_SCALE, 8);
                 e.set_global(BLEND_SCALE, f64::from(0.005f32));
-                e.register_double(ROUND_DOWN, |_, a| {
-                    f64::from(f32::from_bits(a[0])).floor().into_ret()
-                });
+                crt_fixture::install_floor(e);
                 e.register_double(WEATHER_LIST_MERGE, |e, a| {
                     let old = if a[2] == 0 { 0 } else { e.mem.u32(a[0]) };
                     e.mem.set_u32(a[0], old.wrapping_add(e.mem.u32(a[1])));
@@ -1438,8 +1429,9 @@ fn region_initialization_resolves_world_and_visits_data_until_empty() {
             let map = e.mem.u32(FORM_MAP);
             let bucket = e.mem.u32(map + MEMBER);
             e.mem.set_u32(e.mem.u32(bucket) + MEMBER, object);
-            let skip = u32::from(case.word(0) == 0);
-            e.register_double(0x0040_13e0, move |_, _| skip.into_ret());
+            let flags = e.mem.u32(this + MEMBER) & !8;
+            e.mem
+                .set_u32(this + MEMBER, flags | if case.word(0) == 0 { 8 } else { 0 });
             e.register_double(0x0054_9580, |_, _| true.into_ret());
             e.register_double(0x0048_2f20, |_, _| false.into_ret());
             e.register(0x0058_6280, |_, _| Ret::default());
@@ -1538,11 +1530,6 @@ fn point_loader_checks_size_and_updates_all_four_bounds() {
             });
             let swaps = u32::from(mode & 1 != 0 || mode == 4);
             e.register_double(0x0040_1680, move |_, _| swaps.into_ret());
-            e.register(0x0040_1080, |e, a| {
-                assert_eq!(a[1], 0);
-                e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
-                Ret::default()
-            });
             e.register(0x005b_5e40, |_, _| Ret::default());
             vec![this, if mode == 1 { 0 } else { file }]
         })
@@ -1767,11 +1754,6 @@ fn imposter_insert_and_load_walk_ids_and_preserve_duplicates() {
                 });
                 let fixes = case.word(1) & 1;
                 e.register_double(0x0040_1680, move |_, _| fixes.into_ret());
-                e.register(0x0040_1080, |e, a| {
-                    assert_eq!(a[1], 0);
-                    e.mem.set_u32(a[0], e.mem.u32(a[0]) ^ 0x0200_0000);
-                    Ret::default()
-                });
                 vec![this, if case.word(1) == 2 { 0 } else { file }]
             })
     };
@@ -2664,7 +2646,6 @@ fn landscape_accessors_cover_missing_empty_equal_and_different_names() {
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, case| {
                 install_record_resources(e, 0);
-                e.register(TEXTURE_HAS_NAME, |e, a| e.mem.u32(a[0]).into_ret());
                 let this = record_source(e);
                 let texture = e.mem.u32(this + MEMBER);
                 let name = dirty_region(e, STRING_SIZE);
@@ -2680,7 +2661,8 @@ fn landscape_accessors_cover_missing_empty_equal_and_different_names() {
                     e.mem.set_u32(this + MEMBER, 0);
                 }
                 if case.word(0) == 1 {
-                    e.mem.set_u32(texture, 0);
+                    e.mem.set_u32(texture + WORD_SIZE, 0);
+                    e.mem.set_u16(texture + WORD_SIZE * 2, 0);
                 }
                 vec![this, name]
             })
@@ -3511,22 +3493,21 @@ fn install_record_resources(e: &mut Engine, fail_on: u32) {
     e.register(COMPARE_NO_CASE, |_, a| {
         (if a[0] == a[1] { 0 } else { -1i32 }).into_ret()
     });
-    e.register(TEXTURE_CONSTRUCT, |e, a| {
-        e.mem.set_u32(a[0], 0x0042_1234);
-        a[0].into_ret()
-    });
     e.register(TEXTURE_NAME, |e, a| {
-        if a[0] == 0 { 0 } else { e.mem.u32(a[0]) }.into_ret()
+        if a[0] == 0 {
+            0
+        } else {
+            e.mem.u32(a[0] + WORD_SIZE)
+        }
+        .into_ret()
     });
+    e.register(STRING_LENGTH, |e, a| e.mem.u16(a[0] + WORD_SIZE).into_ret());
     e.register(SET_TEXTURE_NAME, |e, a| {
         if a[0] != 0 {
-            e.mem.set_u32(a[0], a[1]);
+            e.mem.set_u32(a[0] + WORD_SIZE, a[1]);
+            e.mem.set_u16(a[0] + WORD_SIZE * 2, u16::from(a[1] != 0));
         }
         true.into_ret()
-    });
-    e.register(TEXTURE_DESTRUCT, |e, a| {
-        e.mem.set_u32(a[0], 0);
-        Ret::default()
     });
     e.register(WEATHER_LIST_DESTRUCT, |e, a| {
         e.mem.set_u32(a[0], 0);
@@ -3557,7 +3538,8 @@ fn record_source(e: &mut Engine) -> u32 {
     e.mem.set_u32(source, TEST_VTABLE);
     e.mem.set_u32(source + DATA_OVERRIDE, 0xa735_91fe);
     let texture = dirty_region(e, RECORD_SIZE);
-    e.mem.set_u32(texture, 0x1234_5678);
+    e.mem.set_u32(texture + WORD_SIZE, 0x1234_5678);
+    e.mem.set_u16(texture + WORD_SIZE * 2, 1);
     e.mem.set_u32(source + MEMBER, texture);
     source
 }

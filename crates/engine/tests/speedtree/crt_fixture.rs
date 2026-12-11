@@ -40,3 +40,25 @@ pub fn install_clock(e: &mut Engine, unix_seconds: fn(&Engine) -> u32) {
         Ret::default()
     });
 }
+
+/// The constants and round-down control word of the CRT's real `floor`, with SSE2 disabled.
+#[allow(dead_code)]
+pub fn install_floor(e: &mut Engine) {
+    const PAGE_SIZE: u32 = 0x1000;
+    const FLOOR_CONTROL_WORD: u32 = 0x011c_2408;
+    const SSE2_AVAILABLE: u32 = 0x0127_0a6c;
+    for page in [0x010f_1000, 0x011c_2000, 0x0127_0000] {
+        e.map(page, PAGE_SIZE);
+    }
+    for (address, value) in [
+        (0x010f_1f30, 1.0f64.to_bits()),
+        (0x010f_1f40, 0x433),
+        (0x010f_1f50, (-1.0f64).to_bits()),
+        (0x010f_1f60, (-0.0f64).to_bits()),
+        (0x010f_1f70, 0x7ff),
+    ] {
+        e.mem.set_u64(address, value);
+    }
+    e.mem.set_u32(FLOOR_CONTROL_WORD, 0x173f);
+    e.mem.set_u32(SSE2_AVAILABLE, 0);
+}

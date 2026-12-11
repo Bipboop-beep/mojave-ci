@@ -134,7 +134,7 @@ fn copy_words3(e: &mut Engine, from: u32, to: u32) {
     }
 }
 
-fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
     let slot = typed_call!(
         game_update::FAMILY,
         0x0040_3e20,

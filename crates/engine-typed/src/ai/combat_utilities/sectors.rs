@@ -1,5 +1,6 @@
 //! Optimal weapon ranges, cover positions, weapon/space checks, melee sectors and LOS debug geometry (`009a9180`..`009a9f20`).
 
+use super::super::combat_threat_map::setting_bits as setting_f32_bits;
 use super::super::FAMILY;
 use super::copy_point;
 use crate::culling::layout::NiPoint3;
@@ -76,17 +77,6 @@ fn low_i8(value: i32) -> i8 {
 #[inline]
 fn low_u8(value: i32) -> u8 {
     value.to_le_bytes()[0]
-}
-
-/// Reads the raw `u32` bits of a float `Setting`.
-#[inline]
-fn setting_f32_bits(e: &mut Engine, setting: u32) -> u32 {
-    let slot = typed_call!(
-        game_update::FAMILY,
-        0x0040_3e20,
-        game_update::readers::setting_float(e, setting)
-    );
-    e.mem.u32(slot)
 }
 
 #[inline]
