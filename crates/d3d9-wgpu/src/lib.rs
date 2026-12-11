@@ -39,6 +39,7 @@ pub mod format;
 pub mod frame_rate;
 mod fxhash;
 pub mod gpu_times;
+mod joining;
 mod lighting_ahead;
 pub mod loading;
 mod prepare;
