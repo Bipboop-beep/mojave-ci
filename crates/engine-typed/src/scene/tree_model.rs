@@ -48,9 +48,7 @@ const TREE_LEAF_DIMMING: u32 = 0x1b4;
 const TREE_LEAF_TEXTURE: u32 = 0x48;
 pub(super) const TREE_MODEL: u32 = 0x30;
 
-/// `strcpy_s` and `strcat_s` wrappers (`cdecl(target, size, source)`) and the size of a path.
-const STRING_COPY: u32 = 0x0040_6d30;
-const STRING_APPEND: u32 = 0x0040_6d50;
+/// The size of a path.
 pub(super) const PATH_SIZE: u32 = 0x104;
 
 /// The memory context of the textures' scope, its source file name and line.
@@ -70,7 +68,6 @@ const MODIFIED_TEXTURE_NAME: u32 = 0x00b4_f5e0;
 const TEXTURE_SET_CONSTRUCT: u32 = 0x0051_d0d0;
 const SET_TEXTURE: u32 = 0x94;
 /// A `TESTexture`'s length and name.
-const TEXTURE_NAME_LENGTH: u32 = 0x0048_cee0;
 const TEXTURE_NAME: u32 = 0x0040_8da0;
 /// The `TES` object's pointer, `TES::CreateTextureImage` and
 /// `TESObjectTREE::GetBillboardTextureFilename`.
@@ -326,10 +323,18 @@ fn dimming(e: &mut Engine, form: Ptr, forced: f32, slot: u32) -> Option<f32> {
 
 /// The wrappers' `strcpy_s` and `strcat_s` into a path.
 pub(super) fn copy_path(e: &mut Engine, path: u32, text: u32) {
-    e.call(STRING_COPY, &args![path, PATH_SIZE, text]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(e, Ptr::new(path), PATH_SIZE, Ptr::new(text))
+    );
 }
 pub(super) fn append_path(e: &mut Engine, path: u32, text: u32) {
-    e.call(STRING_APPEND, &args![path, PATH_SIZE, text]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d50,
+        crate::crt::game_wrappers::strcat_s(e, Ptr::new(path), PATH_SIZE, Ptr::new(text))
+    );
 }
 
 fn text_length(e: &mut Engine, text: u32) -> u32 {
@@ -460,7 +465,11 @@ fn apply_textures(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
         let frond_texture = at(this, BSTreeModel::spLeafFrondTexture);
         let leaf_texture = form.addr() + TREE_LEAF_TEXTURE;
         if pointer(e, frond_texture) == 0
-            && e.call(TEXTURE_NAME_LENGTH, &args![leaf_texture]).u32() != 0
+            && typed_call!(
+                forms::FAMILY,
+                0x0048_cee0,
+                forms::component_parts::string_part_length(e, leaf_texture)
+            ) != 0
         {
             copy_path(e, leaf, LEAVES_FOLDER);
             let name = e.call(TEXTURE_NAME, &args![leaf_texture]).u32();

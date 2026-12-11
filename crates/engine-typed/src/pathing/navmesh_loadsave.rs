@@ -23,6 +23,7 @@
 
 use super::layout::{NavMesh, NavMeshInfo, NavMeshTriangle, SimpleArray};
 use super::FAMILY;
+use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
@@ -118,8 +119,6 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// `TESFile::GetMaster` (engine map).
 const FILE_GET_MASTER: u32 = 0x0047_1c20;
-/// Byte-swaps the `u32` at the address (cdecl, second word unused).
-const SWAP_U32: u32 = 0x0040_1080;
 /// Byte-swaps the `u16` at the address (cdecl, second word unused).
 const SWAP_U16: u32 = 0x0040_7a90;
 /// Byte-swaps three `u32` (a point).
@@ -624,7 +623,11 @@ fn load_chunk(
         CHUNK_NVER => {
             e.call(FILE_GET_CHUNK_DATA, &args![file, frame.version, 4u32]);
             if swap(e) {
-                e.call(SWAP_U32, &args![frame.version, 0u32]);
+                typed_call!(
+                    crt::FAMILY,
+                    0x0040_1080,
+                    crt::game_wrappers::swap_word_in_place(e, Ptr::new(frame.version), 0u32)
+                );
             }
         }
         CHUNK_DATA => {
@@ -1015,7 +1018,11 @@ pub fn set_bits_13_15(e: &mut Engine, this: Ptr<NavMeshTriangle>, value: u16) {
 /// slots (three vertices, three neighbours).
 pub fn triangle_byte_swap(e: &mut Engine, this: Ptr<NavMeshTriangle>) {
     let triangle = this.addr();
-    e.call(SWAP_U32, &args![triangle + 0xc, 0u32]);
+    typed_call!(
+        crt::FAMILY,
+        0x0040_1080,
+        crt::game_wrappers::swap_word_in_place(e, Ptr::new(triangle + 0xc), 0u32)
+    );
     for offset in [0u32, 2, 4, 6, 8, 10] {
         e.call(SWAP_U16, &args![triangle + offset, 0u32]);
     }
@@ -1060,7 +1067,11 @@ pub fn entry_size_old(_e: &mut Engine) -> u32 {
 /// Byte-swaps the six words of a `DATA` chunk (`thiscall(this)`).
 pub fn data_chunk_byte_swap(e: &mut Engine, this: Ptr) {
     for offset in [0u32, 4, 8, 0xc, 0x10, 0x14] {
-        e.call(SWAP_U32, &args![this.addr() + offset, 0u32]);
+        typed_call!(
+            crt::FAMILY,
+            0x0040_1080,
+            crt::game_wrappers::swap_word_in_place(e, Ptr::new(this.addr() + offset), 0u32)
+        );
     }
 }
 

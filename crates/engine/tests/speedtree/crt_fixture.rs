@@ -4,6 +4,28 @@ const GET_SYSTEM_TIME_AS_FILE_TIME_SLOT: u32 = 0x00fd_f184;
 const GET_SYSTEM_TIME_AS_FILE_TIME: u32 = 0x0301_0300;
 const FILE_TIME_TICKS_PER_SECOND: u64 = 10_000_000;
 const FILE_TIME_OF_1970: u64 = 116_444_736_000_000_000;
+#[allow(dead_code)]
+pub const FLS_GETTER: u32 = 0x0e7f_0000;
+
+/// The CRT finds `block` through the FLS getter stored in its TLS slot. A null block also
+/// makes allocation fail, so `__getptd_noexit` returns no data.
+#[allow(dead_code)]
+pub fn thread_data(e: &mut Engine, block: u32) {
+    const THREAD_GLOBALS: u32 = 0x011c_1000;
+    const PAGE_SIZE: u32 = 0x1000;
+    const GET_LAST_ERROR: u32 = 0x00fd_f094;
+    const SET_LAST_ERROR: u32 = 0x00fd_f1dc;
+    const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    const CALLOC_CRT: u32 = 0x00ed_0d24;
+    e.map(THREAD_GLOBALS, PAGE_SIZE);
+    e.register(GET_LAST_ERROR, |_, _| 0u32.into_ret());
+    e.register(SET_LAST_ERROR, |_, _| 0u32.into_ret());
+    e.register(TLS_GET_VALUE, |_, _| FLS_GETTER.into_ret());
+    e.register_double(FLS_GETTER, move |_, _| block.into_ret());
+    if block == 0 {
+        e.register(CALLOC_CRT, |_, _| 0u32.into_ret());
+    }
+}
 
 /// The clock reaches SpeedTree through the CRT's Windows import.
 pub fn install_clock(e: &mut Engine, unix_seconds: fn(&Engine) -> u32) {
@@ -17,4 +39,26 @@ pub fn install_clock(e: &mut Engine, unix_seconds: fn(&Engine) -> u32) {
         e.mem.set_u64(a[0], ticks);
         Ret::default()
     });
+}
+
+/// The constants and round-down control word of the CRT's real `floor`, with SSE2 disabled.
+#[allow(dead_code)]
+pub fn install_floor(e: &mut Engine) {
+    const PAGE_SIZE: u32 = 0x1000;
+    const FLOOR_CONTROL_WORD: u32 = 0x011c_2408;
+    const SSE2_AVAILABLE: u32 = 0x0127_0a6c;
+    for page in [0x010f_1000, 0x011c_2000, 0x0127_0000] {
+        e.map(page, PAGE_SIZE);
+    }
+    for (address, value) in [
+        (0x010f_1f30, 1.0f64.to_bits()),
+        (0x010f_1f40, 0x433),
+        (0x010f_1f50, (-1.0f64).to_bits()),
+        (0x010f_1f60, (-0.0f64).to_bits()),
+        (0x010f_1f70, 0x7ff),
+    ] {
+        e.mem.set_u64(address, value);
+    }
+    e.mem.set_u32(FLOOR_CONTROL_WORD, 0x173f);
+    e.mem.set_u32(SSE2_AVAILABLE, 0);
 }

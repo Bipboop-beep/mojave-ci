@@ -890,6 +890,8 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    // The actor value flag test (`magic`), stood in for below.
+    0x0040_6d70,
     0x0043_d4d0,
     0x0040_fc90,
     0x0044_edb0,
@@ -983,6 +985,8 @@ fn move_actor() {
         movement::actor_move(Ptr<_>, f32, u32, u32) -> u32
     ))
     .common()
+    // The forms family's random number (`00487f50`), its double logged.
+    .goes_by_address(&[0x0048_7f50])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&TIMES[..2]),

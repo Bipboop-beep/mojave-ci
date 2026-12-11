@@ -24,6 +24,10 @@
 #[path = "rtti/records.rs"]
 mod rtti_records;
 
+#[allow(dead_code)]
+#[path = "speedtree/crt_fixture.rs"]
+mod crt_fixture;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -46,6 +50,18 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0047_0470,
     0x0048_6b80,
     0x0048_6c80,
+];
+
+/// The lock-free family's helpers this file's typed code reaches with `typed_call!`; their own
+/// differential tests are in `typed_lockfree.rs`.
+const LOCKFREE_HELPERS: &[u32] = &[
+    0x0044_ccd0,
+    0x0044_cd00,
+    0x0044_d580,
+    0x0044_d600,
+    0x0044_d670,
+    0x0044_e010,
+    0x0044_e360,
 ];
 
 /// The stand-in slots: `VT_FN + slot`, each answering the word at `SLOT_ANSWERS + slot`.
@@ -190,7 +206,7 @@ const SAVE_KIND_AT: u32 = 0x17;
 const HANDLER_NO_IDS: u32 = 0x620;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 94] = [
+const ANSWERED: [u32; 89] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
@@ -209,18 +225,15 @@ const ANSWERED: [u32; 94] = [
     0x0084_a780, // and that one's sibling
     0x0047_2e60, // TESFile::StartForm
     FILE_ADD_FORM,
-    0x0047_3090, // the file's call after a deleted form's start
-    0x0047_c070, // its fill
-    0x0047_c560, // its visit of slot 0
-    0x0047_c5b0, // and of slot 1
-    0x0047_c600, // its copy
-    COMPONENTS_COMPARE,
-    0x0048_ce80, // type 0x39's clear
-    0x005b_5e40, // the log
-    0x0085_79b0, // SaveGameDataOLD
-    0x0085_7a10, // SaveNumericID
-    0x0085_7aa0, // LoadNumericID
-    0x0086_5e50, // the save buffer's write
+    0x0047_3090,        // the file's call after a deleted form's start
+    0x0047_c070,        // its fill
+    COMPONENTS_COMPARE, // what the fill's component answers to `CompareComponent`
+    0x0040_37f0,        // type 0x39's clear's text setter
+    0x005b_5e40,        // the log
+    0x0085_79b0,        // SaveGameDataOLD
+    0x0085_7a10,        // SaveNumericID
+    0x0085_7aa0,        // LoadNumericID
+    0x0086_5e50,        // the save buffer's write
     STRING_COMPARE,
     0x0047_2f60, // TESFile::LoadForm
     FILE_GET_INDEX_FILE,
@@ -233,7 +246,7 @@ const ANSWERED: [u32; 94] = [
     0x0046_5110, // CreateFormOfType
     0x0040_37d0, // a string local's destructor
     0x0040_6f60, // sprintf
-    0x0048_6a60, // the map base's destruction
+    0x00aa_10f0, // the map base's bucket free
     0x0048_6c80, // the string map base's
     0x0048_6dc0, // the char key map base's
     0x0048_6d60, // NiTMap's
@@ -246,7 +259,6 @@ const ANSWERED: [u32; 94] = [
     0x0048_1680, // the actor base data's callee
     0x0086_2110, // the actor base data's callee
     0x0042_16d0, // the leveled creature's test (the cell references' `0056afc0`'s)
-    0x0048_8350, // the actor base data's callee
     0x0088_4f80, // the actor base data's callee
     0x0042_1750, // the leveled creature's set (the cell references' `0056b020`'s)
     0x0057_5690, // the actor base data's callee
@@ -267,8 +279,6 @@ const ANSWERED: [u32; 94] = [
     0x0084_a620, // the save/load game's change test
     0x0084_a740, // and its form-changed test
     0x0048_73d0, // GetFormHealth
-    0x0047_ea30, // the actor base data's buffer save
-    0x0047_ea70, // and load
     0x0048_e040, // the spell list's buffer save
     0x0048_e140, // and load
     0x0048_d8f0, // the spell list's save size
@@ -281,7 +291,8 @@ const ANSWERED: [u32; 94] = [
     0x0047_a1a0, // the destructor iterator's elements: a message icon's,
     0x0040_2c40, // an icon's
     0x0048_a490, // and a texture swap model's
-    0x0048_8f50, // TESModelRDT's base constructor
+    0x0040_37b0, // TESModel's path constructor
+    0x0048_9040, // and its InitializeDataComponent
     0x0048_04d0, // TESBipedModelForm::InitializeDataComponent
     0x0048_0570, // and ClearDataComponent
     0x0051_b950, // TESModelRDT's destructor
@@ -304,6 +315,31 @@ fn answer_at(addr: u32) -> u32 {
 
 fn answer<const A: u32>(e: &mut Engine, _: &[u32]) -> Ret {
     ret(e.mem.u32(answer_at(A)))
+}
+
+/// The component the collection's fill (`0047c070`) puts in slot 0 and its vtable's stand-ins:
+/// `InitializeDataComponent`, `ClearDataComponent` and `CopyComponent` answer 0,
+/// `CompareComponent` the word set for [`COMPONENTS_COMPARE`].
+const FILL_COMPONENT: u32 = 0x0300_5000;
+const FILL_COMPONENT_VTABLE: u32 = 0x0300_5010;
+const FILL_COMPONENT_SLOTS: u32 = 0x00ff_5000;
+
+/// The collection's fill: the one component in slot 0 (the walks over the collection are native,
+/// so they reach it through its vtable), answering the fill's word.
+fn fill_with_component(e: &mut Engine) {
+    let slots: Vec<u32> = (0..4).map(|i| FILL_COMPONENT_SLOTS + 0x10 * i).collect();
+    for (i, slot) in slots.iter().enumerate() {
+        e.mem.set_u32(FILL_COMPONENT_VTABLE + 4 * i as u32, *slot);
+        e.register(*slot, |_, _| ret(0));
+    }
+    e.register(slots[3], |e, _| {
+        ret(e.mem.u32(answer_at(COMPONENTS_COMPARE)))
+    });
+    e.mem.set_u32(FILL_COMPONENT, FILL_COMPONENT_VTABLE);
+    e.register(0x0047_c070, |e, a| {
+        e.mem.set_u32(a[0], FILL_COMPONENT);
+        ret(e.mem.u32(answer_at(0x0047_c070)))
+    });
 }
 
 fn set_answer(e: &mut Engine, addr: u32, value: u32) {
@@ -431,12 +467,7 @@ fn world(e: &mut Engine) {
         0x0047_2e60,
         0x0047_2fe0,
         0x0047_3090,
-        0x0047_c070,
-        0x0047_c560,
-        0x0047_c5b0,
-        0x0047_c600,
-        0x0047_c670,
-        0x0048_ce80,
+        0x0040_37f0,
         0x005b_5e40,
         0x0085_79b0,
         0x0085_7a10,
@@ -454,12 +485,13 @@ fn world(e: &mut Engine) {
         0x0046_5110,
         0x0040_37d0,
         0x0040_6f60,
-        0x0048_6a60,
+        0x00aa_10f0,
         0x0048_6c80,
         0x0048_6dc0,
         0x0048_6d60,
         0x0048_6ca0,
     );
+    fill_with_component(e);
     e.register(ALLOCATE, |e, a| {
         if e.mem.u32(NEW_FAILS) != 0 {
             ret(0)
@@ -856,7 +888,7 @@ fn forms_cases(d: Diff) -> Diff {
     d.family(&FORMS)
         .family(&leaf::LEAVES)
         .family(&CRT)
-        .goes_by_address(&[0x0085_3130, 0x0084_4700])
+        .goes_by_address(&[0x0085_3130, 0x0084_4700, 0x0040_5430])
         .ignore_calls(IN_PLACE)
 }
 
@@ -903,6 +935,7 @@ const TEMPORARY: &[u32] = &[0, 0x4000];
 #[test]
 fn handler_loading_file() {
     Diff::new(entry!(0x0048_35e0, tesform::handler_loading_file(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -931,6 +964,7 @@ fn scalar_deleting_destructor() {
         0x0048_3600,
         tesform::scalar_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .forms()
     .inputs(&[
         Input::Of(&[0, 1, 3]),
@@ -950,6 +984,7 @@ fn scalar_deleting_destructor() {
 #[test]
 fn destructor() {
     Diff::new(entry!(0x0048_3630, tesform::destructor(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2]), Input::Flag])
         .setup(|e, case| vec![dying_form(e, case.word(0), case.word(1), case.word(2) != 0)])
@@ -966,6 +1001,7 @@ const VISIT_TYPES: &[u32] = &[
 #[test]
 fn each_component_slot_0() {
     Diff::new(entry!(0x0048_3720, tesform::each_component_slot_0(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(VISIT_TYPES)])
         .setup(|e, case| {
@@ -979,6 +1015,7 @@ fn each_component_slot_0() {
 #[test]
 fn each_component_slot_1() {
     Diff::new(entry!(0x0048_3870, tesform::each_component_slot_1(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(VISIT_TYPES)])
         .setup(|e, case| {
@@ -992,6 +1029,7 @@ fn each_component_slot_1() {
 #[test]
 fn form_by_id() {
     Diff::new(entry!(0x0048_39c0, tesform::form_by_id(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 0x14, 0xff00_0001])])
         .setup(|e, case| {
@@ -1011,6 +1049,7 @@ fn form_by_id() {
 #[test]
 fn create_registries() {
     Diff::new(entry!(0x0048_3a50, tesform::create_registries()))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -1030,6 +1069,7 @@ fn create_registries() {
 #[test]
 fn destroy_registries() {
     Diff::new(entry!(0x0048_3b80, tesform::destroy_registries()))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -1052,6 +1092,7 @@ fn remove_from_data_structures() {
         0x0048_3c70,
         tesform::remove_from_data_structures(u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .forms()
     .inputs(&[
         Input::Of(TEMPORARY),
@@ -1080,6 +1121,7 @@ fn remove_from_data_structures() {
 #[test]
 fn save() {
     Diff::new(entry!(0x0048_3d20, tesform::save(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[0, 1, 0x100])])
         .setup(|e, case| {
@@ -1095,6 +1137,7 @@ fn save() {
 #[test]
 fn write_to_file() {
     Diff::new(entry!(0x0048_3fc0, tesform::write_to_file(u32, u32) -> u8))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 0x4000, 0x20, 0x4020]),
@@ -1116,6 +1159,7 @@ const RANKED_TYPES: &[u32] = &[0, 1, 0x29, 0x67, 0x6c, 0x73, 0x74];
 #[test]
 fn type_ranks_before() {
     Diff::new(entry!(0x0048_4020, tesform::type_ranks_before(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(RANKED_TYPES), Input::Of(RANKED_TYPES)])
         .setup(|e, case| {
@@ -1132,6 +1176,7 @@ fn type_ranks_before() {
 fn goes_before_group() {
     // 100: no record; 101: a record that is not a group; else the group type.
     Diff::new(entry!(0x0048_4150, tesform::goes_before_group(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[100, 101, 0, 1, 2, 3, 4, 5, 6, 7, 8]),
@@ -1164,6 +1209,7 @@ fn goes_before_group() {
 #[test]
 fn set_temporary() {
     Diff::new(entry!(0x0048_4490, tesform::set_temporary(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag, Input::Of(TEMPORARY), Input::Of(&[0, 2])])
         .setup(|e, case| {
@@ -1190,6 +1236,7 @@ fn flag_setter_cases(d: Diff) -> Diff {
 #[test]
 fn set_flag_1() {
     Diff::new(entry!(0x0048_44f0, tesform::set_flag_1(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1198,6 +1245,7 @@ fn set_flag_1() {
 #[test]
 fn set_delete() {
     Diff::new(entry!(0x0048_4530, tesform::set_delete(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .inputs(&[Input::Of(&[0, 1, 0x80, 0x100]), Input::Of(FLAGS)])
         .run()
@@ -1207,6 +1255,7 @@ fn set_delete() {
 #[test]
 fn set_empty() {
     Diff::new(entry!(0x0048_4580, tesform::set_empty(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag, Input::Of(FLAGS)])
         .setup(|e, case| {
@@ -1220,6 +1269,7 @@ fn set_empty() {
 #[test]
 fn set_flag_2000() {
     Diff::new(entry!(0x0048_4610, tesform::set_flag_2000(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1228,6 +1278,7 @@ fn set_flag_2000() {
 #[test]
 fn set_flag_800000() {
     Diff::new(entry!(0x0048_4650, tesform::set_flag_800000(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1236,6 +1287,7 @@ fn set_flag_800000() {
 #[test]
 fn set_destructible() {
     Diff::new(entry!(0x0048_46a0, tesform::set_destructible(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1244,6 +1296,7 @@ fn set_destructible() {
 #[test]
 fn set_flag_4000000() {
     Diff::new(entry!(0x0048_46e0, tesform::set_flag_4000000(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1252,6 +1305,7 @@ fn set_flag_4000000() {
 #[test]
 fn set_listed_flag() {
     Diff::new(entry!(0x0048_4730, tesform::set_listed_flag(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Flag,
@@ -1272,6 +1326,7 @@ fn set_listed_flag() {
 #[test]
 fn set_flag_400() {
     Diff::new(entry!(0x0048_4860, tesform::set_flag_400(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1280,6 +1335,7 @@ fn set_flag_400() {
 #[test]
 fn set_flag_40() {
     Diff::new(entry!(0x0048_48b0, tesform::set_flag_40(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1288,6 +1344,7 @@ fn set_flag_40() {
 #[test]
 fn set_flag_10000() {
     Diff::new(entry!(0x0048_4900, tesform::set_flag_10000(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1296,6 +1353,7 @@ fn set_flag_10000() {
 #[test]
 fn set_flag_20000() {
     Diff::new(entry!(0x0048_4950, tesform::set_flag_20000(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1304,6 +1362,7 @@ fn set_flag_20000() {
 #[test]
 fn set_flag_100000() {
     Diff::new(entry!(0x0048_4990, tesform::set_flag_100000(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1312,6 +1371,7 @@ fn set_flag_100000() {
 #[test]
 fn set_flag_200() {
     Diff::new(entry!(0x0048_49d0, tesform::set_flag_200(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1320,6 +1380,7 @@ fn set_flag_200() {
 #[test]
 fn set_flag_40_again() {
     Diff::new(entry!(0x0048_4a10, tesform::set_flag_40_again(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1328,6 +1389,7 @@ fn set_flag_40_again() {
 #[test]
 fn set_fire_off() {
     Diff::new(entry!(0x0048_4a70, tesform::set_fire_off(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1336,6 +1398,7 @@ fn set_fire_off() {
 #[test]
 fn set_flag_8() {
     Diff::new(entry!(0x0048_4ab0, tesform::set_flag_8(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1344,6 +1407,7 @@ fn set_flag_8() {
 #[test]
 fn set_disabled() {
     Diff::new(entry!(0x0048_4af0, tesform::set_disabled(u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .flag_setter()
         .run()
         .assert_same();
@@ -1355,6 +1419,7 @@ const IDS: &[u32] = &[0, 1, 0x7ff, 0x800, 0x0100_0001, 0xffff_ffff];
 #[test]
 fn id_in_low_range() {
     Diff::new(entry!(0x0048_4b40, tesform::id_in_low_range(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(IDS)])
         .setup(|e, case| {
@@ -1378,6 +1443,7 @@ fn change_call_cases(d: Diff) -> Diff {
 #[test]
 fn add_change() {
     Diff::new(entry!(0x0048_4b60, tesform::add_change(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .change_call()
         .run()
         .assert_same();
@@ -1386,6 +1452,7 @@ fn add_change() {
 #[test]
 fn force_change() {
     Diff::new(entry!(0x0048_4b90, tesform::force_change(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .change_call()
         .run()
         .assert_same();
@@ -1394,6 +1461,7 @@ fn force_change() {
 #[test]
 fn change_sibling() {
     Diff::new(entry!(0x0048_4bc0, tesform::change_sibling(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .change_call()
         .run()
         .assert_same();
@@ -1402,6 +1470,7 @@ fn change_sibling() {
 #[test]
 fn flags_save_size() {
     Diff::new(entry!(0x0048_4bf0, tesform::flags_save_size(u32, u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
         .setup(|e, case| {
@@ -1415,6 +1484,7 @@ fn flags_save_size() {
 #[test]
 fn save_flags() {
     Diff::new(entry!(0x0048_4c20, tesform::save_flags(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .change_call()
         .run()
         .assert_same();
@@ -1423,6 +1493,7 @@ fn save_flags() {
 #[test]
 fn load_game() {
     Diff::new(entry!(0x0048_4c50, tesform::load_game(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 1, 3]),
@@ -1465,6 +1536,7 @@ fn save_game_data_old() {
         0x0048_4ce0,
         tesform::save_game_data_old(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .forwarder()
     .run()
     .assert_same();
@@ -1477,6 +1549,7 @@ fn load_game_data_old() {
         0x0048_4d00,
         tesform::load_game_data_old(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .forms()
     .inputs(&[Input::Of(&[0, 4, 0xffff_ffff])])
     .setup(|e, case| {
@@ -1494,6 +1567,7 @@ fn load_game_data_old() {
 #[test]
 fn save_numeric_id() {
     Diff::new(entry!(0x0048_4d20, tesform::save_numeric_id(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forwarder()
         .run()
         .assert_same();
@@ -1502,6 +1576,7 @@ fn save_numeric_id() {
 #[test]
 fn load_numeric_id() {
     Diff::new(entry!(0x0048_4d40, tesform::load_numeric_id(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forwarder()
         .run()
         .assert_same();
@@ -1510,6 +1585,7 @@ fn load_numeric_id() {
 #[test]
 fn write_flags() {
     Diff::new(entry!(0x0048_4d60, tesform::write_flags(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1525,6 +1601,7 @@ fn write_flags() {
 #[test]
 fn read_flags() {
     Diff::new(entry!(0x0048_4da0, tesform::read_flags(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -1555,6 +1632,7 @@ fn read_flags() {
 #[test]
 fn has_low_id() {
     Diff::new(entry!(0x0048_4e40, tesform::has_low_id(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(IDS)])
         .setup(|e, case| {
@@ -1584,6 +1662,7 @@ fn form_with_files(e: &mut Engine, shape: u32) -> u32 {
 #[test]
 fn get_file() {
     Diff::new(entry!(0x0048_4e60, tesform::get_file(u32, i32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
@@ -1599,6 +1678,7 @@ fn get_owner_master() {
     // No list shape with a node of no file before the list's end: the exe asks `GetMaster` of every
     // node's file, and of a null one it would read at 0x3e8.
     Diff::new(entry!(0x0048_4ee0, tesform::get_owner_master(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 1, 5])])
         .setup(|e, case| {
@@ -1621,6 +1701,7 @@ fn set_file() {
     // The file: 0 none; 1 a master; 2 another file; 3 a file the list holds; 4 a file whose
     // chain ends in a master.
     Diff::new(entry!(0x0048_4f50, tesform::set_file(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
@@ -1656,6 +1737,7 @@ fn set_file() {
 #[test]
 fn load_form() {
     Diff::new(entry!(0x0048_5110, tesform::load_form(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -1669,6 +1751,7 @@ fn load_form() {
 #[test]
 fn copy() {
     Diff::new(entry!(0x0048_5130, tesform::copy(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 0x0101_1584])])
         .setup(|e, case| {
@@ -1684,6 +1767,7 @@ fn copy() {
 #[test]
 fn compare() {
     Diff::new(entry!(0x0048_5170, tesform::compare(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 0x0101_1584])])
         .setup(|e, case| {
@@ -1699,6 +1783,7 @@ fn compare() {
 #[test]
 fn copy_all_components() {
     Diff::new(entry!(0x0048_51b0, tesform::copy_all_components(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1720,6 +1805,7 @@ fn compare_all_components() {
         0x0048_5270,
         tesform::compare_all_components(u32, u32) -> u8
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .forms()
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 0x101])])
     .setup(|e, case| {
@@ -1739,6 +1825,7 @@ fn compare_all_components() {
 #[test]
 fn copy_from() {
     Diff::new(entry!(0x0048_5340, tesform::copy_from(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Flag,
@@ -1767,6 +1854,7 @@ fn differs_from() {
     // The keys: 0 neither has one; 1 both the same; 2 they differ; 3 only the other has one.
     // The flags: 0 the same; 1 apart only in 0x4000 and 0xb; 2 apart elsewhere.
     Diff::new(entry!(0x0048_53e0, tesform::differs_from(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Flag,
@@ -1835,6 +1923,7 @@ fn is_own_top_group() {
         0x0048_54e0,
         tesform::is_own_top_group(u32, u32, u32, u32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .forms()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0x20, 0x45])])
     .setup(|e, case| {
@@ -1850,6 +1939,7 @@ fn is_own_top_group() {
 #[test]
 fn fill_top_group() {
     Diff::new(entry!(0x0048_5530, tesform::fill_top_group(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 0x100])])
         .setup(|e, case| {
@@ -1873,6 +1963,7 @@ fn fill_top_group() {
 #[test]
 fn start_form() {
     Diff::new(entry!(0x0048_55a0, tesform::start_form(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 0x4000, 0xffff_bfff]),
@@ -1889,6 +1980,7 @@ fn start_form() {
 #[test]
 fn close_form() {
     Diff::new(entry!(0x0048_5680, tesform::close_form(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(TEMPORARY), Input::Flag])
         .setup(|e, case| {
@@ -1920,6 +2012,7 @@ const COUNTS: &[u32] = &[0, 1, 3];
 #[test]
 fn add_chunk() {
     Diff::new(entry!(0x0048_56d0, tesform::add_chunk(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -1935,6 +2028,7 @@ fn add_chunk() {
 #[test]
 fn add_chunk_array() {
     Diff::new(entry!(0x0048_56f0, tesform::add_chunk_array(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .chunk_writer(&[0, 1, 6, 0x100])
         .run()
         .assert_same();
@@ -1946,6 +2040,7 @@ fn add_chunk_array_words() {
         0x0048_5710,
         tesform::add_chunk_array_words(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .chunk_writer(COUNTS)
     .run()
     .assert_same();
@@ -1957,6 +2052,7 @@ fn add_chunk_array_halves() {
         0x0048_5730,
         tesform::add_chunk_array_halves(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .chunk_writer(COUNTS)
     .run()
     .assert_same();
@@ -1968,6 +2064,7 @@ fn add_chunk_array32() {
         0x0048_5750,
         tesform::add_chunk_array32(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .chunk_writer(COUNTS)
     .run()
     .assert_same();
@@ -1979,6 +2076,7 @@ fn add_chunk_array16() {
         0x0048_5820,
         tesform::add_chunk_array16(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .chunk_writer(COUNTS)
     .run()
     .assert_same();
@@ -1999,6 +2097,7 @@ fn value_chunk_cases(d: Diff) -> Diff {
 #[test]
 fn add_chunk_byte() {
     Diff::new(entry!(0x0048_58f0, tesform::add_chunk_byte(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .value_chunk()
         .run()
         .assert_same();
@@ -2007,6 +2106,7 @@ fn add_chunk_byte() {
 #[test]
 fn add_chunk_word() {
     Diff::new(entry!(0x0048_5910, tesform::add_chunk_word(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .value_chunk()
         .run()
         .assert_same();
@@ -2015,6 +2115,7 @@ fn add_chunk_word() {
 #[test]
 fn add_chunk_half() {
     Diff::new(entry!(0x0048_5950, tesform::add_chunk_half(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .value_chunk()
         .run()
         .assert_same();
@@ -2023,6 +2124,7 @@ fn add_chunk_half() {
 #[test]
 fn add_chunk_data() {
     Diff::new(entry!(0x0048_5990, tesform::add_chunk_data(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 6, 0xffff, 0x1_0000])])
         .setup(|e, case| {
@@ -2039,6 +2141,7 @@ fn add_chunk_data() {
 #[test]
 fn grow_chunk() {
     Diff::new(entry!(0x0048_5a70, tesform::grow_chunk(u32, u32, u16) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Flag,
@@ -2061,6 +2164,7 @@ fn grow_chunk() {
 #[test]
 fn free_form_buffer() {
     Diff::new(entry!(0x0048_5b30, tesform::free_form_buffer(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -2077,6 +2181,7 @@ fn free_form_buffer() {
 #[test]
 fn packed_id() {
     Diff::new(entry!(0x0048_5b60, tesform::packed_id(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         // Shapes with a file (the exe reads the first file's master list, at 0x3ec of a null one).
         .inputs(&[Input::Of(&[1, 2, 3]), Input::Flag])
@@ -2100,6 +2205,7 @@ fn packed_id() {
 #[test]
 fn low_id() {
     Diff::new(entry!(0x0048_5bc0, tesform::low_id(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(IDS)])
         .setup(|e, case| {
@@ -2113,6 +2219,7 @@ fn low_id() {
 #[test]
 fn same_low_id() {
     Diff::new(entry!(0x0048_5be0, tesform::same_low_id(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(IDS), Input::Of(&[1, 0x0200_0001, 0x800])])
         .setup(|e, case| {
@@ -2127,6 +2234,7 @@ fn same_low_id() {
 fn set_form_id() {
     // The new id: 0 the same as the old; 1 another; 2 none.
     Diff::new(entry!(0x0048_5c10, tesform::set_form_id(u32, u32, bool)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -2153,6 +2261,7 @@ fn set_form_id() {
 #[test]
 fn add_compile_index() {
     Diff::new(entry!(0x0048_5d50, tesform::add_compile_index(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0x5, 0x0100_0abc, 0xff00_0001]),
@@ -2207,6 +2316,7 @@ fn construct() {
     // The table: 0 packed already; 1 fresh; 2 fresh with faults. The handler: 0 none; 1 its flag
     // set; 2 a low next id and no file; 3 a high next id and its loading file.
     Diff::new(entry!(0x0048_3370, tesform::construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -2248,6 +2358,7 @@ fn construct() {
 fn compress_save_buffer() {
     // The buffer: 0 none; 1 a header only; 2 already compressed; 3 a body to pack.
     Diff::new(entry!(0x0048_3d70, tesform::compress_save_buffer()))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
@@ -2306,6 +2417,7 @@ fn components(e: &mut Engine, form: u32, mask: u32) {
 #[test]
 fn save_data() {
     Diff::new(entry!(0x0048_5e00, tesform::save_data(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Flag, Input::Of(&[0, 0xff])])
         .setup(|e, case| {
@@ -2323,6 +2435,7 @@ fn save_data() {
 #[test]
 fn save_data_chunk() {
     Diff::new(entry!(0x0048_5e20, tesform::save_data_chunk(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 3, 0x1_0000]),
@@ -2346,6 +2459,7 @@ fn save_data_chunk() {
 #[test]
 fn load_data() {
     Diff::new(entry!(0x0048_61f0, tesform::load_data(u32, u32, u32, u16)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 4, 0x20]),
@@ -2381,6 +2495,7 @@ fn load_data() {
 #[test]
 fn smaller_half() {
     Diff::new(entry!(0x0048_65f0, tesform::smaller_half(u16, u16) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
             Input::Of(&[0, 1, 0xffff, 0x1_0002]),
@@ -2397,6 +2512,7 @@ fn smaller_half() {
 #[test]
 fn components_data_size() {
     Diff::new(entry!(0x0048_6620, tesform::components_data_size(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 0xff, 0x40, 0x81, 0x3e])])
         .setup(|e, case| {
@@ -2412,6 +2528,7 @@ fn components_data_size() {
 #[test]
 fn copy_form() {
     Diff::new(entry!(0x0048_67a0, tesform::copy_form(u32, u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         // The name local's text after the copy: the string's (the double keeps the pointer) or none.
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
@@ -2438,6 +2555,7 @@ fn copy_form() {
 #[test]
 fn form_type_from_string() {
     Diff::new(entry!(0x0048_6890, tesform::form_type_from_string(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0x1234, 0x4d52_0005, 0x4d52_0078, 0x9999, 0])])
         .setup(|e, case| {
@@ -2453,6 +2571,7 @@ fn form_type_from_string() {
 #[test]
 fn detailed_string() {
     Diff::new(entry!(0x0048_68f0, tesform::detailed_string(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         // JohnnyGuitar NVSE's seam at the name's call: no handler (the exe's empty name), or one that
         // answers a name.
@@ -2483,6 +2602,7 @@ fn map_object_cases(d: Diff) -> Diff {
 #[test]
 fn form_map_construct() {
     Diff::new(entry!(0x0048_6930, tesform::form_map_construct(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 1, 0x2008d])])
         .setup(|e, case| {
@@ -2499,6 +2619,7 @@ fn form_map_scalar_deleting_destructor() {
         0x0048_6960,
         tesform::form_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .map_object()
     .run()
     .assert_same();
@@ -2507,6 +2628,7 @@ fn form_map_scalar_deleting_destructor() {
 #[test]
 fn map_base_construct() {
     Diff::new(entry!(0x0048_6990, tesform::map_base_construct(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 1, 0x2008d, 0x4000_0001])])
         .setup(|e, case| {
@@ -2520,6 +2642,7 @@ fn map_base_construct() {
 #[test]
 fn form_map_destructor() {
     Diff::new(entry!(0x0048_6a00, tesform::form_map_destructor(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
@@ -2536,6 +2659,7 @@ fn map_base_scalar_deleting_destructor() {
         0x0048_6c00,
         tesform::map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .map_object()
     .run()
     .assert_same();
@@ -2547,6 +2671,7 @@ fn string_map_scalar_deleting_destructor() {
         0x0048_6c30,
         tesform::string_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .map_object()
     .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
@@ -2556,6 +2681,7 @@ fn string_map_scalar_deleting_destructor() {
 #[test]
 fn string_map_destructor() {
     Diff::new(entry!(0x0048_6c60, tesform::string_map_destructor(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
@@ -2573,6 +2699,7 @@ fn char_key_map_base_scalar_deleting_destructor() {
         0x0048_6e50,
         tesform::char_key_map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .map_object()
     .run()
     .assert_same();
@@ -2584,6 +2711,7 @@ fn char_key_map_scalar_deleting_destructor() {
         0x0048_6e80,
         tesform::char_key_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .map_object()
     .run()
     .assert_same();
@@ -2595,6 +2723,7 @@ fn string_template_map_scalar_deleting_destructor() {
         0x0048_6eb0,
         tesform::string_template_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .map_object()
     .run()
     .assert_same();
@@ -2662,7 +2791,6 @@ fn actor_world(e: &mut Engine) {
         0x0048_1680,
         0x0086_2110,
         0x0042_16d0,
-        0x0048_8350,
         0x0088_4f80,
         0x0042_1750,
         0x0057_5690,
@@ -2888,6 +3016,7 @@ fn abd_setter_cases(d: Diff) -> Diff {
 #[test]
 fn abd_construct() {
     Diff::new(entry!(0x0047_c700, actor_base_data::construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -2902,6 +3031,7 @@ fn abd_construct() {
 #[test]
 fn abd_no_vats_melee() {
     Diff::new(entry!(0x0047_c770, actor_base_data::no_vats_melee(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -2910,6 +3040,7 @@ fn abd_no_vats_melee() {
 #[test]
 fn abd_allow_pc_dialogue() {
     Diff::new(entry!(0x0047_c790, actor_base_data::allow_pc_dialogue(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -2918,6 +3049,7 @@ fn abd_allow_pc_dialogue() {
 #[test]
 fn abd_allow_pick_pocket() {
     Diff::new(entry!(0x0047_c7b0, actor_base_data::allow_pick_pocket(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -2926,6 +3058,7 @@ fn abd_allow_pick_pocket() {
 #[test]
 fn abd_is_ghost() {
     Diff::new(entry!(0x0047_c7d0, actor_base_data::is_ghost(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -2934,6 +3067,7 @@ fn abd_is_ghost() {
 #[test]
 fn abd_invulnerable() {
     Diff::new(entry!(0x0047_c7f0, actor_base_data::invulnerable(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -2942,6 +3076,7 @@ fn abd_invulnerable() {
 #[test]
 fn abd_cant_open_doors() {
     Diff::new(entry!(0x0047_c810, actor_base_data::cant_open_doors(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -2953,6 +3088,7 @@ fn abd_auto_calc_service_flags() {
         0x0047_c830,
         actor_base_data::auto_calc_service_flags(u32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_getter()
     .run()
     .assert_same();
@@ -2961,6 +3097,7 @@ fn abd_auto_calc_service_flags() {
 #[test]
 fn abd_karma() {
     Diff::new(entry!(0x0047_c860, actor_base_data::karma(u32) -> f32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -2996,6 +3133,7 @@ fn abd_source(e: &mut Engine, found: u32) -> u32 {
 #[test]
 fn abd_destructor() {
     Diff::new(entry!(0x0047_c880, actor_base_data::destructor(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| vec![with_factions(e, case.word(0))])
@@ -3010,6 +3148,7 @@ fn abd_initialize_data_component() {
         0x0047_c8e0,
         actor_base_data::initialize_data_component(u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[0, 0x4780_0000, 0x7fc0_0000, 0xc2f0_0000])])
     .setup(|e, case| {
@@ -3028,6 +3167,7 @@ fn abd_clear_data_component() {
         0x0047_c9b0,
         actor_base_data::clear_data_component(u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| vec![with_factions(e, case.word(0))])
@@ -3041,6 +3181,7 @@ fn abd_clear_faction_list() {
         0x0047_c9d0,
         actor_base_data::clear_faction_list(u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| vec![with_factions(e, case.word(0))])
@@ -3054,6 +3195,7 @@ fn abd_copy_faction_list() {
         0x0047_ca20,
         actor_base_data::copy_faction_list(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -3074,6 +3216,7 @@ fn abd_copy_faction_list() {
 #[test]
 fn abd_save() {
     Diff::new(entry!(0x0047_cac0, actor_base_data::save(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -3096,6 +3239,7 @@ fn abd_save() {
 #[test]
 fn abd_swap_data() {
     Diff::new(entry!(0x0047_cb90, actor_base_data::swap_data(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
@@ -3125,6 +3269,7 @@ fn template_flags_cases(d: Diff) -> Diff {
 #[test]
 fn abd_template_use_flag_15() {
     Diff::new(entry!(0x0047_cca0, actor_base_data::template_use_flag_15(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -3136,6 +3281,7 @@ fn abd_set_template_use_flag_15() {
         0x0047_ccc0,
         actor_base_data::set_template_use_flag_15(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3147,6 +3293,7 @@ fn abd_set_template_use_flag() {
         0x0047_cce0,
         actor_base_data::set_template_use_flag(u32, i32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .template_flags()
     .run()
     .assert_same();
@@ -3158,6 +3305,7 @@ fn abd_template_use_flag() {
         0x0047_cd40,
         actor_base_data::template_use_flag(u32, i32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .template_flags()
     .run()
     .assert_same();
@@ -3169,6 +3317,7 @@ fn abd_set_template_use_flags() {
         0x0047_cd90,
         actor_base_data::set_template_use_flags(u32, u16)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3192,6 +3341,7 @@ fn abd_has_actor_template_again() {
         0x0047_cdb0,
         actor_base_data::has_actor_template_again(u32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[0, 0x2b, 0x2c, 0x2d, 0x2e])])
     .setup(|e, case| vec![templated(e, case.word(0))])
@@ -3202,6 +3352,7 @@ fn abd_has_actor_template_again() {
 #[test]
 fn abd_has_actor_template() {
     Diff::new(entry!(0x0047_cdd0, actor_base_data::has_actor_template(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[Input::Of(&[0, 0x2b, 0x2c, 0x2d, 0x2e])])
         .setup(|e, case| vec![templated(e, case.word(0))])
@@ -3216,7 +3367,10 @@ fn abd_apply_template() {
         0x0047_ce10,
         actor_base_data::apply_template(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
+    .translation_calls_plainly(&[0x00ed_4563])
+    .goes_by_address(&[0x0042_14f0, 0x0042_1c30, 0x0043_d4d0, 0x008d_6f30])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
         Input::Of(&APPLY_TEMPLATE_ACTORS),
@@ -3240,6 +3394,9 @@ const APPLY_TEMPLATE_ACTORS: [u32; 3] = [0, 1, 2];
 /// (`words[3]`). The call's words.
 fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
     let c = templated(e, words[0]);
+    if matches!(words[0], 0x2c | 0x2d) {
+        leveled_template(e, c);
+    }
     let actor = match words[1] {
         0 => 0,
         kind => {
@@ -3301,6 +3458,40 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
     vec![c, actor]
 }
 
+/// The template's `TESLeveledList` (at +0x30): a vtable of its own whose chance of none, mult calc
+/// and level difference are 0, and empty lists, so the template container's build (`00488350`,
+/// this family's) runs to its end. Its callees outside the family are doubles: the reference's
+/// level modifiers (`004214f0`) left as they start, the player's level 3 its calculated level, the level's real floor, and the container's multiply and merge.
+fn leveled_template(e: &mut Engine, c: u32) {
+    const LIST_SLOTS: u32 = 0x00ff_7000;
+    const SSE2_PAGE: u32 = 0x0127_0000;
+    e.map(SSE2_PAGE, 0x1000);
+    let vtable = e.mem.alloc(0x20);
+    for slot in [0x10u32, 0x14, 0x18] {
+        e.mem.set_u32(vtable + slot, LIST_SLOTS + slot);
+        e.register(LIST_SLOTS + slot, |_, _| ret(0));
+    }
+    let template = e.mem.u32(c + 0x24);
+    let leveled = e.mem.alloc(0x50);
+    let head = e.mem.bytes(template, 0x30);
+    e.mem.write(leveled, &head);
+    e.mem.set_u32(leveled + 0x30, vtable);
+    e.mem.set_u32(c + 0x24, leveled);
+    e.register(0x0042_14f0, |_, _| ret(0));
+    // The calculated level (`00567e10`, the cell references') runs: no world space, and the zone
+    // the extra data lookup answers (the script extra's word, `00775c00`) is the default zone, so
+    // the player's level 3 is taken; the counter steps from -1 to 0 under its limit.
+    e.map(0x011c_a000, 0x1000);
+    e.mem.set_i32(0x011c_a420, -1);
+    e.mem.set_i32(0x011c_a2b4, 100);
+    e.register(0x0087_f9f0, |_, _| ret(3));
+    e.register(0x0057_5d70, |_, _| ret(0));
+    e.register(0x0054_6a90, |_, _| ret(0x0077_5c00));
+    crt_fixture::install_floor(e);
+    e.register(0x0048_2040, |_, _| ret(0));
+    e.register(0x0048_1fd0, |_, _| ret(0));
+}
+
 /// [`abd_apply_template`]'s cases reach the template's work through the cell references' natives,
 /// on the translation: an actor blocked by its leveled creature (no container built), the leveled
 /// creature set (`00421750`), the script set-up (`00410220`), the base form's script set
@@ -3324,7 +3515,11 @@ fn abd_apply_template_reaches_the_cell_references() {
                 for (n, hit) in reached.iter_mut().zip([
                     blocked,
                     calls(0x0042_1750) == 1,
-                    calls(0x0041_0220) == 1,
+                    // The script extra's lookup, not the calculated level's encounter zone's (0x74).
+                    log.iter()
+                        .filter(|(a, x)| *a == 0x0041_0220 && x.get(1) != Some(&0x74))
+                        .count()
+                        == 1,
                     calls(0x0041_9ed0) == 1,
                     calls(0x004d_1960) == 1,
                 ]) {
@@ -3339,6 +3534,7 @@ fn abd_apply_template_reaches_the_cell_references() {
 #[test]
 fn abd_path_manager_instance() {
     Diff::new(entry!(0x0047_d0b0, actor_base_data::path_manager_instance() -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -3356,6 +3552,7 @@ fn abd_create_template_actor_base() {
         0x0047_d130,
         actor_base_data::create_template_actor_base(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[0, 1, 0x101])])
     .setup(|e, case| {
@@ -3376,6 +3573,7 @@ fn abd_template_chain_mask() {
         0x0047_d1a0,
         actor_base_data::template_chain_mask(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
@@ -3404,6 +3602,7 @@ fn abd_copy_component() {
         0x0047_d220,
         actor_base_data::copy_component(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -3424,6 +3623,7 @@ fn abd_copy_component() {
 #[test]
 fn abd_level() {
     Diff::new(entry!(0x0047_d370, actor_base_data::level(u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -3432,6 +3632,7 @@ fn abd_level() {
 #[test]
 fn abd_calc_level_min() {
     Diff::new(entry!(0x0047_d390, actor_base_data::calc_level_min(u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -3440,6 +3641,7 @@ fn abd_calc_level_min() {
 #[test]
 fn abd_calc_level_max() {
     Diff::new(entry!(0x0047_d3b0, actor_base_data::calc_level_max(u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -3448,6 +3650,7 @@ fn abd_calc_level_max() {
 #[test]
 fn abd_base_disposition() {
     Diff::new(entry!(0x0047_d3d0, actor_base_data::base_disposition(u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -3456,6 +3659,7 @@ fn abd_base_disposition() {
 #[test]
 fn abd_bartergold() {
     Diff::new(entry!(0x0047_d3f0, actor_base_data::bartergold(u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -3469,6 +3673,7 @@ fn abd_compare_component() {
         0x0047_d410,
         actor_base_data::compare_component(u32, u32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
@@ -3505,6 +3710,7 @@ fn abd_faction_rank() {
         0x0047_d680,
         actor_base_data::faction_rank(u32, u32, u8) -> i32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
@@ -3544,6 +3750,7 @@ fn faction_flags_cases(d: Diff) -> Diff {
 #[test]
 fn abd_faction_flag_8() {
     Diff::new(entry!(0x0047_d720, actor_base_data::faction_flag_8(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .faction_flags()
         .run()
         .assert_same();
@@ -3555,6 +3762,7 @@ fn abd_in_evil_factions_only() {
         0x0047_d740,
         actor_base_data::in_evil_factions_only(u32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
@@ -3580,6 +3788,7 @@ fn abd_in_evil_factions_only() {
 #[test]
 fn abd_faction_flag_2() {
     Diff::new(entry!(0x0047_d7c0, actor_base_data::faction_flag_2(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .faction_flags()
         .run()
         .assert_same();
@@ -3588,6 +3797,7 @@ fn abd_faction_flag_2() {
 #[test]
 fn abd_faction_flag_4() {
     Diff::new(entry!(0x0047_d7e0, actor_base_data::faction_flag_4(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .faction_flags()
         .run()
         .assert_same();
@@ -3600,6 +3810,7 @@ fn abd_set_faction_rank() {
         0x0047_d800,
         actor_base_data::set_faction_rank(u32, u32, i8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -3625,6 +3836,7 @@ fn abd_init_item() {
     // The factions resolve (1) or not (0); the karma: a default value, or not; the table
     // consistent or not; the template and its use flag 0.
     Diff::new(entry!(0x0047_d8b0, actor_base_data::init_item(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[
             Input::Flag,
@@ -3676,6 +3888,7 @@ fn abd_set_base_flags() {
         0x0047_dd30,
         actor_base_data::set_base_flags(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3687,6 +3900,7 @@ fn abd_set_flag_bit() {
         0x0047_dd50,
         actor_base_data::set_flag_bit(u32, u32, u8, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[
         Input::Of(&[1, 2, 0x80]),
@@ -3715,6 +3929,7 @@ fn abd_set_calc_level_min() {
         0x0047_de40,
         actor_base_data::set_calc_level_min(u32, u16)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3726,6 +3941,7 @@ fn abd_set_calc_level_max() {
         0x0047_de70,
         actor_base_data::set_calc_level_max(u32, u16)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3737,6 +3953,7 @@ fn abd_set_base_disposition() {
         0x0047_dea0,
         actor_base_data::set_base_disposition(u32, u16)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3747,6 +3964,7 @@ fn abd_calculated_level() {
     // The level, flag 0x80, the player's base form there or not, the calculated range, the player's
     // level (10 with 700 or 900: a product just under an integer, which 24 bits round up).
     Diff::new(entry!(0x0047_ded0, actor_base_data::calculated_level(u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[
             Input::Of(&[1, 500, 700, 900, 2000]),
@@ -3781,6 +3999,7 @@ fn abd_calculated_level() {
 #[test]
 fn abd_set_level() {
     Diff::new(entry!(0x0047_dfe0, actor_base_data::set_level(u32, u16)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_setter()
         .run()
         .assert_same();
@@ -3789,6 +4008,7 @@ fn abd_set_level() {
 #[test]
 fn abd_set_fatigue() {
     Diff::new(entry!(0x0047_e010, actor_base_data::set_fatigue(u32, u16)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_setter()
         .run()
         .assert_same();
@@ -3800,6 +4020,7 @@ fn abd_alignment_for_karma() {
         0x0047_e040,
         actor_base_data::alignment_for_karma(f32) -> i32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[Input::Of(&[
         0xc47a_0000, // -1000
@@ -3825,6 +4046,7 @@ fn abd_alignment_for_karma() {
 #[test]
 fn abd_karmic_title() {
     Diff::new(entry!(0x0047_e0e0, actor_base_data::karmic_title(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[
             Input::Flag,
@@ -3864,6 +4086,7 @@ fn abd_karmic_title() {
 #[test]
 fn abd_set_karma() {
     Diff::new(entry!(0x0047_e1c0, actor_base_data::set_karma(u32, f32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[Input::Of(&[
             0,
@@ -3888,6 +4111,7 @@ fn abd_set_bartergold() {
         0x0047_e240,
         actor_base_data::set_bartergold(u32, u16)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3899,6 +4123,7 @@ fn abd_set_speed_mult() {
         0x0047_e270,
         actor_base_data::set_speed_mult(u32, u16)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3922,6 +4147,7 @@ fn mark_call_cases(d: Diff) -> Diff {
 #[test]
 fn abd_mark_changed() {
     Diff::new(entry!(0x0047_e2a0, actor_base_data::mark_changed(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .mark_call()
         .run()
         .assert_same();
@@ -3933,6 +4159,7 @@ fn abd_mark_unchanged() {
         0x0047_e2f0,
         actor_base_data::mark_unchanged(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .mark_call()
     .run()
     .assert_same();
@@ -3944,6 +4171,7 @@ fn abd_set_change_flags() {
         0x0047_e340,
         actor_base_data::set_change_flags(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3955,6 +4183,7 @@ fn abd_clear_change_flags() {
         0x0047_e360,
         actor_base_data::clear_change_flags(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .abd_setter()
     .run()
     .assert_same();
@@ -3988,6 +4217,7 @@ fn save_setup(e: &mut Engine, case: &engine_core::typed::diff::Case, factions: u
 #[test]
 fn abd_save_size() {
     Diff::new(entry!(0x0047_e380, actor_base_data::save_size(u32, u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Of(&[0, 2, 3])])
         .setup(|e, case| {
@@ -4001,6 +4231,7 @@ fn abd_save_size() {
 #[test]
 fn abd_save_game() {
     Diff::new(entry!(0x0047_e4a0, actor_base_data::save_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .actor()
         .inputs(&[
             Input::Flag,
@@ -4025,6 +4256,7 @@ fn abd_load_game() {
         0x0047_e6f0,
         actor_base_data::load_game(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .inputs(&[
         Input::Flag,
@@ -4082,6 +4314,7 @@ fn abd_load_game() {
 #[test]
 fn abd_fatigue() {
     Diff::new(entry!(0x004a_8ae0, actor_base_data::fatigue(u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .abd_getter()
         .run()
         .assert_same();
@@ -4176,8 +4409,6 @@ fn ab_world(e: &mut Engine) {
         0x0084_a620,
         0x0084_a740,
         0x0048_73d0,
-        0x0047_ea30,
-        0x0047_ea70,
         0x0048_e040,
         0x0048_e140,
         0x0048_d8f0,
@@ -4190,7 +4421,8 @@ fn ab_world(e: &mut Engine) {
         0x0047_a1a0,
         0x0040_2c40,
         0x0048_a490,
-        0x0048_8f50,
+        0x0040_37b0,
+        0x0048_9040,
         0x0048_04d0,
         0x0048_0570,
         0x0051_b950,
@@ -4416,6 +4648,7 @@ impl AbCases for Diff {
 #[test]
 fn ab_creature_flag_20() {
     Diff::new(entry!(0x005f_0c40, actor_base::creature_flag_20(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_flags()
         .run()
         .assert_same();
@@ -4424,6 +4657,7 @@ fn ab_creature_flag_20() {
 #[test]
 fn ab_is_immobile() {
     Diff::new(entry!(0x005f_0c80, actor_base::is_immobile(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_flags()
         .run()
         .assert_same();
@@ -4432,6 +4666,7 @@ fn ab_is_immobile() {
 #[test]
 fn ab_get_sex() {
     Diff::new(entry!(0x005f_0cc0, actor_base::get_sex(u32) -> i32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_flags()
         .run()
         .assert_same();
@@ -4440,6 +4675,7 @@ fn ab_get_sex() {
 #[test]
 fn ab_npc_flag_10() {
     Diff::new(entry!(0x005f_0d00, actor_base::npc_flag_10(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_flags()
         .run()
         .assert_same();
@@ -4448,6 +4684,7 @@ fn ab_npc_flag_10() {
 #[test]
 fn ab_creature_flag_10_or_1() {
     Diff::new(entry!(0x005f_0b50, actor_base::creature_flag_10_or_1(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_flags()
         .run()
         .assert_same();
@@ -4456,6 +4693,7 @@ fn ab_creature_flag_10_or_1() {
 #[test]
 fn ab_creature_flag_40_or_1() {
     Diff::new(entry!(0x005f_0bf0, actor_base::creature_flag_40_or_1(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_flags()
         .run()
         .assert_same();
@@ -4464,6 +4702,7 @@ fn ab_creature_flag_40_or_1() {
 #[test]
 fn ab_creature_flags_allow() {
     Diff::new(entry!(0x005f_0ba0, actor_base::creature_flags_allow(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_flags()
         .ignore_calls(&[0x005f_0b50])
         .run()
@@ -4473,6 +4712,7 @@ fn ab_creature_flags_allow() {
 #[test]
 fn ab_starts_dead() {
     Diff::new(entry!(0x005f_0f50, actor_base::starts_dead(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(&[0, 0x0008_0000, 0xfff7_ffff, 0xffff_ffff])])
         .setup(|e, case| {
@@ -4493,6 +4733,7 @@ fn ab_starts_dead() {
 #[test]
 fn ab_set_starts_dead() {
     Diff::new(entry!(0x0056_5210, actor_base::set_starts_dead(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[
             Input::Of(&[0, 0x0008_0000, 0xffff_ffff]),
@@ -4510,6 +4751,7 @@ fn ab_set_starts_dead() {
 #[test]
 fn ab_set_npc_flag_10() {
     Diff::new(entry!(0x005f_0d30, actor_base::set_npc_flag_10(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[
             Input::Of(AB_TYPES),
@@ -4528,6 +4770,7 @@ fn ab_set_npc_flag_10() {
 #[test]
 fn ab_attribute_5() {
     Diff::new(entry!(0x005f_11f0, actor_base::attribute_5(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_getter()
         .run()
         .assert_same();
@@ -4536,6 +4779,7 @@ fn ab_attribute_5() {
 #[test]
 fn ab_attribute_6() {
     Diff::new(entry!(0x005f_1210, actor_base::attribute_6(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_getter()
         .run()
         .assert_same();
@@ -4544,6 +4788,7 @@ fn ab_attribute_6() {
 #[test]
 fn ab_attribute_7() {
     Diff::new(entry!(0x005f_1230, actor_base::attribute_7(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_getter()
         .run()
         .assert_same();
@@ -4552,6 +4797,7 @@ fn ab_attribute_7() {
 #[test]
 fn ab_attribute_8() {
     Diff::new(entry!(0x005f_1250, actor_base::attribute_8(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_getter()
         .run()
         .assert_same();
@@ -4560,6 +4806,7 @@ fn ab_attribute_8() {
 #[test]
 fn ab_attribute_9() {
     Diff::new(entry!(0x005f_1270, actor_base::attribute_9(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_getter()
         .run()
         .assert_same();
@@ -4568,6 +4815,7 @@ fn ab_attribute_9() {
 #[test]
 fn ab_attribute_a() {
     Diff::new(entry!(0x005f_1290, actor_base::attribute_a(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_getter()
         .run()
         .assert_same();
@@ -4576,6 +4824,7 @@ fn ab_attribute_a() {
 #[test]
 fn ab_attribute_b() {
     Diff::new(entry!(0x005f_12b0, actor_base::attribute_b(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_getter()
         .run()
         .assert_same();
@@ -4584,6 +4833,7 @@ fn ab_attribute_b() {
 #[test]
 fn ab_set_attribute_5() {
     Diff::new(entry!(0x005f_14b0, actor_base::set_attribute_5(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_setter()
         .run()
         .assert_same();
@@ -4592,6 +4842,7 @@ fn ab_set_attribute_5() {
 #[test]
 fn ab_set_attribute_6() {
     Diff::new(entry!(0x005f_14d0, actor_base::set_attribute_6(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_setter()
         .run()
         .assert_same();
@@ -4600,6 +4851,7 @@ fn ab_set_attribute_6() {
 #[test]
 fn ab_set_attribute_7() {
     Diff::new(entry!(0x005f_14f0, actor_base::set_attribute_7(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_setter()
         .run()
         .assert_same();
@@ -4608,6 +4860,7 @@ fn ab_set_attribute_7() {
 #[test]
 fn ab_set_attribute_8() {
     Diff::new(entry!(0x005f_1510, actor_base::set_attribute_8(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_setter()
         .run()
         .assert_same();
@@ -4616,6 +4869,7 @@ fn ab_set_attribute_8() {
 #[test]
 fn ab_set_attribute_9() {
     Diff::new(entry!(0x005f_1530, actor_base::set_attribute_9(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_setter()
         .run()
         .assert_same();
@@ -4624,6 +4878,7 @@ fn ab_set_attribute_9() {
 #[test]
 fn ab_set_attribute_a() {
     Diff::new(entry!(0x005f_1550, actor_base::set_attribute_a(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_setter()
         .run()
         .assert_same();
@@ -4632,6 +4887,7 @@ fn ab_set_attribute_a() {
 #[test]
 fn ab_set_attribute_b() {
     Diff::new(entry!(0x005f_1570, actor_base::set_attribute_b(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_attribute_setter()
         .run()
         .assert_same();
@@ -4640,6 +4896,7 @@ fn ab_set_attribute_b() {
 #[test]
 fn ab_get_health() {
     Diff::new(entry!(0x005f_0b00, actor_base::get_health(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(&[0, 0x64, 0xffff_ffff])])
         .setup(|e, case| {
@@ -4654,6 +4911,7 @@ fn ab_get_health() {
 #[test]
 fn ab_set_health() {
     Diff::new(entry!(0x005f_0b30, actor_base::set_health(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -4670,6 +4928,7 @@ fn ab_set_health() {
 #[test]
 fn ab_player_or_default_value() {
     Diff::new(entry!(0x005f_0f80, actor_base::player_or_default_value(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(&[0, 5]), Input::Flag])
         .setup(|e, case| {
@@ -4690,6 +4949,7 @@ fn ab_player_or_default_value() {
 #[test]
 fn ab_add_change() {
     Diff::new(entry!(0x005f_1630, actor_base::add_change(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_change()
         .run()
         .assert_same();
@@ -4698,6 +4958,7 @@ fn ab_add_change() {
 #[test]
 fn ab_remove_change() {
     Diff::new(entry!(0x005f_1690, actor_base::remove_change(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_change()
         .run()
         .assert_same();
@@ -4706,6 +4967,7 @@ fn ab_remove_change() {
 #[test]
 fn ab_get_actor_value() {
     Diff::new(entry!(0x005f_0fb0, actor_base::get_actor_value(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .ignore_calls(AB_ATTRIBUTE_GETTERS)
         .ignore_calls(AB_ATTRIBUTE_BYTE)
@@ -4752,6 +5014,7 @@ fn ab_set_actor_value() {
         0x005f_12d0,
         actor_base::set_actor_value(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ab()
     .inputs(&[
         Input::Of(&[
@@ -4790,6 +5053,7 @@ fn ab_set_actor_value() {
 fn ab_get_desirability() {
     // Each item type, its cast found or not, its health or none, and a null actor base.
     Diff::new(entry!(0x005f_0d60, actor_base::get_desirability(u32, u32) -> f32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[
             Input::Of(&[0x29, 0x28, 0x1a, 0x18, 0x1e, 0x2a, 0xff]),
@@ -4828,6 +5092,7 @@ fn ab_should_run_init_default_worn() {
         0x005f_1590,
         actor_base::should_run_init_default_worn(u32, u32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ab()
     .inputs(&[
         Input::Of(&[0, 2]),
@@ -4852,6 +5117,7 @@ fn ab_should_run_init_default_worn() {
 #[test]
 fn ab_save_to_buffer() {
     Diff::new(entry!(0x005f_1f30, actor_base::save_to_buffer(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_buffer()
         .run()
         .assert_same();
@@ -4860,6 +5126,7 @@ fn ab_save_to_buffer() {
 #[test]
 fn ab_load_from_buffer() {
     Diff::new(entry!(0x005f_1fd0, actor_base::load_from_buffer(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab_buffer()
         .run()
         .assert_same();
@@ -4868,6 +5135,7 @@ fn ab_load_from_buffer() {
 #[test]
 fn ab_save_size() {
     Diff::new(entry!(0x005f_16f0, actor_base::save_size(u32, u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[
             Input::Flag,
@@ -4888,6 +5156,7 @@ fn ab_save_size() {
 #[test]
 fn ab_save_game() {
     Diff::new(entry!(0x005f_18c0, actor_base::save_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[
             Input::Flag,
@@ -4910,6 +5179,7 @@ fn ab_save_game_block_too_big() {
     // A spell list save that leaves the position 0xffff or 0x10000 bytes past the block's size
     // placeholder (4 bytes into the stream, after the tag): no warning, then the block's warning.
     Diff::new(entry!(0x005f_18c0, actor_base::save_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[
             Input::Of(&[1]),
@@ -4938,6 +5208,7 @@ fn ab_load_game() {
     // The stream: the block's tag right or wrong; its size short, exact or long; the name's
     // length byte and characters where the reads reach them (version 0x53).
     Diff::new(entry!(0x005f_1b30, actor_base::load_game(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[
             Input::Flag,
@@ -4978,6 +5249,7 @@ fn ab_load_game() {
 #[test]
 fn ab_reset_3d() {
     Diff::new(entry!(0x005f_20a0, actor_base::reset_3d(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .ignore_calls(&[0x005f_2150])
         .inputs(&[Input::Of(&[0, 1, 0x80]), Input::Flag, Input::Flag])
@@ -5001,6 +5273,7 @@ fn ab_reset_3d() {
 #[test]
 fn ab_construct_reset_3d_iterator() {
     Diff::new(entry!(0x005f_2150, actor_base::construct_reset_3d_iterator(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .setup(|e, _| {
             ab_world(e);
@@ -5013,6 +5286,7 @@ fn ab_construct_reset_3d_iterator() {
 #[test]
 fn ab_reset_3d_operate() {
     Diff::new(entry!(0x005f_2170, actor_base::reset_3d_operate(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -5049,6 +5323,7 @@ fn attributes_component(e: &mut Engine, seed: u32) -> u32 {
 #[test]
 fn attributes_load_data() {
     Diff::new(entry!(0x0048_0130, attributes::load_data(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .setup(|e, _| {
             ab_world(e);
@@ -5061,6 +5336,7 @@ fn attributes_load_data() {
 #[test]
 fn attributes_save_data() {
     Diff::new(entry!(0x0048_0100, attributes::save_data(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .setup(|e, _| {
             ab_world(e);
@@ -5076,6 +5352,7 @@ fn attributes_initialize_data_component() {
         0x0047_ffc0,
         attributes::initialize_data_component(u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ab()
     .setup(|e, _| {
         ab_world(e);
@@ -5088,6 +5365,7 @@ fn attributes_initialize_data_component() {
 #[test]
 fn attributes_copy_component() {
     Diff::new(entry!(0x0048_0000, attributes::copy_component(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .ignore_calls(AB_ATTRIBUTE_BYTE)
         .inputs(&[Input::Flag])
@@ -5111,6 +5389,7 @@ fn attributes_copy_component() {
 fn attributes_compare_component() {
     // Not an attributes component; the same bytes; one differing byte (the first or the last).
     Diff::new(entry!(0x0048_0070, attributes::compare_component(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .ignore_calls(AB_ATTRIBUTE_BYTE)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -5138,6 +5417,7 @@ fn attributes_compare_component() {
 #[test]
 fn attributes_attribute() {
     Diff::new(entry!(0x0048_0160, attributes::attribute(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(&[1, 5, 8, 0xb, 0xfc, 0x100])])
         .setup(|e, case| {
@@ -5157,6 +5437,7 @@ fn attributes_set_attribute_value() {
         0x0048_0180,
         attributes::set_attribute_value(u32, u32, u8, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ab()
     .inputs(&[
         Input::Of(&[1, 5, 0xb]),
@@ -5201,6 +5482,7 @@ fn attributes_set_attribute_value() {
 #[test]
 fn attributes_save_size() {
     Diff::new(entry!(0x0048_01e0, attributes::save_size(u32, u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, case| {
@@ -5214,6 +5496,7 @@ fn attributes_save_size() {
 #[test]
 fn attributes_save_game() {
     Diff::new(entry!(0x0048_0210, attributes::save_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, case| {
@@ -5227,6 +5510,7 @@ fn attributes_save_game() {
 #[test]
 fn attributes_load_game() {
     Diff::new(entry!(0x0048_0240, attributes::load_game(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(FLAGS)])
         .setup(|e, case| {
@@ -5240,6 +5524,7 @@ fn attributes_load_game() {
 #[test]
 fn attributes_save_to_buffer() {
     Diff::new(entry!(0x0048_0270, attributes::save_to_buffer(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(&[0, 4, 0xffff_fffb, 0xffff_ffff])])
         .setup(|e, case| {
@@ -5255,6 +5540,7 @@ fn attributes_save_to_buffer() {
 #[test]
 fn attributes_load_from_buffer() {
     Diff::new(entry!(0x0048_02b0, attributes::load_from_buffer(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .inputs(&[Input::Of(&[0, 4, 0xffff_fffb, 0xffff_ffff])])
         .setup(|e, case| {
@@ -5270,6 +5556,7 @@ fn attributes_load_from_buffer() {
 #[test]
 fn attributes_construct_biped_model_form() {
     Diff::new(entry!(0x0048_02f0, attributes::construct_biped_model_form(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .setup(|e, _| {
             ab_world(e);
@@ -5282,6 +5569,7 @@ fn attributes_construct_biped_model_form() {
 #[test]
 fn attributes_construct_model_rdt_at() {
     Diff::new(entry!(0x0048_03e0, attributes::construct_model_rdt_at(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .setup(|e, _| {
             ab_world(e);
@@ -5297,6 +5585,7 @@ fn attributes_destruct_biped_model_form() {
         0x0048_0400,
         attributes::destruct_biped_model_form(u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ab()
     .setup(|e, _| {
         ab_world(e);
@@ -5616,6 +5905,7 @@ fn names_cases(d: Diff) -> Diff {
 #[test]
 fn ai_clear_data_component() {
     Diff::new(entry!(0x0047_ede0, ai_form::clear_data_component(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_getter()
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
@@ -5625,6 +5915,7 @@ fn ai_clear_data_component() {
 #[test]
 fn ai_set_aggression() {
     Diff::new(entry!(0x0047_ee00, ai_form::set_aggression(u32, u8, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_byte_setter()
         .run()
         .assert_same();
@@ -5633,6 +5924,7 @@ fn ai_set_aggression() {
 #[test]
 fn ai_set_confidence() {
     Diff::new(entry!(0x0047_eed0, ai_form::set_confidence(u32, u8, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_byte_setter()
         .run()
         .assert_same();
@@ -5641,6 +5933,7 @@ fn ai_set_confidence() {
 #[test]
 fn ai_set_energy() {
     Diff::new(entry!(0x0047_ef00, ai_form::set_energy(u32, u8, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_byte_setter()
         .run()
         .assert_same();
@@ -5652,6 +5945,7 @@ fn ai_set_responsibility() {
         0x0047_ef50,
         ai_form::set_responsibility(u32, u8, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ai_byte_setter()
     .run()
     .assert_same();
@@ -5660,6 +5954,7 @@ fn ai_set_responsibility() {
 #[test]
 fn ai_is_skill() {
     Diff::new(entry!(0x0047_f060, ai_form::is_skill(i32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .inputs(&[Input::Of(&[
             0,
@@ -5680,6 +5975,7 @@ fn ai_is_skill() {
 #[test]
 fn ai_assistance() {
     Diff::new(entry!(0x0047_ee30, ai_form::assistance(u32) -> u8))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_getter()
         .run()
         .assert_same();
@@ -5688,6 +5984,7 @@ fn ai_assistance() {
 #[test]
 fn ai_responsibility() {
     Diff::new(entry!(0x0047_ef30, ai_form::responsibility(u32) -> u8))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_getter()
         .run()
         .assert_same();
@@ -5696,6 +5993,7 @@ fn ai_responsibility() {
 #[test]
 fn ai_mark_changed() {
     Diff::new(entry!(0x0047_f790, ai_form::mark_changed(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         // `TESActorBase::AddChange` and `TESForm::AddChange` run in some cases: their in-place bodies.
         .ignore_calls(AB_IN_PLACE)
@@ -5739,6 +6037,7 @@ fn ai_mark_changed() {
 #[test]
 fn ai_set_assistance() {
     Diff::new(entry!(0x0047_ee50, ai_form::set_assistance(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_setter(&[0, 0x7f, 0xff, 0x1_23])
         .run()
         .assert_same();
@@ -5747,6 +6046,7 @@ fn ai_set_assistance() {
 #[test]
 fn ai_set_aggro_radius_flag() {
     Diff::new(entry!(0x0047_ee70, ai_form::set_aggro_radius_flag(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_setter(&[0, 1, 0xff, 0x1_00])
         .run()
         .assert_same();
@@ -5755,6 +6055,7 @@ fn ai_set_aggro_radius_flag() {
 #[test]
 fn ai_set_aggro_radius() {
     Diff::new(entry!(0x0047_ee90, ai_form::set_aggro_radius(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_setter(WORDS)
         .run()
         .assert_same();
@@ -5763,6 +6064,7 @@ fn ai_set_aggro_radius() {
 #[test]
 fn ai_set_mood() {
     Diff::new(entry!(0x0047_ef80, ai_form::set_mood(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_setter(&[0, 3, 7, 8, 9, 0xff, 0x1_07, 0x1_08])
         .run()
         .assert_same();
@@ -5774,6 +6076,7 @@ fn ai_set_service_flags() {
         0x0047_efb0,
         ai_form::set_service_flags(u32, u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ai()
     .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1, 0x100])])
     .setup(|e, case| {
@@ -5787,6 +6090,7 @@ fn ai_set_service_flags() {
 #[test]
 fn ai_training_skill() {
     Diff::new(entry!(0x0047_f000, ai_form::training_skill(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_getter()
         .run()
         .assert_same();
@@ -5795,6 +6099,7 @@ fn ai_training_skill() {
 #[test]
 fn ai_set_training_skill() {
     Diff::new(entry!(0x0047_f020, ai_form::set_training_skill(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_caller()
         .inputs(&[
             Input::Of(&[0, 1]),
@@ -5811,6 +6116,7 @@ fn ai_set_training_skill() {
 #[test]
 fn ai_set_training_level() {
     Diff::new(entry!(0x0047_f090, ai_form::set_training_level(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_setter(&[0, 0x64, 0xff, 0x1_01])
         .run()
         .assert_same();
@@ -5840,6 +6146,7 @@ fn set_ai_settings(e: &mut Engine, copied: u32, odd: u32) {
 #[test]
 fn ai_initialize_data_component() {
     Diff::new(entry!(0x0047_ed10, ai_form::initialize_data_component(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .inputs(&[Input::Of(&[0, 1, 0x100]), Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -5854,6 +6161,7 @@ fn ai_initialize_data_component() {
 #[test]
 fn ai_construct() {
     Diff::new(entry!(0x0047_ec40, ai_form::construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -5868,6 +6176,7 @@ fn ai_construct() {
 #[test]
 fn ai_destruct() {
     Diff::new(entry!(0x0047_ecb0, ai_form::destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_getter()
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
@@ -5877,6 +6186,7 @@ fn ai_destruct() {
 #[test]
 fn ai_load_data() {
     Diff::new(entry!(0x0047_f0b0, ai_form::load_data(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -5901,6 +6211,7 @@ fn ai_load_data() {
 #[test]
 fn ai_copy_ai_data() {
     Diff::new(entry!(0x0047_f1e0, ai_form::copy_ai_data(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_caller()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -5924,6 +6235,7 @@ fn ai_copy_ai_data() {
 #[test]
 fn ai_copy_packages() {
     Diff::new(entry!(0x0047_f2d0, ai_form::copy_packages(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -5938,6 +6250,7 @@ fn ai_copy_packages() {
 #[test]
 fn ai_copy_component() {
     Diff::new(entry!(0x0047_f190, ai_form::copy_component(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_caller()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -5961,6 +6274,7 @@ fn ai_copy_component() {
 #[test]
 fn ai_add_package() {
     Diff::new(entry!(0x0047_f500, ai_form::add_package(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_setter(WORDS)
         .run()
         .assert_same();
@@ -5969,6 +6283,7 @@ fn ai_add_package() {
 #[test]
 fn ai_init_item() {
     Diff::new(entry!(0x0047_f4c0, ai_form::init_item(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .inputs(&[Input::Of(&[0, 1, 0x80]), Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
@@ -5988,6 +6303,7 @@ fn ai_init_item() {
 #[test]
 fn ai_current_package() {
     Diff::new(entry!(0x0047_f520, ai_form::current_package(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_reference()
         .setup(|e, case| {
             ai_world(e);
@@ -6004,6 +6320,7 @@ fn ai_missed_packages() {
         0x0047_f590,
         ai_form::missed_packages(u32, u32, f32, f32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ai_reference()
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -6031,6 +6348,7 @@ fn ai_missed_packages() {
 #[test]
 fn ai_copied_setting() {
     Diff::new(entry!(0x0047_eeb0, ai_form::copied_setting(u8) -> f32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .inputs(&[Input::Of(&[0, 1, 2, 4, 5, 0xff, 0x102])])
         .setup(|e, case| {
@@ -6050,6 +6368,7 @@ fn ai_copied_setting() {
 #[test]
 fn ai_has_service() {
     Diff::new(entry!(0x0047_efe0, ai_form::has_service(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_setter(&[0, 1, 0x400, 0x8000_0000, 0xffff_ffff])
         .run()
         .assert_same();
@@ -6064,6 +6383,7 @@ const AI_COMPARED: [u32; 21] = [
 #[test]
 fn ai_compare_component() {
     Diff::new(entry!(0x0047_f300, ai_form::compare_component(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_caller()
         .inputs(&[
             Input::Of(&[
@@ -6103,6 +6423,7 @@ fn ai_compare_component() {
 #[test]
 fn ai_sells_buys_item() {
     Diff::new(entry!(0x0047_f600, ai_form::sells_buys_item(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_caller()
         .inputs(&[
             Input::Of(&[
@@ -6127,6 +6448,7 @@ fn ai_sells_buys_item() {
 #[test]
 fn ai_save_size() {
     Diff::new(entry!(0x0047_f7e0, ai_form::save_size(u32, u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_setter(&[0, 8, 7, 0xffff_ffff, 0x8000_0008])
         .run()
         .assert_same();
@@ -6135,6 +6457,7 @@ fn ai_save_size() {
 #[test]
 fn ai_save_game() {
     Diff::new(entry!(0x0047_f840, ai_form::save_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_saves(2)
         .run()
         .assert_same();
@@ -6143,6 +6466,7 @@ fn ai_save_game() {
 #[test]
 fn ai_load_game() {
     Diff::new(entry!(0x0047_f8c0, ai_form::load_game(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_saves(3)
         .run()
         .assert_same();
@@ -6151,6 +6475,7 @@ fn ai_load_game() {
 #[test]
 fn ai_save_to_buffer() {
     Diff::new(entry!(0x0047_f940, ai_form::save_to_buffer(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_buffer()
         .run()
         .assert_same();
@@ -6159,6 +6484,7 @@ fn ai_save_to_buffer() {
 #[test]
 fn ai_load_from_buffer() {
     Diff::new(entry!(0x0047_f980, ai_form::load_from_buffer(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai_buffer()
         .run()
         .assert_same();
@@ -6167,6 +6493,7 @@ fn ai_load_from_buffer() {
 #[test]
 fn animation_construct() {
     Diff::new(entry!(0x0047_f9c0, animation::construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -6180,6 +6507,7 @@ fn animation_construct() {
 #[test]
 fn animation_destruct() {
     Diff::new(entry!(0x0047_f9f0, animation::destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .setup(|e, case| {
             ai_world(e);
@@ -6193,6 +6521,7 @@ fn animation_destruct() {
 #[test]
 fn animation_clear_data_component() {
     Diff::new(entry!(0x0047_fa50, animation::clear_data_component(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .setup(|e, case| {
             ai_world(e);
@@ -6205,6 +6534,7 @@ fn animation_clear_data_component() {
 #[test]
 fn animation_load_names() {
     Diff::new(entry!(0x0047_faa0, animation::load_names(u32, u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -6243,6 +6573,7 @@ fn animation_load_names() {
 #[test]
 fn animation_copy_component() {
     Diff::new(entry!(0x0047_fb50, animation::copy_component(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
@@ -6279,6 +6610,7 @@ fn animation_copy_component() {
 #[test]
 fn animation_compare_component() {
     Diff::new(entry!(0x0047_fbd0, animation::compare_component(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
@@ -6310,6 +6642,7 @@ fn animation_compare_component() {
 #[test]
 fn animation_has_name() {
     Diff::new(entry!(0x0047_fcb0, animation::has_name(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .setup(|e, case| {
             ai_world(e);
@@ -6324,6 +6657,7 @@ fn animation_has_name() {
 #[test]
 fn animation_add_name() {
     Diff::new(entry!(0x0047_fd20, animation::add_name(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .setup(|e, case| {
             ai_world(e);
@@ -6355,6 +6689,7 @@ fn ai_copied_setting_quiets_a_signalling_nan() {
 #[test]
 fn ai_mark_changed_goes_direct() {
     let report = Diff::new(entry!(0x0047_f790, ai_form::mark_changed(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .ignore_calls(AB_IN_PLACE)
         .ignore_calls(ABD_IN_PLACE)
@@ -6388,6 +6723,7 @@ fn ai_mark_changed_goes_direct() {
 #[test]
 fn animation_copy_component_goes_direct() {
     let report = Diff::new(entry!(0x0047_fb50, animation::copy_component(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, case| {
@@ -6447,7 +6783,7 @@ const OB_SCALE_AT: u32 = 0x40;
 
 /// The callees answered by a word of their own. `00693ef0`, which sets the reference's flag 0x10,
 /// is a pathing native and runs as it is.
-const OB_ANSWERED: [u32; 42] = [
+const OB_ANSWERED: [u32; 41] = [
     0x0064_df10, // the string's deallocate
     0x0047_26b0, // the file's current chunk type
     0x0051_0130, // the parent list's removal
@@ -6456,7 +6792,6 @@ const OB_ANSWERED: [u32; 42] = [
     0x0057_15d0, // the reference's
     0x0045_a5e0, // the model loader's register
     0x0040_c110, // the model holder's destructor
-    0x0040_6d00, // sprintf_s
     0x00a5_a040, // the node's preparation
     0x00a5_9c60, // and update (the scene family's: by address here)
     0x0060_3bb0, // the type 0x2a form's call
@@ -6591,6 +6926,11 @@ fn ob_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
 /// its word.
 fn ob_world(e: &mut Engine) {
     world(e);
+    // `GetScaledModelFileName`'s `sprintf_s` (`00406d00`) runs as the crt family's: the runtime's
+    // thread and format tables, and its format `"%s%i"` where the exe has it (`01029ca8`).
+    crt_printf(e);
+    e.map(0x0102_9000, 0x1000);
+    e.mem.write(0x0102_9ca8, b"%s%i\0");
     for page in [
         0x0101_1000,
         0x0101_2000,
@@ -6633,7 +6973,6 @@ fn ob_world(e: &mut Engine) {
         0x0057_15d0,
         0x0045_a5e0,
         0x0040_c110,
-        0x0040_6d00,
         0x00a5_a040,
         0x00a5_9c60,
         0x0060_3bb0,
@@ -6833,6 +7172,7 @@ const OB_PICK: &[u32] = &[0, 1, 2, 3];
 #[test]
 fn ob_string_construct_from_text() {
     Diff::new(entry!(0x0044_a4c0, debug_string::construct_from_text(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_caller()
         .inputs(&[Input::Of(OB_PICK)])
         .setup(|e, case| {
@@ -6847,6 +7187,7 @@ fn ob_string_construct_from_text() {
 #[test]
 fn ob_string_copy_construct() {
     Diff::new(entry!(0x0044_a500, debug_string::copy_construct(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_caller()
         .inputs(&[Input::Of(OB_PICK)])
         .setup(|e, case| {
@@ -6861,6 +7202,7 @@ fn ob_string_copy_construct() {
 #[test]
 fn ob_string_destruct() {
     Diff::new(entry!(0x0044_a540, debug_string::destruct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_PICK)])
         .setup(|e, case| {
@@ -6874,6 +7216,7 @@ fn ob_string_destruct() {
 #[test]
 fn ob_string_c_str() {
     Diff::new(entry!(0x0044_a560, debug_string::c_str(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_PICK)])
         .setup(|e, case| {
@@ -6893,6 +7236,7 @@ fn ob_right_length(this: u32, right: u32) -> u32 {
 #[test]
 fn ob_string_assign_range() {
     Diff::new(entry!(0x0044_a580, debug_string::assign_range(u32, u32, u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Of(OB_PICK),
@@ -6918,6 +7262,7 @@ fn ob_string_assign_range() {
 #[test]
 fn ob_string_assign_text() {
     Diff::new(entry!(0x0044_a640, debug_string::assign_text(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_PICK), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
@@ -6938,6 +7283,7 @@ fn ob_string_assign_text() {
 #[test]
 fn ob_string_text_length() {
     Diff::new(entry!(0x0044_a670, debug_string::text_length(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_PICK)])
         .setup(|e, case| {
@@ -6951,6 +7297,7 @@ fn ob_string_text_length() {
 #[test]
 fn ob_string_erase() {
     Diff::new(entry!(0x0044_a690, debug_string::erase(u32, u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Of(OB_PICK),
@@ -6970,6 +7317,7 @@ fn ob_string_erase() {
 #[test]
 fn ob_string_tidy() {
     Diff::new(entry!(0x0044_a730, debug_string::tidy(u32, bool, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Of(OB_PICK),
@@ -6988,6 +7336,7 @@ fn ob_string_tidy() {
 #[test]
 fn ob_string_construct_proxy() {
     Diff::new(entry!(0x0044_a7b0, debug_string::construct_proxy(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -7001,6 +7350,7 @@ fn ob_string_construct_proxy() {
 #[test]
 fn ob_string_construct_proxy_from() {
     Diff::new(entry!(0x0044_a7d0, debug_string::construct_proxy_from(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -7014,6 +7364,7 @@ fn ob_string_construct_proxy_from() {
 #[test]
 fn ob_string_assign_chars() {
     Diff::new(entry!(0x0044_a7f0, debug_string::assign_chars(u32, u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Of(OB_PICK),
@@ -7052,6 +7403,7 @@ const OB_SEEDS: &[u32] = &[0, 1, 2, 0x7fff, 0xdead_beef];
 #[test]
 fn ob_bound_object_construct() {
     Diff::new(entry!(0x0050_e820, object::bound_object_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_caller()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -7069,6 +7421,7 @@ fn ob_bound_object_construct() {
 #[test]
 fn ob_copy_point() {
     Diff::new(entry!(0x0050_e8b0, object::copy_box_point(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -7088,6 +7441,7 @@ fn ob_copy_point() {
 #[test]
 fn ob_default_bound() {
     Diff::new(entry!(0x0050_e8f0, object::default_bound() -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(&[0, 1, 2, 0xffff_fffe, 0xffff_ffff])])
         .setup(|e, case| {
@@ -7103,6 +7457,7 @@ fn ob_default_bound() {
 #[test]
 fn ob_set_point() {
     Diff::new(entry!(0x0050_e960, object::set_point(u32, u32, u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Word, Input::Of(&[0, 0x8000, 0x1_7fff]), Input::Word])
         .setup(|e, case| {
@@ -7117,6 +7472,7 @@ fn ob_set_point() {
 #[test]
 fn ob_bound_object_deleting_destructor() {
     Diff::new(entry!(0x0050_e990, object::bound_object_deleting_destructor(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -7136,6 +7492,7 @@ fn ob_bound_object_deleting_destructor() {
 #[test]
 fn ob_bound_data_construct() {
     Diff::new(entry!(0x0050_e9c0, object::bound_data_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7149,6 +7506,7 @@ fn ob_bound_data_construct() {
 #[test]
 fn ob_bound_object_destruct() {
     Diff::new(entry!(0x0050_e9f0, object::bound_object_destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2]), Input::Flag])
         .setup(|e, case| {
@@ -7179,6 +7537,7 @@ fn ob_points(e: &mut Engine, seed: u32) -> u32 {
 #[test]
 fn ob_points_difference() {
     Diff::new(entry!(0x0050_ea10, object::points_difference(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
@@ -7193,6 +7552,7 @@ fn ob_points_difference() {
 #[test]
 fn ob_points_sum() {
     Diff::new(entry!(0x0050_ea50, object::points_sum(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
@@ -7207,6 +7567,7 @@ fn ob_points_sum() {
 #[test]
 fn ob_word_012031e4() {
     Diff::new(entry!(0x0050_ea90, object::bound_extra_data_name() -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -7221,6 +7582,7 @@ fn ob_word_012031e4() {
 #[test]
 fn ob_copy_bound() {
     Diff::new(entry!(0x0050_eaa0, object::copy_bound(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7235,6 +7597,7 @@ fn ob_copy_bound() {
 #[test]
 fn ob_bound_min_as_floats() {
     Diff::new(entry!(0x0050_ead0, object::bound_min_as_floats(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7249,6 +7612,7 @@ fn ob_bound_min_as_floats() {
 #[test]
 fn ob_point_x() {
     Diff::new(entry!(0x0050_eb30, object::point_x(u32) -> f32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7262,6 +7626,7 @@ fn ob_point_x() {
 #[test]
 fn ob_point_y() {
     Diff::new(entry!(0x0050_eb50, object::point_y(u32) -> f32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7275,6 +7640,7 @@ fn ob_point_y() {
 #[test]
 fn ob_point_z() {
     Diff::new(entry!(0x0050_eb70, object::point_z(u32) -> f32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7288,6 +7654,7 @@ fn ob_point_z() {
 #[test]
 fn ob_bound_max_as_floats() {
     Diff::new(entry!(0x0050_eb90, object::bound_max_as_floats(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7327,6 +7694,7 @@ const OB_COMPONENTS: &[u32] = &[0, 0x0003_0007, 0xfff0_0010, 0x1234_edcb, 0x0000
 #[test]
 fn ob_bound_size() {
     Diff::new(entry!(0x0050_ebf0, object::bound_size(u32) -> f32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_root()
         .inputs(&[
             Input::Of(OB_PAIRS),
@@ -7344,6 +7712,7 @@ fn ob_bound_size() {
 #[test]
 fn ob_point_difference() {
     Diff::new(entry!(0x0050_ec30, object::point_difference(u32, u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_PAIRS), Input::Of(OB_PAIRS), Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -7364,6 +7733,7 @@ fn ob_point_difference() {
 #[test]
 fn ob_point_length() {
     Diff::new(entry!(0x0050_ec80, object::point_length(u32) -> f64))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_root()
         .inputs(&[
             Input::Of(OB_COMPONENTS),
@@ -7381,6 +7751,7 @@ fn ob_point_length() {
 #[test]
 fn ob_save_bound() {
     Diff::new(entry!(0x0050_ece0, object::save_bound(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(&[0, 1, 0x80]), Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7396,6 +7767,7 @@ fn ob_save_bound() {
 #[test]
 fn ob_swap_bound() {
     Diff::new(entry!(0x0050_ed30, object::swap_bound(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7409,6 +7781,7 @@ fn ob_swap_bound() {
 #[test]
 fn ob_load_bound() {
     Diff::new(entry!(0x0050_edd0, object::load_bound(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Flag,
@@ -7434,6 +7807,7 @@ fn ob_load_bound() {
 #[test]
 fn ob_clone_3d_unflagged() {
     Diff::new(entry!(0x0050_ee20, object::clone_3d_unflagged(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
@@ -7462,6 +7836,7 @@ fn ob_clone_3d_unflagged() {
 #[test]
 fn ob_clone_3d_unflagged_goes_direct() {
     let report = Diff::new(entry!(0x0050_ee20, object::clone_3d_unflagged(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -7485,6 +7860,7 @@ const OB_SCALES: [(f64, f64); 5] = [(1.0, 1.0), (2.0, 1.0), (0.0, 1.0), (2.0, 2.
 #[test]
 fn ob_clone_3d() {
     Diff::new(entry!(0x0050_ee50, object::bound_object_clone_3d(u32, u32, u8) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             // The form is one of the two special forms.
@@ -7631,6 +8007,7 @@ fn ob_clone_3d() {
 #[test]
 fn ob_clear_parent_list() {
     Diff::new(entry!(0x0050_f5a0, object::clear_parent_list(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(OB_SEEDS)])
         .setup(|e, case| {
@@ -7644,6 +8021,7 @@ fn ob_clear_parent_list() {
 #[test]
 fn ob_word_011c6218() {
     Diff::new(entry!(0x0050_f5c0, object::clone_controller_word() -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -7658,6 +8036,7 @@ fn ob_word_011c6218() {
 #[test]
 fn ob_model_path_slot() {
     Diff::new(entry!(0x0050_f5d0, object::model_path_slot(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS), Input::Of(&[0, 0x0101_2345])])
         .setup(|e, case| {
@@ -7673,6 +8052,7 @@ fn ob_model_path_slot() {
 #[test]
 fn ob_register_model() {
     Diff::new(entry!(0x0050_f600, object::register_model(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS), Input::Of(&[0, 0x0101_2345])])
         .setup(|e, case| {
@@ -7690,6 +8070,7 @@ fn ob_register_model() {
 #[test]
 fn ob_cast_and_call() {
     Diff::new(entry!(0x0050_f670, object::cast_and_call(u32, u32, u32, u8, u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Flag,
@@ -7728,6 +8109,7 @@ fn ob_cast_and_call() {
 #[test]
 fn ob_word_011f81dc() {
     Diff::new(entry!(0x0050_f6e0, object::file_finder() -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -7742,6 +8124,7 @@ fn ob_word_011f81dc() {
 #[test]
 fn ob_bound_anim_object_construct() {
     Diff::new(entry!(0x0050_f6f0, object::bound_anim_object_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_caller()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -7759,6 +8142,7 @@ fn ob_bound_anim_object_deleting_destructor() {
         0x0050_f710,
         object::bound_anim_object_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ob()
     .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -7778,6 +8162,7 @@ fn ob_bound_anim_object_deleting_destructor() {
 #[test]
 fn ob_bound_anim_object_destruct() {
     Diff::new(entry!(0x0050_f740, object::bound_anim_object_destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2])])
         .setup(|e, case| {
@@ -7794,6 +8179,7 @@ fn ob_bound_anim_object_destruct() {
 #[test]
 fn ob_register_model_again() {
     Diff::new(entry!(0x0050_f760, object::register_model_again(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -7810,6 +8196,7 @@ fn ob_register_model_again() {
 #[test]
 fn ob_forward_to_empty() {
     Diff::new(entry!(0x0050_f780, object::forward_to_empty(u32, u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS), Input::Of(&[0, 1, 0x1ff])])
         .setup(|e, case| {
@@ -7823,6 +8210,7 @@ fn ob_forward_to_empty() {
 #[test]
 fn ob_bound_tree_object_construct() {
     Diff::new(entry!(0x0050_f7a0, object::bound_tree_object_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_caller()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -7840,6 +8228,7 @@ fn ob_bound_tree_object_deleting_destructor() {
         0x0050_f7c0,
         object::bound_tree_object_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ob()
     .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -7859,6 +8248,7 @@ fn ob_bound_tree_object_deleting_destructor() {
 #[test]
 fn ob_bound_tree_object_destruct() {
     Diff::new(entry!(0x0050_f7f0, object::bound_tree_object_destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2])])
         .setup(|e, case| {
@@ -7875,6 +8265,7 @@ fn ob_bound_tree_object_destruct() {
 #[test]
 fn ob_object_construct() {
     Diff::new(entry!(0x0050_f8c0, object::object_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(&[0, 5])])
         .setup(|e, case| {
@@ -7889,6 +8280,7 @@ fn ob_object_construct() {
 #[test]
 fn ob_object_deleting_destructor() {
     Diff::new(entry!(0x0050_f900, object::object_deleting_destructor(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -7908,6 +8300,7 @@ fn ob_object_deleting_destructor() {
 #[test]
 fn ob_object_destruct() {
     Diff::new(entry!(0x0050_f930, object::object_destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Of(TEMPORARY),
@@ -7932,6 +8325,7 @@ fn ob_object_destruct() {
 #[test]
 fn ob_set_previous() {
     Diff::new(entry!(0x0050_f9a0, object::set_previous(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -7945,6 +8339,7 @@ fn ob_set_previous() {
 #[test]
 fn ob_set_word_20() {
     Diff::new(entry!(0x0050_f9c0, object::set_word_20(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -7958,6 +8353,7 @@ fn ob_set_word_20() {
 #[test]
 fn ob_is_named_type_20() {
     Diff::new(entry!(0x0050_fb90, object::is_named_type_20(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Flag,
@@ -7985,6 +8381,7 @@ fn ob_is_named_type_20() {
 #[test]
 fn ob_zero() {
     Diff::new(entry!(0x0050_fbe0, object::zero(u32, u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[Input::Of(WORDS), Input::Of(WORDS), Input::Of(WORDS)])
         .setup(|e, case| {
@@ -7998,6 +8395,7 @@ fn ob_zero() {
 #[test]
 fn ob_register_form_model() {
     Diff::new(entry!(0x0050_fbf0, object::register_form_model(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             // The form: one of the special forms; of type 0x2a; another.
@@ -8055,6 +8453,7 @@ fn ob_register_form_model() {
 #[test]
 fn ob_model_path() {
     Diff::new(entry!(0x0050_fd90, object::model_path(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Flag,
@@ -8084,6 +8483,7 @@ fn ob_scaled_model_file_name() {
         0x0050_fdf0,
         object::scaled_model_file_name(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ob()
     .inputs(&[Input::F64])
     .float_sweep(64)
@@ -8608,6 +9008,7 @@ fn pk_list_cases(d: Diff) -> Diff {
 #[test]
 fn pk_list_destruct() {
     Diff::new(entry!(0x0067_e3a0, package_list::destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_list()
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
@@ -8617,6 +9018,7 @@ fn pk_list_destruct() {
 #[test]
 fn pk_list_free() {
     Diff::new(entry!(0x0067_e400, package_list::free(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_list()
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
@@ -8626,6 +9028,7 @@ fn pk_list_free() {
 #[test]
 fn pk_list_add_tail() {
     Diff::new(entry!(0x0067_e420, package_list::add_tail(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 1, 2, 4]), Input::Of(WORDS)])
         .setup(|e, case| {
@@ -8639,6 +9042,7 @@ fn pk_list_add_tail() {
 #[test]
 fn pk_list_copy() {
     Diff::new(entry!(0x0067_e440, package_list::copy(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
@@ -8655,6 +9059,7 @@ fn pk_list_copy() {
 #[test]
 fn pk_lists_differ() {
     Diff::new(entry!(0x0067_e4a0, package_list::lists_differ(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -8684,6 +9089,7 @@ const PK_IDS: [&[u32]; 6] = [
 #[test]
 fn pk_list_init_item() {
     Diff::new(entry!(0x0067_e560, package_list::init_item(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         // Not `.pk()`: its stack words compare by their place in frames shaped alike (the id's, the
         // name's and the removal's), since the typed loop makes no call between one node's name and
         // the next node's id that would tell a new local at the same address from the old one.
@@ -8738,6 +9144,7 @@ fn pk_in_schedule_window() {
         0x0067_e700,
         package_list::in_schedule_window(i32, i32, f32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk()
     .inputs(&[
         Input::Of(&[0, 5, 20, 23, 0xffff_ffff]),
@@ -8754,6 +9161,7 @@ fn pk_find_current_package() {
         0x0067_e780,
         package_list::find_current_package(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_caller()
     .inputs(&[
         // The list: its seed and size (0: empty), a null item in it.
@@ -8835,6 +9243,7 @@ fn pk_missed_packages() {
         0x0067_ec40,
         package_list::missed_packages(u32, u32, u32, u32, f32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_caller()
     .inputs(&[
         // The list's seed and size (0: empty).
@@ -8897,6 +9306,7 @@ fn pk_missed_packages() {
 #[test]
 fn pk_is_missable() {
     Diff::new(entry!(0x0067_efd0, package_list::is_missable(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 4, 0xffff_fffb, 0xffff_ffff])])
         .setup(|e, case| {
@@ -8914,6 +9324,7 @@ fn pk_is_missable() {
 #[test]
 fn pk_day_fits() {
     Diff::new(entry!(0x0067_8d40, schedule::day_fits(u32, u8) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_caller()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0x7f, 0x80, 0xff]),
@@ -8937,6 +9348,7 @@ const PK_SEEDS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 #[test]
 fn pk_schedule_compare() {
     Diff::new(entry!(0x0067_8a80, schedule::compare(u32, u32) -> i32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_caller()
         .inputs(&[Input::Of(PK_SEEDS), Input::Of(PK_SEEDS)])
         .setup(|e, case| {
@@ -8962,6 +9374,7 @@ fn pk_schedule_day_of_week() {
         0x0067_8cc0,
         schedule::day_of_week(u32) -> i8
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_schedule()
     .run()
     .assert_same();
@@ -8970,6 +9383,7 @@ fn pk_schedule_day_of_week() {
 #[test]
 fn pk_schedule_date() {
     Diff::new(entry!(0x0067_8ce0, schedule::date(u32) -> u8))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_schedule()
         .run()
         .assert_same();
@@ -8978,6 +9392,7 @@ fn pk_schedule_date() {
 #[test]
 fn pk_schedule_construct() {
     Diff::new(entry!(0x0067_fcb0, schedule::construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -8991,6 +9406,7 @@ fn pk_schedule_construct() {
 #[test]
 fn pk_schedule_swap_three_words() {
     Diff::new(entry!(0x0067_ff10, schedule::swap_three_words(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -9020,6 +9436,7 @@ fn pk_schedule_pair_cases(d: Diff) -> Diff {
 #[test]
 fn pk_schedule_assign() {
     Diff::new(entry!(0x0067_fcf0, schedule::assign(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[2, 6])])
         .setup(|e, case| {
@@ -9033,6 +9450,7 @@ fn pk_schedule_assign() {
 #[test]
 fn pk_schedule_set_from() {
     Diff::new(entry!(0x0067_fd40, schedule::set_from(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_schedule_pair()
         .run()
         .assert_same();
@@ -9044,6 +9462,7 @@ fn pk_schedule_differs() {
         0x0067_fe10,
         schedule::differs(u32, u32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_schedule_pair()
     .run()
     .assert_same();
@@ -9065,6 +9484,7 @@ fn pk_schedule_setter_cases(d: Diff) -> Diff {
 #[test]
 fn pk_schedule_set_day_of_week() {
     Diff::new(entry!(0x0067_fdb0, schedule::set_day_of_week(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_schedule_setter()
         .run()
         .assert_same();
@@ -9073,6 +9493,7 @@ fn pk_schedule_set_day_of_week() {
 #[test]
 fn pk_schedule_set_date() {
     Diff::new(entry!(0x0067_fdd0, schedule::set_date(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_schedule_setter()
         .run()
         .assert_same();
@@ -9081,6 +9502,7 @@ fn pk_schedule_set_date() {
 #[test]
 fn pk_schedule_set_hour() {
     Diff::new(entry!(0x0067_fdf0, schedule::set_hour(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_schedule_setter()
         .run()
         .assert_same();
@@ -9089,6 +9511,7 @@ fn pk_schedule_set_hour() {
 #[test]
 fn pk_schedule_save() {
     Diff::new(entry!(0x0067_fec0, schedule::save(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Flag, Input::Of(&[0, 3, 7])])
         .setup(|e, case| {
@@ -9122,6 +9545,7 @@ fn pk_deleting_cases(d: Diff) -> Diff {
 #[test]
 fn pk_data_construct() {
     Diff::new(entry!(0x0067_ad20, package_data::construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(8)
         .run()
         .assert_same();
@@ -9133,6 +9557,7 @@ fn pk_data_scalar_deleting_destructor() {
         0x0067_ad40,
         package_data::scalar_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_deleting()
     .run()
     .assert_same();
@@ -9141,6 +9566,7 @@ fn pk_data_scalar_deleting_destructor() {
 #[test]
 fn pk_data_destruct() {
     Diff::new(entry!(0x0067_ad70, package_data::destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(8)
         .run()
         .assert_same();
@@ -9165,6 +9591,7 @@ fn pk_dialogue_load_game() {
         0x0067_b050,
         package_data::dialogue_load_game(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_load()
     .run()
     .assert_same();
@@ -9173,6 +9600,7 @@ fn pk_dialogue_load_game() {
 #[test]
 fn pk_dialogue_swap_endian() {
     Diff::new(entry!(0x0067_b100, package_data::dialogue_swap_endian(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(0x20)
         .run()
         .assert_same();
@@ -9181,6 +9609,7 @@ fn pk_dialogue_swap_endian() {
 #[test]
 fn pk_dialogue_construct() {
     Diff::new(entry!(0x0067_b170, package_data::dialogue_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(0x24)
         .ignore_calls(&[0x0067_ad20])
         .run()
@@ -9190,6 +9619,7 @@ fn pk_dialogue_construct() {
 #[test]
 fn pk_eat_construct() {
     Diff::new(entry!(0x0067_b950, package_data::eat_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(0xc)
         .ignore_calls(&[0x0067_ad20])
         .run()
@@ -9199,6 +9629,7 @@ fn pk_eat_construct() {
 #[test]
 fn pk_escort_construct() {
     Diff::new(entry!(0x0067_bbf0, package_data::escort_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(0x10)
         .ignore_calls(&[0x0067_ad20])
         .run()
@@ -9208,6 +9639,7 @@ fn pk_escort_construct() {
 #[test]
 fn pk_follow_construct() {
     Diff::new(entry!(0x0067_bfd0, package_data::follow_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(0x10)
         .ignore_calls(&[0x0067_ad20])
         .run()
@@ -9220,6 +9652,7 @@ fn pk_patrol_load_game() {
         0x0067_c330,
         package_data::patrol_load_game(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_load()
     .run()
     .assert_same();
@@ -9228,6 +9661,7 @@ fn pk_patrol_load_game() {
 #[test]
 fn pk_patrol_construct() {
     Diff::new(entry!(0x0067_c3f0, package_data::patrol_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(0xc)
         .ignore_calls(&[0x0067_ad20])
         .run()
@@ -9240,6 +9674,7 @@ fn pk_patrol_scalar_deleting_destructor() {
         0x0067_c420,
         package_data::patrol_scalar_deleting_destructor(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_deleting()
     .run()
     .assert_same();
@@ -9251,6 +9686,7 @@ fn pk_patrol_construct_from() {
         0x0067_c450,
         package_data::patrol_construct_from(u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_caller()
     .inputs(&[Input::Of(&[0, 1, 0x0201, 0x7766_0201, 0xffff_ffff])])
     .setup(|e, case| {
@@ -9264,6 +9700,7 @@ fn pk_patrol_construct_from() {
 #[test]
 fn pk_patrol_destruct() {
     Diff::new(entry!(0x0067_c490, package_data::patrol_destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .ignore_calls(&[0x0067_ad70])
         .inputs(&[Input::Of(&[0, 1])])
@@ -9278,6 +9715,7 @@ fn pk_patrol_destruct() {
 #[test]
 fn pk_use_item_construct() {
     Diff::new(entry!(0x0067_c770, package_data::use_item_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(0xc)
         .ignore_calls(&[0x0067_ad20])
         .run()
@@ -9290,6 +9728,7 @@ fn pk_use_weapon_swap_endian() {
         0x0067_ca10,
         package_data::use_weapon_swap_endian(u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_object(0x18)
     .run()
     .assert_same();
@@ -9298,6 +9737,7 @@ fn pk_use_weapon_swap_endian() {
 #[test]
 fn pk_clear_word_4() {
     Diff::new(entry!(0x0067_da20, package_data::clear_word_4(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
@@ -9314,6 +9754,7 @@ fn pk_event_action_construct() {
         0x0067_da40,
         package_data::event_action_construct(u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk_object(0x10)
     .run()
     .assert_same();
@@ -9336,6 +9777,7 @@ fn event_action(e: &mut Engine, seed: u32, script: bool) -> u32 {
 #[test]
 fn pk_event_action_clear() {
     Diff::new(entry!(0x0067_da80, package_data::event_action_clear(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -9352,6 +9794,7 @@ fn pk_event_action_copy() {
         0x0067_dad0,
         package_data::event_action_copy(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk()
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -9372,6 +9815,7 @@ fn pk_event_action_copy() {
 #[test]
 fn pk_location_swap_endian() {
     Diff::new(entry!(0x0067_eff0, package_data::location_swap_endian(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(0xc)
         .run()
         .assert_same();
@@ -9380,6 +9824,7 @@ fn pk_location_swap_endian() {
 #[test]
 fn pk_conditions_construct() {
     Diff::new(entry!(0x0068_0890, conditions::construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(8)
         .run()
         .assert_same();
@@ -9403,6 +9848,7 @@ fn pk_conditions_cases(d: Diff) -> Diff {
 #[test]
 fn pk_conditions_destruct() {
     Diff::new(entry!(0x0068_08b0, conditions::destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
@@ -9417,6 +9863,7 @@ fn pk_conditions_destruct() {
 #[test]
 fn pk_conditions_clear() {
     Diff::new(entry!(0x0068_0fe0, conditions::clear(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_conditions()
         .run()
         .assert_same();
@@ -9440,6 +9887,7 @@ fn pk_conditions_compare_values() {
         0x0068_1050,
         conditions::compare_values(u32, f32, f32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pk()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 0xffff_ffff]),
@@ -9453,6 +9901,7 @@ fn pk_conditions_compare_values() {
 #[test]
 fn pk_conditions_swap_function_data() {
     Diff::new(entry!(0x0068_1110, conditions::swap_function_data(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pk_object(0xc)
         .run()
         .assert_same();
@@ -9464,6 +9913,7 @@ fn pk_conditions_swap_function_data() {
 #[test]
 fn ob_string_end_string_at() {
     Diff::new(entry!(0x0044_a880, debug_string::end_string_at(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_own(0x0044_a880)
         .inputs(&[Input::Of(OB_PICK), Input::Of(&[0, 1, 3, 15])])
         .setup(|e, case| {
@@ -9477,6 +9927,7 @@ fn ob_string_end_string_at() {
 #[test]
 fn ob_string_assign_char() {
     Diff::new(entry!(0x0044_a8c0, debug_string::assign_char(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_own(0x0044_a8c0)
         .inputs(&[Input::Of(&[0, 0x41, 0xff]), Input::Of(&[0, 0x7a, 0x80])])
         .setup(|e, case| {
@@ -9493,6 +9944,7 @@ fn ob_string_assign_char() {
 #[test]
 fn ob_string_grow_storage() {
     Diff::new(entry!(0x0044_a8d0, debug_string::grow_storage(u32, u32, bool) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .inputs(&[
             Input::Of(OB_PICK),
@@ -9513,6 +9965,7 @@ fn ob_string_grow_storage() {
 #[test]
 fn ob_string_characters() {
     Diff::new(entry!(0x0044_a970, debug_string::string_characters(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_own(0x0044_a970)
         .inputs(&[Input::Of(OB_PICK)])
         .setup(|e, case| {
@@ -9526,6 +9979,7 @@ fn ob_string_characters() {
 #[test]
 fn ob_string_max_size() {
     Diff::new(entry!(0x0044_a9d0, debug_string::string_max_size(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_own(0x0044_a9d0)
         .inputs(&[Input::Of(OB_PICK)])
         .setup(|e, case| {
@@ -9542,6 +9996,7 @@ fn ob_string_copy_to_new_storage() {
         0x0044_aa10,
         debug_string::copy_to_new_storage(u32, u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ob()
     .inputs(&[
         // The strings, and (4) the heap one with a reserve too big for half again to fit.
@@ -9568,6 +10023,7 @@ fn ob_string_copy_to_new_storage() {
 #[test]
 fn ob_string_holds() {
     Diff::new(entry!(0x0044_ab90, debug_string::string_holds(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ob_own(0x0044_ab90)
         .inputs(&[Input::Of(OB_PICK), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
@@ -9661,6 +10117,7 @@ impl ExCases for Diff {
 #[test]
 fn ex_length_error_construct() {
     Diff::new(entry!(0x0044_a2e0, std_exceptions::length_error_construct(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ex_message()
         .run()
         .assert_same();
@@ -9669,6 +10126,7 @@ fn ex_length_error_construct() {
 #[test]
 fn ex_logic_error_construct() {
     Diff::new(entry!(0x0044_a310, std_exceptions::logic_error_construct(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ex_message()
         .run()
         .assert_same();
@@ -9677,6 +10135,7 @@ fn ex_logic_error_construct() {
 #[test]
 fn ex_logic_error_what() {
     Diff::new(entry!(0x0044_a380, std_exceptions::logic_error_what(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ex_built(false)
         .run()
         .assert_same();
@@ -9687,6 +10146,7 @@ fn ex_logic_error_deleting_destructor() {
     Diff::new(
         entry!(0x0044_a3a0, std_exceptions::logic_error_deleting_destructor(u32, u32) -> u32),
     )
+    .goes_by_address(LOCKFREE_HELPERS)
     .ex_built(true)
     .run()
     .assert_same();
@@ -9698,6 +10158,7 @@ fn ex_logic_error_destruct() {
         0x0044_a3d0,
         std_exceptions::logic_error_destruct(u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ex_built(false)
     .run()
     .assert_same();
@@ -9709,6 +10170,7 @@ fn ex_length_error_destruct() {
         0x0044_a400,
         std_exceptions::length_error_destruct(u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ex_built(false)
     .run()
     .assert_same();
@@ -9719,6 +10181,7 @@ fn ex_length_error_deleting_destructor() {
     Diff::new(
         entry!(0x0044_a420, std_exceptions::length_error_deleting_destructor(u32, u32) -> u32),
     )
+    .goes_by_address(LOCKFREE_HELPERS)
     .ex_built(true)
     .run()
     .assert_same();
@@ -9727,6 +10190,7 @@ fn ex_length_error_deleting_destructor() {
 #[test]
 fn ex_logic_error_copy() {
     Diff::new(entry!(0x0044_a450, std_exceptions::logic_error_copy(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ex_copy()
         .run()
         .assert_same();
@@ -9735,6 +10199,7 @@ fn ex_logic_error_copy() {
 #[test]
 fn ex_length_error_copy() {
     Diff::new(entry!(0x0044_a9a0, std_exceptions::length_error_copy(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ex_copy()
         .run()
         .assert_same();
@@ -9743,6 +10208,7 @@ fn ex_length_error_copy() {
 #[test]
 fn ex_bad_alloc_copy() {
     Diff::new(entry!(0x0044_dd10, std_exceptions::bad_alloc_copy(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ex_copy()
         .run()
         .assert_same();
@@ -9855,6 +10321,7 @@ impl WvCases for Diff {
 #[test]
 fn wv_vector_construct() {
     Diff::new(entry!(0x0044_9fd0, word_vector::word_vector_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .wv()
         .setup(|e, _| {
             wv_world(e);
@@ -9867,6 +10334,7 @@ fn wv_vector_construct() {
 #[test]
 fn wv_vector_destruct() {
     Diff::new(entry!(0x0044_a040, word_vector::word_vector_destruct(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .wv_vector()
         .run()
         .assert_same();
@@ -9875,6 +10343,7 @@ fn wv_vector_destruct() {
 #[test]
 fn wv_vector_clear() {
     Diff::new(entry!(0x0044_a0a0, word_vector::word_vector_clear(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .wv_vector()
         .run()
         .assert_same();
@@ -9883,6 +10352,7 @@ fn wv_vector_clear() {
 #[test]
 fn wv_vector_begin() {
     Diff::new(entry!(0x0044_a170, word_vector::word_vector_begin(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .wv()
         .inputs(&[Input::Of(&[0, 1, 3, 8])])
         .setup(|e, case| {
@@ -9900,6 +10370,7 @@ fn wv_vector_erase() {
         0x0044_a1a0,
         word_vector::word_vector_erase(u32, u32, u32, u32, u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .wv()
     .inputs(&[
         Input::Of(&[0, 1, 3, 8]),
@@ -9923,6 +10394,7 @@ fn wv_vector_erase() {
 #[test]
 fn wv_vector_buy() {
     Diff::new(entry!(0x0044_a240, word_vector::word_vector_buy(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .wv()
         .inputs(&[Input::Of(&[0, 1, 3, 0x3fff_ffff, 0x4000_0000, 0xffff_ffff])])
         .setup(|e, case| {
@@ -9936,6 +10408,7 @@ fn wv_vector_buy() {
 #[test]
 fn wv_vector_max_size() {
     Diff::new(entry!(0x0044_a2c0, word_vector::word_vector_max_size(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .wv_own(0x0044_a2c0)
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -9949,6 +10422,7 @@ fn wv_vector_max_size() {
 #[test]
 fn wv_word_allocator_allocate() {
     Diff::new(entry!(0x0044_abd0, word_vector::word_allocator_allocate(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .wv()
         .inputs(&[
             Input::Of(WORDS),
@@ -9965,6 +10439,7 @@ fn wv_word_allocator_allocate() {
 #[test]
 fn wv_word_allocator_max_size() {
     Diff::new(entry!(0x0044_abf0, word_vector::word_allocator_max_size(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .wv_own(0x0044_abf0)
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -9978,6 +10453,7 @@ fn wv_word_allocator_max_size() {
 #[test]
 fn wv_copy_word() {
     Diff::new(entry!(0x0044_ac20, word_vector::copy_one_word(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .wv()
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
@@ -9994,6 +10470,7 @@ fn wv_copy_word() {
 #[test]
 fn qm_release_task() {
     Diff::new(entry!(0x0044_dd60, queued_maps::release_task(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .goes_by_address(&[0x0040_19a0])
         // The count before: the last reference, none, two, the top bit.
@@ -10019,6 +10496,7 @@ fn qm_release_task() {
 #[test]
 fn qm_iterator_flag_set() {
     Diff::new(entry!(0x0044_de20, queued_maps::iterator_flag_set(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(&[0, 1, 2, 0xfe, 0xff])])
         .setup(|e, case| {
@@ -10411,6 +10889,7 @@ fn pf_copy_flags_from() {
         0x0067_a1b0,
         package_flags::copy_flags_from(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_caller()
     .ignore_calls(PF_ACCESSORS)
     .inputs(&[Input::Of(PF_WORDS), Input::Of(PF_WORDS), Input::Flag])
@@ -10434,6 +10913,7 @@ fn pf_copy_flags_from() {
 #[test]
 fn pf_pack_flag_1000() {
     Diff::new(entry!(0x0067_a380, package_flags::pack_flag_1000(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10445,6 +10925,7 @@ fn pf_set_pack_flag_1000() {
         0x0067_a3a0,
         package_flags::set_pack_flag_1000(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10453,6 +10934,7 @@ fn pf_set_pack_flag_1000() {
 #[test]
 fn pf_pack_flag_400000() {
     Diff::new(entry!(0x0067_a3f0, package_flags::pack_flag_400000(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10464,6 +10946,7 @@ fn pf_set_pack_flag_400000() {
         0x0067_a410,
         package_flags::set_pack_flag_400000(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10472,6 +10955,7 @@ fn pf_set_pack_flag_400000() {
 #[test]
 fn pf_pack_flag_800000() {
     Diff::new(entry!(0x0067_a460, package_flags::pack_flag_800000(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10480,6 +10964,7 @@ fn pf_pack_flag_800000() {
 #[test]
 fn pf_pack_flag_2000() {
     Diff::new(entry!(0x0067_a480, package_flags::pack_flag_2000(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10491,6 +10976,7 @@ fn pf_set_pack_flag_2000() {
         0x0067_a4a0,
         package_flags::set_pack_flag_2000(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10499,6 +10985,7 @@ fn pf_set_pack_flag_2000() {
 #[test]
 fn pf_pack_flag_20000() {
     Diff::new(entry!(0x0067_a4f0, package_flags::pack_flag_20000(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10510,6 +10997,7 @@ fn pf_set_pack_flag_20000() {
         0x0067_a510,
         package_flags::set_pack_flag_20000(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10518,6 +11006,7 @@ fn pf_set_pack_flag_20000() {
 #[test]
 fn pf_pack_flag_40000() {
     Diff::new(entry!(0x0067_a560, package_flags::pack_flag_40000(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10529,6 +11018,7 @@ fn pf_set_pack_flag_40000() {
         0x0067_a580,
         package_flags::set_pack_flag_40000(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10537,6 +11027,7 @@ fn pf_set_pack_flag_40000() {
 #[test]
 fn pf_pack_flag_80000() {
     Diff::new(entry!(0x0067_a5d0, package_flags::pack_flag_80000(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10548,6 +11039,7 @@ fn pf_set_pack_flag_80000() {
         0x0067_a5f0,
         package_flags::set_pack_flag_80000(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10559,6 +11051,7 @@ fn pf_set_pack_flag_200000() {
         0x0067_a640,
         package_flags::set_pack_flag_200000(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10567,6 +11060,7 @@ fn pf_set_pack_flag_200000() {
 #[test]
 fn pf_pack_flag_100000() {
     Diff::new(entry!(0x0067_a690, package_flags::pack_flag_100000(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10578,6 +11072,7 @@ fn pf_set_pack_flag_100000() {
         0x0067_a6b0,
         package_flags::set_pack_flag_100000(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10586,6 +11081,7 @@ fn pf_set_pack_flag_100000() {
 #[test]
 fn pf_pack_flag_4000000() {
     Diff::new(entry!(0x0067_a700, package_flags::pack_flag_4000000(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10597,6 +11093,7 @@ fn pf_set_pack_flag_4000000() {
         0x0067_a720,
         package_flags::set_pack_flag_4000000(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10605,6 +11102,7 @@ fn pf_set_pack_flag_4000000() {
 #[test]
 fn pf_pack_flag_8000000_clear() {
     Diff::new(entry!(0x0067_a770, package_flags::pack_flag_8000000_clear(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10616,6 +11114,7 @@ fn pf_set_pack_flag_8000000_clear() {
         0x0067_a790,
         package_flags::set_pack_flag_8000000_clear(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10624,6 +11123,7 @@ fn pf_set_pack_flag_8000000_clear() {
 #[test]
 fn pf_pack_flag_10000000_clear() {
     Diff::new(entry!(0x0067_a7e0, package_flags::pack_flag_10000000_clear(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10635,6 +11135,7 @@ fn pf_set_pack_flag_10000000_clear() {
         0x0067_a800,
         package_flags::set_pack_flag_10000000_clear(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10643,6 +11144,7 @@ fn pf_set_pack_flag_10000000_clear() {
 #[test]
 fn pf_behavior_flag_1() {
     Diff::new(entry!(0x0067_a850, package_flags::behavior_flag_1(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10654,6 +11156,7 @@ fn pf_set_behavior_flag_1() {
         0x0067_a870,
         package_flags::set_behavior_flag_1(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10662,6 +11165,7 @@ fn pf_set_behavior_flag_1() {
 #[test]
 fn pf_behavior_flag_2() {
     Diff::new(entry!(0x0067_a8d0, package_flags::behavior_flag_2(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10673,6 +11177,7 @@ fn pf_set_behavior_flag_2() {
         0x0067_a8f0,
         package_flags::set_behavior_flag_2(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10681,6 +11186,7 @@ fn pf_set_behavior_flag_2() {
 #[test]
 fn pf_behavior_flag_4() {
     Diff::new(entry!(0x0067_a950, package_flags::behavior_flag_4(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10692,6 +11198,7 @@ fn pf_set_behavior_flag_4() {
         0x0067_a970,
         package_flags::set_behavior_flag_4(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10700,6 +11207,7 @@ fn pf_set_behavior_flag_4() {
 #[test]
 fn pf_behavior_flag_8() {
     Diff::new(entry!(0x0067_a9d0, package_flags::behavior_flag_8(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10711,6 +11219,7 @@ fn pf_set_behavior_flag_8() {
         0x0067_a9f0,
         package_flags::set_behavior_flag_8(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10719,6 +11228,7 @@ fn pf_set_behavior_flag_8() {
 #[test]
 fn pf_behavior_flag_10() {
     Diff::new(entry!(0x0067_aa50, package_flags::behavior_flag_10(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10730,6 +11240,7 @@ fn pf_set_behavior_flag_10() {
         0x0067_aa70,
         package_flags::set_behavior_flag_10(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10738,6 +11249,7 @@ fn pf_set_behavior_flag_10() {
 #[test]
 fn pf_behavior_flag_20() {
     Diff::new(entry!(0x0067_aad0, package_flags::behavior_flag_20(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10749,6 +11261,7 @@ fn pf_set_behavior_flag_20() {
         0x0067_aaf0,
         package_flags::set_behavior_flag_20(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10757,6 +11270,7 @@ fn pf_set_behavior_flag_20() {
 #[test]
 fn pf_behavior_flag_40() {
     Diff::new(entry!(0x0067_ab50, package_flags::behavior_flag_40(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10768,6 +11282,7 @@ fn pf_set_behavior_flag_40() {
         0x0067_ab70,
         package_flags::set_behavior_flag_40(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10776,6 +11291,7 @@ fn pf_set_behavior_flag_40() {
 #[test]
 fn pf_behavior_flag_80() {
     Diff::new(entry!(0x0067_abd0, package_flags::behavior_flag_80(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10787,6 +11303,7 @@ fn pf_set_behavior_flag_80() {
         0x0067_abf0,
         package_flags::set_behavior_flag_80(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10795,6 +11312,7 @@ fn pf_set_behavior_flag_80() {
 #[test]
 fn pf_behavior_flag_100() {
     Diff::new(entry!(0x0067_ac50, package_flags::behavior_flag_100(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10806,6 +11324,7 @@ fn pf_set_behavior_flag_100() {
         0x0067_ac70,
         package_flags::set_behavior_flag_100(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -10814,6 +11333,7 @@ fn pf_set_behavior_flag_100() {
 #[test]
 fn pf_type_table_entry() {
     Diff::new(entry!(0x0067_acd0, package_flags::type_table_entry(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf()
         .inputs(&[Input::Of(&[0, 1, 2, 0x7f, 0x80, 0xff])])
         .setup(|e, case| {
@@ -10829,6 +11349,7 @@ fn pf_type_table_entry() {
 #[test]
 fn pf_construct() {
     Diff::new(entry!(0x0067_07c0, package::construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf()
         .inputs(&[Input::Of(&[0, 5])])
         .setup(|e, case| {
@@ -10845,6 +11366,7 @@ fn pf_construct() {
 #[test]
 fn pf_reset() {
     Diff::new(entry!(0x0067_09d0, package::reset(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages()
         .run()
         .assert_same();
@@ -10875,6 +11397,7 @@ const PF_CREATED_TYPES: &[u32] = &[
 #[test]
 fn pf_create_package() {
     Diff::new(entry!(0x0067_0b90, package::create_package(i32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_caller()
         .inputs(&[
             Input::Of(PF_CREATED_TYPES),
@@ -10903,6 +11426,7 @@ fn pf_create_package() {
 #[test]
 fn pf_pack_flag_40() {
     Diff::new(entry!(0x0067_0ed0, package::pack_flag_40(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10911,6 +11435,7 @@ fn pf_pack_flag_40() {
 #[test]
 fn pf_pack_flag_10() {
     Diff::new(entry!(0x0067_0ef0, package::pack_flag_10(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10919,6 +11444,7 @@ fn pf_pack_flag_10() {
 #[test]
 fn pf_pack_flag_80() {
     Diff::new(entry!(0x0067_0f10, package::pack_flag_80(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10927,6 +11453,7 @@ fn pf_pack_flag_80() {
 #[test]
 fn pf_pack_flag_20() {
     Diff::new(entry!(0x0067_0f40, package::pack_flag_20(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10935,6 +11462,7 @@ fn pf_pack_flag_20() {
 #[test]
 fn pf_pack_flag_100() {
     Diff::new(entry!(0x0067_0f60, package::pack_flag_100(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10943,6 +11471,7 @@ fn pf_pack_flag_100() {
 #[test]
 fn pf_once_per_day() {
     Diff::new(entry!(0x0067_0f90, package::once_per_day(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -10956,6 +11485,7 @@ const PF_NEW_TYPES: &[u32] = &[
 #[test]
 fn pf_set_pack_type() {
     Diff::new(entry!(0x0067_0fc0, package::set_pack_type(u32, i32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_caller()
         .max_cases(2560)
         .inputs(&[
@@ -10974,6 +11504,7 @@ fn pf_set_pack_type() {
 #[test]
 fn pf_set_pack_type_without_memory() {
     Diff::new(entry!(0x0067_0fc0, package::set_pack_type(u32, i32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_caller()
         .inputs(&[Input::Of(&[1, 2, 8, 0xd, 0xf, 0x10])])
         .setup(|e, case| {
@@ -10990,6 +11521,7 @@ fn pf_set_pack_type_without_memory() {
 #[test]
 fn pf_set_pack_flag_800000() {
     Diff::new(entry!(0x0067_1a20, package::set_pack_flag_800000(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_setter()
         .run()
         .assert_same();
@@ -10998,6 +11530,7 @@ fn pf_set_pack_flag_800000() {
 #[test]
 fn pf_set_specific_flag_40() {
     Diff::new(entry!(0x0067_1a70, package::set_specific_flag_40(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_setter()
         .run()
         .assert_same();
@@ -11009,6 +11542,7 @@ fn pf_set_specific_flag_1_clear() {
         0x0067_1ad0,
         package::set_specific_flag_1_clear(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -11020,6 +11554,7 @@ fn pf_set_specific_flag_2_clear() {
         0x0067_1b30,
         package::set_specific_flag_2_clear(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -11031,6 +11566,7 @@ fn pf_set_specific_flag_4_clear() {
         0x0067_1b90,
         package::set_specific_flag_4_clear(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -11042,6 +11578,7 @@ fn pf_set_specific_flag_8_clear() {
         0x0067_1bf0,
         package::set_specific_flag_8_clear(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -11053,6 +11590,7 @@ fn pf_set_specific_flag_10_clear() {
         0x0067_1c50,
         package::set_specific_flag_10_clear(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -11064,6 +11602,7 @@ fn pf_set_specific_flag_20_clear() {
         0x0067_1cb0,
         package::set_specific_flag_20_clear(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_setter()
     .run()
     .assert_same();
@@ -11072,6 +11611,7 @@ fn pf_set_specific_flag_20_clear() {
 #[test]
 fn pf_set_location() {
     Diff::new(entry!(0x0067_1d30, package::set_location(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and_location()
         .run()
         .assert_same();
@@ -11080,6 +11620,7 @@ fn pf_set_location() {
 #[test]
 fn pf_set_second_location() {
     Diff::new(entry!(0x0067_1e10, package::set_second_location(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and_location()
         .run()
         .assert_same();
@@ -11088,6 +11629,7 @@ fn pf_set_second_location() {
 #[test]
 fn pf_dialogue_say_to() {
     Diff::new(entry!(0x0067_2710, package::dialogue_say_to(u32) -> u8))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages()
         .run()
         .assert_same();
@@ -11096,6 +11638,7 @@ fn pf_dialogue_say_to() {
 #[test]
 fn pf_dialogue_topic() {
     Diff::new(entry!(0x0067_2760, package::dialogue_topic(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages()
         .run()
         .assert_same();
@@ -11104,6 +11647,7 @@ fn pf_dialogue_topic() {
 #[test]
 fn pf_dialogue_do_not_control_target() {
     Diff::new(entry!(0x0067_27b0, package::dialogue_do_not_control_target(u32) -> u8))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages()
         .run()
         .assert_same();
@@ -11112,6 +11656,7 @@ fn pf_dialogue_do_not_control_target() {
 #[test]
 fn pf_dialogue_no_headtrack() {
     Diff::new(entry!(0x0067_2800, package::dialogue_no_headtrack(u32) -> u8))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages()
         .run()
         .assert_same();
@@ -11123,6 +11668,7 @@ const PF_FOVS: &[u32] = &[0x3fc0_0000, 0x8000_0000, 0x7f80_0001, 0x7fc0_0000];
 #[test]
 fn pf_dialogue_fov() {
     Diff::new(entry!(0x0067_2850, package::dialogue_fov(u32) -> f32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and(PF_FOVS)
         .setup(|e, case| {
             pf_world(e);
@@ -11143,6 +11689,7 @@ const PF_ARGUMENTS: &[u32] = &[0, 1, 0x8000_0000];
 #[test]
 fn pf_acquire_radius() {
     Diff::new(entry!(0x0067_28a0, package::acquire_radius(u32, u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and(PF_ARGUMENTS)
         .ignore_calls(PL_IN_PLACE)
         .setup(|e, case| {
@@ -11159,6 +11706,7 @@ fn pf_acquire_radius() {
 #[test]
 fn pf_initial_target_count() {
     Diff::new(entry!(0x0067_2930, package::initial_target_count(u32) -> i32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages()
         .run()
         .assert_same();
@@ -11167,6 +11715,7 @@ fn pf_initial_target_count() {
 #[test]
 fn pf_set_dialogue_topic() {
     Diff::new(entry!(0x0067_29d0, package::set_dialogue_topic(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and(&[0, 0x0101_0d00])
         .run()
         .assert_same();
@@ -11178,6 +11727,7 @@ fn pf_set_dialogue_do_not_control_target() {
         0x0067_2aa0,
         package::set_dialogue_do_not_control_target(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_packages_and(PF_BYTES)
     .run()
     .assert_same();
@@ -11189,6 +11739,7 @@ fn pf_set_dialogue_no_headtrack() {
         0x0067_2b70,
         package::set_dialogue_no_headtrack(u32, u8)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pf_packages_and(PF_BYTES)
     .run()
     .assert_same();
@@ -11197,6 +11748,7 @@ fn pf_set_dialogue_no_headtrack() {
 #[test]
 fn pf_set_dialogue_fov() {
     Diff::new(entry!(0x0067_2c40, package::set_dialogue_fov(u32, f32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and(PF_FOVS)
         .run()
         .assert_same();
@@ -11205,6 +11757,7 @@ fn pf_set_dialogue_fov() {
 #[test]
 fn pf_use_weapon_data() {
     Diff::new(entry!(0x0067_2d10, package::use_weapon_data(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages()
         .run()
         .assert_same();
@@ -11213,6 +11766,7 @@ fn pf_use_weapon_data() {
 #[test]
 fn pf_second_location() {
     Diff::new(entry!(0x0067_2dd0, package::second_location(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages()
         .run()
         .assert_same();
@@ -11221,6 +11775,7 @@ fn pf_second_location() {
 #[test]
 fn pf_search_location() {
     Diff::new(entry!(0x0067_2f20, package::search_location(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_caller()
         .inputs(&[Input::Of(PF_TYPES), Input::Of(PF_SEEDS)])
         .setup(|e, case| {
@@ -11234,6 +11789,7 @@ fn pf_search_location() {
 #[test]
 fn pf_set_target() {
     Diff::new(entry!(0x0067_2fc0, package::set_target(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and_location()
         .run()
         .assert_same();
@@ -11242,6 +11798,7 @@ fn pf_set_target() {
 #[test]
 fn pf_specific_flag_2() {
     Diff::new(entry!(0x0067_4d20, package::specific_flag_2(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -11250,6 +11807,7 @@ fn pf_specific_flag_2() {
 #[test]
 fn pf_is_created() {
     Diff::new(entry!(0x0067_4d40, package::is_created(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -11258,6 +11816,7 @@ fn pf_is_created() {
 #[test]
 fn pf_set_is_created() {
     Diff::new(entry!(0x0067_4d70, package::set_is_created(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and(PF_BYTES)
         .run()
         .assert_same();
@@ -11266,6 +11825,7 @@ fn pf_set_is_created() {
 #[test]
 fn pf_type_9_data_construct() {
     Diff::new(entry!(0x0067_acf0, package::type_9_data_construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_caller()
         .setup(|e, _| {
             world(e);
@@ -11278,6 +11838,7 @@ fn pf_type_9_data_construct() {
 #[test]
 fn pf_is_script_package() {
     Diff::new(entry!(0x0067_4dd0, package::is_script_package(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -11286,6 +11847,7 @@ fn pf_is_script_package() {
 #[test]
 fn pf_set_script_package() {
     Diff::new(entry!(0x0067_4e00, package::set_script_package(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_setter()
         .run()
         .assert_same();
@@ -11294,6 +11856,7 @@ fn pf_set_script_package() {
 #[test]
 fn pf_is_never_to_run() {
     Diff::new(entry!(0x0067_4e40, package::is_never_to_run(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -11302,6 +11865,7 @@ fn pf_is_never_to_run() {
 #[test]
 fn pf_set_never_run() {
     Diff::new(entry!(0x0067_4e70, package::set_never_run(u32, u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf()
         .ignore_calls(&[0x0068_0020])
         .inputs(&[
@@ -11371,6 +11935,7 @@ const PF_INIT_TYPES: &[u32] = &[0, 3, 9, 0xc, 0xd, 0xe];
 #[test]
 fn pf_init_item() {
     Diff::new(entry!(0x0067_4930, package::init_item(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_caller()
         .local_at(0x0048_5d50, 0, 4)
         .max_cases(1024)
@@ -12107,6 +12672,7 @@ impl PlCases for Diff {
 #[test]
 fn pl_second_location_world() {
     Diff::new(entry!(0x0067_4fd0, package_place::second_location_world(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12115,6 +12681,7 @@ fn pl_second_location_world() {
 #[test]
 fn pl_second_location_cell() {
     Diff::new(entry!(0x0067_51a0, package_place::second_location_cell(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12140,6 +12707,7 @@ fn pl_second_location_coord() {
         0x0067_5360,
         package_place::second_location_coord(u32, u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl_coord()
     .run()
     .assert_same();
@@ -12190,6 +12758,7 @@ fn pl_second_location_reaches_the_start_location() {
 #[test]
 fn pl_second_location_radius() {
     Diff::new(entry!(0x0067_5670, package_place::second_location_radius(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl()
         .ignore_calls(&[0x0067_2dd0])
         .inputs(&[Input::Of(PL_TYPES), Input::Of(PL_SEEDS)])
@@ -12204,6 +12773,7 @@ fn pl_second_location_radius() {
 #[test]
 fn pl_second_location_reference() {
     Diff::new(entry!(0x0067_56a0, package_place::second_location_reference(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12212,6 +12782,7 @@ fn pl_second_location_reference() {
 #[test]
 fn pl_search_location_cell() {
     Diff::new(entry!(0x0067_57e0, package_place::search_location_cell(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12223,6 +12794,7 @@ fn pl_search_location_coord() {
         0x0067_5830,
         package_place::search_location_coord(u32, u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl_coord()
     .run()
     .assert_same();
@@ -12231,6 +12803,7 @@ fn pl_search_location_coord() {
 #[test]
 fn pl_search_location_radius() {
     Diff::new(entry!(0x0067_58a0, package_place::search_location_radius(u32, u32) -> i32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12239,6 +12812,7 @@ fn pl_search_location_radius() {
 #[test]
 fn pl_compute_initial_target() {
     Diff::new(entry!(0x0067_59e0, package_place::compute_initial_target(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12247,6 +12821,7 @@ fn pl_compute_initial_target() {
 #[test]
 fn pl_location_world() {
     Diff::new(entry!(0x0067_5a50, package_place::location_world(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12255,6 +12830,7 @@ fn pl_location_world() {
 #[test]
 fn pl_location_cell() {
     Diff::new(entry!(0x0067_5c20, package_place::location_cell(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12266,6 +12842,7 @@ fn pl_location_coord() {
         0x0067_5de0,
         package_place::location_coord(u32, u32, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl_coord()
     .run()
     .assert_same();
@@ -12274,6 +12851,7 @@ fn pl_location_coord() {
 #[test]
 fn pl_location_reference() {
     Diff::new(entry!(0x0067_6140, package_place::location_reference(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12282,6 +12860,7 @@ fn pl_location_reference() {
 #[test]
 fn pl_location_radius_for() {
     Diff::new(entry!(0x0067_6280, package_place::location_radius_for(u32, u32) -> i32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_caller()
         .max_cases(1024)
         .inputs(&[Input::Of(PL_TYPES), Input::Of(PL_SEEDS), Input::Flag])
@@ -12353,6 +12932,7 @@ fn pl_subject_at_second_location() {
         0x0067_6390,
         package_place::subject_at_second_location(u32, u32, u32, u8, f32, u8) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl_caller()
     .max_cases(4096)
     .inputs(&[
@@ -12393,6 +12973,7 @@ fn pl_subject_at_location() {
         0x0067_68d0,
         package_place::subject_at_location(u32, u32, u8, f32, u8) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl_caller()
     .max_cases(4096)
     .inputs(&[
@@ -12418,6 +12999,7 @@ fn pl_subject_at_location() {
 #[test]
 fn pl_actor_at_ref_target() {
     Diff::new(entry!(0x0067_6e40, package_place::actor_at_ref_target(u32, u32, i32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor_word(&[0, 15, 0xffff_ff00])
         .run()
         .assert_same();
@@ -12426,6 +13008,7 @@ fn pl_actor_at_ref_target() {
 #[test]
 fn pl_target_at_location() {
     Diff::new(entry!(0x0067_73a0, package_place::target_at_location(u32, u32, i32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor_word(&[0, 15, 0xffff_ff00])
         .run()
         .assert_same();
@@ -12434,6 +13017,7 @@ fn pl_target_at_location() {
 #[test]
 fn pl_target_at_second_location() {
     Diff::new(entry!(0x0067_7570, package_place::target_at_second_location(u32, u32, f32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_some_actor_word(&[0xbf80_0000, 0, 0x4348_0000, 0x7fc0_0000])
         .run()
         .assert_same();
@@ -12442,6 +13026,7 @@ fn pl_target_at_second_location() {
 #[test]
 fn pl_follow_target() {
     Diff::new(entry!(0x0067_80e0, package_place::follow_target(u32, u32, u8) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_caller()
         .max_cases(4096)
         .inputs(&[Input::Of(PL_TYPES), Input::Of(PL_SEEDS), Input::Of(&[0, 1])])
@@ -12468,6 +13053,7 @@ fn pl_follow_target() {
 #[test]
 fn pl_follow_candidate() {
     Diff::new(entry!(0x0067_84f0, package_place::follow_candidate(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_caller()
         .max_cases(1024)
         .inputs(&[
@@ -12511,6 +13097,7 @@ fn pl_radius_actor_to_location() {
         0x0067_8670,
         package_place::radius_actor_to_location(u32, u32, u8) -> f32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl_actor_word(&[0, 1])
     .run()
     .assert_same();
@@ -12522,6 +13109,7 @@ fn pl_radius_actor_to_ref_target() {
         0x0067_87e0,
         package_place::radius_actor_to_ref_target(u32, u32, u8) -> f32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl_some_actor_word(&[0, 1])
     .run()
     .assert_same();
@@ -12538,6 +13126,7 @@ fn pl_reach_adjustment_precision() {
         0x0067_87e0,
         package_place::radius_actor_to_ref_target(u32, u32, u8) -> f32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl_caller()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -12569,6 +13158,7 @@ fn pl_reach_adjustment_precision() {
 #[test]
 fn pl_target_is_actor() {
     Diff::new(entry!(0x0067_8ec0, package_place::target_is_actor(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor()
         .run()
         .assert_same();
@@ -12580,6 +13170,7 @@ fn pl_actor_process_allows() {
         0x0067_7760,
         package_place::actor_process_allows(u32, u32) -> u8
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl_actor()
     .run()
     .assert_same();
@@ -12609,6 +13200,7 @@ fn pl_calculate_procedure_type() {
         0x0067_77b0,
         package_place::calculate_procedure_type(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pt()
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -12638,6 +13230,7 @@ fn pl_calculate_procedure_type_fixed() {
         0x0067_77b0,
         package_place::calculate_procedure_type(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pt()
     .inputs(&[Input::Of(PT_FIXED_TYPES), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -12664,6 +13257,7 @@ fn pl_procedure_type_tables() {
         0x0067_77b0,
         package_place::calculate_procedure_type(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pt()
     .inputs(&[
         Input::Of(&[0, 2]),
@@ -12695,6 +13289,7 @@ fn pl_procedure_type_tables() {
 #[test]
 fn pl_set_pack_flag_10000() {
     Diff::new(entry!(0x0067_4f30, package::set_pack_flag_10000(u32, u8)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl()
         .inputs(&[
             Input::Of(PF_WORDS),
@@ -12715,6 +13310,7 @@ fn pl_set_pack_flag_10000() {
 #[test]
 fn pl_use_weapon_data_held() {
     Diff::new(entry!(0x0067_58f0, package::use_weapon_data_held(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_packages()
         .run()
         .assert_same();
@@ -12723,6 +13319,7 @@ fn pl_use_weapon_data_held() {
 #[test]
 fn pl_patrol_data() {
     Diff::new(entry!(0x0067_5920, package::patrol_data(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_packages()
         .run()
         .assert_same();
@@ -12731,6 +13328,7 @@ fn pl_patrol_data() {
 #[test]
 fn pl_follow_data() {
     Diff::new(entry!(0x0067_5950, package::follow_data(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_packages()
         .run()
         .assert_same();
@@ -12739,6 +13337,7 @@ fn pl_follow_data() {
 #[test]
 fn pl_type_e_data() {
     Diff::new(entry!(0x0067_5980, package::type_e_data(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_caller()
         .inputs(&[Input::Of(&[0xe, 0xd, 1, 0]), Input::Of(PL_SEEDS)])
         .setup(|e, case| {
@@ -12752,6 +13351,7 @@ fn pl_type_e_data() {
 #[test]
 fn pl_escort_data() {
     Diff::new(entry!(0x0067_59b0, package::escort_data(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_packages()
         .run()
         .assert_same();
@@ -12760,6 +13360,7 @@ fn pl_escort_data() {
 #[test]
 fn pl_escort_follow_distance() {
     Diff::new(entry!(0x0067_84c0, package::escort_follow_distance(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl_packages()
         .run()
         .assert_same();
@@ -12768,6 +13369,7 @@ fn pl_escort_follow_distance() {
 #[test]
 fn pl_is_interrupt_package() {
     Diff::new(entry!(0x0067_8610, package::is_interrupt_package(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl()
         .inputs(&[Input::Of(&[
             0, 0x11, 0x12, 0x15, 0x19, 0x1a, 0x1b, 0x1d, 0x1e, 0x1f, 0x22, 0x24, 0x25, 0xff, 0x80,
@@ -12785,6 +13387,7 @@ fn pl_is_interrupt_package() {
 #[test]
 fn pl_should_reserve_target() {
     Diff::new(entry!(0x0067_8d00, package::should_reserve_target(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl()
         .inputs(&[Input::Of(&[
             0,
@@ -12837,6 +13440,7 @@ fn po_form(e: &mut Engine, kind: u32, variant: u32) -> u32 {
 #[test]
 fn po_object_type_from_form() {
     Diff::new(entry!(0x0067_9ba0, package::object_type_from_form(u32) -> i32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl()
         .inputs(&[
             Input::Of(PO_FORM_TYPES),
@@ -12856,6 +13460,7 @@ fn po_object_type_from_form() {
 #[test]
 fn po_form_matches_object_type() {
     Diff::new(entry!(0x0067_9e00, package::form_matches_object_type(u32, i32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pl()
         .max_cases(8192)
         .inputs(&[
@@ -13101,6 +13706,7 @@ impl PsCases for Diff {
 #[test]
 fn ps_save_size() {
     Diff::new(entry!(0x0067_8fd0, package_save::save_size(u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ps()
         .run()
         .assert_same();
@@ -13109,6 +13715,7 @@ fn ps_save_size() {
 #[test]
 fn ps_save_old() {
     Diff::new(entry!(0x0067_9120, package_save::save_old(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ps()
         .run()
         .assert_same();
@@ -13117,6 +13724,7 @@ fn ps_save_old() {
 #[test]
 fn ps_load_old() {
     Diff::new(entry!(0x0067_9340, package_save::load_old(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ps()
         .run()
         .assert_same();
@@ -13125,6 +13733,7 @@ fn ps_load_old() {
 #[test]
 fn ps_after_load() {
     Diff::new(entry!(0x0067_96c0, package_save::after_load(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ps()
         .run()
         .assert_same();
@@ -13136,6 +13745,7 @@ fn ps_load_form_flags() {
         0x0067_9700,
         package_save::load_form_flags(u32, u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl()
     .inputs(&[
         Input::Of(PS_SEEDS),
@@ -13155,6 +13765,7 @@ fn ps_clear_form_flags() {
         0x0067_9760,
         package_save::clear_form_flags(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pl()
     .inputs(&[
         Input::Of(PS_SEEDS),
@@ -13171,6 +13782,7 @@ fn ps_clear_form_flags() {
 #[test]
 fn ps_save_game() {
     Diff::new(entry!(0x0067_97c0, package_save::save_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ps_buffer()
         .run()
         .assert_same();
@@ -13179,6 +13791,7 @@ fn ps_save_game() {
 #[test]
 fn ps_load_game() {
     Diff::new(entry!(0x0067_98c0, package_save::load_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ps_buffer()
         .run()
         .assert_same();
@@ -13187,6 +13800,7 @@ fn ps_load_game() {
 #[test]
 fn ps_init_load_game() {
     Diff::new(entry!(0x0067_9a90, package_save::init_load_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .ps_buffer()
         .run()
         .assert_same();
@@ -13198,6 +13812,7 @@ fn ps_clear_loaded_flags() {
         0x0067_9b10,
         package_save::clear_loaded_flags(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .ps_buffer()
     .run()
     .assert_same();
@@ -13350,6 +13965,7 @@ impl TgCases for Diff {
 #[test]
 fn tg_target_type() {
     Diff::new(entry!(0x0051_9b00, package_target::targ_type(u32) -> u8))
+        .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .ignore_calls(TG_IN_PLACE)
         .tg_one()
@@ -13360,6 +13976,7 @@ fn tg_target_type() {
 #[test]
 fn tg_construct() {
     Diff::new(entry!(0x0067_ff70, package_target::construct(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_one()
         .run()
@@ -13369,6 +13986,7 @@ fn tg_construct() {
 #[test]
 fn tg_assign() {
     Diff::new(entry!(0x0067_ffa0, package_target::assign(u32, u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg_caller()
         .inputs(&[Input::Of(TG_SEEDS), Input::Of(TG_SEEDS)])
         .setup(|e, case| {
@@ -13384,6 +14002,7 @@ fn tg_assign() {
 #[test]
 fn tg_reference() {
     Diff::new(entry!(0x0068_0020, package_target::targ_reference(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_one()
         .run()
@@ -13393,6 +14012,7 @@ fn tg_reference() {
 #[test]
 fn tg_object() {
     Diff::new(entry!(0x0068_0050, package_target::targ_object(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_one()
         .run()
@@ -13402,6 +14022,7 @@ fn tg_object() {
 #[test]
 fn tg_object_type() {
     Diff::new(entry!(0x0068_0080, package_target::targ_object_type(u32) -> u32))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_one()
         .run()
@@ -13411,6 +14032,7 @@ fn tg_object_type() {
 #[test]
 fn tg_set_type() {
     Diff::new(entry!(0x0068_00b0, package_target::set_targ_type(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_word()
         .run()
@@ -13423,6 +14045,7 @@ fn tg_set_reference() {
         0x0068_0110,
         package_target::set_targ_reference(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .tg()
     .tg_word()
     .run()
@@ -13435,6 +14058,7 @@ fn tg_set_object() {
         0x0068_0140,
         package_target::set_targ_object(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .tg()
     .tg_word()
     .run()
@@ -13447,6 +14071,7 @@ fn tg_set_object_type() {
         0x0068_0170,
         package_target::set_targ_object_type(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .tg()
     .tg_word()
     .run()
@@ -13456,6 +14081,7 @@ fn tg_set_object_type() {
 #[test]
 fn tg_copy() {
     Diff::new(entry!(0x0068_01a0, package_target::copy(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg_caller()
         .tg_pair()
         .run()
@@ -13465,6 +14091,7 @@ fn tg_copy() {
 #[test]
 fn tg_compare() {
     Diff::new(entry!(0x0068_0220, package_target::compare(u32, u32) -> u8))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg_caller()
         .tg_pair()
         .run()
@@ -13474,6 +14101,7 @@ fn tg_compare() {
 #[test]
 fn tg_save() {
     Diff::new(entry!(0x0068_02f0, package_target::save(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg_caller()
         .local_at(0x0048_5990, 1, 0x10)
         .local_at(0x0067_ff10, 0, 0x10)
@@ -13493,6 +14121,7 @@ fn tg_save() {
 #[test]
 fn tg_init_item() {
     Diff::new(entry!(0x0068_03b0, package_target::init_item(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg_caller()
         .local_at(0x0048_5d50, 0, 4)
         .inputs(&[
@@ -13529,6 +14158,7 @@ fn tg_init_item() {
 #[test]
 fn tg_save_size() {
     Diff::new(entry!(0x0068_0520, package_target::save_size(u32) -> u16))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_one()
         .run()
@@ -13538,6 +14168,7 @@ fn tg_save_size() {
 #[test]
 fn tg_save_old() {
     Diff::new(entry!(0x0068_0590, package_target::save_old(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .local_at(0x0085_7a10, 1, 4)
         .tg_saved()
@@ -13548,6 +14179,7 @@ fn tg_save_old() {
 #[test]
 fn tg_load_old() {
     Diff::new(entry!(0x0068_0640, package_target::load_old(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .local_at(0x0085_7aa0, 1, 4)
         .tg_saved()
@@ -13558,6 +14190,7 @@ fn tg_load_old() {
 #[test]
 fn tg_after_load() {
     Diff::new(entry!(0x0068_06e0, package_target::after_load(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_saved()
         .run()
@@ -13567,6 +14200,7 @@ fn tg_after_load() {
 #[test]
 fn tg_save_game() {
     Diff::new(entry!(0x0068_0720, package_target::save_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_saved()
         .run()
@@ -13576,6 +14210,7 @@ fn tg_save_game() {
 #[test]
 fn tg_load_game() {
     Diff::new(entry!(0x0068_07b0, package_target::load_game(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_saved()
         .run()
@@ -13588,6 +14223,7 @@ fn tg_init_load_game() {
         0x0068_0830,
         package_target::init_load_game(u32, u32)
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .tg()
     .tg_saved()
     .run()
@@ -13806,6 +14442,7 @@ impl PrCases for Diff {
 #[test]
 fn pr_set_idle_collection() {
     Diff::new(entry!(0x0067_30a0, package::set_idle_collection(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -13828,6 +14465,7 @@ fn pr_set_idle_collection() {
 #[test]
 fn pr_set_schedule() {
     Diff::new(entry!(0x0067_3180, package::set_schedule(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         .inputs(&[Input::Flag, Input::Of(PK_SEEDS)])
         .setup(|e, case| {
@@ -13848,6 +14486,7 @@ fn pr_set_schedule() {
 #[test]
 fn pr_set_conditions() {
     Diff::new(entry!(0x0067_3200, package::set_conditions(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -13878,6 +14517,7 @@ const PR_OTHER_TYPES: &[u32] = &[0x100, 0, 4, 0xc, 0xff];
 #[test]
 fn pr_copy() {
     Diff::new(entry!(0x0067_3290, package::copy(u32, u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         .ignore_calls(PF_OWN_IN_PLACE)
         .max_cases(2048)
@@ -13925,6 +14565,7 @@ const PR_CHANGES: &[u32] = &[
 #[test]
 fn pr_compare() {
     Diff::new(entry!(0x0067_3420, package::compare(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         .max_cases(4096)
         .inputs(&[
@@ -13998,6 +14639,7 @@ fn pr_linked_reference_allows() {
         0x0067_37a0,
         package::linked_reference_allows(u32, u32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .pr()
     .ignore_calls(&[0x0067_3890])
     .inputs(&[
@@ -14034,6 +14676,7 @@ fn pr_linked_reference_allows() {
 #[test]
 fn pr_specific_flag_40() {
     Diff::new(entry!(0x0067_3890, package::specific_flag_40(u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pf_getter()
         .run()
         .assert_same();
@@ -14042,6 +14685,7 @@ fn pr_specific_flag_40() {
 #[test]
 fn pr_save() {
     Diff::new(entry!(0x0067_38b0, package_record::save(u32)))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         // The target's save zeroes its chunk in place.
         .ignore_calls(&[0x0040_3d30])
@@ -14293,6 +14937,7 @@ fn pr_record_without_memory(kind: u32) -> Vec<(u32, Vec<u8>)> {
 #[test]
 fn pr_load() {
     Diff::new(entry!(0x0067_3a40, package_record::load(u32, u32) -> bool))
+        .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         .max_cases(1024)
         .inputs(&[
@@ -14347,6 +14992,7 @@ fn pk_conditions_parameter_takes_target() {
         0x0068_2320,
         conditions::parameter_takes_target(u32, u32) -> bool
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .forms()
     .inputs(&[
         Input::Of(&[0, 1]),

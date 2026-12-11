@@ -30,6 +30,7 @@
 //!
 //! No float maths.
 
+use crate::ai;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -70,7 +71,6 @@ const MODEL_MAP_ENTRY_VTABLE: u32 = 0x0106_569c;
 /// (position, key and `NiPointer` out).
 const MAP_CONSTRUCT: u32 = 0x0065_8aa0;
 const MAP_CLEAN_UP: u32 = 0x0043_8af0;
-const MAP_REMOVE_AT: u32 = 0x0040_5430;
 const MAP_LOOKUP: u32 = 0x006c_62d0;
 const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
 const MAP_GET_NEXT: u32 = 0x0055_9120;
@@ -138,7 +138,6 @@ const PIXEL_DATA_CONSTRUCT: u32 = 0x00a7_c190;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
 const FILL: u32 = 0x0040_3d30;
-const PIXEL_DATA_STEP: u32 = 0x004f_31b0;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
@@ -166,7 +165,6 @@ const VECTOR_DEALLOCATE: u32 = 0x0064_df10;
 /// The iterator category tag (`ECX` first, then the stack words) and `std::bad_alloc`'s
 /// constructor, `_CxxThrowException` and its type information.
 const ITERATOR_TAG: u32 = 0x0065_e750;
-const BAD_ALLOC_CONSTRUCT: u32 = 0x0044_d6c0;
 const THROW: u32 = 0x00ec_7894;
 const BAD_ALLOC_TYPE: u32 = 0x0114_0ef8;
 
@@ -413,7 +411,11 @@ pub fn set_model(e: &mut Engine, this: Ptr, key: u32, model: u32) {
     typed_call!(super::FAMILY, 0x0065_2140, lock(e));
     with_pointer(e, |e, entry| {
         if model == 0 {
-            e.call(MAP_REMOVE_AT, &args![base.wrapping_add(4), key]);
+            typed_call!(
+                ai::FAMILY,
+                0x0040_5430,
+                ai::combat_threat_map::remove_at(e, Ptr::new(base.wrapping_add(4)), key)
+            );
             typed_call!(super::FAMILY, 0x0065_2190, unlock(e));
             return;
         }
@@ -664,7 +666,11 @@ fn new_pixel_data(e: &mut Engine) -> (u32, u32) {
 
 /// A source texture of `data` named `name`, kept in the `NiPointer` at `slot`.
 fn keep_texture(e: &mut Engine, data: u32, name: u32, slot: u32) {
-    e.call(PIXEL_DATA_STEP, &args![data]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_31b0,
+        crate::forms::region::bump_pixel_revision(e, Ptr::new(data))
+    );
     let pixel_data = Ptr::new(data);
     typed_call!(super::FAMILY, 0x0065_16c0, set_byte_70(e, pixel_data, 1));
     e.with_stack(4, |e, text| {
@@ -1244,7 +1250,11 @@ pub fn part_destroy_range(e: &mut Engine, first: u32, last: u32, allocator: u32)
 pub fn part_allocate(e: &mut Engine, count: u32) -> u32 {
     if count != 0 && u32::MAX / count < PART {
         e.with_stack(0xc, |e, exception| {
-            e.call(BAD_ALLOC_CONSTRUCT, &args![exception, 0u32]);
+            let _: Ptr = typed_call!(
+                crate::lockfree::FAMILY,
+                0x0044_d6c0,
+                crate::lockfree::library::bad_alloc_construct(e, exception, 0)
+            );
             e.call(THROW, &args![exception, BAD_ALLOC_TYPE]);
         });
     }

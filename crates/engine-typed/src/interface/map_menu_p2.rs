@@ -49,6 +49,7 @@ use super::menu_manager_p2::{
     ENABLED_TEXT, FREE,
 };
 use super::narrow;
+use crate::forms;
 use crate::scene;
 use crate::{cell_refs, dispatch, hud, multibound, pathing};
 use engine_core::prelude::*;
@@ -319,7 +320,6 @@ const AUDIO_GET_RADIO_VOLUME: u32 = 0x00ad_7ae0;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
-const BUFFER_COPY: u32 = 0x0040_6d30;
 const COMPARE: u32 = 0x0040_8b20;
 const PLAYER_MESSAGE: u32 = 0x0057_8870;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
@@ -334,7 +334,6 @@ const OBJECTIVE_SHOWN: u32 = 0x005a_5e70;
 const STATION_NAME: u32 = 0x0055_d520;
 const GET_RADIO_STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
 const CLOCK: u32 = 0x0045_7fe0;
-const RANDOM: u32 = 0x0048_7f50;
 
 // ---- Helpers --------------------------------------------------------------------------------
 
@@ -1964,10 +1963,18 @@ pub fn fn_0079c0c0(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    let pick = e.call(RANDOM, &args![]).u32() % 3;
+    let pick = typed_call!(
+        forms::FAMILY,
+        0x0048_7f50,
+        forms::leveled_list::random_number(e)
+    ) % 3;
     let name = WAVEFORM_NAMES[pick as usize];
     e.with_stack(0x40, |e, text| {
-        e.call(BUFFER_COPY, &args![text, 0x40u32, name]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(e, text, 0x40u32, Ptr::new(name))
+        );
         set_text(e, map_tile(e, at, 16), 0xfd2, text.addr());
     });
     e.mem.set_f32(start, 0.0);

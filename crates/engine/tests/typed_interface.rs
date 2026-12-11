@@ -148,7 +148,6 @@ const CALLEES: &[u32] = &[
     0x004e_4430,
     0x004e_8880,
     0x004e_ef00,
-    0x004f_4280,
     0x004f_8a30,
     0x004f_d3e0,
     0x004f_e160,
@@ -6726,6 +6725,10 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0048_449a, "forms"),
         (0x0048_4e03, "forms"),
         (0x0048_6903, "forms"),
+        (0x0048_e761, "forms"),
+        (0x004f_49ab, "forms"),
+        (0x004f_49d2, "forms"),
+        (0x004f_4f90, "forms"),
         (0x0050_ef46, "forms"),
         (0x0067_0c30, "forms"),
         (0x0077_04ae, "hud"),
@@ -7702,6 +7705,30 @@ impl StatsWorlds for Diff {
 }
 
 #[test]
+fn stats_menu_status_data_list_new_diff() {
+    Diff::new(engine_core::entry!(
+        0x0040_6db0,
+        interface::stats_menu::status_data_list_new(Ptr) -> Ptr
+    ))
+    .family(&interface::INTERFACE)
+    .setup(|e, _| {
+        // The list's constructor stands in, storing a word the vtable store must follow.
+        e.register(0x0096_a2d0, |e, a| {
+            e.mem.set_u32(a[0], 0x5151_5151);
+            e.mem.set_u32(a[0].wrapping_sub(4), 0x5252_5252);
+            Ret::default()
+        });
+        let this = e.mem.alloc(0x10);
+        for k in 0..4 {
+            e.mem.set_u32(this + 4 * k, 0x6b6b_6b6b);
+        }
+        vec![this]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn stats_menu_fn_00406de0_diff() {
     Diff::new(engine_core::entry!(
         0x0040_6de0,
@@ -8614,6 +8641,7 @@ fn stats_menu_bs_string_operator_add_assign_ov2_diff() {
         interface::stats_menu::bs_string_operator_add_assign_ov2(Ptr, u32) -> Ptr
     ))
     .in_arena(&[Arg::Ptr, Arg::Ptr], CALLEES, &[])
+    .goes_by_address(&[0x004f_4280])
     .run()
     .assert_same();
 }
@@ -10919,6 +10947,7 @@ fn map_menu_fn_0079c0c0_diff() {
         0x0079_c0c0,
         interface::map_menu_p2::fn_0079c0c0(Ptr)
     ))
+    .goes_by_address(&[0x0048_7f50])
     .in_map_menu(&[Arg::MapMenu], &[0, 1, 2, 3, 7, 8], 400)
     .run()
     .assert_same();
