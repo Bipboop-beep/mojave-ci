@@ -651,6 +651,7 @@ fn manager_lock_paths_of_the_model_map() {
     // of one or three buckets, copying keys or not; the lock's depth.
     Diff::new(entry!(0x0064_ffd0, manager::set_model(Ptr<_>, u32, u32)))
         .face_gen()
+        .goes_by_address(&[0x0040_5430])
         .family(&leaf::LEAVES)
         .inputs(&[
             Input::Of(&[0, 1]),

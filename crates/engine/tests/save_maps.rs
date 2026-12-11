@@ -915,6 +915,7 @@ fn cleanup_expired_data_diff() {
     .family(&engine_typed::save::SAVE)
     .family(&leaf::LEAVES)
     .family(&engine_typed::cell_refs::CELL_REFS)
+    .family(&engine_typed::ai::AI)
     // The flag compare (`00822510`) is the scene family's, and the interior test (`00425fd0`) the
     // world space getter asks the game update family's, off here; the float round (`00406d90`) is
     // ours: by address on both sides.
