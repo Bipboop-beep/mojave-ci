@@ -34,28 +34,28 @@ when a folder ends with fewer than 30; a crate's last few can be fewer than 30).
   the batch and the file: change that batch's files here to where its functions are now, then run
   it again.
 
-At the last refresh: 47,770 translated functions, 11,009 of them native, 36,761 left, in 628 batches (66 done).
+At the last refresh: 47,770 translated functions, 11,451 of them native, 36,319 left, in 628 batches (72 done).
 
 | Crate | Translated | Native | Left | Batches | Done |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [`engine-bs`](#engine-bs) | 4,274 | 639 | 3,635 | 55 | 0 |
 | [`engine-core`](#engine-core) | 840 | 832 | 8 | 13 | 8 |
-| [`engine-fallout-ai`](#engine-fallout-ai) | 4,856 | 504 | 4,352 | 67 | 0 |
+| [`engine-fallout-ai`](#engine-fallout-ai) | 4,856 | 595 | 4,261 | 67 | 2 |
 | [`engine-fallout-cell`](#engine-fallout-cell) | 4,173 | 1,330 | 2,843 | 50 | 2 |
-| [`engine-fallout-env`](#engine-fallout-env) | 1,134 | 345 | 789 | 17 | 6 |
+| [`engine-fallout-env`](#engine-fallout-env) | 1,134 | 502 | 632 | 17 | 8 |
 | [`engine-fallout-facegen`](#engine-fallout-facegen) | 949 | 945 | 4 | 15 | 12 |
-| [`engine-fallout-forms`](#engine-fallout-forms) | 4,811 | 678 | 4,133 | 61 | 0 |
+| [`engine-fallout-forms`](#engine-fallout-forms) | 4,811 | 775 | 4,036 | 61 | 1 |
 | [`engine-fallout-interface`](#engine-fallout-interface) | 2,718 | 744 | 1,974 | 34 | 0 |
 | [`engine-fallout-magic`](#engine-fallout-magic) | 1,153 | 151 | 1,002 | 17 | 2 |
 | [`engine-fallout-misc`](#engine-fallout-misc) | 1,275 | 111 | 1,164 | 18 | 1 |
 | [`engine-fallout-pathfinding`](#engine-fallout-pathfinding) | 1,792 | 1,595 | 197 | 23 | 13 |
 | [`engine-fallout-script`](#engine-fallout-script) | 1,553 | 77 | 1,476 | 24 | 0 |
-| [`engine-fallout-unplaced-a`](#engine-fallout-unplaced-a) | 1,070 | 265 | 805 | 12 | 2 |
+| [`engine-fallout-unplaced-a`](#engine-fallout-unplaced-a) | 1,070 | 362 | 708 | 12 | 3 |
 | [`engine-fallout-unplaced-b`](#engine-fallout-unplaced-b) | 2,269 | 56 | 2,213 | 34 | 0 |
 | [`engine-gamebryo`](#engine-gamebryo) | 5,149 | 1,578 | 3,571 | 64 | 11 |
 | [`engine-havok`](#engine-havok) | 9,022 | 427 | 8,595 | 116 | 1 |
 | [`engine-speedtree`](#engine-speedtree) | 732 | 732 | 0 | 8 | 8 |
-| All | 47,770 | 11,009 | 36,761 | 628 | 66 |
+| All | 47,770 | 11,451 | 36,319 | 628 | 72 |
 
 ## Start here
 
@@ -220,8 +220,8 @@ Files are under `crates/engine-fallout-ai/src/`.
 | ai-028 | `units/fallout_ai/combatprocedureattackranged.rs`, `combatprocedurebeincover.rs`, `combatprocedureengagetarget.rs`, `combatprocedureevade.rs`, `combatprocedurehidefromtarget.rs`, `combatproceduremove.rs`, `combatproceduresearch.rs`, `combatprocedureswitchweapon.rs` | 98 / 98 | 1 |  |
 | ai-029 | `units/fallout_ai/combatstate.rs` 006f2290-0099ebe0 | 73 / 73 | 0 |  |
 | ai-030 | `units/fallout_ai/combatstate.rs` 0099f480-009d7c20 | 73 / 73 | 0 |  |
-| ai-031 | `units/fallout_ai/combatthreatmap.rs` | 36 / 36 | 0 |  |
-| ai-032 | `units/fallout_ai/combatutilities.rs` | 55 / 55 | 0 |  |
+| ai-031 | `units/fallout_ai/combatthreatmap.rs` | done (0 / 36) | 0 |  |
+| ai-032 | `units/fallout_ai/combatutilities.rs` | done (0 / 55) | 0 |  |
 | ai-033 | `units/fallout_ai/detailedactorpathhandler.rs` | 75 / 75 | 0 |  |
 | ai-034 | `units/fallout_ai/explosion.rs` | 82 / 82 | 1 |  |
 | ai-035 | `units/fallout_ai/combatprocedureusecombatitem.rs`, `combattargetmap.rs`, `combattimer.rs`, `combatworldstate.rs`, `continuousbeamprojectile.rs`, `creature.rs`, `dialoguepackage.rs`, `escortpackage.rs`, `falloutcharacterprogression.rs`, `flameprojectile.rs` | 92 / 92 | 0 |  |
@@ -332,8 +332,8 @@ Files are under `crates/engine-fallout-env/src/`.
 | env-009 | `units/fallout_shared_havok/testraplistener.rs` | 70 / 70 | 0 |  |
 | env-010 | `units/fallout_shared_havok/teswaterlistener.rs` | 54 / 54 | 0 |  |
 | env-011 | `units/fallout_shared_havok/run_0062ab60.rs`, `run_0062e230.rs`, `run_0062e290.rs`, `run_0062e350.rs`, `run_0062e630.rs`, `run_0062e860.rs`, `run_0062e940.rs`, `run_006319e0.rs`, `specificitemcollector.rs`, `tesarrowtargetlistener.rs`, `teshavokutilities.rs`, `teswindlistener.rs`, `viewcaster.rs`, `xblendsettings.rs` | 66 / 66 | 0 |  |
-| env-012 | `units/fallout_shared_region_system/run_004f15a0.rs`, `run_004f1ed0.rs`, `run_004f2480.rs`, `run_004f32e0.rs`, `run_004f3610.rs`, `run_004f4280.rs`, `run_004f5040.rs`, `run_004f5d90.rs`, `run_004f5e80.rs`, `run_004f6de0.rs`, `run_004f7030.rs`, `tesregion.rs`, `tesregiondata.rs`, `tesregiondatagrass.rs`, `tesregiondataimposter.rs`, `tesregiondatalandscape.rs`, `tesregiondatalist.rs` | 92 / 92 | 0 |  |
-| env-013 | `units/fallout_shared_region_system/tesregiondatamanager.rs`, `tesregiondatamap.rs`, `tesregiondatasound.rs`, `tesregiondataweather.rs`, `tesregiongrassobject.rs`, `tesregiongrassobjectlist.rs`, `tesregionlist.rs`, `tesregionpoint.rs`, `tesregionpointlist.rs` | 65 / 65 | 1 |  |
+| env-012 | `units/fallout_shared_region_system/run_004f15a0.rs`, `run_004f1ed0.rs`, `run_004f2480.rs`, `run_004f32e0.rs`, `run_004f3610.rs`, `run_004f4280.rs`, `run_004f5040.rs`, `run_004f5d90.rs`, `run_004f5e80.rs`, `run_004f6de0.rs`, `run_004f7030.rs`, `tesregion.rs`, `tesregiondata.rs`, `tesregiondatagrass.rs`, `tesregiondataimposter.rs`, `tesregiondatalandscape.rs`, `tesregiondatalist.rs` | done (0 / 92) | 0 |  |
+| env-013 | `units/fallout_shared_region_system/tesregiondatamanager.rs`, `tesregiondatamap.rs`, `tesregiondatasound.rs`, `tesregiondataweather.rs`, `tesregiongrassobject.rs`, `tesregiongrassobjectlist.rs`, `tesregionlist.rs`, `tesregionpoint.rs`, `tesregionpointlist.rs` | done (0 / 65) | 0 |  |
 | env-014 | `units/fallout_shared_sky/sky.rs` | 63 / 63 | 0 |  |
 | env-015 | `units/fallout_shared_sky/atmosphere.rs`, `clouds.rs`, `moon.rs`, `precipitation.rs`, `run_00633b40.rs`, `run_006366b0.rs`, `run_006368f0.rs`, `run_00639ce0.rs`, `run_0063f790.rs`, `run_0063fb70.rs`, `run_006404b0.rs`, `skyobject.rs`, `skytexturemanager.rs`, `stars.rs`, `sun.rs` | 98 / 98 | 0 |  |
 | env-016 | `units/fallout_shared_speedtree/bstreenode.rs` | done (0 / 42) | 0 |  |
@@ -385,7 +385,7 @@ Files are under `crates/engine-fallout-forms/src/`.
 | forms-016 | `units/fallout_shared/bgstalkingactivator.rs`, `bgstextureset.rs`, `bgstextureusemap.rs`, `bgstouchspellform.rs`, `bgsvoicetype.rs`, `bgsworldlocation.rs`, `creaturesounds.rs`, `experiencepoints.rs`, `form_map_support.rs`, `form_support.rs`, `formcomponentcollection.rs`, `gameplayformulas.rs`, `medialocationcontroller.rs`, `mediaset.rs` | 95 / 95 | 1 |  |
 | forms-017 | `units/fallout_shared/miscstats.rs`, `packagedataambush.rs`, `packagedatadialogue.rs`, `packagedataeat.rs`, `packagedataescort.rs`, `packagedatafollow.rs`, `packagedatapatrol.rs`, `packagedatauseitem.rs`, `packagedatauseweapon.rs`, `packageeventaction.rs` | 90 / 90 | 0 |  |
 | forms-018 | `units/fallout_shared/packagelocation.rs`, `run_0040e920.rs`, `run_0040ea20.rs`, `run_0040fbf0.rs`, `run_00430000.rs`, `run_00438af0.rs`, `run_00438f30.rs`, `run_00449c50.rs`, `run_00449d60.rs`, `run_00449ec0.rs`, `run_0044f950.rs`, `run_00474820.rs`, `run_004748f0.rs`, `run_00474cb0.rs`, `run_004750b0.rs`, `run_00475220.rs`, `run_00477ba0.rs`, `run_00479320.rs`, `run_00479790.rs`, `run_0047a110.rs`, `run_0047a380.rs`, `run_0047b470.rs`, `run_0047b850.rs`, `run_0047ba80.rs`, `run_0047bdd0.rs` | 98 / 98 | 1 |  |
-| forms-019 | `units/fallout_shared/run_0047c560.rs`, `run_0047ea30.rs`, `run_0047fdc0.rs`, `run_0047ff50.rs`, `run_00481230.rs`, `run_00482b00.rs`, `run_004830a0.rs`, `run_00486a60.rs`, `run_00486ee0.rs`, `run_00487050.rs`, `run_00487400.rs`, `run_00487620.rs`, `run_00488f10.rs`, `run_004899f0.rs`, `run_0048a010.rs`, `run_0048a3d0.rs`, `run_0048b560.rs`, `run_0048b800.rs`, `run_0048ba00.rs`, `run_0048cb40.rs`, `run_0048ce80.rs`, `run_0048cfe0.rs`, `run_0048e270.rs`, `run_0048e660.rs`, `run_0048ea40.rs`, `run_0048ee50.rs`, `run_0048ef40.rs` | 97 / 97 | 0 |  |
+| forms-019 | `units/fallout_shared/run_0047c560.rs`, `run_0047ea30.rs`, `run_0047fdc0.rs`, `run_0047ff50.rs`, `run_00481230.rs`, `run_00482b00.rs`, `run_004830a0.rs`, `run_00486a60.rs`, `run_00486ee0.rs`, `run_00487050.rs`, `run_00487400.rs`, `run_00487620.rs`, `run_00488f10.rs`, `run_004899f0.rs`, `run_0048a010.rs`, `run_0048a3d0.rs`, `run_0048b560.rs`, `run_0048b800.rs`, `run_0048ba00.rs`, `run_0048cb40.rs`, `run_0048ce80.rs`, `run_0048cfe0.rs`, `run_0048e270.rs`, `run_0048e660.rs`, `run_0048ea40.rs`, `run_0048ee50.rs`, `run_0048ef40.rs` | done (0 / 97) | 0 |  |
 | forms-020 | `units/fallout_shared/run_00493770.rs`, `run_00493830.rs`, `run_00493880.rs`, `run_0049c5d0.rs`, `run_0049f8b0.rs`, `run_0049faf0.rs`, `run_004a4460.rs`, `run_004a4810.rs`, `run_004a4ba0.rs`, `run_004a7c40.rs`, `run_004a8b00.rs`, `run_004aa340.rs`, `run_004aabb0.rs`, `run_004aff00.rs`, `run_004b0000.rs`, `run_004b0100.rs`, `run_004b0160.rs`, `run_004b07b0.rs`, `run_004b0aa0.rs`, `run_004b0cf0.rs`, `run_004b9e00.rs`, `run_004baf10.rs` | 90 / 93 | 0 |  |
 | forms-021 | `units/fallout_shared/run_004d61b0.rs` | 45 / 45 | 0 |  |
 | forms-022 | `units/fallout_shared/run_004bc3d0.rs`, `run_004d60c0.rs`, `run_004da3f0.rs`, `run_004de420.rs`, `run_004e0540.rs`, `run_004eddb0.rs`, `run_004ee920.rs`, `run_004f90a0.rs`, `run_004f9b80.rs`, `run_004fa1a0.rs` | 96 / 96 | 0 |  |
@@ -587,7 +587,7 @@ Files are under `crates/engine-fallout-unplaced-a/src/`.
 | Batch | Files | Left / at creation | Overridable | Earlier claim |
 | --- | --- | --- | ---: | --- |
 | unplaced-a-001 | `units/unplaced/run_004019b0.rs` | 35 / 35 | 0 |  |
-| unplaced-a-002 | `units/unplaced/run_00401000.rs`, `run_00402b10.rs`, `run_00405570.rs`, `run_004056d0.rs`, `run_00406cc0.rs`, `run_00407600.rs`, `run_00407820.rs`, `run_00408c30.rs`, `run_0040e600.rs`, `run_00418d20.rs`, `run_00418e30.rs`, `run_00426020.rs`, `run_00439680.rs`, `run_004410d0.rs`, `run_004424c0.rs`, `run_00442600.rs`, `run_0044bd60.rs`, `run_0044c000.rs`, `run_0044c8e0.rs`, `run_0044ccd0.rs`, `run_0044d510.rs`, `run_0044dec0.rs`, `run_0044edd0.rs` | 97 / 98 | 0 |  |
+| unplaced-a-002 | `units/unplaced/run_00401000.rs`, `run_00402b10.rs`, `run_00405570.rs`, `run_004056d0.rs`, `run_00406cc0.rs`, `run_00407600.rs`, `run_00407820.rs`, `run_00408c30.rs`, `run_0040e600.rs`, `run_00418d20.rs`, `run_00418e30.rs`, `run_00426020.rs`, `run_00439680.rs`, `run_004410d0.rs`, `run_004424c0.rs`, `run_00442600.rs`, `run_0044bd60.rs`, `run_0044c000.rs`, `run_0044c8e0.rs`, `run_0044ccd0.rs`, `run_0044d510.rs`, `run_0044dec0.rs`, `run_0044edd0.rs` | done (0 / 98) | 0 |  |
 | unplaced-a-003 | `units/unplaced/run_00453850.rs`, `run_004538e0.rs`, `run_004564f0.rs`, `run_00456540.rs`, `run_00456a20.rs`, `run_00456a60.rs`, `run_0045cb90.rs`, `run_00460fb0.rs`, `run_00461070.rs`, `run_004610d0.rs`, `run_00461190.rs`, `run_004612b0.rs`, `run_0046ffb0.rs`, `run_00470040.rs`, `run_00486ab0.rs`, `run_00486b80.rs`, `run_00486c80.rs`, `run_004887a0.rs`, `run_0049f1c0.rs`, `run_004a9850.rs`, `run_004a99d0.rs`, `run_004ae6a0.rs`, `run_004b0260.rs` | done (0 / 99) | 0 |  |
 | unplaced-a-004 | `units/unplaced/run_004b0530.rs`, `run_004b4a10.rs`, `run_004b5510.rs`, `run_004b5570.rs`, `run_004b61d0.rs`, `run_004deb30.rs`, `run_004e0050.rs`, `run_004ed8c0.rs`, `run_004ed9d0.rs`, `run_004edad0.rs`, `run_004edbd0.rs`, `run_004edcc0.rs`, `run_004f05a0.rs`, `run_004f10d0.rs`, `run_004f12b0.rs`, `run_004f7ca0.rs`, `run_004f8a30.rs`, `run_004f8a90.rs`, `run_00502180.rs`, `run_00502cd0.rs`, `run_00505cf0.rs`, `run_00505dd0.rs`, `run_00507610.rs`, `run_005076c0.rs`, `run_00507700.rs` | 98 / 100 | 0 |  |
 | unplaced-a-005 | `units/unplaced/run_00507780.rs`, `run_0051f4d0.rs`, `run_0051f570.rs`, `run_0051f5f0.rs`, `run_00521480.rs`, `run_005215a0.rs`, `run_00522020.rs`, `run_005224c0.rs`, `run_00526410.rs`, `run_00526ae0.rs`, `run_00537d60.rs`, `run_005380d0.rs`, `run_00558f80.rs`, `run_00559080.rs`, `run_00559230.rs`, `run_00559490.rs`, `run_005594e0.rs`, `run_0056e690.rs`, `run_00574900.rs`, `run_0059bb30.rs`, `run_005a8080.rs`, `run_005ae270.rs`, `run_005ae3d0.rs`, `run_005c8740.rs`, `run_005eeb70.rs`, `run_005eefc0.rs`, `run_005f2b60.rs`, `run_005f3710.rs`, `run_005f7460.rs`, `run_005f75b0.rs`, `run_005f8bb0.rs`, `run_005f8bf0.rs` | 95 / 95 | 0 |  |

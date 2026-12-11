@@ -8,7 +8,7 @@ part of the work stands and what comes next, so that anyone can pick up an area.
 ## 1. Where the project stands
 
 The whole game runs on its translated code: all 47,770 functions of `FalloutNV.exe` 1.4.0.525 are
-translated into Rust, and 11,009 of them also have a native Rust rewrite (36,761 left, in 628
+translated into Rust, and 11,451 of them also have a native Rust rewrite (36,319 left, in 628
 batches, 66 of them finished; `cargo run -p nvinspect --bin native-batches -- summary` with
 #1459, #1475, #1476, #1484 to #1490, #1493 and #1494 in).
 Releases for Windows, Linux and macOS are on the
