@@ -6,11 +6,10 @@
 //! What stands in: the strings' members, the components' `InitializeDataComponent` and
 //! `ClearDataComponent` bodies, the counted array's release (its answer from the seed, and on one
 //! seed a shrink of the pointer array it is called from), the allocator's free, the lists' removals (relinking the test's nodes as the list does) and
-//! destructors, the form map's lookup, the record writer's resize, `strcpy_s` and `strrchr` (doing
-//! their work), the RTTI cast, the biped icon path and the save buffers' write and read. What runs as
+//! destructors, the form map's lookup, the record writer's resize and `strrchr` (doing its work), the RTTI cast, the biped icon path and the save buffers' write and read. What runs as
 //! itself: the base component's and the list head's constructors and the empty base destructor
 //! (left out of the translations' calls, as the typed code does them in place or leaves them out),
-//! the extra data family's change flag getters, the leaves, the C runtime's `memcpy` wrapper and `operator new`, the
+//! the extra data family's change flag getters, the leaves, the C runtime's string copies and `memcpy` wrapper and `operator new`, the
 //! AI family's `008c6060` and `TESForm`'s chunk writers and form lookup.
 
 use engine as _;

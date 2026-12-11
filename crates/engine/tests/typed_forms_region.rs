@@ -3441,7 +3441,10 @@ trait RegionDiff {
 
 impl RegionDiff for Diff {
     fn record(self) -> Diff {
+        // The texture component's base constructor is stored in place and its base destructor is empty.
         self.family(&FORMS)
+            .ignore_calls(&[0x0040_2d30, 0x0048_3710])
+            .translation_calls_plainly(&[0x00ed_4563])
             .family(&engine_typed::facegen::FACEGEN)
             .family(&dispatch::DISPATCH)
             .family(&pathing::PATHING)

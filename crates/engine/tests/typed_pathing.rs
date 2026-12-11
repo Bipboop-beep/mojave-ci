@@ -1188,8 +1188,8 @@ const PLAIN: &[(u32, &[u32])] = &[
 ];
 
 /// The other families' natives the pathing code calls with `typed_call!` and these tests stand in
-/// for: the form type (`dispatch`) and the C runtime's `floor` wrappers.
-const OTHER_FAMILIES: &[u32] = &[0x0040_1170, 0x0040_6cc0, 0x0040_6ce0];
+/// for: the form type (`dispatch`) and the C runtime's byte swap and `floor` wrappers.
+const OTHER_FAMILIES: &[u32] = &[0x0040_1080, 0x0040_1170, 0x0040_6cc0, 0x0040_6ce0];
 
 trait Common {
     fn common(self) -> Diff;

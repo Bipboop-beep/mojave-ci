@@ -3369,6 +3369,7 @@ fn abd_apply_template() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .actor()
+    .translation_calls_plainly(&[0x00ed_4563])
     .goes_by_address(&[0x0042_14f0, 0x0042_1c30, 0x0043_d4d0, 0x008d_6f30])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
