@@ -165,7 +165,6 @@ const CAST_WEATHER: u32 = 0x0118_99e8;
 const RANDOM_WEATHER: u32 = 0x004f_10b0;
 const IMPOSTER_CHUNK: u32 = 0x4449_4452;
 const FILE_FIXES_IDS: u32 = 0x0040_1680;
-const FIX_ID: u32 = 0x0040_1080;
 const CAST_REFERENCE: u32 = 0x0118_41cc;
 const MANAGER_DATA: u32 = 0x011c_7f10;
 const MANAGER_CONSTRUCT_SLOT: u32 = 4;
@@ -196,7 +195,6 @@ const SAVE_COUNT_SIZE: u32 = 2;
 const OBJECT_LIST_SLOT: u32 = 0x28;
 const SWAP_GRASS_RECORD: u32 = 0x0046_2230;
 const BLEND_SCALE: u32 = 0x0102_3b88;
-const ROUND_DOWN: u32 = 0x0040_6cc0;
 const SET_MAP_NAME_SLOT: u32 = 0x30;
 const SET_MUSIC_SLOT: u32 = 0x2c;
 const GET_TEXTURE_SLOT: u32 = 0x28;
@@ -1403,7 +1401,11 @@ fn blended_priority<R: Real>(e: &mut Engine, this: Ptr, source: Ptr) -> u8 {
     let second = R::narrow(f64::from((i32::from(MAX_PRIORITY) - f) * g + h * i));
     let sum = R::load((second + R::load(first.store())).store());
     let scaled = (sum * R::narrow(e.global::<f64>(BLEND_SCALE))).store();
-    let rounded = e.call(ROUND_DOWN, &args![scaled]).f64();
+    let rounded = f64::from(typed_call!(
+        crt::FAMILY,
+        0x0040_6cc0,
+        crt::game_wrappers::floor_float_copy(e, f32::from_bits(scaled))
+    ));
     engine_core::x87::fistp_chop(rounded).to_le_bytes()[0]
 }
 
@@ -1758,8 +1760,16 @@ pub fn load_points(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     for index in 0..count {
         let at = points.byte_add(index * POINT_SIZE);
         if e.call(FILE_FIXES_IDS, &args![file]).bool() {
-            e.call(FIX_ID, &args![at, 0u32]);
-            e.call(FIX_ID, &args![at.byte_add(SECOND_WORD), 0u32]);
+            typed_call!(
+                crt::FAMILY,
+                0x0040_1080,
+                crt::game_wrappers::swap_word_in_place(e, at, 0u32)
+            );
+            typed_call!(
+                crt::FAMILY,
+                0x0040_1080,
+                crt::game_wrappers::swap_word_in_place(e, at.byte_add(SECOND_WORD), 0u32)
+            );
         }
         let point = allocate(e, POINT_SIZE);
         let point = if point.is_null() {
@@ -1913,7 +1923,11 @@ pub fn load_imposter_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.mem.u32(ids.addr().wrapping_add(index * SECOND_WORD)),
             );
             if e.call(FILE_FIXES_IDS, &args![file]).u8() != 0 {
-                e.call(FIX_ID, &args![slot, 0u32]);
+                typed_call!(
+                    crt::FAMILY,
+                    0x0040_1080,
+                    crt::game_wrappers::swap_word_in_place(e, slot, 0u32)
+                );
             }
             let id = e.mem.u32(slot.addr());
             typed_call!(FAMILY, 0x004f_2390, add_imposter(e, this, id));

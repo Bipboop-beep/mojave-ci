@@ -44,7 +44,6 @@ const POINT_NEW: u32 = 0x0068_15c0;
 const ALLOCATE: u32 = 0x0040_1000;
 const FREE: u32 = 0x0040_1030;
 const MEMCPY_S: u32 = 0x004b_7580;
-const SWAP_WORD: u32 = 0x0040_1080;
 const SWAP_HALF: u32 = 0x0040_7a90;
 const SAVE_SWAPS_BYTES: u32 = 0x0040_1500;
 const STREAM_SWAPS_BYTES: u32 = 0x0040_1680;
@@ -98,7 +97,11 @@ fn stream_swaps(e: &mut Engine, stream: Ptr) -> bool {
 
 fn swap_words(e: &mut Engine, at: u32) {
     for offset in [0u32, 4, 8] {
-        e.call(SWAP_WORD, &args![at.wrapping_add(offset), 0u32]);
+        typed_call!(
+            crt::FAMILY,
+            0x0040_1080,
+            crt::game_wrappers::swap_word_in_place(e, Ptr::new(at.wrapping_add(offset)), 0u32)
+        );
     }
 }
 
@@ -519,7 +522,15 @@ pub fn load(e: &mut Engine, this: Ptr<NavMeshBounds>, data: u32, stream: Ptr, _u
             while index < u32::from(e.mem.u16(vertex_count)) {
                 for offset in [0u32, 4, 8] {
                     let at = vertex(e, vertices, index);
-                    e.call(SWAP_WORD, &args![at.wrapping_add(offset), 0u32]);
+                    typed_call!(
+                        crt::FAMILY,
+                        0x0040_1080,
+                        crt::game_wrappers::swap_word_in_place(
+                            e,
+                            Ptr::new(at.wrapping_add(offset)),
+                            0u32
+                        )
+                    );
                 }
                 index = index.wrapping_add(1);
             }

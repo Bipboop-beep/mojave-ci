@@ -118,7 +118,6 @@ const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 /// Whether saving needs an endian swap (no argument).
 const SAVE_NEEDS_SWAP: u32 = 0x0040_1500;
 /// The 32-bit swap in place, `cdecl(pointer, bool)`.
-const SWAP_U32: u32 = 0x0040_1080;
 /// The 16-bit swap of a value, `cdecl(value)`, the result in `AX`.
 const SWAP_U16_VALUE: u32 = 0x00ec_3bda;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of
@@ -338,7 +337,11 @@ pub fn save(e: &mut Engine, this: Ptr<EffectSetting>) {
 
 /// The 32-bit swap of the word at `at` (`00401080` with false).
 fn swap_word(e: &mut Engine, at: Ptr) {
-    e.call(SWAP_U32, &args![at, false]);
+    typed_call!(
+        crt::FAMILY,
+        0x0040_1080,
+        crt::game_wrappers::swap_word_in_place(e, at, 0u32)
+    );
 }
 
 // Typed from 004078c0

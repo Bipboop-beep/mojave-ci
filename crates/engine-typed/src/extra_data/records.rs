@@ -5,12 +5,12 @@
 
 use super::{copy_words, extra_init, simple_list_init, EXTRA_PAYLOAD};
 use crate::anim_keys::narrow;
+use crate::crt;
 use crate::crt::low_half;
 use engine_core::x87::{x87_fsincos32, x87_load32, x87_quiet_bits, x87_store32};
-use engine_core::{args, Engine};
+use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `Swap32(ptr, 0)` and `Swap16(ptr, 0)`.
-const SWAP_DWORD: u32 = 0x0040_1080;
 const SWAP_WORD: u32 = 0x0040_7a90;
 /// The type 0x5a extra data's (the navmesh portal's) vtable.
 const VTABLE_EXTRA_TYPE_5A: u32 = 0x0101_4618;
@@ -20,10 +20,14 @@ const PLANE_DIRTY_PLANES: u32 = 0xe5;
 /// `2^63`: the bound of `FSINCOS`'s operand.
 const TWO_POW_63: f64 = 9_223_372_036_854_775_808.0;
 
-/// `count` words from `this` byte-swapped in place, in order (`Swap32`, by address).
+/// `count` words from `this` byte-swapped in place, in order (`Swap32`).
 fn swap_words(e: &mut Engine, this: u32, count: u32) {
     for index in 0..count {
-        e.call(SWAP_DWORD, &args![this.wrapping_add(index * 4), 0u32]);
+        typed_call!(
+            crt::FAMILY,
+            0x0040_1080,
+            crt::game_wrappers::swap_word_in_place(e, Ptr::new(this.wrapping_add(index * 4)), 0u32)
+        );
     }
 }
 
@@ -107,7 +111,11 @@ pub fn swap_plane(e: &mut Engine, this: u32) {
 // Typed from 004141e0
 /// The word at +0 (`Swap32`) and the 16-bit value at +4 (`Swap16`) byte-swapped.
 pub fn swap_word_short(e: &mut Engine, this: u32) {
-    e.call(SWAP_DWORD, &args![this, 0u32]);
+    typed_call!(
+        crt::FAMILY,
+        0x0040_1080,
+        crt::game_wrappers::swap_word_in_place(e, Ptr::new(this), 0u32)
+    );
     e.call(SWAP_WORD, &args![this.wrapping_add(4), 0u32]);
 }
 

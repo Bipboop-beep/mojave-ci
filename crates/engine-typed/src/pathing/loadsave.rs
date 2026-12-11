@@ -4,6 +4,7 @@
 //! three connection arrays' byte count (`006b4e10`) and save (`006b4e80`).
 
 use super::FAMILY;
+use crate::crt;
 use crate::extra_data::{self, arrays};
 use crate::forms::{self, tesform};
 use engine_core::ptr::Ptr;
@@ -21,7 +22,6 @@ const DEALLOCATE: u32 = 0x0040_1030;
 const FILE_FLAG: u32 = 0x0040_1680;
 /// `00401080` (cdecl, the address of a word and a byte): the word fix-up, run on each word read
 /// while the file's byte is set and on each word written while the save flag is set.
-const FIX_UP: u32 = 0x0040_1080;
 /// `0069bcf0`: the constructor of the 0x38-byte object kept at `+0x58`.
 const EXTRA_CTOR: u32 = 0x0069_bcf0;
 /// `0069c8f0` (`thiscall`, `RET 0xC`: data, file, version): reads the object at `+0x58` from the record.
@@ -52,7 +52,11 @@ fn read_field(
     );
     if e.call(FILE_FLAG, &args![file]).u8() != 0 {
         for word in words {
-            e.call(FIX_UP, &args![this.addr() + word, 0u32]);
+            typed_call!(
+                crt::FAMILY,
+                0x0040_1080,
+                crt::game_wrappers::swap_word_in_place(e, Ptr::new(this.addr() + word), 0u32)
+            );
         }
     }
 }
@@ -60,7 +64,11 @@ fn read_field(
 /// The word at `local` through the fix-up (with the byte 0) when `00401500` says so.
 fn fix_up_if_set(e: &mut Engine, local: u32) {
     if e.call(SAVE_FLAG, &[]).u8() != 0 {
-        e.call(FIX_UP, &args![local, 0u32]);
+        typed_call!(
+            crt::FAMILY,
+            0x0040_1080,
+            crt::game_wrappers::swap_word_in_place(e, Ptr::new(local), 0u32)
+        );
     }
 }
 
@@ -230,7 +238,11 @@ pub fn save_fixed_part(e: &mut Engine, this: Ptr, data: u32) {
         }
         if e.call(SAVE_FLAG, &[]).u8() != 0 {
             for i in 0..3 {
-                e.call(FIX_UP, &args![point + 4 * i, 0u32]);
+                typed_call!(
+                    crt::FAMILY,
+                    0x0040_1080,
+                    crt::game_wrappers::swap_word_in_place(e, Ptr::new(point + 4 * i), 0u32)
+                );
             }
         }
         typed_call!(

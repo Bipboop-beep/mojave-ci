@@ -94,7 +94,6 @@ const CONTAINER_SIZE: u32 = 0xc;
 /// level scale and level-difference mode (`004214f0`, to two addresses) and the level's rounding
 /// (`00406cc0`, cdecl, one float word, `ST0`).
 const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
-const LEVEL_ROUND: u32 = 0x0040_6cc0;
 /// The record's chunks: `LVLD`, `LVLF`, `LVLG`, `LVLO`, and an `LVLO` record's fields and size.
 const CHUNK_LVLD: u32 = 0x444c_564c;
 const CHUNK_LVLF: u32 = 0x464c_564c;
@@ -668,7 +667,11 @@ pub fn add_for_reference(e: &mut Engine, this: u32, reference: u32, container: u
             cell_refs::refr_ownership::calc_level(e, reference, 1)
         );
         let scaled = x87_store32(x87_mul(f64::from(calc_level), x87_m32(e.mem.u32(scale_at))));
-        let rounded = e.call(LEVEL_ROUND, &args![scaled]).f64();
+        let rounded = f64::from(typed_call!(
+            crt::FAMILY,
+            0x0040_6cc0,
+            crt::game_wrappers::floor_float_copy(e, f32::from_bits(scaled))
+        ));
         let whole = typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, rounded));
         let [b0, b1, b2, b3, ..] = whole.to_le_bytes();
         let level = i32::from_le_bytes([b0, b1, b2, b3]).max(1).to_le_bytes();

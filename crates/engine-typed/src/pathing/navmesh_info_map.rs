@@ -11,6 +11,7 @@
 
 use super::FAMILY;
 use crate::ai;
+use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
@@ -160,7 +161,6 @@ const INFO_WRITE_CONNECTIONS: u32 = 0x006b_4e80;
 /// `00401500` (no arguments): the byte at `011c54ba` that asks for byte-swapped words.
 const SWAP_BYTES: u32 = 0x0040_1500;
 /// `00401080` (cdecl: the address of a word, a byte): reverses the word's bytes.
-const BYTE_SWAP: u32 = 0x0040_1080;
 /// `00408840` (cdecl, a float): a float result (ST0).
 const FLOAT_OF: u32 = 0x0040_8840;
 /// The location limit (a double) the info's float at +0x18 is checked against.
@@ -1356,7 +1356,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
             let id = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, info));
             e.mem.set_u32(word, id);
             if e.call(SWAP_BYTES, &args![]).u8() != 0 {
-                e.call(BYTE_SWAP, &args![word, 0u32]);
+                typed_call!(
+                    crt::FAMILY,
+                    0x0040_1080,
+                    crt::game_wrappers::swap_word_in_place(e, Ptr::new(word), 0u32)
+                );
             }
             let id = e.mem.u32(word);
             e.mem.set_u32(block, id);

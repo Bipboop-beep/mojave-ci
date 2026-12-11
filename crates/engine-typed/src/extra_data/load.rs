@@ -13,6 +13,7 @@ use super::{
     new_object, packages, records, rooms, setters, simple_list_init, word_at, zero_bytes,
     EXTRA_PAYLOAD, FAMILY, OPERATOR_DELETE, OPERATOR_NEW,
 };
+use crate::crt;
 use crate::crt::{low_byte, low_half, signed};
 use crate::{cell_refs, forms};
 use engine_core::x87::x87_quiet_bits;
@@ -29,7 +30,6 @@ const FILE_NAME: u32 = 0x0089_1170;
 const FILE_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPS: u32 = 0x299;
 /// The byte swaps: `Swap32(ptr, 0)`, a word, the word at +4, two words.
-const SWAP_DWORD: u32 = 0x0040_1080;
 const SWAP_WORD_AT: u32 = 0x0050_3210;
 const SWAP_WORD_AT_4: u32 = 0x0060_ce80;
 const SWAP_TWO_WORDS: u32 = 0x0046_2230;
@@ -556,7 +556,11 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
             file_bytes(e, file, at, 12);
             if file_swaps(e, file) {
                 for index in 0..3 {
-                    e.call(SWAP_DWORD, &args![at + index * 4, 0u32]);
+                    typed_call!(
+                        crt::FAMILY,
+                        0x0040_1080,
+                        crt::game_wrappers::swap_word_in_place(e, Ptr::new(at + index * 4), 0u32)
+                    );
                 }
             }
             typed_call!(FAMILY, 0x0041_d950, packages::set_land_normal(e, this, at));
@@ -846,7 +850,11 @@ fn load_regions(e: &mut Engine, this: u32, file: u32) {
     for index in 0..count {
         let slot = ids.wrapping_add(index * 4);
         if file_swaps(e, file) {
-            e.call(SWAP_DWORD, &args![slot, 0u32]);
+            typed_call!(
+                crt::FAMILY,
+                0x0040_1080,
+                crt::game_wrappers::swap_word_in_place(e, Ptr::new(slot), 0u32)
+            );
         }
         typed_call!(
             forms::FAMILY,
@@ -906,8 +914,16 @@ fn load_old_activate_ref(e: &mut Engine, this: u32, file: u32) {
         zero_bytes(e, at, 0x0c);
         file_bytes(e, file, at, 0x0c);
         if file_swaps(e, file) {
-            e.call(SWAP_DWORD, &args![at, 0u32]);
-            e.call(SWAP_DWORD, &args![at + 4, 0u32]);
+            typed_call!(
+                crt::FAMILY,
+                0x0040_1080,
+                crt::game_wrappers::swap_word_in_place(e, Ptr::new(at), 0u32)
+            );
+            typed_call!(
+                crt::FAMILY,
+                0x0040_1080,
+                crt::game_wrappers::swap_word_in_place(e, Ptr::new(at + 4), 0u32)
+            );
         }
         let node = new_object(e, 8, |e, block| {
             typed_call!(FAMILY, 0x0041_4010, records::empty_node_new(e, block))
@@ -959,8 +975,16 @@ fn load_reflector(e: &mut Engine, this: u32, file: u32) {
         zero_bytes(e, at, 8);
         file_bytes(e, file, at, 8);
         if file_swaps(e, file) {
-            e.call(SWAP_DWORD, &args![at, 0u32]);
-            e.call(SWAP_DWORD, &args![at + 4, 0u32]);
+            typed_call!(
+                crt::FAMILY,
+                0x0040_1080,
+                crt::game_wrappers::swap_word_in_place(e, Ptr::new(at), 0u32)
+            );
+            typed_call!(
+                crt::FAMILY,
+                0x0040_1080,
+                crt::game_wrappers::swap_word_in_place(e, Ptr::new(at + 4), 0u32)
+            );
         }
         let reference = e.mem.u32(at);
         let flags = e.mem.u32(at + 4);

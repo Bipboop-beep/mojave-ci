@@ -10,6 +10,7 @@
 
 use super::layout::{NavMeshGrid, SimpleArray};
 use super::{float, float_global, real, FAMILY, FLOAT_MAX};
+use crate::crt;
 use crate::culling::layout::NiPoint3;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
@@ -22,7 +23,6 @@ const PLACEMENT_NEW: u32 = 0x006e_6da0;
 /// `00401680(file)`: whether the file being read has the other byte order.
 const FILE_SWAPS: u32 = 0x0040_1680;
 /// `00401080(address, word)` (cdecl): reverses the bytes of the 32-bit value at `address`.
-const SWAP_32: u32 = 0x0040_1080;
 /// The `TES` singleton pointer.
 const TES_SINGLETON: u32 = 0x011d_ea10;
 /// `TES::GetNavMeshInfoMap` (`0045af00`, thiscall on the `TES`, no stack arguments).
@@ -118,7 +118,11 @@ pub fn edge_extra_info_load(e: &mut Engine, this: Ptr, file: Ptr, data: u32) {
     let kind = e.mem.u32(data);
     e.mem.set_u32(this.addr(), kind);
     if e.call(FILE_SWAPS, &args![file]).bool() {
-        e.call(SWAP_32, &args![this.addr(), 0u32]);
+        typed_call!(
+            crt::FAMILY,
+            0x0040_1080,
+            crt::game_wrappers::swap_word_in_place(e, Ptr::new(this.addr()), 0u32)
+        );
     }
     load_portal(e, this.addr(), file, data.wrapping_add(4));
 }

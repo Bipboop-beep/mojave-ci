@@ -21,7 +21,7 @@
 //! at +4 cleared) is the AI family's typed call; the list nodes' and strings' one-word bodies are the leaves'
 //! typed calls; `TESForm`'s chunk writers and form lookup ([`tesform`]) and this module's own
 //! functions are typed calls, and so is the C runtime's `memcpy` wrapper (`00401460`). What stays
-//! a call by address: the allocator and its free, `strcpy_s`, `strrchr`, the RTTI cast, the strings' constructor, destructor, text setter, text and
+//! a call by address: the allocator and its free, `strrchr`, the RTTI cast, the strings' constructor, destructor, text setter, text and
 //! length, the lists' removal and destructor, the components' `InitializeDataComponent` and
 //! `ClearDataComponent` bodies, the counted array's release, `TESModel`'s destructor body, the
 //! leveled list's removal of its script-added entries, the biped icon path and the save buffers'
@@ -45,7 +45,6 @@ const STRING_SET: u32 = 0x0040_37f0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const STRING_TEXT: u32 = 0x0040_8da0;
 /// `strcpy_s` (cdecl: destination, size, source) and `strrchr` (cdecl: text, character).
-const STRING_COPY: u32 = 0x0040_6d30;
 const STRING_FIND_LAST: u32 = 0x0040_ab30;
 /// `__RTDynamicCast` (cdecl: object, vftable delta, source type, target type, is-reference).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -532,7 +531,11 @@ pub fn texture_initialize(e: &mut Engine, this: u32) {
 /// `source` copied into `destination` (`MAX_PATH` bytes) with everything from its last `.` replaced
 /// by `suffix`.
 fn replace_extension(e: &mut Engine, source: u32, destination: u32, suffix: u32) {
-    e.call(STRING_COPY, &args![destination, PATH_SIZE, source]);
+    typed_call!(
+        crt::FAMILY,
+        0x0040_6d30,
+        crt::game_wrappers::strcpy_s(e, Ptr::new(destination), PATH_SIZE, Ptr::new(source))
+    );
     let dot = e
         .call(STRING_FIND_LAST, &args![destination, EXTENSION_DOT])
         .u32();
