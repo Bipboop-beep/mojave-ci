@@ -43,7 +43,11 @@ fn copy_name(e: &mut Engine, dst: u32, capacity: u32, src: u32) {
 }
 
 fn truncate(e: &mut Engine, value: f64) -> u32 {
-    typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value)) as u32
+    crt::low_word(typed_call!(
+        crt::FAMILY,
+        0x00ec_62c0,
+        crt::math::ftol2_sse(e, value)
+    ))
 }
 
 /// `BSGameSound`'s 3D tests.
@@ -1162,8 +1166,11 @@ pub fn open_reader(e: &mut Engine, this: Ptr, name: u32) -> u8 {
         typed_call!(crt::FAMILY, 0x00ec_6370, crt::string::strcpy(e, path, name));
         for index in 0..0x103 {
             let byte = e.mem.u8(path + index) as i8 as i32 as u32;
-            let lowered =
-                typed_call!(crt::FAMILY, 0x00ec_67aa, crt::string::tolower(e, byte)) as u8;
+            let lowered = crt::low_byte(typed_call!(
+                crt::FAMILY,
+                0x00ec_67aa,
+                crt::string::tolower(e, byte)
+            ));
             e.mem.set_u8(path + index, lowered);
         }
         if e.call(STRSTR, &args![path, OGG]).u32() == 0 {
