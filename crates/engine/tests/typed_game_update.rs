@@ -3012,6 +3012,8 @@ const PW_OTHER: &[u32] = &[
     0x0056_7400,
     // A string component's length (forms' own tests run it).
     0x0048_cee0,
+    // The AI family's float getter at +0x38 (`aim` reads the screen's x).
+    0x009a_9350,
     // Whether an effect on the player harms its health.
     0x0082_2e00,
     // The player's steps' (batch 4).
