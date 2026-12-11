@@ -11,7 +11,8 @@
 
 use crate::{frame_rate, scene_light, sun_shadow};
 use std::collections::HashSet;
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc};
 
 /// What the thread makes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -43,11 +44,18 @@ pub(crate) enum Made {
 }
 
 /// The thread and what it was asked for and has not answered yet.
-pub(crate) struct Worker {
-    jobs: mpsc::Sender<Job>,
+pub(crate) struct Worker<H = Held> {
+    jobs: Option<mpsc::Sender<Job>>,
+    thread: Option<std::thread::JoinHandle<H>>,
+    /// Set when the worker is dropped: the thread starts no job still queued.
+    stop: Arc<AtomicBool>,
     made: mpsc::Receiver<(Job, Made)>,
     asked: HashSet<Job>,
 }
+
+/// What the thread was given, handed back at its end so that the last reference to the device is
+/// dropped by whoever drops the [`Worker`], not by a thread the process may be leaving.
+type Held = (wgpu::Device, wgpu::Queue, Option<wgpu::PipelineCache>);
 
 /// The notes the window shows after a switch (all four states').
 fn notes() -> [&'static str; 4] {
@@ -114,30 +122,48 @@ impl Worker {
         queue: wgpu::Queue,
         cache: Option<wgpu::PipelineCache>,
     ) -> Option<Worker> {
+        Self::start_with((device, queue, cache), |(device, queue, cache), job| {
+            make(device, queue, cache.as_ref(), job)
+        })
+    }
+}
+
+impl<H: Send + 'static> Worker<H> {
+    fn start_with(held: H, mut make: impl FnMut(&H, Job) -> Made + Send + 'static) -> Option<Self> {
         let (jobs, asked) = mpsc::channel::<Job>();
         let (tx, made) = mpsc::channel();
-        std::thread::Builder::new()
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopped = stop.clone();
+        let thread = std::thread::Builder::new()
             .name("nv-wgpu-lighting".into())
             .spawn(move || {
-                // Ends with the device (its sender dropped).
+                // Ends with the worker (its sender dropped).
                 for job in asked {
-                    let m = make(&device, &queue, cache.as_ref(), job);
+                    if stopped.load(Ordering::Acquire) {
+                        break;
+                    }
+                    let m = make(&held, job);
                     if tx.send((job, m)).is_err() {
                         break;
                     }
                 }
+                held
             })
             .ok()?;
-        Some(Worker {
-            jobs,
+        Some(Self {
+            jobs: Some(jobs),
+            thread: Some(thread),
+            stop,
             made,
             asked: HashSet::new(),
         })
     }
+}
 
+impl<H> Worker<H> {
     /// Asks for `job` unless it is on its way.
     pub(crate) fn ask(&mut self, job: Job) {
-        if self.asked.insert(job) && self.jobs.send(job).is_err() {
+        if self.asked.insert(job) && !matches!(&self.jobs, Some(j) if j.send(job).is_ok()) {
             self.asked.remove(&job);
         }
     }
@@ -167,5 +193,62 @@ impl Worker {
             done.push((job, m));
         }
         done
+    }
+}
+
+impl<H> Drop for Worker<H> {
+    /// Ends the thread and waits for it (the job it is on is finished first, the ones queued are
+    /// not started), then drops what it held here.
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        self.jobs = None;
+        if let Some(t) = self.thread.take() {
+            drop(t.join());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::joining::tests::{Witness, LIMIT};
+
+    #[test]
+    fn dropping_lighting_finishes_running_work_skips_queued_work_and_returns_resources() {
+        let (started, running) = mpsc::channel();
+        let (release, gate) = mpsc::channel();
+        let (released, resource) = mpsc::channel();
+        let runs = Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let count = runs.clone();
+        let mut worker = Worker::start_with(Witness(released), move |_, _| {
+            count.fetch_add(1, Ordering::SeqCst);
+            started.send(()).unwrap();
+            gate.recv_timeout(LIMIT).unwrap();
+            Made::Refused(String::new())
+        })
+        .unwrap();
+        worker.ask(Job::Thin);
+        running.recv_timeout(LIMIT).unwrap();
+        worker.ask(Job::SunMaps(false));
+        worker.ask(Job::SunMaps(true));
+        let stop = worker.stop.clone();
+        let (done, dropped) = mpsc::channel();
+        let dropper = std::thread::spawn(move || {
+            drop(worker);
+            done.send(std::thread::current().id()).unwrap();
+        });
+        let end = std::time::Instant::now() + LIMIT;
+        while !stop.load(Ordering::Acquire) && std::time::Instant::now() < end {
+            std::thread::yield_now();
+        }
+        let stopped = stop.load(Ordering::Acquire);
+        let pending = matches!(dropped.try_recv(), Err(mpsc::TryRecvError::Empty));
+        let held = matches!(resource.try_recv(), Err(mpsc::TryRecvError::Empty));
+        release.send(()).unwrap();
+        let joined_on = dropped.recv_timeout(LIMIT).unwrap();
+        dropper.join().unwrap();
+        assert!(stopped && pending && held);
+        assert_eq!(runs.load(Ordering::SeqCst), 1);
+        assert_eq!(resource.recv_timeout(LIMIT).unwrap(), joined_on);
     }
 }
