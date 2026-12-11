@@ -20,8 +20,6 @@ const ALLOCATE: u32 = 0x0040_1000;
 const DEALLOCATE: u32 = 0x0040_1030;
 /// `00401680`: the file's byte at +0x299, read while loading.
 const FILE_FLAG: u32 = 0x0040_1680;
-/// `00401080` (cdecl, the address of a word and a byte): the word fix-up, run on each word read
-/// while the file's byte is set and on each word written while the save flag is set.
 /// `0069bcf0`: the constructor of the 0x38-byte object kept at `+0x58`.
 const EXTRA_CTOR: u32 = 0x0069_bcf0;
 /// `0069c8f0` (`thiscall`, `RET 0xC`: data, file, version): reads the object at `+0x58` from the record.

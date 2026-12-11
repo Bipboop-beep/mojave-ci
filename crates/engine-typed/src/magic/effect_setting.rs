@@ -117,7 +117,6 @@ const CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 /// Whether saving needs an endian swap (no argument).
 const SAVE_NEEDS_SWAP: u32 = 0x0040_1500;
-/// The 32-bit swap in place, `cdecl(pointer, bool)`.
 /// The 16-bit swap of a value, `cdecl(value)`, the result in `AX`.
 const SWAP_U16_VALUE: u32 = 0x00ec_3bda;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of

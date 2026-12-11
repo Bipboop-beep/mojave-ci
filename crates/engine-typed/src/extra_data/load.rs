@@ -29,7 +29,7 @@ const FILE_NAME: u32 = 0x0089_1170;
 /// The `TESFile`'s current chunk size (+0x25c) and byte-swap flag (+0x299).
 const FILE_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPS: u32 = 0x299;
-/// The byte swaps: `Swap32(ptr, 0)`, a word, the word at +4, two words.
+/// The byte swaps: a word, the word at +4, two words.
 const SWAP_WORD_AT: u32 = 0x0050_3210;
 const SWAP_WORD_AT_4: u32 = 0x0060_ce80;
 const SWAP_TWO_WORDS: u32 = 0x0046_2230;

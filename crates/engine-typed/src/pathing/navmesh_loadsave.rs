@@ -119,7 +119,6 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// `TESFile::GetMaster` (engine map).
 const FILE_GET_MASTER: u32 = 0x0047_1c20;
-/// Byte-swaps the `u32` at the address (cdecl, second word unused).
 /// Byte-swaps the `u16` at the address (cdecl, second word unused).
 const SWAP_U16: u32 = 0x0040_7a90;
 /// Byte-swaps three `u32` (a point).

@@ -90,9 +90,7 @@ const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_MULTIPLY: u32 = 0x0048_2040;
 const CONTAINER_MERGE: u32 = 0x0048_1fd0;
 const CONTAINER_SIZE: u32 = 0xc;
-/// `TESObjectREFR::GetCalcLevel` (`RET 4`), the reference's extra data list (`005d43c0`), its
-/// level scale and level-difference mode (`004214f0`, to two addresses) and the level's rounding
-/// (`00406cc0`, cdecl, one float word, `ST0`).
+/// The reference's extra data list (`005d43c0`).
 const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
 /// The record's chunks: `LVLD`, `LVLF`, `LVLG`, `LVLO`, and an `LVLO` record's fields and size.
 const CHUNK_LVLD: u32 = 0x444c_564c;

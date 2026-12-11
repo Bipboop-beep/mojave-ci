@@ -160,7 +160,6 @@ const INFO_CONNECTIONS_SIZE: u32 = 0x006b_4e10;
 const INFO_WRITE_CONNECTIONS: u32 = 0x006b_4e80;
 /// `00401500` (no arguments): the byte at `011c54ba` that asks for byte-swapped words.
 const SWAP_BYTES: u32 = 0x0040_1500;
-/// `00401080` (cdecl: the address of a word, a byte): reverses the word's bytes.
 /// `00408840` (cdecl, a float): a float result (ST0).
 const FLOAT_OF: u32 = 0x0040_8840;
 /// The location limit (a double) the info's float at +0x18 is checked against.

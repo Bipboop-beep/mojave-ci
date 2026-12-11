@@ -22,7 +22,6 @@ use engine_core::{args, typed_call, Engine};
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
 /// `00401680(file)`: whether the file being read has the other byte order.
 const FILE_SWAPS: u32 = 0x0040_1680;
-/// `00401080(address, word)` (cdecl): reverses the bytes of the 32-bit value at `address`.
 /// The `TES` singleton pointer.
 const TES_SINGLETON: u32 = 0x011d_ea10;
 /// `TES::GetNavMeshInfoMap` (`0045af00`, thiscall on the `TES`, no stack arguments).

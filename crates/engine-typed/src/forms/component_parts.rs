@@ -44,7 +44,7 @@ const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const STRING_TEXT: u32 = 0x0040_8da0;
-/// `strcpy_s` (cdecl: destination, size, source) and `strrchr` (cdecl: text, character).
+/// `strrchr` (cdecl: text, character).
 const STRING_FIND_LAST: u32 = 0x0040_ab30;
 /// `__RTDynamicCast` (cdecl: object, vftable delta, source type, target type, is-reference).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;

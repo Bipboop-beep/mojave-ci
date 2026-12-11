@@ -10,7 +10,7 @@ use crate::crt::low_half;
 use engine_core::x87::{x87_fsincos32, x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `Swap32(ptr, 0)` and `Swap16(ptr, 0)`.
+/// `Swap16(ptr, 0)`.
 const SWAP_WORD: u32 = 0x0040_7a90;
 /// The type 0x5a extra data's (the navmesh portal's) vtable.
 const VTABLE_EXTRA_TYPE_5A: u32 = 0x0101_4618;
