@@ -541,9 +541,15 @@ fn replace_extension(e: &mut Engine, source: u32, destination: u32, suffix: u32)
         .u32();
     if dot != 0 {
         let used = dot.wrapping_sub(destination);
-        e.call(
-            STRING_COPY,
-            &args![dot, PATH_SIZE.wrapping_sub(used), suffix],
+        typed_call!(
+            crt::FAMILY,
+            0x0040_6d30,
+            crt::game_wrappers::strcpy_s(
+                e,
+                Ptr::new(dot),
+                PATH_SIZE.wrapping_sub(used),
+                Ptr::new(suffix)
+            )
         );
     }
 }
