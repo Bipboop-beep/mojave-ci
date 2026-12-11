@@ -27,11 +27,9 @@ const WEAPON_VALUE_6447F0: u32 = 0x0064_47f0;
 /// `CombatFormulas::CalcWeaponReach` (`006463e0`, cdecl, one float).
 const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
 /// `Actor::GetForwardLength` (`008be420`, thiscall).
-const ACTOR_GET_FORWARD_LENGTH: u32 = 0x008b_e420;
 /// `008e26a0` (thiscall on what vtable slot `0x428` returns): angle in degrees.
 const PROCESS_ANGLE_8E26A0: u32 = 0x008e_26a0;
 /// `MobileObject::GetActualHeading` (`00936da0`, thiscall).
-const MOBILE_GET_ACTUAL_HEADING: u32 = 0x0093_6da0;
 /// `00963730` (thiscall on the player).
 const PLAYER_963730: u32 = 0x0096_3730;
 /// `00965620` (thiscall on the player, seven words).
@@ -92,7 +90,12 @@ fn bound_z_plus(e: &mut Engine, reference: Ptr, slot: u32, scratch: u32, z_bits:
 /// Computes one reference's extent (`Actor::GetForwardLength`, or `scale * bound.y`).
 fn reference_extent(e: &mut Engine, reference: Ptr, bound_scratch: u32) -> f64 {
     if is_actor(e, reference) {
-        e.call(ACTOR_GET_FORWARD_LENGTH, &args![reference]).st0
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x008b_e420,
+            crate::ai::actor_p6b::forward_length(e, crate::word_as(reference))
+        ))
+        .st0
     } else {
         let bound = e
             .vcall(reference.addr(), 0x1dc, &args![bound_scratch])
@@ -646,7 +649,12 @@ pub fn is_target_within_firing_arc(
         );
         let two_pi = e.mem.f64(DOUBLE_TWO_PI);
         if !parity_even(fcom(x87_load32(horizontal_arc.to_bits()), two_pi), 0x05) {
-            let heading = e.call(MOBILE_GET_ACTUAL_HEADING, &args![actor]).st0;
+            let heading = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai::FAMILY,
+                0x0093_6da0,
+                crate::ai::mobile_object_dialogue::actual_heading(e, crate::word_as(actor))
+            ))
+            .st0;
             if !axis_within_arc(
                 e,
                 horizontal_arc,

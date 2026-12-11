@@ -337,7 +337,6 @@ const HIDE_DISTANCE: u32 = 0xd8;
 /// `00984230` (`thiscall`): the other request's threat location (`this + 0xB0`); `00885bd0`: its
 /// hide distance (+0xD8) in ST0.
 const GET_THREAT_LOCATION: u32 = 0x0098_4230;
-const GET_HIDE_DISTANCE: u32 = 0x0088_5bd0;
 /// `004ff7e0` (`thiscall`): the pathing location's destructor body.
 const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 /// The request destructor body of the hide request (`006e2620`).
@@ -422,7 +421,11 @@ pub fn hide_copy_new(
             Ptr::<PathingLocation>::new(location_)
         )
     );
-    let distance = e.call(GET_HIDE_DISTANCE, &args![other]).f64();
+    let distance = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0088_5bd0,
+        crate::ai::actor_p2_speed::float_d8(e, crate::word_as(other))
+    ));
     e.mem
         .set_u32(this.addr() + HIDE_DISTANCE, x87_store32(distance));
     typed_call!(
@@ -691,9 +694,7 @@ const SET_DESTINATION: u32 = 0x006d_61e0;
 const GET_SMOOTHING: u32 = 0x0051_b8e0;
 /// The actor fill's callees: its size (`008be280`), `CanSwim` (`0087f350`), `CanFly` (`0087f390`)
 /// and its process (`004181e0`, +0x30).
-const ACTOR_SIZE: u32 = 0x008b_e280;
 const CAN_SWIM: u32 = 0x0087_f350;
-const CAN_FLY: u32 = 0x0087_f390;
 const GET_PROCESS: u32 = 0x0041_81e0;
 /// The load buffer's version (vtable slot 0, a byte) and its actor (slot +0xC).
 const BUFFER_VERSION_SLOT: u32 = 0x0;
@@ -1013,7 +1014,11 @@ pub fn fill_from_actor(e: &mut Engine, this: Ptr, actor: u32) {
         );
         e.call(MEMBER_DESTRUCT, &args![local]);
     });
-    let size = e.call(ACTOR_SIZE, &args![actor]).f64();
+    let size = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x008b_e280,
+        crate::ai::actor_p6b::width(e, crate::word_as(actor))
+    ));
     let factor = e.global::<f64>(RADIUS_FACTOR);
     let height = x87_store32(x87_mul(size, factor));
     e.call(SET_ACTOR_HEIGHT, &args![this, x87_quiet_bits(height)]);
@@ -1024,7 +1029,11 @@ pub fn fill_from_actor(e: &mut Engine, this: Ptr, actor: u32) {
     );
     let can_swim = e.call(CAN_SWIM, &args![actor]).u8();
     typed_call!(FAMILY, 0x006e_2b70, set_can_swim(e, this, can_swim));
-    let can_fly = e.call(CAN_FLY, &args![actor]).u8();
+    let can_fly = u8::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0087_f390,
+        crate::ai::actor_core_values::base_flag_20(e, crate::word_as(actor))
+    ));
     typed_call!(FAMILY, 0x006e_2b90, set_can_fly(e, this, can_fly));
     if e.vcall(actor, 0x21c, &[]).bool() {
         let process = e.call(GET_PROCESS, &args![actor]).u32().wrapping_add(0x30);

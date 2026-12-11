@@ -350,7 +350,7 @@ fn stand_ins(e: &mut Engine) {
     // test, the settings' values (+4), the insert near the player, the report and the removal of
     // the perceived actor, the empty-level call. The detection level, the attack test
     // (`Actor::GetShouldAttackActor`), the combat test and the behaviour test (the AI family's) run
-    // as themselves: the player has no process, so its detection level is 0; the actor's
+    // as themselves. The actor's
     // aggression is its cached values owner's slot 0x30, a faction pair's reaction (`0048c1b0`)
     // the reaction word, the player's acceptance of a faction (`005a2270`) the attack word; the
     // perception test and the faction changes answer 0 (the entry point is the magic update's,
@@ -1102,8 +1102,7 @@ fn process_lists_movement_pass() {
     .assert_same();
 }
 
-#[test]
-fn process_lists_detection_pass() {
+fn detection_diff() -> Diff {
     // The frame time (`0084d030`), the spread's minimum (`0040ebd0`), the base data's test
     // (`0047c850`, always false), the crouch byte (`00493bb0`), the form's extra data
     // (`004181e0`), and under the attack test the extra data list (`005d43c0`) and the base
@@ -1122,15 +1121,122 @@ fn process_lists_detection_pass() {
             0x005d_43c0,
             0x005d_8a70,
         ])
+}
+
+fn detection_world(e: &mut Engine, seed: u32) -> u32 {
+    let lists = world(e, seed);
+    with_processes(e, lists);
+    with_factions(e, lists);
+    lists
+}
+
+#[test]
+fn process_lists_detection_pass() {
+    detection_diff()
         .inputs(&[Input::Of(&SEEDS)])
-        .setup(|e, case| {
-            let lists = world(e, case.word(0));
-            with_processes(e, lists);
-            with_factions(e, lists);
-            vec![lists]
-        })
+        .setup(|e, case| vec![detection_world(e, case.word(0))])
         .run()
         .assert_same();
+}
+
+const DETECTION_PASS: u32 = 0x0096_c330;
+const REPORT_ACTOR: u32 = 0x0096_6f20;
+const REMOVE_PERCEIVED: u32 = 0x0096_7350;
+const DETECTION_CASES: [u32; 3] = [0, 1, 2];
+
+/// The target loses its node while slot 504 looks up the record. The real detection
+/// function then returns -100 with the record's noticed flag still set.
+fn detection_record_world(e: &mut Engine, scenario: u32) -> u32 {
+    const ELEMENTS: u32 = 8;
+    const LEVEL_END: u32 = 0x24;
+    const PROCESS: u32 = 0x68;
+    const PROCESS_ME: u32 = 0xbc;
+    const DISTANCE: u32 = 0xf0;
+    const BASE_FORM: u32 = 0x20;
+    const EXTRA_DATA: u32 = 0x30;
+    const TEAMMATE: u32 = 0x18d;
+    const GET_NODE: u32 = 0x1d0;
+    const ACQUIRE: u32 = 0x504;
+    const DETECTION_LIMIT: u32 = 0x0108_4d28;
+    const RECORD_SIZE: u32 = 0x20;
+    const LEVEL: u32 = 8;
+    const NOTICED: u32 = 0x1e;
+    const SETTING_VALUE: u32 = 4;
+    const CHECK_ANSWER: u32 = ANSWERS + 4 * 0x29;
+    let lists = detection_world(e, SEEDS[0]);
+    let elements = e.mem.u32(lists + ELEMENTS);
+    let actor = (0..6)
+        .map(|i| e.mem.u32(elements + i * 4))
+        .find(|a| *a != 0)
+        .unwrap();
+    e.mem.set_u32(elements, actor);
+    e.mem.set_u32(lists + LEVEL_END, 1);
+    e.mem.set_u8(actor + PROCESS_ME, 1);
+    e.mem.set_u8(actor + TEAMMATE, 0);
+    e.mem.set_f32(actor + DISTANCE, 100.0);
+    e.mem.set_f32(ALPHA, 0.0);
+    e.mem.set_u32(CHECK_ANSWER, 0);
+    e.mem.set_f64(DETECTION_LIMIT, 8192.0);
+    e.mem.set_f32(
+        REPORT_SETTING + SETTING_VALUE,
+        if scenario == 0 { -101.0 } else { -100.0 },
+    );
+    let form = e.mem.u32(actor + BASE_FORM);
+    answer(e, form + EXTRA_DATA, 0x20, 0);
+    let node = object(e, 0x20);
+    answer(e, actor, GET_NODE, node);
+    answer(e, actor, 0x100, 1);
+    answer(e, actor, 0x22c, 0);
+    answer(e, actor, 0x2b4, (-1.0f32).to_bits());
+    let process = e.mem.u32(actor + PROCESS);
+    answer(e, process, 0x70, 1);
+    let player = e.mem.u32(PLAYER);
+    let acquire = object(e, 0x400);
+    e.mem.set_u32(player + PROCESS, acquire);
+    let record = e.mem.alloc(RECORD_SIZE);
+    e.mem.set_u32(record + LEVEL, 7);
+    e.mem.set_u8(record + NOTICED, u8::from(scenario == 1));
+    e.register_double(VT_FN + ACQUIRE, move |e, a| {
+        assert_eq!(a, &[acquire, actor, 0]);
+        answer(e, actor, GET_NODE, 0);
+        ret(record)
+    });
+    lists
+}
+
+#[test]
+fn detection_reads_the_players_acquire_record() {
+    detection_diff()
+        .inputs(&[Input::Of(&DETECTION_CASES)])
+        .setup(|e, case| vec![detection_record_world(e, case.word(0))])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn detection_reports_both_modes_and_removes_unnoticed_actors() {
+    for scenario in DETECTION_CASES {
+        let mut e = Engine::new_untyped_for_test();
+        let lists = detection_record_world(&mut e, scenario);
+        e.call_log = Some(vec![]);
+        e.call(DETECTION_PASS, &[lists]);
+        let calls = e.call_log.unwrap();
+        let modes: Vec<_> = calls
+            .iter()
+            .filter(|(at, _)| *at == REPORT_ACTOR)
+            .map(|(_, words)| words[3])
+            .collect();
+        let removed = calls.iter().any(|(at, _)| *at == REMOVE_PERCEIVED);
+        assert_eq!(
+            modes,
+            if scenario == 2 {
+                vec![]
+            } else {
+                vec![scenario]
+            }
+        );
+        assert_eq!(removed, scenario == 2);
+    }
 }
 
 /// Every actor of the two levels with a process: the detection and movement passes ask each one's

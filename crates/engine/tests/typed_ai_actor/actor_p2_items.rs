@@ -50,7 +50,13 @@ const LOCKED: u32 = 0x10c4_ed00;
 
 /// The other families' typed callees these tests leave by address: the extra data's container
 /// changes (a stand-in) and base form, and the dropped item (a stand-in).
-const BY_ADDRESS: &[u32] = &[0x0041_8520, 0x0041_81e0, 0x0056_acb0];
+const BY_ADDRESS: &[u32] = &[
+    0x0046_1130,
+    0x0049_94f0,
+    0x0041_8520,
+    0x0041_81e0,
+    0x0056_acb0,
+];
 
 fn ret(word: u32) -> Ret {
     Ret {
@@ -140,7 +146,6 @@ fn stand_ins(e: &mut Engine) {
     ] {
         e.register(quiet, |_, _| ret(0));
     }
-    e.register(0x0040_1170, |e, a| ret(u32::from(e.mem.u8(a[0] + 4))));
     e.register(0x0041_8520, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x004b_cdb0, |e, a| ret(answer(e, HEALTH + a[1])));
     e.register(0x004b_d030, |e, a| {

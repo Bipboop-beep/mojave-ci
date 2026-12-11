@@ -46,7 +46,6 @@ const IDLE_SET_ACTOR: u32 = 0x008d_7dc0;
 /// `operator new` (`00401000`, the crt family's) and the list node's 8 bytes.
 const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
 /// The anim action set (`008a73e0`).
-const ACTOR_SET_ANIM_ACTION: u32 = 0x008a_73e0;
 /// The log (`005b5e40`) and the two "just started" strings.
 const LOG: u32 = 0x005b_5e40;
 const LOG_QUEUE_JUST_STARTED: u32 = 0x0101_dd28;
@@ -359,7 +358,16 @@ pub fn idle_start_on_actor(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) -> 
     e.call(IDLE_SET_ACTOR, &args![idle, actor]);
     let idle = idle_in(e, this, current);
     let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
-    e.call(ACTOR_SET_ANIM_ACTION, &args![actor, 0xdu32, sequence]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008a_73e0,
+        crate::ai::actor_packages::set_anim_action(
+            e,
+            crate::word_as(actor),
+            crate::word_as(0xdu32),
+            crate::word_as(sequence)
+        )
+    );
     true
 }
 

@@ -130,7 +130,6 @@ const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
 const DOOR_TELEPORT: u32 = 0x0056_8e50;
 const TELEPORT_CELL: u32 = 0x0043_a2b0;
 const NPC_BASE_STEP: u32 = 0x0060_56f0;
-const ACTOR_SET_3D: u32 = 0x008b_0bd0;
 const ACQUIRED_SET_ACTOR: u32 = 0x008d_a1a0;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
@@ -751,7 +750,15 @@ fn move_to_bound(e: &mut Engine, this: u32, frame: Ptr) {
 fn set_up_actor(e: &mut Engine, actor: u32, creature: u32, loading: bool, frame: Ptr) {
     let slot = local(frame, ROOT);
     let node = held(e, slot);
-    e.call(ACTOR_SET_3D, &args![actor, node]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008b_0bd0,
+        crate::ai::actor_reactions::init_lighting_property(
+            e,
+            crate::word_as(actor),
+            crate::word_as(node)
+        )
+    );
     let mut acquired = 0u32;
     if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {
         let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));

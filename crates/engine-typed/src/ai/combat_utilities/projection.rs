@@ -51,7 +51,6 @@ const PROJECTILE_EXPLOSION: u32 = 0x004f_d3c0;
 const ACTOR_FLAG_579670: u32 = 0x0057_9670;
 const TRIG_TAN: u32 = 0x0057_dd70;
 const EXPLOSION_DAMAGE: u32 = 0x006a_78f0;
-const ACTOR_GET_SNEAK_HEIGHT: u32 = 0x0088_54d0;
 const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
 const PROJECTILE_GRAVITY: u32 = 0x0096_6980;
 const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
@@ -64,7 +63,11 @@ fn actor_height(e: &mut Engine, actor: Ptr, standing: bool) -> (bool, u32) {
         game_update::readers::is_walking(e, actor.addr())
     ) && !standing;
     let height = if sneaking {
-        e.call(ACTOR_GET_SNEAK_HEIGHT, &args![actor, 0u32]).f32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0088_54d0,
+            crate::ai::actor_p2_speed::sneak_height(e, crate::word_as(actor), false)
+        )
     } else {
         typed_call!(
             FAMILY,

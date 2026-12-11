@@ -129,7 +129,6 @@ const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const LOADED_REFERENCES: u32 = 0x011c_95c8;
 const LOADED_REFERENCES_REMOVE: u32 = 0x0052_70b0;
 /// The actor's leave of its process.
-const ACTOR_LEAVE_PROCESS: u32 = 0x0088_1d10;
 /// `TESObjectREFR::MoveToEditorLocation` (Xbox PDB) `(reference, cell)`.
 const MOVE_TO_EDITOR_LOCATION: u32 = 0x0056_1ef0;
 /// The player (a global) and the garbage collector's add (`cdecl(reference)`).
@@ -152,7 +151,6 @@ const ANY_FILE: i32 = -1;
 /// (`(actor, time)`).
 const GAME_TIME_OBJECT: u32 = 0x011d_e7b8;
 const GAME_TIME_NOW: u32 = 0x0086_7e30;
-const ACTOR_TIME_CHECK: u32 = 0x0088_1c90;
 /// The base form's slot 0xf8 (whether it is an actor base) and slot 0x10 (`(1)`), the reference's
 /// slot 0x22c (`(0)`) and its 3D's setter (slot 0x1cc, `(0, 0)`).
 const SLOT_BASE_TEST: u32 = 0xf8;
@@ -649,7 +647,11 @@ fn unload_reference(e: &mut Engine, cell: u32, reference: u32) {
             ai::mobile_object::current_process_type(e, Ptr::new(reference))
         ) == 0
     {
-        e.call(ACTOR_LEAVE_PROCESS, &args![reference]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0088_1d10,
+            crate::ai::actor_core_packages::note_last_seen(e, crate::word_as(reference))
+        );
     }
     let save = e.global::<u32>(SAVE_GAME_POINTER);
     typed_call!(
@@ -789,7 +791,15 @@ pub fn restore_leveled_bases(e: &mut Engine, this: u32, _unused: u32) {
             extra_data::followers::lev_crea_original_base(e, list)
         );
         if original != 0 && original != base {
-            if !e.call(ACTOR_TIME_CHECK, &args![reference, time]).bool() {
+            if !typed_call!(
+                crate::ai::FAMILY,
+                0x0088_1c90,
+                crate::ai::actor_core_packages::may_be_seen_again(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(time)
+                )
+            ) {
                 continue;
             }
             e.vcall(reference, SLOT_SET_3D, &args![0u32, 0u32]);

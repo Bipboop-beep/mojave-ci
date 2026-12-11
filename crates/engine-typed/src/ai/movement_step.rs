@@ -450,7 +450,11 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
         let penetration = e.mem.u32(actor.wrapping_add(PENETRATION));
         e.call(0x00ca_2ad0, &args![penetration, collision, shape]);
     }
-    e.call(0x008a_1800, &args![actor, 1u32]);
+    typed_call!(
+        FAMILY,
+        0x008a_1800,
+        super::actor_p3::actor_set_life_state(e, crate::word_as(actor), 1u32)
+    );
     e.vcall(actor, 0x2a0, &[]);
     if knock_down {
         e.with_stack(0x60, |e, base| {

@@ -41,6 +41,9 @@
 //! are one double operation rounded once, the exe's result at either precision for the
 //! float-valued operands they get; everything else is moved, compared or quieted.
 
+use super::actor_ammo::setting as setting_value;
+use super::actor_magic::runtime_cast;
+use super::actor_melee::havok_world;
 use super::{
     actor_core, actor_core_values, actor_frame, actor_magic, actor_p3, actor_p6, actor_p7,
     actor_step, mobile_object_dialogue, movement, process_lists, FAMILY,
@@ -111,7 +114,7 @@ const PROCESS: u32 = 0x68;
 const LOADED_DATA: u32 = 0x64;
 
 /// A float as `FLD dword` loads it (a signalling NaN quieted).
-fn quiet(value: f32) -> f32 {
+pub(super) fn quiet(value: f32) -> f32 {
     f32::from_bits(x87_quiet_bits(value.to_bits()))
 }
 
@@ -304,7 +307,7 @@ fn add_to(e: &mut Engine, point: u32, other: u32) {
 }
 
 /// `out = a - b` (`00439ef0`), answered.
-fn subtract(e: &mut Engine, a: u32, out: u32, b: u32) -> u32 {
+pub(super) fn subtract(e: &mut Engine, a: u32, out: u32, b: u32) -> u32 {
     typed_call!(
         pathing::FAMILY,
         0x0043_9ef0,
@@ -1009,22 +1012,13 @@ fn level_of(e: &mut Engine, process: u32) -> u32 {
 }
 
 /// An actor's process (`008d8520`).
-fn process_word(e: &mut Engine, object: u32) -> u32 {
+pub(super) fn process_word(e: &mut Engine, object: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, object))
 }
 
 /// The reference taken out of the process lists' level `level` (`0096d470`).
 fn leave_level(e: &mut Engine, object: u32, level: u32) {
     e.call(0x0096_d470, &args![PROCESS_LISTS, object, level]);
-}
-
-/// `__RTDynamicCast(object, 0, source, target, 0)`.
-fn runtime_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
-    typed_call!(
-        crt::FAMILY,
-        0x00ec_43fb,
-        crt::rtti::rt_dyn_cast(e, object, 0, source, target, 0)
-    )
 }
 
 /// A new process of `level`'s class (null when the allocation, `operator new`, fails).
@@ -1067,24 +1061,6 @@ fn cell_allows(e: &mut Engine, cell: u32, level: u8) -> bool {
         cell_refs::FAMILY,
         0x0045_11e0,
         cell_refs::attach::is_cell_loaded(e, tes, cell, level)
-    )
-}
-
-/// A float setting's value (`00403e20`).
-fn setting_value(e: &mut Engine, setting: u32) -> u32 {
-    typed_call!(
-        game_update::FAMILY,
-        0x0040_3e20,
-        game_update::readers::setting_float(e, setting)
-    )
-}
-
-/// The cell's Havok world (`004543c0`).
-fn havok_world(e: &mut Engine, cell: u32) -> u32 {
-    typed_call!(
-        game_update::FAMILY,
-        0x0045_43c0,
-        game_update::cell_frame::cell_havok_world(e, cell)
     )
 }
 
@@ -1418,7 +1394,11 @@ pub fn scale_controller(e: &mut Engine, this: Ptr) -> u32 {
     let controller = typed_call!(FAMILY, 0x0093_06d0, char_controller(e, this));
     if controller != 0 {
         let setting = setting_value(e, CONTROLLER_SCALE_SETTING);
-        let scale = e.call(0x0056_7400, &args![this]).f32();
+        let scale = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7400,
+            crate::cell_refs::refr_ownership::scale(e, crate::word_as(this))
+        );
         #[allow(clippy::cast_possible_truncation)]
         let mut value = (f64::from(scale) * f64::from(e.mem.f32(setting))) as f32;
         if typed_call!(FAMILY, 0x0093_06b0, state_is_5(e, Ptr::new(controller))) {
@@ -1464,7 +1444,16 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
         if loaded != 0 {
             let location = e.vcall(object, 0x1f4, &[]).u32();
             let tes = e.mem.u32(TES);
-            let height = e.call(0x0045_cbc0, &args![tes, location, 0u32]).f32();
+            let height = typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_cbc0,
+                crate::game_update::tes_settings::water_height(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(location),
+                    engine_core::Ptr::new(0)
+                )
+            );
             e.mem.set_f32(at(loaded, 8), quiet(height));
         }
     }
@@ -2483,7 +2472,15 @@ pub fn play_sound_by_editor_name(
 /// caster form) and its slot 0x2fc.
 pub fn set_delete(e: &mut Engine, this: Ptr, delete: u8) {
     let object = this.addr();
-    e.call(0x0056_4930, &args![object, u32::from(delete)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_4930,
+        crate::cell_refs::refr_lifecycle::set_delete(
+            e,
+            crate::word_as(object),
+            crate::word_as(u32::from(delete))
+        )
+    );
     typed_call!(
         FAMILY,
         0x0096_e870,

@@ -27,6 +27,11 @@
 //! exactly and compared with the double 0.0 (`FCOMP`, `TEST AH, 0x41`: below, equal or unordered
 //! is dead). The other floats are constants passed or stored (0.0).
 
+use super::actor_package::cast_id;
+use super::actor_package::field;
+use super::actor_package::word;
+use super::actor_update::list_item as node_item;
+use super::actor_update::list_next as next_node;
 use super::{
     actor_core_packages, actor_core_values, actor_frame, actor_life_state, actor_limbs,
     actor_locomotion, actor_magic, actor_p2_equip, actor_p2_frame, actor_p2_speed, actor_p3,
@@ -51,7 +56,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const NAME_LILY: u32 = 0x0102_fdc8;
 /// The RTTI type descriptors `__RTDynamicCast` is given: from `TESForm` to `Actor`,
 /// `TESActorBase` or `MobileObject`.
-const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_TES_ACTOR_BASE: u32 = 0x0118_46e8;
 const TYPE_MOBILE_OBJECT: u32 = 0x0118_4920;
@@ -123,22 +127,9 @@ const MODIFIERS_LOAD: u32 = 0x0093_7c60;
 const MODIFIERS_REVERT: u32 = 0x0093_7d50;
 /// `operator new`, the list's append (`005ae3d0`), `__RTDynamicCast` and the reference's extra
 /// data list (`005d43c0`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 const LIST_APPEND: u32 = 0x005a_e3d0;
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const EXTRA_LIST: u32 = 0x005d_43c0;
 /// The base form's form type (`00401170`).
-const FORM_TYPE: u32 = 0x0040_1170;
-
-/// The actor's word at `offset`.
-fn word(e: &Engine, this: Ptr, offset: u32) -> u32 {
-    e.mem.u32(this.addr().wrapping_add(offset))
-}
-
-/// The actor's field at `offset`, as an address.
-fn field(this: Ptr, offset: u32) -> u32 {
-    this.addr().wrapping_add(offset)
-}
 
 /// The actor's mover's slot `slot` with the buffer.
 fn mover_call(e: &mut Engine, this: Ptr, slot: u32, buffer: u32) {
@@ -211,31 +202,8 @@ fn save_form_id(e: &mut Engine, buffer: u32, form: u32) {
     );
 }
 
-/// The form with the id (`004839c0`, the forms family's) cast from `TESForm` to `target`.
-fn cast_form(e: &mut Engine, id: u32, target: u32) -> u32 {
-    let form = typed_call!(
-        forms::FAMILY,
-        0x0048_39c0,
-        forms::tesform::form_by_id(e, id)
-    );
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![form, 0u32, TYPE_TES_FORM, target, 0u32],
-    )
-    .u32()
-}
-
-/// [`cast_form`], or 0 for the id 0.
-fn cast_id(e: &mut Engine, id: u32, target: u32) -> u32 {
-    if id == 0 {
-        0
-    } else {
-        cast_form(e, id, target)
-    }
-}
-
 /// The actor's state word (`004f8960`, the dispatch family's).
-fn state(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn state(e: &mut Engine, this: Ptr) -> u32 {
     typed_call!(
         dispatch::FAMILY,
         0x004f_8960,
@@ -250,17 +218,6 @@ fn base_form(e: &mut Engine, this: Ptr) -> u32 {
         0x0041_81e0,
         extra_data::access::save_form(e, this.addr())
     )
-}
-
-/// The item of a list node (`006815c0` gives the node, its first word the item).
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(at)
-}
-
-/// The next node of a list (`00726070`, its word at +4).
-fn next_node(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 /// The form of an inventory entry (`0044ddc0`, its word at +8), or 0 without one.
@@ -396,7 +353,7 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
     }
     e.call(BUFFER_LOAD_FORM_ID, &args![buffer, field(this, 0xc0)]);
     let id = e.call(BUFFER_NEXT_FORM_ID, &args![buffer]).u32();
-    let base = cast_form(e, id, TYPE_TES_ACTOR_BASE);
+    let base = super::actor_package::cast_form(e, id, TYPE_TES_ACTOR_BASE);
     e.mem.set_u32(field(this, 0x148), base);
     e.call(BUFFER_LOAD_FORM_ID, &args![buffer, field(this, 0x70)]);
     if kind_has(e, buffer, 0x400) {
@@ -411,7 +368,12 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
         let count = e.call(BUFFER_READ_COUNT, &args![buffer]).u32();
         e.with_stack(4, |e, slot| {
             for _ in 0..count {
-                let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 8u32)
+                )
+                .addr();
                 e.mem.set_u32(slot.addr(), block);
                 e.call(BUFFER_LOAD_FORM_ID, &args![buffer, block.wrapping_add(4)]);
                 e.call(BUFFER_READ, &args![buffer, block, 4u32]);
@@ -453,7 +415,11 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
             let worn = e.call(0x004c_8c10, &args![changes, index, 0u32]).u32();
             let worn_form = entry_form(e, worn);
             if item != 0
-                && (e.call(FORM_TYPE, &args![item]).u32() == 0xc
+                && (u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(item))
+                )) == 0xc
                     || e.vcall(item, 0xf4, &args![]).bool())
             {
                 item = 0;

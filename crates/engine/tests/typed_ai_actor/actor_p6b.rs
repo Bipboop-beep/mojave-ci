@@ -12,7 +12,7 @@
 //! process's flag test, the ray's collector) run as they are.
 
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Case, Diff, Input, OTHER_THREADS};
+use engine_core::typed::diff::{Case, Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::typed::leaf;
 use engine_typed::ai::{actor_p6b, AI};
 
@@ -778,6 +778,38 @@ fn ragdoll(e: &mut Engine) -> u32 {
     let ragdoll = e.mem.alloc(0x300);
     e.mem.set_u8(ragdoll + 0x42, 1);
     ragdoll
+}
+
+#[test]
+fn ragdoll_range_rounding_by_thread() {
+    const ROUNDING_BY_THREAD: [u16; 2] = [MAIN_THREAD, OTHER_THREADS];
+    const RAGDOLL: u32 = 0xac;
+    const SCENE_SLOT: u32 = 0x1d0;
+    const WORLD_BOUND: u32 = 0x20;
+    const RADIUS: u32 = 0xc;
+    const SETTING_VALUE: u32 = 4;
+    Diff::new(entry!(
+        0x008b_cdf0,
+        actor_p6b::ragdoll_update(Ptr, u8, u32) -> bool
+    ))
+    .control_words(&ROUNDING_BY_THREAD)
+    .on_world(&[Input::Of(&[296, 297, 298, 299])], |e, w, case| {
+        let controller = ragdoll(e);
+        e.mem.set_u32(w.actor + RAGDOLL, controller);
+        let scene = e.mem.alloc(0x40);
+        let bound = e.mem.alloc(0x10);
+        e.mem.set_f32(bound + RADIUS, 100_000_024.0);
+        e.mem.set_u32(scene + WORLD_BOUND, bound);
+        answer(e, w.actor, SCENE_SLOT, scene);
+        let source = e.mem.alloc(0x100);
+        e.mem.set_u32(EYE_SOURCE_B, source);
+        set_answer(e, LENGTH, 125_000_328.0f32.to_bits());
+        e.mem
+            .set_f32(RAGDOLL_RANGE + SETTING_VALUE, case.word(0) as f32);
+        vec![w.actor, 1, 0]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]

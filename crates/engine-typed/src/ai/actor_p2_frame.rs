@@ -20,6 +20,8 @@
 //! NaN quieted, the controller's two angles are compared with 0 as the exe's `FCOMP` and parity
 //! test compare them (a NaN is not 0), and the detection timer's `ST0` is passed on as it came.
 
+use super::actor_frame::process_of;
+use super::actor_steps::process;
 use super::{
     actor_frame, actor_life_state, actor_magic, actor_mover, actor_packages, actor_pathing,
     actor_update, base_process, mobile_object, movement, FAMILY,
@@ -36,7 +38,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The actor's process (+0x68), its magic target (+0x94), its ragdoll controller (+0xac), its
 /// life state (+0x108), its reset-AI byte (+0x146), its lighting byte (+0x18e) and its mover
 /// (+0x190).
-const PROCESS: u32 = 0x68;
 const MAGIC_TARGET: u32 = 0x94;
 const RAGDOLL_CONTROLLER: u32 = 0xac;
 const LIFE_STATE: u32 = 0x108;
@@ -67,7 +68,6 @@ const PROCESS_SLOT_LEVEL_STATE: u32 = 0x610;
 /// unload and the two globals those take.
 const DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 const REFERENCE_DISABLE: u32 = 0x0057_4400;
-const REFERENCE_PERSISTS: u32 = 0x0056_53d0;
 const DELETE_TEST: u32 = 0x008c_51f0;
 const SAVE_LOAD_UNLOAD_FORM: u32 = 0x0084_9730;
 const MANAGER: u32 = 0x011d_e45c;
@@ -84,13 +84,11 @@ const ITEM_GROUP_INDEX: u32 = 0x0044_6390;
 const KF_GROUP_TABLE: u32 = 0x0118_a838;
 const ANIMATION_CONSTRUCTOR: u32 = 0x0048_f810;
 const ANIMATION_SIZE: u32 = 0x13c;
-const BUILD_KF_FILE_LIST: u32 = 0x0056_6970;
 const INIT_ANIMATION: u32 = 0x0048_ffd0;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const BAD_INIT_ANIMATION_FORMAT: u32 = 0x0108_4840;
 const HAS_KF_FILES: u32 = 0x0047_fd90;
 const GET_MODEL: u32 = 0x0057_15d0;
-const STRING_COPY: u32 = 0x0040_6d30;
 const STRING_FIND_LAST: u32 = 0x0040_ab30;
 const FOLDER_OF: u32 = 0x0071_7e50;
 const ADD_SPECIAL_ANIMATIONS: u32 = 0x0049_0330;
@@ -117,16 +115,6 @@ const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const CELL_UPDATE_REFERENCE: u32 = 0x0054_a070;
 const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
 const RIGID_BODY_IS_ACTIVE: u32 = 0x0056_09b0;
-
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The actor's process through `008d8520`.
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
 
 /// The actor's destructor (slot 0x10 with 1), after the exe's test of the pointer.
 fn destroy(e: &mut Engine, actor: u32) {
@@ -206,11 +194,19 @@ pub fn change_process_level(e: &mut Engine, this: Ptr) -> bool {
         }
         2 => {
             e.vcall(actor, 0x248, &[]);
-            !e.call(REFERENCE_PERSISTS, &args![this]).bool()
+            !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_53d0,
+                crate::cell_refs::refr_animation::get_ref_persists(e, crate::word_as(this))
+            )
         }
         3 => {
             e.vcall(actor, 0x244, &[]);
-            !e.call(REFERENCE_PERSISTS, &args![this]).bool()
+            !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_53d0,
+                crate::cell_refs::refr_animation::get_ref_persists(e, crate::word_as(this))
+            )
         }
         _ => false,
     };
@@ -321,7 +317,15 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
         0
     };
     let new_animation = e.call(SET_ANIMATION, &args![this, animation]).u32();
-    let kf_list = e.call(BUILD_KF_FILE_LIST, &args![this, kf_group]).u32();
+    let kf_list = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_6970,
+        crate::cell_refs::refr_animation::build_kf_file_list(
+            e,
+            crate::word_as(this),
+            crate::word_as(kf_group)
+        )
+    );
     let base = typed_call!(
         extra_data::FAMILY,
         0x0041_81e0,
@@ -349,7 +353,16 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
     {
         let model = e.call(GET_MODEL, &args![this]).u32();
         e.with_stack(0x104, |e, buffer| {
-            e.call(STRING_COPY, &args![buffer, 0x104u32, model]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(buffer),
+                    0x104u32,
+                    crate::word_as(model)
+                )
+            );
             let slash = e.call(STRING_FIND_LAST, &args![buffer, 0x5cu32]).u32();
             if slash != 0 {
                 e.mem.set_u8(slash, 0);

@@ -816,6 +816,38 @@ fn actor_p5_reactions_gun_skill_with_the_o19_seam() {
 }
 
 #[test]
+fn dialogue_uses_the_process_installed_by_each_callback() {
+    const PROCESS: u32 = 0x68;
+    const PROCESS_BYTES: u32 = 0x800;
+    const REMOVE_TALKING_ACTOR: u32 = 0x0042_e130;
+    const RESET: u32 = 0x24c;
+    const CURRENT: u32 = 0x20c;
+    Diff::new(entry!(
+        0x008b_1070,
+        actor_reactions::reapply_dialogue_package(Ptr<_>)
+    ))
+    .family(&AI)
+    .family(&leaf::LEAVES)
+    .goes_by_address(BY_ADDRESS)
+    .inputs(&[Input::Of(FEW)])
+    .setup(|e, case| {
+        let actor = world(e, case.word(0)).actor;
+        let initial = object(e, PROCESS_BYTES);
+        e.mem.set_u32(actor + PROCESS, initial);
+        for address in [REMOVE_TALKING_ACTOR, VT_FN + RESET, VT_FN + CURRENT] {
+            let replacement = object(e, PROCESS_BYTES);
+            e.register_double(address, move |e, _| {
+                e.mem.set_u32(actor + PROCESS, replacement);
+                ret(0)
+            });
+        }
+        vec![actor]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn actor_p5_reactions_dialogue_package() {
     Diff::new(entry!(
         0x008b_1070,

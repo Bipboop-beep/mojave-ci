@@ -32,14 +32,20 @@
 //! walked's sums), stored as the exe stores it; a moved float is loaded and pushed as `FLD`/`FSTP`
 //! move it (a signalling NaN quieted) and compared as the exe's `FCOMP` and flag tests compare it.
 
+use super::actor_core_packages::copy_point;
+use super::actor_core_packages::parent_cell;
+use super::actor_frame::process_of;
+use super::actor_steps::process;
+use super::actor_update::list_item;
+use super::actor_update::list_next;
 use super::{
     actor_alert, actor_core_packages, actor_frame, actor_p2_speed, actor_p6b, actor_p7,
     actor_pathing, actor_reactions, actor_steps, actor_update, mobile_object, movement, word_as,
     FAMILY,
 };
 use crate::{
-    ai_queries, animation, cell_refs, crt, dispatch, distant_terrain, draw_f, extra_data, forms,
-    game_update, pathing, scene,
+    animation, cell_refs, crt, dispatch, distant_terrain, draw_f, extra_data, forms, game_update,
+    pathing, scene,
 };
 use engine_core::extend::Hook;
 use engine_core::ptr::Ptr;
@@ -55,7 +61,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const TES: u32 = 0x011d_ea10;
 /// The actor's process (+0x68), its actor value owner (+0xa4), its ragdoll controller (+0xac) and
 /// its critical stage (+0x10c).
-const PROCESS: u32 = 0x68;
 const VALUE_OWNER: u32 = 0xa4;
 const RAGDOLL: u32 = 0xac;
 const CRITICAL_STAGE: u32 = 0x10c;
@@ -83,7 +88,6 @@ const WAITING: u32 = 0x0107_1db4;
 /// The extra data list of a reference (`005d43c0`).
 const GET_EXTRA_LIST: u32 = 0x005d_43c0;
 /// `Actor::SetLifeState` (`008a1800`).
-const SET_LIFE_STATE: u32 = 0x008a_1800;
 /// The type descriptors `008adcf0` casts with: `TESBoundObject` and `BGSPickupPutdownSounds`.
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_PICKUP_PUTDOWN_SOUNDS: u32 = 0x0118_32d4;
@@ -100,16 +104,6 @@ const SOUND_GENERIC_DOWN: u32 = 0x0108_4dc0;
 /// The ghost flag of the process's flag word.
 const GHOST_FLAG: u32 = 0x1000_0000;
 
-/// The actor's process (its word +0x68, read in place where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The actor's process through `008d8520`.
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
     f64::from_bits(e.mem.u64(at))
@@ -118,17 +112,6 @@ fn double_at(e: &Engine, at: u32) -> f64 {
 /// A float's bits pushed through `FLD`/`FSTP` (a signalling NaN quieted).
 fn pushed(bits: u32) -> f32 {
     f32::from_bits(x87_quiet_bits(bits))
-}
-
-/// A list node's item (`006815c0` gives the node, its word +0 the item).
-fn list_item(e: &mut Engine, node: u32) -> u32 {
-    let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(at)
-}
-
-/// A list node's next (`00726070`, its word +4).
-fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 /// The cell `cell` is loaded (`004511e0` on the `TES` singleton).
@@ -149,15 +132,6 @@ fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
         game_update::readers::setting_float(e, setting)
     );
     x87_quiet_bits(e.mem.u32(value))
-}
-
-/// The parent cell (`008d6f30`).
-fn parent_cell(e: &mut Engine, reference: u32) -> u32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x008d_6f30,
-        ai_queries::queries::word_at_40(e, reference)
-    )
 }
 
 /// The animation's scene graph update (`00493bd0`).
@@ -222,7 +196,11 @@ pub fn second_base_height(e: &mut Engine, this: Ptr) -> f32 {
     } else {
         let player = e.mem.u32(PLAYER);
         let player_value = e.call(0x0070_c3b0, &args![player]).f64();
-        let scale = e.call(0x0056_7400, &args![actor]).f64();
+        let scale = f64::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7400,
+            crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+        ));
         x87_store32(x87_mul(scale, player_value))
     };
     let process = process_of(e, actor);
@@ -522,9 +500,17 @@ fn life_state(e: &mut Engine, actor: u32) -> u32 {
 pub fn set_life_state_3(e: &mut Engine, this: Ptr, set: bool) {
     let actor = this.addr();
     if set {
-        e.call(SET_LIFE_STATE, &args![actor, 3u32]);
+        typed_call!(
+            FAMILY,
+            0x008a_1800,
+            super::actor_p3::actor_set_life_state(e, crate::word_as(actor), 3u32)
+        );
     } else if life_state(e, actor) == 3 {
-        e.call(SET_LIFE_STATE, &args![actor, 0u32]);
+        typed_call!(
+            FAMILY,
+            0x008a_1800,
+            super::actor_p3::actor_set_life_state(e, crate::word_as(actor), 0u32)
+        );
     }
 }
 
@@ -534,14 +520,22 @@ pub fn set_life_state_3(e: &mut Engine, this: Ptr, set: bool) {
 pub fn set_life_state_5(e: &mut Engine, this: Ptr, set: bool) {
     let actor = this.addr();
     if set {
-        e.call(SET_LIFE_STATE, &args![actor, 5u32]);
+        typed_call!(
+            FAMILY,
+            0x008a_1800,
+            super::actor_p3::actor_set_life_state(e, crate::word_as(actor), 5u32)
+        );
         typed_call!(
             FAMILY,
             0x0088_4c60,
             actor_p2_speed::stop_moving(e, Ptr::new(actor))
         );
     } else if life_state(e, actor) == 5 {
-        e.call(SET_LIFE_STATE, &args![actor, 0u32]);
+        typed_call!(
+            FAMILY,
+            0x008a_1800,
+            super::actor_p3::actor_set_life_state(e, crate::word_as(actor), 0u32)
+        );
     }
 }
 
@@ -654,7 +648,11 @@ pub fn play_collision_sound(
                 0x006f_a820,
                 distant_terrain::runs::held_at_10(e, Ptr::new(object))
             );
-            let shape = e.call(0x004a_e6a0, &args![index]).u32();
+            let shape = typed_call!(
+                crate::scene::FAMILY,
+                0x004a_e6a0,
+                crate::scene::containers::proxy_list_count(e, crate::word_as(index))
+            );
             kind = e.call(0x0062_05a0, &args![shape]).u32();
         }
     }
@@ -732,14 +730,6 @@ pub fn play_collision_sound(
     });
 }
 
-/// Copies three words.
-fn copy_point(e: &mut Engine, from: u32, to: u32) {
-    for i in 0..3 {
-        let word = e.mem.u32(from.wrapping_add(4 * i));
-        e.mem.set_u32(to.wrapping_add(4 * i), word);
-    }
-}
-
 /// The furniture step of [`move_group`]: the actor gets off the furniture its process uses (the
 /// marker's `00568020`, the animation's `004974a0`, the process's slot 0x4c0), turned to the
 /// marker's heading (`005099c0`, negated) plus pi, the marker reset (`00c54550`, `00568ab0`,
@@ -753,7 +743,11 @@ fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
         0x008b_70d0,
         actor_frame::actor_animation(e, Ptr::new(actor))
     );
-    e.call(0x0049_74a0, &args![anim]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_74a0,
+        crate::animation::idle_save::skip_next_blend(e, crate::word_as(anim))
+    );
     let furniture = e.vcall(process, 0x4c8, &args![]).u32();
     e.vcall(process, 0x4c0, &args![actor, 0u32, furniture, 0x7fu32]);
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
@@ -1078,7 +1072,11 @@ pub fn move_group(
             }
             node = list_next(e, node);
         }
-        e.call(0x0046_ffb0, &args![list]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0046_ffb0,
+            crate::scene::containers::list_destruct(e, crate::word_as(list))
+        );
     });
 }
 
@@ -1220,7 +1218,15 @@ pub fn start_search_package(
         crt::math::ftol2_sse(e, distance)
     ));
     let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-    e.call(0x0040_3550, &args![package_target, count]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_3550,
+        crate::cell_refs::extra_list::set_next(
+            e,
+            crate::word_as(package_target),
+            crate::word_as(count)
+        )
+    );
     let actor_process = process(e, actor);
     e.vcall(actor_process, 0xec, &args![]);
     let actor_process = process(e, actor);
@@ -1317,7 +1323,11 @@ pub fn pick_up_sound_name(e: &mut Engine, _this: Ptr, item: Ptr, up: u8, flag: u
         let sound = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, cast));
         return e.vcall(sound, 0x130, &args![]).u32();
     }
-    match e.call(0x0040_1170, &args![item]).u32() {
+    match u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(item))
+    )) {
         0x28 => match e.call(0x0047_9430, &args![item]).u32() {
             0 => {
                 return if up != 0 {

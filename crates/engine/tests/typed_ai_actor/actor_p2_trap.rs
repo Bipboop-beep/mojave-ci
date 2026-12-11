@@ -385,6 +385,8 @@ fn actor_p2_trap_weapon_hit_decals() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[
+        0x0040_6cc0,
+        0x009a_9350,
         0x0041_81e0,
         0x00ec_43fb,
         0x0040_8d60,
@@ -691,6 +693,7 @@ fn actor_p2_trap_do_trap() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[
+        0x0088_e8d0,
         0x0041_8800,
         0x0041_8830,
         0x005a_9140,

@@ -39,6 +39,8 @@
 //! answer handed on as a float word, the message's duration and the refraction value loaded and
 //! stored as the exe's `FLD`/`FSTP` does (a signalling NaN quieted).
 
+use super::actor_core_values::form_type;
+use super::actor_frame::process_of;
 use super::{
     actor_life_state, actor_magic, actor_melee, actor_p2_speed, actor_p3, actor_p6,
     actor_reactions, actor_steps, mobile_object, movement, word_as, FAMILY,
@@ -94,12 +96,9 @@ const REMOVED: u32 = 8;
 const BIPED_SLOTS: u32 = 0x14;
 
 /// The actor's process (+0x68), its magic target (+0x94).
-const PROCESS: u32 = 0x68;
 const MAGIC_TARGET: u32 = 0x94;
 
 /// Callees by address.
-const FORM_TYPE: u32 = 0x0040_1170;
-const IS_IN_MENU_MODE: u32 = 0x0070_2360;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const EXTRA_LIST_OF: u32 = 0x005d_43c0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
@@ -113,15 +112,12 @@ const FORM_HEALTH: u32 = 0x0048_73d0;
 const FORM_FLAG_TEST: u32 = 0x004c_0bf0;
 const PLAYER_EQUIP_STEP: u32 = 0x0096_27f0;
 const PLAYER_AMMO_SWAP_HELPER: u32 = 0x0094_62c0;
-const ACTOR_EQUIP_STEP_C: u32 = 0x008c_1940;
-const ACTOR_EQUIP_STEP_D: u32 = 0x008c_17c0;
 const ITEM_GROUP_INDEX: u32 = 0x0044_6390;
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
 const COUNT_FOR_CLIPS: u32 = 0x004a_8f20;
 const AMMO_NOTIFY_LEVEL: u32 = 0x0057_0f60;
 const AMMO_NOTIFY: u32 = 0x008c_e180;
-const OPERATOR_NEW: u32 = 0x0040_1000;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const BOOK_SKILL_NUMBER: u32 = 0x0051_4fd0;
 const BOOK_READ: u32 = 0x0051_5040;
@@ -133,14 +129,12 @@ const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
 const ACTOR_CAN_USE_FORM: u32 = 0x0080_f7d0;
 const PLAYER_NOTIFY_EQUIPPED: u32 = 0x0095_ea30;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
-const GET_PIPBOY: u32 = 0x0070_5990;
 const PIPBOY_REFRESH: u32 = 0x007f_a990;
 const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
 const PLAYER_STATE_SET: u32 = 0x005c_4210;
 const FURNITURE_CAN_SIT_ON: u32 = 0x0050_93f0;
 const FURNITURE_CAN_SLEEP_ON: u32 = 0x0050_9420;
 const MARKER_ANGLE: u32 = 0x0056_8650;
-const GET_SCALE: u32 = 0x0056_7400;
 const MARKER_NUMBER: u32 = 0x0050_94b0;
 const FURNITURE_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
@@ -150,8 +144,6 @@ const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
 const FURNITURE_MARKER_HEIGHT: u32 = 0x0050_99c0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-const ANIMATION_STEP: u32 = 0x0049_74a0;
-const ANIMATION_BLEND_OUT: u32 = 0x0049_94f0;
 const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
 const PLAYER_REMOVE_QUEUED_ENCHANTMENT: u32 = 0x0095_eb10;
 const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
@@ -179,16 +171,6 @@ fn low_byte(word: u32) -> u8 {
 /// A word as the exe's signed integer.
 fn signed(word: u32) -> i32 {
     i32::from_le_bytes(word.to_le_bytes())
-}
-
-/// The form's type (`00401170`, by address).
-fn form_type(e: &mut Engine, form: u32) -> u32 {
-    e.call(FORM_TYPE, &args![form]).u32()
-}
-
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
 }
 
 /// The reference's extra data list (`005d43c0`, by address).
@@ -260,7 +242,12 @@ pub fn queue_equip_object(
                     0x0045_cd60,
                     leaf::word_at_28(e, process)
                 )) > 1
-                || (actor == e.mem.u32(PLAYER) && e.call(IS_IN_MENU_MODE, &[]).bool())
+                || (actor == e.mem.u32(PLAYER)
+                    && typed_call!(
+                        crate::interface::FAMILY,
+                        0x0070_2360,
+                        crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+                    ))
                 || {
                     let save_load = e.mem.u32(SAVE_LOAD_GAME);
                     typed_call!(
@@ -321,7 +308,12 @@ pub fn queue_un_equip_object(
             0x0045_cd60,
             leaf::word_at_28(e, process)
         )) <= 1
-        && (actor != e.mem.u32(PLAYER) || !e.call(IS_IN_MENU_MODE, &[]).bool())
+        && (actor != e.mem.u32(PLAYER)
+            || !typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2360,
+                crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+            ))
     {
         e.vcall(
             process,
@@ -395,7 +387,12 @@ fn equip_torch_sound(e: &mut Engine, actor: u32, form: u32, is_player: bool) {
             0x0041_a250,
             extra_data::access::sound_handle_init(e, handle)
         );
-        let flags = if is_player && e.call(IS_IN_MENU_MODE, &[]).bool() {
+        let flags = if is_player
+            && typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2360,
+                crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+            ) {
             0x120u32
         } else {
             0x102u32
@@ -582,8 +579,16 @@ pub fn equip_object(
                 0x008a_cba0,
                 actor_life_state::clear_cached_flag_8(e, Ptr::new(actor))
             );
-            e.call(ACTOR_EQUIP_STEP_C, &args![actor]);
-            e.call(ACTOR_EQUIP_STEP_D, &args![actor]);
+            typed_call!(
+                FAMILY,
+                0x008c_1940,
+                super::actor_p7::update_equip_speed(e, crate::word_as(actor))
+            );
+            typed_call!(
+                FAMILY,
+                0x008c_17c0,
+                super::actor_p7::update_reload_speed(e, crate::word_as(actor))
+            );
         }
         TYPE_33 => {
             let words = worn_words(actor, form, count, list, flag_b);
@@ -631,7 +636,12 @@ pub fn equip_object(
             if e.call(AMMO_NOTIFY_LEVEL, &[]).i32() > 0 {
                 e.call(AMMO_NOTIFY, &args![form, count, actor, 1u32, 1u32]);
             }
-            let storage = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
+            let storage = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0xcu32)
+            )
+            .addr();
             let change = if storage == 0 {
                 0
             } else {
@@ -749,7 +759,11 @@ pub fn equip_object(
                     && e.call(BIPED_FILLS_SLOT, &args![biped, 6u32, 0u32, 0u32])
                         .bool()
                 {
-                    let pipboy = e.call(GET_PIPBOY, &[]).u32();
+                    let pipboy = typed_call!(
+                        crate::interface::FAMILY,
+                        0x0070_5990,
+                        crate::interface::interface_cpp::interface_get_pipboy(e)
+                    );
                     if pipboy != 0 {
                         e.call(PIPBOY_REFRESH, &args![pipboy]);
                     }
@@ -828,7 +842,11 @@ pub fn put_in_chair_bed_quick(
     }
     let angle = e.call(MARKER_ANGLE, &args![at]).f32();
     e.vcall(actor, 0x2c4, &args![angle]);
-    let scale = e.call(GET_SCALE, &args![actor]).f32();
+    let scale = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+    );
     let marker_number = e.call(MARKER_NUMBER, &args![at]).u32();
     e.with_stack(0x60, |e, frame| {
         let matrix = frame.addr();
@@ -973,10 +991,23 @@ pub fn get_out_of_furniture_quick(e: &mut Engine, this: Ptr) {
             0x0094_df60,
             movement::is_sleeping_or_resting(e, Ptr::new(player))
         ) {
-            e.call(ANIMATION_STEP, &args![animation]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_74a0,
+                crate::animation::idle_save::skip_next_blend(e, crate::word_as(animation))
+            );
             e.call(ANIMATION_CLEAR_GROUP, &args![animation, 0x14u32, 0.0f32]);
         } else {
-            e.call(ANIMATION_BLEND_OUT, &args![animation, 0x14u32, 0u32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_94f0,
+                crate::animation::clear::blend_out(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(0x14u32),
+                    0u8
+                )
+            );
         }
         let process = process_of(e, actor);
         let held = e.vcall(process, 0x148, &[]).u32();
@@ -1095,13 +1126,15 @@ pub fn un_equip_object(
                 )
             );
             if is_player {
-                if e.call(IS_IN_MENU_MODE, &[]).bool()
-                    && !typed_call!(
-                        FAMILY,
-                        0x0094_df60,
-                        movement::is_sleeping_or_resting(e, Ptr::new(player))
-                    )
-                {
+                if typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_2360,
+                    crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+                ) && !typed_call!(
+                    FAMILY,
+                    0x0094_df60,
+                    movement::is_sleeping_or_resting(e, Ptr::new(player))
+                ) {
                     typed_call!(
                         magic::FAMILY,
                         0x0082_3c40,
@@ -1181,8 +1214,16 @@ pub fn un_equip_object(
                     0x008b_be00,
                     actor_p6::reset_float_188(e, Ptr::new(actor))
                 );
-                e.call(ACTOR_EQUIP_STEP_C, &args![actor]);
-                e.call(ACTOR_EQUIP_STEP_D, &args![actor]);
+                typed_call!(
+                    FAMILY,
+                    0x008c_1940,
+                    super::actor_p7::update_equip_speed(e, crate::word_as(actor))
+                );
+                typed_call!(
+                    FAMILY,
+                    0x008c_17c0,
+                    super::actor_p7::update_reload_speed(e, crate::word_as(actor))
+                );
                 if is_player && flag_c != 0 {
                     typed_call!(
                         FAMILY,

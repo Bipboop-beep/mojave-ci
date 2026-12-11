@@ -111,7 +111,6 @@ const ZONE_RANK: u32 = 0x1c;
 const ZONE_LEVEL: u32 = 0x2c;
 const ZONE_LEVEL_FALLBACK: u32 = 0x0052_6190;
 /// `GetCalcLevel`: the player's level, the counter and its two settings.
-const PLAYER_LEVEL: u32 = 0x0087_f9f0;
 const CALC_LEVEL_COUNTER: u32 = 0x011c_a420;
 const SETTING_COUNTER_LIMIT: u32 = 0x011c_a2b0;
 const SETTING_COUNTER_RESTART: u32 = 0x011c_a31c;
@@ -518,7 +517,11 @@ pub fn calc_level(e: &mut Engine, this: u32, vary: u8) -> u32 {
         u32::from(typed_call!(FAMILY, 0x0056_7ec0, zone_level(e, zone)))
     } else {
         let player = e.mem.u32(PLAYER_POINTER);
-        e.call(PLAYER_LEVEL, &args![player]).u32() & 0xffff
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f9f0,
+            crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+        ) & 0xffff
     };
     if vary != 0 {
         let counter = e.mem.i32(CALC_LEVEL_COUNTER).wrapping_add(1);

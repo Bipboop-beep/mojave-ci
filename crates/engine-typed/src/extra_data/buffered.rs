@@ -119,9 +119,6 @@ const PACKAGE_NEW: u32 = 0x0067_0b90;
 const REGISTER_OBJECT: u32 = 0x0084_aa30;
 const HANDLE_OF_ID: u32 = 0x0066_e330;
 const RECORD_8B_NEW: u32 = 0x0043_7c10;
-const OWNER_CHANGE_BEGIN: u32 = 0x008b_6820;
-const OWNER_CHANGE_END: u32 = 0x008b_6ae0;
-const OWNER_REFRESH: u32 = 0x008a_dc50;
 const OWNER_SET_BASE: u32 = 0x0057_5690;
 const CREATURE_ACTOR_NEW: u32 = 0x0060_1170;
 const CREATURE_NEW: u32 = 0x005f_7230;
@@ -132,7 +129,6 @@ const CHANGES_FIX_C: u32 = 0x004d_1960;
 const PROCEDURE_TYPE: u32 = 0x0096_11e0;
 const CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
 const CRIME_ITEM_FIX: u32 = 0x009e_b9c0;
-const SAY_TO_CALL_BACK: u32 = 0x0093_6a20;
 
 /// The load's constructors of the types it builds when the list has none: `(type, size,
 /// constructor)`. The ones of this family and the cell references' are typed calls ([`construct`]).
@@ -1436,7 +1432,11 @@ fn load_limbs(e: &mut Engine, this: u32, buffer: u32, owner: u32, marks: &[u8; 0
     if existing != 0 {
         list_remove(e, this, existing, false);
     } else if flags_allow(e, buffer, 0x2_0000) && e.vcall(owner, 0x1d0, &args![]).u32() != 0 {
-        e.call(OWNER_CHANGE_BEGIN, &args![owner]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_6820,
+            crate::ai::actor_limbs::clear_dismembered_limbs(e, crate::word_as(owner))
+        );
     }
     let extra = new_object(e, 0x30, |e, block| {
         typed_call!(FAMILY, 0x0043_0200, super::objects::limbs_new(e, block))
@@ -1492,13 +1492,21 @@ fn load_limbs(e: &mut Engine, this: u32, buffer: u32, owner: u32, marks: &[u8; 0
         ) {
             same = true;
         } else {
-            e.call(OWNER_CHANGE_BEGIN, &args![owner]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_6820,
+                crate::ai::actor_limbs::clear_dismembered_limbs(e, crate::word_as(owner))
+            );
         }
         e.vcall(existing, 0, &args![1u32]);
     }
     list_add(e, this, extra);
     if !same {
-        e.call(OWNER_CHANGE_END, &args![owner]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_6ae0,
+            crate::ai::actor_limbs::create_dismembered_limbs(e, crate::word_as(owner))
+        );
     }
 }
 
@@ -1541,7 +1549,11 @@ fn load_leveled_creature(e: &mut Engine, this: u32, buffer: u32, owner: u32, mar
             0x0041_aeb0,
             setters::remove_container_changes(e, extra_list_of(owner))
         );
-        e.call(OWNER_REFRESH, &args![owner]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008a_dc50,
+            crate::ai::actor_life_state::process_slots_160_168(e, crate::word_as(owner))
+        );
     }
     let base = word_at(e, extra, 0x0c);
     let template = word_at(e, extra, 0x10);
@@ -1850,7 +1862,15 @@ pub fn finish_load_game(e: &mut Engine, this: u32, buffer: u32) {
         } else {
             let handle = id_of(e, reference);
             let both = word_at(e, extra, 0x10) != 0 && word_at(e, extra, 0x0c) != 0;
-            e.call(SAY_TO_CALL_BACK, &args![handle, u32::from(both)]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0093_6a20,
+                crate::ai::mobile_object_dialogue::say_to_call_back(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(u32::from(both))
+                )
+            );
         }
     }
     if reference != 0 {

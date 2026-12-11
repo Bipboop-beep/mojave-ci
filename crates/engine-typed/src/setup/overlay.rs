@@ -146,7 +146,11 @@ pub fn first_person_node(e: &mut Engine, this: Ptr, _unused: u32) {
     let root = root(e);
     let target = scene_target(e, root);
     let player = player(e);
-    let aiming = e.call(0x008b_bc10, &args![player]).u8() != 0;
+    let aiming = typed_call!(
+        crate::ai::FAMILY,
+        0x008b_bc10,
+        crate::ai::actor_p6::iron_sights(e, crate::word_as(player))
+    ) != 0;
     let accumulator_slot = this.addr().wrapping_add(0x90);
     e.with_stack(0x10, |e, color| {
         let color = color.addr();

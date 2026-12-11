@@ -33,12 +33,24 @@
 //! product, the speeds' difference, product and sum); a float or double the exe moves through
 //! `FLD`/`FSTP` is quieted as that pair quiets a signalling NaN.
 
+use super::actor_core_packages::is_interrupt as is_interrupt_package;
+use super::actor_core_values::form_of as base_form;
+use super::actor_dialogue::allocate;
+use super::actor_dialogue::setting as setting_float_bits;
+use super::actor_dialogue::target_holder as package_target;
+use super::actor_frame::process_of as process_field;
+use super::actor_magic::runtime_cast as cast;
+use super::actor_magic::word_at_8 as word_8;
+use super::actor_p6b::current_package;
+use super::actor_package::package_type;
+use super::actor_steps::process;
+use super::actor_update::list_next as next_node;
 use super::{
     actor_core_packages, actor_core_values, actor_factions, actor_p3, actor_reactions,
     actor_save_buffer, actor_steps, middle_low_process, mobile_object, movement, word_as, FAMILY,
 };
 use crate::{
-    ai_queries, cell_refs, crt, dispatch, distant_terrain, draw_f, extra_data, forms, game_update,
+    ai_queries, cell_refs, dispatch, distant_terrain, draw_f, extra_data, forms, game_update,
     magic, multibound, pathing, scripts,
 };
 use engine_core::ptr::Ptr;
@@ -58,7 +70,6 @@ const BROADCAST_LOCK: u32 = 0x011f_1180;
 /// The actor's process (+0x68), its actor value owner (+0xa4) and cached values owner (+0xa8), its
 /// killer (+0xc0), its combat search byte (+0x127), combat target (+0x128) and the two combat arrays
 /// (+0x12c, +0x130), its theft byte and stamp (+0x134, +0x138) and its crime counts (+0x13c, +0x140).
-const PROCESS: u32 = 0x68;
 const VALUE_OWNER: u32 = 0xa4;
 const CACHED_OWNER: u32 = 0xa8;
 const KILLER: u32 = 0xc0;
@@ -77,21 +88,16 @@ const ALARM_PACKAGE: i32 = 0x15;
 /// The reference's extra data list (`005d43c0`), `ExtraDataList::AddToPlayerCrimeList`
 /// (`0041ce50`: the list, the crime and the hour), a form's type byte (`00401170`).
 const EXTRA_LIST_OF_REFERENCE: u32 = 0x005d_43c0;
-const ADD_TO_PLAYER_CRIME_LIST: u32 = 0x0041_ce50;
-const FORM_TYPE: u32 = 0x0040_1170;
 /// The faction list of a base form at its +0x30 (`005d8a70`).
 const FACTION_LIST_OF: u32 = 0x005d_8a70;
 /// `Actor::IsInCombatantFaction`, `IntegrateFactionLists`, `AddFactionMinorCrime`,
 /// `AddFactionMajorCrime`, `SetFactionsThatCareAboutCrime`, `GetShouldAttackActor`,
 /// `GetShouldHelp`, `GetDetectionLevelAgainstActor`, `GetClass`, `GetPackageSetAsPcurrent`,
 /// `EndInterruptPackage` and `ClearDispositionModifiers` (Xbox PDB), and `TESClass::IsGuard`.
-const GET_DETECTION_LEVEL: u32 = 0x008a_0d10;
 const CLASS_IS_GUARD: u32 = 0x005f_6e60;
 /// `TESObjectREFR::GetOwner`, `IsAnOwner` and `GetRefPersists` (Xbox PDB), the reference's name (`0055d520`) and its word +0x70's setter
 /// (`0057bd60`), `TESTopic::GetTopic` (`cdecl`) and `TESWeightForm::GetFormWeight` (`cdecl`).
-const GET_OWNER: u32 = 0x0056_7790;
 const IS_AN_OWNER: u32 = 0x0057_85e0;
-const GET_REF_PERSISTS: u32 = 0x0056_53d0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const SET_WORD_AT_0X70: u32 = 0x0057_bd60;
 const GET_TOPIC: u32 = 0x0061_a2d0;
@@ -109,8 +115,6 @@ const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The alarm record's byte +0x10 (`00833c20`).
 const RECORD_BYTE_AT_0X10: u32 = 0x0083_3c20;
 /// A list's clear (`00470470`) and deleting destructor (`004702f0`, one word: 1).
-const LIST_CLEAR: u32 = 0x0047_0470;
-const LIST_DESTROY: u32 = 0x0047_02f0;
 /// The process lists' actor lookups (`ProcessLists::GetActorRefInHigh`, `00970b30`), the crime's
 /// witnesses (`00970f60`), the entry of a reference and package type (`00971c30`) and its count
 /// (`005ae380`), the crime's registration (`009721f0`), the actor array (`00871a30`) and its
@@ -151,7 +155,6 @@ const SET_LOC_REFERENCE: u32 = 0x0067_f3c0;
 const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_0b30;
 const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
 /// The reference's script variables (`005673e0`) and `Script::FindVariable` (Xbox PDB).
-const GET_SCRIPT_VARIABLES: u32 = 0x0056_73e0;
 const SCRIPT_FIND_VARIABLE: u32 = 0x005a_c6a0;
 /// `Calendar::GetMonth` and `GetHour` (Xbox PDB) and the calendar's year (`00867c60`).
 const CALENDAR_GET_MONTH: u32 = 0x0086_7d20;
@@ -178,7 +181,6 @@ const COMBAT_GROUP_FILL_MEMBER_ARRAY: u32 = 0x0098_6b00;
 /// sound request's constructor, the target's object and its kind, and the impact mixer's play.
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 const HIT_SOUND_REQUEST_CONSTRUCTOR: u32 = 0x0062_40d0;
-const TARGET_OBJECT_GET_OBJECT: u32 = 0x004a_e6a0;
 const OBJECT_GET_KIND: u32 = 0x0062_05a0;
 const IMPACT_MIXER_PLAY_COLLISION_SOUND: u32 = 0x0083_7550;
 
@@ -225,34 +227,9 @@ fn unsigned(value: i32) -> u32 {
     u32::from_le_bytes(value.to_le_bytes())
 }
 
-/// The actor's process (+0x68, read where the exe reads it in place).
-fn process_field(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The actor's process through `008d8520`.
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 /// A record's or crime's reference (`0084e3a0`, its word +0xc).
 fn record_reference(e: &mut Engine, record: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, record))
-}
-
-/// An object's word +8 (`0044ddc0`).
-fn word_8(e: &mut Engine, object: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object))
-}
-
-/// A reference's base form (`007af430`, its word +0x20).
-fn base_form(e: &mut Engine, reference: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
-}
-
-/// A package's target (`00671d10`, its word +0x30).
-fn package_target(e: &mut Engine, package: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package))
 }
 
 /// An integer setting's value (`0043d4d0`, the address of its value).
@@ -265,37 +242,13 @@ fn setting_int(e: &mut Engine, setting: u32) -> i32 {
     e.mem.i32(at)
 }
 
-/// A float setting's value as its bits (`00403e20`, the address of its value).
-fn setting_float_bits(e: &mut Engine, setting: u32) -> u32 {
-    let at = typed_call!(
-        game_update::FAMILY,
-        0x0040_3e20,
-        game_update::readers::setting_float(e, setting)
-    );
-    e.mem.u32(at)
-}
-
-/// `__RTDynamicCast(object, 0, source, target, 0)`.
-fn cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
-    typed_call!(
-        crt::FAMILY,
-        0x00ec_43fb,
-        crt::rtti::rt_dyn_cast(e, object, 0, source, target, 0)
-    )
-}
-
 /// A reference cast to `Actor`.
 fn cast_to_actor(e: &mut Engine, reference: u32) -> u32 {
     cast(e, reference, CAST_FROM_REFERENCE, CAST_TO_ACTOR)
 }
 
-/// `operator new(size)`.
-fn allocate(e: &mut Engine, size: u32) -> u32 {
-    typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, size)).addr()
-}
-
 /// The actor's in-combat byte (`00493bb0`, +0x104) as a test.
-fn in_combat(e: &mut Engine, actor: u32) -> bool {
+pub(super) fn in_combat(e: &mut Engine, actor: u32) -> bool {
     typed_call!(
         ai_queries::FAMILY,
         0x0049_3bb0,
@@ -309,33 +262,6 @@ fn is_fleeing(e: &mut Engine, actor: u32) -> bool {
         ai_queries::FAMILY,
         0x008a_6650,
         ai_queries::queries::is_fleeing(e, actor, 0)
-    )
-}
-
-/// `MobileObject::GetCurrentPackage`.
-fn current_package(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0093_44a0,
-        ai_queries::queries::current_package(e, actor)
-    )
-}
-
-/// A package's type (`0041ca90`, its byte +0x20 sign-extended).
-fn package_type(e: &mut Engine, package: u32) -> i32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0041_ca90,
-        ai_queries::queries::package_type(e, package)
-    )
-}
-
-/// `TESPackage::IsInterruptPackage`.
-fn is_interrupt_package(e: &mut Engine, package: u32) -> bool {
-    typed_call!(
-        forms::FAMILY,
-        0x0067_8610,
-        forms::package::is_interrupt_package(e, package)
     )
 }
 
@@ -412,14 +338,22 @@ fn new_crime(e: &mut Engine, kind: u32, words: [u32; 5]) -> u32 {
 fn add_to_crime_list(e: &mut Engine, victim: u32, crime: u32) {
     let hour = calendar_hour(e);
     let list = e.call(EXTRA_LIST_OF_REFERENCE, &args![victim]).u32();
-    e.call(ADD_TO_PLAYER_CRIME_LIST, &args![list, crime, hour]);
+    typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(list), crate::word_as(crime)); words list, crime, hour);
 }
 
 /// A witness list emptied and deleted (none for a null list).
 fn destroy_list(e: &mut Engine, list: u32) {
     if list != 0 {
-        e.call(LIST_CLEAR, &args![list]);
-        e.call(LIST_DESTROY, &args![list, 1u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(list))
+        );
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_02f0,
+            crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+        );
     }
 }
 
@@ -499,11 +433,6 @@ fn witness_at(e: &mut Engine, node: u32) -> Option<Option<u32>> {
     let witness = e.mem.u32(slot);
     let busy = e.vcall(witness, 0x22c, &args![0u32]).bool() || e.vcall(witness, 0x320, &[]).bool();
     Some((!busy).then_some(witness))
-}
-
-/// A list node's next node (`00726070`).
-fn next_node(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 /// A new `PackageLocation` (`operator new(0xc)` and its constructor), or 0.
@@ -828,7 +757,11 @@ fn guard_alarm_target(e: &mut Engine, guard: u32, record: u32) {
         return;
     }
     let target = record_reference(e, record);
-    if !e.call(GET_REF_PERSISTS, &args![target]).bool() {
+    if !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_53d0,
+        crate::cell_refs::refr_animation::get_ref_persists(e, crate::word_as(target))
+    ) {
         return;
     }
     let target = record_reference(e, record);
@@ -1040,7 +973,11 @@ pub fn steal_alarm(
     };
     let mut owner = owner_argument;
     if owner == 0 && stolen_from_actor != 0 {
-        owner = e.call(GET_OWNER, &args![stolen_from_actor]).u32();
+        owner = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7790,
+            crate::cell_refs::refr_ownership::owner(e, crate::word_as(stolen_from_actor))
+        );
     }
     let weight_mode = typed_call!(
         game_update::FAMILY,
@@ -1060,7 +997,12 @@ pub fn steal_alarm(
     let mut karma_penalty = false;
     let witness = if stolen_from_actor != 0 && e.vcall(stolen_from_actor, 0x218, &[]).bool() {
         stolen_from_actor
-    } else if e.call(FORM_TYPE, &args![owner]).u32() == 8 {
+    } else if u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(owner))
+    )) == 8
+    {
         if !typed_call!(
             forms::FAMILY,
             0x0047_d7c0,
@@ -1102,11 +1044,21 @@ pub fn steal_alarm(
         return;
     }
     let detection = e.with_stack(4, |e, out| {
-        e.call(
-            GET_DETECTION_LEVEL,
-            &args![witness, 0u32, actor, out, 0u32, 0u32, 0u32, 0u32],
+        typed_call!(
+            FAMILY,
+            0x008a_0d10,
+            super::actor_p3::actor_get_detection_level_against_actor(
+                e,
+                crate::word_as(witness),
+                0u8,
+                crate::word_as(actor),
+                crate::word_as(out),
+                0u8,
+                0u8,
+                0u32,
+                engine_core::Ptr::new(0)
+            )
         )
-        .i32()
     });
     if detection <= 0 {
         return;
@@ -1638,7 +1590,12 @@ pub fn is_actor_of_faction(e: &mut Engine, reference: Ptr, form: Ptr, actor: Ptr
     let form = form.addr();
     let reference = reference.addr();
     if form != 0 {
-        if e.call(FORM_TYPE, &args![form]).u32() == 0x2a {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) == 0x2a
+        {
             let list = e
                 .call(FACTION_LIST_OF, &args![form.wrapping_add(0x30)])
                 .u32();
@@ -1651,7 +1608,11 @@ pub fn is_actor_of_faction(e: &mut Engine, reference: Ptr, form: Ptr, actor: Ptr
             {
                 return true;
             }
-        } else if e.call(FORM_TYPE, &args![form]).u32() == 8
+        } else if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) == 8
             && typed_call!(FAMILY, 0x008b_8e90, movement::is_in_faction(e, actor, form))
         {
             return true;
@@ -1704,7 +1665,12 @@ pub fn is_actor_of_faction(e: &mut Engine, reference: Ptr, form: Ptr, actor: Ptr
             })
         });
     }
-    if e.call(FORM_TYPE, &args![reference]).u32() != 0x2a {
+    if u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(reference))
+    )) != 0x2a
+    {
         return false;
     }
     let npc = cast(e, reference, CAST_FROM_REFERENCE, CAST_TO_NPC);
@@ -1924,7 +1890,11 @@ fn script_variable_of(e: &mut Engine, reference: u32, variable: u32) -> Option<(
         0x0048_26d0,
         cell_refs::script::form_script(e, form)
     );
-    let variables = e.call(GET_SCRIPT_VARIABLES, &args![reference]).u32();
+    let variables = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_73e0,
+        crate::cell_refs::refr_ownership::script_variables(e, crate::word_as(reference))
+    );
     if script == 0 || variables == 0 {
         return None;
     }
@@ -2217,7 +2187,11 @@ pub fn fake_weapon_hit_sound(
         e.mem.set_u32(at.wrapping_add(0x10), half);
         e.mem.set_u32(at.wrapping_add(0x1c), target);
         e.mem.set_u32(at.wrapping_add(0x20), offset);
-        let object = e.call(TARGET_OBJECT_GET_OBJECT, &args![target]).u32();
+        let object = typed_call!(
+            crate::scene::FAMILY,
+            0x004a_e6a0,
+            crate::scene::containers::proxy_list_count(e, crate::word_as(target))
+        );
         let kind = e.call(OBJECT_GET_KIND, &args![object]).u8();
         e.mem.set_u8(at.wrapping_add(0x14), kind);
         e.mem.set_u8(at.wrapping_add(0x15), flag);

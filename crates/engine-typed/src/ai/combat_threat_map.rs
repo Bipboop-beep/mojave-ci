@@ -80,7 +80,6 @@ const LOAD_COUNT: u32 = 0x0086_4a60;
 const SAVE_WRITE: u32 = 0x0086_5e50;
 const SAVE_START_VARIABLE: u32 = 0x0086_5f20;
 const SAVE_FINISH_VARIABLE: u32 = 0x0086_5ff0;
-const ACTOR_PROCESS: u32 = 0x008a_7f80;
 const AVOID_ARRAY_ADD: u32 = 0x0090_5450;
 const CHECK_BASE_FORM: u32 = 0x0097_5300;
 const PROCESS_BLOCKS_AVOID: u32 = 0x0099_89d0;
@@ -1352,7 +1351,11 @@ pub fn avoid_nodes(
     other: Ptr,
     time: f32,
 ) -> Ptr {
-    let process = e.call(ACTOR_PROCESS, &args![other]).u32();
+    let process = typed_call!(
+        super::FAMILY,
+        0x008a_7f80,
+        super::actor_ammo::combat_style(e, crate::word_as(other))
+    );
     if e.call(PROCESS_BLOCKS_AVOID, &args![process]).bool() {
         return Ptr::NULL;
     }

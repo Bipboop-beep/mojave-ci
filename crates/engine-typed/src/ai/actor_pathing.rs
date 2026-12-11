@@ -29,8 +29,6 @@ const STOP_MOVEMENT_NEXT_UPDATE: u32 = 0x72;
 const FACE_TARGET_POINT: u32 = 0x73;
 const WAITING_FOR_PATH: u32 = 0x74;
 /// `operator new` and the actor's in-combat byte (`00493bb0`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const IS_IN_COMBAT: u32 = 0x0049_3bb0;
 /// 0.0 as a double (`01012060`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
@@ -57,7 +55,12 @@ fn default_last(e: &mut Engine, actor: Ptr, value: u32) -> u32 {
 // Typed from 008b30f0
 /// Creates the actor's `ActorMover` (0x88 bytes, `009dad00`) and stores it in the mover word.
 pub fn create_mover(e: &mut Engine, this: Ptr) {
-    let memory = e.call(OPERATOR_NEW, &args![0x88u32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x88u32)
+    )
+    .addr();
     let mover = if memory != 0 {
         typed_call!(
             FAMILY,
@@ -79,8 +82,16 @@ pub fn create_mover(e: &mut Engine, this: Ptr) {
 pub fn destroy_mover(e: &mut Engine, this: Ptr) {
     if e.call(0x005d_43c0, &args![this]).u32() != 0 {
         let extra = e.call(0x005d_43c0, &args![this]).u32();
-        let changes = e.call(0x0041_8520, &args![extra]).u32();
-        let manager = e.call(0x0047_d0b0, &args![]).u32();
+        let changes = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_8520,
+            crate::extra_data::access::container_changes(e, crate::word_as(extra))
+        );
+        let manager = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_d0b0,
+            crate::forms::actor_base_data::path_manager_instance(e)
+        );
         e.call(0x006e_bd10, &args![manager, changes]);
     }
     let mover = mover_of(e, this);
@@ -108,10 +119,24 @@ pub fn pass_to_mover(e: &mut Engine, this: Ptr, value: u32) {
 /// (`008d8520`) slot 0x254 answer to `006d61e0` of the goal; then hands the goal to the mover
 /// (`009dba30`) and answers its low byte.
 pub fn set_pathfinding_goal(e: &mut Engine, this: Ptr, goal: u32) -> bool {
-    if goal != 0 && e.call(0x0069_e390, &args![goal]).u32() == 0 {
+    if goal != 0
+        && typed_call!(
+            crate::pathing::FAMILY,
+            0x0069_e390,
+            crate::pathing::search::first_word_at_94(e, crate::word_as(goal))
+        ) == 0
+    {
         let process = process_of(e, this);
         let value = e.vcall(process, 0x254, &args![this]).u32();
-        e.call(0x006d_61e0, &args![goal, value]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_61e0,
+            crate::pathing::pathfind_cover_objects::set_avoid_node_array(
+                e,
+                crate::word_as(goal),
+                crate::word_as(value)
+            )
+        );
     }
     let mover = mover_of(e, this);
     typed_call!(
@@ -229,7 +254,11 @@ pub fn set_pathfinding_goal_at_reference_with_float(
 /// `Actor::GetCurrentPathingRequest` (Xbox PDB): `006838b0` of the mover.
 pub fn current_pathing_request(e: &mut Engine, this: Ptr) -> u32 {
     let mover = mover_of(e, this);
-    e.call(0x0068_38b0, &args![mover]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0068_38b0,
+        crate::dispatch::scene::collision_word(e, crate::word_as(mover))
+    )
 }
 
 // Typed from 008b3840
@@ -282,7 +311,12 @@ pub fn build_request(
             Ptr::new(last)
         )
     );
-    if e.call(IS_IN_COMBAT, &args![this]).u8() != 0 {
+    if typed_call!(
+        crate::ai_queries::FAMILY,
+        0x0049_3bb0,
+        crate::ai_queries::queries::byte_at_104(e, crate::word_as(this))
+    ) != 0
+    {
         typed_call!(
             FAMILY,
             0x008a_d8f0,
@@ -307,11 +341,25 @@ pub fn build_request_ov2(
     let mut first_place = 0;
     let mut second_place = 0;
     if place == 0 {
-        first_place = e.call(0x008d_6f30, &args![this]).u32();
+        first_place = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
+        );
         second_place = e.call(0x0057_5d70, &args![this]).u32();
-    } else if e.call(0x0040_1170, &args![place]).u32() == 0x39 {
+    } else if u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(place))
+    )) == 0x39
+    {
         first_place = place;
-    } else if e.call(0x0040_1170, &args![place]).u32() == 0x41 {
+    } else if u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(place))
+    )) == 0x41
+    {
         second_place = place;
     }
     typed_call!(
@@ -396,14 +444,24 @@ pub fn clear_forced_move_mode(e: &mut Engine, this: Ptr) -> u32 {
 /// `Actor::StopMoving` (Xbox PDB): `009dd0a0` of the mover.
 pub fn stop_moving(e: &mut Engine, this: Ptr) -> u32 {
     let mover = mover_of(e, this);
-    e.call(0x009d_d0a0, &args![mover]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        FAMILY,
+        0x009d_d0a0,
+        super::actor_mover::stop_moving(e, crate::word_as(mover))
+    ))
+    .u32()
 }
 
 // Typed from 008b3ad0
 /// `Actor::ForceStopMoving` (Xbox PDB): `009dd0c0` of the mover.
 pub fn force_stop_moving(e: &mut Engine, this: Ptr) -> u32 {
     let mover = mover_of(e, this);
-    e.call(0x009d_d0c0, &args![mover]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        FAMILY,
+        0x009d_d0c0,
+        super::actor_mover::force_stop_moving(e, crate::word_as(mover))
+    ))
+    .u32()
 }
 
 // Typed from 008b3af0
@@ -421,12 +479,15 @@ pub fn clear_stop_movement(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 008b3b30
-/// Writes a 12-byte vector to `out` and returns `out`: with `value <= 0.0` the 12 bytes `00436aa0`
-/// of the actor returns, otherwise the result of `009dcc80(mover, out, value)`.
 pub fn vector_at(e: &mut Engine, this: Ptr, out: Ptr, value: f32) -> Ptr {
     let zero = f64::from_bits(e.mem.u64(ZERO_DOUBLE));
     if f64::from(value) <= zero {
-        let source = e.call(0x0043_6aa0, &args![this]).u32();
+        let source = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_6aa0,
+            crate::dispatch::refs::position(e, crate::word_as(this))
+        )
+        .addr();
         for offset in [0, 4, 8] {
             let word = e.mem.u32(source.wrapping_add(offset));
             e.mem.set_u32(out.addr().wrapping_add(offset), word);
@@ -513,14 +574,30 @@ pub fn stop_movement_next_update(e: &mut Engine, this: Ptr) -> u8 {
 /// `009de3a0` of the mover.
 pub fn set_detection_door(e: &mut Engine, this: Ptr, argument: u32) -> u32 {
     let mover = mover_of(e, this);
-    e.call(0x009d_e3a0, &args![mover, argument]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        FAMILY,
+        0x009d_e3a0,
+        super::actor_mover::set_detection_door(e, crate::word_as(mover), crate::word_as(argument))
+    ))
+    .u32()
 }
 
 // Typed from 008b3cd0
 /// `Actor::SetLookAtTarget` (Xbox PDB): `009de160` of the mover with the point's three floats.
 pub fn set_look_at_target(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32) -> u32 {
     let mover = mover_of(e, this);
-    e.call(0x009d_e160, &args![mover, x, y, z]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        FAMILY,
+        0x009d_e160,
+        super::actor_mover::set_look_at_target(
+            e,
+            crate::word_as(mover),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 008b3d10
@@ -533,12 +610,22 @@ pub fn face_target_point(e: &mut Engine, this: Ptr) -> u8 {
 /// `Actor::ClearLookAtTarget` (Xbox PDB): `009de230` of the mover.
 pub fn clear_look_at_target(e: &mut Engine, this: Ptr) -> u32 {
     let mover = mover_of(e, this);
-    e.call(0x009d_e230, &args![mover]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        FAMILY,
+        0x009d_e230,
+        super::actor_mover::clear_look_at_target(e, crate::word_as(mover))
+    ))
+    .u32()
 }
 
 // Typed from 008b3d50
 /// `00460140` of the mover.
 pub fn cached_move_delta(e: &mut Engine, this: Ptr) -> u32 {
     let mover = mover_of(e, this);
-    e.call(0x0046_0140, &args![mover]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_0140,
+        crate::dispatch::refs::at_10(e, crate::word_as(mover))
+    )
+    .addr()
 }

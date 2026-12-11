@@ -207,7 +207,11 @@ fn clear_location_reference(e: &mut Engine, package: u32, target: u32) {
 /// `0096f600`'s package end for `high` when its package target is `target`.
 fn end_package_if_target(e: &mut Engine, high: u32, process: u32, target: u32) {
     let holder = e.vcall(process, 0x20c, &[]).u32();
-    let mut hit = e.call(0x0088_1650, &args![high]).u32() == target;
+    let mut hit = typed_call!(
+        crate::ai::FAMILY,
+        0x0088_1650,
+        crate::ai::actor_core_packages::current_package_target(e, crate::word_as(high))
+    ) == target;
     if !hit
         && holder != 0
         && typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, holder)) != 0
@@ -218,12 +222,24 @@ fn end_package_if_target(e: &mut Engine, high: u32, process: u32, target: u32) {
     if !hit {
         return;
     }
-    if e.call(0x0093_36c0, &args![high]).bool() {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x0093_36c0,
+        crate::ai::mobile_object::is_in_dialogue(e, crate::word_as(high))
+    ) {
         e.vcall(high, 0x288, &[]);
     } else {
         let package = current_package(e, high);
         if e.call(0x0067_4d40, &args![package]).bool() {
-            e.call(0x0088_1680, &args![high, 0u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_1680,
+                crate::ai::actor_core_packages::end_interrupt_package(
+                    e,
+                    crate::word_as(high),
+                    false
+                )
+            );
         } else {
             e.vcall(process, 0x234, &[]);
             e.vcall(process, 0x214, &[]);
@@ -258,7 +274,15 @@ fn forget_flee_target(e: &mut Engine, high: u32, target: u32) {
     if flee != 0 && e.call(0x005e_3fc0, &args![flee]).u32() == target {
         e.call(0x0099_4ef0, &args![flee, 0u32]);
     }
-    e.call(0x008a_6730, &args![high, target]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008a_6730,
+        crate::ai::actor_packages::remove_flee_target(
+            e,
+            crate::word_as(high),
+            crate::word_as(target)
+        )
+    );
 }
 
 /// The package extra data's target (type 0x19, +0x14) cleared when it is `target`.
@@ -316,7 +340,15 @@ fn forget_in_array_actor(e: &mut Engine, high: u32, list: u32, target: u32, flag
     let mut high = high;
     let mut list = list;
     while high != 0 {
-        e.call(0x008b_3200, &args![high, target]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_3200,
+            crate::ai::actor_pathing::pass_to_mover(
+                e,
+                crate::word_as(high),
+                crate::word_as(target)
+            )
+        );
         let extra = extra_list(high);
         if extra != 0
             && typed_call!(
@@ -355,7 +387,15 @@ fn forget_in_array_actor(e: &mut Engine, high: u32, list: u32, target: u32, flag
                 if holder != 0
                     && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, holder)) == target
                 {
-                    e.call(0x0088_1680, &args![high, 0u32]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0088_1680,
+                        crate::ai::actor_core_packages::end_interrupt_package(
+                            e,
+                            crate::word_as(high),
+                            false
+                        )
+                    );
                 } else if package_type(e, package) == 0x1c
                     && e.call(0x008d_80e0, &args![package]).u32() == target
                 {
@@ -367,7 +407,12 @@ fn forget_in_array_actor(e: &mut Engine, high: u32, list: u32, target: u32, flag
         clear_extra_record_reference(e, high, target);
         if is_fleeing(e, high) {
             forget_flee_target(e, high, target);
-        } else if e.call(0x008a_6170, &args![high]).bool() && is_actor(e, target) {
+        } else if typed_call!(
+            crate::ai::FAMILY,
+            0x008a_6170,
+            crate::ai::actor_alert::package_is_18(e, crate::word_as(high))
+        ) && is_actor(e, target)
+        {
             let package = current_package(e, high);
             let mut created = 0u32;
             if package != 0 && package_type(e, package) == 0x18 {
@@ -420,7 +465,11 @@ fn forget_in_array_actor(e: &mut Engine, high: u32, list: u32, target: u32, flag
             e.vcall(process, 0x12c, &args![0u32]);
         }
         if queries::actor_slot_2c8(e, high) == target {
-            e.call(0x0088_1620, &args![high, 0u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_1620,
+                crate::ai::actor_core_packages::set_current_target(e, crate::word_as(high), 0u32)
+            );
         }
         end_package_if_target(e, high, process, target);
         e.vcall(process, 0x664, &args![target]);
@@ -474,7 +523,11 @@ fn forget_in_temp_actor(e: &mut Engine, high: u32, list: u32, target: u32, array
             e.vcall(process, 0x12c, &args![0u32]);
         }
         if queries::actor_slot_2c8(e, high) == target {
-            e.call(0x0088_1620, &args![high, 0u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_1620,
+                crate::ai::actor_core_packages::set_current_target(e, crate::word_as(high), 0u32)
+            );
         }
         end_package_if_target(e, high, process, target);
         e.vcall(process, 0x664, &args![target]);
@@ -612,7 +665,11 @@ fn clear_created_package_references(e: &mut Engine, package: u32, high: u32, tar
 
 /// `00976680`'s package end when the package target is `target` (the slot asked again each step).
 fn end_package_when_targeted(e: &mut Engine, high: u32, process: u32, target: u32) {
-    let mut hit = e.call(0x0088_1650, &args![high]).u32() == target;
+    let mut hit = typed_call!(
+        crate::ai::FAMILY,
+        0x0088_1650,
+        crate::ai::actor_core_packages::current_package_target(e, crate::word_as(high))
+    ) == target;
     if !hit && e.vcall(process, 0x20c, &[]).u32() != 0 {
         let holder = e.vcall(process, 0x20c, &[]).u32();
         if typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, holder)) != 0 {
@@ -624,14 +681,26 @@ fn end_package_when_targeted(e: &mut Engine, high: u32, process: u32, target: u3
     if !hit {
         return;
     }
-    if e.call(0x0093_36c0, &args![high]).bool() {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x0093_36c0,
+        crate::ai::mobile_object::is_in_dialogue(e, crate::word_as(high))
+    ) {
         e.vcall(high, 0x288, &[]);
         return;
     }
     if current_package(e, high) != 0 {
         let package = current_package(e, high);
         if e.call(0x0067_4d40, &args![package]).bool() {
-            e.call(0x0088_1680, &args![high, 0u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_1680,
+                crate::ai::actor_core_packages::end_interrupt_package(
+                    e,
+                    crate::word_as(high),
+                    false
+                )
+            );
             return;
         }
     }
@@ -659,7 +728,11 @@ fn forget_actor_tail(e: &mut Engine, high: u32, process: u32, target: u32) {
         e.vcall(process, 0x12c, &args![0u32]);
     }
     if queries::actor_slot_2c8(e, high) == target {
-        e.call(0x0088_1620, &args![high, 0u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0088_1620,
+            crate::ai::actor_core_packages::set_current_target(e, crate::word_as(high), 0u32)
+        );
     }
 }
 
@@ -667,7 +740,11 @@ fn forget_actor_tail(e: &mut Engine, high: u32, process: u32, target: u32) {
 fn forget_packages(e: &mut Engine, high: u32, target: u32) {
     let process = actor_process(e, high);
     let current = e.vcall(process, 0x27c, &[]).u32();
-    let set_as_current = e.call(0x0088_1510, &args![high]).u32();
+    let set_as_current = typed_call!(
+        crate::ai::FAMILY,
+        0x0088_1510,
+        crate::ai::actor_core_packages::package_set_as_current(e, crate::word_as(high))
+    );
     clear_created_package_references(e, current, high, target);
     clear_created_package_references(e, set_as_current, high, target);
 }
@@ -696,7 +773,15 @@ fn forget_destructed_in_actor(
         e.vcall(process, 0x2c4, &args![target, 3u32]);
         end_package_when_targeted(e, high, process, target);
         let topic = e.vcall(target, 0x198, &[]).u32();
-        e.call(0x008c_4f10, &args![high, topic]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_4f10,
+            crate::ai::actor_magic::target_list_slot_38(
+                e,
+                crate::word_as(high),
+                crate::word_as(topic)
+            )
+        );
         let below_0 = match array {
             Some(array) => index < array_tail(e, array, 0),
             None => index < 1,

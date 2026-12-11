@@ -1295,7 +1295,11 @@ pub fn interface_find_text_replacement_string(
     }
     if !found && name_is(e, name, PC_RACE_TEXT) {
         let owner = e.mem.u32(TEXT_OWNER);
-        let text = e.call(0x0087_f6c0, &args![owner]).u32();
+        let text = typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f6c0,
+            crate::ai::actor_core_values::location_name(e, crate::word_as(owner))
+        );
         copy_text(e, dest, size, text);
         found = true;
     }
@@ -1306,7 +1310,12 @@ pub fn interface_find_text_replacement_string(
     ] {
         if !found && name_is(e, name, label) {
             let owner = e.mem.u32(TEXT_OWNER);
-            let which = e.call(0x0087_f4c0, &args![owner]).u32();
+            let which = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai::FAMILY,
+                0x0087_f4c0,
+                crate::ai::actor_core_values::base_sex(e, crate::word_as(owner))
+            ))
+            .u32();
             let entry = e.mem.u32(table.wrapping_add(which.wrapping_mul(4)));
             let text = in_place::setting_text(e, entry);
             copy_text(e, dest, size, text);

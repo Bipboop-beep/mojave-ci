@@ -103,7 +103,6 @@ const SET_ENEMY_ACTOR: u32 = 0x0077_3190;
 const IS_DEAD: u32 = 0x0047_7ba0;
 const SET_INFO_FOR_REF: u32 = 0x0077_5a00;
 const PERCEIVED_ENTRY: u32 = 0x0096_7090;
-const DETECTS: u32 = 0x008b_c700;
 const SHOWS_HEALTH: u32 = 0x0049_3bb0;
 const UPDATE_ENEMY_HEALTH: u32 = 0x0077_01e0;
 const OBJECT_STATE: u32 = 0x0057_9690;
@@ -506,7 +505,15 @@ fn target(e: &mut Engine, this: u32) {
             if !perceived {
                 let enemy = e.mem.u32(this + 0x21c);
                 let me = player(e);
-                perceived = e.call(DETECTS, &args![enemy, me]).u8() != 0;
+                perceived = u8::from(typed_call!(
+                    crate::ai::FAMILY,
+                    0x008b_c700,
+                    crate::ai::actor_p6b::in_combat_with_actor(
+                        e,
+                        crate::word_as(enemy),
+                        crate::word_as(me)
+                    )
+                )) != 0;
             }
         }
         for offset in [0x7c, 0x80, 0x84] {

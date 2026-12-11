@@ -59,13 +59,11 @@ const UPDATE_OFFSCREEN_INTERFACE: u32 = 0x0087_1a50;
 /// (`011f426c`) and the range scale (`01021928`).
 const PLAYER_SEEN: u32 = 0x64a;
 const VANITY_ACTIVE: u32 = 0x011e_07b8;
-const IS_REFRACTIVE: u32 = 0x008c_51c0;
 const PLAYER_3D: u32 = 0x0095_0bb0;
 const HIGH_PROCESS_LIST: u32 = 0x011e_0e80;
 const LIST_LOCK: u32 = 0x011f_1180;
 const LOCK_ACQUIRE: u32 = 0x0040_fbf0;
 const LOCK_RELEASE: u32 = 0x0040_fba0;
-const ACTOR_CASTS: u32 = 0x0087_f200;
 const EXTRA_KEY: u32 = 0x0120_31e4;
 const ZERO_POINT: u32 = 0x011f_426c;
 const RANGE_SCALE: u32 = 0x0102_1928;
@@ -215,7 +213,11 @@ fn casters_and_lights(e: &mut Engine, scene: u32, limit: i32) {
     let player = e.mem.u32(PLAYER);
     if e.mem.u8(player.wrapping_add(PLAYER_SEEN)) != 0 || e.global::<u8>(VANITY_ACTIVE) != 0 {
         let player = e.mem.u32(PLAYER);
-        if !e.call(IS_REFRACTIVE, &args![player]).bool() {
+        if !typed_call!(
+            crate::ai::FAMILY,
+            0x008c_51c0,
+            crate::ai::actor_magic::is_refractive(e, crate::word_as(player))
+        ) {
             let player = e.mem.u32(PLAYER);
             let model = e.call(PLAYER_3D, &args![player, 0u32]).u32();
             first_caster = typed_call!(
@@ -242,13 +244,21 @@ fn casters_and_lights(e: &mut Engine, scene: u32, limit: i32) {
         if e.mem.u32(process.wrapping_add(0x18)) == 0 {
             continue;
         }
-        if !e.call(ACTOR_CASTS, &args![actor]).bool() {
+        if !typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f200,
+            crate::ai::actor_core_values::component_44_clear(e, crate::word_as(actor))
+        ) {
             continue;
         }
         if e.vcall(actor, SLOT_KIND, &args![]).u32() == 4 {
             continue;
         }
-        if e.call(IS_REFRACTIVE, &args![actor]).bool() {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008c_51c0,
+            crate::ai::actor_magic::is_refractive(e, crate::word_as(actor))
+        ) {
             continue;
         }
         let key = e.global::<u32>(EXTRA_KEY);

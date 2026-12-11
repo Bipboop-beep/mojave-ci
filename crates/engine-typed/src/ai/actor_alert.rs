@@ -36,6 +36,9 @@
 //! quiets a signalling NaN (`x87_quiet_bits`), a float result is stored as `FSTP` stores it, and
 //! the angle's size is compared with the exe's double as `FCOMP` compares it.
 
+use super::actor_frame::process_of;
+use super::actor_package::package_type;
+use super::actor_steps::process as actor_process;
 use super::{
     actor_frame, actor_life_state, actor_mover, actor_p2_frame, actor_p2_items, actor_p3,
     actor_update, mobile_object, movement, word_as, FAMILY,
@@ -70,7 +73,6 @@ const SPEECH_DONE: u32 = 0x008b_c590;
 /// `bSoundFileDone` (+0x7f), `bVoiceFileDone` (+0x80), `bUseEmotion` (+0x86), the actor value
 /// owner (+0xa4), the ragdoll controller (+0xac), `ePersuasionEmotion` (+0xb4) and the mover
 /// (+0x190).
-const PROCESS: u32 = 0x68;
 const SPEAKING_DONE: u32 = 0x7c;
 const TALKING_TO_PLAYER: u32 = 0x7d;
 const SOUND_FILE_DONE: u32 = 0x7f;
@@ -83,33 +85,14 @@ const MOVER: u32 = 0x190;
 /// The special idle package's actor (+0x94).
 const IDLE_ACTOR: u32 = 0x94;
 
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The actor's process through `008d8520`.
-fn actor_process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 /// A form's id (`0084e3a0`, its word +0xc).
-fn form_id(e: &mut Engine, form: u32) -> u32 {
+pub(super) fn form_id(e: &mut Engine, form: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
-}
-
-/// A package's type (`0041ca90`).
-fn package_type(e: &mut Engine, package: u32) -> i32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0041_ca90,
-        ai_queries::queries::package_type(e, package)
-    )
 }
 
 /// Copies `count` words from `from` to `to`, one at a time (`REP MOVSD`, the exe's three loads and
 /// stores).
-fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
+pub(super) fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
     for i in 0..count {
         let word = e.mem.u32(from.wrapping_add(4 * i));
         e.mem.set_u32(to.wrapping_add(4 * i), word);
@@ -268,7 +251,11 @@ pub fn weapon_position(e: &mut Engine, this: Ptr, result: Ptr, keep_world: u8) -
         let product = transform + 0x68;
         let point = transform + 0x9c;
         let output = transform + 0xa8;
-        let node_transform = e.call(0x0046_1130, &args![node]).u32();
+        let node_transform = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1130,
+            crate::forms::unplaced_members::member_68(e, crate::word_as(node))
+        );
         copy_words(e, transform, node_transform, 13);
         if keep_world == 0 {
             typed_call!(
@@ -276,7 +263,11 @@ pub fn weapon_position(e: &mut Engine, this: Ptr, result: Ptr, keep_world: u8) -
                 0x0047_6a80,
                 dispatch::math::transform_new(e, Ptr::new(inverse))
             );
-            let root_transform = e.call(0x0046_1130, &args![root]).u32();
+            let root_transform = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(root))
+            );
             typed_call!(
                 dispatch::FAMILY,
                 0x004b_4880,
@@ -334,7 +325,12 @@ fn face_mood_from_dialogue(e: &mut Engine, actor: u32, face: u32) {
             return;
         }
     }
-    if !e.call(0x0070_50d0, &[]).bool() {
+    if !(typed_call!(
+        crate::interface::FAMILY,
+        0x0070_50d0,
+        crate::interface::interface_cpp::interface_in_dialog(e)
+    ) != 0)
+    {
         return;
     }
     let value = e.vcall(actor.wrapping_add(VALUE_OWNER), 8, &[4]).u32();
@@ -652,7 +648,13 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
     if speech_claimed && special_idle != 0 {
         e.mem.set_u32(special_idle.wrapping_add(IDLE_ACTOR), actor);
     }
-    if special_idle != 0 && e.call(0x0049_85f0, &args![animation]).bool() {
+    if special_idle != 0
+        && typed_call!(
+            crate::animation::FAMILY,
+            0x0049_85f0,
+            crate::animation::special::special_idle_done_playing(e, crate::word_as(animation))
+        )
+    {
         let process = actor_process(e, actor);
         if e.vcall(process, 0x718, &[]).u32() == 0 {
             let process = actor_process(e, actor);

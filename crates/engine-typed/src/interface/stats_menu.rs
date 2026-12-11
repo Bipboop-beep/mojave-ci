@@ -224,12 +224,10 @@ const AV_DERIVE_SKILL: u32 = 0x0064_3c90;
 const MISC_STAT_VALUE: u32 = 0x005a_3370;
 /// The player's level (`0087f9f0`, `AX`) and name (`0055d520`); `GamePlayFormulas::
 /// GetRequiredExperiencePoints` (cdecl).
-const PLAYER_LEVEL: u32 = 0x0087_f9f0;
 const PLAYER_NAME: u32 = 0x0055_d520;
 const REQUIRED_EXPERIENCE: u32 = 0x0064_8b50;
 /// The inventory: `GetInventoryItem` (`RET 8`), `GetItemCountinContainer` (`RET 4`).
 const GET_INVENTORY_ITEM: u32 = 0x0057_6260;
-const GET_ITEM_COUNT: u32 = 0x0057_5610;
 /// `004b71d0` (no arguments, `AL`: a byte of the manager's at `011d8a84` and a test of its
 /// object at `011d8c4c`).
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
@@ -705,9 +703,22 @@ pub fn stats_menu_update_actor_value(e: &mut Engine, this: Ptr, value: u32) {
             }
             0xc => show_value_pair(e, this, text, values, 0xc),
             0x18 => {
-                let level = e.call(PLAYER_LEVEL, &args![player]).u16();
+                let level = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::ai::FAMILY,
+                    0x0087_f9f0,
+                    crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+                ))
+                .u16();
                 if i32::from(level) < e.mem.i32(LEVEL_CAP) {
-                    let level = e.call(PLAYER_LEVEL, &args![player]).u16();
+                    let level = engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::ai::FAMILY,
+                        0x0087_f9f0,
+                        crate::ai::actor_core_values::base_calculated_level(
+                            e,
+                            crate::word_as(player)
+                        )
+                    ))
+                    .u16();
                     let required = e
                         .call(REQUIRED_EXPERIENCE, &args![u32::from(level) + 1])
                         .u32();
@@ -1015,9 +1026,25 @@ pub fn stats_menu_update_healing_options(e: &mut Engine, this: Ptr, which: u32) 
     });
     if matches!(which, 0 | 3 | 4) {
         let first = field(e, at, HEALING_OPTIONS);
-        let first = e.call(GET_ITEM_COUNT, &args![player, first]).u32();
+        let first = typed_call!(
+            crate::ai::FAMILY,
+            0x0057_5610,
+            crate::ai::actor_core::item_count_in_container(
+                e,
+                crate::word_as(player),
+                crate::word_as(first)
+            )
+        );
         let fourth = field(e, at, HEALING_OPTIONS + 0x30);
-        let fourth = e.call(GET_ITEM_COUNT, &args![player, fourth]).u32();
+        let fourth = typed_call!(
+            crate::ai::FAMILY,
+            0x0057_5610,
+            crate::ai::actor_core::item_count_in_container(
+                e,
+                crate::word_as(player),
+                crate::word_as(fourth)
+            )
+        );
         let unavailable = fourth == 0 && (hardcore(e, player) || first == 0);
         if unavailable {
             if limb_mode(e, at) != 0 {
@@ -1041,7 +1068,12 @@ pub fn stats_menu_update_player_name(e: &mut Engine) {
     e.with_stack(8, |e, text| {
         let text = text.addr();
         in_place::empty_string(e, text);
-        let level = e.call(PLAYER_LEVEL, &args![player]).u16();
+        let level = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f9f0,
+            crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+        ))
+        .u16();
         let label = in_place::setting_text(e, LEVEL_SETTING);
         let name = e.call(PLAYER_NAME, &args![player]).u32();
         e.call(
@@ -1050,7 +1082,12 @@ pub fn stats_menu_update_player_name(e: &mut Engine) {
         );
         let string = e.mem.u32(text);
         set_text(e, field(e, menu, 0xfc), TRAIT_STRING, string);
-        let level = e.call(PLAYER_LEVEL, &args![player]).u16();
+        let level = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f9f0,
+            crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+        ))
+        .u16();
         tile_set_int(e, field(e, menu, MENU_TILE), USER_LEVEL, i32::from(level));
         e.call(STRING_DESTROY, &args![text]);
     });
@@ -2666,7 +2703,6 @@ const REPUTATIONS: u32 = 0x011c_3f2c;
 
 /// `DoClick`'s callees: `Actor::QueueEquipObject` (`RET 0x18`) and the RTTI types the item's effect
 /// list is cast with.
-const QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
 const TYPE_MAGIC_ITEM_FORM: u32 = 0x0118_3108;
 const TYPE_EFFECT_LIST: u32 = 0x0118_3194;
 /// The limb pick's sound and the words `MoveKnob` keeps each page's last step in.
@@ -2873,9 +2909,19 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
         let string = e.mem.u32(text);
         set_text(e, tile, trait_id, string);
     }
-    let level = e.call(PLAYER_LEVEL, &args![player(e)]).u16();
+    let level = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0087_f9f0,
+        crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player(e)))
+    ))
+    .u16();
     if i32::from(level) < e.mem.i32(LEVEL_CAP) {
-        let level = e.call(PLAYER_LEVEL, &args![player(e)]).u16();
+        let level = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f9f0,
+            crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player(e)))
+        ))
+        .u16();
         let required = e
             .call(REQUIRED_EXPERIENCE, &args![u32::from(level) + 1])
             .u32();
@@ -2892,7 +2938,12 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
     }
     let string = e.mem.u32(text);
     set_text(e, tile, 0x100b, string);
-    let level = e.call(PLAYER_LEVEL, &args![player(e)]).u16();
+    let level = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0087_f9f0,
+        crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player(e)))
+    ))
+    .u16();
     tile_set_int(e, tile, USER_LEVEL, i32::from(level));
     e.call(STRING_ASSIGN, &args![text, LIST_TEMPLATE_TEXT]);
     for (section, list, container) in [(0u32, SPECIAL_LIST, 0xa8), (2, SKILL_LIST, 0xac)] {
@@ -3128,9 +3179,19 @@ pub fn stats_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         let extra_list = if lists != 0 { item(e, lists) } else { 0 };
         let count = field(e, entry, 4);
         let form = field(e, entry, 8);
-        e.call(
-            QUEUE_EQUIP_OBJECT,
-            &args![player(e), form, count, extra_list, 0u32, 0u32, 1u32],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0088_c650,
+            crate::ai::actor_p2_equip::queue_equip_object(
+                e,
+                crate::word_as(player(e)),
+                crate::word_as(form),
+                crate::word_as(count),
+                crate::word_as(extra_list),
+                0u8,
+                0u8,
+                1u8
+            )
         );
         let form = field(e, field(e, record, 8), 8);
         let mut node = e

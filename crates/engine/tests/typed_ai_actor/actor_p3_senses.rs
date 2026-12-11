@@ -223,6 +223,7 @@ fn actor_p3_head_tracking_and_dialogue() {
         0x008a_46c0,
         actor_p3::fn_008a46c0(Ptr<Actor>, Ptr<Actor>) -> f32
     ))
+    .family(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {

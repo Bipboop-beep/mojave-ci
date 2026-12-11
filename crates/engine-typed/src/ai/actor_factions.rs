@@ -20,6 +20,7 @@
 //!
 //! **Threads and floats.** These run on main and on the AI threads; there are no floats.
 
+use super::actor_update::list_next as next_node;
 use super::{actor_frame, movement, FAMILY};
 use crate::{dispatch, extra_data, multibound};
 use engine_core::ptr::Ptr;
@@ -102,11 +103,6 @@ fn ranked_entry(e: &mut Engine, node: u32) -> Option<u32> {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     let entry = e.mem.u32(slot);
     (entry != 0 && e.mem.i8(entry.wrapping_add(4)) > -1).then_some(entry)
-}
-
-/// The next node of a list (`00726070`).
-fn next_node(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 /// The minor or major crime added (`callee`) to every faction of the actor that cares about crime.
@@ -298,7 +294,11 @@ pub fn set_factions_that_care_about_crime(e: &mut Engine, this: Ptr, other: Ptr,
                     movement::is_in_faction(e, other, faction)
                 )
             {
-                e.call(0x0047_eb90, &args![faction, 1u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_eb90,
+                    crate::forms::actor_data_factions::set_flag_10(e, crate::word_as(faction), 1u8)
+                );
                 e.call(0x009e_bae0, &args![third, faction]);
                 any = 1;
             }

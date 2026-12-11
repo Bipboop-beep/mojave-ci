@@ -72,13 +72,11 @@ const TEXT_LOAD_OVERRUN_FORM: u32 = 0x0101_5588;
 const TEXT_LOAD_UNDERRUN_PLAIN: u32 = 0x0101_5440;
 const TEXT_LOAD_UNDERRUN_FORM: u32 = 0x0101_5500;
 const LEVEL_SOURCE_OBJECT: u32 = 0x011d_ea3c;
-const CLEAR_ACTOR_PROCESS_FLAGS: u32 = 0x0088_4f80;
 const SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const INVENTORY_CHANGES_STEP_A: u32 = 0x004d_1440;
 const INVENTORY_CHANGES_STEP_B: u32 = 0x004d_1610;
 const INVENTORY_CHANGES_STEP_C: u32 = 0x004d_1960;
-const ACTOR_LEVEL: u32 = 0x0087_f9f0;
 const GET_CHANGE: u32 = 0x0084_a6d0;
 const KARMA_ACTOR_VALUE: u32 = 0x17;
 const TES_ACTOR_BASE_DATA_VTABLE: u32 = 0x0101_b0dc;
@@ -589,7 +587,11 @@ pub fn apply_template(e: &mut Engine, this: u32, actor: u32) {
         let extra_list = actor.wrapping_add(0x44);
         e.call(EXTRA_LIST_CLEAR_B, &args![extra_list]);
         if e.vcall(actor, 0x100, &args![]).bool() {
-            e.call(CLEAR_ACTOR_PROCESS_FLAGS, &args![actor]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_4f80,
+                crate::ai::actor_p2_speed::clear_cached_speeds(e, crate::word_as(actor))
+            );
         }
         let saved_form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
         let template_base = typed_call!(
@@ -1268,7 +1270,14 @@ pub fn alignment_for_karma(e: &mut Engine, karma: f32) -> i32 {
 pub fn karmic_title(e: &mut Engine, actor: u32) -> u32 {
     let mut title = 0u32;
     if actor != 0 {
-        let level = i32::from(e.call(ACTOR_LEVEL, &args![actor]).u16());
+        let level = i32::from(
+            engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai::FAMILY,
+                0x0087_f9f0,
+                crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(actor))
+            ))
+            .u16(),
+        );
         let level_index = (level - 1).clamp(0, 0x31);
         let karma = e
             .vcall(actor.wrapping_add(0xa4), 8, &args![KARMA_ACTOR_VALUE])

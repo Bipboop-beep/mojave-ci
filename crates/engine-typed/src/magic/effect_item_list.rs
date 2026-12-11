@@ -141,8 +141,6 @@ const ACTOR_VALUE_INFO_FLAGS: u32 = 0x44;
 const EFFECT_ITEM_SAVE: u32 = 0x0040_40b0;
 /// The player (thiscall): the medicine and the food multipliers and the radiation resistance
 /// (`ST0`).
-const PLAYER_MEDICINE_MULT: u32 = 0x008b_ebb0;
-const PLAYER_FOOD_MULT: u32 = 0x008b_ec80;
 const PLAYER_RADIATION_RESISTANCE_MULT: u32 = 0x008c_4330;
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl: entry point, actor, address of the float).
 pub(super) const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
@@ -1023,12 +1021,20 @@ fn write_effect_line(
     } else {
         if medicine {
             let player = e.mem.u32(PLAYER);
-            let factor = e.call(PLAYER_MEDICINE_MULT, &args![player]).f64();
+            let factor = f64::from(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008b_ebb0,
+                crate::ai::actor_p6b::medicine_mult(e, crate::word_as(player))
+            ));
             magnitude = scaled_magnitude(e, magnitude, factor, actor_value);
         }
         if food && actor_value != VALUE_RADIATION {
             let player = e.mem.u32(PLAYER);
-            let factor = e.call(PLAYER_FOOD_MULT, &args![player]).f64();
+            let factor = f64::from(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008b_ec80,
+                crate::ai::actor_p7::cached_value(e, crate::word_as(player))
+            ));
             magnitude = scaled_magnitude(e, magnitude, factor, actor_value);
         }
     }

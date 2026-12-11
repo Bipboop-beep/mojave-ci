@@ -21,6 +21,8 @@
 //! under the chop mode), at the same precision. The item value's test is the exe's `FCOMP` against
 //! the double 0.0; every other float is moved.
 
+use super::actor_frame::process_of;
+use super::actor_steps::process as fetched_process;
 use super::base_process::low_half;
 use super::{
     actor_frame, actor_p3, actor_p6, actor_p7, actor_reactions, actor_steps,
@@ -40,7 +42,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// 0.0 as a double, which the item value is compared with.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// The actor's process (+0x68).
-const PROCESS: u32 = 0x68;
 /// The settings: the second location's added radius, the weapon node's scale.
 const RADIUS_SETTING: u32 = 0x011c_cf38;
 const SCALE_SETTING: u32 = 0x011c_ec34;
@@ -55,7 +56,6 @@ const ADD_ROTATION: u32 = 0x0126_81cc;
 /// The callees called by address (not typed yet).
 const EXTRA_LIST: u32 = 0x005d_43c0;
 const FORM_TOPIC_OWNER: u32 = 0x0051_6bf0;
-const FORM_KIND: u32 = 0x0040_1170;
 const DIALOGUE_PACKAGE_CONSTRUCTOR: u32 = 0x009e_dd80;
 const SET_PACKAGE_FLAG_A: u32 = 0x0082_6b40;
 const SET_PACKAGE_FLAG_B: u32 = 0x0082_6b90;
@@ -79,23 +79,12 @@ const ANIMATION_TIME: u32 = 0x0045_3700;
 const ITEM_KIND: u32 = 0x0044_6390;
 const WEAPON_NODE_NAME: u32 = 0x008d_6970;
 const FIND_NODE: u32 = 0x004a_ae30;
-const NI_NEW: u32 = 0x00aa_13e0;
 const ADD_ROTATION_CONSTRUCTOR: u32 = 0x00c8_ffd0;
 const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 const ADD_ROTATION_COPY: u32 = 0x00c9_0090;
 const TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 const FROM_EULER_ANGLES: u32 = 0x00a5_9540;
 const SET_ROTATION: u32 = 0x004f_0110;
-
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The actor's process through `008d8520`.
-fn fetched_process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
 
 /// A slot of the actor's process, the process fetched through `008d8520` first.
 fn process_slot(e: &mut Engine, actor: u32, slot: u32, words: &[u32]) -> u32 {
@@ -121,7 +110,7 @@ fn record_talking_actor(e: &mut Engine, talker: u32, form: u32) -> u32 {
 }
 
 /// `operator new` of `size` bytes.
-fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(super) fn allocate(e: &mut Engine, size: u32) -> u32 {
     typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, size)).addr()
 }
 
@@ -151,7 +140,7 @@ fn set_target_and_release(e: &mut Engine, package: u32, target: u32) {
 }
 
 /// The package's target holder (`00671d10`).
-fn target_holder(e: &mut Engine, package: u32) -> u32 {
+pub(super) fn target_holder(e: &mut Engine, package: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package))
 }
 
@@ -166,7 +155,7 @@ fn first_person_animation(e: &mut Engine) -> u32 {
 }
 
 /// The value a setting holds (`00403e20` gives its address).
-fn setting(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn setting(e: &mut Engine, setting: u32) -> u32 {
     let at = typed_call!(
         game_update::FAMILY,
         0x0040_3e20,
@@ -254,7 +243,12 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
         partner = talker;
     } else {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, talker));
-        if e.call(FORM_KIND, &args![form]).u32() == 0x16 {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) == 0x16
+        {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, talker));
             let talking = record_talking_actor(e, talker, form);
             partner = e.mem.u32(talking.wrapping_add(0xc));
@@ -922,7 +916,11 @@ pub fn sights_word_clear(e: &mut Engine, this: Ptr) -> bool {
 /// A new `bhkBlendCollisionObjectAddRotation` (0x50 bytes, `00aa13e0`, built by `00c8ffd0`), or
 /// null when the allocation fails.
 fn new_add_rotation(e: &mut Engine) -> u32 {
-    let memory = e.call(NI_NEW, &args![0x50u32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x50u32)
+    );
     if memory == 0 {
         return 0;
     }

@@ -30,6 +30,9 @@
 //! exe's `FCOMP` and flag tests compare it; an integer becomes a float as `FILD` and `FSTP` make
 //! it, and the decal's variant an integer through `_ftol2`.
 
+use super::actor_ammo::setting as setting_float;
+use super::actor_core_packages::point_subtract as subtract;
+use super::actor_steps::process;
 use super::{
     actor_alert, actor_frame, actor_life_state, actor_p2_items, actor_p3, actor_p6b, actor_steps,
     mobile_object, movement, word_as, FAMILY,
@@ -137,11 +140,6 @@ fn same_word(e: &mut Engine, at: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at))
 }
 
-/// `008d8520`: the actor's process (its word +0x68).
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 /// `0044ddc0`: the word +8 (an item's form).
 fn word_at_8(e: &mut Engine, at: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, at))
@@ -162,20 +160,11 @@ fn parent_cell(e: &mut Engine, form: u32) -> u32 {
 }
 
 /// A cell's physics world (`004543c0`).
-fn havok_world(e: &mut Engine, cell: u32) -> u32 {
+pub(super) fn havok_world(e: &mut Engine, cell: u32) -> u32 {
     typed_call!(
         game_update::FAMILY,
         0x0045_43c0,
         game_update::cell_frame::cell_havok_world(e, cell)
-    )
-}
-
-/// The address of a float `GameSetting`'s value (`00403e20`).
-fn setting_float(e: &mut Engine, setting: u32) -> u32 {
-    typed_call!(
-        game_update::FAMILY,
-        0x0040_3e20,
-        game_update::readers::setting_float(e, setting)
     )
 }
 
@@ -196,7 +185,7 @@ fn first_hit(e: &mut Engine, caster: u32) -> u32 {
 }
 
 /// The reference a 3D node belongs to (`0056f930`).
-fn reference_for_3d(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn reference_for_3d(e: &mut Engine, node: u32) -> u32 {
     typed_call!(
         scene::FAMILY,
         0x0056_f930,
@@ -231,16 +220,6 @@ fn add_to(e: &mut Engine, at: u32, other: u32) {
     );
 }
 
-/// `out = this - other` (`00439ef0`), answered.
-fn subtract(e: &mut Engine, this: u32, out: u32, other: u32) -> u32 {
-    typed_call!(
-        pathing::FAMILY,
-        0x0043_9ef0,
-        pathing::point::subtract(e, Ptr::new(this), Ptr::new(out), Ptr::new(other))
-    )
-    .addr()
-}
-
 /// `out = -this` (`004a0bd0`), answered.
 fn negated(e: &mut Engine, this: u32, out: u32) -> u32 {
     typed_call!(
@@ -271,7 +250,7 @@ fn havok_vector(e: &mut Engine, out: u32, point: u32) {
 }
 
 /// The object's world translation (`0045bb80`).
-fn world_translate(e: &mut Engine, object: u32) -> u32 {
+pub(super) fn world_translate(e: &mut Engine, object: u32) -> u32 {
     typed_call!(
         draw::FAMILY,
         0x0045_bb80,
@@ -294,7 +273,7 @@ fn layer_of(e: &mut Engine, body: u32, out: u32) -> u32 {
 }
 
 /// A sound handle's constructor (`0041a250`).
-fn sound_handle_init(e: &mut Engine, handle: u32) {
+pub(super) fn sound_handle_init(e: &mut Engine, handle: u32) {
     typed_call!(
         extra_data::FAMILY,
         0x0041_a250,
@@ -321,7 +300,7 @@ fn sound_handle_end(e: &mut Engine, handle: u32) {
 }
 
 /// `BSAudio`'s instance (`00453a70`).
-fn audio(e: &mut Engine) -> u32 {
+pub(super) fn audio(e: &mut Engine) -> u32 {
     typed_call!(
         game_update::FAMILY,
         0x0045_3a70,
@@ -414,7 +393,11 @@ pub fn explosion_push(e: &mut Engine, this: Ptr, data: Ptr) {
         if node != 0 {
             let process = process(e, actor);
             let part = e.vcall(process, 0x460, &[]).u32();
-            let transform = e.call(0x0046_1130, &args![node]).u32();
+            let transform = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(node))
+            );
             let found = e
                 .call(0x0052_4c40, &args![transform, base + 0x30, part])
                 .u32();
@@ -451,7 +434,11 @@ pub fn explosion_push(e: &mut Engine, this: Ptr, data: Ptr) {
                     actor_alert::weapon_position(e, this, Ptr::new(base + 0x50), 0)
                 )
                 .addr();
-                let transform = e.call(0x0046_1130, &args![node]).u32();
+                let transform = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_1130,
+                    crate::forms::unplaced_members::member_68(e, crate::word_as(node))
+                );
                 let found = e
                     .call(0x0052_4c40, &args![transform, base + 0x80, weapon])
                     .u32();
@@ -822,7 +809,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             if node != 0 {
                 let process = e.mem.u32(actor + 0x68);
                 let part = e.vcall(process, 0x460, &[]).u32();
-                let transform = e.call(0x0046_1130, &args![node]).u32();
+                let transform = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_1130,
+                    crate::forms::unplaced_members::member_68(e, crate::word_as(node))
+                );
                 let at = e.call(0x0052_4c40, &args![transform, out_a, part]).u32();
                 copy_point(e, point_a, at);
                 let weapon = typed_call!(
@@ -831,7 +822,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     actor_alert::weapon_position(e, this, Ptr::new(out_weapon), 0)
                 )
                 .addr();
-                let transform = e.call(0x0046_1130, &args![node]).u32();
+                let transform = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_1130,
+                    crate::forms::unplaced_members::member_68(e, crate::word_as(node))
+                );
                 let at = e.call(0x0052_4c40, &args![transform, out_b, weapon]).u32();
                 copy_point(e, point_b, at);
             }
@@ -886,7 +881,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 let tes = e.mem.u32(TES);
                 material = e.call(0x0045_7880, &args![tes, contact]).u32();
             } else {
-                let shape = e.call(0x004a_e6a0, &args![body_ref]).u32();
+                let shape = typed_call!(
+                    crate::scene::FAMILY,
+                    0x004a_e6a0,
+                    crate::scene::containers::proxy_list_count(e, crate::word_as(body_ref))
+                );
                 if shape != 0 {
                     material = e.call(0x0062_05a0, &args![shape]).u32();
                     if slot != 0xffff_ffff {
@@ -1015,7 +1014,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     let random_angle = stored(e.call(0x004a_4240, &[]).f64());
                     let range_end = f32::from_bits(quiet_at(e, DECAL_VARIANT_RANGE));
                     let drawn = stored(e.call(0x0047_6b70, &args![0.0f32, range_end]).f64());
-                    let drawn = e.call(0x0040_6cc0, &args![drawn]).f64();
+                    let drawn = super::decal_random_floor(e, drawn);
                     let whole =
                         typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, drawn));
                     let variant = crt::low_word(whole).to_le_bytes()[0];
@@ -1117,7 +1116,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         e.mem.set_u8(decal_info + 0x76, byte);
                         let value = e.call(0x004a_40e0, &args![impact]).f64();
                         e.mem.set_u32(decal_info + 0x54, x87_store32(value));
-                        let value = e.call(0x009a_9350, &args![impact]).f64();
+                        let value = f64::from(super::decal_float_at_38(e, impact));
                         e.mem.set_u32(decal_info + 0x58, x87_store32(value));
                         let divisor = double_at(e, COLOR_CHANNEL_MAX);
                         let packed = e.call(0x004a_4220, &args![impact]).u32();
@@ -1210,7 +1209,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 let mut applies = e.vcall(hit_ref, 0x224, &[]).bool();
                 if !applies {
                     let form = word_at_20(e, hit_ref);
-                    applies = e.call(0x0040_1170, &args![form]).u32() == 0x28;
+                    applies = u32::from(typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_1170,
+                        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                    )) == 0x28;
                 }
                 if applies {
                     if e.call(0x0051_7670, &args![body_object]).i32() < 4 {
@@ -1323,7 +1326,12 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 0
             };
             if hit_form != 0
-                && hit_ref == e.call(0x0070_3350, &[]).u32()
+                && hit_ref
+                    == typed_call!(
+                        crate::interface::FAMILY,
+                        0x0070_3350,
+                        crate::interface::interface_cpp::fn_00703350(e)
+                    )
                 && e.call(0x0062_dee0, &args![hit_form, hit_ref]).bool()
             {
                 let list = e.call(GET_EXTRA_LIST, &args![hit_ref]).u32();
@@ -1338,7 +1346,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
 }
 
 /// The collector's list of hits (`00413f40`, +8).
-fn collector_list(e: &mut Engine, collector: u32) -> u32 {
+pub(super) fn collector_list(e: &mut Engine, collector: u32) -> u32 {
     typed_call!(
         extra_data::FAMILY,
         0x0041_3f40,

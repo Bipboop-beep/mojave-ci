@@ -84,7 +84,6 @@ const BUFFER_READ: u32 = 0x0086_4980;
 const ADD_CHANGED_FORM_ID: u32 = 0x0084_aa30;
 const CHANGED_FORM_LOOKUP: u32 = 0x0084_aa90;
 /// `__RTDynamicCast` (`cdecl`, five words) from `TESForm` to `TESPackage` or `TESObjectREFR`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
@@ -100,7 +99,7 @@ const FORMAT_NO_PACKAGE: u32 = 0x0108_54b0;
 const FORMAT_TYPE_CHANGED: u32 = 0x0108_5500;
 
 #[inline]
-fn word(e: &Engine, this: Ptr, offset: u32) -> u32 {
+pub(super) fn word(e: &Engine, this: Ptr, offset: u32) -> u32 {
     e.mem.u32(this.addr().wrapping_add(offset))
 }
 
@@ -110,7 +109,7 @@ fn set_word(e: &mut Engine, this: Ptr, offset: u32, value: u32) {
 }
 
 #[inline]
-fn field(this: Ptr, offset: u32) -> u32 {
+pub(super) fn field(this: Ptr, offset: u32) -> u32 {
     this.addr().wrapping_add(offset)
 }
 
@@ -122,7 +121,7 @@ fn empty_start_time(e: &Engine) -> u32 {
 
 /// A package's procedure type (`0041ca90`, the AI queries family's).
 #[inline]
-fn package_type(e: &mut Engine, package: u32) -> i32 {
+pub(super) fn package_type(e: &mut Engine, package: u32) -> i32 {
     typed_call!(
         ai_queries::FAMILY,
         0x0041_ca90,
@@ -165,21 +164,21 @@ fn clamp_procedure_index(e: &mut Engine, this: Ptr) {
 
 /// The form for `id` (`004839c0`, the forms family's) cast to `target` (`__RTDynamicCast`
 /// from `TESForm`).
-fn cast_form(e: &mut Engine, id: u32, target: u32) -> u32 {
+pub(super) fn cast_form(e: &mut Engine, id: u32, target: u32) -> u32 {
     let form = typed_call!(
         forms::FAMILY,
         0x0048_39c0,
         forms::tesform::form_by_id(e, id)
     );
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![form, 0u32, TYPE_TES_FORM, target, 0u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(e, form, 0u32, TYPE_TES_FORM, target, 0u32)
     )
-    .u32()
 }
 
 /// [`cast_form`], or null for id 0.
-fn cast_id(e: &mut Engine, id: u32, target: u32) -> u32 {
+pub(super) fn cast_id(e: &mut Engine, id: u32, target: u32) -> u32 {
     if id == 0 {
         0
     } else {

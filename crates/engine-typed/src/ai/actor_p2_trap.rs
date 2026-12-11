@@ -29,13 +29,15 @@
 //! bytes over 255, the armor's decal scale), compared as the exe compares it (an `ST0` result
 //! before any store); a moved float is loaded as `FLD` loads it (a signalling NaN quieted).
 
+use super::actor_core_packages::parent_cell;
+use super::actor_core_packages::point_subtract as subtract;
 use super::{
     actor_alert, actor_ammo, actor_core_values, actor_frame, actor_p2_items, actor_p3, actor_p6,
     actor_step, actor_update, mobile_object, word_as, FAMILY,
 };
 use crate::{
-    ai_queries, collision, crt, dispatch, draw, draw_f, extra_data, game_update, havok, multibound,
-    pathing, scene, scripts,
+    collision, crt, dispatch, draw, draw_f, extra_data, game_update, havok, multibound, pathing,
+    scene, scripts,
 };
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -82,7 +84,7 @@ fn new_vector(e: &mut Engine, at: u32) {
 }
 
 /// The base form of a reference (`004181e0`).
-fn base_form(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn base_form(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(
         extra_data::FAMILY,
         0x0041_81e0,
@@ -97,16 +99,6 @@ fn translation_of(e: &mut Engine, node: u32) -> u32 {
         0x0045_bb80,
         draw::packet::world_translate(e, node)
     )
-}
-
-/// `out = this - other` (`00439ef0`), answering `out`.
-fn subtract(e: &mut Engine, this: u32, out: u32, other: u32) -> u32 {
-    typed_call!(
-        pathing::FAMILY,
-        0x0043_9ef0,
-        pathing::point::subtract(e, Ptr::new(this), Ptr::new(out), Ptr::new(other))
-    )
-    .addr()
 }
 
 /// `out = this + other` (`00439e90`), answering `out`.
@@ -127,15 +119,6 @@ fn divided(e: &mut Engine, this: u32, out: u32, length: f32) -> u32 {
         dispatch::math::divided(e, Ptr::new(this), Ptr::new(out), length)
     )
     .addr()
-}
-
-/// The parent cell of a reference (`008d6f30`, its word +0x40).
-fn parent_cell(e: &mut Engine, reference: u32) -> u32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x008d_6f30,
-        ai_queries::queries::word_at_40(e, reference)
-    )
 }
 
 // ---- The animation's byte and the weapon's hit decal -------------------------------------------
@@ -443,7 +426,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         let random_max = quiet(e.mem.u32(RANDOM_MAX));
         let random = e.call(0x0047_6b70, &args![0.0f32, random_max]).f64();
         let random = f32::from_bits(x87_store32(random));
-        let value = e.call(0x0040_6cc0, &args![random]).f64();
+        let value = super::decal_random_floor(e, random);
         let whole = typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value));
         let random_byte = crt::low_word(whole).to_le_bytes()[0];
         let angle = x87_store32(e.call(0x004a_4240, &args![]).f64());
@@ -481,7 +464,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         e.mem.set_u8(record + 0x72, 0);
         let value = x87_store32(e.call(0x0059_8040, &args![entry]).f64());
         e.mem.set_u32(record + 0x5c, value);
-        let value = x87_store32(e.call(0x009a_9350, &args![entry]).f64());
+        let value = super::decal_float_at_38(e, entry).to_bits();
         e.mem.set_u32(record + 0x58, value);
         e.mem.set_u8(record + 0x77, 1);
         let byte = e.call(0x004a_4180, &args![entry]).u8();
@@ -896,7 +879,16 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
             e.mem.set_u32(hit + 0x10, 0xffff_ffff);
             let doubled = x87_load32(damage);
             let doubled = quiet(x87_store32(x87_add(doubled, doubled)));
-            e.call(0x0088_e8d0, &args![actor, doubled, hit]);
+            typed_call!(
+                FAMILY,
+                0x0088_e8d0,
+                super::actor_p2_hit::hit_effects(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(doubled),
+                    crate::word_as(hit)
+                )
+            );
             if !continuous && body != 0 && parent_cell(e, data) != COLLISION_KIND {
                 let reach = e.call(0x0045_8620, &args![at(0x19c), position]).u32();
                 let reach = vector_words(e, reach);

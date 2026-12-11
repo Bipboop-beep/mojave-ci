@@ -4002,7 +4002,10 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                     set_anim_action(e, this, new_action as u32, sequence);
                 }
             }
-            if !weapon_form.is_null() && !fn_00897890(e, weapon_form) && queued_action == 9 {
+            if !weapon_form.is_null()
+                && !e.call(WEAPON_ANIMATION_TEST, &args![weapon_form]).bool()
+                && queued_action == 9
+            {
                 let sequence = process_sequence(e, this);
                 let number = sequence_group_number(e, sequence);
                 if e.call(ANIM_GROUP_TEST_2700, &args![number]).bool() {
@@ -6351,6 +6354,8 @@ const ACTOR_TEST_8ACE90: u32 = 0x008a_ce90;
 const PROCESS_LEVEL_NUMBER: u32 = 0x004f_8960;
 /// `Actor::GetDetectionLevelAgainstActor` (Xbox PDB), thiscall with the 7
 /// words `0, other, &flag, 1, 1, 1, &flag`; returns the detection level.
+const WEAPON_ANIMATION_TEST: u32 = 0x0089_7890;
+const KNOCKBACK_TEST: u32 = 0x0089_d5e0;
 const ACTOR_GET_DETECTION_LEVEL_AGAINST_ACTOR: u32 = 0x008a_0d10;
 /// Test on a package (`0067a770`).
 const PACKAGE_TEST_67A770: u32 = 0x0067_a770;
@@ -11413,17 +11418,12 @@ pub fn fn_008a40e0(e: &mut Engine, this: Ptr<Actor>, other: u32) -> u8 {
         e.with_stack(4, |e, flag| {
             e.mem.set_u8(flag.addr(), 1);
             let in_combat = e.call(PLAYER_IS_IN_COMBAT, &args![player_addr, 0u32]).u8();
-            lvl = actor_get_detection_level_against_actor(
-                e,
-                this,
-                0,
-                Ptr::new(player_addr),
-                flag,
-                in_combat,
-                0,
-                0,
-                Ptr::new(0),
-            );
+            lvl = e
+                .call(
+                    ACTOR_GET_DETECTION_LEVEL_AGAINST_ACTOR,
+                    &args![this, 0u32, player_addr, flag, in_combat, 0u32, 0u32, 0u32,],
+                )
+                .i32();
         });
         if lvl <= 0 {
             return 0;
@@ -11720,17 +11720,21 @@ pub fn actor_can_head_track(
                 } else {
                     e.call(ACTOR_IN_COMBAT, &args![other]).u8()
                 };
-                let level = actor_get_detection_level_against_actor(
-                    e,
-                    this,
-                    0,
-                    other,
-                    flags,
-                    in_combat,
-                    0,
-                    in_combat as u32,
-                    Ptr::new(flags.addr() + 1),
-                );
+                let level = e
+                    .call(
+                        ACTOR_GET_DETECTION_LEVEL_AGAINST_ACTOR,
+                        &args![
+                            this,
+                            0u32,
+                            other,
+                            flags,
+                            in_combat,
+                            0u32,
+                            in_combat as u32,
+                            flags.addr() + 1,
+                        ],
+                    )
+                    .i32();
                 (level, e.mem.u8(flags.addr()), e.mem.u8(flags.addr() + 1))
             });
             let (level, seen, second) = level;
@@ -13886,7 +13890,7 @@ fn hit_me_unblocked_reaction(e: &mut Engine, s: &mut HitMe) {
             0
         };
         if positive
-            && !fn_0089d5e0(e, Ptr::new(base + 0x30))
+            && !e.call(KNOCKBACK_TEST, &args![base + 0x30]).bool()
             && !(s.source(e) != 0 && e.vcall(s.source(e), REFERENCE_SLOT_224, &args![]).bool())
         {
             let owner = this.addr() + 0xa4;

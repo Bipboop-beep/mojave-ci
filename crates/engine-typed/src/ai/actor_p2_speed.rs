@@ -33,6 +33,7 @@
 //! signalling NaN quieted) and compared as the exe's `FCOMPP` and flag tests compare it. A value
 //! a slot leaves in `ST0` and the exe returns as it is stays a double (`00884dc0`, `00884eb0`).
 
+use super::actor_frame::process_of;
 use super::{
     actor_core_packages, actor_core_values, actor_frame, actor_p2_items, actor_p3, actor_p6b,
     actor_pathing, actor_steps, actor_update, mobile_object, movement, word_as, FAMILY,
@@ -49,7 +50,6 @@ use engine_core::{args, typed_call, Engine};
 const PLAYER: u32 = 0x011d_ea3c;
 /// Actor fields: the process (+0x68), the actor value owner (+0xa4), the cached values owner
 /// (+0xa8, whose `this` the owner's slots get) and the in-water byte (+0x14c).
-const PROCESS: u32 = 0x68;
 const VALUE_OWNER: u32 = 0xa4;
 const CACHED_OWNER: u32 = 0xa8;
 const IN_WATER: u32 = 0x14c;
@@ -90,17 +90,11 @@ const RADIUS_MID: u32 = 0x0064_3f90;
 const RADIUS_WALK: u32 = 0x0064_3f70;
 const RADIUS_MATCH: u32 = 0x0064_3fd0;
 /// `TESObjectREFR::GetScale` (`ST0`), `GetWorldSpace` and `GetDistanceFromReference` (`ST0`).
-const SCALE: u32 = 0x0056_7400;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 const DISTANCE: u32 = 0x0057_23b0;
 /// The slot the speeds weigh; the worn item's delete.
 const ARMOR_SLOT: u32 = 2;
 const ITEM_RELEASE: u32 = 0x0044_59e0;
-
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
 
 /// A float in memory as `FLD dword` loads it (a signalling NaN quieted).
 fn fld(e: &Engine, at: u32) -> f64 {
@@ -466,7 +460,11 @@ fn extent(e: &Engine, scratch: u32, offset: u32) -> u32 {
 
 /// `value` times the actor's scale (`TESObjectREFR::GetScale`, `ST0`, then `FMUL dword`), stored.
 fn scaled(e: &mut Engine, actor: u32, value: u32) -> u32 {
-    let scale = e.call(SCALE, &args![actor]).f64();
+    let scale = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+    ));
     x87_store32(x87_mul(scale, x87_m32(value)))
 }
 
@@ -686,8 +684,16 @@ pub fn adjust_speed_for_following(
         0
     };
     let target_speed = x87_quiet_bits(target_speed);
-    let target_scale = e.call(SCALE, &args![target]).f64();
-    let own_scale = e.call(SCALE, &args![actor]).f64();
+    let target_scale = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, crate::word_as(target))
+    ));
+    let own_scale = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+    ));
     let follow_speed = x87_store32(x87_mul(
         x87_div(target_scale, own_scale),
         x87_m32(target_speed),
@@ -827,7 +833,11 @@ pub fn modify_move_mode_for_follow(
 /// `RET 4`, `AL`). `this` is not read.
 pub fn may_use_reference(e: &mut Engine, _this: Ptr, reference: Ptr) -> bool {
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    let kind = e.call(0x0040_1170, &args![form]).u32();
+    let kind = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ));
     if kind == 0x15 || kind == 0x27 || kind == 0x30 {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
         return typed_call!(FAMILY, 0x0088_5a30, form_flag_20000000(e, Ptr::new(form)));

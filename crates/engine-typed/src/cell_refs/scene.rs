@@ -98,7 +98,6 @@ const REFERENCE_AFTER_ATTACH: u32 = 0x0056_f700;
 const REMOVE_PARTICLE_ADDON_NODES: u32 = 0x0057_8170;
 const ADD_PARTICLE_ADDON_NODES: u32 = 0x0057_8060;
 const CELL_LARGE_STEP: u32 = 0x0054_7ad0;
-const ACTOR_UPDATE_ALPHA: u32 = 0x008c_4640;
 /// The form types this tests: two whose node is only handed to its parent, the one with its own
 /// step, the one of the large cell's step.
 const FORM_TYPE_2C: u8 = 0x2c;
@@ -253,7 +252,11 @@ pub fn load_reference(
         large_cell_step(e, reference, cell);
     }
     if is_actor(e, reference) {
-        e.call(ACTOR_UPDATE_ALPHA, &args![reference]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_4640,
+            crate::ai::actor_magic::update_alpha(e, crate::word_as(reference))
+        );
         if reference != e.global::<u32>(PLAYER_POINTER) {
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
             let jip_node = if e.jip_patches() & (NPC_WEAPON_MODS | NPC_PERKS) != 0 {

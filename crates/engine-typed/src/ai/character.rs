@@ -20,9 +20,13 @@
 //! clothing value are the translation's double arithmetic, rounded to a float where the exe stores
 //! one (`crate::native::to_float`); every other float is moved, compared or quieted.
 
+use super::actor_ammo::setting as setting_value;
+use super::actor_core_packages::is_interrupt as is_interrupt_package;
+use super::actor_limbs::world_node as object_type;
+use super::actor_package::field;
 use super::{
-    actor_alert, actor_ammo, actor_core, actor_core_packages, actor_frame, actor_p2_update,
-    actor_save_buffer, actor_save_load, actor_update, mobile_object, word_as, FAMILY,
+    actor_alert, actor_ammo, actor_core, actor_core_packages, actor_p2_update, actor_save_buffer,
+    actor_save_load, actor_update, mobile_object, word_as, FAMILY,
 };
 use crate::native::to_float;
 use crate::{
@@ -35,7 +39,6 @@ use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
 
 /// The `Actor` destructor body.
-const ACTOR_DESTRUCT: u32 = 0x0087_dcb0;
 /// `TESForm::cFormType`'s setter (overridable) and the armour cache's reset (overridable).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const RESET_ARMOUR: u32 = 0x008d_4e80;
@@ -48,10 +51,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const PLAYER: u32 = 0x011d_ea3c;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// `operator new` and `operator delete`.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `__RTDynamicCast` from `TESBoundObject` to `TESObjectARMO` or `TESObjectCLOT`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_ARMOUR: u32 = 0x0118_3a34;
 const TYPE_CLOTHING: u32 = 0x0118_6fcc;
@@ -114,11 +114,6 @@ const VTABLES: [(u32, u32); 6] = [
     (0xa4, 0x0108_69a4),
     (0xa8, 0x0108_695c),
 ];
-
-#[inline]
-fn field(this: Ptr, offset: u32) -> u32 {
-    this.addr().wrapping_add(offset)
-}
 
 /// The process word (+0x68), read in place as the exe reads it.
 #[inline]
@@ -227,7 +222,11 @@ pub fn set_guard(e: &mut Engine, this: Ptr, value: u8) {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x008d_2060, destructor(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -259,7 +258,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     ) {
         e.call(SET_3D, &args![this, 0u32, 0u32]);
     }
-    e.call(ACTOR_DESTRUCT, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x0087_dcb0,
+        super::actor_core::destroy(e, crate::word_as(this))
+    );
 }
 
 /// The worn items' walk of `008d2110` and `008d22b0`: the float at `total` cleared, then each of
@@ -284,12 +287,18 @@ fn add_worn_armour(e: &mut Engine, this: Ptr, total: u32, per_item: u32) {
             continue;
         }
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-        let armour = e
-            .call(
-                RT_DYNAMIC_CAST,
-                &args![form, 0u32, TYPE_BOUND_OBJECT, TYPE_ARMOUR, 0u32],
+        let armour = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(form),
+                0u32,
+                crate::word_as(TYPE_BOUND_OBJECT),
+                crate::word_as(TYPE_ARMOUR),
+                0u32
             )
-            .u32();
+        );
         if armour != 0 && !seen.contains(&armour) {
             let value = e.call(per_item, &args![item, value_owner(this)]).f64();
             let sum = value + f64::from(e.mem.f32(field(this, total)));
@@ -309,16 +318,6 @@ pub fn armor_threshold(e: &mut Engine, this: Ptr) -> f32 {
         add_worn_armour(e, this, ARMOR_THRESHOLD, WORN_ITEM_THRESHOLD);
     }
     e.mem.f32(field(this, ARMOR_THRESHOLD))
-}
-
-/// The address of a setting's float value (`00403e20`, the game update family's).
-#[inline]
-fn setting_value(e: &mut Engine, setting: u32) -> u32 {
-    typed_call!(
-        game_update::FAMILY,
-        0x0040_3e20,
-        game_update::readers::setting_float(e, setting)
-    )
 }
 
 // Typed from 008d22b0
@@ -389,31 +388,11 @@ fn byte_at_104(e: &mut Engine, this: Ptr) -> bool {
     ) != 0
 }
 
-/// `TESPackage::IsInterruptPackage`.
-#[inline]
-fn is_interrupt_package(e: &mut Engine, package: u32) -> bool {
-    typed_call!(
-        forms::FAMILY,
-        0x0067_8610,
-        forms::package::is_interrupt_package(e, package)
-    )
-}
-
 /// The actor's state (slot 0x214) is 0, 4 or 9, asked anew for each test.
 fn state_allows_package(e: &mut Engine, this: Ptr) -> bool {
     e.vcall(this.addr(), 0x214, &[]).u32() == 0
         || e.vcall(this.addr(), 0x214, &[]).u32() == 4
         || e.vcall(this.addr(), 0x214, &[]).u32() == 9
-}
-
-/// An object's word at +0x18 (`009611e0`): its type, to the callers here.
-#[inline]
-fn object_type(e: &mut Engine, object: u32) -> u32 {
-    typed_call!(
-        FAMILY,
-        0x0096_11e0,
-        actor_frame::word_at_18(e, Ptr::new(object))
-    )
 }
 
 /// The object's type is 0xf, 0x13 or 0x20, asked anew for each test.
@@ -485,7 +464,12 @@ pub fn start_spectator_package(e: &mut Engine, this: Ptr) {
     {
         e.vcall(t, 0x418, &[]);
     }
-    let block = e.call(OPERATOR_NEW, &args![0xb4u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xb4u32)
+    )
+    .addr();
     let package = if block != 0 {
         e.call(SPECTATOR_PACKAGE_CONSTRUCT, &args![block]).u32()
     } else {
@@ -659,7 +643,12 @@ fn start_target_package(
     );
     e.call(0x0082_6b40, &args![package, 1u32]);
     e.call(0x0082_6b90, &args![package, 1u32]);
-    let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xcu32)
+    )
+    .addr();
     let location = if block != 0 {
         e.call(0x0067_f030, &args![block]).u32()
     } else {
@@ -675,7 +664,12 @@ fn start_target_package(
     if location != 0 {
         e.call(0x0067_0b30, &args![location, 1u32]);
     }
-    let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x10u32)
+    )
+    .addr();
     let package_target = if block != 0 {
         typed_call!(
             forms::FAMILY,
@@ -770,11 +764,18 @@ pub fn start_package_0x25(
 /// A worn item's form cast (`__RTDynamicCast`) from `TESBoundObject` to `to`.
 fn cast_item(e: &mut Engine, item: u32, to: u32) -> u32 {
     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![form, 0u32, TYPE_BOUND_OBJECT, to, 0u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(TYPE_BOUND_OBJECT),
+            crate::word_as(to),
+            0u32
+        )
     )
-    .u32()
 }
 
 // Typed from 008d3110
@@ -916,7 +917,11 @@ fn old_version(e: &mut Engine, buffer: Ptr) -> bool {
 /// The load: `Actor`'s (`008ab3a0`), then for a version below 9 a byte and a word read and
 /// dropped, `bTrespassing` and `bGuard`, and for a version below 9 a byte and two words dropped.
 pub fn load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
-    e.call(0x008a_b3a0, &args![this, buffer]);
+    typed_call!(
+        FAMILY,
+        0x008a_b3a0,
+        super::actor_save_buffer::load_game_buffer(e, crate::word_as(this), crate::word_as(buffer))
+    );
     if old_version(e, buffer) {
         read_discarded(e, buffer, 1);
         read_discarded(e, buffer, 4);
@@ -1177,17 +1182,35 @@ pub fn update(e: &mut Engine, this: Ptr, delta: f32) {
     {
         return;
     }
-    if b != 0 && e.call(0x0045_6610, &args![b]).bool() {
+    if b != 0
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0045_6610,
+            crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(b))
+        )
+    {
         return;
     }
     if c == 0 || a == 0 || b == 0 {
         return;
     }
     let kind = object_type(e, c);
-    let frozen = e.call(0x0045_6610, &args![kind]).u8();
+    let frozen = u8::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0045_6610,
+        crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(kind))
+    ));
     for object in [a, b] {
         let target = e.vcall(object, 0x100, &[]).u32();
-        e.call(0x0064_cc90, &args![target, u32::from(frozen)]);
+        typed_call!(
+            crate::facegen::FAMILY,
+            0x0064_cc90,
+            crate::facegen::animation::set_anim_head_culled(
+                e,
+                crate::word_as(target),
+                crate::word_as(u32::from(frozen))
+            )
+        );
     }
     if frozen != 0 {
         return;

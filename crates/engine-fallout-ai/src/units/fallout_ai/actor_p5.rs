@@ -759,11 +759,15 @@ pub fn fn_008b1070(e: &mut Engine, this: Ptr<Actor>) {
     let mut target_ok = true;
     let extra = e.call(0x005d_43c0, &args![this]).u32();
     e.call(0x0042_e130, &args![extra]);
-    e.vcall(process.addr(), 0x24c, &args![0u32]);
-    let mut package = e.vcall(process.addr(), 0x20c, &args![]).u32();
+    // Each callback can replace the process. These three slots load +0x68 directly.
+    let current_process = |e: &mut Engine, slot, words: &[u32]| {
+        e.vcall(e.get(this, Actor::pCurrentProcess).addr(), slot, words)
+    };
+    current_process(e, 0x24c, &args![0u32]);
+    let mut package = current_process(e, 0x20c, &args![]).u32();
     if package == 0 || e.call(0x0041_ca90, &args![package]).i32() != 0x1c {
         current = false;
-        package = e.vcall(process.addr(), 0x22c, &args![]).u32();
+        package = current_process(e, 0x22c, &args![]).u32();
     }
     if package != 0 && e.call(0x0041_ca90, &args![package]).i32() == 0x1c {
         let player: u32 = e.global(PLAYER_CHARACTER);
@@ -4232,6 +4236,10 @@ pub fn fn_008b7320(e: &mut Engine, this: Ptr) -> bool {
 /// first-person one (`PlayerCharacter::GetAnimation(1)`, with the model
 /// path `00464f30(00403df0(011cdd78))`). `replacement` is passed on.
 pub fn fn_008b7360(e: &mut Engine, this: Ptr<Actor>, hurt: u8, replacement: u32) {
+    reload_locomotion(e, this, hurt, replacement);
+}
+
+fn reload_locomotion(e: &mut Engine, this: Ptr<Actor>, hurt: u8, replacement: u32) {
     let player = e.global::<u32>(PLAYER_CHARACTER);
     if this.addr() == player {
         let animation = e.call(PLAYER_GET_ANIMATION, &args![player, 0u32]).u32();
@@ -4482,7 +4490,7 @@ pub fn fn_008b78c0(e: &mut Engine, this: Ptr<Actor>, force: u8) {
         return;
     }
     // The original has the body of `fn_008b7360` inlined here.
-    fn_008b7360(e, this, hurt, 0);
+    reload_locomotion(e, this, hurt, 0);
 }
 
 // Translated from 008b7b70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6413,6 +6421,34 @@ mod tests {
         w.e.call(0x008b_1070, &args![actor]);
         assert!(w.log.borrow().is_empty());
         let _ = process;
+    }
+
+    #[test]
+    fn dialogue_reloads_the_process_after_each_callback() {
+        const REMOVE_TALKING_ACTOR: u32 = 0x0042_e130;
+        const RESET: u32 = 0x24c;
+        const CURRENT: u32 = 0x20c;
+        const NEXT: u32 = 0x22c;
+        let mut w = world();
+        let (actor, original) = w.actor();
+        let (_, first) = w.actor();
+        let (_, second) = w.actor();
+        let (_, last) = w.actor();
+        w.e.register_double(REMOVE_TALKING_ACTOR, move |e, _| {
+            e.set(actor, Actor::pCurrentProcess, first);
+            int(0)
+        });
+        for (slot, expected, replacement) in [(RESET, first, second), (CURRENT, second, last)] {
+            let target = w.e.mem.u32(w.e.mem.u32(expected.addr()) + slot);
+            w.e.register_double(target, move |e, a| {
+                assert_eq!(a[0], expected.addr());
+                e.set(actor, Actor::pCurrentProcess, replacement);
+                int(0)
+            });
+        }
+        w.e.call(0x008b_1070, &args![actor]);
+        assert!(w.calls_on(original.addr()).is_empty());
+        assert_eq!(w.calls_on(last.addr())[0], (NEXT, vec![]));
     }
 
     #[test]

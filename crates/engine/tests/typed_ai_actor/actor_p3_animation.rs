@@ -36,6 +36,7 @@ fn actor_p3_attacks() {
         0x0089_3a40,
         actor_p3::actor_start_attack(Ptr<Actor>, u32) -> bool
     ))
+    .family(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0x30])])
     .setup(|e, case| {
@@ -44,7 +45,7 @@ fn actor_p3_attacks() {
         answer_slot(e, ACTOR, 0x218, eax(1));
         answer_slot(e, ACTOR + 0xa4, 0x08, eax(63));
         answer_slot(e, PROCESS, 0x3f8, eax(1));
-        answer(e, 0x008a_16d0, eax(1));
+        answer_slot(e, PROCESS, 0x454, eax(1));
         e.register_double(0x0040_3e20, |_, a| eax(a[0] + 4));
         for (setting, value) in [
             (0x011d_1380, 10.0f32),
@@ -57,9 +58,9 @@ fn actor_p3_attacks() {
         e.mem.set_f32(0x0101_6410, 100.0);
         answer(e, 0x0047_6b70, st0(64.0));
         e.map(0x0119_8000, 0x1000);
-        e.register_double(0x0089_7910, |_, a| {
+        e.register_double(0x005f_2370, |_, a| {
             let main = engine_core::x87::control_word() == MAIN_THREAD;
-            assert_eq!(a[1], if main { 0x30 } else { 0x3e });
+            assert_eq!(a[2], if main { 0x30 } else { 0x3e });
             Ret::default()
         });
         vec![ACTOR, case.word(0)]
@@ -109,6 +110,7 @@ fn actor_p3_animation_groups() {
         0x0089_5110,
         actor_p3::actor_pick_animations(Ptr<Actor>, f32, f32)
     ))
+    .family(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0x11, 3, 5, 6, 0xb, 0xc])])
     .setup(|e, case| {
@@ -116,13 +118,13 @@ fn actor_p3_animation_groups() {
         let [animation, controller, weapon, form] = SPARE;
         let sequence = 0x0c00;
         answer_slot(e, ACTOR, 0x1e4, eax(animation));
-        answer(e, 0x0093_06d0, eax(controller));
+        answer_slot(e, PROCESS, 0x28c, eax(controller));
         answer(e, 0x0044_ddc0, eax(form));
         answer_slot(e, PROCESS, 0x148, eax(weapon));
         answer_slot(e, PROCESS, 0x3e4, eax(case.word(0)));
         answer_slot(e, PROCESS, 0x3e8, eax(sequence));
-        answer(e, 0x008a_6970, eax(1));
-        answer(e, 0x0080_41a0, eax(1));
+        answer_slot(e, PROCESS, 0x44c, eax(1));
+        e.mem.set_u32(sequence + 0x44, 1);
         answer(e, 0x004b_da70, eax(1));
         answer_slot(e, ACTOR, 0x3ec, Ret::default());
         let draw = e.mem.u32(e.mem.u32(ACTOR) + 0x3ec);

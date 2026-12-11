@@ -31,11 +31,17 @@
 //! the -1.0 the package is asked with are `FLD`/`FSTP` pairs (a signalling NaN quieted), as is the
 //! heading passed on; the animation group's clear gets `FLDZ`'s 0.0.
 
+use super::actor_core_values::parent_cell;
+use super::actor_frame::process_of;
+use super::actor_p6b::current_package;
+use super::actor_p7::in_combat as alive_body;
+use super::actor_package::package_type;
+use super::actor_steps::process as acquire;
 use super::{
     actor_core_packages, actor_core_values, actor_frame, actor_p2_equip, actor_p6, actor_pathing,
     actor_steps, mobile_object, movement, FAMILY,
 };
-use crate::{ai_queries, animation, crt, dispatch, extra_data, forms, game_update};
+use crate::{animation, crt, dispatch, extra_data, forms, game_update};
 use engine_core::extend::Hook;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -46,7 +52,6 @@ use engine_core::{args, typed_call, Engine};
 const PLAYER: u32 = 0x011d_ea3c;
 /// The actor's process (+0x68), its talking-to-player byte (+0x7d), its buffered evaluation and
 /// reset bytes (+0x145, +0x146).
-const PROCESS: u32 = 0x68;
 const TALKING_TO_PLAYER: u32 = 0x7d;
 const EVP_BUFFERED: u32 = 0x145;
 const RESET_AI: u32 = 0x146;
@@ -92,59 +97,13 @@ const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 const TYPE_BACK_UP_PACKAGE: u32 = 0x011a_32e0;
 
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The actor's process through `008d8520`.
-fn acquire(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
-/// `Actor::GetCurrentPackage` (`009344a0`).
-fn current_package(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0093_44a0,
-        ai_queries::queries::current_package(e, actor)
-    )
-}
-
-/// The package's type (`0041ca90`).
-fn package_type(e: &mut Engine, package: u32) -> i32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0041_ca90,
-        ai_queries::queries::package_type(e, package)
-    )
-}
-
-/// `00493bb0`: the byte the exe tests (`AL`) before the actor's slot 0x434.
-fn alive_body(e: &mut Engine, actor: u32) -> bool {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0049_3bb0,
-        ai_queries::queries::byte_at_104(e, actor)
-    ) != 0
-}
-
-/// The actor's parent cell (`008d6f30`).
-fn parent_cell(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x008d_6f30,
-        ai_queries::queries::word_at_40(e, actor)
-    )
-}
-
 /// The actor mover's flags (`008846e0`).
 fn mover_flags(e: &mut Engine, this: Ptr) -> u32 {
     typed_call!(FAMILY, 0x0088_46e0, actor_frame::mover_flags(e, this))
 }
 
 /// `Actor::GetAnimation` (`008b70d0`).
-fn animation_of(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn animation_of(e: &mut Engine, this: Ptr) -> u32 {
     typed_call!(FAMILY, 0x008b_70d0, actor_frame::actor_animation(e, this))
 }
 
@@ -638,7 +597,11 @@ fn change_package(e: &mut Engine, this: Ptr) {
     }
     if old != 0 && (package_type(e, old) == 4 || e.call(0x0044_1b00, &args![old]).bool()) {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
-        e.call(0x0040_1170, &args![form]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        );
     }
     typed_call!(
         FAMILY,
@@ -668,7 +631,11 @@ fn change_package(e: &mut Engine, this: Ptr) {
             let anim = animation_of(e, this);
             if anim != 0 {
                 e.call(ANIMATION_CLEAR_GROUP, &args![anim, 0x14u32, 0.0f32]);
-                e.call(0x0049_8910, &args![anim, 1u32, 0u32]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_8910,
+                    crate::animation::special::special_idle_free(e, crate::word_as(anim), 1u8, 0u8)
+                );
             }
         }
     }

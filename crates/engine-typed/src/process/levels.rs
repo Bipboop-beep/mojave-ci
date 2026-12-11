@@ -300,7 +300,11 @@ fn low_actor(e: &mut Engine, actor: u32, actor_slot: u32, list: u32, hour: f32, 
 /// or `time` is not 0.
 fn timed_update(e: &mut Engine, actor: u32, time: f32, interval: u32, last: f32, hour: f32) {
     if f64::from(last) == -1.0 {
-        e.call(0x0092_f190, &args![actor]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0092_f190,
+            crate::ai::mobile_object::process_slot_28(e, crate::word_as(actor))
+        );
         return;
     }
     if f64::from(hour - last) >= double_at(e, interval) || hour < last || time != 0.0 {

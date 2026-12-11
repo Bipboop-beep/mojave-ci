@@ -46,6 +46,9 @@
 //! radiation multiplier's `1 - m * c`, the light's product and the alpha's product, each stored
 //! as the exe stores it.
 
+use super::actor_steps::base_form;
+use super::actor_steps::process;
+use super::actor_update::list_next as next_node;
 use super::{
     actor_ammo, actor_frame, actor_life_state, actor_p6b, actor_update, movement, word_as, FAMILY,
 };
@@ -121,7 +124,6 @@ const HUD_MESSAGE: u32 = 0x0070_52f0;
 /// `PlayerCharacter::AddEatDrinkItem`, `MagicCaster::ReleaseCast`, the base data's spell list's
 /// add, test and removal, the kinds' test, the default object, the list's first node, the
 /// inventory changes and their worn item, the worn item's delete.
-const TYPE_BYTE: u32 = 0x0040_1170;
 const EXTRA_LIST: u32 = 0x005d_43c0;
 const ADD_EAT_DRINK_ITEM: u32 = 0x0095_d0b0;
 const RELEASE_CAST: u32 = 0x0081_5870;
@@ -160,7 +162,7 @@ fn player(e: &Engine) -> u32 {
 }
 
 /// `__RTDynamicCast(object, 0, source, target, 0)`.
-fn runtime_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
+pub(super) fn runtime_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
     typed_call!(
         crt::FAMILY,
         0x00ec_43fb,
@@ -169,31 +171,13 @@ fn runtime_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
 }
 
 /// The data word of a list node: `[node]` through `006815c0`.
-fn node_value(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn node_value(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }
 
-fn next_node(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
-fn word_at_8(e: &mut Engine, object: u32) -> u32 {
+pub(super) fn word_at_8(e: &mut Engine, object: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object))
-}
-
-/// The actor's process through `008d8520`.
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
-/// The actor's base form through `004181e0`.
-fn base_form(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_81e0,
-        extra_data::access::save_form(e, actor)
-    )
 }
 
 /// The enchantable part of `form` (a bound object), 0 for none.
@@ -452,7 +436,12 @@ pub fn cast_on_hit(
         let mut form = 0u32;
         if !item_change.is_null() && word_at_8(e, item_change.addr()) != 0 {
             let inner = word_at_8(e, item_change.addr());
-            if e.call(TYPE_BYTE, &args![inner]).i32() == 0x28 {
+            if i32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(inner))
+            )) == 0x28
+            {
                 form = word_at_8(e, item_change.addr());
             }
         }
@@ -559,8 +548,16 @@ pub fn cast_on_hit(
 /// with an enchantment behind its enchantable part, the caster's slot 0x14 with (the
 /// enchantment's +0x18, the form, 0).
 pub fn cast_enchantment(e: &mut Engine, this: Ptr, form: Ptr, _unused: u32) {
-    if e.call(TYPE_BYTE, &args![form]).i32() != 0x18
-        && e.call(TYPE_BYTE, &args![form]).i32() != 0x1a
+    if i32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    )) != 0x18
+        && i32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) != 0x1a
     {
         return;
     }
@@ -899,7 +896,11 @@ pub fn caster_casting_object(e: &mut Engine, this: Ptr) -> u32 {
                 0x0095_0bb0,
                 actor_update::player_3d(e, Ptr::new(player), 0)
             );
-            e.call(0x0045_6610, &args![node]).bool()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0045_6610,
+                crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(node))
+            )
         } {
         typed_call!(
             game_update::FAMILY,
@@ -910,7 +911,11 @@ pub fn caster_casting_object(e: &mut Engine, this: Ptr) -> u32 {
         e.vcall(actor, 0x1e4, &[]).u32()
     };
     let first = if start != 0 {
-        e.call(0x0049_6940, &args![start]).u32()
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_6940,
+            crate::animation::helpers::manager_of(e, crate::word_as(start))
+        )
     } else {
         0
     };
@@ -920,7 +925,11 @@ pub fn caster_casting_object(e: &mut Engine, this: Ptr) -> u32 {
         0
     };
     let third = if second != 0 {
-        let word = e.call(0x0049_9b70, &[]).u32();
+        let word = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_9b70,
+            crate::animation::save_game::fn_00499b70(e)
+        );
         e.vcall(second, 0x8c, &args![word]).u32()
     } else {
         0
@@ -943,7 +952,11 @@ fn node_interpolator(e: &mut Engine, node: u32) -> (u32, u32) {
     if controller == 0 {
         return (0, 0);
     }
-    let word = e.call(0x0049_9b80, &[]).u32();
+    let word = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_9b80,
+        crate::animation::save_game::fn_00499b80(e)
+    );
     let interpolator = e.call(0x0047_a520, &args![controller, word]).u32();
     (controller, interpolator)
 }
@@ -1063,9 +1076,14 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
     if !target.is_null() {
         checked = e.call(0x0040_a300, &args![target, 0u32]).u32();
         if checked != 0
-            && e.call(0x0048_cee0, &args![checked.wrapping_add(0x18)])
-                .u32()
-                != 0
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x0048_cee0,
+                crate::forms::component_parts::string_part_length(
+                    e,
+                    crate::word_as(checked.wrapping_add(0x18))
+                )
+            ) != 0
         {
             object = e.call(0x0081_e440, &args![checked]).u32();
         }
@@ -1392,8 +1410,17 @@ pub fn target_apply_effect(
             let holder = e.call(0x0063_9b40, &args![effect]).u32();
             // The exe reads the holder's type a second time only when the first read passes.
             apply = holder != 0
-                && e.call(TYPE_BYTE, &args![holder]).i32() == 0x29
-                && (e.call(TYPE_BYTE, &args![holder]).i32() != 0x29 || flag);
+                && i32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(holder))
+                )) == 0x29
+                && (i32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(holder))
+                )) != 0x29
+                    || flag);
         }
     }
     if e.vcall(item, 0x18, &[]).i32() == 7 {
@@ -1403,7 +1430,11 @@ pub fn target_apply_effect(
         e.vcall(actor, 0x4bc, &args![caster_actor, effect]);
     }
     if caster_actor == player(e) {
-        e.call(0x0070_38b0, &args![actor]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_38b0,
+            crate::interface::interface_cpp::interface_set_enemy_actor(e, crate::word_as(actor))
+        );
     }
     applied
 }
@@ -1513,7 +1544,11 @@ pub fn target_process_slot_5cc(e: &mut Engine, this: Ptr, effect: Ptr) {
 /// the process lists (`00973fd0`) when its slot 0xc4 answers, else deleted (slot 0 with 1).
 fn add_hit_shader(e: &mut Engine, target: u32, id: u32) {
     let actor = target.wrapping_sub(MAGIC_TARGET);
-    let memory = e.call(0x00aa_13e0, &args![0x6cu32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x6cu32)
+    );
     let shader = if memory != 0 {
         e.call(0x0081_f580, &args![memory, actor, id, 0.0f32]).u32()
     } else {
@@ -1821,7 +1856,11 @@ pub fn delete_cast_powers(e: &mut Engine, this: Ptr) {
         }
         node = next_node(e, node);
     }
-    e.call(0x0047_0470, &args![head]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(head))
+    );
 }
 
 // ---- The refraction ----------------------------------------------------------------------------

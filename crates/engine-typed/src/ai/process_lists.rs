@@ -121,7 +121,6 @@ const CHECK_TEST: u32 = 0x0043_7bd0;
 const FADER_MANAGER: u32 = 0x011d_8804;
 const FADER_ALPHA: u32 = 0x0070_14e0;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
-const DETECTION_LEVEL: u32 = 0x008a_0d10;
 const REACTION_TEST: u32 = 0x0070_5cf0;
 const SETTING_ADDRESS: u32 = 0x0040_3e20;
 const CLOSE_SETTING: u32 = 0x011c_cf94;
@@ -822,21 +821,21 @@ fn detect(e: &mut Engine, actor: u32, distance: f32) {
         let crouching = e.mem.u8(actor.wrapping_add(0x104));
         e.mem.set_u8(unseen, 0);
         let player = e.mem.u32(PLAYER);
-        let level = e
-            .call(
-                DETECTION_LEVEL,
-                &args![
-                    player,
-                    1u32,
-                    actor,
-                    noticed,
-                    u32::from(crouching),
-                    0u32,
-                    0u32,
-                    unseen
-                ],
+        let level = typed_call!(
+            FAMILY,
+            0x008a_0d10,
+            actor_p3::actor_get_detection_level_against_actor(
+                e,
+                Ptr::new(player),
+                1u8,
+                Ptr::new(actor),
+                Ptr::new(noticed),
+                crouching,
+                0u8,
+                0u32,
+                Ptr::new(unseen)
             )
-            .i32();
+        );
         e.mem.set_u32(reaction, 0);
         let mut hostile = typed_call!(
             FAMILY,

@@ -89,7 +89,6 @@ const MARK_AS_CHANGED: u32 = 0x00a6_7090;
 const BOUND_COMPUTE_FROM_DATA: u32 = 0x00a7_ee30;
 const BOUND_MERGE: u32 = 0x00a7_f3f0;
 const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
-const INTERPOLATOR_COUNT: u32 = 0x008d_3ed0;
 const MORPH_TARGET_NAME: u32 = 0x00a4_1590;
 const MORPH_TARGET_INTERPOLATOR: u32 = 0x00cc_0760;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
@@ -295,7 +294,11 @@ fn morph_target(e: &Engine, data: u32, index: u32) -> u32 {
 
 /// The interpolator count (`008d3ed0`).
 fn interpolator_count(e: &mut Engine, this: u32) -> u32 {
-    e.call(INTERPOLATOR_COUNT, &args![this]).u32()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_3ed0,
+        crate::ai::character::controller_count(e, crate::word_as(this))
+    )
 }
 
 /// Item `index`'s weight as its bits (an `FLD`/`FSTP` copy), or 0.0 without items.

@@ -71,8 +71,6 @@ const SLOT_CONTROLLER_CLEAR: u32 = 0xc8;
 /// `anim_action`), start animation (`008b28c0`), the data handler (`011c3f2c`) and its flag byte
 /// (`004226e0`, through `clearing_data`), the process of an actor (`008d8520`, a leaf) and the
 /// held object slot (+0x3e8).
-const ACTOR_IS_WEAPON_DRAWN: u32 = 0x008a_16d0;
-const ACTOR_START_ANIMATION: u32 = 0x008b_28c0;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const SLOT_PROCESS_HELD_OBJECT: u32 = 0x3e8;
 /// The player singleton (`011dea3c`).
@@ -317,7 +315,11 @@ pub fn blend_out(e: &mut Engine, this: Ptr<Animation>, slot: i32, flag: u8) {
     let mut start_plain = false;
     let drawn = e.get(this, Animation::pActorRef).addr() != 0
         && (mapped == 4 || slot == 0x14)
-        && e.call(ACTOR_IS_WEAPON_DRAWN, &args![actor]).bool()
+        && (typed_call!(
+            crate::ai::FAMILY,
+            0x008a_16d0,
+            crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(actor))
+        ) != 0)
         && {
             let handler: u32 = e.global(DATA_HANDLER);
             clearing_data(e, handler) == 0
@@ -372,8 +374,26 @@ pub fn blend_out(e: &mut Engine, this: Ptr<Animation>, slot: i32, flag: u8) {
         if iron_sights_type(e, group_type) {
             group_type = group_type.wrapping_sub(3);
         }
-        e.call(ACTOR_START_ANIMATION, &args![actor, group_type, this]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_28c0,
+            crate::ai::actor_dialogue::play_anim_group(
+                e,
+                crate::word_as(actor),
+                crate::word_as(group_type),
+                crate::word_as(this)
+            )
+        );
     } else if start_plain {
-        e.call(ACTOR_START_ANIMATION, &args![actor, 0x11u32, this]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_28c0,
+            crate::ai::actor_dialogue::play_anim_group(
+                e,
+                crate::word_as(actor),
+                0x11u32,
+                crate::word_as(this)
+            )
+        );
     }
 }

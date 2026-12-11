@@ -34,6 +34,9 @@
 //! as a float (`x87_mul`, `x87_store32`): the ragdoll's look angle in radians and the package
 //! start's timer.
 
+use super::actor_frame::process_of;
+use super::actor_package::package_type;
+use super::actor_steps::base_form;
 use super::{
     actor_core_packages, actor_core_values, actor_frame, actor_locomotion, actor_magic,
     actor_p2_equip, actor_p3, actor_p6, actor_pathing, actor_save_load, actor_steps, actor_update,
@@ -121,37 +124,14 @@ const POSE_HELD: u32 = 0x330;
 /// gives it).
 const SNAPSHOT_SIZE: u32 = 0x40;
 
-/// The actor's process (+0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
 /// The actor's ragdoll controller (+0xac, read afresh where the exe reads it).
 fn ragdoll(e: &Engine, actor: u32) -> u32 {
     e.mem.u32(actor.wrapping_add(RAGDOLL))
 }
 
-/// The reference's base form (`004181e0`, the extra data family's).
-fn base_form(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_81e0,
-        extra_data::access::save_form(e, actor)
-    )
-}
-
 /// The reference's form at +0x20 (`007af430`).
 fn form_at_20(e: &mut Engine, actor: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor))
-}
-
-/// A package's type (`0041ca90`).
-fn package_type(e: &mut Engine, package: u32) -> i32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0041_ca90,
-        ai_queries::queries::package_type(e, package)
-    )
 }
 
 /// The six vtables stored, in the exe's order.
@@ -448,8 +428,16 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         dispatch::refs::nothing_1(e, handle)
     );
     e.mem.free(handle);
-    e.call(0x0046_ffb0, &args![actor.wrapping_add(0xfc)]);
-    e.call(0x0046_ffb0, &args![actor.wrapping_add(0xf4)]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(actor.wrapping_add(0xfc)))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(actor.wrapping_add(0xf4)))
+    );
     e.call(0x0093_7030, &args![actor.wrapping_add(0xe0)]);
     e.call(0x0093_7030, &args![actor.wrapping_add(0xd0)]);
     e.call(0x0082_2a80, &args![actor.wrapping_add(0x94)]);
@@ -837,7 +825,11 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         );
     }
     e.call(0x005e_ee10, &args![array]);
-    e.call(0x0046_ffb0, &args![bit_set]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(bit_set))
+    );
 }
 
 /// The ragdoll set-up's death pose ([`create_ragdoll_instance`]): the model's file path (the
@@ -848,13 +840,31 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
 fn death_pose(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     let path = frame.wrapping_add(PATH_BUFFER);
     let model_path = e.vcall(node.wrapping_add(0x18), 0x14, &[]).u32();
-    e.call(0x0040_6d30, &args![path, 0x104u32, model_path]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(path),
+            0x104u32,
+            crate::word_as(model_path)
+        )
+    );
     let slash = e.call(0x0040_ab30, &args![path, 0x5cu32]).u32();
     if slash == 0 {
         return;
     }
     e.mem.set_u8(slash.wrapping_add(1), 0);
-    e.call(0x0040_6d50, &args![path, 0x104u32, DEATH_POSE_FILE]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d50,
+        crate::crt::game_wrappers::strcat_s(
+            e,
+            crate::word_as(path),
+            0x104u32,
+            crate::word_as(DEATH_POSE_FILE)
+        )
+    );
     let pose_file = frame.wrapping_add(POSE_FILE);
     let held = frame.wrapping_add(POSE_HELD);
     e.call(0x0043_8170, &args![pose_file, path]);
@@ -1185,9 +1195,17 @@ pub fn add_default_inventory(e: &mut Engine, this: Ptr) {
                 0x0087_f9f0,
                 actor_core_values::base_calculated_level(e, Ptr::new(actor))
             ) & 0xffff;
-            e.call(
+            typed_call!(
+                crate::forms::FAMILY,
                 0x0048_7f70,
-                &args![source.wrapping_add(0x30), flags, 1u32, snapshot, 0u32],
+                crate::forms::leveled_list::add_to_container(
+                    e,
+                    crate::word_as(source.wrapping_add(0x30)),
+                    crate::word_as(flags),
+                    crate::word_as(1u32),
+                    crate::word_as(snapshot),
+                    crate::word_as(0u32)
+                )
             );
             let mut node = e.call(0x0071_7e50, &args![snapshot]).u32();
             while node != 0 {

@@ -148,11 +148,9 @@ const GROUP_IS_ALIVE: u32 = 0x005a_4320;
 const GROUP_REMOVE: u32 = 0x0098_69a0;
 const COMBATANT_COUNT: u32 = 0x0099_31c0;
 const PIPBOY_ACTIVE: u32 = 0x0096_7ae0;
-const IRON_SIGHTS: u32 = 0x008b_bc10;
 const WEAPON_DATA: u32 = 0x0050_4e60;
 const MODEL_SWITCH: u32 = 0x0095_1a10;
 const GOD_MODE: u32 = 0x0095_26b0;
-const HEALTH_VALUE: u32 = 0x008a_0c20;
 const VALUE_PART: u32 = 0x0094_c3d0;
 const PLAYER_UPDATE_MULT: u32 = 0x009c_8cc0;
 const TARGET_UPDATE_MULT: u32 = 0x009c_8d60;
@@ -164,10 +162,7 @@ const SEQUENCE_DATA: u32 = 0x0048_f7f0;
 const UPDATE_MOVEMENT_NO_WORLD: u32 = 0x0049_39d0;
 const ACTOR_BLOCKED: u32 = 0x0043_7bd0;
 const SITS_OR_SLEEPS: u32 = 0x0057_9670;
-const PICK_COUNT_OVERRIDE: u32 = 0x0088_8960;
 const SET_PICK_COUNT_OVERRIDE: u32 = 0x00c6_6230;
-const MOVEMENT_STEP: u32 = 0x008b_cdf0;
-const RAGDOLL_FACE_STEP: u32 = 0x0088_8970;
 const SCALE_ANIMATION_VECTOR: u32 = 0x0049_4390;
 const SET_POSITION_Z: u32 = 0x0057_5b70;
 
@@ -653,7 +648,13 @@ pub fn update_temp_first_person(e: &mut Engine, this: u32) {
     {
         return;
     }
-    if e.mem.u8(IRON_SIGHTS_SKIP) == 0 && e.call(IRON_SIGHTS, &args![this]).bool() {
+    if e.mem.u8(IRON_SIGHTS_SKIP) == 0
+        && (typed_call!(
+            crate::ai::FAMILY,
+            0x008b_bc10,
+            crate::ai::actor_p6::iron_sights(e, crate::word_as(this))
+        ) != 0)
+    {
         let process = e.mem.u32(this.wrapping_add(F_PROCESS));
         if e.vcall(process, 0x148, &args![]).u32() != 0 {
             let process = e.mem.u32(this.wrapping_add(F_PROCESS));
@@ -768,7 +769,11 @@ pub fn below_value_2e(e: &mut Engine, this: u32) -> bool {
     let limit = e
         .vcall(this.wrapping_add(ACTOR_VALUE_OWNER), 8, &args![0x2eu32])
         .i32();
-    let value = e.call(HEALTH_VALUE, &args![this]).f64();
+    let value = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x008a_0c20,
+        crate::ai::actor_p3::fn_008a0c20(e, crate::word_as(this))
+    ));
     value < f64::from(limit)
 }
 
@@ -915,7 +920,12 @@ pub fn force_move_mode(e: &mut Engine, this: u32, mode: u32) {
     if !e.call(IS_AIM_GROUP, &args![u32::from(group)]).bool() {
         return;
     }
-    let aim_group = if e.call(IRON_SIGHTS, &args![player]).bool() {
+    let aim_group = if (typed_call!(
+        crate::ai::FAMILY,
+        0x008b_bc10,
+        crate::ai::actor_p6::iron_sights(e, crate::word_as(player))
+    ) != 0)
+    {
         0x14
     } else {
         0x11
@@ -992,15 +1002,31 @@ fn animation_movement(e: &mut Engine, this: u32, anim: u32, player: u32) {
         e.vcall(this, 0x494, &args![]);
     }
     if is_player || e.mem.u32(MOVEMENT_MODE_VALUE) == 1 {
-        let saved = e.call(PICK_COUNT_OVERRIDE, &args![]).u8();
+        let saved = typed_call!(
+            crate::ai::FAMILY,
+            0x0088_8960,
+            crate::ai::actor_p2_frame::pick_count_override(e)
+        );
         if is_player {
             e.call(SET_PICK_COUNT_OVERRIDE, &args![1u32]);
         }
         if !free_player
-            && e.call(MOVEMENT_STEP, &args![this, u32::from(updates), step])
-                .bool()
+            && typed_call!(
+                crate::ai::FAMILY,
+                0x008b_cdf0,
+                crate::ai::actor_p6b::ragdoll_update(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(u32::from(updates)),
+                    crate::word_as(step)
+                )
+            )
         {
-            e.call(RAGDOLL_FACE_STEP, &args![this, 1u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_8970,
+                crate::ai::actor_p2_frame::ragdoll_face_step(e, crate::word_as(this), 1u32)
+            );
         }
         if is_player {
             e.call(SET_PICK_COUNT_OVERRIDE, &args![u32::from(saved)]);
@@ -1011,7 +1037,16 @@ fn animation_movement(e: &mut Engine, this: u32, anim: u32, player: u32) {
             );
         }
     } else {
-        e.call(MOVEMENT_STEP, &args![this, u32::from(updates), step]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_cdf0,
+            crate::ai::actor_p6b::ragdoll_update(
+                e,
+                crate::word_as(this),
+                crate::word_as(u32::from(updates)),
+                crate::word_as(step)
+            )
+        );
     }
     typed_call!(
         animation::FAMILY,

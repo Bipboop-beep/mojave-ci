@@ -229,10 +229,10 @@
 //! float-valued operands it gets; a product or quotient that is compared or truncated before any
 //! store is a float operation on main (24 bits) and a double one on the AI threads (53 bits).
 
-use engine_core::abi::{Arg, OneWord};
+use crate::word_as;
 use engine_core::ptr::Ptr;
 use engine_core::typed::{Family, FamilyId, Threads};
-use engine_core::{entry, AbiFn};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 pub mod actor_alert;
 pub mod actor_ammo;
@@ -282,12 +282,20 @@ pub mod movement;
 pub mod movement_step;
 pub mod process_lists;
 
-/// A word as the typed callee's parameter reads it ([`Arg::take`]): what a call by address passes,
-/// so a pointer goes as its address and a flag as its low byte.
-#[inline(always)]
-fn word_as<P: Arg>(value: impl OneWord) -> P {
-    let mut at = 0;
-    P::take(&[value.one_word()], &mut at)
+fn decal_random_floor(e: &mut Engine, random: f32) -> f64 {
+    f64::from(typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6cc0,
+        crate::crt::game_wrappers::floor_float_copy(e, random)
+    ))
+}
+
+fn decal_float_at_38(e: &mut Engine, entry: u32) -> f32 {
+    typed_call!(
+        FAMILY,
+        0x009a_9350,
+        combat_utilities::sectors::float_at_38(e, Ptr::new(entry))
+    )
 }
 
 /// This family's bit: what each `typed_call!` of it names (39).

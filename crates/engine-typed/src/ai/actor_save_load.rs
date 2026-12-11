@@ -33,12 +33,18 @@
 //! (`FSTP dword`) and compared with the exe's 0.0, and the position's two floats and that answer
 //! passed on as `FLD dword` and `FSTP dword` leave them (a signalling NaN quieted).
 
+use super::actor_alert::form_id;
+use super::actor_magic::node_value as list_item;
+use super::actor_packages::animation_of as actor_animation;
+use super::actor_save_buffer::state as life_state;
+use super::actor_steps::process;
+use super::actor_update::list_next;
 use super::base_process::{
     self, buffer_position, current_version, low_half, runtime_cast, save_load_game,
     save_log_enabled, use_save_game_blocks,
 };
 use super::middle_low_process::{bad_header, check_block_end, report_part};
-use super::{actor_alert, actor_frame, actor_life_state, actor_magic, mobile_object, FAMILY};
+use super::{actor_alert, actor_life_state, actor_magic, mobile_object, FAMILY};
 use crate::{ai_queries, crt, dispatch, draw, draw_f, extra_data, forms, game_update};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -112,32 +118,25 @@ const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// A form's type (`thiscall`, an int).
-const FORM_TYPE: u32 = 0x0040_1170;
 /// The package flag test (0x200000) that clears the worn items' second flag, and the NPC's and
 /// creature's default worn items (the NPC's an extender may patch).
 const PACKAGE_FLAG_200000: u32 = 0x0044_1b00;
 const NPC_WORN_ITEMS: u32 = 0x0060_47c0;
 const CREATURE_WORN_ITEMS: u32 = 0x005f_9e00;
 /// The life state's resets: the dead actor's and the ragdoll's.
-const RESET_LIFE: u32 = 0x008a_1800;
 const RESTORE_RAGDOLL: u32 = 0x0057_7330;
 /// The data handler's load lock.
-const LOAD_LOCK: u32 = 0x0055_0890;
 /// The save/load game's test the revert's clean-ups run under: its revert state is 0.
 const REVERT_STATE_CLEAR: u32 = 0x0055_f5b0;
 /// The animation's node chain: the controller, its sink, the key and the node handed to the
 /// clean-up.
-const ANIMATION_CONTROLLER: u32 = 0x0049_6940;
 const CONTROLLER_SINK: u32 = 0x0053_7bd0;
-const NODE_KEY: u32 = 0x0049_9b70;
 const NODE_RELEASE: u32 = 0x004d_ef90;
 /// The held object's scalar deleting destructor.
 const HELD_DESTRUCTOR: u32 = 0x0080_fcc0;
 /// The init load's cell search: whether it is in a world, its world space, the float to int, the
 /// cell at a grid point and the cell's reference add.
-const IN_WORLD: u32 = 0x0056_53d0;
 const WORLD_SPACE: u32 = 0x0057_5d70;
-const FLOAT_TO_INT: u32 = 0x0040_6d90;
 const CELL_AT: u32 = 0x0046_1c20;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The new process's constructor and its size.
@@ -147,7 +146,6 @@ const NEW_PROCESS_SIZE: u32 = 0xb4;
 /// space (`TESWorldSpace::GetParentWorldSimple`), the byte at `011dea2a` that holds the light back
 /// and the light.
 const EFFECT_ITEM: u32 = 0x0040_a300;
-const MODEL_PATH_LENGTH: u32 = 0x0048_cee0;
 const CLONE_3D: u32 = 0x0081_e440;
 const PARENT_WORLD: u32 = 0x004f_d380;
 const NO_LIGHT: u32 = 0x0052_5420;
@@ -157,7 +155,6 @@ const SET_LIGHT: u32 = 0x006e_cd40;
 /// The finish init load's life state 3 test, animation group test and animation reset.
 const LIFE_STATE_3: u32 = 0x0043_7bd0;
 const GROUP_LOADED: u32 = 0x0049_4710;
-const RESET_ANIMATION: u32 = 0x0056_59f0;
 /// A reanimate effect's word +0x4c (`0068a810`), and the type descriptors of the cast to that
 /// effect from an active effect.
 const REANIMATE_WORD: u32 = 0x0068_a810;
@@ -184,39 +181,9 @@ fn followers(e: &mut Engine, this: Ptr) -> u32 {
     .addr()
 }
 
-/// The actor's process through `008d8520`.
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
-/// The actor's life state (`004f8960`).
-fn life_state(e: &mut Engine, this: Ptr) -> u32 {
-    typed_call!(
-        dispatch::FAMILY,
-        0x004f_8960,
-        dispatch::refs::word_108(e, this)
-    )
-}
-
 /// Whether a list node is the end (`008256d0`: both its words zero).
 fn list_end(e: &mut Engine, node: u32) -> bool {
     node == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
-}
-
-/// A list node's item (`006815c0` gives the node itself, its first word the item).
-fn list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
-
-/// The node after a list node (`00726070`).
-fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
-/// A form's id (`0084e3a0`).
-fn form_id(e: &mut Engine, form: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
 }
 
 /// A form's id, or 0 without a form.
@@ -298,18 +265,21 @@ fn player_animation(e: &mut Engine, first_person: u8) -> u32 {
     )
 }
 
-/// The actor's animation (`008b70d0`).
-fn actor_animation(e: &mut Engine, this: Ptr) -> u32 {
-    typed_call!(FAMILY, 0x008b_70d0, actor_frame::actor_animation(e, this))
-}
-
 /// The animation's node: its controller's (`00496940`) sink (`00537bd0`) asked for the key
 /// (`00499b70`) through its slot 0x8c, and that object's slot 0xc; the object and the node (0
 /// without the object).
 fn animation_node(e: &mut Engine, animation: u32) -> (u32, u32) {
-    let controller = e.call(ANIMATION_CONTROLLER, &args![animation]).u32();
+    let controller = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6940,
+        crate::animation::helpers::manager_of(e, crate::word_as(animation))
+    );
     let sink = e.call(CONTROLLER_SINK, &args![controller]).u32();
-    let key = e.call(NODE_KEY, &[]).u32();
+    let key = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_9b70,
+        crate::animation::save_game::fn_00499b70(e)
+    );
     let object = e.vcall(sink, 0x8c, &args![key]).u32();
     if object == 0 {
         (0, 0)
@@ -321,7 +291,13 @@ fn animation_node(e: &mut Engine, animation: u32) -> (u32, u32) {
 /// The animation's node handed to the clean-up (`004def90`), when the animation has a controller
 /// and the node is there.
 fn release_animation_node(e: &mut Engine, animation: u32) {
-    if animation == 0 || e.call(ANIMATION_CONTROLLER, &args![animation]).u32() == 0 {
+    if animation == 0
+        || typed_call!(
+            crate::animation::FAMILY,
+            0x0049_6940,
+            crate::animation::helpers::manager_of(e, crate::word_as(animation))
+        ) == 0
+    {
         return;
     }
     let (_, node) = animation_node(e, animation);
@@ -642,7 +618,11 @@ pub fn load_game_old(e: &mut Engine, this: Ptr, flags: u32, extra_flags: u32) {
         ) {
             e.call(RESTORE_RAGDOLL, &args![this, 0u32]);
         } else {
-            e.call(RESET_LIFE, &args![this, 0u32]);
+            typed_call!(
+                FAMILY,
+                0x008a_1800,
+                super::actor_p3::actor_set_life_state(e, crate::word_as(this), 0u32)
+            );
             e.mem.set_u8(this.addr().wrapping_add(RESTORE_BYTE), 0);
             typed_call!(
                 FAMILY,
@@ -654,14 +634,22 @@ pub fn load_game_old(e: &mut Engine, this: Ptr, flags: u32, extra_flags: u32) {
     let saved_state = life_state(e, this);
     let saved_byte = e.mem.u8(this.addr().wrapping_add(RESTORE_BYTE));
     let handler = e.mem.u32(DATA_HANDLER);
-    e.call(LOAD_LOCK, &args![handler, 1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_0890,
+        crate::cell_refs::cell_file::set_loading_temp_data(e, crate::word_as(handler), 1u8)
+    );
     typed_call!(
         FAMILY,
         0x0093_20e0,
         mobile_object::load_game(e, this, Ptr::new(flags), Ptr::new(extra_flags))
     );
     let handler = e.mem.u32(DATA_HANDLER);
-    e.call(LOAD_LOCK, &args![handler, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_0890,
+        crate::cell_refs::cell_file::set_loading_temp_data(e, crate::word_as(handler), 0u8)
+    );
     e.with_stack(0x40, |e, locals| {
         let tag_at = locals.addr();
         let length_at = tag_at.wrapping_add(4);
@@ -793,7 +781,11 @@ pub fn load_game_old(e: &mut Engine, this: Ptr, flags: u32, extra_flags: u32) {
 /// (`005f9e00`), the second flag cleared when the current package passes `00441b00`.
 fn set_up_worn_items(e: &mut Engine, this: Ptr) {
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-    let kind = e.call(FORM_TYPE, &args![form]).i32();
+    let kind = i32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ));
     let npc = if kind == NPC_TYPE { form } else { 0 };
     let creature = if kind == CREATURE_TYPE { form } else { 0 };
     let package = typed_call!(
@@ -1050,7 +1042,11 @@ fn cell_loaded(e: &mut Engine, cell: u32) -> bool {
 /// A float of the position as the int `00406d90` gives, shifted to a cell grid coordinate.
 fn grid_coordinate(e: &mut Engine, float_at: u32) -> u32 {
     let bits = x87_quiet_bits(e.mem.u32(float_at));
-    let whole = e.call(FLOAT_TO_INT, &args![bits]).i32();
+    let whole = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d90,
+        crate::crt::game_wrappers::round_to_int(e, crate::word_as(bits))
+    );
     u32::from_ne_bytes((whole >> 12).to_ne_bytes())
 }
 
@@ -1063,7 +1059,11 @@ fn return_to_cell(e: &mut Engine, this: Ptr) {
         }
         return;
     }
-    if !e.call(IN_WORLD, &args![this]).bool() {
+    if !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_53d0,
+        crate::cell_refs::refr_animation::get_ref_persists(e, crate::word_as(this))
+    ) {
         return;
     }
     let world = e.call(WORLD_SPACE, &args![this]).u32();
@@ -1161,7 +1161,11 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, first: u32, second: u32)
     if this.addr() != e.mem.u32(PLAYER) && life_state(e, this) != 2 && life_state(e, this) != 1 {
         let animation = actor_animation(e, this);
         if animation != 0 && !e.call(GROUP_LOADED, &args![animation, 3u32]).bool() {
-            e.call(RESET_ANIMATION, &args![this]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_59f0,
+                crate::cell_refs::refr_animation::init_animation(e, crate::word_as(this))
+            );
         }
     }
     if e.mem.u32(this.addr().wrapping_add(PROCESS)) != 0 {
@@ -1175,9 +1179,14 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
     let held = e.vcall(holder, 0x34, &[]).u32();
     let effect = e.call(EFFECT_ITEM, &args![held, 0u32]).u32();
     if effect == 0
-        || e.call(MODEL_PATH_LENGTH, &args![effect.wrapping_add(0x18)])
-            .u32()
-            == 0
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cee0,
+            crate::forms::component_parts::string_part_length(
+                e,
+                crate::word_as(effect.wrapping_add(0x18))
+            )
+        ) == 0
     {
         return;
     }
@@ -1193,7 +1202,13 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
     } else {
         actor_animation(e, this)
     };
-    if animation == 0 || e.call(ANIMATION_CONTROLLER, &args![animation]).u32() == 0 {
+    if animation == 0
+        || typed_call!(
+            crate::animation::FAMILY,
+            0x0049_6940,
+            crate::animation::helpers::manager_of(e, crate::word_as(animation))
+        ) == 0
+    {
         return;
     }
     let (object, node) = animation_node(e, animation);

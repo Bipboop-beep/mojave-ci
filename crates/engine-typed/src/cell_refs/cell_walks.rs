@@ -139,12 +139,10 @@ const ZONE_TEST_CELL: u32 = 0x0052_6120;
 /// deletion, the position and rotation set, the lock and the data handler (a global). Its
 /// persistence (`005653d0`), encounter zone (`00567d20`) and persistent flag (`00565450`, the test
 /// of a type 0x1d form) are this family's.
-const ACTOR_TIME_CHECK: u32 = 0x0088_1c90;
 const REFERENCE_TEST_577DE0: u32 = 0x0057_7de0;
 const REFERENCE_DESTRUCTIBLE: u32 = 0x0045_2370;
 const BASE_DESTRUCTION: u32 = 0x0047_5400;
 const DESTRUCTION_APPLY: u32 = 0x0047_7090;
-const ACTOR_IS_DEAD: u32 = 0x0087_f4a0;
 const MARK_AS_DELETED: u32 = 0x0057_2270;
 const SET_LOCATION: u32 = 0x0057_5830;
 const SET_ROTATION: u32 = 0x0057_5700;
@@ -802,7 +800,15 @@ fn persists(e: &mut Engine, item: u32) -> bool {
 
 #[inline]
 fn actor_time_check(e: &mut Engine, actor: u32, now: u32) -> bool {
-    e.call(ACTOR_TIME_CHECK, &args![actor, now]).bool()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0088_1c90,
+        crate::ai::actor_core_packages::may_be_seen_again(
+            e,
+            crate::word_as(actor),
+            crate::word_as(now)
+        )
+    )
 }
 
 /// The reattach check of a cell with no detach time: persistent containers, and persistent actors
@@ -1121,7 +1127,11 @@ fn reset_reference(e: &mut Engine, cell: u32, item: u32, now: u32, zone: u32, d:
         }
     }
     if actor != 0 {
-        if e.call(ACTOR_IS_DEAD, &args![actor]).bool() {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f4a0,
+            crate::ai::actor_core_values::base_respawns(e, crate::word_as(actor))
+        ) {
             respawn(e, cell, actor);
         } else if e
             .vcall(actor, SLOT_ACTOR_SHOULD_DELETE, &args![0u32])

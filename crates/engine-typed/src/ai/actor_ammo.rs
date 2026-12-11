@@ -35,6 +35,8 @@
 //! as `FLD` loads it (a signalling NaN quieted) and compared as the exe's `FCOMP` and flag tests
 //! compare it.
 
+use super::actor_frame::process_of;
+use super::actor_steps::process;
 use super::{
     actor_frame, actor_p2_equip, actor_p3, actor_packages, actor_steps, actor_update,
     mobile_object, movement, word_as, FAMILY,
@@ -53,7 +55,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The exe's 0.0 as a double (`01012060`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// The actor's process (+0x68) and its float +0x114 (the time the pain timer is measured by).
-const PROCESS: u32 = 0x68;
 const PAIN_CLOCK: u32 = 0x114;
 /// The process's pain timer (+0x344).
 const PAIN_TIMER: u32 = 0x344;
@@ -64,7 +65,6 @@ const SHOULD_USE_AMMO: u32 = 0x008a_8dd0;
 const SLOT_VALUE: u32 = 0x0049_1040;
 const CLEAR_GROUP: u32 = 0x0049_6080;
 const PLAY_GROUP: u32 = 0x0049_4740;
-const BLEND_OUT: u32 = 0x0049_94f0;
 /// The reference's extra data list (`005d43c0`).
 const EXTRA_LIST: u32 = 0x005d_43c0;
 /// `ItemChange::HasModEffectActive_ov2` (`004bda70`, overridable) and
@@ -97,18 +97,8 @@ fn double_at(e: &Engine, at: u32) -> f64 {
     f64::from_bits(e.mem.u64(at))
 }
 
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The actor's process through `008d8520`.
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 /// The value's address of a float `GameSetting` (`00403e20`).
-fn setting(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn setting(e: &mut Engine, setting: u32) -> u32 {
     typed_call!(
         game_update::FAMILY,
         0x0040_3e20,
@@ -131,7 +121,7 @@ fn slot_group(e: &mut Engine, anim: u32, slot: i32) -> u16 {
 }
 
 /// An animation group's type (`005f2440`).
-fn group_type(e: &mut Engine, group: u16) -> u32 {
+pub(super) fn group_type(e: &mut Engine, group: u16) -> u32 {
     typed_call!(
         animation::FAMILY,
         0x005f_2440,
@@ -556,7 +546,11 @@ pub fn trigger_pain(e: &mut Engine, this: Ptr, start_dialogue: u8, show_effect: 
             let modifier = e.call(0x005d_2860, &[]).u32();
             e.call(0x0052_99a0, &args![modifier, strength, 0u32]);
         }
-        if !e.call(0x0070_2360, &[]).bool() {
+        if !typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2360,
+            crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+        ) {
             let devices = e.mem.u32(INPUT_DEVICES);
             let controls = typed_call!(
                 game_update::FAMILY,
@@ -740,8 +734,26 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
             let group = anim_group(e, actor, group_id);
             if group_type(e, group) == group_id {
                 if e.call(0x0052_4b40, &args![weapon]).bool() {
-                    e.call(BLEND_OUT, &args![act, 5u32, 0u32]);
-                    e.call(BLEND_OUT, &args![act, 6u32, 0u32]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_94f0,
+                        crate::animation::clear::blend_out(
+                            e,
+                            crate::word_as(act),
+                            crate::word_as(5u32),
+                            0u8
+                        )
+                    );
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_94f0,
+                        crate::animation::clear::blend_out(
+                            e,
+                            crate::word_as(act),
+                            crate::word_as(6u32),
+                            0u8
+                        )
+                    );
                     e.call(
                         PLAY_GROUP,
                         &args![act, u32::from(group), 1u32, u32::MAX, u32::MAX],

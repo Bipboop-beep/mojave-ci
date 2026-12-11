@@ -165,7 +165,6 @@ const ACCUMULATOR_WORDS: [u32; 3] = [0x63, 1, 0x2f7];
 const ACCUMULATOR_SET_SCENE_NODE: u32 = 0x004a_1020;
 const ACCUMULATOR_SET_MODE: u32 = 0x004a_1040;
 const ACCUMULATOR_MODE: u32 = 9;
-const ACCUMULATOR_SET_FLAG: u32 = 0x008a_5cf0;
 /// `AccumulateScene` (`cdecl(camera, node, culling)`), and the scene's draw (`cdecl(camera,
 /// accumulator, 0)`): the draw family's typed body takes the two words `00b6c0d0` reads, so the call
 /// goes by address with the three the exe pushes.
@@ -633,7 +632,11 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
         &args![scene_node, u32::from(scene_node_flag)],
     );
     let current = shader_accumulator(e);
-    e.call(ACCUMULATOR_SET_FLAG, &args![current, 1u32]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008a_5cf0,
+        crate::ai::actor_alert::set_use_emotion(e, crate::word_as(current), 1u8)
+    );
     let holder = render_target_holder(e);
     e.vcall(holder, SLOT_SET_CLEAR_COLOR, &args![saved_color]);
     release_held(e, accumulator);

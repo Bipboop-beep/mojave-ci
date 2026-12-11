@@ -24,6 +24,7 @@
 //! values `008b7b70` asks come back in `ST0` and are compared with the exe's 0.0 double as its
 //! `FCOMP`, `TEST AH, 0x44` and parity jumps compare them: equal and ordered.
 
+use super::actor_steps::process;
 use super::{actor_core_values, actor_frame, actor_packages, actor_reactions, movement, FAMILY};
 use crate::{dispatch, extra_data, game_update, scene};
 use engine_core::ptr::Ptr;
@@ -67,10 +68,6 @@ fn copy3(e: &mut Engine, to: u32, from: u32) {
         let word = e.mem.u32(from.wrapping_add(at));
         e.mem.set_u32(to.wrapping_add(at), word);
     }
-}
-
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
 }
 
 // Typed from 008b7100
@@ -305,20 +302,65 @@ fn locomotion_lists(
     } else {
         e.call(0x0057_15d0, &args![actor]).u32()
     };
-    e.call(0x0040_6d30, &args![buffer, PATH_SIZE, source]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(PATH_SIZE),
+            crate::word_as(source)
+        )
+    );
     let slash = e.call(0x0040_ab30, &args![buffer, 0x5cu32]).u32();
     if slash == 0 {
         return;
     }
     let room = PATH_SIZE.wrapping_sub(slash.wrapping_sub(buffer));
-    e.call(0x0040_6d30, &args![slash, room, LOCOMOTION]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(slash),
+            crate::word_as(room),
+            crate::word_as(LOCOMOTION)
+        )
+    );
     if hurt != 0 {
-        e.call(0x0040_6d50, &args![slash, room, HURT]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d50,
+            crate::crt::game_wrappers::strcat_s(
+                e,
+                crate::word_as(slash),
+                crate::word_as(room),
+                crate::word_as(HURT)
+            )
+        );
     } else if actor == player(e) && e.call(0x0083_97d0, &args![player(e)]).bool() && model_path != 0
     {
-        e.call(0x0040_6d50, &args![slash, room, TODDLER]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d50,
+            crate::crt::game_wrappers::strcat_s(
+                e,
+                crate::word_as(slash),
+                crate::word_as(room),
+                crate::word_as(TODDLER)
+            )
+        );
     }
-    e.call(0x0040_6d50, &args![slash, room, IDLE_ANIMS]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d50,
+        crate::crt::game_wrappers::strcat_s(
+            e,
+            crate::word_as(slash),
+            crate::word_as(room),
+            crate::word_as(IDLE_ANIMS)
+        )
+    );
     let options = list_options(e, actor);
     let loader = e.mem.u32(MODEL_LOADER);
     let list = e
@@ -344,8 +386,26 @@ fn locomotion_lists(
     } else {
         MALE_LOCOMOTION
     };
-    e.call(0x0040_6d30, &args![slash, room, folder]);
-    e.call(0x0040_6d50, &args![slash, room, IDLE_ANIMS]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(slash),
+            crate::word_as(room),
+            crate::word_as(folder)
+        )
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d50,
+        crate::crt::game_wrappers::strcat_s(
+            e,
+            crate::word_as(slash),
+            crate::word_as(room),
+            crate::word_as(IDLE_ANIMS)
+        )
+    );
     let loader = e.mem.u32(MODEL_LOADER);
     let list = e
         .call(0x0044_7330, &args![loader, buffer, 0u32, 0u32, 0u32])
@@ -374,7 +434,11 @@ fn install_list(e: &mut Engine, list: u32, animation: u32, replacement: u32, fir
         let loader = e.mem.u32(MODEL_LOADER);
         e.call(0x0044_6500, &args![loader, list, head, replacement, 0u32]);
     }
-    e.call(0x0047_02f0, &args![list, 1u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_02f0,
+        crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+    );
 }
 
 // Typed from 008b78c0
@@ -403,14 +467,36 @@ pub fn refresh_locomotion(e: &mut Engine, this: Ptr, force: u8) {
         } else {
             typed_call!(FAMILY, 0x008b_70d0, actor_frame::actor_animation(e, this))
         };
-        if animation == 0 || e.call(0x0049_7280, &args![animation]).u32() == 0 {
+        if animation == 0
+            || typed_call!(
+                crate::animation::FAMILY,
+                0x0049_7280,
+                crate::animation::idle_save::sequence_map_of(e, crate::word_as(animation))
+            )
+            .addr()
+                == 0
+        {
             return;
         }
         let (present, found) = e.with_stack(4, |e, slot| {
             let slot = slot.addr();
             e.mem.set_u32(slot, 0);
-            let sequences = e.call(0x0049_7280, &args![animation]).u32();
-            let present = e.call(0x0049_c390, &args![sequences, 3u32, slot]).bool();
+            let sequences = typed_call!(
+                crate::animation::FAMILY,
+                0x0049_7280,
+                crate::animation::idle_save::sequence_map_of(e, crate::word_as(animation))
+            )
+            .addr();
+            let present = typed_call!(
+                crate::animation::FAMILY,
+                0x0049_c390,
+                crate::animation::sequence_map::get_at(
+                    e,
+                    crate::word_as(sequences),
+                    crate::word_as(3u32),
+                    crate::word_as(slot)
+                )
+            );
             (present, e.mem.u32(slot))
         });
         if !present || found == 0 {

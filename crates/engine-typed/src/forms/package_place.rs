@@ -88,7 +88,6 @@ const PROCESS_WORD_28: u32 = 0x28;
 /// resolved reference and own test; the model bound's size; the linked door's test and position.
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const LINKED_REFERENCE: u32 = 0x0056_9b80;
-const SET_START_LOCATION: u32 = 0x0093_16c0;
 const CELL_FIRST_REFERENCE: u32 = 0x0054_cee0;
 const CELL_GRID_X: u32 = 0x0054_4c30;
 const CELL_GRID_Y: u32 = 0x0054_4c60;
@@ -102,11 +101,8 @@ const LINKED_DOOR_POSITION: u32 = 0x0056_8fa0;
 /// the player's two follower tests and the on-screen message (xNVSE may replace it).
 const WARNING: u32 = 0x005b_5e40;
 const SPRINTF: u32 = 0x00ec_623a;
-const EYE_LEVEL: u32 = 0x008b_e940;
 const NEARBY_REFERENCES: u32 = 0x0046_f280;
 const FOLLOW_CANDIDATE: u32 = 0x0067_84f0;
-const ADD_FOLLOWER: u32 = 0x008b_c790;
-const REJECTS_CANDIDATE: u32 = 0x008b_c7d0;
 const REFERENCE_OF_FORM: u32 = 0x0055_d3b0;
 const PLAYER_FOLLOWER_TEST: u32 = 0x0096_2720;
 const PLAYER_FOLLOWER_COUNT: u32 = 0x0096_2620;
@@ -659,7 +655,11 @@ pub fn location_world(e: &mut Engine, this: u32, actor: u32) -> u32 {
             cell_refs::refr_members::package_start_location_world(e, actor)
         );
         if first == 0 {
-            e.call(SET_START_LOCATION, &args![actor]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0093_16c0,
+                crate::ai::mobile_object::set_package_start_location(e, crate::word_as(actor))
+            );
             return reference_world(e, actor);
         }
         return first;
@@ -708,7 +708,11 @@ pub fn location_cell(e: &mut Engine, this: u32, actor: u32) -> u32 {
             cell_refs::refr_members::package_start_location_interior_cell(e, actor)
         );
         if first == 0 {
-            e.call(SET_START_LOCATION, &args![actor]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0093_16c0,
+                crate::ai::mobile_object::set_package_start_location(e, crate::word_as(actor))
+            );
             return parent_cell(e, actor);
         }
         return first;
@@ -761,7 +765,11 @@ pub fn location_coord(e: &mut Engine, this: u32, out: u32, actor: u32) -> u32 {
                 extra_data::access::package_start_location(e, list)
             );
             if start == 0 {
-                e.call(SET_START_LOCATION, &args![actor]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0093_16c0,
+                    crate::ai::mobile_object::set_package_start_location(e, crate::word_as(actor))
+                );
             }
             let address = typed_call!(
                 cell_refs::FAMILY,
@@ -1618,7 +1626,11 @@ fn half_extent(e: &mut Engine, actor: u32) -> f64 {
 fn reach_adjustment(e: &mut Engine, actor: u32, actor_as_actor: u32, target: u32) -> i32 {
     let reach = e.vcall(actor_as_actor, SLOT_REACH_HEIGHT, &args![]).f32();
     let mut added = truncate(e, f64::from(reach));
-    let eye = f64::from(e.call(EYE_LEVEL, &args![actor_as_actor]).f32());
+    let eye = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x008b_e940,
+        crate::ai::actor_p6b::eye_level(e, crate::word_as(actor_as_actor))
+    ));
     let actor_at = e.vcall(actor_as_actor, SLOT_POSITION, &args![]).u32();
     let z = x87_load32(e.mem.u32(at(actor_at, 8)));
     let eye_line = f32::from_bits(x87_store32(x87_sub(
@@ -1975,9 +1987,25 @@ pub fn follow_target(e: &mut Engine, this: u32, actor: u32, flag: u8) -> u32 {
                     }
                 }
             }
-            e.call(ADD_FOLLOWER, &args![result, actor]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_c790,
+                crate::ai::actor_p6b::add_follower(
+                    e,
+                    crate::word_as(result),
+                    crate::word_as(actor)
+                )
+            );
         } else if kind == 2 && result != player {
-            e.call(ADD_FOLLOWER, &args![actor, result]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_c790,
+                crate::ai::actor_p6b::add_follower(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(result)
+                )
+            );
         }
     }
     result
@@ -2015,7 +2043,16 @@ pub fn follow_candidate(e: &mut Engine, reference: u32, context: u32) -> bool {
             if package != 0 && pack_type(e, package) == 1 {
                 return false;
             }
-            if e.call(REJECTS_CANDIDATE, &args![actor, reference]).bool() {
+            if (typed_call!(
+                crate::ai::FAMILY,
+                0x008b_c7d0,
+                crate::ai::actor_p6b::has_follower(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(reference)
+                )
+            ) != 0)
+            {
                 return false;
             }
         }

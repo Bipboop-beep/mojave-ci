@@ -29,7 +29,6 @@ const CONTROLLER_ACTOR: u32 = 0x0097_ae90;
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const PROJECTILE_EXPLOSION: u32 = 0x004f_d3c0;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
-const ACTOR_GET_RADIUS: u32 = 0x008b_e1b0;
 const POINT_CROSS: u32 = 0x004b_3800;
 const EDGE_WIDE_FLAG: u32 = 0x0098_2be0;
 const COMBAT_PLAN_CONTAINS_ACTION: u32 = 0x0098_1940;
@@ -271,7 +270,11 @@ pub fn calculate_cover_edge_positions(
     right: Ptr,
 ) {
     let actor = e.call(CONTROLLER_ACTOR, &args![controller]).u32();
-    let radius_bits = x87_store32(e.call(ACTOR_GET_RADIUS, &args![actor]).f64());
+    let radius_bits = x87_store32(f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x008b_e1b0,
+        crate::ai::actor_p6b::radius(e, crate::word_as(actor))
+    )));
     let radius = f32::from_bits(radius_bits);
     typed_call!(
         FAMILY,

@@ -300,7 +300,7 @@ fn actor_p2_hit_impact_sounds_match_the_translation() {
         .family(&DISPATCH)
         .family(&LEAVES)
         .goes_by_address(EXTRA_DATA_BY_ADDRESS)
-        .translation_calls_plainly(&[ROOT])
+        .translation_calls_plainly(&[ROOT, 0x00ed_4563])
         .ignore_calls(&[SQRT])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_cases(5)
@@ -344,7 +344,7 @@ fn hit_stand_ins(e: &mut Engine) {
     for (at, f) in words {
         e.register(at, f);
     }
-    let more: [(u32, AbiFn); 9] = [
+    let more: [(u32, AbiFn); 8] = [
         (0x004a_4180, word::<{ WORD + 13 }>),
         (0x004a_4140, word::<{ WORD + 14 }>),
         (0x004a_4240, float::<ANGLE>),
@@ -353,7 +353,6 @@ fn hit_stand_ins(e: &mut Engine) {
         (0x005c_5420, float::<DISTANCE>),
         (0x004a_41c0, float::<{ WORD + 15 }>),
         (0x004a_40e0, float::<{ WORD + 16 }>),
-        (0x009a_9350, float::<{ WORD + 17 }>),
     ];
     for (at, f) in more {
         e.register(at, f);
@@ -383,7 +382,6 @@ fn hit_stand_ins(e: &mut Engine) {
     }
     e.register(0x0040_4eb0, |_, a| ret(a[0]));
     e.register(0x0047_6b70, |_, a| st0(a[1]));
-    e.register(0x0040_6cc0, |_, a| st0(a[0]));
     e.register(0x0062_3090, |e, a| {
         e.mem.set_u32(a[2] + 0xc, answer(e, COUNT));
         Ret::default()
@@ -583,7 +581,7 @@ fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
     .family(&AI_QUERIES)
     .family(&CRT)
     .goes_by_address(EXTRA_DATA_BY_ADDRESS)
-    .translation_calls_plainly(&[ROOT])
+    .translation_calls_plainly(&[ROOT, 0x00ed_4563])
     .ignore_calls(&[SQRT, EXTERIOR_WORLD_READ])
     .goes_by_address(&[
         0x008b_a410,

@@ -27,12 +27,19 @@
 //!
 //! **Threads and floats.** These run on main and on the AI threads. The floats are moved (a cached
 //! value or a setting loaded and returned) or computed as the exe stores them: a sum or product of
-//! two floats as one double step rounded to a float (the eye height, the heading, the ray lengths,
-//! the ragdoll's margin), the same at either precision for the float operands they get.
+//! two floats as one double step rounded to a float (the eye height, the heading, the ray lengths).
+//! The ragdoll's bound is scaled at the thread's precision before it is subtracted.
 
+use super::actor_alert::copy_words;
+use super::actor_dismember::setting_byte;
+use super::actor_frame::process_of as process_word;
+use super::actor_mover::process_type;
+use super::actor_p2_hit::setting_float;
+use super::actor_p2_trap::base_form;
+use super::actor_steps::process;
 use super::{
-    actor_alert, actor_core, actor_frame, actor_life_state, actor_p2_frame, actor_p3,
-    mobile_object, movement, word_as, FAMILY,
+    actor_alert, actor_core, actor_frame, actor_life_state, actor_p2_frame, actor_p3, movement,
+    word_as, FAMILY,
 };
 use crate::{
     ai_queries, animation, cell_refs, dispatch, draw, extra_data, forms, game_update, pathing,
@@ -41,7 +48,7 @@ use crate::{
 use engine_core::abi::Ret;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::x87_store32;
+use engine_core::x87::{x87_mul, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine};
 
 /// The player.
@@ -49,7 +56,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The actor's process (+0x68), its `ActorValueOwner` (+0xa4), its `CachedValuesOwner` (+0xa8),
 /// its ragdoll controller (+0xac), its combat target array (+0x12c) and its `bFootIKInRange`
 /// byte (+0x18c).
-const PROCESS: u32 = 0x68;
 const VALUE_OWNER: u32 = 0xa4;
 const CACHED_OWNER: u32 = 0xa8;
 const RAGDOLL: u32 = 0xac;
@@ -73,48 +79,10 @@ fn player(e: &Engine) -> u32 {
     e.mem.u32(PLAYER)
 }
 
-/// The actor's process word (+0x68), read in place.
-fn process_word(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The actor's process through `008d8520`.
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 /// The process's slot `slot`, the process read afresh.
 fn process_vcall(e: &mut Engine, actor: u32, slot: u32, words: &[u32]) -> Ret {
     let process = process_word(e, actor);
     e.vcall(process, slot, words)
-}
-
-/// The float game setting `setting` (`00403e20`, then its float).
-fn setting_float(e: &mut Engine, setting: u32) -> f32 {
-    let at = typed_call!(
-        game_update::FAMILY,
-        0x0040_3e20,
-        game_update::readers::setting_float(e, setting)
-    );
-    e.mem.f32(at)
-}
-
-/// The one-byte setting `setting` (`00408d60`, then its byte).
-fn setting_byte(e: &mut Engine, setting: u32) -> u8 {
-    let at = typed_call!(
-        game_update::FAMILY,
-        0x0040_8d60,
-        game_update::readers::setting_byte(e, setting)
-    );
-    e.mem.u8(at)
-}
-
-/// Copies `count` words.
-fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
-    for i in 0..count {
-        let word = e.mem.u32(from.wrapping_add(4 * i));
-        e.mem.set_u32(to.wrapping_add(4 * i), word);
-    }
 }
 
 /// The package's type (`0041ca90`) is 1 or 7 (the follow packages), asked again for the 7.
@@ -132,7 +100,7 @@ fn package_is_follow(e: &mut Engine, package: u32) -> bool {
 }
 
 /// The actor's current package (`009344a0`).
-fn current_package(e: &mut Engine, actor: u32) -> u32 {
+pub(super) fn current_package(e: &mut Engine, actor: u32) -> u32 {
     typed_call!(
         ai_queries::FAMILY,
         0x0093_44a0,
@@ -149,24 +117,6 @@ fn state_byte(e: &mut Engine, actor: u32) -> u8 {
     )
 }
 
-/// The reference's base form (`004181e0`).
-fn base_form(e: &mut Engine, reference: u32) -> u32 {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_81e0,
-        extra_data::access::save_form(e, reference)
-    )
-}
-
-/// The actor's process type (`00931850`).
-fn process_type(e: &mut Engine, actor: u32) -> i32 {
-    typed_call!(
-        FAMILY,
-        0x0093_1850,
-        mobile_object::current_process_type(e, Ptr::new(actor))
-    )
-}
-
 /// Calls `0047eb90` with `flag` on the form of every element of the crime's list
 /// (`009e32d0`) up to the first empty one (`008256d0`).
 fn mark_crime_elements(e: &mut Engine, holder: u32, flag: u32) {
@@ -175,7 +125,15 @@ fn mark_crime_elements(e: &mut Engine, holder: u32, flag: u32) {
     {
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, element));
         let form = e.mem.u32(data);
-        e.call(0x0047_eb90, &args![form, flag]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_eb90,
+            crate::forms::actor_data_factions::set_flag_10(
+                e,
+                crate::word_as(form),
+                crate::word_as(flag)
+            )
+        );
         element = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, element));
     }
 }
@@ -215,7 +173,11 @@ pub fn reset_tracked_actor(e: &mut Engine, flag: u32, keep_time: u8) {
                 if e.vcall(actor, 0x1e4, &[]).u32() != 0 {
                     let actor = tracked(e);
                     let object = e.vcall(actor, 0x1e4, &[]).u32();
-                    e.call(0x0049_bdc0, &args![object, 0.0f32]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_bdc0,
+                        crate::animation::bs_group::fn_0049bdc0(e, crate::word_as(object), 0.0f32)
+                    );
                     let actor = tracked(e);
                     let process_now = process(e, actor);
                     e.vcall(process_now, 0x744, &args![0u32]);
@@ -455,7 +417,7 @@ pub fn add_crime(e: &mut Engine, this: Ptr, crime: Ptr) {
         ))
     });
     let extra = e.call(EXTRA_LIST, &args![this]).u32();
-    e.call(0x0041_ce50, &args![extra, crime, stamp]);
+    typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(extra), crate::word_as(crime)); words extra, crime, stamp);
     mark_crime_elements(e, crime.addr(), 1);
     e.call(0x0097_21f0, &args![0x011e_0e80u32, crime]);
 }
@@ -631,8 +593,9 @@ fn in_ragdoll_range(e: &mut Engine, scene: u32) -> bool {
             0x0084_d030,
             scripts::run::float_at_c(e, Ptr::new(bound))
         );
-        let factor = e.mem.f64(0x0102_1798);
-        let margin = narrow(distance - radius * factor);
+        const RADIUS_FACTOR: u32 = 0x0102_1798;
+        let scaled_radius = x87_mul(radius, e.mem.f64(RADIUS_FACTOR));
+        let margin = narrow(x87_sub(distance, scaled_radius));
         let limit = typed_call!(FAMILY, 0x008b_d550, ragdoll_range(e));
         margin < limit
     })

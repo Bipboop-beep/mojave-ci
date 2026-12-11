@@ -22,6 +22,8 @@
 //! a signalling NaN, and every compare is the exe's `FCOMP` against its zero and two (doubles in
 //! its data) with the flag tests it makes.
 
+use super::actor_frame::process_of;
+use super::actor_step::float_at as moved_float;
 use super::{
     actor_ammo, actor_core_packages, actor_dialogue, actor_frame, actor_life_state,
     actor_locomotion, actor_magic, actor_mover, actor_p2_sight, actor_p2_speed, actor_p3, actor_p7,
@@ -49,7 +51,6 @@ const MESSAGE_TIME: u32 = 0x0101_62c0;
 const FULL_VALUE: u32 = 0x0101_6410;
 const RESET_FLOAT: u32 = 0x0101_2054;
 /// The actor's process (+0x68), its actor value owner (+0xa4) and its mover (+0x190).
-const PROCESS: u32 = 0x68;
 const VALUE_OWNER: u32 = 0xa4;
 const MOVER: u32 = 0x190;
 /// `CombatFormulas::GetBodyPartCondition` (`cdecl`: owner, actor value, flag; float in ST0).
@@ -70,16 +71,6 @@ const WOBBLE_TABLE: u32 = 0x0118_a838;
 /// The double constant of the exe at `at` (a memory operand of an x87 compare).
 fn double_at(e: &Engine, at: u32) -> f64 {
     f64::from_bits(e.mem.u64(at))
-}
-
-/// The float word at `at`, as `FLD` loads it to push it on (a signalling NaN quieted).
-fn moved_float(e: &Engine, at: u32) -> f32 {
-    f32::from_bits(x87_quiet_bits(e.mem.u32(at)))
-}
-
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
 }
 
 /// The actor of an actor value owner, as the callbacks take it (null for null).
@@ -319,7 +310,11 @@ fn contact_event(e: &mut Engine, actor: u32, contact: u32) {
         let hit = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         e.call(0x009b_58d0, &args![hit, reference, actor, damage, contact]);
         let hit = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-        e.call(0x0089_a760, &args![actor, hit, 0u32]);
+        typed_call!(
+            FAMILY,
+            0x0089_a760,
+            super::actor_p3::actor_hit_me(e, crate::word_as(actor), crate::word_as(hit), 0u8)
+        );
         typed_call!(
             FAMILY,
             0x008c_1c60,
@@ -1063,7 +1058,11 @@ pub fn playing_lower_body_special_idle(e: &mut Engine, this: Ptr) -> bool {
             0x0082_5c00,
             scene::frame::word_at_14(e, Ptr::new(group))
         );
-    } else if e.call(0x0049_85b0, &args![animation]).u8() != 0
+    } else if u8::from(typed_call!(
+        crate::animation::FAMILY,
+        0x0049_85b0,
+        crate::animation::special::special_idle_playing(e, crate::word_as(animation))
+    )) != 0
         && typed_call!(
             leaf::FAMILY,
             0x0055_9450,
@@ -1379,7 +1378,16 @@ fn repick_group(e: &mut Engine, actor: u32, group: u32, animation: u32, step: u3
         forms::actor_base_data::calc_level_max(e, object)
     );
     if picked != current {
-        e.call(0x0049_94f0, &args![animation, 4u32, 1u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_94f0,
+            crate::animation::clear::blend_out(
+                e,
+                crate::word_as(animation),
+                crate::word_as(4u32),
+                1u8
+            )
+        );
     }
 }
 
@@ -1399,7 +1407,12 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
         }
         let object = held_object(e, actor);
         let object = e.call(0x0050_4e60, &args![object]).u32();
-        if e.call(0x0048_cee0, &args![object]).u32() == 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cee0,
+            crate::forms::component_parts::string_part_length(e, crate::word_as(object))
+        ) == 0
+        {
             return;
         }
         let player = e.mem.u32(PLAYER);
@@ -1472,7 +1485,11 @@ pub fn apply_constr_template(e: &mut Engine, this: Ptr, node: u32) -> bool {
         e.call(0x0043_81b0, &args![handle]);
         extra
     });
-    let scale = e.call(0x0056_7400, &args![actor]).f32();
+    let scale = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+    );
     if object == 0 || extra == 0 {
         return false;
     }

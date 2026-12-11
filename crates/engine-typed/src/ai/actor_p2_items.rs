@@ -27,6 +27,8 @@
 //! (`engine_core::x87`) stored as a float; a moved float is loaded as `FLD` loads it (a signalling
 //! NaN quieted) and compared as the exe's `FCOMP` and flag tests compare it.
 
+use super::actor_frame::process_of;
+use super::actor_steps::base_form;
 use super::{
     actor_p2_equip, actor_p3, actor_p6, actor_p7, actor_update, middle_low_process, movement,
     word_as, FAMILY,
@@ -70,7 +72,6 @@ const FORM_TYPE_ARMOR: u32 = 0x18;
 const OBJECT_TYPE_NO_DAMAGE_A: i32 = 8;
 const OBJECT_TYPE_NO_DAMAGE_B: i32 = 0x10;
 /// The actor's process (+0x68).
-const PROCESS: u32 = 0x68;
 
 /// The callees by address.
 const VECTOR_SPLAT_FIRST: u32 = 0x0056_1240;
@@ -87,7 +88,6 @@ const UPDATE_DAMAGE_STAGE_NODES: u32 = 0x0047_6ec0;
 const FIND_NODE_BY_VALUE: u32 = 0x004a_de00;
 const FIND_NODE_BY_NAME: u32 = 0x004a_ae30;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-const FORM_TYPE: u32 = 0x0040_1170;
 const FORM_FLAG_TEST: u32 = 0x004c_0bf0;
 const WEAPON_AMMO_FOR_ACTOR: u32 = 0x0052_5a90;
 const AMMO_FLAG_TEST: u32 = 0x004f_d360;
@@ -103,12 +103,10 @@ const ARMOR_LOCATION_NAME: u32 = 0x0040_8da0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
 const AUDIO_STOP_MOVING_SOUNDS: u32 = 0x00ad_8570;
 const VATS_QUIT_PLAYBACK: u32 = 0x009c_8a90;
-const OBJECT_MATRIX: u32 = 0x0046_1130;
 const MATRIX_TO_EULER_ZXY: u32 = 0x00a5_9400;
 const LAUNCH_PROJECTILE: u32 = 0x009a_c9c0;
 const COMBAT_CONTROLLER_STEP: u32 = 0x0097_f6d0;
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
-const ANIMATION_BLEND_OUT: u32 = 0x0049_94f0;
 
 /// The actor's slots: its 3D (0x1d0), the weight source test (0x21c), the player test (0x360), the
 /// step after an equipment change (0x3c4), the biped (0x1e8), the position (0x1f4), the item's
@@ -143,11 +141,6 @@ fn double_at(e: &Engine, at: u32) -> f64 {
     f64::from_bits(e.mem.u64(at))
 }
 
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
 /// An entry's form (`0044ddc0`).
 fn form_of(e: &mut Engine, entry: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry))
@@ -161,15 +154,6 @@ fn container_changes(e: &mut Engine, actor: u32) -> u32 {
         extra_data::FAMILY,
         0x0041_8520,
         extra_data::access::container_changes(e, list)
-    )
-}
-
-/// The reference's base form (`004181e0`).
-fn base_form(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_81e0,
-        extra_data::access::save_form(e, actor)
     )
 }
 
@@ -377,7 +361,12 @@ fn entry_form_of_type(e: &mut Engine, entry: u32, kind: u32) -> u32 {
         return 0;
     }
     let form = form_of(e, entry);
-    if e.call(FORM_TYPE, &args![form]).u32() != kind {
+    let form_type = typed_call!(
+        dispatch::FAMILY,
+        0x0040_1170,
+        dispatch::form_words::byte_at_4(e, Ptr::new(form))
+    );
+    if u32::from(form_type) != kind {
         return 0;
     }
     form_of(e, entry)
@@ -596,7 +585,11 @@ fn drop_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32, arm
             e.mem.set_u32(position + 4 * word, value);
         }
         let source_matrix = if source != 0 {
-            e.call(OBJECT_MATRIX, &args![source]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(source))
+            )
         } else {
             IDENTITY_MATRIX
         };
@@ -669,8 +662,26 @@ fn drop_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32, arm
             e.vcall(process_of(e, actor), PROCESS_SLOT_450, &args![0u32]);
             let animation = e.vcall(actor, SLOT_ANIMATION, &[]).u32();
             if animation != 0 {
-                e.call(ANIMATION_BLEND_OUT, &args![animation, 4u32, 0u32]);
-                e.call(ANIMATION_BLEND_OUT, &args![animation, 2u32, 0u32]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_94f0,
+                    crate::animation::clear::blend_out(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(4u32),
+                        0u8
+                    )
+                );
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_94f0,
+                    crate::animation::clear::blend_out(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(2u32),
+                        0u8
+                    )
+                );
             }
         }
     });

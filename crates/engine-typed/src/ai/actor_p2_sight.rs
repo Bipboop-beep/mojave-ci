@@ -31,6 +31,7 @@
 //! and compared as the exe's `FCOMP` and flag tests compare it; a value a callee leaves in `ST0` is
 //! compared as it is.
 
+use super::actor_frame::process_of;
 use super::{actor_p2_speed, actor_p6b, actor_update, movement, word_as, FAMILY};
 use crate::{
     ai_queries, cell_refs, dispatch, draw, extra_data, game_update, havok, pathing, scene,
@@ -73,7 +74,6 @@ const RAY_RESULTS: [u32; 3] = [2, 1, 0];
 const RAY_LAYER: u32 = 0x25;
 
 /// The actor's process (+0x68) and actor value owner (+0xa4).
-const PROCESS: u32 = 0x68;
 const VALUE_OWNER: u32 = 0xa4;
 
 /// The callees by address: the actor value's flag test, the weapon reach formula, the reference's
@@ -81,10 +81,8 @@ const VALUE_OWNER: u32 = 0xa4;
 /// destruction, the filter word's parts, the vector copy and the box's start, the vector from a
 /// float, the cell world's lock, its counted object's word, the pick's entries' release,
 /// `TES::Pick`, the pick's blocked byte and hit point, and the angle helpers.
-const VALUE_HAS_FLAGS: u32 = 0x0040_6d70;
 const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
 const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-const SCALE: u32 = 0x0056_7400;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_QUERY: u32 = 0x0059_ceb0;
 const PICK_SET_START: u32 = 0x004a_3da0;
@@ -113,11 +111,6 @@ fn double_at(e: &Engine, at: u32) -> f64 {
     f64::from_bits(e.mem.u64(at))
 }
 
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
 /// The bits of a float pushed as an argument through `FLD`/`FSTP` (a signalling NaN quieted).
 fn pushed(bits: u32) -> f32 {
     f32::from_bits(x87_quiet_bits(bits))
@@ -143,7 +136,13 @@ pub fn restore_actor_value(e: &mut Engine, this: Ptr, value: u32, amount: f32) {
             return;
         }
     }
-    if e.call(VALUE_HAS_FLAGS, &args![value, 0x200u32]).u8() != 0 && x87_load32(amount) < zero {
+    if u8::from(typed_call!(
+        crate::magic::FAMILY,
+        0x0040_6d70,
+        crate::magic::effect_item_list::value_has_flag(e, crate::word_as(value), 0x200u32)
+    )) != 0
+        && x87_load32(amount) < zero
+    {
         e.vcall(actor, 0x3ac, &args![value, pushed(amount), 0u32]);
     }
 }
@@ -480,7 +479,11 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
     e.call(PICK_SET_FILTER, &args![pick, filter]);
 
     // The scale is kept as a double; the extent `FLD`, `FSUB`, `FMUL` and stored to a float.
-    let scale = e.call(SCALE, &args![target]).f64();
+    let scale = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, crate::word_as(target))
+    ));
     let upper = e.vcall(target, 0x1dc, &args![sight.at(0x1b0)]).u32();
     let lower = e.vcall(target, 0x1d8, &args![sight.at(0x1c4)]).u32();
     let difference = x87_sub(

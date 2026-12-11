@@ -76,7 +76,6 @@ const COUNT: u32 = 0x005b_e5c0;
 const PROCESS_TYPE: u32 = 0x0093_1850;
 const BOUND_TO_SCREEN: u32 = 0x00a7_05f0;
 const SET_FLOAT_C: u32 = 0x0063_f790;
-const LINE_OF_SIGHT: u32 = 0x0088_b880;
 const PICK_DATA_NEW: u32 = 0x004a_3c20;
 const FILTER_NEW: u32 = 0x0062_a190;
 const FILTER_ADD: u32 = 0x0059_ceb0;
@@ -95,7 +94,6 @@ const LAYER_SET: u32 = 0x004a_39f0;
 const LAYER_FILTER: u32 = 0x004a_3a20;
 const LAYER_APPLY: u32 = 0x0059_ce80;
 const PICK_LAYER: u32 = 0x004a_3f70;
-const PICK_COUNT: u32 = 0x0088_8960;
 const SET_PICK_COUNT: u32 = 0x00c6_6230;
 const PICK: u32 = 0x0045_8420;
 const REFERENCE_FOR_3D: u32 = 0x0056_f930;
@@ -103,7 +101,6 @@ const ASSIGN: u32 = 0x0066_b0d0;
 const SCREEN_Y: u32 = 0x0079_2760;
 const WINDOW_RAY: u32 = 0x00a7_1080;
 const CAST_RAY: u32 = 0x008c_fbc0;
-const BODY_PART_INDEX: u32 = 0x008b_3ef0;
 const SET_AIMED_PART: u32 = 0x007f_3b40;
 const BASE_FORM: u32 = 0x0041_81e0;
 const BODY_PART: u32 = 0x005e_50f0;
@@ -267,9 +264,19 @@ fn candidate(
     if hidden {
         return;
     }
-    if e.call(LINE_OF_SIGHT, &args![player, 0u32, actor, 1u32, 0u32, 0u32])
-        .u8()
-        == 0
+    if u8::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0088_b880,
+        crate::ai::actor_p2_sight::line_of_sight(
+            e,
+            crate::word_as(player),
+            false,
+            crate::word_as(actor),
+            1u8,
+            engine_core::Ptr::new(0),
+            0u8
+        )
+    )) == 0
     {
         return;
     }
@@ -466,7 +473,11 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
     e.call(LAYER_APPLY, &args![f.at(0xffff_fd10), filter]);
     let word = e.mem.u32(f.at(0xffff_fd10));
     e.call(PICK_LAYER, &args![f.at(0xffff_fea0), word]);
-    let previous = e.call(PICK_COUNT, &args![]).u8();
+    let previous = typed_call!(
+        crate::ai::FAMILY,
+        0x0088_8960,
+        crate::ai::actor_p2_frame::pick_count_override(e)
+    );
     e.call(SET_PICK_COUNT, &args![1u32]);
     let tes = e.mem.u32(TES);
     let picked = e.call(PICK, &args![tes, f.at(0xffff_fea0)]).u32();
@@ -553,7 +564,16 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
                 } else {
                     e.mem.u32(hit.wrapping_add(0x18))
                 };
-                let piece = e.call(BODY_PART_INDEX, &args![reference, part]).u32();
+                let piece = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::ai::FAMILY,
+                    0x008b_3ef0,
+                    crate::ai::actor_dismember::hit_location_for_node(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(part)
+                    )
+                ))
+                .u32();
                 e.call(SET_AIMED_PART, &args![piece]);
                 let base = e.call(BASE_FORM, &args![reference]).u32();
                 let parts = e.vcall(base, 0x180, &args![]).u32();

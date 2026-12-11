@@ -30,6 +30,8 @@
 //! square times 1.5 twice before the compare, and its products with 1.5 and 3.0 stored as floats,
 //! each one x87 operation at the running thread's precision (`x87_add`, `x87_mul`).
 
+use super::actor_frame::process_of;
+use super::actor_package::package_type;
 use super::{
     actor_core_values, actor_frame, actor_p3, actor_p6b, actor_step, actor_steps, actor_update,
     movement, FAMILY,
@@ -55,7 +57,6 @@ const ONE_AND_HALF_DOUBLE: u32 = 0x0101_6ff0;
 const THREE_DOUBLE: u32 = 0x0102_1928;
 /// The actor's process (+0x68) and its last-seen time (+0x120); the player's package it waits on
 /// (+0x208).
-const PROCESS: u32 = 0x68;
 const LAST_SEEN: u32 = 0x120;
 const PLAYER_WAIT_PACKAGE: u32 = 0x208;
 
@@ -81,28 +82,13 @@ const BLOCK_TEST_A: u32 = 0x0043_7bf0;
 const BLOCK_TEST_B: u32 = 0x0043_7bd0;
 const PIPBOY_ACTIVE: u32 = 0x0096_7ae0;
 const LAST_SEEN_INTERVAL: u32 = 0x0052_6100;
-const ENCOUNTER_ZONE: u32 = 0x0056_7d20;
 const ENCOUNTER_ZONE_FLAG: u32 = 0x0052_6320;
 const BODY_PART_CONDITION: u32 = 0x0064_6800;
 /// JIP LN NVSE's "AI Z fix" seam in `00881860`: the move direction's height set to 0.
 const Z_FLATTEN_SEAM: u32 = 0x0088_1a9c;
 
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// A package's type (`0041ca90`).
-fn package_type(e: &mut Engine, package: u32) -> i32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0041_ca90,
-        ai_queries::queries::package_type(e, package)
-    )
-}
-
 /// `TESPackage::IsInterruptPackage` (`00678610`).
-fn is_interrupt(e: &mut Engine, package: u32) -> bool {
+pub(super) fn is_interrupt(e: &mut Engine, package: u32) -> bool {
     typed_call!(
         forms::FAMILY,
         0x0067_8610,
@@ -131,7 +117,7 @@ fn double_at(e: &Engine, at: u32) -> f64 {
 }
 
 /// Copies three words (a `NiPoint3`).
-fn copy_point(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_point(e: &mut Engine, from: u32, to: u32) {
     for i in 0..3 {
         let word = e.mem.u32(from.wrapping_add(4 * i));
         e.mem.set_u32(to.wrapping_add(4 * i), word);
@@ -139,7 +125,7 @@ fn copy_point(e: &mut Engine, from: u32, to: u32) {
 }
 
 /// `NiPoint3::operator-` (`00439ef0`): `this - other` into `out`, which it returns.
-fn point_subtract(e: &mut Engine, this: u32, out: u32, other: u32) -> u32 {
+pub(super) fn point_subtract(e: &mut Engine, this: u32, out: u32, other: u32) -> u32 {
     typed_call!(
         pathing::FAMILY,
         0x0043_9ef0,
@@ -185,7 +171,7 @@ fn package_location(e: &mut Engine, package: u32) -> u32 {
 }
 
 /// A reference's parent cell (`008d6f30`, its word +0x40).
-fn parent_cell(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn parent_cell(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(
         ai_queries::FAMILY,
         0x008d_6f30,
@@ -194,7 +180,7 @@ fn parent_cell(e: &mut Engine, reference: u32) -> u32 {
 }
 
 /// Whether a cell is interior (`00425fd0`).
-fn is_interior(e: &mut Engine, cell: u32) -> bool {
+pub(super) fn is_interior(e: &mut Engine, cell: u32) -> bool {
     typed_call!(
         game_update::FAMILY,
         0x0042_5fd0,
@@ -747,7 +733,11 @@ pub fn may_be_seen_again(e: &mut Engine, this: Ptr, time: u32) -> bool {
     if time > last_seen {
         let elapsed = time.wrapping_sub(last_seen);
         if elapsed > e.call(LAST_SEEN_INTERVAL, &[]).u32() {
-            let zone = e.call(ENCOUNTER_ZONE, &args![actor]).u32();
+            let zone = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_7d20,
+                crate::cell_refs::refr_ownership::encounter_zone(e, crate::word_as(actor))
+            );
             return zone == 0 || !e.call(ENCOUNTER_ZONE_FLAG, &args![zone]).bool();
         }
     }

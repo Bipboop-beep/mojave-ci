@@ -107,7 +107,7 @@ fn setting(setting: u32) -> u32 {
 }
 
 /// The process of an actor (`008d8520`, its word at +0x68).
-fn process_of(e: &Engine, actor: u32) -> u32 {
+pub(super) fn process_of(e: &Engine, actor: u32) -> u32 {
     e.mem.u32(actor.wrapping_add(PROCESS))
 }
 
@@ -914,20 +914,28 @@ fn dead_body_step(e: &mut Engine, actor: u32, player: u32, step: f32) {
         }
     } else {
         let essential_setting = e.mem.u8(setting(0x011e_0888)) != 0;
-        if essential_setting && e.call(0x0087_f3d0, &args![actor]).bool() {
+        if essential_setting
+            && typed_call!(
+                FAMILY,
+                0x0087_f3d0,
+                super::actor_core_values::get_essential(e, crate::word_as(actor))
+            )
+        {
             e.vcall(actor, 0x324, &args![0u32, 0u32, 1u32]);
         } else {
             let process = process_of(e, actor);
             e.vcall(process, 0x10, &args![actor]);
         }
     }
-    if e.call(0x0087_f3d0, &args![actor]).bool()
-        || !typed_call!(
-            FAMILY,
-            0x0087_f4a0,
-            actor_core_values::base_respawns(e, Ptr::new(actor))
-        )
-    {
+    if typed_call!(
+        FAMILY,
+        0x0087_f3d0,
+        super::actor_core_values::get_essential(e, crate::word_as(actor))
+    ) || !typed_call!(
+        FAMILY,
+        0x0087_f4a0,
+        actor_core_values::base_respawns(e, Ptr::new(actor))
+    ) {
         return;
     }
     let cell = e.mem.u32(actor.wrapping_add(0x40));
@@ -1276,7 +1284,11 @@ fn death_section(e: &mut Engine, actor: u32, animation: u32) {
     if living || animation == 0 || !e.call(0x0049_4710, &args![animation, 0xe0u32]).bool() {
         return;
     }
-    e.call(0x008a_1800, &args![actor, 1u32]);
+    typed_call!(
+        FAMILY,
+        0x008a_1800,
+        super::actor_p3::actor_set_life_state(e, crate::word_as(actor), 1u32)
+    );
     e.vcall(actor, 0x2a0, &[]);
     e.call(
         0x0049_55c0,

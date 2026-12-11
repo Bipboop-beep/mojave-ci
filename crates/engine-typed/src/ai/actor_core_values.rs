@@ -42,6 +42,10 @@
 //! (`008808a0`), the base value plus the damage and the setting less the base (`00881130`) and the
 //! current value plus the amount (`00881360`), each stored as a float where the exe stores it.
 
+use super::actor_core_packages::is_interior;
+use super::actor_frame::process_of as process_word;
+use super::actor_steps::base_form;
+use super::actor_steps::process;
 use super::{
     actor_factions, actor_life_state, actor_p3, actor_p6b, actor_p7, movement, word_as, FAMILY,
 };
@@ -68,7 +72,6 @@ const DAMAGE_FLOOR_SETTING: u32 = 0x011d_2664;
 /// Actor fields: the process (+0x68), the actor value owner (+0xa4), the modifier lists (+0xd0,
 /// +0xe0), the disposition modifier list (+0xfc), the editor location (+0x160, three floats), its z
 /// rotation (+0x16c) and its form (+0x170).
-const PROCESS: u32 = 0x68;
 const VALUE_OWNER: u32 = 0xa4;
 const MODIFIERS_D0: u32 = 0xd0;
 const MODIFIERS_E0: u32 = 0xe0;
@@ -81,11 +84,9 @@ const WORLD_SPACE_TYPE: u32 = 0x41;
 const CELL_TYPE: u32 = 0x39;
 const NPC_TYPE: u32 = 0x2a;
 /// The form's type byte (`00401170`).
-const FORM_TYPE: u32 = 0x0040_1170;
 /// The actor value helpers (`cdecl`): has a base value (`0066ee10`), has a flag (`00406d70`), its
 /// record (`0066e920`) and the change report (`0066ee50`).
 const VALUE_HAS_BASE: u32 = 0x0066_ee10;
-const VALUE_HAS_FLAG: u32 = 0x0040_6d70;
 const VALUE_RECORD: u32 = 0x0066_e920;
 const VALUE_CHANGED: u32 = 0x0066_ee50;
 /// The value's floor (`00404040`, `cdecl(float)`, `ST0`).
@@ -94,25 +95,6 @@ const FLOOR: u32 = 0x0040_4040;
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
     f64::from_bits(e.mem.u64(at))
-}
-
-/// The actor's process (`008d8520`).
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
-/// The actor's process word (+0x68), read where the exe reads it in place.
-fn process_word(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The reference's base form (`004181e0`, the extra data family's).
-fn base_form(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_81e0,
-        extra_data::access::save_form(e, actor)
-    )
 }
 
 /// The reference's extra data list (`005d43c0`).
@@ -130,21 +112,16 @@ fn original_base(e: &mut Engine, list: u32) -> u32 {
 }
 
 /// The form's type (`00401170`, by address).
-fn form_type(e: &mut Engine, form: u32) -> u32 {
-    e.call(FORM_TYPE, &args![form]).u32()
-}
-
-/// Whether the cell is an interior (`00425fd0`, the game update family's).
-fn is_interior(e: &mut Engine, cell: u32) -> bool {
-    typed_call!(
-        game_update::FAMILY,
-        0x0042_5fd0,
-        game_update::frame::cell_is_interior(e, cell)
-    )
+pub(super) fn form_type(e: &mut Engine, form: u32) -> u32 {
+    u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ))
 }
 
 /// The actor's parent cell (`008d6f30`, the AI queries family's).
-fn parent_cell(e: &mut Engine, actor: u32) -> u32 {
+pub(super) fn parent_cell(e: &mut Engine, actor: u32) -> u32 {
     typed_call!(
         ai_queries::FAMILY,
         0x008d_6f30,
@@ -153,7 +130,7 @@ fn parent_cell(e: &mut Engine, actor: u32) -> u32 {
 }
 
 /// A reference's base form record (`007af430`, the word at +0x20).
-fn form_of(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn form_of(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
 }
 
@@ -445,7 +422,13 @@ pub fn location_name(e: &mut Engine, this: Ptr) -> u32 {
         } else {
             0
         };
-        if data != 0 && e.call(0x0048_cee0, &args![data]).u32() != 0 {
+        if data != 0
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x0048_cee0,
+                crate::forms::component_parts::string_part_length(e, crate::word_as(data))
+            ) != 0
+        {
             return e.call(0x0040_8da0, &args![data]).u32();
         }
     }
@@ -683,7 +666,11 @@ pub fn add_disposition_modifier(e: &mut Engine, this: Ptr, target: u32, amount: 
         let delta = ftol(e, x87_load32(amount));
         e.mem.set_u32(item, delta);
         e.mem.set_u32(item.wrapping_add(4), target);
-        e.call(0x0056_4db0, &args![target, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_4db0,
+            crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(target), 1u8)
+        );
         let list = actor.wrapping_add(DISPOSITION_MODIFIERS);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
@@ -723,7 +710,11 @@ pub fn clear_disposition_modifiers(e: &mut Engine, this: Ptr) {
         );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    e.call(0x0047_0470, &args![list]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(list))
+    );
 }
 
 /// The words `0064_2a60` takes beside the owner's values, gathered by [`disposition_score`].
@@ -841,7 +832,11 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
         base = e.mem.u32(cached.wrapping_add(4));
     } else {
         cached_37c = e.vcall(actor, 0x37c, &[]).u32();
-        owner_reference = e.call(0x0056_7790, &args![actor]).u32();
+        owner_reference = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7790,
+            crate::cell_refs::refr_ownership::owner(e, crate::word_as(actor))
+        );
         base = base_form(e, actor);
         flags = u32::from(typed_call!(
             forms::FAMILY,
@@ -989,7 +984,15 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
 
 /// Whether actor value `index` has a flag of `mask` (`00406d70`, `cdecl`; `AL`).
 fn has_flag(e: &mut Engine, index: u32, mask: u32) -> bool {
-    e.call(VALUE_HAS_FLAG, &args![index, mask]).bool()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_6d70,
+        crate::magic::effect_item_list::value_has_flag(
+            e,
+            crate::word_as(index),
+            crate::word_as(mask)
+        )
+    )
 }
 
 /// The base value of actor value `index` as the exe keeps it, its bits: the owner's slot 0xc

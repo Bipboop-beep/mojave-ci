@@ -295,7 +295,7 @@ fn stand_ins(e: &mut Engine) {
         0x0045_19d0 => 76, 0x004a_37b0 => 77, 0x0062_1b00 => tag::FLOAT_B,
         0x004a_4140 => tag::BYTE, 0x004a_4180 => tag::BYTE, 0x004a_4100 => tag::BYTE,
         0x004a_41c0 => tag::FLOAT_A, 0x004a_41e0 => tag::BYTE, 0x004a_40e0 => tag::FLOAT_B,
-        0x009a_9350 => tag::FLOAT_A, 0x004a_4220 => tag::COLOR, 0x004a_3fe0 => 87,
+        0x004a_4220 => tag::COLOR, 0x004a_3fe0 => 87,
         0x00cb_9900 => 88, 0x0041_81e0 => tag::BASE_FORM, 0x00ec_43fb => tag::CAST,
         0x005f_bf20 => tag::IS_CREATURE, 0x0045_78c0 => 93, 0x0050_8100 => tag::FLOAT_B,
         0x0068_90b0 => 95, 0x0041_a250 => 96, 0x0068_a810 => tag::SOUND,
@@ -699,6 +699,11 @@ fn world(e: &mut Engine, seed: u32) -> World {
 /// run on both sides), with those the AI family's own callees (`008a5340`, `008acff0`,
 /// `008adcf0`) reach.
 const BY_ADDRESS: &[u32] = &[
+    0x0040_1170,
+    0x0046_1130,
+    0x004a_e6a0,
+    0x0070_3350,
+    0x0040_6cc0,
     0x0040_3e20,
     0x0040_4010,
     0x0040_8d60,

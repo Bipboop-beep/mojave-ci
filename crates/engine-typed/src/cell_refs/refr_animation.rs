@@ -141,7 +141,6 @@ const BACKSLASH: u32 = 0x5c;
 const TYPE_NAME_TABLE: u32 = 0x0118_7004;
 const TYPE_NAME_STRIDE: u32 = 12;
 /// The skeleton of an actor (`008a1760`), the light test and set (`004c0bf0`, `005726e0`).
-const ACTOR_SKELETON: u32 = 0x008a_1760;
 const LIGHT_TEST: u32 = 0x004c_0bf0;
 const LIGHT_SET: u32 = 0x0057_26e0;
 /// The character path: the biped's part removal, the 3D's reset, the animation's load of the KF
@@ -198,9 +197,7 @@ const PLAYER_REFERENCE: u32 = 0x0047_b200;
 const MANAGER_ATTACH_WEAPON: u32 = 0x0087_b360;
 const ACTOR_ATTACH_WEAPON: u32 = 0x0057_1760;
 const ACTOR_NAME_TEXT: u32 = 0x0055_d520;
-const ACTOR_WEAPON_TEST: u32 = 0x008a_6970;
 const PLAYER_BIPED: u32 = 0x0095_0b00;
-const ACTOR_WEAPON_DRAWN: u32 = 0x008a_16d0;
 const CONTROLLER_RECORD: u32 = 0x011f_36bc;
 
 /// `BuildKFFileList`'s model loader (a global) and its list builders, the idle manager (a global)
@@ -590,7 +587,11 @@ pub fn init_animation(e: &mut Engine, this: u32) {
             let name = e.vcall(named, SLOT_NAME, &args![]).u32();
             e.call(LOG_MESSAGE, &args![SKELETON_MESSAGE, name, model]);
         }
-        skeleton = e.call(ACTOR_SKELETON, &args![actor]).u32();
+        skeleton = typed_call!(
+            crate::ai::FAMILY,
+            0x008a_1760,
+            crate::ai::actor_p3::fn_008a1760(e, crate::word_as(actor))
+        );
     }
     match base_type(e, this) {
         FORM_TYPE_NPC => {
@@ -910,7 +911,11 @@ fn drawn_state(e: &mut Engine, actor: u32, biped: u32) {
         0x008b_70d0,
         ai::actor_frame::actor_animation(e, Ptr::new(actor))
     );
-    let drawn = e.call(ACTOR_WEAPON_DRAWN, &args![actor]).u8();
+    let drawn = typed_call!(
+        crate::ai::FAMILY,
+        0x008a_16d0,
+        crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(actor))
+    );
     e.vcall(
         process,
         SLOT_PROCESS_DRAWN,
@@ -985,7 +990,12 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
         }
         if !loading(e) {
             e.vcall(process, SLOT_PROCESS_22C, &args![]);
-            if e.call(ACTOR_WEAPON_TEST, &args![actor]).bool() {
+            if (typed_call!(
+                crate::ai::FAMILY,
+                0x008a_6970,
+                crate::ai::actor_packages::is_weapon_out(e, crate::word_as(actor))
+            ) != 0)
+            {
                 e.vcall(process, SLOT_PROCESS_458, &args![actor, 1u32]);
             }
             let player = e.global::<u32>(PLAYER_POINTER);
@@ -997,7 +1007,11 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
                     0x0095_0a60,
                     game_update::player_steps::animation(e, player, 1)
                 );
-                let drawn = e.call(ACTOR_WEAPON_DRAWN, &args![actor]).u8();
+                let drawn = typed_call!(
+                    crate::ai::FAMILY,
+                    0x008a_16d0,
+                    crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(actor))
+                );
                 e.vcall(
                     actor_process,
                     SLOT_PROCESS_DRAWN,
@@ -1110,7 +1124,12 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                         let index = e.call(WEAPON_INDEX, &args![flags]).u32();
                         selector = e
                             .global(WEAPON_INDEX_TABLE.wrapping_add(index.wrapping_mul(WORD_SIZE)));
-                    } else if e.call(ACTOR_WEAPON_TEST, &args![this]).bool() {
+                    } else if (typed_call!(
+                        crate::ai::FAMILY,
+                        0x008a_6970,
+                        crate::ai::actor_packages::is_weapon_out(e, crate::word_as(this))
+                    ) != 0)
+                    {
                         selector = 1;
                     }
                 }

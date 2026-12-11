@@ -56,6 +56,14 @@ pub mod setup;
 pub mod shader;
 pub mod speedtree;
 
+/// A word as the typed callee's parameter reads it ([`engine_core::abi::Arg::take`]): what a call by address passes,
+/// so a pointer goes as its address and a flag as its low byte.
+#[inline(always)]
+pub(crate) fn word_as<P: engine_core::abi::Arg>(value: impl engine_core::abi::OneWord) -> P {
+    let mut at = 0;
+    P::take(&[value.one_word()], &mut at)
+}
+
 /// The function a virtual call on `this` through vtable `slot` reaches: the word in that slot of
 /// `this`'s vtable, read as `Engine::vcall` reads both words (an unmapped object or vtable stops here
 /// as it would there). Typed code compares it with the typed function the game's classes hold in

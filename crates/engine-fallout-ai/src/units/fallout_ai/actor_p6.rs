@@ -3281,7 +3281,7 @@ pub fn fn_008bcdf0(e: &mut Engine, this: Ptr<Actor>, update: u8, _unused_1: u32)
             let distance = e.call(VECTOR_LENGTH, &args![offset]).f64();
             let radius = e.call(BOUND_RADIUS, &args![bound]).f64();
             let factor = e.global::<f64>(BOUND_RADIUS_FACTOR);
-            let margin = (distance - radius * factor) as f32;
+            let margin = f32::from_bits(x87_store32(x87_sub(distance, x87_mul(radius, factor))));
             let limit = e.call(0x008b_d550, &args![]).f32();
             margin < limit
         });
@@ -8335,6 +8335,20 @@ mod tests {
         assert!(!update(&mut rig, 0));
         assert!(calls_to(&rig.e, slot_target(ACTOR_TABLE, 0x1d0)).is_empty());
         assert!(calls_to(&rig.e, RAGDOLL_ENABLE_ANIM).is_empty());
+    }
+
+    #[test]
+    fn foot_ik_range_rounds_the_scaled_radius_before_subtracting() {
+        // At 008bcfeb the product rounds up by two on main. The margin is 296 or 298.
+        for (control, expected) in [(0x007f, true), (0x027f, false)] {
+            let mut rig = ragdoll_rig();
+            crate::units::crt::set_x87_control_word(&mut rig.e, control);
+            rig.e.set_global(RAGDOLL_RANGE_SETTING, 297.0f32);
+            rig.e.register(VECTOR_LENGTH, |_, _| st0(125_000_328.0));
+            rig.e.register(BOUND_RADIUS, |_, _| st0(100_000_024.0));
+            update(&mut rig, 1);
+            assert_eq!(in_range(&rig), expected, "control word {control:04x}");
+        }
     }
 
     #[test]

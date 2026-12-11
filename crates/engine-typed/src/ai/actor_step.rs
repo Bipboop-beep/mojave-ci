@@ -84,7 +84,7 @@ fn process_of(e: &Engine, actor: u32) -> u32 {
 }
 
 /// A float field loaded with `FLD` (a signalling NaN quieted).
-fn float_at(e: &Engine, at: u32) -> f32 {
+pub(super) fn float_at(e: &Engine, at: u32) -> f32 {
     f32::from_bits(x87_quiet_bits(e.mem.u32(at)))
 }
 
@@ -301,7 +301,6 @@ const PACK_ANIM_GROUP: u32 = 0x005f_2370;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const WEAPON_ANIM_TYPE: u32 = 0x0051_e2a0;
 const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
-const SET_ANIM_ACTION: u32 = 0x008a_73e0;
 const ANIMATION_SLOT: u32 = 0x0049_1040;
 const IDLE_ANIM_GROUP_SECTION: u32 = 0x005f_f160;
 const IDLE_POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
@@ -718,7 +717,16 @@ fn equip_or_reload(e: &mut Engine, actor: u32, animation: u32, equipped_form: u3
         let kind = e.call(WEAPON_ANIM_TYPE, &args![form, 0u32]).u32();
         let group = anim_group(e, actor, [kind, weapon, 0, current]);
         let slot = e.call(ANIMATION_SLOT, &args![current, 4u32]).u32();
-        e.call(SET_ANIM_ACTION, &args![actor, 0x11u32, slot]);
+        typed_call!(
+            FAMILY,
+            0x008a_73e0,
+            super::actor_packages::set_anim_action(
+                e,
+                crate::word_as(actor),
+                crate::word_as(0x11u32),
+                crate::word_as(slot)
+            )
+        );
         play_group(e, current, group, 1, 4);
         if actor == player {
             e.vcall(player, 0x4b0, &args![group, 1u32]);
@@ -751,12 +759,30 @@ fn equip_or_reload(e: &mut Engine, actor: u32, animation: u32, equipped_form: u3
             play_group(e, animation, group, u32::MAX, u32::MAX);
             e.vcall(actor, 0x4b0, &args![group, 1u32]);
             let slot = e.call(ANIMATION_SLOT, &args![animation, 4u32]).u32();
-            e.call(SET_ANIM_ACTION, &args![actor, 9u32, slot]);
+            typed_call!(
+                FAMILY,
+                0x008a_73e0,
+                super::actor_packages::set_anim_action(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(9u32),
+                    crate::word_as(slot)
+                )
+            );
         }
     }
     if actor == player {
         e.vcall(player, 0x4b0, &args![picked, 0u32]);
-        e.call(SET_ANIM_ACTION, &args![player, u32::MAX, 0u32]);
+        typed_call!(
+            FAMILY,
+            0x008a_73e0,
+            super::actor_packages::set_anim_action(
+                e,
+                crate::word_as(player),
+                crate::word_as(u32::MAX),
+                0u32
+            )
+        );
     }
 }
 
@@ -1954,7 +1980,7 @@ fn position_in_frame(
 }
 
 /// A new transform at `at` (`NiTransform`'s constructor, `00476a80`).
-fn transform_new(e: &mut Engine, at: u32) {
+pub(super) fn transform_new(e: &mut Engine, at: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x0047_6a80,

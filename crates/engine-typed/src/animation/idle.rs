@@ -66,7 +66,6 @@ const SEQUENCE_RELEASE_HELPER: u32 = 0x004e_ecb0;
 /// The pipboy query (`0047c850`) of `011de45c`, the anim action set (`008a73e0`) and the
 /// process of an actor (`008d8520`, a leaf).
 const PIPBOY_QUERY_OBJECT: u32 = 0x011d_e45c;
-const ACTOR_SET_ANIM_ACTION: u32 = 0x008a_73e0;
 /// The idle's size, what its deleting destructor frees.
 const IDLE_SIZE: u32 = 0x38;
 // The special idle checks on the animation (`00498290`, `00498170`, `00498910`, `00498670`,
@@ -404,7 +403,16 @@ pub fn idle_detach(e: &mut Engine, idle: Ptr<AnimIdle>) {
             .u32();
         let sequence = pointer_get(e, a + AnimIdle::pSeq.off);
         if held == sequence {
-            e.call(ACTOR_SET_ANIM_ACTION, &args![actor, 0xffff_ffffu32, 0u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008a_73e0,
+                crate::ai::actor_packages::set_anim_action(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(0xffff_ffffu32),
+                    0u32
+                )
+            );
         }
     }
     e.set(idle, AnimIdle::pActor, Ptr::NULL);
@@ -454,7 +462,16 @@ pub fn anim_idle_loaded(e: &mut Engine, this: Ptr<AnimIdle>, kf_model: Ptr) {
             ) {
                 if play_type == 3 {
                     let sequence = pointer_get(e, a + AnimIdle::pSeq.off);
-                    e.call(ACTOR_SET_ANIM_ACTION, &args![actor, 0xdu32, sequence]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x008a_73e0,
+                        crate::ai::actor_packages::set_anim_action(
+                            e,
+                            crate::word_as(actor),
+                            crate::word_as(0xdu32),
+                            crate::word_as(sequence)
+                        )
+                    );
                 }
             } else {
                 typed_call!(
@@ -504,7 +521,16 @@ pub fn idle_begin(e: &mut Engine, this: Ptr<AnimIdle>, sequence: Ptr) -> u8 {
     if e.get(this, AnimIdle::eType) == 3 {
         let held = pointer_get(e, this.addr() + AnimIdle::pSeq.off);
         let actor = e.get(this, AnimIdle::pActor);
-        e.call(ACTOR_SET_ANIM_ACTION, &args![actor, 0xdu32, held]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008a_73e0,
+            crate::ai::actor_packages::set_anim_action(
+                e,
+                crate::word_as(actor),
+                crate::word_as(0xdu32),
+                crate::word_as(held)
+            )
+        );
     }
     1
 }
@@ -535,7 +561,16 @@ pub fn idle_done(e: &mut Engine, this: Ptr<AnimIdle>, animation: Ptr) {
     e.set(this, AnimIdle::eFlags, 3u32);
     let actor = e.get(this, AnimIdle::pActor);
     if !actor.is_null() && anim_action(e, actor.addr()) == 0xd {
-        e.call(ACTOR_SET_ANIM_ACTION, &args![actor, 0xffff_ffffu32, 0u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008a_73e0,
+            crate::ai::actor_packages::set_anim_action(
+                e,
+                crate::word_as(actor),
+                crate::word_as(0xffff_ffffu32),
+                0u32
+            )
+        );
     }
     let play_type = e.get(this, AnimIdle::eType);
     if (play_type == 2 || play_type == 3) && !animation.is_null() {

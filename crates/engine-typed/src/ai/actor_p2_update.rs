@@ -27,13 +27,21 @@
 //! loads with `FLD` and stores or pushes with `FSTP` has a signalling NaN quieted (the frame time
 //! pushed to the timed update, the position's z, the controller's values, the dry height).
 
+use super::actor_ammo::group_type;
+use super::actor_dialogue::setting as setting_bits;
+use super::actor_frame::process_of;
+use super::actor_melee::audio;
+use super::actor_melee::sound_handle_init;
+use super::actor_melee::world_translate;
+use super::actor_package::package_type;
+use super::actor_steps::process as actor_process;
 use super::{
     actor_ammo, actor_core_values, actor_frame, actor_life_state, actor_magic, actor_p2_frame,
     actor_p2_speed, actor_p3, actor_p6b, actor_p7, actor_packages, actor_steps, actor_update,
     mobile_object, movement, word_as, FAMILY,
 };
 use crate::{
-    ai_queries, animation, crt, dispatch, draw, extra_data, forms, game_update, havok, interface,
+    ai_queries, animation, crt, dispatch, extra_data, forms, game_update, havok, interface,
     multibound, pathing, process, scene_node, scripts,
 };
 use engine_core::ptr::Ptr;
@@ -99,7 +107,6 @@ const VOLUME_CAP: u32 = 0x0101_7718;
 /// Actor fields: the process (+0x68), the object whose float +8 holds the water height (+0x64),
 /// the actor value owner (+0xa4), the magic target (+0x94), the in-water byte (+0x14c), the mover
 /// (+0x190) and the sit/sleep state (+0x1ac).
-const PROCESS: u32 = 0x68;
 const WATER_HEIGHT_HOLDER: u32 = 0x64;
 const VALUE_OWNER: u32 = 0xa4;
 const MAGIC_TARGET: u32 = 0x94;
@@ -111,8 +118,6 @@ const SIT_SLEEP_STATE: u32 = 0x1ac;
 const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
 const ACTOR_BLOCKED_TEST: u32 = 0x0043_7bd0;
-const ACTOR_RESTORE_FULL_HEALTH: u32 = 0x008a_0960;
-const ACTOR_SET_LIFE_STATE: u32 = 0x008a_1800;
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 const PLAYER_TEST_0X524D10: u32 = 0x0052_4d10;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
@@ -122,7 +127,6 @@ const CONTROLLER_STATE: u32 = 0x005c_0880;
 const CHARACTER_PROXY_POSITION: u32 = 0x0062_1a40;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
-const TES_WATER_HEIGHT_AT: u32 = 0x0045_cbc0;
 const CELL_GET_WATER_TYPE: u32 = 0x0054_7770;
 const WATER_FORM_GET_DANGEROUS: u32 = 0x0058_0060;
 const WATER_TYPE_COUNT: u32 = 0x0077_8950;
@@ -132,10 +136,7 @@ const ANIMATION_LOOKUP: u32 = 0x0049_1040;
 const ANIMATION_STEP: u32 = 0x0048_f7f0;
 const ANIMATION_ENTRY_TEST_0X4937E0: u32 = 0x0049_37e0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
-const ANIMATION_BLEND_OUT: u32 = 0x0049_94f0;
-const ANIMATION_SPECIAL_IDLE_FREE: u32 = 0x0049_8910;
 const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
-const ANIMATION_FUNCTION_0X4964D0: u32 = 0x0049_64d0;
 const ANIMATION_GROUP_LOADED: u32 = 0x0049_4710;
 const CLEAR_INTERPOLATORS: u32 = 0x0057_1560;
 const GET_BIP_BLEND_VALUE: u32 = 0x00c8_2580;
@@ -219,16 +220,6 @@ struct Frame {
     cell: u32,
 }
 
-/// The actor's process (+0x68), read afresh where the exe reads it.
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The process through `008d8520`.
-fn actor_process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
     f64::from_bits(e.mem.u64(at))
@@ -241,16 +232,6 @@ fn frame_step(e: &mut Engine) -> f64 {
         0x0084_d030,
         scripts::run::float_at_c(e, Ptr::new(FRAME_TIMER))
     )
-}
-
-/// A setting's float (`00403e20` gives its address), as its bits.
-fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
-    let at = typed_call!(
-        game_update::FAMILY,
-        0x0040_3e20,
-        game_update::readers::setting_float(e, setting)
-    );
-    e.mem.u32(at)
 }
 
 /// The float of element `index` of `base` (`00560d30` gives its address), as its bits.
@@ -269,20 +250,11 @@ fn extra_list(e: &mut Engine, actor: u32) -> u32 {
 }
 
 /// The empty call `00483710` (a profiling scope's or a sound handle's end).
-fn nothing(e: &mut Engine, object: u32) {
+pub(super) fn nothing(e: &mut Engine, object: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x0048_3710,
         dispatch::refs::nothing_1(e, object)
-    );
-}
-
-/// `BSSoundHandle`'s constructor (`0041a250`) on a stack handle.
-fn sound_handle_init(e: &mut Engine, handle: u32) {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_a250,
-        extra_data::access::sound_handle_init(e, handle)
     );
 }
 
@@ -293,15 +265,6 @@ fn sound_handle_assign(e: &mut Engine, handle: u32, made: u32) {
         0x0041_8900,
         extra_data::access::sound_handle_copy(e, handle, made)
     );
-}
-
-/// The audio manager (`00453a70`).
-fn audio(e: &mut Engine) -> u32 {
-    typed_call!(
-        game_update::FAMILY,
-        0x0045_3a70,
-        game_update::readers::audio(e)
-    )
 }
 
 /// The reference's position vector (`00436aa0`).
@@ -320,15 +283,6 @@ fn sequence_word(e: &mut Engine, animation: u32, section: i32) -> u16 {
         extra_data::FAMILY,
         0x0043_01b0,
         extra_data::objects::sequence_word(e, animation, section)
-    )
-}
-
-/// The animation group's type (`005f2440`).
-fn group_type(e: &mut Engine, group: u16) -> u32 {
-    typed_call!(
-        animation::FAMILY,
-        0x005f_2440,
-        animation::anim_group::type_of(e, group)
     )
 }
 
@@ -365,7 +319,7 @@ fn mover_flags(e: &mut Engine, actor: u32) -> u32 {
 }
 
 /// `MiddleHighProcess::GetForceNextUpdate` (`00566950`) on the actor.
-fn force_next_update(e: &mut Engine, actor: u32) -> bool {
+pub(super) fn force_next_update(e: &mut Engine, actor: u32) -> bool {
     typed_call!(
         FAMILY,
         0x0056_6950,
@@ -412,7 +366,7 @@ fn water_type(e: &mut Engine, cell: u32) -> u32 {
 }
 
 /// A player animation (`00950a60` with the first-person byte).
-fn player_animation(e: &mut Engine, player: u32, first_person: u8) -> u32 {
+pub(super) fn player_animation(e: &mut Engine, player: u32, first_person: u8) -> u32 {
     typed_call!(
         game_update::FAMILY,
         0x0095_0a60,
@@ -642,15 +596,6 @@ fn update_controller_target(e: &mut Engine, f: &Frame) {
     });
 }
 
-/// The object's world translation (`0045bb80`).
-fn world_translate(e: &mut Engine, object: u32) -> u32 {
-    typed_call!(
-        draw::FAMILY,
-        0x0045_bb80,
-        draw::packet::world_translate(e, object)
-    )
-}
-
 /// Whether the group is a power attack (`005f2670`).
 fn is_power_attack(e: &mut Engine, group: u16) -> bool {
     typed_call!(
@@ -708,16 +653,32 @@ fn update_face_and_life(e: &mut Engine, f: &Frame) {
         }
         let health = e.vcall(process, 0xe4, &[]).f64();
         if health <= 0.0 {
-            e.call(ACTOR_SET_LIFE_STATE, &args![actor, 0u32]);
-            e.call(ACTOR_RESTORE_FULL_HEALTH, &args![actor]);
+            typed_call!(
+                FAMILY,
+                0x008a_1800,
+                super::actor_p3::actor_set_life_state(e, crate::word_as(actor), 0u32)
+            );
+            typed_call!(
+                FAMILY,
+                0x008a_0960,
+                super::actor_p3::actor_restore_full_health_and_conditions(e, crate::word_as(actor))
+            );
             e.call(TRIGGER_FOLLOWER_BARK, &args![actor, 0xbu32]);
         }
     } else {
         e.vcall(process, 0xe0, &[]);
         let health = e.vcall(process, 0xe4, &[]).f64();
         if health <= 0.0 {
-            e.call(ACTOR_SET_LIFE_STATE, &args![actor, 0u32]);
-            e.call(ACTOR_RESTORE_FULL_HEALTH, &args![actor]);
+            typed_call!(
+                FAMILY,
+                0x008a_1800,
+                super::actor_p3::actor_set_life_state(e, crate::word_as(actor), 0u32)
+            );
+            typed_call!(
+                FAMILY,
+                0x008a_0960,
+                super::actor_p3::actor_restore_full_health_and_conditions(e, crate::word_as(actor))
+            );
         }
     }
 }
@@ -781,11 +742,38 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
                     if generic_location(e, entry) == 1 {
                         if actor == f.player {
                             let first = player_animation(e, f.player, 1);
-                            e.call(ANIMATION_BLEND_OUT, &args![first, 4u32, 0u32]);
+                            typed_call!(
+                                crate::animation::FAMILY,
+                                0x0049_94f0,
+                                crate::animation::clear::blend_out(
+                                    e,
+                                    crate::word_as(first),
+                                    crate::word_as(4u32),
+                                    0u8
+                                )
+                            );
                             let second = player_animation(e, f.player, 0);
-                            e.call(ANIMATION_BLEND_OUT, &args![second, 4u32, 0u32]);
+                            typed_call!(
+                                crate::animation::FAMILY,
+                                0x0049_94f0,
+                                crate::animation::clear::blend_out(
+                                    e,
+                                    crate::word_as(second),
+                                    crate::word_as(4u32),
+                                    0u8
+                                )
+                            );
                         } else {
-                            e.call(ANIMATION_BLEND_OUT, &args![animation, 4u32, 0u32]);
+                            typed_call!(
+                                crate::animation::FAMILY,
+                                0x0049_94f0,
+                                crate::animation::clear::blend_out(
+                                    e,
+                                    crate::word_as(animation),
+                                    crate::word_as(4u32),
+                                    0u8
+                                )
+                            );
                         }
                     }
                 }
@@ -977,15 +965,6 @@ fn update_movement_mode(e: &mut Engine, f: &mut Frame) {
         let word = mover_flags(e, actor);
         e.call(ACTOR_SET_MOVE_MODE, &args![actor, word & !0x400u32]);
     }
-}
-
-/// The package's type (`0041ca90`).
-fn package_type(e: &mut Engine, package: u32) -> i32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0041_ca90,
-        ai_queries::queries::package_type(e, package)
-    )
 }
 
 /// The position part: the player in first person's 3D object is put at its position
@@ -1327,10 +1306,16 @@ fn forward_cached_flags(e: &mut Engine, actor: u32) {
 fn store_water_height(e: &mut Engine, actor: u32) {
     let position = e.vcall(actor, SLOT_POSITION, &[]).u32();
     let tes = e.mem.u32(TES);
-    let height = x87_store32(
-        e.call(TES_WATER_HEIGHT_AT, &args![tes, position, 0u32])
-            .f64(),
-    );
+    let height = x87_store32(f64::from(typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_cbc0,
+        crate::game_update::tes_settings::water_height(
+            e,
+            crate::word_as(tes),
+            crate::word_as(position),
+            engine_core::Ptr::new(0)
+        )
+    )));
     let holder = e.mem.u32(actor.wrapping_add(WATER_HEIGHT_HOLDER));
     e.mem.set_u32(holder.wrapping_add(8), height);
 }
@@ -1843,7 +1828,15 @@ fn animation_block_flags(e: &mut Engine, f: &Frame) {
 /// `Animation::SpecialIdleFree(1, 0)`, `Animation::ClearGroup(0x14, 0.0)` and `004964d0` on one
 /// animation.
 fn free_animation(e: &mut Engine, animation: u32) {
-    e.call(ANIMATION_SPECIAL_IDLE_FREE, &args![animation, 1u32, 0u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_8910,
+        crate::animation::special::special_idle_free(e, crate::word_as(animation), 1u8, 0u8)
+    );
     e.call(ANIMATION_CLEAR_GROUP, &args![animation, 0x14u32, 0.0f32]);
-    e.call(ANIMATION_FUNCTION_0X4964D0, &args![animation]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_64d0,
+        crate::animation::helpers::reset_accum_root_translate(e, crate::word_as(animation))
+    );
 }

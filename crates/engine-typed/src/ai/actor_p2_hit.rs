@@ -26,6 +26,9 @@
 //! hit's scale), stored as the exe stores them; a moved float the exe pushes through `FLD` is
 //! quieted as `FLD` quiets it, and the comparisons are the exe's `FCOMP` and flag tests.
 
+use super::actor_melee::collector_list;
+use super::actor_melee::reference_for_3d;
+use super::mobile_object::subtract;
 use super::{
     actor_core_values, actor_dismember, actor_frame, actor_p6, actor_step, actor_update, FAMILY,
 };
@@ -102,7 +105,6 @@ const WEIGHT_OVERRIDE_FLAG: u32 = 0x0052_5420;
 const HIT_EFFECT_VISIBLE: u32 = 0x004b_61d0;
 const RANDOM_ANGLE: u32 = 0x004a_4240;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
-const RANDOM_BYTE_SOURCE: u32 = 0x0040_6cc0;
 const DEFAULT_SOUND_SET_SOURCE: u32 = 0x005c_02f0;
 const DECAL_SCALE_MIN: u32 = 0x004a_40a0;
 const DECAL_SCALE_MAX: u32 = 0x004a_40c0;
@@ -147,7 +149,6 @@ const DECAL_FIELD_BYTE_B: u32 = 0x004a_41e0;
 const DECAL_FIELD_BYTE_C: u32 = 0x004a_4180;
 const DECAL_FIELD_BYTE_D: u32 = 0x004a_4140;
 const DECAL_FIELD_FLOAT_B: u32 = 0x004a_40e0;
-const DECAL_FIELD_FLOAT_C: u32 = 0x009a_9350;
 const DECAL_FIELD_FLOAT_D: u32 = 0x0059_8040;
 
 /// Slots: the player's position (`0x1f4`), the impact target's creature test (`0x21c`), the base
@@ -272,16 +273,6 @@ fn random_decal_scale(e: &mut Engine, entry: u32) -> f32 {
     random_float(e, low, high)
 }
 
-/// `a - b` into `out` (`00439ef0`); answers `out`.
-fn subtract(e: &mut Engine, a: u32, out: u32, b: u32) -> u32 {
-    typed_call!(
-        pathing::FAMILY,
-        0x0043_9ef0,
-        pathing::point::subtract(e, Ptr::new(a), Ptr::new(out), Ptr::new(b))
-    )
-    .addr()
-}
-
 /// `a + b` into `out` (`00439e90`); answers `out`.
 fn add(e: &mut Engine, a: u32, out: u32, b: u32) -> u32 {
     typed_call!(
@@ -356,15 +347,6 @@ fn collidable_object(e: &mut Engine, collidable: u32) -> u32 {
         havok::FAMILY,
         0x00c7_fa90,
         havok::world::scene_object_of(e, Ptr::new(collidable))
-    )
-}
-
-/// The reference a 3D node belongs to (`0056f930`).
-fn reference_for_3d(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(
-        scene::FAMILY,
-        0x0056_f930,
-        scene::helpers::reference_for_3d(e, node)
     )
 }
 
@@ -616,7 +598,7 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
     let angle = call_float(e, RANDOM_ANGLE, &args![]);
     let random_max: f32 = e.global(HIT_RANDOM_MAX);
     let random = random_float(e, 0.0, random_max);
-    let source_value = e.call(RANDOM_BYTE_SOURCE, &args![random]).f64();
+    let source_value = super::decal_random_floor(e, random);
     let whole = typed_call!(
         crt::FAMILY,
         0x00ec_62c0,
@@ -760,15 +742,6 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
     );
 }
 
-/// The collector's list (`00413f40`: `this + 8`).
-fn collector_list(e: &mut Engine, collector: u32) -> u32 {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_3f40,
-        extra_data::records::plane_center(e, collector)
-    )
-}
-
 /// The blood sound and spurt of the impact data `entry` when its sound member names a sound;
 /// whether it played.
 fn blood_spurt(
@@ -862,7 +835,7 @@ fn hit_is_visible(e: &mut Engine, actor: u32, target: u32, position: u32, differ
 }
 
 /// A float setting's value (`00403e20`: the address of its value, loaded).
-fn setting_float(e: &mut Engine, setting: u32) -> f32 {
+pub(super) fn setting_float(e: &mut Engine, setting: u32) -> f32 {
     let at = typed_call!(
         game_update::FAMILY,
         0x0040_3e20,
@@ -1068,7 +1041,7 @@ fn put_second_decal(
     e.mem.set_u8(record + 0x75, byte);
     let value = call_float(e, DECAL_FIELD_FLOAT_B, &args![entry]);
     e.mem.set_f32(record + 0x54, value);
-    let value = call_float(e, DECAL_FIELD_FLOAT_C, &args![entry]);
+    let value = super::decal_float_at_38(e, entry);
     e.mem.set_f32(record + 0x58, value);
     let value = call_float(e, DECAL_FIELD_FLOAT_D, &args![entry]);
     e.mem.set_f32(record + 0x5c, value);

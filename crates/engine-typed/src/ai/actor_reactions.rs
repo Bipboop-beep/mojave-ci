@@ -31,9 +31,17 @@
 //! its sum with the process's base value, each stored as a float: one double operation rounded to
 //! a float, the exe's result at either precision for the float operands it gets.
 
+use super::actor_frame::process_of;
+use super::actor_limbs::child_count;
+use super::actor_p2_update::force_next_update as is_teammate;
+use super::actor_p2_update::player_animation;
+use super::actor_p7::in_combat;
+use super::actor_package::package_type;
+use super::actor_packages::animation_of as actor_animation;
+use super::actor_steps::process as fetch_process;
 use super::{
     actor_core_packages, actor_core_values, actor_factions, actor_frame, actor_p3, actor_p6,
-    actor_p6b, actor_p7, mobile_object, movement, process_lists, word_as, FAMILY,
+    actor_p6b, actor_p7, mobile_object, process_lists, word_as, FAMILY,
 };
 use crate::native::to_float;
 use crate::{ai_queries, crt, dispatch, draw, extra_data, forms, game_update, havok, magic};
@@ -53,7 +61,6 @@ const LIP_SYNC_MANAGER: u32 = 0x011f_11e0;
 const VATS_STATE: u32 = 0x011f_2250;
 /// The actor's fields (PC offsets): its process, killer, murder alarm, queued reload, visibility
 /// flags, death record and the gun skill's four caches.
-const PROCESS: u32 = 0x68;
 const MY_KILLER: u32 = 0xc0;
 const MURDER_ALARM: u32 = 0xc4;
 const RELOAD_TARGET_QUEUED: u32 = 0xf1;
@@ -68,8 +75,6 @@ const GUN_SKILL_VATS: u32 = 0x184;
 /// and the extra data list (`005d43c0`).
 const IS_TARGET_PERCEIVED_AND_HOSTILE: u32 = 0x0093_dee0;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-const ANIMATION_RELOAD_TARGETS: u32 = 0x0049_9240;
-const SET_LIFE_STATE: u32 = 0x008a_1800;
 const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 /// The dialogue package's type.
 const DIALOGUE_PACKAGE: i32 = 0x1c;
@@ -79,47 +84,10 @@ fn zero_double(e: &Engine) -> f64 {
     f64::from_bits(e.mem.u64(ZERO_DOUBLE))
 }
 
-/// The actor's process (its word +0x68, read afresh where the exe reads it).
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(PROCESS))
-}
-
-/// The actor's process through `008d8520`.
-fn fetch_process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 /// A slot of the actor's process, the process fetched through `008d8520` first.
 fn process_call(e: &mut Engine, actor: u32, slot: u32, words: &[u32]) -> Ret {
     let process = fetch_process(e, actor);
     e.vcall(process, slot, words)
-}
-
-/// The player's teammate byte (`00566950`).
-fn is_teammate(e: &mut Engine, actor: u32) -> bool {
-    typed_call!(
-        FAMILY,
-        0x0056_6950,
-        movement::force_next_update(e, Ptr::new(actor))
-    ) != 0
-}
-
-/// `Actor::bInCombat` (`00493bb0`).
-fn in_combat(e: &mut Engine, actor: u32) -> bool {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0049_3bb0,
-        ai_queries::queries::byte_at_104(e, actor)
-    ) != 0
-}
-
-/// A package's type (`0041ca90`).
-fn package_type(e: &mut Engine, package: u32) -> i32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0041_ca90,
-        ai_queries::queries::package_type(e, package)
-    )
 }
 
 /// The extra data list's talking actor removed (`0042e130`).
@@ -191,11 +159,21 @@ pub fn do_death_stuff(e: &mut Engine, this: Ptr) {
         0x0040_8d60,
         game_update::readers::setting_byte(e, 0x011e_0888)
     );
-    if e.mem.u8(essential_only) != 0 && e.call(0x0087_f3d0, &args![this]).bool() {
+    if e.mem.u8(essential_only) != 0
+        && typed_call!(
+            FAMILY,
+            0x0087_f3d0,
+            super::actor_core_values::get_essential(e, crate::word_as(this))
+        )
+    {
         return;
     }
     if e.mem.u8(actor.wrapping_add(SET_ON_DEATH)) != 0 {
-        e.call(SET_LIFE_STATE, &args![this, 2u32]);
+        typed_call!(
+            FAMILY,
+            0x008a_1800,
+            super::actor_p3::actor_set_life_state(e, crate::word_as(this), 2u32)
+        );
         return;
     }
     e.mem.set_u8(actor.wrapping_add(SET_ON_DEATH), 1);
@@ -206,7 +184,11 @@ pub fn do_death_stuff(e: &mut Engine, this: Ptr) {
         && e.vcall(killer, 0x218, &args![]).bool()
     {
         let mut witness = actor;
-        let owner = e.call(0x0056_7790, &args![this]).u32();
+        let owner = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7790,
+            crate::cell_refs::refr_ownership::owner(e, crate::word_as(this))
+        );
         let slot_21c = e.vcall(actor, 0x21c, &args![]).bool();
         if !slot_21c && owner == 0 {
             typed_call!(
@@ -216,11 +198,21 @@ pub fn do_death_stuff(e: &mut Engine, this: Ptr) {
             );
         } else {
             if owner != 0 {
-                if e.call(0x0040_1170, &args![owner]).u32() == 0x2a {
+                if u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(owner))
+                )) == 0x2a
+                {
                     witness = e
                         .call(0x0097_0a20, &args![PROCESS_LISTS, owner, 0u32])
                         .u32();
-                } else if e.call(0x0040_1170, &args![owner]).u32() == 8 {
+                } else if u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(owner))
+                )) == 8
+                {
                     witness = e
                         .call(0x0097_0b30, &args![PROCESS_LISTS, owner, 0u32, 0u32])
                         .u32();
@@ -257,7 +249,15 @@ pub fn do_death_stuff(e: &mut Engine, this: Ptr) {
             extra_data::access::save_form(e, actor)
         );
         if extra != 0 {
-            e.call(0x0047_ead0, &args![extra.wrapping_add(0x30), 0u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_ead0,
+                crate::forms::actor_data_factions::flag_player_factions(
+                    e,
+                    crate::word_as(extra.wrapping_add(0x30)),
+                    0u32
+                )
+            );
         }
     }
     let killer = e.mem.u32(actor.wrapping_add(MY_KILLER));
@@ -269,7 +269,11 @@ pub fn do_death_stuff(e: &mut Engine, this: Ptr) {
         let process = fetch_process(e, actor);
         e.vcall(process, 0x4c0, &args![this, 0u32, 0u32, 0x7fu32]);
     }
-    e.call(SET_LIFE_STATE, &args![this, 2u32]);
+    typed_call!(
+        FAMILY,
+        0x008a_1800,
+        super::actor_p3::actor_set_life_state(e, crate::word_as(this), 2u32)
+    );
     if in_combat(e, actor) {
         e.vcall(actor, 0x434, &args![0u32]);
     }
@@ -496,7 +500,15 @@ pub fn should_help(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 pub fn reload_queued_targets(e: &mut Engine, this: Ptr) {
     let queued = u32::from(e.mem.u8(this.addr().wrapping_add(RELOAD_TARGET_QUEUED)));
     let animation = e.vcall(this.addr(), 0x1e4, &args![]).u32();
-    e.call(ANIMATION_RELOAD_TARGETS, &args![animation, queued]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_9240,
+        crate::animation::clear::reload_targets(
+            e,
+            crate::word_as(animation),
+            crate::word_as(queued)
+        )
+    );
     e.mem
         .set_u8(this.addr().wrapping_add(RELOAD_TARGET_QUEUED), 0);
 }
@@ -511,27 +523,29 @@ pub fn reload_targets(e: &mut Engine, this: Ptr, flag: u8) {
         for first_person in [1u8, 0] {
             if player_animation(e, player, first_person) != 0 {
                 let animation = player_animation(e, player, first_person);
-                e.call(ANIMATION_RELOAD_TARGETS, &args![animation, flag]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_9240,
+                    crate::animation::clear::reload_targets(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(flag)
+                    )
+                );
             }
         }
     } else if actor_animation(e, this) != 0 && process_of(e, this.addr()) != 0 {
         let animation = actor_animation(e, this);
-        e.call(ANIMATION_RELOAD_TARGETS, &args![animation, flag]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_9240,
+            crate::animation::clear::reload_targets(
+                e,
+                crate::word_as(animation),
+                crate::word_as(flag)
+            )
+        );
     }
-}
-
-/// `PlayerCharacter::GetAnimation` (`00950a60`).
-fn player_animation(e: &mut Engine, player: u32, first_person: u8) -> u32 {
-    typed_call!(
-        game_update::FAMILY,
-        0x0095_0a60,
-        game_update::player_steps::animation(e, player, first_person)
-    )
-}
-
-/// `Actor::GetAnimation` (`008b70d0`).
-fn actor_animation(e: &mut Engine, this: Ptr) -> u32 {
-    typed_call!(FAMILY, 0x008b_70d0, actor_frame::actor_animation(e, this))
 }
 
 // Typed from 008b0ba0
@@ -610,15 +624,6 @@ pub fn init_lighting_property(e: &mut Engine, this: Ptr, node: Ptr) {
         property = e.call(0x004b_5710, &args![chosen]).u32();
     }
     e.vcall(process, 0x4fc, &args![property]);
-}
-
-/// `NiNode::GetArrayCount` (`0043b480`).
-fn child_count(e: &mut Engine, node: u32) -> u32 {
-    u32::from(typed_call!(
-        dispatch::FAMILY,
-        0x0043_b480,
-        dispatch::scene::child_count(e, Ptr::new(node))
-    ))
 }
 
 // Typed from 008b0d30
@@ -796,11 +801,14 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
     let mut target_ok = true;
     let list = e.call(EXTRA_DATA_LIST, &args![this]).u32();
     remove_talking_actor(e, list);
-    e.vcall(process, 0x24c, &args![0u32]);
-    let mut package = e.vcall(process, 0x20c, &args![]).u32();
+    // Each callback can replace the process. These three slots load +0x68 directly.
+    let current_process =
+        |e: &mut Engine, slot, words: &[u32]| e.vcall(process_of(e, actor), slot, words);
+    current_process(e, 0x24c, &args![0u32]);
+    let mut package = current_process(e, 0x20c, &args![]).u32();
     if package == 0 || package_type(e, package) != DIALOGUE_PACKAGE {
         current = false;
-        package = e.vcall(process, 0x22c, &args![]).u32();
+        package = current_process(e, 0x22c, &args![]).u32();
     }
     if package != 0 && package_type(e, package) == DIALOGUE_PACKAGE {
         let player = e.mem.u32(PLAYER);

@@ -22,12 +22,16 @@
 //! (`engine_core::x87`): a body part's angle in degrees times the double `pi / 180`, and the actor's
 //! scale times the part's, each rounded as `FMUL` rounds it and stored as a float.
 
+use super::actor_core_packages::parent_cell;
+use super::actor_step::transform_new;
+use super::actor_steps::base_form;
+use super::actor_steps::process;
 use super::{
     actor_dismember, actor_frame, actor_p2_items, actor_reactions, actor_steps, movement, FAMILY,
 };
 use crate::{
-    ai_queries, animation, crt, dispatch, distant_terrain, draw, extra_data, facegen, game_update,
-    multibound, pathing, scene, scripts,
+    animation, crt, dispatch, distant_terrain, draw, extra_data, facegen, game_update, multibound,
+    pathing, scene, scripts,
 };
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -70,20 +74,6 @@ const CAST_TARGET: u32 = 0x0118_3a00;
 /// 1.0 as a float.
 const ONE: u32 = 0x3f80_0000;
 
-/// The actor's base form (`004181e0`).
-fn base_form(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_81e0,
-        extra_data::access::save_form(e, actor)
-    )
-}
-
-/// The actor's process through `008d8520`.
-fn process(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 /// The reference's 3D (`0043fcd0`).
 fn reference_3d(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(
@@ -94,17 +84,8 @@ fn reference_3d(e: &mut Engine, reference: u32) -> u32 {
     .addr()
 }
 
-/// The reference's parent cell (`008d6f30`).
-fn parent_cell(e: &mut Engine, reference: u32) -> u32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x008d_6f30,
-        ai_queries::queries::word_at_40(e, reference)
-    )
-}
-
 /// The object's world node (`009611e0`).
-fn world_node(e: &mut Engine, object: u32) -> u32 {
+pub(super) fn world_node(e: &mut Engine, object: u32) -> u32 {
     typed_call!(
         FAMILY,
         0x0096_11e0,
@@ -122,7 +103,7 @@ fn node_name(e: &mut Engine, node: u32) -> u32 {
 }
 
 /// A node's number of children (`0043b480`).
-fn child_count(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn child_count(e: &mut Engine, node: u32) -> u32 {
     u32::from(typed_call!(
         dispatch::FAMILY,
         0x0043_b480,
@@ -187,7 +168,11 @@ fn limb_name_into(e: &mut Engine, name: u32, part_index: u32) {
 /// A new `NiNode` (`00aa13e0` allocates [`NODE_SIZE`] bytes, `00a5ecb0` builds it), or 0 when the
 /// allocation fails.
 fn new_node(e: &mut Engine) -> u32 {
-    let block = e.call(0x00aa_13e0, &args![NODE_SIZE]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(NODE_SIZE))
+    );
     if block == 0 {
         return 0;
     }
@@ -197,15 +182,6 @@ fn new_node(e: &mut Engine) -> u32 {
         scene::node::node_new(e, Ptr::new(block), 0)
     )
     .addr()
-}
-
-/// A new transform at `at` (`00476a80`).
-fn transform_new(e: &mut Engine, at: u32) {
-    typed_call!(
-        dispatch::FAMILY,
-        0x0047_6a80,
-        dispatch::math::transform_new(e, Ptr::new(at))
-    );
 }
 
 /// `this * other` into `out` (`0062c250`), copied into `into` (13 words).
@@ -438,7 +414,11 @@ fn piece_in_frame(
     let (x, y, z) = (e.mem.u32(euler), e.mem.u32(euler + 4), e.mem.u32(euler + 8));
     e.call(0x00a5_9540, &args![transform_a, x, y, z]);
     e.mem.set_u32(transform_a + 0x30, ONE);
-    let parent_transform = e.call(0x0046_1130, &args![parent]).u32();
+    let parent_transform = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1130,
+        crate::forms::unplaced_members::member_68(e, crate::word_as(parent))
+    );
     compose_into(e, parent_transform, composed_part, transform_a, transform_b);
     let mut clone = if hide_only == 0 {
         let clone = clone_limb(e, this, limb, cloning);
@@ -583,7 +563,11 @@ fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
     }
     let owner = if e.vcall(this, 0x1e8, &args![]).u32() != 0 {
         let list = e.vcall(this, 0x1e8, &args![]).u32();
-        e.call(0x0040_7840, &args![list]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_7840,
+            crate::magic::effect_setting::enchant_effect(e, crate::word_as(list))
+        )
     } else {
         0
     };
@@ -628,13 +612,21 @@ fn place_clone(e: &mut Engine, root: u32, limb: u32, clone: u32, transforms: [u3
     let [transform_c, transform_d, composed_limb] = transforms;
     transform_new(e, transform_c);
     transform_new(e, transform_d);
-    let root_transform = e.call(0x0046_1130, &args![root]).u32();
+    let root_transform = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1130,
+        crate::forms::unplaced_members::member_68(e, crate::word_as(root))
+    );
     typed_call!(
         scene::FAMILY,
         0x008b_42e0,
         scene::skin::transform_inverse(e, Ptr::new(root_transform), Ptr::new(transform_c))
     );
-    let limb_transform = e.call(0x0046_1130, &args![limb]).u32();
+    let limb_transform = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1130,
+        crate::forms::unplaced_members::member_68(e, crate::word_as(limb))
+    );
     compose_into(e, transform_c, composed_limb, limb_transform, transform_d);
     typed_call!(
         animation::FAMILY,
@@ -666,15 +658,27 @@ fn explosion_and_debris(e: &mut Engine, this: u32, part_data: u32, transform: u3
         }
         e.call(0x009a_c9c0, &words);
     }
-    if e.call(0x0040_7840, &args![part_data]).u32() != 0
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7840,
+        crate::magic::effect_setting::enchant_effect(e, crate::word_as(part_data))
+    ) != 0
         && typed_call!(FAMILY, 0x008b_6220, part_byte_78(e, Ptr::new(part_data))) > 0
     {
-        let actor_scale = e.call(0x0056_7400, &args![this]).f64();
+        let actor_scale = f64::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7400,
+            crate::cell_refs::refr_ownership::scale(e, crate::word_as(this))
+        ));
         let part_scale = e.call(0x0064_47b0, &args![part_data]).f64();
         let scale = x87_quiet_bits(x87_store32(x87_mul(part_scale, actor_scale)));
         let count = typed_call!(FAMILY, 0x008b_6220, part_byte_78(e, Ptr::new(part_data)));
         let place = parent_cell(e, this);
-        let object = e.call(0x0040_7840, &args![part_data]).u32();
+        let object = typed_call!(
+            crate::magic::FAMILY,
+            0x0040_7840,
+            crate::magic::effect_setting::enchant_effect(e, crate::word_as(part_data))
+        );
         e.call(
             0x004f_a6f0,
             &args![object, place, transform + 0x24, u32::from(count), scale],
@@ -710,7 +714,11 @@ fn sound_effects(
     };
     let list = if sound != 0 { sound + 0x18 } else { 0 };
     if list == 0
-        || e.call(0x0048_cee0, &args![list]).u32() == 0
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cee0,
+            crate::forms::component_parts::string_part_length(e, crate::word_as(list))
+        ) == 0
         || e.mem.u32(this + SOUND_BLOCKER) != 0
     {
         return;
@@ -719,15 +727,27 @@ fn sound_effects(
         if !enabled {
             continue;
         }
-        let actor_scale = x87_store32(e.call(0x0056_7400, &args![this]).f64());
+        let actor_scale = x87_store32(f64::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7400,
+            crate::cell_refs::refr_ownership::scale(e, crate::word_as(this))
+        )));
         let position: Vec<u32> = (0..3)
             .map(|word| e.mem.u32(transform + 0x24 + 4 * word))
             .collect();
         let matrix_at = if round == 0 {
             transform
         } else {
-            e.call(0x004b_45b0, &args![transform, inverse_scratch])
-                .u32()
+            typed_call!(
+                crate::scene::FAMILY,
+                0x004b_45b0,
+                crate::scene::maths::inverse(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(inverse_scratch)
+                )
+            )
+            .addr()
         };
         let matrix: Vec<u32> = (0..9).map(|word| e.mem.u32(matrix_at + 4 * word)).collect();
         let handle = e.vcall(list, 0x14, &args![]).u32();
@@ -1012,10 +1032,16 @@ pub fn clear_dismembered_limbs(e: &mut Engine, this: Ptr) {
         let node_name = node_name(e, node);
         let name = e.call(0x0043_b1b0, &args![node_name]).u32();
         if name == 0
-            || e.call(
+            || engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::game_update::FAMILY,
                 0x0045_64f0,
-                &args![name, DISMEMBERED_LIMB_PREFIX, PREFIX_LENGTH],
-            )
+                crate::game_update::tes_helpers::strnicmp(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(DISMEMBERED_LIMB_PREFIX),
+                    crate::word_as(PREFIX_LENGTH)
+                )
+            ))
             .u32()
                 != 0
         {

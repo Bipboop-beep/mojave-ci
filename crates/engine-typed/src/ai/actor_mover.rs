@@ -43,6 +43,9 @@
 //! float the exe copies through the x87 stack (`FLD`/`FSTP`) has a signalling NaN quieted.
 
 use super::base_process::low_half;
+use super::middle_low_process::actor_process as process_of;
+use super::mobile_object::quiet as fpu_copy;
+use super::mobile_object::subtract;
 use super::{
     actor_core_packages, actor_frame, actor_life_state, actor_p2_equip, actor_p3, actor_p6b,
     actor_pathing, actor_reactions, actor_steps, actor_update, mobile_object, movement, word_as,
@@ -132,9 +135,6 @@ const GLOBAL_TIMER_OBJECT: u32 = 0x011f_6394;
 const STALE_PATH_FORMAT: u32 = 0x0109_2278;
 
 /// `operator new`, `operator delete` and the game heap's allocator.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-const ALLOCATE: u32 = 0x00aa_13e0;
 /// The message queue: its object's constructor and its `NiPointer`'s assignment.
 const QUEUE_CONSTRUCT: u32 = 0x008d_f900;
 const QUEUE_POINTER_SET: u32 = 0x0090_57d0;
@@ -163,7 +163,6 @@ const REPORT_PATH_END: u32 = 0x0087_b650;
 const REPORT_MOVE_DONE: u32 = 0x0087_b190;
 /// The `TES` water height at a position in a cell, its nav mesh info map, the grid coordinates'
 /// pack.
-const WATER_HEIGHT_AT: u32 = 0x0045_cbc0;
 const NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 const PACK_GRID_COORDS: u32 = 0x0058_7410;
 /// `TESObjectREFR`'s world space, relevant water height, move to a new space and location set;
@@ -178,9 +177,7 @@ const GET_DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// The actor's: movement stop, furniture leave, `CanMove`, movement test, speed, `IsVisible`,
 /// slot 0x218 answer, `IsFollowing_ov2`, follow fallback, a float, placement and request byte
 /// setter.
-const ACTOR_STOP_MOVEMENT: u32 = 0x0088_1860;
 const ACTOR_SLOT_218: u32 = 0x008e_ea60;
-const ACTOR_PLACE: u32 = 0x008a_d1c0;
 /// The animation's delta, table element and `ShouldBeMoving`.
 const ANIMATION_GET_DELTA: u32 = 0x0049_4390;
 const ANIMATION_ELEMENT: u32 = 0x0049_1040;
@@ -260,12 +257,6 @@ fn actor(e: &Engine, mover: u32) -> u32 {
     field(e, mover, ACTOR)
 }
 
-/// A float the exe copies through the x87 stack: a signalling NaN quieted.
-#[inline]
-fn fpu_copy(value: f32) -> f32 {
-    f32::from_bits(x87_quiet_bits(value.to_bits()))
-}
-
 /// Twelve bytes copied as three words.
 fn copy_point(e: &mut Engine, from: u32, to: u32) {
     for offset in [0, 4, 8] {
@@ -326,11 +317,6 @@ fn parent_cell(e: &Engine, reference: u32) -> u32 {
     e.mem.u32(reference.wrapping_add(0x40))
 }
 
-#[inline]
-fn process_of(e: &Engine, actor: u32) -> u32 {
-    e.mem.u32(actor.wrapping_add(0x68))
-}
-
 /// A cell's loaded test (`00450ff0`) and interior test (`00425fd0`).
 #[inline]
 fn cell_is_loaded(e: &Engine, cell: u32) -> bool {
@@ -373,7 +359,7 @@ fn player_sleeping(e: &mut Engine) -> bool {
 }
 
 /// `MobileObject::GetCurrentProcessType`.
-fn process_type(e: &mut Engine, actor: u32) -> i32 {
+pub(super) fn process_type(e: &mut Engine, actor: u32) -> i32 {
     typed_call!(
         FAMILY,
         0x0093_1850,
@@ -409,7 +395,11 @@ fn delete_handler(e: &mut Engine, handler: u32) {
 /// The message queue replaced by a new 0x1c-byte object (`00aa13e0`, `008df900`) through
 /// `009057d0`.
 fn reset_message_queue(e: &mut Engine, mover: u32) {
-    let block = e.call(ALLOCATE, &args![0x1cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x1cu32)
+    );
     let queue = if block != 0 {
         e.call(QUEUE_CONSTRUCT, &args![block]).u32()
     } else {
@@ -423,7 +413,12 @@ fn reset_message_queue(e: &mut Engine, mover: u32) {
 
 /// A detailed handler for the actor alone (`operator new(0xe4)`, `009dff40`), or null.
 fn new_simple_handler(e: &mut Engine, mover: u32, actor: u32) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0xe4u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xe4u32)
+    )
+    .addr();
     if block != 0 {
         e.call(DETAILED_HANDLER_SIMPLE, &args![block, actor, mover])
             .u32()
@@ -435,7 +430,12 @@ fn new_simple_handler(e: &mut Engine, mover: u32, actor: u32) -> u32 {
 /// A handler for the path (`operator new(size)`, then `construct` with the actor, the mover, the
 /// path's `NiPointer` and the request read after the allocation), or null.
 fn new_path_handler(e: &mut Engine, mover: u32, actor: u32, size: u32, construct: u32) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![size]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .addr();
     if block != 0 {
         let request = request(e, mover);
         e.call(
@@ -482,16 +482,6 @@ fn path_node(e: &mut Engine, path: u32, index: u32) -> u32 {
         0x006e_78b0,
         pathing::search::solution_node(e, Ptr::new(path), index)
     )
-}
-
-/// `out = a - b` (`00439ef0`); `out`.
-fn subtract(e: &mut Engine, a: u32, out: u32, b: u32) -> u32 {
-    typed_call!(
-        pathing::FAMILY,
-        0x0043_9ef0,
-        pathing::point::subtract(e, Ptr::new(a), Ptr::new(out), Ptr::new(b))
-    )
-    .addr()
 }
 
 /// A point's `x*x + y*y` stored to a float (`00595c80`).
@@ -690,7 +680,11 @@ pub fn new(e: &mut Engine, this: Ptr, actor: Ptr) -> Ptr {
 pub fn delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x009d_aef0, destroy(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -782,7 +776,11 @@ fn start_pathing_in_frame(e: &mut Engine, this: Ptr, given: u32, raw: u32) -> bo
         _ => None,
     };
     if let Some(size) = size {
-        let block = e.call(ALLOCATE, &args![size]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, crate::word_as(size))
+        );
         let object = if block != 0 {
             copy_request(e, kind, block, given)
         } else {
@@ -1208,7 +1206,11 @@ pub fn take_path(e: &mut Engine, this: Ptr, delta_time: f32) {
         request_set_actor(e, held, actor);
         let verdict = check_path_from(e, request(e, m), self::path(e, m), 0);
         if verdict == -1 || verdict == 0 {
-            e.call(ACTOR_STOP_MOVEMENT, &args![actor, true]);
+            typed_call!(
+                FAMILY,
+                0x0088_1860,
+                super::actor_core_packages::move_to_navmesh_point(e, crate::word_as(actor), true)
+            );
             set_field(e, m, STATE, STATE_FAILED);
             typed_call!(FAMILY, 0x009d_e490, set_pathing_failed(e, this, true));
             return;
@@ -1493,7 +1495,11 @@ pub fn react_to_process_level(e: &mut Engine, this: Ptr) {
     if handler == 0 || typed_call!(FAMILY, 0x009d_cd40, movement::is_pathing_complete(e, this)) {
         let flags = e.mem.u32(GLOBAL_FLAGS_OBJECT);
         if e.mem.u32(flags + 0x244) & 2 == 0 {
-            e.call(ACTOR_STOP_MOVEMENT, &args![actor, false]);
+            typed_call!(
+                FAMILY,
+                0x0088_1860,
+                super::actor_core_packages::move_to_navmesh_point(e, crate::word_as(actor), false)
+            );
         }
         return;
     }
@@ -1929,7 +1935,11 @@ fn rebuild_detailed_handler(e: &mut Engine, this: Ptr, actor: u32) {
             && e.mem.u8(request(e, m) + 0x9b) != 0
             && second_count(e, path(e, m)) != 0;
         if !usable {
-            e.call(ACTOR_STOP_MOVEMENT, &args![actor, true]);
+            typed_call!(
+                FAMILY,
+                0x0088_1860,
+                super::actor_core_packages::move_to_navmesh_point(e, crate::word_as(actor), true)
+            );
             set_field(e, m, STATE, STATE_FAILED_PROCESS_UPDATE);
             typed_call!(FAMILY, 0x009d_e490, set_pathing_failed(e, this, true));
             return;
@@ -2351,7 +2361,16 @@ fn request_end_below_water(
     };
     let position = position_of(e, end(request(e, m)), first);
     let tes = e.mem.u32(TES_POINTER);
-    let height = e.call(WATER_HEIGHT_AT, &args![tes, position, cell]).f64();
+    let height = f64::from(typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_cbc0,
+        crate::game_update::tes_settings::water_height(
+            e,
+            crate::word_as(tes),
+            crate::word_as(position),
+            crate::word_as(cell)
+        )
+    ));
     let position = position_of(e, end(request(e, m)), second);
     f64::from(e.mem.f32(position + 8)) < height
 }
@@ -2471,9 +2490,19 @@ fn place_outside_nav_mesh(e: &mut Engine, m: u32, actor: u32, scratch: u32) {
     let space = word(e, destination + 0x1c);
     let word_18 = word(e, destination + 0x18);
     let position = position_of(e, destination, scratch);
-    e.call(
-        ACTOR_PLACE,
-        &args![actor, position, 0.0f32, word_18, space, 0u32, 1u32],
+    typed_call!(
+        FAMILY,
+        0x008a_d1c0,
+        super::actor_life_state::move_group(
+            e,
+            crate::word_as(actor),
+            crate::word_as(position),
+            0.0f32,
+            crate::word_as(word_18),
+            crate::word_as(space),
+            false,
+            true
+        )
     );
 }
 
@@ -2923,7 +2952,11 @@ fn load_request(e: &mut Engine, m: u32, buffer: Ptr, actor: u32, kind_at: u32) {
 /// `LoadGame`'s path: made (`00aa13e0`, `006e7650`), held and loaded, then each node checked; true
 /// for a stale path (printed).
 fn load_path(e: &mut Engine, m: u32, buffer: Ptr, actor: u32) -> bool {
-    let block = e.call(ALLOCATE, &args![0x44u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x44u32)
+    );
     let made = if block != 0 {
         typed_call!(
             pathing::FAMILY,

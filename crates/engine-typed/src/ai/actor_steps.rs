@@ -69,7 +69,7 @@ fn process_of(e: &Engine, actor: u32) -> u32 {
 }
 
 /// The actor's process through `008d8520`.
-fn process(e: &mut Engine, actor: u32) -> u32 {
+pub(super) fn process(e: &mut Engine, actor: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
 }
 
@@ -280,7 +280,7 @@ pub fn set_actors_animation(e: &mut Engine, this: Ptr, actor: Ptr, mode: i32, fl
 // ---- Swimming ----------------------------------------------------------------------------------
 
 /// The base form (`004181e0`, the extra data family's).
-fn base_form(e: &mut Engine, actor: u32) -> u32 {
+pub(super) fn base_form(e: &mut Engine, actor: u32) -> u32 {
     typed_call!(
         extra_data::FAMILY,
         0x0041_81e0,

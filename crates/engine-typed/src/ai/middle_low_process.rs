@@ -412,7 +412,7 @@ fn actor_slot_22c(e: &mut Engine, actor: u32) -> bool {
 
 /// An actor's process (its word at +0x68; `008d8520` in the exe).
 #[inline]
-fn actor_process(e: &Engine, actor: u32) -> u32 {
+pub(super) fn actor_process(e: &Engine, actor: u32) -> u32 {
     e.mem.u32(actor.wrapping_add(0x68))
 }
 

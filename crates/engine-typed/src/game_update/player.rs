@@ -426,9 +426,19 @@ fn add_regenerated_round(e: &mut Engine, weapon_form: u32) {
         let player = e.mem.u32(PLAYER_SINGLETON);
         let second = e.call(0x0052_5980, &args![weapon_form, player]).u32();
         let player = e.mem.u32(PLAYER_SINGLETON);
-        e.call(
+        typed_call!(
+            crate::ai::FAMILY,
             0x0088_c830,
-            &args![player, second, 1u32, 0u32, 1u32, 0u32, 0u32],
+            crate::ai::actor_p2_equip::equip_object(
+                e,
+                crate::word_as(player),
+                crate::word_as(second),
+                crate::word_as(1u32),
+                engine_core::Ptr::new(0),
+                1u8,
+                0u8,
+                0u8
+            )
         );
         e.call(0x0048_1680, &args![object]);
     });
@@ -464,7 +474,11 @@ fn held_attack_goes_on(e: &mut Engine, this: u32, main_state: u32) -> bool {
     ) != 0
         && e.mem.u8(ATTACK_HELD) != 0
         && e.vcall(process, 0x14c, &args![]).u32() != 0
-        && e.call(0x008a_6970, &args![this]).bool()
+        && (typed_call!(
+            crate::ai::FAMILY,
+            0x008a_6970,
+            crate::ai::actor_packages::is_weapon_out(e, crate::word_as(this))
+        ) != 0)
 }
 
 /// The free-flight push (around `0x942793`, collision off): the move is `position` less `second`
@@ -785,10 +799,22 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             if actor_timer as f64 <= zero {
                 let setting = BUMP_ACTION_VALUE.wrapping_add(4);
                 let value = e.mem.u32(setting);
-                e.call(0x008b_c240, &args![this, value]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x008b_c240,
+                    crate::ai::actor_p6::set_action_value(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(value)
+                    )
+                );
             }
         }
-        let cached = e.call(0x008b_bc10, &args![this]).bool(); // -0x79
+        let cached = (typed_call!(
+            crate::ai::FAMILY,
+            0x008b_bc10,
+            crate::ai::actor_p6::iron_sights(e, crate::word_as(this))
+        ) != 0); // -0x79
         let process = e.mem.u32(this.wrapping_add(F_PROCESS));
         let combat_process_flag = cached && e.vcall(process, 0x454, &args![]).bool();
         if combat_process_flag {
@@ -902,7 +928,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             && e.vcall(owner, 8, &args![0x32u32]).i32() <= 0
         {
             let handler = e.mem.u32(DATA_HANDLER);
-            let object = e.call(0x0089_f4e0, &args![handler]).u32();
+            let object = typed_call!(
+                crate::ai::FAMILY,
+                0x0089_f4e0,
+                crate::ai::actor_p3::fn_0089f4e0(e, crate::word_as(handler))
+            );
             e.call(0x0097_4af0, &args![PROCESS_LISTS, object]);
             e.mem.set_u8(this.wrapping_add(F_CATEYE), 0);
         }
@@ -1114,7 +1144,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 let toggled = !byte(e, this.wrapping_add(F_THIRD_PERSON));
                 e.mem
                     .set_u8(this.wrapping_add(F_THIRD_PERSON), u8::from(toggled));
-                e.call(0x008d_3550, &args![this, delta]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_3550,
+                    crate::ai::character::update(e, crate::word_as(this), crate::word_as(delta))
+                );
                 let first_person = !byte(e, this.wrapping_add(F_THIRD_PERSON));
                 let animation = typed_call!(
                     FAMILY,
@@ -1197,7 +1231,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         e.call(0x0093_a5f0, &args![this, 0u32]);
                         e.mem.set_f32(CONTROLLED_TIME, 0.0f32);
                     }
-                    e.call(0x0088_d640, &args![this]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0088_d640,
+                        crate::ai::actor_p2_equip::get_out_of_furniture_quick(
+                            e,
+                            crate::word_as(this)
+                        )
+                    );
                     e.mem.set_f32(CONTROLLED_TIME, 0.0f32);
                     break 'update;
                 }
@@ -1319,15 +1360,37 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let ahead: f32 = e.mem.f32(MOVE_SPEED);
             let behind: f32 = e.mem.f32(LOOK_SPEED);
             if byte(e, this.wrapping_add(F_THIRD_PERSON)) {
-                e.call(0x0089_5110, &args![this, ahead, behind]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0089_5110,
+                    crate::ai::actor_p3::actor_pick_animations(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(ahead),
+                        crate::word_as(behind)
+                    )
+                );
             }
             let toggled = !byte(e, this.wrapping_add(F_THIRD_PERSON));
             e.mem
                 .set_u8(this.wrapping_add(F_THIRD_PERSON), u8::from(toggled));
             if byte(e, this.wrapping_add(F_THIRD_PERSON)) {
-                e.call(0x0089_5110, &args![this, ahead, behind]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0089_5110,
+                    crate::ai::actor_p3::actor_pick_animations(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(ahead),
+                        crate::word_as(behind)
+                    )
+                );
             }
-            e.call(0x008d_3550, &args![this, delta]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008d_3550,
+                crate::ai::character::update(e, crate::word_as(this), crate::word_as(delta))
+            );
             let first_person = !byte(e, this.wrapping_add(F_THIRD_PERSON));
             let animation = typed_call!(
                 FAMILY,
@@ -1342,7 +1405,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let toggled = !byte(e, this.wrapping_add(F_THIRD_PERSON));
             e.mem
                 .set_u8(this.wrapping_add(F_THIRD_PERSON), u8::from(toggled));
-            e.call(0x008d_3550, &args![this, delta]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008d_3550,
+                crate::ai::character::update(e, crate::word_as(this), crate::word_as(delta))
+            );
             let first_person = !byte(e, this.wrapping_add(F_THIRD_PERSON));
             let animation = typed_call!(
                 FAMILY,
@@ -1661,7 +1728,13 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     e.vcall(process, 0x148, &args![]).u32() != 0
                 }
             };
-            if has_weapon && e.call(0x008a_16d0, &args![this]).bool() {
+            if has_weapon
+                && (typed_call!(
+                    crate::ai::FAMILY,
+                    0x008a_16d0,
+                    crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(this))
+                ) != 0)
+            {
                 let first = e.call(0x0071_7a40, &args![1u32, 0u32]).i32();
                 let second = e.call(0x0071_7a40, &args![4u32, 0u32]).i32();
                 let third = e.call(0x0071_7a40, &args![3u32, 0u32]).i32();
@@ -1693,8 +1766,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             if !typed_call!(FAMILY, 0x005a_03f0, readers::controls_disabled(e, this, 8)) {
                 let held: f32 = e.mem.f32(ATTACK_HOLD_TIMER);
                 e.mem.set_f32(ATTACK_HOLD_TIMER, held + delta);
-                if e.call(0x0088_43a0, &args![this]).bool()
-                    && e.call(0x008a_7570, &args![this]).u32() == u32::MAX
+                if typed_call!(
+                    crate::ai::FAMILY,
+                    0x0088_43a0,
+                    crate::ai::actor_core_packages::can_move(e, crate::word_as(this))
+                ) && e.call(0x008a_7570, &args![this]).u32() == u32::MAX
                 {
                     let mut handled = false;
                     if e.mem.u8(ATTACK_HOLD_DONE) == 0 {
@@ -1714,16 +1790,34 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                 }
                             };
                         }
-                        if run && e.call(0x008a_6970, &args![this]).bool() {
+                        if run
+                            && (typed_call!(
+                                crate::ai::FAMILY,
+                                0x008a_6970,
+                                crate::ai::actor_packages::is_weapon_out(e, crate::word_as(this))
+                            ) != 0)
+                        {
                             looked_flag = true;
-                            e.call(0x008a_6840, &args![this, 0u32]);
+                            typed_call!(
+                                crate::ai::FAMILY,
+                                0x008a_6840,
+                                crate::ai::actor_packages::set_weapon_out(
+                                    e,
+                                    crate::word_as(this),
+                                    0u8
+                                )
+                            );
                             e.mem.set_u8(ATTACK_HOLD_DONE, 1);
                             handled = true;
                         }
                     }
                     if !handled
                         && e.mem.u8(ATTACK_HOLD_DONE) == 0
-                        && !e.call(0x008a_6970, &args![this]).bool()
+                        && !(typed_call!(
+                            crate::ai::FAMILY,
+                            0x008a_6970,
+                            crate::ai::actor_packages::is_weapon_out(e, crate::word_as(this))
+                        ) != 0)
                     {
                         if typed_call!(
                             ai::FAMILY,
@@ -1732,7 +1826,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         ) & 0x800
                             == 0
                         {
-                            e.call(0x008a_6840, &args![this, 1u32]);
+                            typed_call!(
+                                crate::ai::FAMILY,
+                                0x008a_6840,
+                                crate::ai::actor_packages::set_weapon_out(
+                                    e,
+                                    crate::word_as(this),
+                                    1u8
+                                )
+                            );
                         }
                         e.mem.set_u8(ATTACK_HOLD_DONE, 1);
                     }
@@ -1860,7 +1962,17 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
                     e.vcall(this, 0x340, &args![argument]);
                     if e.mem.u8(this.wrapping_add(F_TEMP_FIRST_PERSON)) == 0 {
-                        e.call(0x008b_b650, &args![this, 0u32, 0u32, 0u32]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x008b_b650,
+                            crate::ai::actor_p6::set_iron_sights(
+                                e,
+                                crate::word_as(this),
+                                0u8,
+                                0u8,
+                                0u8
+                            )
+                        );
                         e.call(0x0089_4cc0, &args![this, 0u32]);
                     }
                 }
@@ -2070,7 +2182,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     let process = process_of(e, this);
                     let mut run = e.vcall(process, 0x3e4, &args![]).u32() != 7
                         && !e.vcall(this, 0x358, &args![]).bool()
-                        && !e.call(0x008b_bc10, &args![this]).bool();
+                        && !(typed_call!(
+                            crate::ai::FAMILY,
+                            0x008b_bc10,
+                            crate::ai::actor_p6::iron_sights(e, crate::word_as(this))
+                        ) != 0);
                     if run {
                         let limit = setting(e, RUN_WEIGHT_SETTING);
                         let weight = e.mem.f32(this.wrapping_add(F_GRAB_WEIGHT));
@@ -2092,7 +2208,13 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 e.mem.set_f32(MOVE_SPEED, 1.0f32);
             }
             let speed: f32 = e.mem.f32(MOVE_SPEED);
-            if speed as f64 > one && e.call(0x008b_bc10, &args![this]).bool() {
+            if speed as f64 > one
+                && (typed_call!(
+                    crate::ai::FAMILY,
+                    0x008b_bc10,
+                    crate::ai::actor_p6::iron_sights(e, crate::word_as(this))
+                ) != 0)
+            {
                 e.mem.set_f32(MOVE_SPEED, 1.0f32);
             }
             let look_scale: f64 = e.mem.f64(LOOK_SCALE);
@@ -2138,7 +2260,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 ))
             };
             e.mem.set_f32(LOOK_SPEED, narrow(look_axis * look_scale));
-            let speed = e.call(0x008a_0b10, &args![this]).f64();
+            let speed = f64::from(typed_call!(
+                crate::ai::FAMILY,
+                0x008a_0b10,
+                crate::ai::actor_p3::actor_get_current_speed(e, crate::word_as(this))
+            ));
             let move_speed: f32 = e.mem.f32(MOVE_SPEED);
             let step = narrow(speed * move_speed as f64);
             typed_call!(
@@ -2194,7 +2320,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 let process = process_of(e, this);
                 if e.vcall(process, 0x3e4, &args![]).u32() != 7
                     && !e.vcall(this, 0x358, &args![]).bool()
-                    && !e.call(0x008b_bc10, &args![this]).bool()
+                    && !(typed_call!(
+                        crate::ai::FAMILY,
+                        0x008b_bc10,
+                        crate::ai::actor_p6::iron_sights(e, crate::word_as(this))
+                    ) != 0)
                 {
                     or_word(e, word_slot, 0x200);
                 }
@@ -2218,7 +2348,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     let process = process_of(e, this);
                     if e.vcall(process, 0x3e4, &args![]).u32() != 7
                         && !e.vcall(this, 0x358, &args![]).bool()
-                        && !e.call(0x008b_bc10, &args![this]).bool()
+                        && !(typed_call!(
+                            crate::ai::FAMILY,
+                            0x008b_bc10,
+                            crate::ai::actor_p6::iron_sights(e, crate::word_as(this))
+                        ) != 0)
                     {
                         typed_call!(
                             FAMILY,
@@ -2232,7 +2366,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 let process = process_of(e, this);
                 if e.vcall(process, 0x3e4, &args![]).u32() != 7
                     && !e.vcall(this, 0x358, &args![]).bool()
-                    && !e.call(0x008b_bc10, &args![this]).bool()
+                    && !(typed_call!(
+                        crate::ai::FAMILY,
+                        0x008b_bc10,
+                        crate::ai::actor_p6::iron_sights(e, crate::word_as(this))
+                    ) != 0)
                 {
                     or_word(e, word_slot, 0x200);
                 }
@@ -2248,7 +2386,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             if alt != 0 && alt & engine_core::extend::controls_alt::RUNNING != 0 {
                 and_word(e, word_slot, 0xfdff);
             }
-            let speed = e.call(0x008a_0b10, &args![this]).f32();
+            let speed = typed_call!(
+                crate::ai::FAMILY,
+                0x008a_0b10,
+                crate::ai::actor_p3::actor_get_current_speed(e, crate::word_as(this))
+            );
             let move_speed: f32 = e.mem.f32(MOVE_SPEED);
             let step = speed * move_speed;
             typed_call!(
@@ -2308,7 +2450,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         let word_value = e.mem.u16(word_slot) as u32;
         e.vcall(mover, 0xc, &args![word_value]);
         if crouch_handled {
-            e.call(0x0088_4f80, &args![this]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_4f80,
+                crate::ai::actor_p2_speed::clear_cached_speeds(e, crate::word_as(this))
+            );
         }
         let mover = e.mem.u32(this.wrapping_add(F_MOVER));
         e.vcall(mover, 0x18, &args![delta]);
@@ -2384,7 +2530,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 {
                     let process = process_of(e, this);
                     if e.vcall(process, 0x3e4, &args![]).u32() != 7
-                        && !e.call(0x008b_bc10, &args![this]).bool()
+                        && !(typed_call!(
+                            crate::ai::FAMILY,
+                            0x008b_bc10,
+                            crate::ai::actor_p6::iron_sights(e, crate::word_as(this))
+                        ) != 0)
                         && e.mem.u8(this.wrapping_add(F_WANT_THIRD_PERSON))
                             == e.mem.u8(this.wrapping_add(F_ACTUALLY_THIRD_PERSON))
                         && !e.call(0x0096_7ae0, &args![this]).bool()
@@ -2398,14 +2548,35 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         // blocks; without a weapon, a drawn actor blocks.
                         let block = if weapon_form != 0 {
                             (0..=2).contains(&(e.mem.u8(weapon_form.wrapping_add(0xf4)) as i8))
-                                && e.call(0x008a_16d0, &args![this]).bool()
+                                && (typed_call!(
+                                    crate::ai::FAMILY,
+                                    0x008a_16d0,
+                                    crate::ai::actor_p3::actor_is_weapon_drawn(
+                                        e,
+                                        crate::word_as(this)
+                                    )
+                                ) != 0)
                         } else {
-                            e.call(0x008a_16d0, &args![this]).bool()
+                            (typed_call!(
+                                crate::ai::FAMILY,
+                                0x008a_16d0,
+                                crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(this))
+                            ) != 0)
                         };
                         if block {
                             e.call(0x0089_4cc0, &args![this, 1u32]);
                         } else {
-                            e.call(0x008b_b650, &args![this, 1u32, 0u32, 0u32]);
+                            typed_call!(
+                                crate::ai::FAMILY,
+                                0x008b_b650,
+                                crate::ai::actor_p6::set_iron_sights(
+                                    e,
+                                    crate::word_as(this),
+                                    1u8,
+                                    0u8,
+                                    0u8
+                                )
+                            );
                         }
                         if e.mem.u8(VANITY_ON) == 0 || e.mem.u8(VANITY_ORBITING) != 0 {
                             moved_flag = true;
@@ -2423,13 +2594,27 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     ) == 0
                     || e.call(0x0096_7ae0, &args![this]).bool()
                 {
-                    let mut release = e.call(0x008b_bc10, &args![this]).bool();
+                    let mut release = (typed_call!(
+                        crate::ai::FAMILY,
+                        0x008b_bc10,
+                        crate::ai::actor_p6::iron_sights(e, crate::word_as(this))
+                    ) != 0);
                     if !release {
                         let process = process_of(e, this);
                         release = e.vcall(process, 0x3e4, &args![]).u32() == 7;
                     }
                     if release {
-                        e.call(0x008b_b650, &args![this, 0u32, 0u32, 0u32]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x008b_b650,
+                            crate::ai::actor_p6::set_iron_sights(
+                                e,
+                                crate::word_as(this),
+                                0u8,
+                                0u8,
+                                0u8
+                            )
+                        );
                         e.call(0x0089_4cc0, &args![this, 0u32]);
                         moved_flag = true;
                     }
@@ -2474,12 +2659,28 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     let held = e.call(0x0049_1040, &args![node, 1u32]).u32();
                     let owner = e.call(0x0048_f7f0, &args![held]).u32();
                     if e.call(0x005f_4db0, &args![owner]).bool() {
-                        e.call(0x008a_73e0, &args![this, u32::MAX, 0u32]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x008a_73e0,
+                            crate::ai::actor_packages::set_anim_action(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(u32::MAX),
+                                0u32
+                            )
+                        );
                     }
                 }
                 if e.call(0x008a_7570, &args![this]).u32() != 0x0c {
                     // The free hands test (its answer unused; `005a2030` after it is a read).
-                    e.call(0x0088_49c0, &args![this]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0088_49c0,
+                        crate::ai::actor_p2_speed::anim_kind_or_controller_state_2(
+                            e,
+                            crate::word_as(this)
+                        )
+                    );
                     let held_6 = typed_call!(
                         FAMILY,
                         0x00a2_4660,
@@ -2496,7 +2697,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             let controller = e.call(0x0093_06d0, &args![this]).u32();
                             if e.call(0x005c_0880, &args![controller]).u32() == 0 {
                                 let low = e.mem.u8(word_slot) as u32;
-                                e.call(0x0089_4f90, &args![this, low]);
+                                typed_call!(
+                                    crate::ai::FAMILY,
+                                    0x0089_4f90,
+                                    crate::ai::actor_p3::fn_00894f90(
+                                        e,
+                                        crate::word_as(this),
+                                        crate::word_as(low)
+                                    )
+                                );
                             }
                         } else if !blocking {
                             let controller = e.call(0x0093_06d0, &args![this]).u32();
@@ -2622,7 +2831,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         e.vcall(this, 0x1e0, &args![]);
         let ahead: f32 = e.mem.f32(MOVE_SPEED);
         let behind: f32 = e.mem.f32(LOOK_SPEED);
-        e.call(0x0089_5110, &args![this, ahead, behind]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0089_5110,
+            crate::ai::actor_p3::actor_pick_animations(
+                e,
+                crate::word_as(this),
+                crate::word_as(ahead),
+                crate::word_as(behind)
+            )
+        );
         let process = process_of(e, this);
         e.vcall(process, 0x41c, &args![this]);
         let saved_third_person = e.mem.u8(this.wrapping_add(0x648));
@@ -2785,7 +3003,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     let second = e.call(0x0094_43f0, &args![]).f64();
                     if first == second
                         && !byte(e, this.wrapping_add(F_TEMP_THIRD_PERSON))
-                        && e.call(0x008a_16d0, &args![this]).bool()
+                        && (typed_call!(
+                            crate::ai::FAMILY,
+                            0x008a_16d0,
+                            crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(this))
+                        ) != 0)
                         && !e.call(0x0095_0090, &args![this]).bool()
                         && !byte(e, this.wrapping_add(F_THIRD_PERSON))
                         && e.mem.u8(this.wrapping_add(F_WANT_THIRD_PERSON))
@@ -2810,7 +3032,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     e.mem.set_u8(QUICK_MENU_HELD, 0);
                 } else {
                     e.mem.set_u8(QUICK_MENU_HELD, 1);
-                    e.call(0x008a_6840, &args![this, 1u32]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x008a_6840,
+                        crate::ai::actor_packages::set_weapon_out(e, crate::word_as(this), 1u8)
+                    );
                     if e.call(0x0095_0090, &args![this]).bool()
                         || byte(e, this.wrapping_add(F_THIRD_PERSON))
                     {
@@ -3259,7 +3485,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             0x0094_42a0,
             player_steps::float_10c(e, animation_third_person)
         ));
-        e.call(0x0089_50f0, &args![animation_first_person, value]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0089_50f0,
+            crate::ai::actor_p3::fn_008950f0(
+                e,
+                crate::word_as(animation_first_person),
+                crate::word_as(value)
+            )
+        );
         let value = e.call(0x0050_8070, &args![animation_third_person]).f32();
         e.call(0x004c_0c90, &args![animation_first_person, value]);
         // Seam (JohnnyGuitar's `HandlePreRenderEvent`, `WriteRelCall(0x943748, ..)` over the
@@ -3279,7 +3513,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let toggled = !byte(e, this.wrapping_add(F_THIRD_PERSON));
             e.mem
                 .set_u8(this.wrapping_add(F_THIRD_PERSON), u8::from(toggled));
-            e.call(0x008d_3550, &args![this, delta]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008d_3550,
+                crate::ai::character::update(e, crate::word_as(this), crate::word_as(delta))
+            );
             let first_person = !byte(e, this.wrapping_add(F_THIRD_PERSON));
             let animation = typed_call!(
                 FAMILY,
@@ -3384,7 +3622,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let factor: f32 = e.mem.f32(FACE_EXPRESSION);
             if (factor as f64) < one {
                 e.mem.set_f32(FACE_EXPRESSION, 1.0f32);
-                let face = e.call(0x008a_dcb0, &args![this]).u32();
+                let face = typed_call!(
+                    crate::ai::FAMILY,
+                    0x008a_dcb0,
+                    crate::ai::actor_life_state::face_animation_data(e, crate::word_as(this))
+                );
                 if face != 0 {
                     e.vcall(face, 0x114, &args![0x0eu32, 1.0f32]);
                 }
@@ -3393,7 +3635,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let factor: f32 = e.mem.f32(FACE_EXPRESSION);
             if factor as f64 > zero {
                 e.mem.set_f32(FACE_EXPRESSION, 0.0f32);
-                let face = e.call(0x008a_dcb0, &args![this]).u32();
+                let face = typed_call!(
+                    crate::ai::FAMILY,
+                    0x008a_dcb0,
+                    crate::ai::actor_life_state::face_animation_data(e, crate::word_as(this))
+                );
                 if face != 0 {
                     let relax: f32 = e.mem.f32(FACE_RELAX);
                     e.vcall(face, 0xb4, &args![relax, 1u32, 0u32, 0u32, 0u32, 0u32]);

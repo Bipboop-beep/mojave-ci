@@ -191,7 +191,6 @@ const AUDIO_MARKER_DATA_COMPARE: u32 = 0x0058_97c0;
 const BUILD_OBJECT_ARRAY: u32 = 0x0060_5fc0;
 /// The level getters: the player's (`thiscall(actor)`, a `u16`) and a reference's calculated one
 /// (`thiscall(reference, 0)`).
-const ACTOR_LEVEL: u32 = 0x0087_f9f0;
 /// A float setting's value (`thiscall(setting)`: the value's address).
 const SETTING_FLOAT: u32 = 0x0040_3e20;
 /// The perk entry point handler (`cdecl(entry, actor, &result)`) and the lock-broken entry.
@@ -696,7 +695,14 @@ pub fn lock_base_level(e: &mut Engine, this: u32, reference: u32) -> i32 {
     if e.mem.u8(this.wrapping_add(8)) & 4 != 0 {
         let by = if reference == 0 {
             let player = e.mem.u32(PLAYER);
-            i32::from(e.call(ACTOR_LEVEL, &args![player]).u16())
+            i32::from(
+                engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::ai::FAMILY,
+                    0x0087_f9f0,
+                    crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+                ))
+                .u16(),
+            )
         } else {
             typed_call!(
                 crate::cell_refs::FAMILY,

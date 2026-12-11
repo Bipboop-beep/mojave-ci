@@ -26,6 +26,16 @@
 //! float is loaded as `FLD` loads it (a signalling NaN quieted) and compared as the exe's `FCOMP`
 //! and flag tests compare it.
 
+use super::actor_alert::form_id;
+use super::actor_ammo::setting as setting_float;
+use super::actor_dialogue::allocate as operator_new;
+use super::actor_dialogue::target_holder as target_of;
+use super::actor_melee::audio;
+use super::actor_p2_update::nothing as release;
+use super::actor_package::package_type;
+use super::actor_update::list_next as next_of;
+use super::mobile_object::process_word as process_of;
+use super::mobile_object::quiet;
 use super::{
     actor_alert, actor_core, actor_dialogue, actor_p7, mobile_object, movement, process_lists,
     FAMILY,
@@ -114,11 +124,6 @@ const CALLBACK_SUCCESS: u32 = 0x85;
 /// A conversation package's type.
 const DIALOGUE_PACKAGE: i32 = 0x1c;
 
-/// A float as `FLD dword` loads it (a signalling NaN quieted).
-fn quiet(value: f32) -> f32 {
-    f32::from_bits(x87_quiet_bits(value.to_bits()))
-}
-
 /// A float in memory as `FLD dword` loads it, as its bits.
 fn quiet_at(e: &Engine, at: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(at))
@@ -142,41 +147,16 @@ fn set_byte(e: &mut Engine, object: u32, at: u32, value: u8) {
     e.mem.set_u8(object.wrapping_add(at), value);
 }
 
-/// The mobile object's process (`008d8520`).
-fn process_of(e: &mut Engine, object: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, object))
-}
-
 fn word_at_0(e: &mut Engine, this: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this))
-}
-
-fn next_of(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
-fn form_id(e: &mut Engine, form: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
 }
 
 fn word_at_20(e: &mut Engine, this: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this))
 }
 
-fn target_of(e: &mut Engine, package: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package))
-}
-
 fn item_of(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
-}
-
-fn package_type(e: &mut Engine, package: u32) -> i32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x0041_ca90,
-        ai_queries::queries::package_type(e, package)
-    )
 }
 
 /// `MobileObject::GetCurrentPackage` (`009344a0`, the AI queries' own).
@@ -193,35 +173,6 @@ fn form_by_id(e: &mut Engine, id: u32) -> u32 {
         forms::FAMILY,
         0x0048_39c0,
         forms::tesform::form_by_id(e, id)
-    )
-}
-
-/// A handle's or a smart pointer's release (`00483710`, which does nothing).
-fn release(e: &mut Engine, object: u32) {
-    typed_call!(
-        dispatch::FAMILY,
-        0x0048_3710,
-        dispatch::refs::nothing_1(e, object)
-    );
-}
-
-fn operator_new(e: &mut Engine, size: u32) -> u32 {
-    typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, size)).addr()
-}
-
-fn audio(e: &mut Engine) -> u32 {
-    typed_call!(
-        game_update::FAMILY,
-        0x0045_3a70,
-        game_update::readers::audio(e)
-    )
-}
-
-fn setting_float(e: &mut Engine, setting: u32) -> u32 {
-    typed_call!(
-        game_update::FAMILY,
-        0x0040_3e20,
-        game_update::readers::setting_float(e, setting)
     )
 }
 
@@ -551,7 +502,11 @@ fn end_cast(e: &mut Engine, conversation: u32) {
     for actor in [starter, target] {
         let idle = e.vcall(actor, 0x1e4, &[]).u32();
         if idle != 0 {
-            e.call(0x0049_8910, &args![idle, 1u32, 0u32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_8910,
+                crate::animation::special::special_idle_free(e, crate::word_as(idle), 1u8, 0u8)
+            );
         }
     }
     for actor in [starter, target] {
@@ -1305,7 +1260,16 @@ fn talk_sequence_of(e: &mut Engine, controller: u32) -> u32 {
 fn end_talk_sequence(e: &mut Engine, controller: u32) {
     let acquired = talk_sequence_of(e, controller);
     if acquired != 0 {
-        e.call(0x0049_bf10, &args![0.0f32, controller, acquired]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_bf10,
+            crate::animation::bs_group::fn_0049bf10(
+                e,
+                0.0f32,
+                crate::word_as(controller),
+                crate::word_as(acquired)
+            )
+        );
         typed_call!(
             game_update::FAMILY,
             0x0047_b220,
@@ -1344,7 +1308,12 @@ fn face_action(e: &mut Engine, this: u32, face: u32, node: u32, amount: i32) {
         let control = e.vcall(this.wrapping_add(0xa4), 0x08, &args![4u32]).u32();
         e.vcall(face, 0x11c, &args![control, 1u32]);
     } else {
-        let emotion = e.call(0x0065_3cf0, &args![node]).u32();
+        let emotion = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_3cf0,
+            crate::facegen::model_files::kind_index(e, crate::word_as(node))
+        ))
+        .u32();
         let share = stored(x87_div(f64::from(amount), double_at(e, FACE_DIVISOR)));
         e.vcall(face, 0x114, &args![emotion, share]);
     }
@@ -1379,19 +1348,21 @@ fn show_subtitle(e: &mut Engine, this: u32, text: Subtitle) {
             Subtitle::Response(response) => response_text(e, response),
             Subtitle::Item(item) => item_text(e, item),
         };
-        e.call(
+        typed_call!(
+            crate::interface::FAMILY,
             0x0070_5210,
-            &args![
-                text,
-                e.mem.u32(handle),
-                e.mem.u32(handle.wrapping_add(4)),
-                e.mem.u32(handle.wrapping_add(8)),
-                at[0],
-                at[1],
-                at[2],
-                player,
-                0u32
-            ],
+            crate::interface::interface_cpp::interface_show_subtitle(
+                e,
+                crate::word_as(text),
+                crate::word_as(e.mem.u32(handle)),
+                crate::word_as(e.mem.u32(handle.wrapping_add(4))),
+                crate::word_as(e.mem.u32(handle.wrapping_add(8))),
+                crate::word_as(at[0]),
+                crate::word_as(at[1]),
+                crate::word_as(at[2]),
+                crate::word_as(player),
+                0u8
+            )
         );
     });
 }
@@ -1562,7 +1533,12 @@ fn show_dialogue(e: &mut Engine, this: u32) {
                 visible = speaks(e, this);
             }
             if visible {
-                if e.call(0x0070_3150, &[]).bool() {
+                if (typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_3150,
+                    crate::interface::interface_cpp::interface_get_full_help(e)
+                ) != 0)
+                {
                     let text = response_text(e, response);
                     let name = e.call(0x0055_d520, &args![this]).u32();
                     e.with_stack(264, |e, buffer| {
@@ -1752,11 +1728,29 @@ fn step_talk_sequence(e: &mut Engine, this: u32, controller: u32, acquired: u32)
         value = quiet_at(e, ACTIVATOR_FLOOR_VALUE);
     }
     let value = x87_quiet_bits(value);
-    e.call(0x0049_bf10, &args![value, controller, acquired]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_bf10,
+        crate::animation::bs_group::fn_0049bf10(
+            e,
+            crate::word_as(value),
+            crate::word_as(controller),
+            crate::word_as(acquired)
+        )
+    );
     let process = process_of(e, this);
     let response = e.vcall(process, 0x748, &[]).u32();
     if word_at_0(e, response) < steps {
-        e.call(0x0049_bf10, &args![0.0f32, controller, acquired]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_bf10,
+            crate::animation::bs_group::fn_0049bf10(
+                e,
+                0.0f32,
+                crate::word_as(controller),
+                crate::word_as(acquired)
+            )
+        );
         typed_call!(
             game_update::FAMILY,
             0x0047_b220,
@@ -1767,7 +1761,16 @@ fn step_talk_sequence(e: &mut Engine, this: u32, controller: u32, acquired: u32)
         let process = process_of(e, this);
         e.vcall(process, 0x74c, &args![0u32]);
     } else {
-        e.call(0x0049_bf10, &args![value, controller, acquired]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_bf10,
+            crate::animation::bs_group::fn_0049bf10(
+                e,
+                crate::word_as(value),
+                crate::word_as(controller),
+                crate::word_as(acquired)
+            )
+        );
     }
 }
 

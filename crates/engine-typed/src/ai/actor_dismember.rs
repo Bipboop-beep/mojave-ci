@@ -21,11 +21,10 @@
 //! thread's precision, stored as a float) and the script's doubled actor value (an x87 `FADD`,
 //! stored as a float), each pushed as the exe pushes it.
 
+use super::actor_core_values::parent_cell;
+use super::actor_steps::base_form;
 use super::{actor_alert, actor_frame, actor_limbs, actor_update, word_as, FAMILY};
-use crate::{
-    ai_queries, animation, crt, dispatch, extra_data, game_update, magic, multibound, pathing,
-    scene,
-};
+use crate::{animation, crt, dispatch, game_update, magic, multibound, pathing, scene};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_add, x87_mul, x87_quiet_bits, x87_store32};
@@ -63,28 +62,10 @@ const KIND_2D_SOURCE: u32 = 0x011c_a278;
 /// The head's actor value, which the pick treats apart.
 const HEAD_VALUE: i32 = 0x1a;
 
-/// The base form (`004181e0`, the extra data family's).
-fn base_form(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_81e0,
-        extra_data::access::save_form(e, actor)
-    )
-}
-
 /// The actor's body part data (slot 0x180 of its base form).
 fn body_part_data(e: &mut Engine, actor: u32) -> u32 {
     let form = base_form(e, actor);
     e.vcall(form, 0x180, &[]).u32()
-}
-
-/// The parent cell (`008d6f30`, the AI queries family's).
-fn parent_cell(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x008d_6f30,
-        ai_queries::queries::word_at_40(e, actor)
-    )
 }
 
 /// The body part data's part of `index` (`BGSBodyPartData::GetBodyPart`, `005e50f0`).
@@ -103,7 +84,7 @@ fn hit_flag(e: &mut Engine, hit: u32, mask: u32) -> bool {
 }
 
 /// A byte setting's value (`00408d60`, the game update family's, then its byte).
-fn setting_byte(e: &mut Engine, setting: u32) -> u8 {
+pub(super) fn setting_byte(e: &mut Engine, setting: u32) -> u8 {
     let at = typed_call!(
         game_update::FAMILY,
         0x0040_8d60,
@@ -324,7 +305,11 @@ pub fn spawn_part_model(
     }
     if spawn_effects {
         if e.call(0x005e_3fa0, &args![part]).u32() != 0 {
-            let source = e.call(0x0046_1130, &args![reference]).u32();
+            let source = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(reference))
+            );
             let matrix: Vec<u32> = (0..9).map(|word| e.mem.u32(source + 4 * word)).collect();
             let impact_point: Vec<u32> = (0..3)
                 .map(|word| e.mem.u32(impact + 0x24 + 4 * word))
@@ -338,7 +323,11 @@ pub fn spawn_part_model(
         }
         let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, part));
         if object != 0 && typed_call!(FAMILY, 0x008b_4380, part_byte_66(e, Ptr::new(part))) != 0 {
-            let scale = e.call(0x0056_7400, &args![actor]).f64();
+            let scale = f64::from(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_7400,
+                crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+            ));
             let factor = e.call(0x009b_0bd0, &args![part]).f64();
             let value = x87_quiet_bits(x87_store32(x87_mul(factor, scale)));
             let count = u32::from(typed_call!(
@@ -355,7 +344,13 @@ pub fn spawn_part_model(
         }
     }
     let path_owner = e.call(0x005d_8a70, &args![part]).u32();
-    if e.call(0x0048_cee0, &args![path_owner]).u32() == 0 || reference == 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cee0,
+        crate::forms::component_parts::string_part_length(e, crate::word_as(path_owner))
+    ) == 0
+        || reference == 0
+    {
         return 0;
     }
     let path_owner = e.call(0x005d_8a70, &args![part]).u32();
@@ -384,7 +379,11 @@ pub fn spawn_part_model(
                 );
             }
             let owner = e.vcall(actor, 0x1d0, &[]).u32();
-            let owner_transform = e.call(0x0046_1130, &args![owner]).u32();
+            let owner_transform = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(owner))
+            );
             typed_call!(
                 scene::FAMILY,
                 0x008b_42e0,
@@ -394,7 +393,11 @@ pub fn spawn_part_model(
                     Ptr::new(first_transform)
                 )
             );
-            let reference_transform = e.call(0x0046_1130, &args![reference]).u32();
+            let reference_transform = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(reference))
+            );
             let composed = typed_call!(
                 dispatch::FAMILY,
                 0x0062_c250,
@@ -497,7 +500,11 @@ fn severable(e: &mut Engine, part: u32) -> bool {
 
 /// A random draw (`00487f50`) modulo 100.
 fn roll(e: &mut Engine) -> u32 {
-    e.call(0x0048_7f50, &[]).u32() % 100
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7f50,
+        crate::forms::leveled_list::random_number(e)
+    ) % 100
 }
 
 // Typed from 008b43a0
@@ -751,7 +758,11 @@ pub fn dismember(
         return;
     }
     if e.call(0x0057_3090, &args![actor, part_index]).bool()
-        || e.call(0x0087_f3d0, &args![actor]).bool()
+        || typed_call!(
+            FAMILY,
+            0x0087_f3d0,
+            super::actor_core_values::get_essential(e, crate::word_as(actor))
+        )
         || e.vcall(actor, 0x1a0, &args![0u32]).bool()
     {
         return;
@@ -787,7 +798,13 @@ pub fn dismember(
     if outcome_20 == 0 && outcome_40 == 0 {
         let source = if other_part {
             0
-        } else if first_extra != 0 && e.call(0x0040_1170, &args![first_extra]).u32() == 0x28 {
+        } else if first_extra != 0
+            && u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(first_extra))
+            )) == 0x28
+        {
             first_extra
         } else if hit != 0 && e.mem.u32(hit + 0x30) != 0 {
             e.mem.u32(hit + 0x30)
@@ -834,7 +851,13 @@ pub fn dismember(
         if part != 0 && part_value(e, part) == actor_value {
             let process = e.mem.u32(actor + PROCESS);
             let limb = e.vcall(process, 0x6d0, &args![index as u32]).u32();
-            if limb != 0 && !e.call(0x0045_6610, &args![limb]).bool() {
+            if limb != 0
+                && !typed_call!(
+                    crate::forms::FAMILY,
+                    0x0045_6610,
+                    crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(limb))
+                )
+            {
                 if outcome_40 != 0
                     && !typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
                 {
