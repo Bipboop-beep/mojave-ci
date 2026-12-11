@@ -126,6 +126,7 @@ const WORLD_LOCATION_CELL_OR_WORLD: u32 = 0x0052_7990;
 const WORLD_SPACE_KEY_FOR_COORD: u32 = 0x0058_7440;
 /// `TESWorldSpace::GetCellFromKey(key)`.
 const WORLD_SPACE_CELL_FROM_KEY: u32 = 0x0058_7630;
+const GET_CELL: u32 = 0x006d_d4f0;
 /// `TESWorldSpace::GetCellFromWorldCoord(position)`.
 const WORLD_SPACE_CELL_FROM_COORD: u32 = 0x0058_7550;
 /// `Pathing::GetPotentialNavMeshInfoForLocation(cell)` (cdecl) and the
@@ -939,8 +940,8 @@ fn resolve_nav_mesh_info(
         return true;
     }
 
-    if !path_location_get_cell(e, this).is_null() {
-        let cell = path_location_get_cell(e, this);
+    if e.call(GET_CELL, &args![this]).u32() != 0 {
+        let cell = e.call(GET_CELL, &args![this]).u32();
         if e.call(CELL_IS_KIND, &args![cell]).bool() {
             for index in 0..array_count(e, list) {
                 let taken = with_mesh_pointer(e, |e, slot| {

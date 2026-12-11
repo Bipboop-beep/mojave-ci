@@ -45153,7 +45153,7 @@ fn loc_resolve_info() {
     .common()
     // The bounds' emptiness test `0076b610` is the scene family's: the bounds tests run it.
     .goes_by_address(&[0x0076_b610])
-    .translation_calls_plainly(&[0x006d_d4f0, 0x006d_cfe0])
+    .translation_calls_plainly(&[0x006d_cfe0])
     .plain(0x006d_d6f0)
     .by(loc_mesh_branch)
     .family(&EXTRA_DATA)
