@@ -11,7 +11,9 @@
 //! (their cells), the node's world translation and the INI collection's instance getter, each
 //! logged with its words.
 
-use super::{block, dirty, log_call, ret, Runtime, CTRL, START_GROUP_ANSWER, ZERO_VECTOR};
+use super::{
+    block, dirty, log_call, ret, Runtime, CTRL, ROUNDING_BY_THREAD, START_GROUP_ANSWER, ZERO_VECTOR,
+};
 use engine_core::abi::Ret;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -77,7 +79,10 @@ fn world_for(e: &mut Engine) {
     });
     e.register(SEQUENCE_BEGIN_TIME, |e, a| {
         log_call(e, SEQUENCE_BEGIN_TIME, a);
-        ret(e.mem.u32(BEGIN_TIME_ANSWER))
+        Ret {
+            st0: f64::from(e.mem.f32(BEGIN_TIME_ANSWER)),
+            ..Ret::default()
+        }
     });
     e.register(SEQUENCE_END_TIME, |e, a| {
         log_call(e, SEQUENCE_END_TIME, a);
@@ -89,11 +94,6 @@ fn world_for(e: &mut Engine) {
     e.register(NODE_WORLD_TRANSLATION, |e, a| {
         log_call(e, NODE_WORLD_TRANSLATION, a);
         ret(a[0] + 0x58)
-    });
-    e.register(0x004f_5d90, |e, a| {
-        log_call(e, 0x004f_5d90, a);
-        e.mem.set_f32(a[0] + 4, f32::from_bits(a[1]));
-        ret(0)
     });
 }
 
@@ -318,23 +318,48 @@ fn lip_driver_without_a_weight_and_without_a_sequence_stops() {
         .assert_same();
 }
 
+const PLAYING_CASES: &[u32] = &[0, 1, 2, 3, 4, 5, 6];
+const SEQUENCE_STATE: u32 = 0x44;
+const ANIMATION_TIME: u32 = 0xd0;
+const MILLISECONDS: u32 = super::TIME_SCALE_OBJECT + 0x14;
+
+// The third product rounds to one at 24 bits. Adding -1 then gives zero instead of -2^-46.
+fn playing_sequence(e: &mut Engine, case: u32) -> (u32, u32) {
+    let (begin, end, weight, millis) = match case {
+        0 => (2.0, 10.0, 0.25, 1000),
+        1 => (0.1, 1.3, 0.3, 1),
+        2 => (-1.0, f32::EPSILON, 1.0 - f32::EPSILON, 0),
+        3 => (0.0, 1.0, 0.001, 1),
+        4 => (0.0, f32::MIN_POSITIVE, 0.5, 0),
+        5 => (0.0, f32::MAX, 2.0, 0),
+        _ => (0.0, 1.0, f32::from_bits(0x7f80_1234), 0),
+    };
+    let sequence = sequence_block(e);
+    e.mem.set_u32(sequence + SEQUENCE_STATE, 1);
+    e.mem.set_f32(BEGIN_TIME_ANSWER, begin);
+    e.mem.set_f64(END_TIME_ANSWER, f64::from(end));
+    e.mem.set_u32(MILLISECONDS, millis);
+    (sequence, weight.to_bits())
+}
+
 /// A weight with a playing sequence in slot 3: the lip time becomes begin plus the span's
 /// weight, and the sequence's phase becomes the lip time minus the animation's time.
 #[test]
 fn lip_driver_weights_the_sequence() {
     Diff::new(entry!(0x0049_bdc0, bs_group::fn_0049bdc0(Ptr<_>, f32)))
         .runtime()
-        .inputs(&[Input::Of(&[0])])
-        .setup(|e, _case| {
+        .control_words(&ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(PLAYING_CASES)])
+        .setup(|e, case| {
             world_for(e);
             let this = e.mem.alloc(0x13c);
-            let sequence = sequence_block(e);
-            e.mem.set_u32(sequence + 0x44, 1);
+            let (sequence, weight) = playing_sequence(e, case.word(0));
             e.mem.set_u32(this + SLOT_3, sequence);
-            e.mem.set_f32(this + 0xd0, 1.5);
-            e.mem.set_f32(BEGIN_TIME_ANSWER, 2.0);
-            e.mem.set_f64(END_TIME_ANSWER, 10.0);
-            vec![this, 0.25f32.to_bits()]
+            e.mem.set_f32(
+                this + ANIMATION_TIME,
+                if case.word(0) == 0 { 1.5 } else { 0.0 },
+            );
+            vec![this, weight]
         })
         .run()
         .assert_same();
@@ -395,12 +420,15 @@ fn the_managers_lip_driver_activates_an_inactive_sequence() {
         bs_group::fn_0049bf10(f32, Ptr<_>, Ptr<_>)
     ))
     .runtime()
-    .inputs(&[Input::Of(&[0])])
-    .setup(|e, _case| {
+    .control_words(&ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
         world_for(e);
         let sequence = sequence_block(e);
-        e.mem.set_u32(super::TIME_SCALE_OBJECT + 0x14, 1000);
-        e.mem.set_f32(BEGIN_TIME_ANSWER, 2.0);
+        let millis = [1000, 1, 16_777_217, u32::MAX][case.word(0) as usize];
+        e.mem.set_u32(MILLISECONDS, millis);
+        e.mem
+            .set_f32(BEGIN_TIME_ANSWER, if millis == 1 { -0.001 } else { 2.0 });
         vec![0.25f32.to_bits(), block(e, 0x80, &[]), sequence]
     })
     .run()
@@ -416,15 +444,12 @@ fn the_managers_lip_driver_weights_a_playing_sequence() {
         bs_group::fn_0049bf10(f32, Ptr<_>, Ptr<_>)
     ))
     .runtime()
-    .inputs(&[Input::Of(&[0])])
-    .setup(|e, _case| {
+    .control_words(&ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(PLAYING_CASES)])
+    .setup(|e, case| {
         world_for(e);
-        let sequence = sequence_block(e);
-        e.mem.set_u32(sequence + 0x44, 1);
-        e.mem.set_u32(super::TIME_SCALE_OBJECT + 0x14, 1000);
-        e.mem.set_f32(BEGIN_TIME_ANSWER, 2.0);
-        e.mem.set_f64(END_TIME_ANSWER, 10.0);
-        vec![0.25f32.to_bits(), block(e, 0x80, &[]), sequence]
+        let (sequence, weight) = playing_sequence(e, case.word(0));
+        vec![weight, block(e, 0x80, &[]), sequence]
     })
     .run()
     .assert_same();

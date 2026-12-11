@@ -321,7 +321,12 @@ pub fn reset_accum_root_translate(e: &mut Engine, this: Ptr<Animation>) {
 pub fn rotation_invalidate(e: &mut Engine, this: Ptr, valid: u8) {
     if valid == 0 {
         let lowest = -e.global::<f32>(0x0101_d890);
-        e.call(0x004f_5d90, &args![this.addr() + 0xc, lowest]);
+        const ROTATION: u32 = 0xc;
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_5d90,
+            crate::forms::region::set_second_float(e, Ptr::new(this.addr() + ROTATION), lowest)
+        );
     }
 }
 

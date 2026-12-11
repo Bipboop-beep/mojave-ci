@@ -3,18 +3,18 @@
 //! skip, the animation reset the frame manager calls, `Animation::UpdateBipOnly` (the bip nodes
 //! and the accumulation root's translation), the queued model count, the two lip drivers that
 //! weight a sequence by a scalar, `Animation::SkipUpdate` and the static initializer of the
-//! `bAnimateDoorPhysics:General` setting. The lip drivers run in the AI threads, the rest on the
-//! main thread; the float maths follows the translation's `f32` locals, which round at every
-//! store as the exe's float copies do.
+//! `bAnimateDoorPhysics:General` setting. The lip drivers store the span and target as floats on both threads.
 
 use super::helpers::{
     current_sequence_at, double_constant, sequence_set_phase, sequence_update_to, to_float,
     word_at_14, Animation, BSAnimGroupSequence,
 };
 use super::FAMILY;
+use crate::native::{float_precision, Real};
 use crate::{ai, crt, game_update};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::{control_word, x87_add, x87_div, x87_m32, x87_mul, x87_sub};
 use engine_core::{args, typed_call, Engine};
 
 /// The `BSAnimGroupSequence` vtable (`0101de3c`), its run-time type (`011c7d74`) and size
@@ -187,6 +187,39 @@ pub fn fn_0049bd30(e: &mut Engine, this: Ptr<Animation>) -> u32 {
     count
 }
 
+fn weighted_target<R: Real>(begin: f64, span: f32, weight: f32) -> f32 {
+    let product = R::load(span.to_bits()) * R::load(weight.to_bits());
+    // Directed rounding and exceptional products need the x87's wider exponent and NaN rules.
+    const ROUNDING_CONTROL: u16 = 0x0c00;
+    if control_word() & ROUNDING_CONTROL != 0
+        || !f32::from_bits(product.store()).is_normal()
+        || !begin.is_finite()
+    {
+        return to_float(x87_add(
+            begin,
+            x87_mul(f64::from(span), x87_m32(weight.to_bits())),
+        ));
+    }
+    f32::from_bits((R::narrow(begin) + product).store())
+}
+
+fn sequence_target(e: &mut Engine, sequence: u32, weight: f32) -> f32 {
+    let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
+    let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+    let span = to_float(x87_sub(end, begin));
+    let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+    if float_precision() {
+        weighted_target::<f32>(begin, span, weight)
+    } else {
+        weighted_target::<f64>(begin, span, weight)
+    }
+}
+
+fn elapsed_seconds(e: &mut Engine) -> f64 {
+    let milliseconds = word_at_14(e, TIME_SCALE_OBJECT);
+    x87_div(f64::from(milliseconds), double_constant(e, DOUBLE_THOUSAND))
+}
+
 // Typed from 0049bdc0
 /// Drives the group 0xe1 in slot 3 with `weight` (the map has no name for it), `thiscall`. A
 /// weight of exactly 0 updates the slot's sequence to time 0 and clears the slot. Otherwise
@@ -211,9 +244,9 @@ pub fn fn_0049bdc0(e: &mut Engine, this: Ptr<Animation>, weight: f32) {
         );
         let sequence = e.mem.u32(slot_3);
         if sequence != 0 {
-            let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
+            let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
             let time = e.get(this, Animation::time);
-            let moment = to_float(begin as f64 + time as f64);
+            let moment = to_float(x87_add(begin, x87_m32(time.to_bits())));
             sequence_update_to(e, sequence, moment);
         }
     }
@@ -225,14 +258,10 @@ pub fn fn_0049bdc0(e: &mut Engine, this: Ptr<Animation>, weight: f32) {
             ai::actor_frame::generic_location(e, Ptr::new(sequence))
         ) == 1
     {
-        let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let span = to_float(end - begin as f64);
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let lip_time = to_float(begin as f64 + span as f64 * weight as f64);
+        let lip_time = sequence_target(e, sequence, weight);
         e.set(this, Animation::fLipTime, lip_time);
         let time = e.get(this, Animation::time);
-        let phase = to_float(lip_time as f64 - time as f64);
+        let phase = to_float(x87_sub(f64::from(lip_time), x87_m32(time.to_bits())));
         sequence_set_phase(e, sequence, phase);
     }
 }
@@ -272,10 +301,9 @@ pub fn fn_0049bf10(e: &mut Engine, weight: f32, manager: Ptr, sequence: Ptr) {
             MANAGER_ACTIVATE,
             &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
         );
-        let milliseconds = word_at_14(e, TIME_SCALE_OBJECT);
-        let seconds = milliseconds as f64 / double_constant(e, DOUBLE_THOUSAND);
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let moment = to_float(begin as f64 + seconds);
+        let seconds = elapsed_seconds(e);
+        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+        let moment = to_float(x87_add(begin, seconds));
         sequence_update_to(e, sequence, moment);
     }
     if typed_call!(
@@ -284,14 +312,9 @@ pub fn fn_0049bf10(e: &mut Engine, weight: f32, manager: Ptr, sequence: Ptr) {
         ai::actor_frame::generic_location(e, Ptr::new(sequence))
     ) == 1
     {
-        let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let span = to_float(end - begin as f64);
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let target = to_float(begin as f64 + span as f64 * weight as f64);
-        let milliseconds = word_at_14(e, TIME_SCALE_OBJECT);
-        let seconds = milliseconds as f64 / double_constant(e, DOUBLE_THOUSAND);
-        let phase = to_float(target as f64 - seconds);
+        let target = sequence_target(e, sequence, weight);
+        let seconds = elapsed_seconds(e);
+        let phase = to_float(x87_sub(f64::from(target), seconds));
         sequence_set_phase(e, sequence, phase);
     }
 }

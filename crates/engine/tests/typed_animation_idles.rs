@@ -50,6 +50,7 @@ pub const DEALLOCATE: u32 = 0x00aa_4060;
 pub const MEMORY_MANAGER_GETTER: u32 = 0x0040_1020;
 /// The log the stand-ins write (a count, then `(tag, word)` pairs), for the saves' output.
 pub const LOG: u32 = 0x0300_0000;
+const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x047f, 0x087f, 0x0c7f, 0x027f];
 
 pub fn ret(eax: u32) -> Ret {
     Ret {

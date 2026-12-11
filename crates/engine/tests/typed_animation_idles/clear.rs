@@ -58,6 +58,21 @@ const DOUBLE_THIRTY: u32 = 0x0101_db88;
 /// The stand-in vtables' field an object's run-time type sits in.
 const RTTI_FIELD: u32 = 0x40;
 
+pub(super) fn controller_stand_ins(e: &mut Engine) {
+    e.register(VT_FN + 8, |e, a| {
+        log_call(e, VT_FN + 8, a);
+        ret(e.mem.u32(a[0] + RTTI_FIELD))
+    });
+    e.register(MANAGER_PALETTE, |e, a| {
+        log_call(e, MANAGER_PALETTE, a);
+        ret(e.mem.u32(a[0] + 0x2c))
+    });
+    e.register(MANAGER_ACTIVATE, |e, a| {
+        log_call(e, MANAGER_ACTIVATE, a);
+        ret(0)
+    });
+}
+
 /// The idle runtime's world with the settings page, the run-time types' parent words and the
 /// stand-ins the clear functions call.
 fn world_for(e: &mut Engine) {
@@ -76,10 +91,7 @@ fn world_for(e: &mut Engine) {
     // The objects' run-time type (the slot 8 answer reads the caller's +0x40), a node's own
     // node (slot 0xc), a controller's clear (slot 0xc8), the process's anim action (+0x3e4)
     // and held object (+0x3e8).
-    e.register(VT_FN + 8, |e, a| {
-        log_call(e, VT_FN + 8, a);
-        ret(e.mem.u32(a[0] + RTTI_FIELD))
-    });
+    controller_stand_ins(e);
     e.register(VT_FN + 0xc, |e, a| {
         log_call(e, VT_FN + 0xc, a);
         ret(a[0])
@@ -119,10 +131,6 @@ fn world_for(e: &mut Engine) {
         }
         ret(0)
     });
-    e.register(MANAGER_PALETTE, |e, a| {
-        log_call(e, MANAGER_PALETTE, a);
-        ret(e.mem.u32(a[0] + 0x2c))
-    });
     e.register(PALETTE_OBJECT_RESET, |e, a| {
         log_call(e, PALETTE_OBJECT_RESET, a);
         ret(0)
@@ -157,10 +165,6 @@ fn world_for(e: &mut Engine) {
     });
     e.register(SEQUENCE_PREPARE, |e, a| {
         log_call(e, SEQUENCE_PREPARE, a);
-        ret(0)
-    });
-    e.register(MANAGER_ACTIVATE, |e, a| {
-        log_call(e, MANAGER_ACTIVATE, a);
         ret(0)
     });
     e.register(FIXED_STRING_CSTR, |e, a| {
@@ -210,7 +214,7 @@ fn rtti_object(e: &mut Engine, size: u32, rtti: u32) -> u32 {
 
 /// A controller manager holding `sequences`: the sequence array is inline at +0x34 (its data
 /// pointer at +0x38, its count at +0x3e) and the palette `palette` sits at +0x2c.
-fn manager_at(e: &mut Engine, sequences: &[u32], palette: u32) -> u32 {
+pub(super) fn manager_at(e: &mut Engine, sequences: &[u32], palette: u32) -> u32 {
     let manager = dirty(e, 0x80);
     let data = e.mem.alloc(4 * sequences.len().max(1) as u32);
     e.mem.set_u32(manager + 0x38, data);
@@ -307,7 +311,7 @@ fn clear_blend_interps_walks_the_manager_and_the_queue() {
 
 /// A node with `children`: the children array is inline at +0x9c (its data pointer at +0xa0,
 /// its count at +0xa6), its own node itself and the first controller `controller`.
-fn node_at(e: &mut Engine, controller: u32, children: &[u32]) -> u32 {
+pub(super) fn node_at(e: &mut Engine, controller: u32, children: &[u32]) -> u32 {
     let node = dirty(e, 0xb0);
     let vt = vtable(e, 0xd0);
     e.mem.set_u32(node, vt);
@@ -322,7 +326,7 @@ fn node_at(e: &mut Engine, controller: u32, children: &[u32]) -> u32 {
 }
 
 /// A controller whose run-time type is `rtti` and whose interpolator count is 0.
-fn controller_at(e: &mut Engine, rtti: u32) -> u32 {
+pub(super) fn controller_at(e: &mut Engine, rtti: u32) -> u32 {
     let controller = rtti_object(e, 0x40, rtti);
     e.mem.set_u16(controller + 0x10, 0);
     // The next pointer the controller walk reads (+0x30): the last controller's is nil.

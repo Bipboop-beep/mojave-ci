@@ -5,19 +5,16 @@
 //! wraps it all in and the reader of an arbitrary block of bytes.
 //!
 //! The save game's writer, reader, skip, block test, record read and byte 80 stand in as in
-//! `idle_save`, and so do the sequence's save, load, size and base size. The actor's owner test
-//! (slot 0x100) answers yes, its sub-object's check (slot 0x34) answers no, so the saved
-//! sequence is never found, and its approval flag (slot 0x22c) answers a cell. The animation
-//! under test is built with every group slot unused and a nil manager, so the reset's manager
-//! steps return early; a test that needs a used slot or an idle fills them in by hand. The
+//! `idle_save`, and so do the sequence's save, load, size and base size. The saved sequence tests
+//! follow the manager’s palette to the first child and its controller. The
 //! force of a section, the group clear and kill, the manager's deactivate-all, the bip update
 //! and the arbitrary-byte consumer stand in, logging their calls.
 
-use super::idle_save;
 use super::{
     actor_at, dirty, idle_at, log_call, ret, vtable, Runtime, BYTE_80_ANSWER, CTRL,
     SEQUENCE_SAVE_SIZE_ANSWER, USES_BLOCKS_ANSWER, VT_FN,
 };
+use super::{clear, idle_save};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::{helpers::Animation, save_game};
@@ -49,7 +46,7 @@ fn world_for(e: &mut Engine) {
     });
     e.register(VT_FN + 0x34, |e, a| {
         log_call(e, VT_FN + 0x34, a);
-        ret(0)
+        ret(e.mem.u32(HAS_SAVED_SEQUENCE))
     });
     e.register(VT_FN + 0x22c, |e, a| {
         log_call(e, VT_FN + 0x22c, a);
@@ -97,13 +94,174 @@ fn animation_for(e: &mut Engine) -> u32 {
 }
 
 /// The actor the save functions save for: its owner test answers yes, its sub-object's check
-/// answers no (so the saved sequence is never found) and its approval flag answers the cell.
+/// answers the saved-sequence cell and its approval flag answers the cell.
 fn actor_for(e: &mut Engine, animation: u32) -> u32 {
     let sub_vt = vtable(e, 0x38);
     let actor = actor_at(e, animation);
     e.mem.set_u32(actor + 0x88, sub_vt);
     e.mem.set_u32(OWNER_HAS_PROCESS_ANSWER, 1);
     actor
+}
+
+const HAS_SAVED_SEQUENCE: u32 = CTRL + 0x8c;
+const SEQUENCE_LOOKUP: u32 = 0x0047_a520;
+const SEQUENCE_END_TIME: u32 = 0x0050_8100;
+const LIGHT_FADE: u32 = 0x0081_c470;
+const FLOAT_AT_10: u32 = 0x0062_1b00;
+const SET_FLOAT_AT_10: u32 = 0x0062_1b20;
+const FADE_SCALE: u32 = 0x0101_de30;
+const SAVED_CONTROLLER: u32 = 0x011f_36ac;
+const PALETTE_LOOKUP: u32 = 0x8c;
+const AS_NODE: u32 = 0xc;
+const LIGHT_AMOUNT: u32 = 0x10;
+const ACTOR_LIGHT: u32 = 0x88 + 4;
+const MANAGER: u32 = 0xd8;
+const SEQUENCE_SIZE: u32 = 0x78;
+const FLAG_VERSION: u32 = 0x40;
+const SINGLE_IDLE_VERSION: u32 = 0x4c;
+
+const NO_OBJECT: u32 = 0;
+const NOT_NODE: u32 = 1;
+const NO_CHILD: u32 = 2;
+const NO_CONTROLLER: u32 = 3;
+const NO_SEQUENCE: u32 = 4;
+const SEQUENCE_ONLY: u32 = 5;
+const WITH_LIGHT: u32 = 6;
+const LOOKUPS: &[u32] = &[
+    NO_OBJECT,
+    NOT_NODE,
+    NO_CHILD,
+    NO_CONTROLLER,
+    NO_SEQUENCE,
+    SEQUENCE_ONLY,
+    WITH_LIGHT,
+];
+
+fn saved_controller(e: &mut Engine, stage: u32, version: u32) -> Vec<u32> {
+    world_for(e);
+    idle_save::save_game_at(e);
+    clear::controller_stand_ins(e);
+    e.mem.set_u32(BYTE_80_ANSWER, version);
+    e.mem.set_u32(HAS_SAVED_SEQUENCE, 1);
+    e.mem.set_u32(SEQUENCE_SAVE_SIZE_ANSWER, 19);
+    e.mem.set_u32(super::SEQUENCE_BASE_SIZE_ANSWER, 13);
+    e.mem.set_f64(FADE_SCALE, 0.75);
+    let animation = animation_for(e);
+    let actor = actor_for(e, animation);
+    let palette_vt = vtable(e, PALETTE_LOOKUP + 4);
+    let palette = super::block(e, 4, &[palette_vt]);
+    let manager = clear::manager_at(e, &[], palette);
+    e.mem.set_u32(animation + MANAGER, manager);
+    let controller = if stage == NO_CONTROLLER {
+        0
+    } else {
+        clear::controller_at(e, SAVED_CONTROLLER)
+    };
+    let child = clear::node_at(e, controller, &[]);
+    let node = clear::node_at(e, 0, &[if stage == NO_CHILD { 0 } else { child }]);
+    let sequence = if stage >= SEQUENCE_ONLY {
+        dirty(e, SEQUENCE_SIZE)
+    } else {
+        0
+    };
+    if stage == WITH_LIGHT {
+        let light = dirty(e, LIGHT_AMOUNT + 4);
+        e.mem.set_f32(light + LIGHT_AMOUNT, 0.625);
+        e.mem.set_u32(actor + ACTOR_LIGHT, light);
+    }
+    e.register_double(VT_FN + PALETTE_LOOKUP, move |e, a| {
+        log_call(e, VT_FN + PALETTE_LOOKUP, a);
+        ret(if stage == NO_OBJECT { 0 } else { node })
+    });
+    e.register_double(VT_FN + AS_NODE, move |e, a| {
+        log_call(e, VT_FN + AS_NODE, a);
+        ret(if stage == NOT_NODE { 0 } else { a[0] })
+    });
+    e.register_double(SEQUENCE_LOOKUP, move |e, a| {
+        log_call(e, SEQUENCE_LOOKUP, a);
+        ret(sequence)
+    });
+    e.register(SEQUENCE_END_TIME, |e, a| {
+        log_call(e, SEQUENCE_END_TIME, a);
+        Ret {
+            st0: 6.5,
+            ..Ret::default()
+        }
+    });
+    e.register(FLOAT_AT_10, |e, a| {
+        log_call(e, FLOAT_AT_10, a);
+        Ret {
+            st0: f64::from(e.mem.f32(a[0] + LIGHT_AMOUNT)),
+            ..Ret::default()
+        }
+    });
+    e.register(SET_FLOAT_AT_10, |e, a| {
+        log_call(e, SET_FLOAT_AT_10, a);
+        e.mem.set_u32(a[0] + LIGHT_AMOUNT, a[1]);
+        ret(0)
+    });
+    e.register(LIGHT_FADE, |e, a| {
+        log_call(e, LIGHT_FADE, a);
+        ret(0)
+    });
+    vec![animation, actor]
+}
+
+fn controller_diff(entry: (u32, AbiFn)) -> Diff {
+    Diff::new(entry)
+        .runtime()
+        .translation_calls_plainly(&[0x0065_3290])
+}
+
+#[test]
+fn saved_controller_size() {
+    controller_diff(entry!(
+        0x0049_97f0,
+        save_game::fn_004997f0(Ptr<Animation>, Ptr) -> u16
+    ))
+    .inputs(&[
+        Input::Of(LOOKUPS),
+        Input::Of(&[FLAG_VERSION - 1, FLAG_VERSION]),
+    ])
+    .setup(|e, c| saved_controller(e, c.word(0), c.word(1)))
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn saved_controller_writes_presence_and_light() {
+    controller_diff(entry!(
+        0x0049_9b90,
+        save_game::animation_save_game(Ptr<Animation>, Ptr)
+    ))
+    .inputs(&[
+        Input::Of(LOOKUPS),
+        Input::Of(&[FLAG_VERSION - 1, FLAG_VERSION]),
+    ])
+    .setup(|e, c| saved_controller(e, c.word(0), c.word(1)))
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn saved_controller_restores_or_skips_sequence() {
+    controller_diff(entry!(
+        0x0049_a1c0,
+        save_game::fn_0049a1c0(Ptr<Animation>, Ptr)
+    ))
+    .control_words(&super::ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(LOOKUPS), Input::Flag])
+    .setup(|e, c| {
+        let args = saved_controller(e, c.word(0), SINGLE_IDLE_VERSION);
+        // Seven header words, slot mask, current idle, skip-blend, presence and light amount.
+        idle_save::reads(
+            e,
+            &[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, c.word(1), 0.375f32.to_bits()],
+        );
+        args
+    })
+    .run()
+    .assert_same();
 }
 
 // ---- The save size ----

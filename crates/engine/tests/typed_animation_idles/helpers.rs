@@ -4,7 +4,7 @@
 //! manager getter, the actor's add-on flag and the add-on's detach hand-off.
 //!
 //! The world is the idle runtime's (the root's `idle_world` and `runtime_stand_ins`). What
-//! stands in beyond it: the quaternion store (`004f5d90`), the sequence-to-group helper
+//! stands in beyond it: the sequence-to-group helper
 //! (`0048f7f0`), the object value (`00c81b90`) and the root node's add (`004f05c0`), each not
 //! native and each logging its words.
 
@@ -16,16 +16,15 @@ use engine_typed::animation::helpers;
 
 /// `FLT_MAX`, the executable's float at `0101d890`.
 const FLOAT_MAX: u32 = 0x0101_d890;
-/// The quaternion store, the sequence-to-group helper, the object value and the root node's
+/// The sequence-to-group helper, the object value and the root node's
 /// add: none of them native, so each needs a stand-in.
-const QUATERNION_STORE_AT_4: u32 = 0x004f_5d90;
 const SEQUENCE_OF_GROUP: u32 = 0x0048_f7f0;
 const OBJECT_VALUE: u32 = 0x00c8_1b90;
 const ROOT_NODE_NOTIFY: u32 = 0x004f_05c0;
 /// The cell the slot 0x10 stand-in answers from (past the runtime's answer cells).
 const GROUP_ANSWER: u32 = super::CTRL + 0x5c;
 
-/// The idle runtime's world with the float constant filled and the five stand-ins registered.
+/// The idle runtime's world with the float constant filled and the four stand-ins registered.
 fn world_for(e: &mut Engine) {
     idle_world(e);
     runtime_stand_ins(e);
@@ -34,11 +33,6 @@ fn world_for(e: &mut Engine) {
     e.register(VT_FN + 0x10, |e, a| {
         log_call(e, VT_FN + 0x10, a);
         ret(e.mem.u32(GROUP_ANSWER))
-    });
-    e.register(QUATERNION_STORE_AT_4, |e, a| {
-        log_call(e, QUATERNION_STORE_AT_4, a);
-        e.mem.set_f32(a[0] + 4, f32::from_bits(a[1]));
-        ret(0)
     });
     e.register(SEQUENCE_OF_GROUP, |e, a| {
         log_call(e, SEQUENCE_OF_GROUP, a);

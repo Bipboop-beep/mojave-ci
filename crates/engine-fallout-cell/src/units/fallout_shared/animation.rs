@@ -8367,22 +8367,25 @@ pub fn fn_0049bdc0(e: &mut Engine, this: Ptr<Animation>, weight: f32) {
         );
         let sequence = e.mem.u32(slot_3);
         if sequence != 0 {
-            let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
+            let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
             let time = e.get(this, Animation::time);
-            let moment = (begin as f64 + time as f64) as f32;
+            let moment = x87_add(begin, x87_m32(time.to_bits())) as f32;
             e.call(SEQUENCE_UPDATE, &args![sequence, moment, 1u32]);
         }
     }
     let sequence = e.mem.u32(slot_3);
     if sequence != 0 && e.call(SEQUENCE_STATE, &args![sequence]).i32() == 1 {
         let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let span = (end - begin as f64) as f32;
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let lip_time = (begin as f64 + span as f64 * weight as f64) as f32;
+        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+        let span = x87_sub(end, begin) as f32;
+        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+        let lip_time = x87_add(
+            begin,
+            x87_mul(x87_load32(span.to_bits()), x87_m32(weight.to_bits())),
+        ) as f32;
         e.set(this, Animation::fLipTime, lip_time);
         let time = e.get(this, Animation::time);
-        let phase = (lip_time as f64 - time as f64) as f32;
+        let phase = x87_sub(x87_load32(lip_time.to_bits()), x87_m32(time.to_bits())) as f32;
         e.call(SEQUENCE_SET_PHASE, &args![sequence, phase, 1u32]);
     }
 }
@@ -8414,20 +8417,23 @@ pub fn fn_0049bf10(e: &mut Engine, weight: f32, manager: Ptr, sequence: Ptr) {
             &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
         );
         let milliseconds = e.call(WORD_AT_14, &args![TIME_SCALE_OBJECT]).u32();
-        let seconds = milliseconds as f64 / double_constant(e, DOUBLE_THOUSAND);
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let moment = (begin as f64 + seconds) as f32;
+        let seconds = x87_div(f64::from(milliseconds), double_constant(e, DOUBLE_THOUSAND));
+        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+        let moment = x87_add(begin, seconds) as f32;
         e.call(SEQUENCE_UPDATE, &args![sequence, moment, 1u32]);
     }
     if e.call(SEQUENCE_STATE, &args![sequence]).i32() == 1 {
         let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let span = (end - begin as f64) as f32;
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-        let target = (begin as f64 + span as f64 * weight as f64) as f32;
+        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+        let span = x87_sub(end, begin) as f32;
+        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+        let target = x87_add(
+            begin,
+            x87_mul(x87_load32(span.to_bits()), x87_m32(weight.to_bits())),
+        ) as f32;
         let milliseconds = e.call(WORD_AT_14, &args![TIME_SCALE_OBJECT]).u32();
-        let seconds = milliseconds as f64 / double_constant(e, DOUBLE_THOUSAND);
-        let phase = (target as f64 - seconds) as f32;
+        let seconds = x87_div(f64::from(milliseconds), double_constant(e, DOUBLE_THOUSAND));
+        let phase = x87_sub(x87_load32(target.to_bits()), seconds) as f32;
         e.call(SEQUENCE_SET_PHASE, &args![sequence, phase, 1u32]);
     }
 }
