@@ -27,6 +27,31 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::facegen::{self, manager};
 
+/// Natives of other families this file's typed code reaches with `typed_call!`; their own
+/// differential tests run them.
+const BATCH_NATIVES: &[u32] = &[
+    0x0040_6ce0,
+    0x0040_6d30,
+    0x0040_6d50,
+    0x0044_10f0,
+    0x0044_d670,
+    0x0044_d6c0,
+];
+
+trait FaceGenCase {
+    /// The face-gen family, with the other families' natives and the matrix-vector product by
+    /// address.
+    fn face_gen(self) -> Diff;
+}
+
+impl FaceGenCase for Diff {
+    fn face_gen(self) -> Diff {
+        self.goes_by_address(BATCH_NATIVES)
+            .family(&facegen::FACEGEN)
+            .goes_by_address(MATRIX_VECTOR)
+    }
+}
+
 /// The doubles' answers and notes.
 const CONTROL: u32 = 0x0300_0000;
 /// The map look-up's hit pattern (bit `n` answers the `n`th look-up) and the look-ups so far.
@@ -526,8 +551,7 @@ fn manager_of(e: &mut Engine, kind: u32) -> u32 {
 #[test]
 fn manager_lock() {
     Diff::new(entry!(0x0065_2130, manager::lock_depth() -> u32))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Of(&[0, 1, 0xffff_ffff])])
         .setup(|e, case: &Case| {
             world(e);
@@ -537,8 +561,7 @@ fn manager_lock() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_2140, manager::lock()))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Of(&[0, 1, 0xffff_ffff])])
         .setup(|e, case: &Case| {
             world(e);
@@ -548,8 +571,7 @@ fn manager_lock() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_2160, manager::try_lock() -> u8))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[
             Input::Of(&[0, 1, 0xffff_ffff]),
             // Taken, not taken, a byte above 1, a word whose low byte is 1.
@@ -564,8 +586,7 @@ fn manager_lock() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_2190, manager::unlock()))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Of(&[1, 0, 0xffff_ffff])])
         .setup(|e, case: &Case| {
             world(e);
@@ -586,8 +607,7 @@ fn manager_hash_and_compare() {
         0x0048_6b50,
         manager::is_keys_equal(Ptr<_>, u32, u32) -> bool
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case: &Case| {
         world(e);
@@ -601,8 +621,7 @@ fn manager_hash_and_compare() {
         0x0060_0b20,
         manager::key_to_hash_index(Ptr<_>, u32) -> u32
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[1, 0x25, 7, 0x8000_0001]),
@@ -620,8 +639,7 @@ fn manager_hash_and_compare() {
         0x0065_9210,
         manager::hash_step(Ptr<_>, u8, u32) -> u32
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .run()
     .assert_same();
@@ -632,8 +650,7 @@ fn manager_lock_paths_of_the_model_map() {
     // The set: no model (removed) or one; the key already in the map (by case) or new, in a map
     // of one or three buckets, copying keys or not; the lock's depth.
     Diff::new(entry!(0x0064_ffd0, manager::set_model(Ptr<_>, u32, u32)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[
             Input::Of(&[0, 1]),
@@ -660,8 +677,7 @@ fn manager_lock_paths_of_the_model_map() {
         0x0065_0200,
         manager::find_model(Ptr<_>, u32, u32) -> bool
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[1, 0]), Input::Flag])
     .setup(|e, case: &Case| {
@@ -721,8 +737,7 @@ fn manager_lock_paths_of_the_model_map() {
         0x0065_0480,
         manager::touch_by_first_name(Ptr<_>, u32) -> bool
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .family(&leaf::LEAVES)
     .inputs(&touch_inputs)
     .setup(touch_setup)
@@ -732,8 +747,7 @@ fn manager_lock_paths_of_the_model_map() {
         0x0065_0630,
         manager::touch_by_second_name(Ptr<_>, u32) -> bool
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .family(&leaf::LEAVES)
     .inputs(&touch_inputs)
     .setup(touch_setup)
@@ -741,8 +755,7 @@ fn manager_lock_paths_of_the_model_map() {
     .assert_same();
     // The walk of the models: none to three nodes, entries missing or without a model.
     Diff::new(entry!(0x0065_1e70, manager::walk_model_map(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 0b00_1001, 0b10_0100])])
         .setup(|e, case: &Case| {
@@ -761,8 +774,7 @@ fn manager_model_map() {
         0x0064_fd80,
         manager::model_map_construct(Ptr<_>) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .setup(|e, _| {
         world(e);
         vec![junk(e, 0x24)]
@@ -773,8 +785,7 @@ fn manager_model_map() {
         0x0064_fde0,
         manager::model_map_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case: &Case| {
         world(e);
@@ -784,8 +795,7 @@ fn manager_model_map() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0064_fe10, manager::model_map_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Flag])
         .setup(|e, case: &Case| {
             world(e);
@@ -799,8 +809,7 @@ fn manager_model_map() {
         0x0064_fe80,
         manager::output_model_map_contents(Ptr<_>, u32)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .family(&leaf::LEAVES)
     .inputs(&[
         Input::Of(&[0, 1, 3]),
@@ -826,8 +835,7 @@ fn manager_model_map() {
         0x0065_0100,
         manager::entry_construct(Ptr<_>) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .setup(|e, _| {
         world(e);
         vec![junk(e, 0x10)]
@@ -838,8 +846,7 @@ fn manager_model_map() {
         0x0065_0170,
         manager::entry_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case: &Case| {
         world(e);
@@ -848,8 +855,7 @@ fn manager_model_map() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_01a0, manager::entry_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .setup(|e, _| {
             world(e);
             vec![entry(e, true)]
@@ -857,8 +863,7 @@ fn manager_model_map() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_08e0, manager::set_limit(Ptr<_>, u32, u32)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
         .setup(|e, case: &Case| {
             world(e);
@@ -875,8 +880,7 @@ fn manager_parts() {
         0x0065_1450,
         manager::arrays_construct(Ptr<_>) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .setup(|e, _| {
         world(e);
         vec![junk(e, 0x1080)]
@@ -884,8 +888,7 @@ fn manager_parts() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_1830, manager::arrays_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .setup(|e, _| {
             world(e);
             vec![junk(e, 0x1080)]
@@ -896,8 +899,7 @@ fn manager_parts() {
         0x0065_1520,
         manager::element_a0_construct(Ptr<_>) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .setup(|e, _| {
         world(e);
         vec![junk(e, 0xa0)]
@@ -905,8 +907,7 @@ fn manager_parts() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_15b0, manager::element_a0_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .setup(|e, _| {
             world(e);
             vec![junk(e, 0xa0)]
@@ -917,8 +918,7 @@ fn manager_parts() {
         0x0065_1630,
         manager::element_28_construct(Ptr<_>) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .setup(|e, _| {
         world(e);
         vec![junk(e, 0x28)]
@@ -926,8 +926,7 @@ fn manager_parts() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_1650, manager::element_28_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .setup(|e, _| {
             world(e);
             vec![junk(e, 0x28)]
@@ -938,8 +937,7 @@ fn manager_parts() {
         0x0065_1670,
         manager::element_48_construct(Ptr<_>) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .setup(|e, _| {
         world(e);
         vec![junk(e, 0x48)]
@@ -947,8 +945,7 @@ fn manager_parts() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_16a0, manager::element_48_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .setup(|e, _| {
             world(e);
             vec![junk(e, 0x48)]
@@ -956,8 +953,7 @@ fn manager_parts() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_16c0, manager::set_byte_70(Ptr<_>, u8)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Word])
         .setup(|e, case: &Case| {
             world(e);
@@ -969,8 +965,7 @@ fn manager_parts() {
         0x0065_17e0,
         manager::statistics_construct(Ptr<_>) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .setup(|e, _| {
         world(e);
         vec![junk(e, 0x60)]
@@ -978,8 +973,7 @@ fn manager_parts() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_1810, manager::statistics_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .setup(|e, _| {
             world(e);
             vec![junk(e, 0x60)]
@@ -989,8 +983,7 @@ fn manager_parts() {
     // The first part's destructor with its vector of parts empty (its storage's release is the
     // vector tests' below).
     Diff::new(entry!(0x0065_1760, manager::first_part_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .family(&leaf::LEAVES)
         .setup(|e, _| {
             world(e);
@@ -1008,8 +1001,7 @@ fn manager_parts() {
 #[test]
 fn manager_singleton() {
     Diff::new(entry!(0x0065_18e0, manager::manager_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
@@ -1026,8 +1018,7 @@ fn manager_singleton() {
         0x0065_1b00,
         manager::manager_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[1, 2])])
     .setup(|e, case: &Case| {
@@ -1038,8 +1029,7 @@ fn manager_singleton() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_1ab0, manager::shutdown_system()))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
@@ -1050,8 +1040,7 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_2110, manager::get_model_cache() -> u32))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
             world(e);
@@ -1061,8 +1050,7 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_1e30, manager::update_model_map()))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
             world(e);
@@ -1072,8 +1060,7 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_1f40, manager::walk_models()))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
@@ -1086,8 +1073,7 @@ fn manager_singleton() {
         .assert_same();
     // The "already loaded" tests: no manager, no map, or a map whose look-ups hit by case.
     Diff::new(entry!(0x0065_1f70, manager::mesh_loaded(u32) -> bool))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case: &Case| {
@@ -1105,8 +1091,7 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_2040, manager::texture_loaded(u32) -> bool))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case: &Case| {
@@ -1135,6 +1120,7 @@ fn manager_construction() {
         0x0065_0ea0,
         manager::manager_construct(Ptr<_>) -> Ptr<_>
     ))
+    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
     .goes_by_address(UNIT)
     .inputs(&[Input::Of(&[1, 2, 0]), Input::Of(&[0, 1, 2])])
@@ -1166,6 +1152,7 @@ fn manager_construction() {
         0x0065_16e0,
         manager::first_part_construct(Ptr<_>) -> Ptr<_>
     ))
+    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
     .goes_by_address(UNIT)
     .setup(|e, _| {
@@ -1177,6 +1164,7 @@ fn manager_construction() {
     .assert_same();
     // The singleton made: none yet (constructed, or its block failing), or one already.
     Diff::new(entry!(0x0065_19f0, manager::initialize_system()))
+        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .goes_by_address(UNIT)
         .inputs(&[Input::Of(&[0, 1]), Input::Flag])
@@ -1191,6 +1179,7 @@ fn manager_construction() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_1b30, manager::get_instance() -> u32))
+        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .goes_by_address(UNIT)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
@@ -1228,8 +1217,7 @@ fn manager_part_vector() {
         0x0065_7a80,
         manager::part_vector_construct(Ptr<_>) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .family(&leaf::LEAVES)
     .setup(|e, _| {
         world(e);
@@ -1242,6 +1230,7 @@ fn manager_part_vector() {
         0x0065_7dd0,
         manager::part_vector_reserve(Ptr<_>, u32) -> u8
     ))
+    .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
     .goes_by_address(UNIT)
     .inputs(&[Input::Of(&[0, 1, 3, 0x01e1_e1e1, 0x01e1_e1e2, 0xffff_ffff])])
@@ -1253,6 +1242,7 @@ fn manager_part_vector() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_7e60, manager::part_vector_release(Ptr<_>)))
+        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .goes_by_address(UNIT)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 3, 4])])
@@ -1265,6 +1255,7 @@ fn manager_part_vector() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_7af0, manager::part_vector_destruct(Ptr<_>)))
+        .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .goes_by_address(UNIT)
         .inputs(&[Input::Of(&[0, 2])])
@@ -1279,8 +1270,7 @@ fn manager_part_vector() {
         0x0065_8040,
         manager::part_vector_max_size(Ptr<_>) -> u32
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .setup(|e, _| {
         world(e);
         vec![junk(e, 0x18)]
@@ -1291,8 +1281,7 @@ fn manager_part_vector() {
         0x0065_8130,
         manager::part_allocator_max_size(Ptr<_>) -> u32
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Word])
     .run()
     .assert_same();
@@ -1300,8 +1289,7 @@ fn manager_part_vector() {
         0x0065_8090,
         manager::part_vector_allocate(Ptr<_>, u32) -> u32
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[0, 1, 3, 0x01e1_e1e1, 0x01e1_e1e2, 0xffff_ffff])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1310,8 +1298,7 @@ fn manager_part_vector() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_8ca0, manager::part_allocate(u32) -> u32))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Of(&[0, 1, 3, 0x01e1_e1e1, 0x01e1_e1e2, 0xffff_ffff])])
         .setup(|e, case: &Case| {
             world(e);
@@ -1323,8 +1310,7 @@ fn manager_part_vector() {
         0x0065_8060,
         manager::part_vector_destroy_range(Ptr<_>, u32, u32)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1338,8 +1324,7 @@ fn manager_part_vector() {
         0x0065_8c60,
         manager::part_destroy_range(u32, u32, u32)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1352,8 +1337,7 @@ fn manager_part_vector() {
         0x0065_9290,
         manager::part_destroy_each(u32, u32, u32, u32)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Word])
     .setup(|e, case: &Case| {
         world(e);
@@ -1366,8 +1350,7 @@ fn manager_part_vector() {
         0x0065_9310,
         manager::part_allocator_destroy(Ptr<_>, Ptr<_>)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .setup(|e, _| {
         world(e);
         vec![0x7700, junk(e, 0x88)]
@@ -1375,8 +1358,7 @@ fn manager_part_vector() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_9370, manager::part_destroy(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .setup(|e, _| {
             world(e);
             vec![junk(e, 0x88)]
@@ -1387,8 +1369,7 @@ fn manager_part_vector() {
         0x0065_93b0,
         manager::part_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1397,8 +1378,7 @@ fn manager_part_vector() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_9440, manager::part_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .setup(|e, _| {
             world(e);
             vec![junk(e, 0x88)]
@@ -1417,8 +1397,7 @@ fn manager_string_map() {
         0x0065_8950,
         manager::string_map_set_at(Ptr<_>, u32, u32)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 3]), Input::Flag])
     .setup(|e, case: &Case| {
         world(e);
@@ -1435,8 +1414,7 @@ fn manager_string_map() {
         0x0065_8ad0,
         manager::string_map_set_value(Ptr<_>, u32, u32, u32)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1451,8 +1429,7 @@ fn manager_string_map() {
         0x0065_8b80,
         manager::string_map_free_key(Ptr<_>, u32)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[1, 0, 0x100])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1473,8 +1450,7 @@ fn manager_string_map() {
         0x0065_8bb0,
         manager::case_insensitive_map_destruct(Ptr<_>)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Flag])
     .setup(map_setup)
     .run()
@@ -1483,8 +1459,7 @@ fn manager_string_map() {
         0x0065_8d30,
         manager::string_template_map_destruct_forward(Ptr<_>)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Flag])
     .setup(map_setup)
     .run()
@@ -1493,22 +1468,19 @@ fn manager_string_map() {
         0x0065_8d50,
         manager::string_template_map_destruct(Ptr<_>)
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Flag])
     .setup(map_setup)
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_8e10, manager::ni_t_map_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Flag])
         .setup(map_setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_8e70, manager::map_base_destruct(Ptr<_>)))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Flag])
         .setup(map_setup)
         .run()
@@ -1523,8 +1495,7 @@ fn manager_string_map() {
         0x0065_8d00,
         manager::case_insensitive_map_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
     .run()
@@ -1533,8 +1504,7 @@ fn manager_string_map() {
         0x0065_8ea0,
         manager::map_base_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
     .run()
@@ -1543,8 +1513,7 @@ fn manager_string_map() {
         0x0065_8ed0,
         manager::ni_t_map_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
     .run()
@@ -1553,8 +1522,7 @@ fn manager_string_map() {
         0x0065_8f00,
         manager::string_template_map_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
     .run()
@@ -1563,8 +1531,7 @@ fn manager_string_map() {
         0x0065_92c0,
         manager::string_map_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
     .run()
@@ -1579,8 +1546,7 @@ fn manager_string_map() {
         0x0065_9230,
         manager::string_map_construct(Ptr<_>, u32, u8) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&sizes)
     .setup(construct_setup)
     .run()
@@ -1589,8 +1555,7 @@ fn manager_string_map() {
         0x0065_9330,
         manager::string_template_map_construct(Ptr<_>, u32, u8) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&sizes)
     .setup(construct_setup)
     .run()
@@ -1603,8 +1568,7 @@ fn manager_string_map() {
         0x0065_9460,
         manager::ni_t_map_construct(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&sizes[..1])
     .setup(base_setup)
     .run()
@@ -1613,8 +1577,7 @@ fn manager_string_map() {
         0x0065_9490,
         manager::map_base_construct(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&sizes[..1])
     .setup(base_setup)
     .run()
@@ -1627,8 +1590,7 @@ fn manager_semaphore() {
         0x0065_9500,
         manager::semaphore_construct(Ptr<_>, u32, u32) -> Ptr<_>
     ))
-    .family(&facegen::FACEGEN)
-    .goes_by_address(MATRIX_VECTOR)
+    .face_gen()
     .inputs(&[Input::Of(&[1, 0, 5]), Input::Of(&[1, 0x7fff_ffff])])
     .setup(|e, case: &Case| {
         world(e);
@@ -1637,8 +1599,7 @@ fn manager_semaphore() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_9540, manager::semaphore_close(Ptr<_>) -> u32))
-        .family(&facegen::FACEGEN)
-        .goes_by_address(MATRIX_VECTOR)
+        .face_gen()
         .inputs(&[Input::Of(&[0x7f4, 0])])
         .setup(|e, case: &Case| {
             world(e);
