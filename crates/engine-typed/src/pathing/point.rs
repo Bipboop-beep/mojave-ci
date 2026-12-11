@@ -170,12 +170,14 @@ pub fn root(e: &mut Engine, value: f32) -> f32 {
 }
 
 // Typed from 004019d0
-/// A float's square root (`cdecl(value)`): the C runtime's `sqrt` (`00ec6054`) of the value as a
-/// `double`, stored to a float. Its `FSQRT` at the thread's precision then the store round the root
-/// once to a float on every thread: [`f32::sqrt`]. A negative value gives the indefinite NaN there
-/// as here; the C runtime's domain error handling (`errno`) is left out.
-pub fn root_rounded(_e: &mut Engine, value: f32) -> f32 {
-    value.sqrt()
+/// Keep the CRT's domain and NaN handling, including writes to the thread's errno.
+pub fn root_rounded(e: &mut Engine, value: f32) -> f32 {
+    let argument = engine_core::x87::x87_load32(value.to_bits());
+    float(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6054,
+        crate::crt::math::sqrt(e, argument)
+    ))
 }
 
 // Typed from 004a0bd0

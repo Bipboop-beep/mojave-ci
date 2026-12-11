@@ -9,6 +9,7 @@
 
 use super::FAMILY;
 use crate::native::{float_precision, round_to_24_bits, to_float, Real};
+use crate::{archives, crt, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{fistp_chop, fistp_chop64, x87_quiet_bits};
@@ -16,22 +17,43 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// The audio manager (`BSAudioManager *`) whose `+0x38` is the `IDirectSound8`.
 const AUDIO_MANAGER: u32 = 0x011f_6d98;
-/// `memset` / `memcpy` (CRT, `cdecl`).
-const MEMSET: u32 = 0x00ec_61c0;
-const MEMCPY: u32 = 0x00ec_44d0;
+
+fn zero_bytes(e: &mut Engine, dst: u32, length: u32) {
+    typed_call!(
+        crt::FAMILY,
+        0x00ec_61c0,
+        crt::mem::memset(e, dst, 0u32, length)
+    );
+}
+
+fn copy_bytes(e: &mut Engine, dst: u32, src: u32, length: u32) {
+    typed_call!(
+        crt::FAMILY,
+        0x00ec_44d0,
+        crt::mem::memcpy(e, dst, src, length)
+    );
+}
+
+fn copy_name(e: &mut Engine, dst: u32, capacity: u32, src: u32) {
+    typed_call!(
+        crt::FAMILY,
+        0x00ec_65a6,
+        crt::string_b::strcpy_s(e, Ptr::new(dst), capacity, Ptr::new(src))
+    );
+}
+
+fn truncate(e: &mut Engine, value: f64) -> u32 {
+    typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value)) as u32
+}
+
 /// `BSGameSound`'s 3D tests.
 const IS_3D: u32 = 0x00ae_9cf0;
 const IS_3D_OTHER: u32 = 0x00ae_9d10;
-/// `rand` (CRT).
-const RAND: u32 = 0x00ec_adb8;
 /// `BSGameSound`'s after-play step.
 const AFTER_PLAY: u32 = 0x00ae_9af0;
 /// `BSAudioManager::QInstance` and the manager's volume scale for a sound type.
 const MANAGER_INSTANCE: u32 = 0x00ad_9060;
 const MANAGER_SCALE: u32 = 0x00ad_ac30;
-/// `log10` and `_ftol2` (CRT).
-const LOG10: u32 = 0x00ec_bc80;
-const FTOL2: u32 = 0x00ec_62c0;
 /// The `double` constants the volume reads: 0, 1, 100, the minimum volume, the decibel scale
 /// (`log10` to hundredths) and the reverb scale; and the `float` floor a quiet sound gets.
 const ZERO: u32 = 0x0101_2060;
@@ -62,29 +84,22 @@ const VTABLE: u32 = 0x010a_3bf4;
 const GAME_SOUND_DESTRUCTOR: u32 = 0x00ae_93f0;
 /// How many second buffers are alive (the destructors count it down).
 const SECOND_BUFFERS: u32 = 0x011f_7128;
-/// `fseek` (CRT) and `ov_read` / `ov_clear` (the Ogg Vorbis import thunks).
-const FSEEK: u32 = 0x00ec_b65a;
+/// `ov_read` / `ov_clear` (the Ogg Vorbis import thunks).
 const OV_READ: u32 = 0x00ee_8204;
 const OV_CLEAR: u32 = 0x00ee_81e6;
-/// `BSGameSound`'s constructor, the memory manager's allocation, `strlen` / `strcpy_s` (CRT),
+/// `BSGameSound`'s constructor, the memory manager's allocation,
 /// and the point a new sound is placed at.
 const GAME_SOUND_CONSTRUCTOR: u32 = 0x00ae_9360;
 const ALLOCATE: u32 = 0x00aa_3e40;
-const STRLEN: u32 = 0x00ec_6130;
-const STRCPY_S: u32 = 0x00ec_65a6;
 const START_POSITION: u32 = 0x011f_426c;
-/// `FileFinder::GetFile_ov2` (name, 0, 0x4000, 8), the close warning, and the table of `fseek`
+/// The close warning and the table of `fseek`
 /// origins the I/O procedure maps to the file's seek modes.
-const GET_FILE: u32 = 0x00af_df20;
 const CLOSE_WARNING: u32 = 0x010a_3eb0;
 const SEEK_MODES: u32 = 0x010a_2480;
-/// `strcpy`, `tolower` and `strstr` (CRT); `BSFile::Close`; the Ogg Vorbis import thunks
+/// `tolower` and `strstr` (CRT), the Ogg Vorbis import thunks
 /// `ov_open_callbacks`, `ov_info`, `ov_seekable` and `ov_pcm_total`; and the extensions looked
 /// for (`.ogg`, `.mp3`, `.wav`).
-const STRCPY: u32 = 0x00ec_6370;
-const TOLOWER: u32 = 0x00ec_67aa;
 const STRSTR: u32 = 0x00ec_7750;
-const CLOSE_FILE: u32 = 0x00af_fd10;
 const OV_OPEN_CALLBACKS: u32 = 0x00ee_81fe;
 const OV_INFO: u32 = 0x00ee_81f8;
 const OV_SEEKABLE: u32 = 0x00ee_81f2;
@@ -94,11 +109,6 @@ const MP3: u32 = 0x0103_3ad8;
 const WAV: u32 = 0x0107_ce2c;
 /// The point helpers: `a - b` into a result (`0043_9ef0`), its length (`0045_7990`), `v * s`
 /// (`004a_3760`) and `a + b` (`0043_9e90`); and `fabs` (CRT).
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-const POINT_LENGTH: u32 = 0x0045_7990;
-const POINT_SCALE: u32 = 0x004a_3760;
-const POINT_ADD: u32 = 0x0043_9e90;
-const FABS: u32 = 0x00ec_6cde;
 /// Game units to DirectSound's; how much farther than `fMaxDist` `UpdateEmitterPosition` still
 /// uses the curve (1.1 as a `float`); the narrowest range with a curve (10); and the quarter
 /// points of the range (0.25, 0.5, 0.75). All `double`s.
@@ -379,9 +389,9 @@ pub fn fill_sound_buffer(
         }
         let target = e.mem.u32(region);
         if source != 0 {
-            e.call(MEMCPY, &args![target, data.wrapping_add(source), length]);
+            copy_bytes(e, target, data.wrapping_add(source), length);
         } else {
-            e.call(MEMSET, &args![target, 0u32, length]);
+            zero_bytes(e, target, length);
         }
         let pointer = e.mem.u32(region);
         let bytes = e.mem.u32(region_bytes);
@@ -456,7 +466,7 @@ pub fn play(e: &mut Engine, this: Ptr, looping: u32) -> u32 {
         if field(e, this, SOUND_TYPE_FLAGS) & 0x10 != 0 {
             looping = true;
             let size = field(e, this, SOUND_SIZE);
-            let random = e.call(RAND, &[]).u32();
+            let random = typed_call!(crt::FAMILY, 0x00ec_adb8, crt::math::rand(e)) as u32;
             com(
                 e,
                 this,
@@ -600,14 +610,18 @@ pub fn set_volume(e: &mut Engine, this: Ptr, volume: f32) -> u8 {
     if f64::from(f32::from_bits(bits)) < double_at(e, MINIMUM) {
         bits = floor;
     }
-    let log = e.call(LOG10, &args![f64::from(f32::from_bits(bits))]).f64();
+    let log = typed_call!(
+        crt::FAMILY,
+        0x00ec_bc80,
+        crt::math_a::log10(e, f64::from(f32::from_bits(bits)))
+    );
     let log = x87_quiet_bits(to_float(log).to_bits());
     let hundredths = if float_precision() {
         decibels::<f32>(e, log)
     } else {
         decibels::<f64>(e, log)
     };
-    let mut main = e.call(FTOL2, &args![hundredths]).u32() as i32;
+    let mut main = truncate(e, hundredths) as i32;
     let base = this.addr();
     let attenuation = i32::from(e.mem.u16(base + STATIC_ATTENUATION))
         + i32::from(e.mem.u16(base + SYSTEM_ATTENUATION))
@@ -638,6 +652,9 @@ pub fn set_volume(e: &mut Engine, this: Ptr, volume: f32) -> u8 {
 /// (the operands here are whole numbers over small divisors, never close enough to a halfway
 /// point for the `f64` step to round differently), to a double elsewhere.
 fn divide(a: f64, b: f64) -> f64 {
+    if directed_rounding() {
+        return engine_core::x87::x87_div(a, b);
+    }
     let q = a / b;
     if float_precision() {
         round_to_24_bits(q)
@@ -709,7 +726,11 @@ pub fn set_attenuation_curve(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u32, 
         let value = value & 0xffff;
         let level = if value != 0 {
             let ratio = to_float(divide(f64::from(value), double_at(e, HUNDRED)));
-            let log = e.call(LOG10, &args![f64::from(ratio)]).f64();
+            let log = typed_call!(
+                crt::FAMILY,
+                0x00ec_bc80,
+                crt::math_a::log10(e, f64::from(ratio))
+            );
             let log = x87_quiet_bits(to_float(log).to_bits());
             if float_precision() {
                 curve_level::<f32>(e, log)
@@ -741,10 +762,10 @@ pub fn seek(e: &mut Engine, this: Ptr, milliseconds: u32) {
     }
     e.with_stack(0x14, |e, local| {
         let format = local.addr();
-        e.call(MEMSET, &args![format, 0u32, 0x12u32]);
+        zero_bytes(e, format, 0x12u32);
         com(e, this, BUFFER, GET_FORMAT, &[format, 0x12, 0]);
         let average = f64::from(e.mem.u32(format + 8));
-        let per_millisecond = e.call(FTOL2, &args![divide(average, thousand)]).u32();
+        let per_millisecond = truncate(e, divide(average, thousand));
         com(
             e,
             this,
@@ -849,7 +870,11 @@ fn seek_file(e: &mut Engine, file: u32, offset: u32, origin: u32) -> i32 {
     if file == 0 {
         return -1;
     }
-    e.call(FSEEK, &[file, offset, origin]).i32()
+    typed_call!(
+        crt::FAMILY,
+        0x00ec_b65a,
+        crt::stdio_b::fseek(e, Ptr::new(file), offset, origin)
+    ) as i32
 }
 
 // Typed from 00aeabf0
@@ -870,7 +895,7 @@ pub fn seek_callback_2(e: &mut Engine, file: u32, offset: u32, _high: u32, origi
 pub fn construct_reader(e: &mut Engine, this: Ptr) -> Ptr {
     set_field(e, this, 0x2d4, 0);
     set_field(e, this, 0x2d8, 0);
-    e.call(MEMSET, &args![this, 0u32, 0x2d0u32]);
+    zero_bytes(e, this.addr(), 0x2d0u32);
     e.mem.set_u8(this.addr() + READER_OPEN, 0);
     set_field(e, this, READER_FILE, 0);
     this
@@ -993,7 +1018,7 @@ fn construct_fields(e: &mut Engine, this: Ptr) {
         let value = e.mem.u32(START_POSITION + word);
         set_field(e, this, POSITION + word, value);
     }
-    e.call(MEMSET, &args![this.addr() + BUFFER_DESC, 0u32, 0x24u32]);
+    zero_bytes(e, this.addr() + BUFFER_DESC, 0x24u32);
     let format = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x12u32]).u32();
     set_field(e, this, WAVE_FORMAT, format);
     set_field(e, this, SAMPLE_DATA, 0);
@@ -1018,10 +1043,11 @@ pub fn construct_named(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
     set_field(e, this, 0, VTABLE);
     let filename = this.addr() + FILENAME;
     if name == 0 {
-        e.call(MEMSET, &args![filename, 0u32, 0x104u32]);
+        zero_bytes(e, filename, 0x104u32);
     } else {
-        let length = e.call(STRLEN, &args![name]).u32().wrapping_add(1);
-        e.call(STRCPY_S, &args![filename, length, name]);
+        let length =
+            typed_call!(crt::FAMILY, 0x00ec_6130, crt::string::strlen(e, name)).wrapping_add(1);
+        copy_name(e, filename, length, name);
     }
     if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
         e.site(0x00ae_acaa, &[this.addr()]);
@@ -1059,7 +1085,11 @@ fn file_position(e: &Engine, file: u32) -> u32 {
 pub fn io_procedure(e: &mut Engine, info: u32, message: u32, first: u32, second: u32) -> u32 {
     match message {
         3 => {
-            let file = e.call(GET_FILE, &args![first, 0u32, 0x4000u32, 8u32]).u32();
+            let file = typed_call!(
+                archives::FAMILY,
+                0x00af_df20,
+                archives::finder::get_file_ov2(e, Ptr::new(first), 0u32, 0x4000u32, 8u32)
+            );
             if file == 0 || e.mem.u8(file + 0x2c) == 0 {
                 if file != 0 {
                     e.vcall(file, 0, &[1]);
@@ -1129,10 +1159,11 @@ fn drop_reader_file(e: &mut Engine, this: Ptr) {
 pub fn open_reader(e: &mut Engine, this: Ptr, name: u32) -> u8 {
     e.with_stack(0x110, |e, frame| {
         let path = frame.addr();
-        e.call(STRCPY, &args![path, name]);
+        typed_call!(crt::FAMILY, 0x00ec_6370, crt::string::strcpy(e, path, name));
         for index in 0..0x103 {
             let byte = e.mem.u8(path + index) as i8 as i32 as u32;
-            let lowered = e.call(TOLOWER, &args![byte]).u8();
+            let lowered =
+                typed_call!(crt::FAMILY, 0x00ec_67aa, crt::string::tolower(e, byte)) as u8;
             e.mem.set_u8(path + index, lowered);
         }
         if e.call(STRSTR, &args![path, OGG]).u32() == 0 {
@@ -1147,9 +1178,11 @@ pub fn open_reader(e: &mut Engine, this: Ptr, name: u32) -> u8 {
                 e.mem.set_u8(found + at, byte);
             }
         }
-        let file = e
-            .call(GET_FILE, &args![path, 0u32, 0x4000u32, 0x10u32])
-            .u32();
+        let file = typed_call!(
+            archives::FAMILY,
+            0x00af_df20,
+            archives::finder::get_file_ov2(e, Ptr::new(path), 0u32, 0x4000u32, 0x10u32)
+        );
         set_field(e, this, READER_FILE, file);
         if file == 0 || e.mem.u8(file + 0x2c) == 0 {
             if file != 0 {
@@ -1174,7 +1207,11 @@ pub fn open_reader(e: &mut Engine, this: Ptr, name: u32) -> u8 {
             )
             .u32();
         if failed != 0 {
-            e.call(CLOSE_FILE, &args![file]);
+            typed_call!(
+                archives::FAMILY,
+                0x00af_fd10,
+                archives::files::close(e, Ptr::new(file))
+            );
             drop_reader_file(e, this);
             return 0;
         }
@@ -1215,8 +1252,17 @@ fn is_beam(e: &Engine, this: Ptr) -> bool {
 
 /// The length of the point `from - to`, stored as a `float`; `scratch` holds the difference.
 fn distance_between(e: &mut Engine, from: u32, scratch: u32, to: u32) -> u32 {
-    let difference = e.call(POINT_SUBTRACT, &args![from, scratch, to]).u32();
-    to_float(e.call(POINT_LENGTH, &args![difference]).f64()).to_bits()
+    let difference = typed_call!(
+        pathing::FAMILY,
+        0x0043_9ef0,
+        pathing::point::subtract(e, Ptr::new(from), Ptr::new(scratch), Ptr::new(to))
+    );
+    typed_call!(
+        pathing::FAMILY,
+        0x0045_7990,
+        pathing::point::length(e, difference)
+    )
+    .to_bits()
 }
 
 /// `SetPosition` (slot `0x4c`) on the 3D buffer at `this + offset`: the point's axes scaled
@@ -1251,9 +1297,17 @@ fn beam_point<R: Real>(e: &mut Engine, this: Ptr) -> [u32; 3] {
             e.mem.set_u32(heard + word, value);
         }
         for (into, from) in [(direction, base + BEAM_END), (relative, heard)] {
-            let result = e
-                .call(POINT_SUBTRACT, &args![from, scratch, base + POSITION])
-                .u32();
+            let result = typed_call!(
+                pathing::FAMILY,
+                0x0043_9ef0,
+                pathing::point::subtract(
+                    e,
+                    Ptr::new(from),
+                    Ptr::new(scratch),
+                    Ptr::new(base + POSITION)
+                )
+            )
+            .addr();
             for word in [0, 4, 8] {
                 let value = e.mem.u32(result + word);
                 e.mem.set_u32(into + word, value);
@@ -1276,15 +1330,22 @@ fn beam_point<R: Real>(e: &mut Engine, this: Ptr) -> [u32; 3] {
             return [0, 4, 8].map(|word| field(e, this, BEAM_END + word));
         }
         let fraction = (R::load(along.to_bits()) / R::load(length.to_bits())).store();
-        let scaled = e
-            .call(
-                POINT_SCALE,
-                &args![product, x87_quiet_bits(fraction), direction],
+        let scaled = typed_call!(
+            pathing::FAMILY,
+            0x004a_3760,
+            pathing::point::scaled(
+                e,
+                Ptr::new(product),
+                f32::from_bits(x87_quiet_bits(fraction)),
+                Ptr::new(direction)
             )
-            .u32();
-        let sum = e
-            .call(POINT_ADD, &args![base + POSITION, projected, scaled])
-            .u32();
+        );
+        let sum = typed_call!(
+            pathing::FAMILY,
+            0x0043_9e90,
+            pathing::point::add(e, Ptr::new(base + POSITION), Ptr::new(projected), scaled)
+        )
+        .addr();
         [0, 4, 8].map(|word| e.mem.u32(sum + word))
     })
 }
@@ -1298,7 +1359,11 @@ fn distance_attenuation<R: Real>(e: &mut Engine, this: Ptr, distance: u32, near_
     let max = R::load(field(e, this, MAX_DISTANCE));
     let min = R::load(field(e, this, MIN_DISTANCE));
     let range = (max - min).store();
-    let absolute = to_float(e.call(FABS, &args![R::load(range).wide()]).f64());
+    let absolute = to_float(typed_call!(
+        crt::FAMILY,
+        0x00ec_6cde,
+        crt::math::fabs(e, R::load(range).wide())
+    ));
     let d = R::load(distance);
     let inside = !(max <= d);
     let far = near_only && !(d < max * R::narrow(double_at(e, NEAR_ONLY_LIMIT)));
@@ -1548,7 +1613,7 @@ pub fn open_ogg(e: &mut Engine, this: Ptr) -> u32 {
     };
     let data = e.call(ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
     set_field(e, this, SAMPLE_DATA, data);
-    e.call(MEMSET, &args![data, 0u32, size]);
+    zero_bytes(e, data, size);
     let rate16 = rate as u16;
     e.mem.set_u16(this.addr() + SAMPLES_PER_SECOND, rate16);
     e.mem.set_u16(this.addr() + MOD_SAMPLES_PER_SECOND, rate16);
@@ -1584,7 +1649,11 @@ pub fn close_callback(e: &mut Engine, file: u32) -> i32 {
     if file == 0 {
         return -1;
     }
-    e.call(CLOSE_FILE, &args![file]);
+    typed_call!(
+        archives::FAMILY,
+        0x00af_fd10,
+        archives::files::close(e, Ptr::new(file))
+    );
     e.vcall(file, 0, &[1]);
     0
 }
@@ -1641,7 +1710,7 @@ pub fn add_second_buffer(e: &mut Engine, this: Ptr) -> u8 {
 fn make_second_buffer(e: &mut Engine, this: Ptr, at: impl Fn(u32) -> u32) -> u8 {
     let base = this.addr();
     let description = at(0x38);
-    e.call(MEMSET, &args![description, 0u32, 0x24u32]);
+    zero_bytes(e, description, 0x24u32);
     e.mem.set_u32(description, 0x24);
     let flags = if field(e, this, SOUND_TYPE_FLAGS) & 1 != 0 {
         0x40
@@ -1651,12 +1720,7 @@ fn make_second_buffer(e: &mut Engine, this: Ptr, at: impl Fn(u32) -> u32) -> u8 
     e.mem.set_u32(description + 4, flags | 0x2a0);
     let bytes = field(e, this, DATA_BYTES);
     // `FILD` of the size times the double 0.25, at the thread's precision, truncated.
-    let quarter = f64::from(bytes) * double_at(e, QUARTERS[0]);
-    let quarter = if float_precision() {
-        round_to_24_bits(quarter)
-    } else {
-        quarter
-    };
+    let quarter = multiply(f64::from(bytes), double_at(e, QUARTERS[0]));
     let chopped: i64 = fistp_chop64(quarter);
     let longer = (chopped as u32).wrapping_add(bytes);
     e.mem.set_u32(description + 8, longer);
@@ -1743,10 +1807,10 @@ fn make_second_buffer(e: &mut Engine, this: Ptr, at: impl Fn(u32) -> u32) -> u8 
     );
     if source as i32 >= 0 {
         let target = e.mem.u32(new_lock);
-        e.call(MEMSET, &args![target, 0u32, longer]);
+        zero_bytes(e, target, longer);
         let bytes = field(e, this, BUFFER_BYTES);
         let from = e.mem.u32(old[0]);
-        e.call(MEMCPY, &args![target, from, bytes]);
+        copy_bytes(e, target, from, bytes);
         let words = old.map(|local| e.mem.u32(local));
         com(e, this, BUFFER, UNLOCK, &words);
     }
@@ -1794,7 +1858,7 @@ pub fn open(e: &mut Engine, this: Ptr) -> u32 {
 /// `strcpy_s` of a placeholder over `pFilename`, the hashes again, and `mmioOpenA` of it.
 fn reopen_as(e: &mut Engine, this: Ptr, replacement: u32, info: u32) -> u32 {
     let filename = this.addr() + FILENAME;
-    e.call(STRCPY_S, &args![filename, 0x40u32, replacement]);
+    copy_name(e, filename, 0x40u32, replacement);
     e.call(CALCULATE_HASHES, &args![this, 1u32]);
     e.call(MMIO_OPEN, &args![filename, info, 0x10000u32]).u32()
 }
@@ -1826,7 +1890,7 @@ fn open_wave(e: &mut Engine, this: Ptr, at: impl Fn(u32) -> u32) -> u32 {
     }
     set_field(e, this, CREATED_BUFFER, 0);
     let info = at(0xf0);
-    e.call(MEMSET, &args![info, 0u32, 0x48u32]);
+    zero_bytes(e, info, 0x48u32);
     e.mem.set_u32(info + 4, FOURCC_WAV);
     e.mem.set_u32(info + 8, 0x00af_0400);
     let mut file = e.call(MMIO_OPEN, &args![filename, info, 0x10000u32]).u32();
@@ -1894,7 +1958,7 @@ fn open_wave(e: &mut Engine, this: Ptr, at: impl Fn(u32) -> u32) -> u32 {
     set_field(e, this, BUFFER_FLAGS, flags);
     set_field(e, this, BUFFER_BYTES, data_size);
     let format = field(e, this, WAVE_FORMAT);
-    e.call(MEMCPY, &args![format, wave, 0x10u32]);
+    copy_bytes(e, format, wave, 0x10u32);
     e.mem.set_u16(format + 0x10, 0);
     let rate = e.mem.u16(format + 4);
     e.mem.set_u16(this.addr() + SAMPLES_PER_SECOND, rate);
@@ -1927,7 +1991,7 @@ fn open_wave(e: &mut Engine, this: Ptr, at: impl Fn(u32) -> u32) -> u32 {
         close(e);
         return opened(e, this, 0);
     }
-    e.call(MEMSET, &args![samples, 0u32, total]);
+    zero_bytes(e, samples, total);
     let reader = at(0x88);
     e.call(MMIO_GET_INFO, &args![file, reader, 0u32]);
     let mut index = 0u32;
@@ -2120,18 +2184,18 @@ fn prepare_buffer(e: &mut Engine, this: Ptr, bytes_per_sample: u32) -> bool {
         if is_streaming(e, this) && stream != 0 && intro_block != 0 {
             let intro = e.mem.u32(stream + 8);
             if intro > bytes {
-                e.call(MEMCPY, &args![target, intro_block, bytes]);
+                copy_bytes(e, target, intro_block, bytes);
                 e.mem.set_u32(stream + 4, bytes);
                 e.mem.set_u32(stream, 1);
             } else {
-                e.call(MEMCPY, &args![target, intro_block, intro]);
+                copy_bytes(e, target, intro_block, intro);
                 e.mem.set_u32(stream + 4, 0);
                 e.mem.set_u32(stream + 0x14, intro);
                 e.mem.set_u32(stream, 2);
             }
         } else {
             let data = field(e, this, SAMPLE_DATA);
-            e.call(MEMCPY, &args![target, data, bytes]);
+            copy_bytes(e, target, data, bytes);
         }
         let pointer = e.mem.u32(region);
         let length = e.mem.u32(region_bytes);
@@ -2178,11 +2242,11 @@ fn prepare_stream(e: &mut Engine, this: Ptr, bytes_per_sample: u32) {
     let mut source = field(e, this, SAMPLE_DATA);
     for (block, bytes) in blocks.into_iter().zip(sizes) {
         let target = e.mem.u32(stream + block);
-        e.call(MEMCPY, &args![target, source, bytes]);
+        copy_bytes(e, target, source, bytes);
         source = source.wrapping_add(bytes);
     }
     let tail_end = e.mem.u32(stream + 0x20).wrapping_add(tail);
-    e.call(MEMSET, &args![tail_end, 0u32, EXTRA]);
+    zero_bytes(e, tail_end, EXTRA);
     e.mem.set_u32(stream + 0x10, tail.wrapping_add(EXTRA));
 }
 
@@ -2221,8 +2285,16 @@ fn prepare_effect(e: &mut Engine, this: Ptr) {
     com(e, this, EFFECT, 0xc, &[base + EFFECT_PARAMETERS]);
 }
 
+fn directed_rounding() -> bool {
+    const ROUNDING_CONTROL: u16 = 0x0c00;
+    engine_core::x87::control_word() & ROUNDING_CONTROL != 0
+}
+
 /// A product at the thread's precision (rounded to 24 bits on main).
 fn multiply(a: f64, b: f64) -> f64 {
+    if directed_rounding() {
+        return engine_core::x87::x87_mul(a, b);
+    }
     let p = a * b;
     if float_precision() {
         round_to_24_bits(p)
@@ -2425,14 +2497,14 @@ fn update_synchronised(e: &mut Engine, this: Ptr) {
     let (cursor, average) = e.with_stack(0x18, |e, locals| {
         let format = locals.addr();
         let cursor = format + 0x14;
-        e.call(MEMSET, &args![format, 0u32, 0x12u32]);
+        zero_bytes(e, format, 0x12u32);
         e.mem.set_u32(cursor, 0);
         com(e, this, BUFFER, GET_CURRENT_POSITION, &[cursor, 0]);
         com(e, this, BUFFER, GET_FORMAT, &[format, 0x12, 0]);
         (e.mem.u32(cursor), e.mem.u32(format + 8))
     });
     let rate = divide(f64::from(average), double_at(e, THOUSAND));
-    let answer: u32 = e.call(FTOL2, &args![rate]).u32();
+    let answer: u32 = truncate(e, rate);
     let per_millisecond = answer as i32;
     let chopped: i64 = fistp_chop64(divide(f64::from(cursor), rate));
     let played = chopped as u32;
@@ -2603,7 +2675,7 @@ fn copy_buffer(e: &mut Engine, this: Ptr, source: Ptr, load: u32, locals: u32) {
     if (result as i32) < 0 {
         e.with_stack(0x100, |e, message| {
             let text = create_buffer_message(result);
-            e.call(STRCPY_S, &args![message.addr(), 0xffu32, text]);
+            copy_name(e, message.addr(), 0xffu32, text);
             e.call(PRINT, &args![message.addr()]);
         });
         return;
@@ -2629,7 +2701,7 @@ fn copy_buffer(e: &mut Engine, this: Ptr, source: Ptr, load: u32, locals: u32) {
         let count = field(e, this, BUFFER_BYTES);
         let from = e.mem.u32(old[0]);
         let to = e.mem.u32(new[0]);
-        e.call(MEMCPY, &args![to, from, count]);
+        copy_bytes(e, to, from, count);
         let words = old.map(|local| e.mem.u32(local));
         com(e, source, BUFFER, UNLOCK, &words);
     }
@@ -2676,7 +2748,7 @@ fn copy_stream(e: &mut Engine, this: Ptr, source: Ptr) {
         let size = e.mem.u32(stream + length);
         let source_block = e.mem.u32(from + block);
         let target = e.mem.u32(stream + block);
-        e.call(MEMCPY, &args![target, source_block, size]);
+        copy_bytes(e, target, source_block, size);
     }
 }
 

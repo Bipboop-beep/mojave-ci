@@ -1265,8 +1265,8 @@ impl Common for Diff {
         REAL_QUEUES.with(|p| p.set(false));
         self.family(&pathing::PATHING)
             .family(&leaf::LEAVES)
-            // The native square root takes `FSQRT` where the translation calls the C runtime's `sqrt`.
-            .ignore_calls(&[0x00ec_6054])
+            // The CRT square root runs against the same stand-in on both sides.
+            .goes_by_address(&[0x00ec_6054])
             // The array clear the pathing family's typed calls reach is in the dispatch family,
             // and map removal and the float getter are in the AI family.
             .goes_by_address(&[0x0084_54f0, 0x0040_5430, 0x009a_7c40])
@@ -18173,7 +18173,7 @@ impl LeavesOnly for Diff {
         self.goes_by_address(LOCKFREE_HELPERS)
             .goes_by_address(OTHER_FAMILIES)
             .family(&leaf::LEAVES)
-            .ignore_calls(&[0x00ec_6054])
+            .goes_by_address(&[0x00ec_6054])
             .max_calls(MAX_CALLS)
     }
 }
@@ -25507,9 +25507,10 @@ fn sol_cpts() -> (Vec<[u32; 3]>, Vec<[u32; 3]>) {
     )
 }
 
-/// The families a `solution` test reaches beyond `common`'s: the CRT's truncation.
+/// The CRT handles truncation and roots. Its native sqrt inlines the ordinary finite path.
 fn sol_crt(d: Diff) -> Diff {
     d.family(&engine_typed::crt::CRT)
+        .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
 }
 
 /// The families for the destructor tests: the dispatch family's array clear and ref-object drop.
