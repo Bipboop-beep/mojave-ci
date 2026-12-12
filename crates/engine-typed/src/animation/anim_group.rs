@@ -415,19 +415,22 @@ pub fn type_of(_e: &mut Engine, group: u16) -> u32 {
 // Typed from 005f23a0
 /// The group's movement (`thiscall(this)`): [`movement_of`] its id.
 pub fn movement(e: &mut Engine, this: Ptr) -> u32 {
-    (u32::from(e.mem.u16(at(this, GROUP))) & 0x7000) >> 12
+    let group = e.mem.u16(at(this, GROUP));
+    typed_call!(FAMILY, 0x005f_23c0, movement_of(e, group))
 }
 
 // Typed from 005f23e0
 /// The group's weapon (`thiscall(this)`): [`weapon_of`] its id.
 pub fn weapon(e: &mut Engine, this: Ptr) -> u32 {
-    (u32::from(e.mem.u16(at(this, GROUP))) & 0xf00) >> 8
+    let group = e.mem.u16(at(this, GROUP));
+    typed_call!(FAMILY, 0x005f_2400, weapon_of(e, group))
 }
 
 // Typed from 005f2420
 /// The group's type (`thiscall(this)`): [`type_of`] its id.
 pub fn kind(e: &mut Engine, this: Ptr) -> u32 {
-    u32::from(e.mem.u16(at(this, GROUP))) & 0xff
+    let group = e.mem.u16(at(this, GROUP));
+    typed_call!(FAMILY, 0x005f_2440, type_of(e, group))
 }
 
 // Typed from 005f2610
@@ -463,8 +466,8 @@ pub fn category_9(e: &mut Engine, group: u16) -> bool {
 // Typed from 005f26c0
 /// Whether the group's type is 0x5c to 0x65 (`thiscall(this)`).
 pub fn kind_5c_to_65(e: &mut Engine, this: Ptr) -> bool {
-    let ty = u32::from(e.mem.u16(at(this, GROUP))) & 0xff;
-    (0x5c..=0x65).contains(&ty)
+    let group = e.mem.u16(at(this, GROUP));
+    (0x5c..=0x65).contains(&typed_call!(FAMILY, 0x005f_2440, type_of(e, group)))
 }
 
 // Typed from 005f2540
@@ -497,8 +500,12 @@ pub fn category_6(e: &mut Engine, group: u16) -> bool {
 // Typed from 005f2720
 /// Whether a group id is an iron sights one (`cdecl(group)`): false for the id 0xff; else
 /// [`is_iron_sights_type`] of its type.
-pub fn is_iron_sights(_e: &mut Engine, group: u16) -> bool {
-    group != NONE && iron_sights(u32::from(group) & 0xff)
+pub fn is_iron_sights(e: &mut Engine, group: u16) -> bool {
+    if group == NONE {
+        return false;
+    }
+    let kind = typed_call!(FAMILY, 0x005f_2440, type_of(e, group));
+    typed_call!(FAMILY, 0x005f_2750, is_iron_sights_type(e, kind))
 }
 
 /// The iron sights types (the exe's byte table at `005f2790`, 60 types): 0x14 to 0x16, then the

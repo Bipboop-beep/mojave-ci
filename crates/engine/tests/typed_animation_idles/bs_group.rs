@@ -11,9 +11,7 @@
 //! (their cells), the node's world translation and the INI collection's instance getter, each
 //! logged with its words.
 
-use super::{
-    block, dirty, log_call, ret, Runtime, CTRL, ROUNDING_BY_THREAD, START_GROUP_ANSWER, ZERO_VECTOR,
-};
+use super::{block, dirty, log_call, ret, Runtime, CTRL, ROUNDING_BY_THREAD, ZERO_VECTOR};
 use engine_core::abi::Ret;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -165,6 +163,7 @@ fn reset_frees_the_replay_delays() {
         bs_group::fn_0049bb70(Ptr<Animation>, u32)
     ))
     .runtime()
+    .goes_by_address(&[0x0070_2640])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -358,10 +357,14 @@ fn lip_driver_starts_the_group_and_updates_the_new_sequence() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {
             world_for(e);
-            let sequence = sequence_block(e);
-            e.mem.set_u32(START_GROUP_ANSWER, sequence);
             e.mem.set_f32(BEGIN_TIME_ANSWER, 2.0);
-            let this = e.mem.alloc(0x13c);
+            const LIP_KEY: u16 = 0xe1;
+            const LIP_SLOT: u32 = 0x0119_9784;
+            e.mem.set_u32(LIP_SLOT, 3);
+            let this = super::animation_at(e);
+            let group = block(e, 0x40, &[]);
+            e.mem.set_u16(group + 0x10, LIP_KEY);
+            super::model_sequence(e, this, group);
             e.mem.set_f32(this + 0xd0, 1.5);
             vec![this, 0.25f32.to_bits()]
         })

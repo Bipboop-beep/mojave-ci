@@ -44,16 +44,11 @@ const REALLOCATE: u32 = 0x0042_f5d0;
 const INCREMENT: u32 = 0x00fd_f1c0;
 const DECREMENT: u32 = 0x00fd_f1c4;
 const LAST_ERROR: u32 = 0x00fd_f094;
-/// What the translations call and the typed versions do in place: the family's own id getters and
-/// tests, the point's constructor (a leaf that does nothing), `_isnan`, and what the C runtime
+/// What the translations call and the typed versions do in place: the family's category tests, the point's constructor (a leaf that does nothing), `_isnan`, and what the C runtime
 /// family's `sqrt` does in place under the point's length (`__fload_withFB` and the shared body).
-const IN_PLACE: [u32; 10] = [
-    0x005f_2440,
-    0x005f_23c0,
-    0x005f_2400,
+const IN_PLACE: [u32; 6] = [
     0x005f_2610,
     0x005f_26b0,
-    0x005f_2750,
     0x0068_15c0,
     0x00ec_75b1,
     0x00ed_27c5,
@@ -264,10 +259,9 @@ impl Common for Diff {
     }
 
     fn common_but(self, tested: u32) -> Diff {
-        let calls_type = matches!(tested, 0x005f_2540 | 0x005f_2630);
         let in_place: Vec<u32> = IN_PLACE
             .into_iter()
-            .filter(|&address| address != tested && !(calls_type && address == 0x005f_2440))
+            .filter(|&address| address != tested)
             .collect();
         self.family(&animation::ANIMATION)
             .family(&crt::CRT)

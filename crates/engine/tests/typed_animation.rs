@@ -2889,13 +2889,7 @@ fn animation_object_interpolator_target() {
     .assert_same();
 }
 
-fn install_sequence_map(e: &mut Engine, this: u32, entries: &[(u32, u32)]) {
-    const SEQUENCES: u32 = 0xdc;
-    let vt = containers::map_vtables(e);
-    let map = e.mem.alloc(0x10);
-    containers::fill_map(e, map, vt, 5, entries);
-    e.mem.set_u32(this + SEQUENCES, map);
-}
+use containers::install_sequence_map;
 
 #[test]
 fn animation_object_group_speed_as_int() {
@@ -3087,16 +3081,26 @@ fn animation_idle_and_skin_helpers() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0045_cec0,
+        0x0047_c850,
+        0x0049_c250,
+        0x0066_b0d0,
+        0x006e_5cc0,
+        0x006f_a820,
+    ])
     .inputs(&[Input::Word])
     .setup(|e, case| {
+        e.register(0x0040_5430, no_op);
         e.register(0x0044_54d0, no_op);
         e.register(0x0044_5300, no_op);
         animation_world(e);
         let this = block(e, 0x13c, &[]);
+        install_sequence_map(e, this, &[]);
         let word = case.word(0);
         for i in 0..2u32 {
             let idle = if word & (1 << i) != 0 {
-                e.mem.alloc(0x20)
+                e.mem.alloc(0x34)
             } else {
                 0
             };
@@ -3362,7 +3366,6 @@ fn animation_group_starts() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .ignore_calls(&[0x005f_2440])
     .goes_by_address(&[0x0047_d3b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {

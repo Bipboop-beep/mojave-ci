@@ -11,6 +11,7 @@ use super::{
 };
 use crate::{dispatch, lockfree};
 use engine_core::ptr::Ptr;
+use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
 
@@ -291,9 +292,9 @@ pub(super) fn sound_setter(e: &mut Engine, list: u32, kind: u8, construct: u32, 
 // ---- The functions --------------------------------------------------------------------------
 
 // Typed from 004181e0
-/// A reference's base form: `BGSSaveFormBuffer::GetForm`'s word at +0x20 (`007af430`), in place.
+/// A reference's base form: `BGSSaveFormBuffer::GetForm`'s word at +0x20 (`007af430`).
 pub fn save_form(e: &mut Engine, this: u32) -> u32 {
-    e.mem.u32(this.wrapping_add(0x20))
+    typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this))
 }
 
 // Typed from 00418200

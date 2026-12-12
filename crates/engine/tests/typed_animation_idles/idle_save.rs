@@ -15,9 +15,8 @@
 
 use super::{
     actor_at, animation_at, block, dirty, idle_at, log_call, ret, vtable, words, Runtime,
-    ADD_ANIMATION_ANSWER, BYTE_80_ANSWER, CTRL, FORM_ID_FOUND, RECORD_ANSWER, SAVE_GAME_OBJECT,
-    SAVE_STREAM, SEQUENCE_BASE_SIZE_ANSWER, SEQUENCE_SAVE_SIZE_ANSWER, START_GROUP_ANSWER,
-    USES_BLOCKS_ANSWER, VT_FN,
+    BYTE_80_ANSWER, CTRL, FORM_ID_FOUND, RECORD_ANSWER, SAVE_GAME_OBJECT, SAVE_STREAM,
+    SEQUENCE_BASE_SIZE_ANSWER, SEQUENCE_SAVE_SIZE_ANSWER, USES_BLOCKS_ANSWER, VT_FN,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -204,24 +203,9 @@ pub(super) fn reads(e: &mut Engine, list: &[u32]) {
 
 /// The map of 5 buckets (its vtable the executable's) holding one entry at `key`.
 pub(super) fn map_at(e: &mut Engine, key: u32, entry: u32) -> u32 {
-    const MAP_VTABLE: u32 = 0x0101_ded0;
-    const SEQUENCE_MAP_SLOTS: [u32; 7] = [
-        0x0049_c080,
-        0x0049_c4c0,
-        0x0069_1e50,
-        0x0049_c4e0,
-        0x0045_34f0,
-        0x0048_6a90,
-        0x0066_6050,
-    ];
-    words(e, MAP_VTABLE, &SEQUENCE_MAP_SLOTS);
-    let buckets = 5u32;
+    let vt = super::containers::map_vtables(e);
     let map = dirty(e, 0x44);
-    let table = e.mem.alloc(4 * buckets);
-    words(e, map, &[MAP_VTABLE, buckets, table, 1]);
-    let at = table + 4 * (key % buckets);
-    let node = block(e, 0xc, &[0, key, entry]);
-    e.mem.set_u32(at, node);
+    super::containers::fill_map(e, map, vt, 5, &[(key, entry)]);
     map
 }
 
@@ -233,15 +217,7 @@ pub(super) fn entry_at(e: &mut Engine) -> u32 {
     entry
 }
 
-/// The KF model an idle holds: the group at +8, the two counts the releases move above their
-/// destructor.
-pub(super) fn kf_model_at(e: &mut Engine, group: u32) -> u32 {
-    let kf = dirty(e, 0x20);
-    e.mem.set_u32(kf + 8, group);
-    e.mem.set_u32(kf + 0xc, 2);
-    e.mem.set_u32(kf + 0x10, 2);
-    kf
-}
+pub(super) use super::kf_model_at;
 
 // ---- The buffer forms ----
 
@@ -288,7 +264,10 @@ fn load_buffer_reads_the_fields_and_starts_a_state_2_idle() {
         let idle = idle_at(e, 0, 0, 0, 0);
         let kf = match case.word(1) {
             0 => 0,
-            _ => dirty(e, 0x20),
+            _ => {
+                let group = block(e, 0x40, &[]);
+                super::installed_model(e, animation, group)
+            }
         };
         e.mem.set_u32(idle + 0x10, kf);
         reads(e, &[case.word(0), 0x5566_7788, 0x99aa_bbcc]);
@@ -545,7 +524,10 @@ fn load_state_skips_the_sequence_bytes_when_the_add_fails() {
         save_game_at(e);
         e.mem.set_u32(SEQUENCE_BASE_SIZE_ANSWER, 8);
         reads(e, &[1, 0x5566_7788, 0x99aa_bbcc, 1, 0]);
-        vec![idle_at(e, 1, 0, 0, 0), 1.0f32.to_bits(), animation_at(e)]
+        let idle = idle_at(e, 1, 0, 0, 0);
+        let kf = kf_model_at(e, 0);
+        e.mem.set_u32(idle + 0x10, kf);
+        vec![idle, 1.0f32.to_bits(), animation_at(e)]
     })
     .run()
     .assert_same();
@@ -567,17 +549,11 @@ fn load_state_in_state_2_starts_the_entrys_sequence() {
         let group = block(e, 0x40, &[]);
         e.mem.set_u16(group + 0x10, 5);
         e.mem.set_u32(SEQUENCE_BASE_SIZE_ANSWER, 8);
-        e.mem.set_u32(ADD_ANIMATION_ANSWER, 1);
-        let started = dirty(e, 0x78);
-        e.mem.set_u32(START_GROUP_ANSWER, started);
         let animation = animation_at(e);
-        let entry = entry_at(e);
-        let map = map_at(e, 5, entry);
-        e.mem.set_u32(animation + 0xdc, map);
         let idle = idle_at(e, 2, 1, 0, 0);
-        let kf = kf_model_at(e, group);
+        let kf = super::installed_model(e, animation, group);
         e.mem.set_u32(idle + 0x10, kf);
-        reads(e, &[2, 0x5566_7788, 0x99aa_bbcc, 1, 1]);
+        reads(e, &[2, 1, 3, 1, 1]);
         vec![idle, 1.0f32.to_bits(), animation]
     })
     .run()
@@ -599,15 +575,9 @@ fn load_state_in_state_3_keeps_the_entrys_sequence() {
         let group = block(e, 0x40, &[]);
         e.mem.set_u16(group + 0x10, 5);
         e.mem.set_u32(SEQUENCE_BASE_SIZE_ANSWER, 8);
-        e.mem.set_u32(ADD_ANIMATION_ANSWER, 1);
-        let kept = dirty(e, 0x78);
-        e.mem.set_u32(ENTRY_SEQUENCE_ANSWER, kept);
         let animation = animation_at(e);
-        let entry = entry_at(e);
-        let map = map_at(e, 5, entry);
-        e.mem.set_u32(animation + 0xdc, map);
         let idle = idle_at(e, 3, 1, 0, 0);
-        let kf = kf_model_at(e, group);
+        let kf = super::installed_model(e, animation, group);
         e.mem.set_u32(idle + 0x10, kf);
         reads(e, &[3, 0x5566_7788, 0x99aa_bbcc, 1, 0]);
         vec![idle, 1.0f32.to_bits(), animation]

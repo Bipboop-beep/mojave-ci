@@ -143,8 +143,6 @@ pub const ADD_ON_ANSWER: u32 = CTRL + 0x14; // LoadAndAttachAddOn's
 pub const ANIM_OBJECT: u32 = CTRL + 0x18; // TESIdleForm::GetAnimObject's two
 pub const LOAD_KF_ANSWER: u32 = CTRL + 0x20; // ModelLoader::LoadKF's
 pub const LOAD_IDLE_KF_ANSWER: u32 = CTRL + 0x24; // the idle path's
-pub const ADD_ANIMATION_ANSWER: u32 = CTRL + 0x28; // Animation::AddAnimation's
-pub const START_GROUP_ANSWER: u32 = CTRL + 0x2c; // the group start's
 pub const IDLE_SEQUENCE_ANSWER: u32 = CTRL + 0x30; // Animation::IdleSequence's
 pub const USES_BLOCKS_ANSWER: u32 = CTRL + 0x34; // the save's block test
 pub const FORM_ID_FOUND: u32 = CTRL + 0x38; // the load form id's found byte
@@ -262,6 +260,8 @@ pub fn idle_world(e: &mut Engine) {
         (0x011c_3000, 0x1000),
         (0x011c_6000, 0x1000),
         (0x011c_7000, 0x1000),
+        (0x011d_8000, 0x1000),
+        (0x0119_7000, 0x3000),
         (0x011d_d000, 0x3000),
         (0x011e_0000, 0x4000),
         (0x011f_2000, 0x1000),
@@ -344,6 +344,11 @@ pub fn idle_world(e: &mut Engine) {
 /// test's pieces, the actor's anim action, the loader's and the form's objects, the animation's
 /// adds and starts, the save's blocks.
 pub fn runtime_stand_ins(e: &mut Engine) {
+    const MANAGER_BLEND_IN: u32 = 0x00a2_f800;
+    e.register(MANAGER_BLEND_IN, |e, a| {
+        log_call(e, MANAGER_BLEND_IN, a);
+        ret(1)
+    });
     const RELEASE_MODEL: u32 = 0x0044_5300;
     e.register(RELEASE_MODEL, |e, a| {
         log_call(e, RELEASE_MODEL, a);
@@ -557,14 +562,56 @@ pub fn idle_form_at(e: &mut Engine, name: u32) -> u32 {
     form
 }
 
+/// A single-sequence entry with the executable's virtual slots.
+fn model_sequence(e: &mut Engine, animation: u32, group: u32) -> u32 {
+    const SINGLE: u32 = 0x0101_d8c8;
+    const SLOTS: &[u32] = &[
+        0x0048_efc0,
+        0x0048_f010,
+        0x0048_f080,
+        0x008d_0360,
+        0x0048_ef90,
+        0x0048_ef90,
+        0x0048_efb0,
+    ];
+    const GROUP: u32 = 0x74;
+    const KEY: u32 = 0x10;
+    words(e, SINGLE, SLOTS);
+    const GROUP_REFS: u32 = 4;
+    e.mem.set_u32(group + GROUP_REFS, 2);
+    let sequence = block(e, 0x78, &[0, 2]);
+    e.mem.set_u32(sequence + GROUP, group);
+    let entry = block(e, 8, &[SINGLE, sequence]);
+    let key = u32::from(e.mem.u16(group + KEY));
+    containers::install_sequence_map(e, animation, &[(key, entry)]);
+    sequence
+}
+
+fn kf_model_at(e: &mut Engine, group: u32) -> u32 {
+    block(e, 0x20, &[0, 0, group, 2, 2])
+}
+
+fn installed_model(e: &mut Engine, animation: u32, group: u32) -> u32 {
+    const SEQUENCE: u32 = 4;
+    let sequence = model_sequence(e, animation, group);
+    let kf = kf_model_at(e, group);
+    e.mem.set_u32(kf + SEQUENCE, sequence);
+    kf
+}
+
 /// An `Animation` whose manager at +0xd8 holds the palette at +0x78, for the add-ons' palette
 /// adds.
 pub fn animation_at(e: &mut Engine) -> u32 {
     let animation = e.mem.alloc(0x13c);
+    const TES_GLOBAL: u32 = 0x011d_ea10;
+    const TES_BYTES: u32 = 0xc0;
+    let tes = e.mem.alloc(TES_BYTES);
+    e.mem.set_u32(TES_GLOBAL, tes);
     let manager = e.mem.alloc(0x80);
     let palette = e.mem.alloc(0x10);
     e.mem.set_u32(animation + 0xd8, manager);
     e.mem.set_u32(manager + 0x78, palette);
+    containers::install_sequence_map(e, animation, &[]);
     animation
 }
 

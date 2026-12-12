@@ -2784,11 +2784,7 @@ pub fn queue_kf_model(e: &mut Engine, this: Ptr, kf: u32) {
 /// descendants has a skin. The virtual function at +0x18 gives the object whose word at +0xbc
 /// `NODE_SKIN` reads; the one at +0xc gives the node whose children are searched.
 pub fn find_skinned_node(e: &mut Engine, node: Ptr) -> bool {
-    walk_skinned(e, node.addr())
-}
-
-/// The recursion of [`find_skinned_node`]: `node` or a descendant has a skin.
-fn walk_skinned(e: &mut Engine, node: u32) -> bool {
+    let node = node.addr();
     if node == 0 {
         return false;
     }
@@ -2812,7 +2808,8 @@ fn walk_skinned(e: &mut Engine, node: u32) -> bool {
                 crate::dispatch::scene::child(e, crate::word_as(children), crate::word_as(index))
             )
             .addr();
-            if child != 0 && walk_skinned(e, child) {
+            if child != 0 && typed_call!(FAMILY, 0x0049_10d0, find_skinned_node(e, Ptr::new(child)))
+            {
                 return true;
             }
             index += 1;

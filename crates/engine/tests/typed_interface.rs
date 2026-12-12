@@ -599,7 +599,23 @@ fn fn_00702330_diff() {
 #[test]
 fn interface_is_in_menu_mode_diff() {
     Diff::new(engine_core::entry!(0x0070_2360, interface::interface_cpp::interface_is_in_menu_mode() -> bool))
-        .in_arena(&[], CALLEES, &[0x0070_23a0])
+        .family(&interface::INTERFACE)
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        .family(&engine_typed::ai::AI)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2,3])])
+        .setup(|e,case|{
+            const SINGLETON:u32=0x011d_8a80;
+            const MENU_MODE:u32=0xc;
+            e.map(SINGLETON,4);
+            let manager=if case.word(0)==0 {0} else {
+                let manager=e.mem.alloc(MENU_MODE+4);
+                e.mem.set_u8(manager,u8::from(case.word(0)>1));
+                e.mem.set_u32(manager+MENU_MODE,case.word(0)-1);
+                manager
+            };
+            e.mem.set_u32(SINGLETON,manager);
+            Vec::new()
+        })
         .run()
         .assert_same();
 }

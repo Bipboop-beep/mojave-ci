@@ -59,3 +59,11 @@ pub(super) fn list(e: &mut Engine, elements: &[u32]) -> u32 {
     let tail = nodes.last().copied().unwrap_or(0);
     block(e, 0xc, &[head, tail, elements.len() as u32])
 }
+
+pub(super) fn install_sequence_map(e: &mut Engine, this: u32, entries: &[(u32, u32)]) {
+    const SEQUENCES: u32 = 0xdc;
+    let vt = map_vtables(e);
+    let map = e.mem.alloc(0x10);
+    fill_map(e, map, vt, 5, entries);
+    e.mem.set_u32(this + SEQUENCES, map);
+}

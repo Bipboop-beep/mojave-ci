@@ -218,6 +218,11 @@ fn animation_at(e: &mut Engine, manager: u32, root: u32) -> u32 {
     let animation = dirty(e, 0x13c);
     e.mem.set_u32(animation + 0xd8, manager);
     e.mem.set_u32(animation + 8, root);
+    for slot in 0..8 {
+        e.mem.set_u16(animation + 0x4c + slot * 2, 0xffff);
+        e.mem.set_u32(animation + 0xe0 + slot * 4, 0);
+    }
+    super::containers::install_sequence_map(e, animation, &[]);
     animation
 }
 
@@ -404,6 +409,7 @@ fn reload_targets_reaims_the_manager_sequences() {
 fn blend_out_without_a_sequence_clears_the_slot() {
     Diff::new(entry!(0x0049_94f0, clear::blend_out(Ptr<_>, i32, u8)))
         .runtime()
+        .goes_by_address(&[0x0070_2640])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0x14]), Input::Of(&[0])])
         .setup(|e, case| {
             world_for(e);
