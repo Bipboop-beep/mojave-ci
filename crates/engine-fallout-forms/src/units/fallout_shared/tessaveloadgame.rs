@@ -3953,7 +3953,7 @@ pub fn fn_00859690(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cell: Ptr) -> boo
 /// follows them is not reachable and is not translated).
 pub fn fn_008598d0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form_id: u32) {
     let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-    let change_data = e
+    let change_data: Ptr = e
         .call(0x0085_5100, &engine_core::args![changes, form_id])
         .ptr();
     if !change_data.is_null() {

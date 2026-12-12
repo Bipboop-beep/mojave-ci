@@ -139,14 +139,14 @@ pub fn fn_00aa1010(e: &mut Engine, this: Ptr, size: u32, source: Ptr) {
     let data_size = this.addr() + 0x10;
     let data = this.addr() + 0x14;
     if e.mem.u32(data_size) < size {
-        let old = Ptr::new(e.mem.u32(data));
+        let old: Ptr = Ptr::new(e.mem.u32(data));
         e.call(0x00aa_10f0, &engine_core::args![old]);
         e.mem.set_u32(data, 0);
         e.mem.set_u32(data_size, size);
     }
     if e.mem.u32(data) == 0 {
         let wanted = e.mem.u32(data_size);
-        let buffer = e.call(0x00aa_1070, &engine_core::args![wanted]).ptr();
+        let buffer: Ptr = e.call(0x00aa_1070, &engine_core::args![wanted]).ptr();
         e.mem.set_u32(data, buffer.addr());
     }
     if !source.is_null() {

@@ -255,7 +255,7 @@ pub fn fn_0067f220(
     result: Ptr,
 ) -> bool {
     e.mem.set_u8(result.addr(), 0);
-    let reference = e.call(0x0067_f2a0, &engine_core::args![this, actor]).ptr();
+    let reference: Ptr = e.call(0x0067_f2a0, &engine_core::args![this, actor]).ptr();
     if reference.is_null() {
         return false;
     }

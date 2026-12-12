@@ -304,7 +304,7 @@ pub fn fn_00d648c0(e: &mut Engine, this: Ptr) -> u32 {
 /// the world's record (`00d63ff0` on the whole viewer) and, when the index is not negative,
 /// takes it down (`00d64800`).
 pub fn fn_00d64950(e: &mut Engine, this: Ptr, world: Ptr) {
-    let whole = Ptr::new(this.addr().wrapping_sub(0x20));
+    let whole: Ptr = Ptr::new(this.addr().wrapping_sub(0x20));
     let index = e.call(FIND_WORLD_RECORD, &args![whole, world]).i32();
     if index >= 0 {
         e.call(0x00d6_4800, &engine_core::args![whole, index]);

@@ -429,7 +429,7 @@ pub fn fn_0044b070(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
 pub fn fn_0044b0c0(e: &mut Engine, this: Ptr, file: Ptr<LoadedFile>) -> Ptr {
     e.mem.set_u32(this.addr(), file.addr());
     if e.mem.u32(this.addr()) != 0 {
-        let held = Ptr::new(e.mem.u32(this.addr()));
+        let held: Ptr = Ptr::new(e.mem.u32(this.addr()));
         e.call(0x0044_b0f0, &engine_core::args![held]);
     }
     this
@@ -1199,7 +1199,7 @@ pub fn setting_t_ini_setting_collection_scalar_deleting_destructor(
 /// `00404950`. The compiler's exception-unwinding frame is not translated.
 pub fn fn_0044f4f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), INI_COLLECTION_VTABLE);
-    let instance = e.call(0x0044_f560, &[]).ptr();
+    let instance: Ptr = e.call(0x0044_f560, &[]).ptr();
     e.vcall(instance.addr(), 8, &args![this]);
     e.call(INI_COLLECTION_BASE_DESTRUCT, &args![this]);
 }

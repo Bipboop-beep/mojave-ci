@@ -2316,7 +2316,7 @@ pub fn fn_00989040(e: &mut Engine, this: Ptr<CombatGroup>, target: Ptr) -> i32 {
 /// time stamp at `result`, or `-FLT_MAX` (`CombatTimeStamp` setter) when the
 /// actor is not a target. Returns `result`.
 pub fn fn_00989090(e: &mut Engine, this: Ptr<CombatGroup>, result: Ptr, actor: Ptr) -> Ptr {
-    let target = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
+    let target: Ptr = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
     if target.is_null() {
         let lowest = -e.global::<f32>(MAX_FLOAT);
         e.call(TIME_STAMP_SET, &args![result, lowest]);
@@ -4414,7 +4414,7 @@ pub fn fn_0098c600(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
 /// `CombatGroup`: sets byte +9 of the search door for `reference` (when
 /// there is one).
 pub fn fn_0098c6e0(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
-    let door = e
+    let door: Ptr = e
         .call(0x0098_c590, &engine_core::args![this, reference])
         .ptr();
     if !door.is_null() {
@@ -4431,7 +4431,7 @@ pub fn combat_group_failed_to_investigate_search_door(
     this: Ptr<CombatGroup>,
     reference: u32,
 ) {
-    let door = e
+    let door: Ptr = e
         .call(0x0098_c590, &engine_core::args![this, reference])
         .ptr();
     if !door.is_null() {
@@ -4445,7 +4445,7 @@ pub fn combat_group_failed_to_investigate_search_door(
 /// `CombatGroup`: sets byte +0xa of the search door for `reference` (when
 /// there is one); `UnreserveSearchDoor` clears it.
 pub fn fn_0098c750(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
-    let door = e
+    let door: Ptr = e
         .call(0x0098_c590, &engine_core::args![this, reference])
         .ptr();
     if !door.is_null() {
@@ -4457,7 +4457,7 @@ pub fn fn_0098c750(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
 /// `CombatGroup::UnreserveSearchDoor` (Xbox PDB): clears byte +0xa of the
 /// search door for `reference` (when there is one).
 pub fn combat_group_unreserve_search_door(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
-    let door = e
+    let door: Ptr = e
         .call(0x0098_c590, &engine_core::args![this, reference])
         .ptr();
     if !door.is_null() {

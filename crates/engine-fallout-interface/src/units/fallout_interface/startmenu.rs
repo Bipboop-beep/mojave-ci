@@ -273,7 +273,7 @@ pub fn list_box_get_tile_at(
     index: u32,
     by_position: u8,
 ) -> Ptr {
-    let item = e
+    let item: Ptr = e
         .call(0x007a_6fa0, &engine_core::args![this, index, by_position])
         .ptr();
     if item.is_null() {

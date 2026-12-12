@@ -400,7 +400,7 @@ pub fn interfacemanager_invoke_set_renderer_flag(e: &mut Engine, _unused_0: Ptr,
     let manager = e.call(0x004b_7210, &args![]).u32();
     e.call(
         0x0071_9630,
-        &args![Ptr::<()>::new(manager), u32::from((flag == 0))],
+        &args![Ptr::<()>::new(manager), u32::from(flag == 0)],
     );
     let object = e.mem.u32(OBJECT);
     let target = e.call(0x0087_7720, &args![object]).u32();

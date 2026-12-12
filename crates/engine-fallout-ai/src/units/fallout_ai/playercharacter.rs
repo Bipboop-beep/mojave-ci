@@ -7844,7 +7844,7 @@ pub fn fn_0094c3d0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, actor_
 /// (`PlayerCharacter + 0xA4`). The float result stays in `ST0` from
 /// [`fn_0094c3d0`].
 pub fn fn_0094c460(e: &mut Engine, this: Ptr, actor_value: u32) -> f32 {
-    let player = Ptr::new(this.addr().wrapping_sub(ACTOR_VALUE_OWNER_BASE));
+    let player: Ptr = Ptr::new(this.addr().wrapping_sub(ACTOR_VALUE_OWNER_BASE));
     e.call(0x0094_c3d0, &engine_core::args![player, 0u32, actor_value])
         .f32()
 }

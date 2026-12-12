@@ -260,7 +260,7 @@ pub fn fn_004753a0(
 /// `BGSDestructibleObjectForm::IsDestructible` (Xbox PDB), cdecl: whether
 /// the form has a destruction component with at least one valid stage.
 pub fn bgs_destructible_object_form_is_destructible(e: &mut Engine, form: Ptr) -> bool {
-    let component = e.call(0x0047_5400, &engine_core::args![form]).ptr();
+    let component: Ptr = e.call(0x0047_5400, &engine_core::args![form]).ptr();
     if component.is_null() {
         return false;
     }
@@ -568,7 +568,7 @@ pub fn fn_00476b20(e: &mut Engine, value: f32) -> f32 {
 /// `RandomFloat` (Xbox PDB), cdecl: a random `float` in `[min, max]` drawn
 /// from the static generator (`00476c00`).
 pub fn random_float(e: &mut Engine, min: f32, max: f32) -> f32 {
-    let generator = e.call(0x0047_6c00, &[]).ptr();
+    let generator: Ptr = e.call(0x0047_6c00, &[]).ptr();
     e.call(0x0047_6b90, &engine_core::args![generator, min, max])
         .f32()
 }

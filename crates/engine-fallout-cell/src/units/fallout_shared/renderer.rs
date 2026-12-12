@@ -2082,7 +2082,7 @@ pub fn fn_004dcd00(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// Whether the device information `selector` of an adapter description
 /// (`004dc160`) exists and allows windowed rendering (`004dcd60`).
 pub fn fn_004dcd30(e: &mut Engine, this: Ptr, selector: u32) -> u8 {
-    let info = e
+    let info: Ptr = e
         .call(0x004d_c160, &engine_core::args![this, selector])
         .ptr();
     if info.is_null() {

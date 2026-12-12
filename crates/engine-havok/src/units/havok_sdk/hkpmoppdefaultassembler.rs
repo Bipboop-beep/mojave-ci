@@ -413,7 +413,7 @@ pub fn fn_00e06bc0(e: &mut Engine, this: Ptr, command_base: u32, value: i32) {
 /// Unnamed (`hkpMoppDefaultAssembler`, no map name): appends the four bytes of `value` and
 /// the command `0x70` to the generator at `this` +0x10. Returns 5.
 pub fn fn_00e06c20(e: &mut Engine, this: Ptr, value: u32) -> u32 {
-    let generator = Ptr::new(e.mem.u32(this.addr() + 0x10));
+    let generator: Ptr = Ptr::new(e.mem.u32(this.addr() + 0x10));
     e.call(0x00e0_69a0, &engine_core::args![generator, 0x70u8, value]);
     5
 }

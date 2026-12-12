@@ -624,7 +624,7 @@ pub fn fn_00404a70(e: &mut Engine) -> Ptr {
 pub fn fn_00404a80(e: &mut Engine) {
     if e.global::<u32>(0x011c_8048) == 0 {
         let storage = e.call(0x0040_1000, &args![0x120u32]).ptr::<()>();
-        let collection = if storage.is_null() {
+        let collection: Ptr = if storage.is_null() {
             Ptr::NULL
         } else {
             e.call(0x0040_4b10, &engine_core::args![storage]).ptr()

@@ -2203,7 +2203,7 @@ pub fn fn_009fdb60(
     word_3: u32,
     word_4: u32,
 ) -> u32 {
-    let reader = Ptr::new(field(e, this, 0xa4));
+    let reader: Ptr = Ptr::new(field(e, this, 0xa4));
     e.call(
         0x009f_e100,
         &engine_core::args![reader, word_1, word_2, word_3, word_4],
@@ -2215,7 +2215,7 @@ pub fn fn_009fdb60(
 /// Forwards its two words to `009fe090` on the reader at `this + 0xa4`
 /// (stdcall, `RET 0xc`).
 pub fn fn_009fdb90(e: &mut Engine, this: Ptr, out: Ptr, word_2: Ptr) -> u32 {
-    let reader = Ptr::new(field(e, this, 0xa4));
+    let reader: Ptr = Ptr::new(field(e, this, 0xa4));
     e.call(0x009f_e090, &engine_core::args![reader, out, word_2])
         .u32()
 }
@@ -2223,14 +2223,14 @@ pub fn fn_009fdb90(e: &mut Engine, this: Ptr, out: Ptr, word_2: Ptr) -> u32 {
 // Translated from 009fdbb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `009fe690` on the reader at `this + 0xa4` (stdcall, `RET 4`).
 pub fn fn_009fdbb0(e: &mut Engine, this: Ptr) -> u32 {
-    let reader = Ptr::new(field(e, this, 0xa4));
+    let reader: Ptr = Ptr::new(field(e, this, 0xa4));
     e.call(0x009f_e690, &engine_core::args![reader]).u32()
 }
 
 // Translated from 009fdbd0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `009fe2a0` on the reader at `this + 0xa4` (stdcall, `RET 4`).
 pub fn fn_009fdbd0(e: &mut Engine, this: Ptr) -> u32 {
-    let reader = Ptr::new(field(e, this, 0xa4));
+    let reader: Ptr = Ptr::new(field(e, this, 0xa4));
     e.call(0x009f_e2a0, &engine_core::args![reader]).u32()
 }
 
@@ -3027,7 +3027,7 @@ pub fn fn_009f98e0(e: &mut Engine, this: Ptr, data: u32) {
 /// `009fc0b0`): 1 when the 16-byte id at +0 or the one at +0x2c equals the
 /// id at `01093f04` (sixteen zero bytes in the exe's data), else 0.
 pub fn fn_009f9a50(e: &mut Engine, media_type: Ptr) -> u32 {
-    let any = Ptr::new(INTERFACE_ID_01093F04);
+    let any: Ptr = Ptr::new(INTERFACE_ID_01093F04);
     if e.call(0x009f_9980, &engine_core::args![media_type, any])
         .u32()
         == 0

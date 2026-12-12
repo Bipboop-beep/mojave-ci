@@ -1864,7 +1864,7 @@ pub fn fn_00441b20(
     this: Ptr<QueuedCharacter>,
     context: u32,
 ) -> Ptr<QueuedCharacter> {
-    let player = Ptr::new(e.global::<u32>(SPECIAL_REFERENCE));
+    let player: Ptr = Ptr::new(e.global::<u32>(SPECIAL_REFERENCE));
     e.call(0x0044_1440, &engine_core::args![this, player, context]);
     e.mem.set_u32(this.addr(), QUEUED_PLAYER_VTABLE);
     this

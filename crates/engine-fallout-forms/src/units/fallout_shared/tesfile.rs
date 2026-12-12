@@ -811,8 +811,8 @@ pub fn tes_file_open_tes(
     open_mode: u32,
     write_flag: u8,
 ) -> bool {
-    let directory = this.at(TESFile::m_Path).cast();
-    let file_name = this.at(TESFile::m_Filename).cast();
+    let directory: Ptr = this.at(TESFile::m_Path).cast();
+    let file_name: Ptr = this.at(TESFile::m_Filename).cast();
     e.call(
         0x0047_0ca0,
         &engine_core::args![this, directory, file_name, open_mode, write_flag],

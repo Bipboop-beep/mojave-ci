@@ -440,7 +440,7 @@ pub fn fn_00616f40(
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, speaker));
     let kind = e.call(FORM_TYPE, &args![form]).i32();
     if kind == 0x16 || (kind > 0x29 && kind <= 0x2b) {
-        let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, speaker))
+        let form: Ptr = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, speaker))
             .into_ret()
             .ptr();
         return e

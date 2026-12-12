@@ -152,7 +152,7 @@ const NODE_DETACH_CHILD_AT_SLOT: u32 = 0xf0;
 // Translation incomplete: 004de420 - C++ exception unwinding frame (FS:[0]) not translated.
 pub fn setting_t_ini_pref_setting_collection_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SETTING_T_INI_PREF_VTABLE);
-    let collection = e.call(0x004d_e490, &[]).ptr();
+    let collection: Ptr = e.call(0x004d_e490, &[]).ptr();
     e.vcall(collection.addr(), COLLECTION_REMOVE_SLOT, &args![this]);
     e.call(SETTING_DESTRUCT, &args![this]);
 }

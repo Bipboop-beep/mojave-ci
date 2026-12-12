@@ -4385,16 +4385,16 @@ pub fn bhk_rigid_body_get_rotation(e: &mut Engine, this: Ptr, result: Ptr) {
 /// quaternion at `dest` by calling its four component setters with
 /// `source[0]` to `source[3]`; returns `dest`.
 pub fn fn_00560c80(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
-    let at = e.call(0x0056_0d10, &engine_core::args![source, 0u32]).ptr();
+    let at: Ptr = e.call(0x0056_0d10, &engine_core::args![source, 0u32]).ptr();
     let value = e.mem.f32(at.addr());
     e.call(QUATERNION_SET_0, &args![dest, value]);
-    let at = e.call(0x0056_0d10, &engine_core::args![source, 1u32]).ptr();
+    let at: Ptr = e.call(0x0056_0d10, &engine_core::args![source, 1u32]).ptr();
     let value = e.mem.f32(at.addr());
     e.call(0x0056_0cf0, &engine_core::args![dest, value]);
-    let at = e.call(0x0056_0d10, &engine_core::args![source, 2u32]).ptr();
+    let at: Ptr = e.call(0x0056_0d10, &engine_core::args![source, 2u32]).ptr();
     let value = e.mem.f32(at.addr());
     e.call(QUATERNION_SET_2, &args![dest, value]);
-    let at = e.call(0x0056_0d10, &engine_core::args![source, 3u32]).ptr();
+    let at: Ptr = e.call(0x0056_0d10, &engine_core::args![source, 3u32]).ptr();
     let value = e.mem.f32(at.addr());
     e.call(QUATERNION_SET_3, &args![dest, value]);
     dest

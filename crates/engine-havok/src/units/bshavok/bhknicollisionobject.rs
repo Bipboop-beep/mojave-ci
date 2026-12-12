@@ -468,7 +468,7 @@ pub fn bhk_ni_collision_object_link_object(
         e.mem
             .set_u32(scene.addr() + 0x30, (flags & 0xffff_ffef) | 6);
     }
-    let body = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).ptr();
+    let body: Ptr = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).ptr();
     e.call(0x00c6_b980, &engine_core::args![this, body]);
 }
 
