@@ -231,7 +231,8 @@ pub fn solve_constraints(
     }
     let gravity = ld(e, info + 0x10);
     prepare_elements(e, elements, gravity);
-    e.with_stack(0x10, |e, stack| {
+    const SOLVER_STACK_SIZE: u32 = 0x800;
+    e.with_stack(SOLVER_STACK_SIZE, |e, stack| {
         let solve = Solve {
             info,
             elements,
@@ -322,8 +323,8 @@ fn sub_step<R: Real>(e: &mut Engine, solve: &Solve, schema: u32, accumulators: u
     }
     let (mut a, mut b) = select(e, solve.elements, row);
     row += 0x10;
+    let mut kind = e.mem.i8(row) as i32 as u32;
     loop {
-        let kind = e.mem.i8(row) as i32 as u32;
         let (size, used) = match kind {
             0 => return,
             1 => {
@@ -431,7 +432,35 @@ fn sub_step<R: Real>(e: &mut Engine, solve: &Solve, schema: u32, accumulators: u
         };
         row = row.wrapping_add(size);
         acc = acc.wrapping_add(used);
+        kind = next_kind(e, solve, kind, row);
     }
+}
+
+// The six fast paths copy the next opcode to separate byte locals. The
+// stack offsets include the register saves and arguments live at each call.
+fn next_kind(e: &mut Engine, solve: &Solve, current: u32, row: u32) -> u32 {
+    const ONE_DIMENSIONAL: u32 = 0x4f6;
+    const LIMITED: u32 = 0x4f7;
+    const POSITION_CORRECTED: u32 = 0x4fa;
+    const KIND_EIGHT: u32 = 0x4f9;
+    const KIND_NINE: u32 = 0x4f8;
+    const KIND_TEN: u32 = 0x4fb;
+    let slot = match current {
+        5 => ONE_DIMENSIONAL,
+        6 => LIMITED,
+        7 => POSITION_CORRECTED,
+        8 => KIND_EIGHT,
+        9 => KIND_NINE,
+        10 => KIND_TEN,
+        _ => return e.mem.i8(row) as i32 as u32,
+    };
+    let destination = solve.block + slot;
+    let copied = typed_call!(
+        super::FAMILY,
+        0x00d9_21c0,
+        super::lifecycle::hkpsolver_get(e, destination, row)
+    );
+    e.mem.i8(copied) as i32 as u32
 }
 
 /// A chain record: the chain solver by address with the parameter block, the chain block, the

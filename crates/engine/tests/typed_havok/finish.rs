@@ -15,10 +15,16 @@ trait FinishDiff {
     fn with_probe(self, constructor: Option<u32>) -> Self;
 }
 
+fn with_constructor(diff: Diff, target: Option<u32>) -> Diff {
+    match target {
+        Some(address) => diff.goes_by_address(&[address]),
+        None => diff.family(&HAVOK),
+    }
+}
 impl FinishDiff for Diff {
     fn with_finish(self, argc: usize, target: Option<u32>) -> Self {
         const OBJECT_SIZE: u32 = 0x350;
-        self.family(&HAVOK)
+        with_constructor(self, target)
             .inputs(&[Input::Flag, Input::Of(&[0, 1, 0x5371_ce81])])
             .setup(move |e, c| {
                 if let Some(address) = target {
@@ -42,7 +48,7 @@ impl FinishDiff for Diff {
     }
 
     fn with_probe(self, constructor: Option<u32>) -> Self {
-        self.family(&HAVOK)
+        with_constructor(self, constructor)
             .inputs(&[Input::Of(&[TABLE, 0, 0x00ff_abcd])])
             .setup(move |e, c| {
                 let value = c.word(0);

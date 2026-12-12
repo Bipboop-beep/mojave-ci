@@ -39,6 +39,7 @@ trait Hk {
 impl Hk for Diff {
     fn hk(self) -> Diff {
         self.family(&engine_typed::havok::HAVOK)
+            .goes_by_address(&[0x00ca_c900, 0x00ca_9600, 0x00ca_95e0])
             .max_calls(MAX_CALLS)
     }
 }
@@ -52,7 +53,6 @@ mod controller_area {
     const SIZE: u32 = 0x650;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const FREE_SIZED: u32 = 0x00aa_1460;
-    const SHAPE_COLLECTION_DESTRUCT: u32 = 0x00cd_2de0;
     const ROUTER_INDEX: u32 = 0x0126_8108;
     const TLS_GET_VALUE: u32 = 0x00fd_f044;
     const FREE_SLOT: u32 = 0x7000_0008;
@@ -236,7 +236,9 @@ mod controller_area {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
-            e.register(SHAPE_COLLECTION_DESTRUCT, nothing);
+            e.map(0x0126_8000, 0x1000);
+            e.register(0x00c8_76a0, |_, _| Ret::default());
+            e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
@@ -265,13 +267,11 @@ mod controller_area {
             .assert_same();
     }
 
-    const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
     const COUNT_CHARACTER_PROXY: u32 = 0x0126_8340;
     const HKP_CHECK_SUPPORT: u32 = 0x00ca_fd00;
     const INTEGRATE_WITH_COLLECTORS: u32 = 0x00ca_fbd0;
     const CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_bf50;
     const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-    const SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eb30;
     const GET_STATE: u32 = 0x00ca_9600;
     const ALLOC_SLOT: u32 = 0x7000_0004;
     const HAVOK_SLOT_8C: u32 = 0x7000_008c;
@@ -339,7 +339,7 @@ mod controller_area {
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 collector_distance(e);
-                e.register(REF_OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 e.map(COUNT_CHARACTER_PROXY, 4);
                 e.set_global(COUNT_CHARACTER_PROXY, 10u32);
                 let this = e.mem.alloc(0x3e0);
@@ -449,7 +449,7 @@ mod controller_area {
                 e.map(counter, 4);
                 e.set_global(counter, 10u32);
             }
-            e.register(REF_OBJECT_CONSTRUCT, nothing);
+            e.register(0x00a5_d3a0, nothing);
             // What the caching phantom's Init reaches: the allocator, the phantom's
             // construction, its two virtual slots and the reference drop.
             put_vtable_at(e, 0x7001_1000, &[(4, ALLOC_SLOT)]);
@@ -517,7 +517,9 @@ mod controller_area {
                 e.set_global(counter, 10u32);
             }
             e.register(SERIALIZABLE_KILL, nothing);
-            e.register(SHAPE_PHANTOM_DESTRUCT, nothing);
+            e.map(0x0126_8000, 0x1000);
+            e.register(0x00c8_76a0, nothing);
+            e.register(0x00c9_f3b0, nothing);
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x18), c.word(1)]
         })
@@ -586,7 +588,7 @@ mod controller_area {
                     e.map(counter, 4);
                     e.set_global(counter, 10u32);
                 }
-                e.register(REF_OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 vec![e.mem.alloc(0x18)]
             })
             .run()
@@ -606,7 +608,7 @@ mod controller_area {
                 e.map(counter, 4);
                 e.set_global(counter, 10u32);
             }
-            e.register(REF_OBJECT_CONSTRUCT, nothing);
+            e.register(0x00a5_d3a0, nothing);
 
             const INIT_PHANTOM: u32 = 0x00c9_f050;
             const OWNER: u32 = 0x594;
@@ -629,7 +631,6 @@ mod controller_area {
 
     const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
     const LIST_SHAPE_INIT: u32 = 0x00c8_b090;
-    const LIST_SHAPE_DESTRUCT: u32 = 0x00c8_adf0;
     const STATIC_REFERENCED_OBJECT: u32 = 0x0126_7bb8;
     const STATIC_NI_POINTER: u32 = 0x0126_7be0;
     const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -662,8 +663,9 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
-            const DESTRUCT_PHANTOM: u32 = 0x00c9_eec0;
-            e.register(DESTRUCT_PHANTOM, nothing);
+            e.map(0x0126_8000, 0x1000);
+            e.register(0x00c8_76a0, nothing);
+            e.register(0x00c9_f3b0, nothing);
             e.register(MEMORY_DEALLOCATE, nothing);
             let block = e.mem.alloc(0x40);
             let this = block + 8;
@@ -684,7 +686,7 @@ mod controller_area {
                     e.map(counter, 4);
                     e.set_global(counter, 10u32);
                 }
-                e.register(REF_OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 e.register(LIST_SHAPE_INIT, nothing);
                 vec![e.mem.alloc(0x14), 0x1234]
             })
@@ -712,7 +714,9 @@ mod controller_area {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
-            e.register(LIST_SHAPE_DESTRUCT, nothing);
+            e.map(0x0126_8000, 0x1000);
+            e.register(0x00c8_76a0, |_, _| Ret::default());
+            e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
@@ -2274,9 +2278,6 @@ mod controller_area {
     const STATE_MANAGER_CONSTRUCT: u32 = 0x00cb_c460;
     const STATE_REGISTER: u32 = 0x00cb_c4e0;
     const ADD_REFERENCE: u32 = 0x00c9_0510;
-    const STATE_CONSTRUCT_0: u32 = 0x00cd_47e0;
-    const STATE_CONSTRUCT_5: u32 = 0x00cd_44c0;
-    const STATE_CONSTRUCT_1: u32 = 0x00cd_4260;
     const STATE_CONSTRUCT_2: u32 = 0x00cd_3f90;
 
     #[test]
@@ -2319,14 +2320,7 @@ mod controller_area {
                 route_memory(e, router);
                 e.register(ALLOC_SLOT, |e, a| answer(e.mem.alloc(a[1])));
                 e.register(STATE_MANAGER_CONSTRUCT, |_, a| answer(a[0]));
-                for construct in [
-                    STATE_CONSTRUCT_0,
-                    STATE_CONSTRUCT_5,
-                    STATE_CONSTRUCT_1,
-                    STATE_CONSTRUCT_2,
-                ] {
-                    e.register(construct, |_, a| answer(a[0]));
-                }
+                e.register(STATE_CONSTRUCT_2, |_, a| answer(a[0]));
                 for call in [STATE_REGISTER, REMOVE_REFERENCE, ADD_REFERENCE] {
                     e.register(call, nothing);
                 }
@@ -2382,14 +2376,7 @@ mod controller_area {
                     e.register(ALLOC_SLOT, |e, a| answer(e.mem.alloc(a[1])));
                 }
                 e.register(STATE_MANAGER_CONSTRUCT, |_, a| answer(a[0]));
-                for construct in [
-                    STATE_CONSTRUCT_0,
-                    STATE_CONSTRUCT_5,
-                    STATE_CONSTRUCT_1,
-                    STATE_CONSTRUCT_2,
-                ] {
-                    e.register(construct, |_, a| answer(a[0]));
-                }
+                e.register(STATE_CONSTRUCT_2, |_, a| answer(a[0]));
                 for call in [
                     STATE_REGISTER,
                     REMOVE_REFERENCE,

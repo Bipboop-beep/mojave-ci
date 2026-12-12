@@ -365,7 +365,7 @@ const DOUBLES_2: &[(u32, &[u32], Kind)] = &[
     (0x0093_7b50, UNREAD, Kind::Plain), // ModifierList::SaveGame_ov2
     (0x0093_7c60, UNREAD, Kind::Plain), // ModifierList::LoadGame_ov2
     (0x0093_70b0, UNREAD, Kind::Plain),
-    (0x0093_7030, UNREAD, Kind::Plain),  // their destructor
+    (0x0093_7030, UNREAD, Kind::Typed),  // their destructor
     (0x0046_ffb0, UNREAD, Kind::Plain),  // BSSimpleList's destructor
     (0x0047_0470, UNREAD, Kind::Plain),  // its clear
     (0x0090_5330, UNREAD, Kind::Remove), // its remove

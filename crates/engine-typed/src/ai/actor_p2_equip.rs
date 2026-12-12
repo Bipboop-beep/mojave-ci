@@ -876,8 +876,7 @@ pub fn put_in_chair_bed_quick(
                 e,
                 crate::word_as(player),
                 1u8
-            )
-        );
+            ); words player, 1u8);
     }
     let animation = e.vcall(actor, 0x1e4, &[]).u32();
     if animation == 0
@@ -1042,8 +1041,7 @@ pub fn put_in_chair_bed_quick(
                     e,
                     crate::word_as(player),
                     0u8
-                )
-            );
+                ); words player, 0u8);
         }
         placed
     })
@@ -1075,8 +1073,7 @@ pub fn get_out_of_furniture_quick(e: &mut Engine, this: Ptr) {
                 e,
                 crate::word_as(player),
                 1u8
-            )
-        );
+            ); words player, 1u8);
     }
     let animation = e.vcall(actor, 0x1e4, &[]).u32();
     if animation != 0 {
@@ -1184,8 +1181,7 @@ pub fn get_out_of_furniture_quick(e: &mut Engine, this: Ptr) {
                 e,
                 crate::word_as(player),
                 0u8
-            )
-        );
+            ); words player, 0u8);
     }
 }
 

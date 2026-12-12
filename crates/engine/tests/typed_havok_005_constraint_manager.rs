@@ -118,12 +118,9 @@ mod constraint_manager {
             for constructor in [
                 0x00cb_9c30u32,
                 0x009b_a550,
-                0x00c8_8430,
                 0x00cc_7590,
                 0x00cb_9c50,
-                0x00c7_fb20,
                 0x00cc_7f10,
-                0x00ca_9a80,
             ] {
                 e.register(constructor, |_, a| a[0].into_ret());
             }

@@ -82,7 +82,6 @@ const FIRE_ENTITY_REMOVED: u32 = 0x00cf_fab0;
 const REMOVE_ENTITY_BP: u32 = 0x00cb_4740;
 const ENTITY_RELEASE_BOUNDING_DATA: u32 = 0x00d0_1a80;
 const COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
-const COLLIDABLE_AGENT_ENTRIES: u32 = 0x00d0_81e0;
 const REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
 const REMOVE_AGENT: u32 = 0x00cc_1160;
 const UPDATE_SHAPE_COLLECTION_FILTER: u32 = 0x00cf_eba0;
@@ -498,6 +497,18 @@ fn router_free(e: &mut Engine, block: u32, size: u32) {
 }
 
 /// Empties the `hkArray` of 4-byte elements at `array` and gives its storage back.
+fn agent_entries(e: &mut Engine, entity: u32) -> u32 {
+    let shape = Ptr::new(entity.wrapping_add(ENTITY_SHAPE));
+    typed_call!(
+        FAMILY,
+        0x00d0_81e0,
+        super::lifecycle::hkp_linked_collidable_get_collision_entries_deterministic_unchecked_ov2(
+            e, shape
+        )
+    )
+    .addr()
+}
+
 fn reset_array(e: &mut Engine, array: u32) {
     array_release(e, array, 4, 0x10);
     e.mem.set_u32(array, 0);
@@ -605,12 +616,7 @@ pub fn update_collision_filter_on_entity(
                 }
                 index += 1;
             }
-            let entries = e
-                .call(
-                    COLLIDABLE_AGENT_ENTRIES,
-                    &args![entity.wrapping_add(ENTITY_SHAPE)],
-                )
-                .u32();
+            let entries = agent_entries(e, entity);
             e.mem.set_u32(second, second_storage);
             e.mem.set_u32(second.wrapping_add(4), 0);
             e.mem.set_u32(second.wrapping_add(8), 0x8000_0080);
@@ -640,12 +646,7 @@ pub fn update_collision_filter_on_entity(
         }
         profile_record(e, PROFILE_CHECK_AGENTS);
         let family = e.mem.i8(entity.wrapping_add(ENTITY_FAMILY));
-        let entries = e
-            .call(
-                COLLIDABLE_AGENT_ENTRIES,
-                &args![entity.wrapping_add(ENTITY_SHAPE)],
-            )
-            .u32();
+        let entries = agent_entries(e, entity);
         let mut index = 0i32;
         while index < e.mem.i32(entries.wrapping_add(4)) {
             let element = e

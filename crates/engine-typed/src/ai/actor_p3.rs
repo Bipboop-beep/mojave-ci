@@ -1009,8 +1009,7 @@ pub fn fn_00892520(e: &mut Engine, this: Ptr<Actor>, item: Ptr, extra: Ptr, arg_
                 e,
                 crate::word_as(combat_controller),
                 1u8
-            )
-        );
+            ); words combat_controller, 1u8);
     }
 }
 
@@ -2163,8 +2162,7 @@ fn notify_combat_controller(e: &mut Engine, this: Ptr<Actor>, use_blocked_state:
             e,
             crate::word_as(controller),
             crate::word_as(flag)
-        )
-    );
+        ); words controller, flag);
 }
 
 /// Plays `group` in `animation` (`Animation::PlayGroup` with blend -1/-1),

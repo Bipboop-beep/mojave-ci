@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 51] = [
+const BY_ADDRESS: [u32; 52] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -194,6 +194,7 @@ const BY_ADDRESS: [u32; 51] = [
     0x0055_f5b0,
     0x005d_43c0,
     0x005c_0880,
+    0x0061_cc40,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.
@@ -250,7 +251,7 @@ const NOTHING: [u32; 45] = [
 /// Callees whose answer is the world's yes or no.
 const YES_OR_NO: [u32; 3] = [0x0055_f5b0, 0x005c_0860, 0x0045_11e0];
 /// The process classes' constructors (high, middle high, middle low, low).
-const PROCESS_CONSTRUCTORS: [u32; 4] = [0x008d_7510, 0x0091_3fe0, 0x0092_c950, 0x0090_6dc0];
+const PROCESS_CONSTRUCTORS: [u32; 3] = [0x008d_7510, 0x0091_3fe0, 0x0090_6dc0];
 /// The RTTI descriptors the casts name.
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_MAGIC_PROJECTILE: u32 = 0x011a_0e88;

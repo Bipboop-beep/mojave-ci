@@ -83,6 +83,15 @@ trait Hk {
 impl Hk for Diff {
     fn hk(self) -> Diff {
         self.family(&engine_typed::havok::HAVOK)
+            .goes_by_address(&[
+                0x00aa_0ad0,
+                0x00ba_87d0,
+                0x00c6_57f0,
+                0x00c8_4cc0,
+                0x00c8_76f0,
+                0x00c8_7700,
+                0x00cc_5080,
+            ])
             .max_calls(MAX_CALLS)
     }
 }
@@ -94,7 +103,6 @@ mod phantom_area {
     const SCOPE_WORD: u32 = 0x2b4;
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-    const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
     const KILL: u32 = 0x00c8_76a0;
     const PHANTOM_DESTRUCTOR: u32 = 0x00c9_f3b0;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
@@ -145,7 +153,7 @@ mod phantom_area {
                 counters(e);
                 let block = e.mem.alloc(0x18);
                 e.register_double(HEAP_ALLOCATE, move |_, _| answer(block));
-                e.register(REF_OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 vec![]
             })
             .run()
@@ -165,7 +173,7 @@ mod phantom_area {
             counters(e);
             let block = e.mem.alloc(0x18);
             e.register_double(HEAP_ALLOCATE, move |_, _| answer(block));
-            e.register(REF_OBJECT_CONSTRUCT, nothing);
+            e.register(0x00a5_d3a0, nothing);
             e.register(CLONE_LOCK, nothing);
             e.register(CLONE_UNLOCK, nothing);
             let this = clone_source(e);
@@ -517,7 +525,6 @@ mod actions_area {
 
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-    const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
     const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
@@ -1193,7 +1200,7 @@ mod actions_area {
                 let block = e.mem.alloc(0x10);
                 let answer_block = if c.word(0) == 0 { block } else { 0 };
                 e.register_double(HEAP_ALLOCATE, move |_, _| answer(answer_block));
-                e.register(REF_OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 vec![]
             })
             .run()
@@ -1216,7 +1223,7 @@ mod actions_area {
             }
             let block = e.mem.alloc(0x10);
             e.register_double(HEAP_ALLOCATE, move |_, _| answer(block));
-            e.register(REF_OBJECT_CONSTRUCT, nothing);
+            e.register(0x00a5_d3a0, nothing);
             e.register(CLONE_LOCK, nothing);
             e.register(CLONE_UNLOCK, nothing);
             let this = object(e, 0x20, &[(0xd0, 0x0900_00d0)], &[]);
@@ -1429,7 +1436,6 @@ mod constraints_area {
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
     const MEMORY_FREE: u32 = 0x00aa_4060;
-    const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
     const KILL: u32 = 0x00c8_76a0;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
@@ -1551,7 +1557,7 @@ mod constraints_area {
                 let block = e.mem.alloc(0x10);
                 let answer_block = if c.word(0) == 0 { block } else { 0 };
                 e.register_double(HEAP_ALLOCATE, move |_, _| answer(answer_block));
-                e.register(REF_OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 vec![]
             })
             .run()
@@ -1634,7 +1640,7 @@ mod constraints_area {
             e.mem.set_u32(word, 0x55);
             let block = e.mem.alloc(0x10);
             e.register_double(HEAP_ALLOCATE, move |_, _| answer(block));
-            for address in [REF_OBJECT_CONSTRUCT, CLONE_LOCK, CLONE_UNLOCK] {
+            for address in [0x00a5_d3a0, CLONE_LOCK, CLONE_UNLOCK] {
                 e.register(address, nothing);
             }
             // The base copy: `NiObject::CopyMembers` is a leaf, `this`'s CreateCinfo
@@ -1908,7 +1914,7 @@ mod constraints_area {
                 let block = e.mem.alloc(0x10);
                 let answer_block = if c.word(0) == 0 { block } else { 0 };
                 e.register_double(HEAP_ALLOCATE, move |_, _| answer(answer_block));
-                e.register(REF_OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 vec![]
             })
             .run()
@@ -2007,6 +2013,7 @@ mod constraints_area {
         ))
         .goes_by_address(&[0x00d5_3a80])
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00c8_76f0, 0x00c8_7c30, 0x00c8_7700])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             for counter in [COUNT_BASE, COUNT_CHAIN, COUNT_CHAIN_CLASS] {
@@ -3135,7 +3142,6 @@ mod add_rotation_area {
     const SCOPE_WORD: u32 = 0x2b4;
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const SIZED_DELETE: u32 = 0x00aa_1460;
-    const BLEND_DESTRUCTOR: u32 = 0x00c8_1550;
     const BLEND_UPDATE_WORLD_DATA: u32 = 0x00c8_17d0;
     const FLOAT_PAIR_TABLE: u32 = 0x011b_06d8;
     const READER: u32 = 0x7000_0011;
@@ -3295,7 +3301,7 @@ mod add_rotation_area {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
-            e.register(BLEND_DESTRUCTOR, nothing);
+e.map(0x0126_7e60,4);e.register(0x00c6_c290,nothing);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x60), c.word(1)]
         })
@@ -4366,11 +4372,9 @@ mod blend_controller_area {
         const SCOPE_WORD: u32 = 0x2b4;
         const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
         const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-        const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
         const KILL: u32 = 0x00c8_76a0;
         const CLONE_LOCK: u32 = 0x00c8_76f0;
         const CLONE_UNLOCK: u32 = 0x00c8_7700;
-        const CONVEX_SPHERE_REP_DESTRUCT: u32 = 0x00ca_0540;
         const CONVEX_SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
         const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
         const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
@@ -4428,7 +4432,9 @@ mod blend_controller_area {
             .setup(|e, _| {
                 map_counters(e);
                 e.register(KILL, nothing);
-                e.register(CONVEX_SPHERE_REP_DESTRUCT, nothing);
+                e.map(0x0126_8000, 0x1000);
+                e.register(0x00c8_76a0, |_, _| Ret::default());
+                e.register(0x00c8_77b0, |_, _| Ret::default());
                 vec![e.mem.alloc(0x14)]
             })
             .run()
@@ -4442,7 +4448,7 @@ mod blend_controller_area {
                 .inputs(&[Input::Word])
                 .setup(|e, _| {
                     map_counters(e);
-                    e.register(REF_OBJECT_CONSTRUCT, nothing);
+                    e.register(0x00a5_d3a0, nothing);
                     let this = e.mem.alloc(0x14);
                     e.mem.set_u32(this + 0xc, 0x1111);
                     e.mem.set_u32(this + 0x10, 0x2222);
@@ -4462,7 +4468,7 @@ mod blend_controller_area {
                     map_counters(e);
                     let block = if c.word(0) != 0 { e.mem.alloc(0x14) } else { 0 };
                     e.register_double(HEAP_ALLOCATE, move |_, _| answer(block));
-                    e.register(REF_OBJECT_CONSTRUCT, nothing);
+                    e.register(0x00a5_d3a0, nothing);
                     vec![]
                 })
                 .run()
@@ -4567,7 +4573,7 @@ mod blend_controller_area {
                 e.mem.set_u32(word, 0x66);
                 let block = if c.word(0) != 0 { e.mem.alloc(0x14) } else { 0 };
                 e.register_double(HEAP_ALLOCATE, move |_, _| answer(block));
-                for address in [REF_OBJECT_CONSTRUCT, CLONE_LOCK, CLONE_UNLOCK, SLOT_C4] {
+                for address in [0x00a5_d3a0, CLONE_LOCK, CLONE_UNLOCK, SLOT_C4] {
                     e.register(address, nothing);
                 }
                 let this = object(e, 0x40, &[(0xc4, SLOT_C4)], &[]);
@@ -4753,7 +4759,6 @@ mod blend_controller_area {
         const OPERATOR_NEW: u32 = 0x00aa_13e0;
         const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
         const MEMORY_FREE: u32 = 0x00aa_4060;
-        const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
         const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
         const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
         const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
@@ -4772,7 +4777,6 @@ mod blend_controller_area {
         const MANAGER_SAVE_BINARY: u32 = 0x00cf_4bc0;
         const ADD_REFERENCE: u32 = 0x00c9_0510;
         const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-        const BRIDGE_ATOM_INIT: u32 = 0x00d2_1ce0;
         const STREAM_STEP_LINK_ARRAY: u32 = 0x00a6_3460;
         const STREAM_GET_LINK_OBJECT: u32 = 0x00a6_3430;
         const GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
@@ -4821,7 +4825,6 @@ mod blend_controller_area {
         fn install_common(e: &mut Engine) {
             e.register(ADD_REFERENCE, nothing);
             e.register(REMOVE_REFERENCE, nothing);
-            e.register(BRIDGE_ATOM_INIT, nothing);
             put_vtable_at(e, 0x7001_1000, &[(4, ALLOC_SLOT)]);
             e.map(ROUTER_OBJECT, 0x40);
             e.mem.set_u32(ROUTER_OBJECT + 0x10, ROUTER_OBJECT + 0x20);
@@ -5020,7 +5023,7 @@ mod blend_controller_area {
                     counters(e);
                     let block = if c.word(0) != 0 { e.mem.alloc(0x10) } else { 0 };
                     e.register_double(OPERATOR_NEW, move |_, _| answer(block));
-                    e.register(OBJECT_CONSTRUCT, |e, a| {
+                    e.register(0x00a5_d3a0, |e, a| {
                         e.mem.set_u32(a[0] + 0xc, 0xdead);
                         Ret::default()
                     });
@@ -5149,7 +5152,7 @@ mod blend_controller_area {
                 e.register(CLONE_UNLOCK, nothing);
                 let block = if c.word(0) != 0 { e.mem.alloc(0x10) } else { 0 };
                 e.register_double(OPERATOR_NEW, move |_, _| answer(block));
-                e.register(OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 // The base copy: `this`'s Cinfo getter (slot 0xB4) answers a Cinfo with no
                 // data and no entities, the process scale is 1.0 and the base copy is a leaf.
                 e.register(SERIALIZABLE_COPY_MEMBERS, nothing);
@@ -5414,7 +5417,6 @@ mod blend_controller_area {
         const STREAM_SLOT: u32 = 0x7000_0030;
         const DELETE_SLOT: u32 = 0x7000_0004;
         const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-        const SHAPE_DESTRUCT: u32 = 0x00c8_4c50;
         const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
         const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
         const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
@@ -5487,7 +5489,9 @@ mod blend_controller_area {
                 e.map(BV_TREE_SHAPE_COUNT, 4);
                 e.set_global(BV_TREE_SHAPE_COUNT, 3u32);
                 e.register(SERIALIZABLE_KILL, nothing);
-                e.register(SHAPE_DESTRUCT, nothing);
+                e.map(0x0126_8000, 0x1000);
+                e.register(0x00c8_76a0, |_, _| Ret::default());
+                e.register(0x00c8_77b0, |_, _| Ret::default());
                 vec![e.mem.alloc(0x14)]
             })
             .run()
@@ -5771,9 +5775,7 @@ mod blend_controller_area {
 
         const SCOPE_WORD: u32 = 0x2b4;
         const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-        const SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eb30;
         const SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_ed30;
-        const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
         const CLONE_LOCK: u32 = 0x00c8_76f0;
         const CLONE_UNLOCK: u32 = 0x00c8_7700;
         const OPERATOR_NEW: u32 = 0x00aa_13e0;
@@ -5834,7 +5836,9 @@ mod blend_controller_area {
             .setup(|e, _| {
                 map_counters(e);
                 e.register(SERIALIZABLE_KILL, nothing);
-                e.register(SHAPE_PHANTOM_DESTRUCT, nothing);
+                e.map(0x0126_8000, 0x1000);
+                e.register(0x00c8_76a0, nothing);
+                e.register(0x00c9_f3b0, nothing);
                 vec![e.mem.alloc(0x18)]
             })
             .run()
@@ -5851,7 +5855,7 @@ mod blend_controller_area {
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 map_counters(e);
-                e.register(OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 let this = e.mem.alloc(0x18);
                 for offset in [0xc, 0x10, 0x14] {
                     e.mem.set_u32(this + offset, 0xffff_ffff);
@@ -5870,7 +5874,7 @@ mod blend_controller_area {
                 .inputs(&[Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     map_counters(e);
-                    e.register(OBJECT_CONSTRUCT, nothing);
+                    e.register(0x00a5_d3a0, nothing);
                     let block = if c.word(0) != 0 { e.mem.alloc(0x18) } else { 0 };
                     e.register_double(OPERATOR_NEW, move |_, _| answer(block));
                     vec![]
@@ -5892,7 +5896,7 @@ mod blend_controller_area {
                 map_counters(e);
                 e.register(CLONE_LOCK, nothing);
                 e.register(CLONE_UNLOCK, nothing);
-                e.register(OBJECT_CONSTRUCT, nothing);
+                e.register(0x00a5_d3a0, nothing);
                 let block = if c.word(0) != 0 { e.mem.alloc(0x18) } else { 0 };
                 e.register_double(OPERATOR_NEW, move |_, _| answer(block));
                 let this = clone_source(e);
@@ -6118,7 +6122,6 @@ mod blend_controller_area {
         const MOTOR1_LOAD: u32 = 0x00cf_41c0;
         const MOTOR1_SAVE: u32 = 0x00cf_4260;
         const MOTOR2_CONSTRUCT: u32 = 0x00cf_43b0;
-        const MOTOR3_CONSTRUCT: u32 = 0x00cf_45d0;
         const MOTOR3_LOAD: u32 = 0x00cf_4600;
         const MOTOR3_SAVE: u32 = 0x00cf_4670;
         const CONSTRAINT_TYPE_NAME: u32 = 0x00cf_4790;
@@ -7059,7 +7062,7 @@ mod blend_controller_area {
                 reference_doubles(e);
                 let (stream, reader, _) = stream_fixture(e);
                 route_allocation(e);
-                for construct in [MOTOR1_CONSTRUCT, MOTOR2_CONSTRUCT, MOTOR3_CONSTRUCT] {
+                for construct in [MOTOR1_CONSTRUCT, MOTOR2_CONSTRUCT, 0x00d8_6220] {
                     e.register(construct, |_, a| answer(a[0]));
                 }
                 quiet(e, &[MOTOR1_LOAD, MOTOR3_LOAD]);

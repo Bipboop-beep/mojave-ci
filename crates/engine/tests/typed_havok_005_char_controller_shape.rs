@@ -57,7 +57,6 @@ mod char_controller_shape {
     use engine_typed::havok::char_controller_shape as cs;
 
     const SCOPE_WORD: u32 = 0x2b4;
-    const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
     const CONVEX_VERTICES_SHAPE_CONSTRUCT: u32 = 0x00d5_9bd0;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const ALLOC_SLOT: u32 = 0x0900_0004;
@@ -75,7 +74,7 @@ mod char_controller_shape {
         e.register(POST_INIT_SLOT, nothing);
         e.register(REMOVE_REFERENCE, nothing);
         e.register(CONVEX_VERTICES_SHAPE_CONSTRUCT, nothing);
-        e.register(OBJECT_CONSTRUCT, nothing);
+        e.register(0x00a5_d3a0, nothing);
     }
 
     fn shape(e: &mut Engine) -> u32 {

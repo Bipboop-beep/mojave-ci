@@ -123,6 +123,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0044_1b00,
     0x0055_f5b0,
     0x0093_7b30,
+    0x0061_cc40,
 ];
 
 /// What the module reads in place: the save/load game's version (and its blocks test), position
@@ -337,7 +338,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0090_5330, remove_after);
     e.register(0x0095_0a60, player_animation);
     e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(4))));
-    for constructor in [0x008d_7510, 0x0091_3fe0, 0x0092_c950, 0x0090_6dc0] {
+    for constructor in [0x008d_7510, 0x0091_3fe0, 0x0090_6dc0] {
         e.register(constructor, construct);
     }
     e.register(0x0040_6d90, |_, a| ret(a[0]));

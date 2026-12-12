@@ -682,8 +682,28 @@ pub fn create_dynamic_rigid_motion(
         _ => FIXED_MOTION_CONSTRUCT,
     };
     let motion = if buffer.addr() != 0 {
-        e.call(constructor, &args![buffer, position, rotation])
-            .u32()
+        match constructor {
+            MOTION_TYPE_SIX_CONSTRUCT => typed_call!(
+                FAMILY,
+                0x00d2_1930,
+                super::lifecycle::hkp_thin_box_motion_construct(
+                    e,
+                    buffer,
+                    position.addr(),
+                    rotation.addr()
+                )
+            )
+            .addr(),
+            FIXED_MOTION_CONSTRUCT => typed_call!(
+                FAMILY,
+                0x00d1_e160,
+                super::lifecycle::hkp_fixed_rigid_motion_construct(e, buffer, position, rotation)
+            )
+            .addr(),
+            _ => e
+                .call(constructor, &args![buffer, position, rotation])
+                .u32(),
+        }
     } else {
         0
     };

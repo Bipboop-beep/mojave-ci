@@ -130,7 +130,8 @@ const POINT2_DOT: u32 = 0x006b_99e0;
 const CONTROLLER_WEAPON: u32 = 0x0070_31c0;
 const MATH_755660: u32 = 0x0075_5660;
 const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
-const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
+const COMBAT_STATE: u32 = 0x9c;
+const SEGMENT_IN_VIEW: u32 = 0x7c;
 
 /// External native callees mocked in test setups.
 const NATIVES_BY_ADDRESS: &[u32] = &[
@@ -191,7 +192,6 @@ const SLOT_PROJECTILE_SPEED: u32 = STATE + 0x20;
 const SLOT_PROJECTILE_EXPLOSION: u32 = STATE + 0x24;
 const SLOT_EXPLOSION_RADIUS: u32 = STATE + 0x28;
 const SLOT_EXPLOSION_DAMAGE: u32 = STATE + 0x2c;
-const SLOT_TARGET_SEG_IN_VIEW: u32 = STATE + 0x30;
 const SLOT_ACTOR_FLAG_579670: u32 = STATE + 0x34;
 const SLOT_CHAR_VEL: u32 = STATE + 0x38; // 3 words: x, y, z
 
@@ -335,9 +335,6 @@ fn base_world(e: &mut Engine) {
     });
     e.register(EXPLOSION_DAMAGE, |e, _| {
         ret_f64(f64::from(f32::from_bits(e.mem.u32(SLOT_EXPLOSION_DAMAGE))))
-    });
-    e.register(CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW, |e, _| {
-        ret_u(e.mem.u32(SLOT_TARGET_SEG_IN_VIEW))
     });
 
     // Vector and transcendental math helpers (using x87 where arithmetic precision matters).
@@ -507,6 +504,7 @@ impl ProjectionDiff for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(NATIVES_BY_ADDRESS)
+            .family(&engine_typed::magic::MAGIC)
             .stack_bytes(12)
             .local_at(SIN_COS, 1, 4)
             .local_at(SIN_COS, 2, 4)
@@ -1035,9 +1033,11 @@ fn projected_point_for_target() {
 
         let shooter = new_ref(e, case != 0, [0.0, -300.0, 0.0], 0x42c8_0000, 0);
         if case >= 2 {
-            let ctrl = e.mem.alloc(8);
+            let ctrl = e.mem.alloc(COMBAT_STATE + 4);
             e.mem.set_u32(shooter + 0x10, ctrl);
-            e.mem.set_u32(SLOT_TARGET_SEG_IN_VIEW, 1);
+            let state = e.mem.alloc(SEGMENT_IN_VIEW + 4);
+            e.mem.set_u32(ctrl + COMBAT_STATE, state);
+            e.mem.set_u32(state + SEGMENT_IN_VIEW, 1);
         }
         let target = new_ref(e, true, [0.0, 0.0, 0.0], 0x42c8_0000, 0);
         let projectile = e.mem.alloc(0x80);

@@ -28,7 +28,6 @@ mod collision_box {
     use engine_typed::havok::collision_box as cb;
 
     const SCOPE_WORD: u32 = 0x2b4;
-    const SIMPLE_SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eec0;
     const SIMPLE_SHAPE_PHANTOM_INIT: u32 = 0x00c9_f050;
     const SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f270;
     const WORLD_ADD: u32 = 0x00c6_b0a0;
@@ -54,7 +53,9 @@ mod collision_box {
         .family(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word])
         .setup(|e, _| {
-            e.register(SIMPLE_SHAPE_PHANTOM_DESTRUCT, nothing);
+            e.map(0x0126_8000, 0x1000);
+            e.register(0x00c8_76a0, nothing);
+            e.register(0x00c9_f3b0, nothing);
             vec![e.mem.alloc(0x20)]
         })
         .run()

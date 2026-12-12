@@ -229,8 +229,7 @@ pub fn set_block(e: &mut Engine, this: Ptr, blocking: u8) -> bool {
                     e,
                     crate::word_as(object),
                     crate::word_as(u32::from(blocked))
-                )
-            );
+                ); words object, u32::from(blocked));
         }
         return false;
     }

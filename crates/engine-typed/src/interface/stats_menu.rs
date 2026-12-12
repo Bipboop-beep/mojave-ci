@@ -930,11 +930,11 @@ pub fn fn_007ddb00(e: &mut Engine, this: Ptr) {
     let a = super::narrow(f64::from(value) * constant(e, THOUSAND));
     // `FLD a; FCHS; FDIV 2.0`, kept as a double.
     let b = f64::from(super::narrow(-f64::from(a) / constant(e, TWO)));
-    let scale = f64::from(typed_call!(
+    let scale = typed_call!(
         crate::scripts::FAMILY,
         0x005c_5420,
-        crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
-    ));
+        crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
+    .f64();
     let c = super::narrow(f64::from(super::narrow(scale * f64::from(a))) + b);
     let rads = super::narrow(
         e.vcall(actor_values(player(e)), AV_FLOAT, &args![0x36u32])

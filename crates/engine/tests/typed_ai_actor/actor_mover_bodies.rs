@@ -650,14 +650,12 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
         e.mem.set_u32(a[0] + 0x0c, 0);
         ret(a[0])
     });
-    for at in [0x009e_0190, 0x009e_a770] {
-        e.register_double(at, move |e, a| {
-            e.mem.set_u32(a[0], handler_vtable);
-            let path = e.mem.u32(a[3]);
-            e.mem.set_u32(a[0] + 0x0c, path);
-            ret(a[0])
-        });
-    }
+    e.register_double(0x009e_0190, move |e, a| {
+        e.mem.set_u32(a[0], handler_vtable);
+        let path = e.mem.u32(a[3]);
+        e.mem.set_u32(a[0] + 0x0c, path);
+        ret(a[0])
+    });
     e.register_double(0x0058_7410, |_, a| ret(a[0] | (a[1] << 16)));
     e.register_double(0x0057_5d70, |e, a| ret(e.mem.u32(a[0] + 0x50)));
     let cell_at = b.pick(&cells);

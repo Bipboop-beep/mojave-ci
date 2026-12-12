@@ -1212,8 +1212,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     typed_call!(
         crate::dispatch::FAMILY,
         0x008a_8150,
-        crate::dispatch::lifecycle::set_field_1c(e, crate::word_as(object), 1u8)
-    );
+        crate::dispatch::lifecycle::set_field_1c(e, crate::word_as(object), 1u8); words object, 1u8);
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0108_293cu32);
     if !jip_moves_process_refresh(e) {
         typed_call!(
@@ -4771,8 +4770,7 @@ pub fn fn_0086f260(e: &mut Engine, _this: Ptr) {
             e,
             crate::word_as(TIMER),
             crate::word_as(mode_byte)
-        )
-    );
+        ); words TIMER, mode_byte);
     if !byte_flag(e, IN_MENU_FLAG) {
         e.call(0x00aa_4e40, &args![]);
     }

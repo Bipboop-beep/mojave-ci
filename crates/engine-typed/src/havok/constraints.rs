@@ -410,8 +410,8 @@ pub fn hk_ball_socket_chain_cinfo_get_viewer_strings(
             crate::word_as(this),
             crate::word_as(strings)
         )
-    );
-    0
+    ; registers this, strings)
+    .u32()
 }
 
 // Typed from 00cc8ce0

@@ -6258,25 +6258,23 @@ pub fn hkpsimulation_forward(
 
 // Typed from 00d043b0
 pub fn hkjobqueue_forward_semaphore_acquire(e: &mut Engine, semaphore: Ptr) -> u32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d0_4380,
-        crate::havok::lifecycle::hk_semaphore_acquire(e, crate::word_as(semaphore))
-    ))
+        crate::havok::lifecycle::hk_semaphore_acquire(e, crate::word_as(semaphore)); registers semaphore)
     .u32()
 }
 
 // Typed from 00d043c0
 pub fn forward_semaphore_release(e: &mut Engine, semaphore: Ptr, count: u32) -> u32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d0_4390,
         crate::havok::lifecycle::hk_semaphore_release(
             e,
             crate::word_as(semaphore),
             crate::word_as(count)
-        )
-    ))
+        ); registers semaphore, count)
     .u32()
 }
 

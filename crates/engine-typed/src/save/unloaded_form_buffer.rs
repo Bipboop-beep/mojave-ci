@@ -300,8 +300,7 @@ pub fn bgs_unloaded_form_buffer_create_load_form_buffer(
             e,
             crate::word_as(load),
             crate::word_as(u32::from(version))
-        )
-    );
+        ); words load, u32::from(version));
     let size_type = typed_call!(FAMILY, 0x0086_6430, fn_00866430(e, this));
     let sized = buffer(e, this).wrapping_add(2);
     let (taken, count) = e.with_stack(4, |e, size| {
