@@ -653,6 +653,14 @@ fn update_compass_diff() {
     .families()
     .goes_by_address(&[0x0059_5d10, 0x005c_bb70])
     .goes_by_address(&[0x0095_2ba0])
+    .goes_by_address(&[
+        0x0043_8eb0,
+        0x0043_8ed0,
+        0x0043_8ef0,
+        0x0044_de40,
+        0x0044_de80,
+        0x004d_5c60,
+    ])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2, 0x3c, 0x5e, 0x3ff]),

@@ -1116,9 +1116,14 @@ fn pc_p4_usability_test() {
 fn ammo_world(e: &mut Engine, seed: u32, forms: &[u32]) -> u32 {
     let player = new_player(e);
     let count = seed % 4;
-    let buffer = e.mem.alloc(0x40);
-    e.mem.set_u32(player + 0xdf4 + 4, buffer);
-    e.mem.set_u32(player + 0xdf4 + 8, count);
+    const AMMO: u32 = 0xdf4;
+    const RESERVED: u32 = 0xc;
+    const SLOTS: u32 = 16;
+    const WORD: u32 = 4;
+    let buffer = e.mem.alloc(WORD * SLOTS);
+    e.mem.set_u32(player + AMMO + RESERVED, SLOTS);
+    e.mem.set_u32(player + AMMO + 4, buffer);
+    e.mem.set_u32(player + AMMO + 8, count);
     e.mem.set_f32(WEIGHT_VALUE, (seed % 5) as f32 * 0.5);
     e.mem.set_u8(WEIGHT_FLAG, (seed & 1) as u8);
     e.mem.set_f32(player + 0xe04, 1.5);

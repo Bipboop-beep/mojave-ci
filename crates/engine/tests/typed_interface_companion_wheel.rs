@@ -806,6 +806,7 @@ fn do_idle_clears_the_subtitle_and_turns_the_stick_into_an_angle() {
         ],
     )
     .goes_by_address(&[0x00ec_7d40])
+    .goes_by_address(&[0x0057_6260])
     .run()
     .assert_same();
 }
@@ -869,6 +870,7 @@ fn set_button_as_highlighted_moves_the_selection() {
         )
     ))
     .in_wheel(&[Arg::Menu, Arg::Int, Arg::Byte], &[0, 1, 2, 3, 4, 5, 6, 7])
+    .goes_by_address(&[0x0057_6260])
     .run()
     .assert_same();
 }
@@ -882,6 +884,7 @@ fn highlight_by_angle_snaps_and_finds_the_radial_tile() {
         )
     ))
     .in_wheel(&[Arg::Menu, Arg::F32], &[0, 1, 2, 3, 4, 5])
+    .goes_by_address(&[0x0057_6260])
     .run()
     .assert_same();
 }
@@ -906,6 +909,7 @@ fn context_text_formats_the_values() {
     ))
     .in_wheel(&[Arg::Menu, Arg::Int], &[0, 1, 2, 3, 4, 5])
     .goes_by_address(&[0x008a_0c20, 0x008a_0cd0, 0x00ec_43fb])
+    .goes_by_address(&[0x0057_6260])
     .run()
     .assert_same();
 }

@@ -12,6 +12,7 @@ const ALLOCATOR: u32 = 0x10;
 enum Base {
     Body(u32),
     Native,
+    Statistics(u32),
     Listener,
     Jump(u32),
 }
@@ -23,7 +24,7 @@ trait DeletionDiff {
 impl DeletionDiff for Diff {
     fn with_delete(self, adjustment: u32, base: Base) -> Self {
         let diff = match base {
-            Base::Native | Base::Listener => self.family(&HAVOK),
+            Base::Native | Base::Statistics(_) | Base::Listener => self.family(&HAVOK),
             Base::Jump(target) | Base::Body(target) => self.goes_by_address(&[target, 0x00c8_5750]),
         };
         diff.inputs(&[Input::Of(&[0, 1, 2, 0xffff_ff81])])
@@ -43,7 +44,12 @@ impl DeletionDiff for Diff {
                             ret(0x8910)
                         });
                     }
-                    Base::Native | Base::Listener => {
+                    Base::Native | Base::Statistics(_) | Base::Listener => {
+                        if let Base::Statistics(member) = base {
+                            const MAP: u32 = 0x20;
+                            const HASH_MOD: u32 = 8;
+                            e.mem.set_u32(this + member + MAP + HASH_MOD, u32::MAX);
+                        }
                         if matches!(base, Base::Listener) {
                             const WORLD: u32 = 0x1c;
                             const LISTENERS_END: u32 = 0x140;
@@ -107,7 +113,7 @@ fn deletion_from_00c68bc0() {
         .assert_same();
     Diff::new(entry!(0x00c9_d460,deletion::hkpentity_deleting_destructor_2(Ptr,u8) -> Ptr))
         .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00c9_d3b0))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c9_d490,deletion::hkpentity_deleting_destructor_3(Ptr,u8) -> Ptr))
@@ -217,7 +223,7 @@ fn deletion_from_00cfcc30() {
         Base::Body(0x00cf_da50)).run().assert_same();
     Diff::new(entry!(0x00cf_db10,deletion::hkpsimpleconstraintcontactmgr_deleting_destructor_2(Ptr,u8) -> Ptr)).family(&HAVOK)
 .with_delete(0,
-        Base::Body(0x00cf_d720)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(
         entry!(0x00d0_4320,deletion::hkpmultithreadedsimulation_deleting_destructor(Ptr,u8) -> Ptr),
     )
@@ -407,7 +413,7 @@ fn deletion_from_00d4aec0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3450,deletion::deleting_destructor_18(Ptr,u8) -> Ptr))
-        .with_delete(0, Base::Native)
+        .with_delete(0, Base::Statistics(0x28))
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3e10,deletion::deleting_destructor_19(Ptr,u8) -> Ptr))
@@ -439,7 +445,7 @@ fn deletion_from_00d4aec0() {
         .assert_same();
     Diff::new(entry!(0x00d6_6f00,deletion::deleting_destructor_23(Ptr,u8) -> Ptr))
         .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d6_6cd0))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
 }
@@ -492,7 +498,7 @@ fn deletion_from_00d67930() {
         .assert_same();
     Diff::new(entry!(0x00d7_f060,deletion::hkgpconvexhull_deleting_destructor(Ptr,u8) -> Ptr))
         .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d7_6940))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d8_8000,deletion::hkpconstraintcollisionfilter_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
@@ -503,7 +509,7 @@ fn deletion_from_00d67930() {
         .assert_same();
     Diff::new(entry!(0x00d9_ee20,deletion::deleting_destructor_30(Ptr,u8) -> Ptr))
         .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d0_b0d0))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d9_fc70,deletion::deleting_destructor_31(Ptr,u8) -> Ptr))
@@ -654,7 +660,7 @@ fn deletion_from_00dca720() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_fb40,deletion::hkstreamstatisticscollector_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
-        Base::Native).run().assert_same();
+        Base::Statistics(0)).run().assert_same();
     Diff::new(entry!(0x00de_ef10,deletion::hkppointtopathconstraintdata_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
         Base::Body(0x00de_e7d0)).run().assert_same();
     Diff::new(entry!(0x00de_f500,deletion::deleting_destructor_41(Ptr,u8) -> Ptr))
@@ -688,7 +694,7 @@ fn deletion_from_00dfbd80() {
     .assert_same();
     Diff::new(entry!(0x00df_bff0,deletion::hkpvehicledefaultsuspensionclass_deleting_destructor(Ptr,u8) -> Ptr)).family(&HAVOK)
 .with_delete(0,
-        Base::Body(0x00df_bf70)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00df_c1e0,deletion::hkpvehicledataclass_deleting_destructor(Ptr,u8) -> Ptr))
         .family(&HAVOK)
         .with_delete(0, Base::Body(0x00df_c150))
@@ -803,7 +809,7 @@ fn deletion_from_00dff840() {
         .assert_same();
     Diff::new(entry!(0x00e0_0990,deletion::hkplinearparametriccurveclass_deleting_destructor_2(Ptr,u8) -> Ptr)).family(&HAVOK)
 .with_delete(0,
-        Base::Body(0x00e4_8740)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00e0_0c40,deletion::deleting_destructor_44(Ptr,u8) -> Ptr))
         .with_delete(0, Base::Native)
         .run()
@@ -904,7 +910,7 @@ fn deletion_from_00e05970() {
         .assert_same();
     Diff::new(entry!(0x00e2_4f70,deletion::hkgpmesh_deleting_destructor(Ptr,u8) -> Ptr))
         .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00e1_8a50))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e2_f210,deletion::hkresourcehandle_deleting_destructor_1(Ptr,u8) -> Ptr))
@@ -1062,12 +1068,12 @@ fn adjustment_from_00ca4510() {
         .assert_same();
     Diff::new(entry!(0x00d0_b1c0,deletion::delete_from_secondary_base_17(Ptr,u32) -> u32))
         .family(&HAVOK)
-        .with_delete(0x8, Base::Jump(0x00d0_b1e0))
+        .with_delete(0x8, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_b1d0,deletion::delete_from_secondary_base_18(Ptr,u32) -> u32))
         .family(&HAVOK)
-        .with_delete(0xc, Base::Jump(0x00d0_b1e0))
+        .with_delete(0xc, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_bbc0,deletion::delete_from_secondary_base_19(Ptr,u32) -> u32))
@@ -1152,11 +1158,11 @@ fn adjustment_from_00d57110() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3430,deletion::delete_from_secondary_base_30(Ptr,u32) -> u32))
-        .with_delete(0x20, Base::Native)
+        .with_delete(0x20, Base::Statistics(0x28))
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3440,deletion::delete_from_secondary_base_31(Ptr,u32) -> u32))
-        .with_delete(0x8, Base::Native)
+        .with_delete(0x8, Base::Statistics(0x28))
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3dd0,deletion::delete_from_secondary_base_32(Ptr,u32) -> u32))
@@ -1254,12 +1260,12 @@ fn adjustment_from_00d66200() {
         .assert_same();
     Diff::new(entry!(0x00d6_6ee0,deletion::delete_from_secondary_base_48(Ptr,u32) -> u32))
         .family(&HAVOK)
-        .with_delete(0x20, Base::Body(0x00d6_6cd0))
+        .with_delete(0x20, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_6ef0,deletion::delete_from_secondary_base_49(Ptr,u32) -> u32))
         .family(&HAVOK)
-        .with_delete(0x8, Base::Body(0x00d6_6cd0))
+        .with_delete(0x8, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_78f0,deletion::delete_from_secondary_base_50(Ptr,u32) -> u32))
@@ -1409,7 +1415,7 @@ fn adjustment_from_00d691b0() {
         .assert_same();
     Diff::new(entry!(0x00d9_ee10,deletion::delete_from_secondary_base_71(Ptr,u32) -> u32))
         .family(&HAVOK)
-        .with_delete(0x8, Base::Body(0x00d0_b0d0))
+        .with_delete(0x8, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00dc_d470,deletion::delete_from_secondary_base_72(Ptr,u32) -> u32))
@@ -1558,7 +1564,7 @@ fn adjustment_from_00dffb30() {
         .assert_same();
     Diff::new(entry!(0x00e0_0980,deletion::hkplinearparametriccurveclass_delete_from_secondary_base_1(Ptr,u32) -> u32)).family(&HAVOK)
 .with_delete(0x8,
-        Base::Body(0x00e4_8740)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00e0_0c00,deletion::delete_from_secondary_base_99(Ptr,u32) -> u32))
         .with_delete(0x10, Base::Native)
         .run()

@@ -2289,6 +2289,7 @@ mod controller_area {
         // 0: without the states; 1: with them (the manager is made); 2: the manager exists.
         Diff::new(entry!(0x00c6_da50, cc::fn_00c6da50(Ptr, u8) -> Ptr))
             .hk()
+            .goes_by_address(&[0x00cb_c4e0])
             .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let case = c.word(1);
@@ -2345,6 +2346,7 @@ mod controller_area {
         Diff::new(entry!(0x00c6_df60, cc::fn_00c6df60(Ptr, Ptr) -> u32))
             .hk()
             .goes_by_address(&[0x00ca_bfd0])
+            .goes_by_address(&[0x00cb_c4e0])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
             .setup(|e, c| {
                 let case = c.word(0);

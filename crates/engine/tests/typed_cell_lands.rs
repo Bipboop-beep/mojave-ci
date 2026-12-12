@@ -51,6 +51,7 @@ fn map_unit(e: &mut Engine) {
         0x0102_3000,
         0x0102_d000,
         0x0102_e000,
+        0x0109_b000,
         0x0118_7000,
         0x0118_a000,
         0x0118_b000,
@@ -1667,6 +1668,23 @@ fn hk_base_object_scalar_deleting_destructor_frees() {
     .assert_same();
 }
 
+fn mopp_allocator(e: &mut Engine) {
+    const FREE: u32 = 0x00e0_0600;
+    const FREE_BLOCK: u32 = 8;
+    const FREE_ARRAY: u32 = 0x10;
+    const TABLE_SIZE: u32 = 0x20;
+    const ROUTER: u32 = 0x00c8_5750;
+    const HEAP_FIELD: u32 = 0x10;
+    const WORD: u32 = 4;
+    let table = vtable(e, TABLE_SIZE, &[(FREE_BLOCK, FREE), (FREE_ARRAY, FREE)]);
+    let allocator = e.mem.alloc(WORD);
+    let router = e.mem.alloc(HEAP_FIELD + WORD);
+    e.mem.set_u32(allocator, table);
+    e.mem.set_u32(router + HEAP_FIELD, allocator);
+    e.register_double(ROUTER, move |_, _| ret(router));
+    e.register(FREE, nothing);
+}
+
 #[test]
 fn fn_00538eb0_frees_through_the_havok_allocator() {
     Diff::new(entry!(0x0053_8eb0, tesland::fn_00538eb0(u32)))
@@ -1676,13 +1694,7 @@ fn fn_00538eb0_frees_through_the_havok_allocator() {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
-            let allocator_vtable = vtable(e, 0x20, &[(8, 0x00e0_0600)]);
-            let allocator = e.mem.alloc(0x20);
-            e.mem.set_u32(allocator, allocator_vtable);
-            e.mem.set_u32(0x0301_0400, allocator);
-            e.register(0x00c8_5750, |_, _| ret(0x5000));
-            e.register(0x0044_edb0, answer0);
-            e.register(0x00e0_0600, nothing);
+            mopp_allocator(e);
             let object = e.mem.alloc(0x20);
             e.mem.set_u16(object + 4, 0x30);
             vec![object]
@@ -1714,13 +1726,7 @@ fn fn_00538e80_deletes_the_referenced_object() {
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
-            let allocator_vtable = vtable(e, 0x20, &[(8, 0x00e0_0600)]);
-            let allocator = e.mem.alloc(0x20);
-            e.mem.set_u32(allocator, allocator_vtable);
-            e.mem.set_u32(0x0301_0400, allocator);
-            e.register(0x00c8_5750, |_, _| ret(0x5000));
-            e.register(0x0044_edb0, answer0);
-            e.register(0x00e0_0600, nothing);
+            mopp_allocator(e);
             let this = e.mem.alloc(0x20);
             e.mem.set_u16(this + 4, 0x30);
             vec![this, case.word(0)]
@@ -1741,13 +1747,7 @@ fn hkp_mopp_code_scalar_deleting_destructor_frees() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
-        let allocator_vtable = vtable(e, 0x20, &[(8, 0x00e0_0600)]);
-        let allocator = e.mem.alloc(0x20);
-        e.mem.set_u32(allocator, allocator_vtable);
-        e.mem.set_u32(0x0301_0400, allocator);
-        e.register(0x00c8_5750, |_, _| ret(0x5000));
-        e.register(0x0044_edb0, answer0);
-        e.register(0x00e0_0600, nothing);
+        mopp_allocator(e);
         let this = e.mem.alloc(0x40);
         e.mem.set_u16(this + 4, 0x30);
         vec![this, case.word(0)]
@@ -1973,9 +1973,11 @@ fn fn_00538fb0_destructs_the_mopp_code() {
     Diff::new(entry!(0x0053_8fb0, tesland::fn_00538fb0(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
+            mopp_allocator(e);
             vec![e.mem.alloc(0x40)]
         })
         .run()

@@ -390,6 +390,43 @@ const DRAWN_HAS_CONTAINER: u32 = 2;
 const CELL_REFS_NOW: &[u32] = &[DRAWN_CELL_LOADED, DRAWN_HAS_CONTAINER];
 /// A reference's parent cell (+0x40) and a cell's load state (+0x26): 5 is loaded, 0 is not.
 const REFERENCE_CELL: u32 = 0x40;
+const CELL_WORLD: u32 = 0xc0;
+const EXTRA_HEAD: u32 = 0x48;
+const SAY_TO_VTABLE: u32 = 0x0101_5f48;
+const DELETE_SAY_TO: u32 = 0x00ff_3004;
+
+fn patrol_references(e: &mut Engine, record: u32, actor: u32, package: u32) {
+    const ACTOR_FIELD: u32 = 0x10;
+    const PACKAGE_FIELD: u32 = 0x14;
+    const PACKAGE_DATA: u32 = 0x18;
+    const REFERENCES: u32 = 0x1c;
+    const CURRENT: u32 = 0x34;
+    const BUFFER_FIELD: u32 = 4;
+    const SIZE: u32 = 8;
+    const RESERVED: u32 = 12;
+    const ALLOCATE: u32 = 0x00ff_3008;
+    const FREE: u32 = 0x00ff_300c;
+    const ALLOCATE_SLOT: u32 = 4;
+    const FREE_SLOT: u32 = 8;
+    const WORD: u32 = 4;
+    let reference = e.mem.u32(block(double_index(0x009f_3390)) + WORD);
+    let array = record + REFERENCES;
+    let vtable = e.mem.alloc(FREE_SLOT + WORD);
+    e.mem.set_u32(vtable + ALLOCATE_SLOT, ALLOCATE);
+    e.mem.set_u32(vtable + FREE_SLOT, FREE);
+    e.register_double(ALLOCATE, |e, a| ret(e.mem.alloc(WORD * a[1])));
+    e.register_double(FREE, |_, _| ret(0));
+    let buffer = e.mem.alloc(WORD);
+    e.mem.set_u32(buffer, reference);
+    e.mem.set_u32(record + ACTOR_FIELD, actor);
+    e.mem.set_u32(record + PACKAGE_FIELD, package);
+    e.mem.set_u32(record + PACKAGE_DATA, 0);
+    e.mem.set_u32(array, vtable);
+    e.mem.set_u32(array + BUFFER_FIELD, buffer);
+    e.mem.set_u32(array + SIZE, u32::from(reference != 0));
+    e.mem.set_u32(array + RESERVED, 1);
+    e.mem.set_u32(record + CURRENT, 0);
+}
 const CELL_STATE: u32 = 0x26;
 const CELL_LOADED: u8 = 5;
 /// `TESObjectCONT`'s form type, and an acquire record's state (+0x18; 1 for an inventory object).
@@ -1580,6 +1617,14 @@ impl World {
         let (form, record) = (self.resolve(FORM), self.resolve(RECORD));
         e.mem.set_u32(form + REFERENCE_CELL, location);
         e.mem.set_u32(record + REFERENCE_CELL, 0);
+        e.mem.set_u32(location + CELL_WORLD, 0);
+        for reference in [self.resolve(ACTOR), self.resolve(TARGET), form, record] {
+            e.mem.set_u32(reference + EXTRA_HEAD, 0);
+        }
+        e.map(SAY_TO_VTABLE, 4);
+        e.mem.set_u32(SAY_TO_VTABLE, DELETE_SAY_TO);
+        e.register_double(DELETE_SAY_TO, |_, _| ret(0));
+        patrol_references(e, record, self.resolve(ACTOR), self.resolve(PACKAGE));
         for &slot in SLOTS_2 {
             e.register_double(VT_FN + slot, move |e, a| {
                 let n = e.mem.u32(SLOT_COUNTS + slot);

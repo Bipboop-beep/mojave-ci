@@ -360,6 +360,9 @@ fn make_sound(e: &mut Engine, a: &[u32]) -> Ret {
 
 /// The stand-ins and the globals' pages.
 fn stand_ins(e: &mut Engine) {
+    const BODY_CONTROL_WORD: u32 = 0x010f_2a98;
+    e.map(BODY_CONTROL_WORD, 2);
+    e.mem.set_u16(BODY_CONTROL_WORD, 0x137f);
     e.map(ANSWERS, 0x1000);
     for page in PAGES {
         e.map(page, 0x1000);

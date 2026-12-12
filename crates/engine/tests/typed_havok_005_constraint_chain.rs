@@ -263,6 +263,7 @@ mod constraint_chain {
     fn init_creates_the_instance_from_the_cinfo() {
         Diff::new(entry!(0x00d5_33e0, cc::bhk_constraint_chain_init(Ptr, Ptr)))
             .goes_by_address(&[MEMORY_ROUTER])
+            .goes_by_address(&[0x00dd_0530])
             .inputs(&[Input::Word, Input::Of(&[1u32])])
             .setup(|e, c| {
                 install_router(e);

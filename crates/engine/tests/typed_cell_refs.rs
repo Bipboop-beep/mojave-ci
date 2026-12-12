@@ -13593,8 +13593,8 @@ fn xs_stand_ins(e: &mut Engine) {
     }
     extras! {
         0x0082_5a10 => 0x32, 0x0082_5ea0 => 0x33,
-        0x0043_6ac0 => 0x55, 0x0043_6cb0 => 0x5e,
-        0x0043_7440 => 0x73, 0x0043_7690 => 0x75,
+        0x0043_6cb0 => 0x5e,
+        0x0043_7440 => 0x73,
         0x0043_7c40 => 0x8b,
     }
     // A package's procedure type: none or all ones (the same address as the topic's check).
@@ -14559,9 +14559,9 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
         ($($addr:expr => $kind:expr),* $(,)?) => { $( e.register($addr, built::<$kind>); )* };
     }
     constructors! {
-        0x0043_6b20 => 0x55, 0x0043_6cb0 => 0x5e,
-        0x0043_76e0 => 0x75, 0x0043_7690 => 0x75, 0x0043_7510 => 0x73,
-        0x0043_7750 => 0x7e, 0x0043_7970 => 0x80, 0x0043_79a0 => 0x88, 0x0043_7c40 => 0x8b,
+        0x0043_6cb0 => 0x5e,
+        0x0043_7510 => 0x73,
+        0x0043_7c40 => 0x8b,
     }
     e.register(0x005a_e380, |e, a| ret(e.mem.u32(a[0]) & 1));
     e.register(0x0043_7850, xt_water_update);

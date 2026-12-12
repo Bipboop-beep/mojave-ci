@@ -183,6 +183,13 @@ fn answer(e: &mut Engine, object: u32, slot: u32, word: u32) {
 
 /// The stand-ins and the exe's data.
 fn stand_ins(e: &mut Engine) {
+    const ACTOR_SCRAP_VTABLE: u32 = 0x0108_c250;
+    const ALLOCATE: u32 = 0x00ff_3000;
+    const ALLOCATE_SLOT: u32 = 4;
+    const POINTER_BYTES: u32 = 4;
+    map(e, ACTOR_SCRAP_VTABLE);
+    e.mem.set_u32(ACTOR_SCRAP_VTABLE + ALLOCATE_SLOT, ALLOCATE);
+    e.register_double(ALLOCATE, |e, a| ret(e.mem.alloc(a[1] * POINTER_BYTES)));
     const ALLOCATE_BYTES: u32 = 0x00aa_1070;
     const INITIALIZE_CRITICAL_SECTION: u32 = 0x00fd_f054;
     e.register(ALLOCATE_BYTES, |e, a| ret(e.mem.alloc(a[0])));
@@ -2131,6 +2138,12 @@ fn process_lists_destroy() {
         .setup(|e, _case| {
             log_ready(e);
             locks::install(e);
+            const MESSAGE_QUEUE_VTABLE: u32 = 0x0108_5844;
+            const POP: u32 = 0x00ff_3018;
+            const POP_SLOT: u32 = 0x18;
+            map(e, MESSAGE_QUEUE_VTABLE);
+            e.mem.set_u32(MESSAGE_QUEUE_VTABLE + POP_SLOT, POP);
+            e.register_double(POP, generic::<0x90>);
             e.register(0x009e_b660, logged::<0x8a>);
             e.register(0x0063_f7b0, |e, a| {
                 log_words(e, 0x8b, a);
@@ -4024,6 +4037,8 @@ fn process_lists_p3_scrap_arrays() {
 /// (+0x14) and key B (+0x18), the description's two key words, the list's remove, the flash's
 /// construct, start and delete and `operator new`.
 fn muzzle_flash_callees(e: &mut Engine) {
+    // Deleting an unbound flash reads the empty entry's string length through null.
+    map(e, 0);
     e.map(LOG, 0x4000);
     e.register(0x0044_1110, |e, a| {
         log_words(e, 0xe0, a);
@@ -4817,6 +4832,11 @@ fn process_lists_p3_effect_task_and_shutdown() {
             let lists = effect_world(e, case.word(0));
             array_callees(e);
             no_nulls(e, lists);
+            const DECAL_MANAGER: u32 = 0x011c_57f8;
+            const MANAGER_SIZE: u32 = 0x28;
+            map(e, DECAL_MANAGER);
+            let manager = e.mem.alloc(MANAGER_SIZE);
+            e.mem.set_u32(DECAL_MANAGER, manager);
             // The scrap arrays' vtables: their slot 4 (the allocator) is the stand-in.
             e.map(0x0108_c000, 0x1000);
             for vtable in [0x0108_c264u32, 0x0108_c278] {

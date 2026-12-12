@@ -8933,6 +8933,7 @@ fn havok_kd_tree_clear() {
 /// simulation's answer at +4, the lock and unlock imports as stand-ins.
 fn locked_world(e: &mut Engine, c: &Case) -> Vec<u32> {
     world(e);
+    members::reference_lock(e);
     let simulation = object(e, 0x40, &[], &[c.word(1)]);
     let w = block(e, 0x100, &[0x2222_2222; 64]);
     e.mem.set_u32(w + 8, simulation);
@@ -8990,7 +8991,7 @@ fn havok_active_island_bodies() {
         let w = block(e, 0x100, &[0x2222_2222; 64]);
         e.mem.set_u32(w + 0x28, array);
         e.mem.set_i32(w + 0x2c, c.word(0) as i32);
-        vec![out, w, 0x5000]
+        vec![out, w, empty_physics_system(e)]
     })
     .run()
     .assert_same();
@@ -9029,7 +9030,7 @@ fn havok_all_island_actions() {
             e.mem.set_u32(w + slot, array);
             e.mem.set_i32(w + slot + 4, count as i32);
         }
-        vec![w, 0x5000]
+        vec![w, empty_physics_system(e)]
     })
     .run()
     .assert_same();
@@ -9507,7 +9508,7 @@ fn havok_add_inactive_island_bodies() {
         e.mem
             .set_i32(world + W_INACTIVE_SIZE, inactive_count as i32);
         let out = block(e, 4, &[0x7777_7777]);
-        vec![out, world, 0x0bad_0004]
+        vec![out, world, empty_physics_system(e)]
     })
     .run()
     .assert_same();
@@ -9556,7 +9557,7 @@ fn havok_add_island_constraints() {
         }
         e.mem.set_u32(island + 0x48, entities);
         e.mem.set_i32(island + 0x4c, entity_count as i32);
-        vec![island, 0x0bad_0005]
+        vec![island, empty_physics_system(e)]
     })
     .run()
     .assert_same();
@@ -9711,19 +9712,26 @@ fn havok_step_multithreaded() {
     .assert_same();
 }
 
-fn populated_system(e: &mut Engine, active: u32, inactive: u32) -> (u32, u32) {
+fn empty_physics_system(e: &mut Engine) -> u32 {
     const SYSTEM_BYTES: u32 = 0x44;
     const BODIES: u32 = 8;
+    const CONSTRAINTS: u32 = 0x14;
+    const ACTIONS: u32 = 0x20;
     const PHANTOMS: u32 = 0x2c;
     const POINTER_BYTES: u32 = 4;
     const CAPACITY: u32 = 8;
-    agent_world(e);
     e.register(0x00c9_0510, answer_zero);
     let system = e.mem.alloc(SYSTEM_BYTES);
-    for field in [BODIES, PHANTOMS] {
+    for field in [BODIES, CONSTRAINTS, ACTIONS, PHANTOMS] {
         let data = e.mem.alloc(POINTER_BYTES * CAPACITY);
         words(e, system + field, &[data, 0, CAPACITY]);
     }
+    system
+}
+
+fn populated_system(e: &mut Engine, active: u32, inactive: u32) -> (u32, u32) {
+    agent_world(e);
+    let system = empty_physics_system(e);
     let world = hk_world(e);
     e.mem.set_u32(world + W_FIXED_ISLAND, 0);
     for (array, size, count) in [
@@ -9826,6 +9834,7 @@ fn havok_build_physics_systems() {
     .max_cases(20)
     .setup(|e, c| {
         batch_world(e);
+        members::reference_lock(e);
         e.map(0x1000, 0x1000);
         let allocator = e.mem.u32(LOG + 0x3f10);
         e.mem.set_u32(allocator + 4, KNOBS + 0x200);
