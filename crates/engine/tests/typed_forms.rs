@@ -2544,6 +2544,7 @@ fn copy_form() {
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         // The name local's text after the copy: the string's (the double keeps the pointer) or none.
+        .goes_by_address(&[0x0040_37d0, 0x0040_c0e0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -3508,7 +3509,12 @@ fn leveled_template(e: &mut Engine, c: u32) {
     e.register(0x0057_5d70, |_, _| ret(0));
     crt_fixture::install_floor(e);
     e.register(0x0048_2040, |_, _| ret(0));
-    e.register(0x0048_1fd0, |_, _| ret(0));
+    e.register(0x0048_1fd0, |e, a| {
+        let entry = e.mem.alloc(8);
+        e.mem.set_u32(entry + 4, 0x77);
+        e.mem.set_u32(a[0] + 4, entry);
+        ret(a[0])
+    });
 }
 
 /// [`abd_apply_template`]'s cases reach the template's work through the cell references' natives,
@@ -4437,11 +4443,9 @@ fn ab_world(e: &mut Engine) {
         0x0048_da20,
         0x0048_dca0,
         0x0086_5e70,
-        0x0048_9100,
         0x0096_bbc0,
         0x00ec_782f,
-        0x0047_a1a0,
-        0x0040_2c40,
+        0x0047_a220,
         0x0048_a490,
         0x0040_37b0,
         0x0048_9040,
@@ -6308,6 +6312,7 @@ fn ai_init_item() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .goes_by_address(&[0x0063_f7b0])
+        .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
         .inputs(&[Input::Of(&[0, 1, 0x80]), Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
             ai_world(e);
@@ -7012,7 +7017,6 @@ fn ob_world(e: &mut Engine) {
         0x0040_c110,
         0x00a5_a040,
         0x00a5_9c60,
-        0x0060_3bb0,
         0x0044_4ed0,
         0x0050_d4a0,
         0x004b_5bf0,
@@ -8447,6 +8451,7 @@ fn ob_register_form_model() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .goes_by_address(&[0x0045_a5e0, 0x0057_15d0])
+        .goes_by_address(&[0x0066_b0d0])
         .inputs(&[
             // The form: one of the special forms; of type 0x2a; another.
             Input::Of(&[0, 1, 2]),
@@ -9154,6 +9159,7 @@ fn pk_list_init_item() {
         .ignore_calls(PK_IN_PLACE)
         .goes_by_address(PK_BY_ADDRESS)
         .goes_by_address(&[0x0063_f7b0])
+        .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             package_world(e);
@@ -10186,6 +10192,7 @@ fn ex_length_error_construct() {
     Diff::new(entry!(0x0044_a2e0, std_exceptions::length_error_construct(u32, u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ex_message()
+        .goes_by_address(&[0x00ec_78e0])
         .run()
         .assert_same();
 }
@@ -10195,6 +10202,7 @@ fn ex_logic_error_construct() {
     Diff::new(entry!(0x0044_a310, std_exceptions::logic_error_construct(u32, u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ex_message()
+        .goes_by_address(&[0x00ec_78e0])
         .run()
         .assert_same();
 }
@@ -14819,6 +14827,7 @@ fn pr_save() {
         // The target's save zeroes its chunk in place.
         .ignore_calls(&[0x0040_3d30])
         .goes_by_address(&[0x0068_0910])
+        .goes_by_address(&[0x0040_7a90])
         .max_cases(1024)
         .inputs(&[
             Input::Of(PR_TYPES),
@@ -15053,6 +15062,7 @@ fn pr_load() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         .goes_by_address(&[0x0068_0960])
+        .goes_by_address(&[0x0040_7a90])
         .max_cases(1024)
         .inputs(&[
             Input::Of(&[0xff, 0, 1, 0xc, 0xf, 0x10, 0x1c]),
@@ -15821,6 +15831,7 @@ fn av_register_info() {
     .forms()
     .goes_by_address(&[0x0043_8390])
     .goes_by_address(&[0x0040_1290])
+    .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[
         Input::Of(&[7]),
         Input::Of(&[0, 2, 0xffff_ffff]),
@@ -15904,6 +15915,7 @@ fn av_register_all() {
     .forms()
     .goes_by_address(&[0x0043_8390])
     .goes_by_address(&[0x0040_1290])
+    .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -15992,6 +16004,7 @@ fn av_info_construct() {
     .forms()
     .goes_by_address(&[0x0043_8390])
     .goes_by_address(&[0x0040_1290])
+    .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[
         Input::Of(&[0xffff_ffff, 7]),
         Input::Of(&[0, 0x2000_0000]),
@@ -16027,6 +16040,7 @@ fn av_deleting_destructor() {
     ))
     .forms()
     .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0047_0470, 0x0048_6b80])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let f = dying_form(e, 0, 1, false);
@@ -16042,6 +16056,7 @@ fn av_destructor() {
     Diff::new(entry!(0x0067_0080, actorvalue::fn_00670080(u32)))
         .forms()
         .goes_by_address(&[0x0046_ffb0, 0x0047_0470, 0x0048_6b80])
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             let f = dying_form(e, 0, 1, false);
@@ -16405,6 +16420,7 @@ fn caravan_card(e: &mut Engine) -> u32 {
     for a in [
         0x0040_2d00u32,
         0x0040_2c20,
+        0x0047_a200,
         0x0047_a220,
         0x0040_3970,
         0x0040_37f0,
@@ -16472,6 +16488,7 @@ fn caravan_card_destruct() {
         .ob_caller()
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x0048_3710])
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ob_world(e);
@@ -16491,6 +16508,7 @@ fn caravan_card_scalar_deleting_destructor() {
     .ob_caller()
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_1030, 0x0048_3710])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         ob_world(e);
@@ -16675,8 +16693,12 @@ fn caravan_thunk_to_flag_test() {
         caravan::card_base_flag_thunk(Ptr, u32) -> u32
     ))
     .forms()
-    .inputs(&[Input::Of(&[0])])
-    .setup(|_, _| vec![0x1000, 5])
+    .inputs(&[Input::Of(&[0, 1, 5])])
+    .setup(|e, c| {
+        world(e);
+        e.register(0x0048_e9e0, |_, _| ret(0));
+        vec![caravan_card(e) + 0x78, c.word(0)]
+    })
     .run()
     .assert_same();
 }
@@ -16690,6 +16712,7 @@ fn caravan_thunk_to_the_deleting_destructor() {
     .ob_caller()
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_1030, 0x0048_3710])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         ob_world(e);
@@ -16804,6 +16827,7 @@ fn globals_find_form() {
 fn globals_construct() {
     Diff::new(entry!(0x005a_6320, globals::construct(Ptr) -> Ptr))
         .forms()
+        .goes_by_address(&[0x0040_37b0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -16837,6 +16861,7 @@ fn globals_destruct() {
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x0048_3710, 0x0084_a7c0])
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             let f = dying_form(e, 0, case.word(0), case.word(1) != 0);
@@ -16857,6 +16882,7 @@ fn globals_scalar_deleting_destructor() {
     .forms()
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_1030, 0x0048_3710])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         let f = dying_form(e, 0, 1, false);
@@ -17036,6 +17062,7 @@ fn media_controller_construct() {
     Diff::new(entry!(0x0059_5310, media::controller_construct(Ptr) -> Ptr))
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_2d00])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -17059,6 +17086,7 @@ fn media_controller_deleting_destructor() {
     .forms()
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let f = dying_form(e, 0, 1, false);
@@ -17511,6 +17539,7 @@ fn media_controller_destruct() {
     Diff::new(entry!(0x0059_60a0, media::controller_destruct(Ptr)))
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             let f = dying_form(e, 0, 1, false);
@@ -17525,6 +17554,7 @@ fn media_controller_destruct() {
 fn media_track_construct_and_reset() {
     Diff::new(entry!(0x0059_77d0, media::track_construct(Ptr) -> Ptr))
         .forms()
+        .goes_by_address(&[0x0040_37b0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -17553,6 +17583,7 @@ fn media_media_set_construct() {
     Diff::new(entry!(0x0059_7610, media::media_set_construct(Ptr) -> Ptr))
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_2d00, 0x0040_37b0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -17804,6 +17835,7 @@ fn media_media_set_destruct_and_holder() {
     Diff::new(entry!(0x0059_78b0, media::media_set_destruct(Ptr)))
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             let f = dying_form(e, 0, 1, false);
@@ -17819,6 +17851,7 @@ fn media_media_set_destruct_and_holder() {
     .forms()
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let f = dying_form(e, 0, 1, false);
@@ -18213,6 +18246,7 @@ fn media_ammo_effect_construct() {
     Diff::new(entry!(0x0059_9c40, media::ammo_effect_construct(Ptr) -> Ptr))
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_2d00])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -18230,6 +18264,7 @@ fn media_ammo_effect_destructors() {
     Diff::new(entry!(0x0059_9d00, media::ammo_effect_destruct(Ptr)))
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             let f = dying_form(e, 0, 1, false);
@@ -18244,6 +18279,7 @@ fn media_ammo_effect_destructors() {
     .forms()
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let f = dying_form(e, 0, 1, false);
@@ -18623,6 +18659,7 @@ fn ls_category_construct_destruct() {
     Diff::new(entry!(0x005a_77b0, load_screen::category_construct(Ptr) -> Ptr))
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_2d00])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -18648,6 +18685,7 @@ fn ls_category_construct_destruct() {
         .ignore_calls(&[0x0040_77c0])
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             let f = dying_form(e, 0, 1, false);
@@ -18678,6 +18716,7 @@ fn ls_recipe_construct_destruct() {
     Diff::new(entry!(0x005a_7c50, load_screen::recipe_construct(Ptr) -> Ptr))
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_2d00])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -18694,6 +18733,7 @@ fn ls_recipe_construct_destruct() {
         .ignore_calls(&[0x0068_15c0, 0x0082_56d0])
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             let f = dying_form(e, 0, 1, false);

@@ -3469,6 +3469,10 @@ impl RegionDiff for Diff {
 
 fn install_record_resources(e: &mut Engine, fail_on: u32) {
     install_lists(e);
+    // The failed texture allocation still passes the string at null + WORD_SIZE.
+    if fail_on != 0 {
+        e.map(0, 0x1000);
+    }
     let mut allocations = 0;
     e.register_double(ALLOCATE, move |e, a| {
         allocations += 1;
@@ -3659,7 +3663,14 @@ fn grass_and_landscape_destructors_keep_virtual_cleanup_and_null_members() {
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_50e0, region::destruct_weather_data(Ptr)))
-        .with(check)
+        .record()
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, case| {
+            install_record_resources(e, 0);
+            let this = dirty_region(e, RECORD_SIZE);
+            linked_nodes(e, this + MEMBER, case.word(0));
+            vec![this]
+        })
         .run()
         .assert_same();
 }

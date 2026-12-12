@@ -306,6 +306,7 @@ fn havok_rigid_body_new() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x004e_e810])
+    .goes_by_address(&[0x004b_5120])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -319,6 +320,7 @@ fn havok_rigid_body_new() {
 fn havok_entity_new() {
     Diff::new(entry!(0x0056_d410, havok_members::entity_new(Ptr) -> Ptr))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x004b_5120])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -335,6 +337,7 @@ fn havok_world_object_new() {
         havok_members::world_object_new(Ptr) -> Ptr
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x004b_5120])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         world(e, case.word(0));

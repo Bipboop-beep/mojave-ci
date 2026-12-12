@@ -142,7 +142,6 @@ impl ExitDiff for Diff {
                 for destructor in [
                     0x0048_9070,
                     0x0044_f4f0,
-                    0x0048_3710,
                     0x00af_c720,
                     0x00b6_6f20,
                     0x00b7_9930,

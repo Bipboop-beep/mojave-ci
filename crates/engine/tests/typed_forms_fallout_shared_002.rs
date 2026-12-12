@@ -728,6 +728,7 @@ fn bgs_004f8d50_addon_node_reader() {
     ))
     .goes_by_address(&[0x0040_3570, 0x0044_8bf0, 0x0048_5110])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0040_1680])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w0 = case.word(0);
@@ -1146,6 +1147,7 @@ fn bp_005e3c60_destructor() {
     Diff::new(entry!(0x005e_3c60, bgsbodypart::fn_005e3c60(Ptr)))
         .goes_by_address(&[0x0051_b950])
         .goes_by_address(&[0x005e_3d50])
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             quiet(
@@ -1470,6 +1472,7 @@ fn bd_form(e: &mut Engine) -> u32 {
 fn bd_005e4af0_constructor() {
     Diff::new(entry!(0x005e_4af0, bgsbodypartdata::fn_005e4af0(Ptr) -> Ptr))
         .goes_by_address(&[0x0048_3370, 0x0048_8f50])
+        .goes_by_address(&[0x004f_9d90])
         .inputs(&[Input::Of(&[0])])
         .goes_by_address(&[0x005e_4c40])
         .setup(|e, _| {
@@ -2663,6 +2666,7 @@ fn cp_0058a9e0_load() {
         ])
         .goes_by_address(&[0x0068_0960])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[0x0040_1680])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -2794,6 +2798,7 @@ fn cp_0058aef0_init_parents() {
             0x00ec_43fb,
         ])
         .goes_by_address(&[0x008d_7dc0])
+        .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -2867,6 +2872,7 @@ fn cp_0058b190_fix_next_paths() {
         bgscamerapath::bgs_camera_path_fix_next_paths(Ptr, u32)
     ))
     .goes_by_address(&[0x005f_36f0, 0x00ec_43fb])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .cases()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {

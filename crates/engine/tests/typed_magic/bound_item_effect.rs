@@ -700,6 +700,7 @@ fn load_game_reads_the_items_and_drops_formless_ones() {
     .goes_by_address(&[0x0040_1000, 0x0080_6e30])
     .goes_by_address(&[super::SAVE_VERSION])
     .goes_by_address(&[super::DELETE_ITEM])
+    .goes_by_address(&[0x0076_b630])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e30, ok);

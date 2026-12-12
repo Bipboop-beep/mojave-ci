@@ -45,6 +45,7 @@ impl DeletionDiff for Diff {
                             0x00c9_05b0,
                             0x00c9_9590,
                             0x00dd_f240,
+                            0x00db_df60,
                             VIEWER_BASE,
                             0x00de_f160,
                         ] {

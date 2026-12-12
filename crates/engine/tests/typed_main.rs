@@ -1249,6 +1249,7 @@ fn main_object_constructor() {
             0x00a7_12f0,
             0x00aa_2740,
         ])
+        .goes_by_address(&[0x0061_cc40, 0x008d_7dc0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1388,6 +1389,7 @@ fn main_entry() {
             0x0068_3a60,
             0x006e_cd40,
         ])
+        .goes_by_address(&[0x008a_8150])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -1512,6 +1514,7 @@ fn main_entry() {
             0x0068_3a60,
             0x006e_cd40,
         ])
+        .goes_by_address(&[0x008a_8150])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -2149,6 +2152,7 @@ fn idle_queues_and_audio() {
             0x0082_f830,
         ])
         .goes_by_address(&[0x0061_cc40, 0x008d_7dc0])
+        .goes_by_address(&[0x0061_cc40, 0x008d_7dc0])
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(ANSWER, 0x1234);
@@ -2244,6 +2248,7 @@ fn idle_renderer_check() {
     for answer in [0u32, 1] {
         Diff::new(entry!(0x0086d500, unit::fn_0086d500(Ptr)))
             .family(&main_unit::MAIN)
+            .goes_by_address(&[0x0086_d580])
             .setup(move |e, _| {
                 world(e);
                 e.register_double(0x004d_a670, move |_: &mut Engine, _: &[u32]| ret(answer));
@@ -2291,6 +2296,7 @@ fn idle_init_tes() {
             ])
             .goes_by_address(&[0x0043_d4d0])
             .goes_by_address(&[0x0052_6e10])
+            .goes_by_address(&[0x0086_d490])
             .inputs(&[Input::Word])
             .goes_by_address(&[
                 0x0086_d470,
@@ -2417,6 +2423,7 @@ fn idle_init_scene_graph() {
         ])
         .goes_by_address(&[0x00c4_6970])
         .goes_by_address(&[0x0043_c4b0, 0x004a_1020, 0x004b_c3d0, 0x0054_68d0])
+        .goes_by_address(&[0x0049_ed90, 0x0054_67c0])
         .goes_by_address(&[0x0049_ed90, 0x0054_67c0])
         .setup(|e, _| {
             world(e);
@@ -2702,6 +2709,7 @@ fn idle_timer_update() {
             .with_main_stubs()
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0040_3e20, 0x0040_8d60, 0x0084_d030])
+            .goes_by_address(&[0x0077_1520, 0x008a_8150])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u8(0x011d_ea2b, menu);
@@ -2882,6 +2890,10 @@ fn idle_ai_tasks() {
             e.mem.set_u32(0x011c_3ea4, processors);
             e.mem.set_u32(0x011c_3c08, 1.5f32.to_bits());
             e.mem.set_u8(0x011d_ea2b, 0);
+            let queue = e.mem.alloc(0x20);
+            let input = e.mem.alloc(4);
+            e.mem.set_u32(input, queue);
+            e.register_double(0x0045_37b0, move |_, _| ret(input));
             let dialog = object(e, 0x100);
             let pipboy = object(e, 0x200);
             e.mem.set_u8(pipboy + 0x16c, 1);
@@ -2899,10 +2911,9 @@ fn idle_ai_tasks() {
                     0x0097_81d0,
                     0x007f_a990,
                     0x0054_ae30,
-                    0x0045_37b0,
+                    0x0044_24e0,
                     0x0087_a790,
                     0x0055_2570,
-                    0x0086_c600,
                     0x0070_34c0,
                     0x0070_3490,
                     0x0099_1600,
@@ -3385,23 +3396,23 @@ const P2_STUBS: &[u32] = &[
     0x0082fb70, 0x008324e0, 0x00832ad0, 0x0084a840, 0x00851d90, 0x00868850, 0x00868d10, 0x00868d70,
     0x0086d580, 0x0086f670, 0x0086f940, 0x0086fbe0, 0x0086fc60, 0x0086fd70, 0x0086fd90, 0x00870bd0,
     0x00871290, 0x008727d0, 0x00872ad0, 0x00872b00, 0x00872f50, 0x00873200, 0x00874900, 0x008749b0,
-    0x00874b50, 0x00876830, 0x00876a00, 0x0087a6b0, 0x0087a6d0, 0x0087a790, 0x008a8870, 0x008b6200,
-    0x008c51c0, 0x008c78c0, 0x008c7990, 0x008c80e0, 0x008c94e0, 0x008ca070, 0x008ca300, 0x008d0600,
-    0x008d80e0, 0x00931850, 0x00950090, 0x00950bb0, 0x009611e0, 0x00964260, 0x00967ae0, 0x00968670,
-    0x0096ad30, 0x0096c240, 0x0096c710, 0x0096c860, 0x0096c970, 0x0096cfa0, 0x0096d810, 0x0096e9b0,
-    0x0096eb40, 0x009777a0, 0x009781d0, 0x00978550, 0x00991500, 0x00991600, 0x00991dc0, 0x00a044f0,
-    0x00a04500, 0x00a09030, 0x00a0d9e0, 0x00a0e770, 0x00a23010, 0x00a23a50, 0x00a24180, 0x00a24660,
-    0x00a253d0, 0x00a257c0, 0x00a29680, 0x00a59c60, 0x00a59d30, 0x00a5a040, 0x00a61cd0, 0x00a693e0,
-    0x00a69400, 0x00a6faf0, 0x00a81a20, 0x00a81a80, 0x00a86bf0, 0x00a87900, 0x00a87ae0, 0x00a88020,
-    0x00a88130, 0x00aa13e0, 0x00ad7740, 0x00ad8780, 0x00ad8da0, 0x00aea020, 0x00af43a0, 0x00af4460,
-    0x00af4470, 0x00af4490, 0x00af4550, 0x00b4f450, 0x00b4f510, 0x00b4f5c0, 0x00b54000, 0x00b540b0,
-    0x00b55a10, 0x00b55ac0, 0x00b57e30, 0x00b5aac0, 0x00b5ac90, 0x00b5cbd0, 0x00b5e870, 0x00b60040,
-    0x00b630c0, 0x00b631d0, 0x00b63b90, 0x00b64570, 0x00b65660, 0x00b6b260, 0x00b6b730, 0x00b6b790,
-    0x00b6b8d0, 0x00b6bee0, 0x00b6c0d0, 0x00b6dd00, 0x00b6e110, 0x00b8b200, 0x00b97550, 0x00b97de0,
-    0x00b97e30, 0x00b97fa0, 0x00b98380, 0x00b98480, 0x00b988e0, 0x00ba2f30, 0x00ba2fa0, 0x00ba30f0,
-    0x00ba3130, 0x00ba3390, 0x00ba9420, 0x00bad4a0, 0x00c3bb80, 0x00c3bbd0, 0x00c3bc20, 0x00c458f0,
-    0x00c459d0, 0x00c4f270, 0x00c4f2d0, 0x00c51f20, 0x00c52020, 0x00c66760, 0x00ec17c0, 0x00ec25e0,
-    0x00ec29b0, 0x00ec6130, 0x00ec623a, 0x00ec9a47, 0x00eca6d3, 0x00ecbf05, 0x00ecc104,
+    0x00874b50, 0x00876830, 0x00876a00, 0x0087a790, 0x008a8870, 0x008b6200, 0x008c51c0, 0x008c78c0,
+    0x008c7990, 0x008c80e0, 0x008c94e0, 0x008ca070, 0x008ca300, 0x008d0600, 0x008d80e0, 0x00931850,
+    0x00950090, 0x00950bb0, 0x009611e0, 0x00964260, 0x00967ae0, 0x00968670, 0x0096ad30, 0x0096c240,
+    0x0096c710, 0x0096c860, 0x0096c970, 0x0096cfa0, 0x0096d810, 0x0096e9b0, 0x0096eb40, 0x009777a0,
+    0x009781d0, 0x00978550, 0x00991500, 0x00991600, 0x00991dc0, 0x00a044f0, 0x00a04500, 0x00a09030,
+    0x00a0d9e0, 0x00a0e770, 0x00a23010, 0x00a23a50, 0x00a24180, 0x00a24660, 0x00a253d0, 0x00a257c0,
+    0x00a29680, 0x00a59c60, 0x00a59d30, 0x00a5a040, 0x00a61cd0, 0x00a693e0, 0x00a69400, 0x00a6faf0,
+    0x00a81a20, 0x00a81a80, 0x00a86bf0, 0x00a87900, 0x00a87ae0, 0x00a88020, 0x00a88130, 0x00aa13e0,
+    0x00ad7740, 0x00ad8780, 0x00ad8da0, 0x00aea020, 0x00af43a0, 0x00af4460, 0x00af4470, 0x00af4490,
+    0x00af4550, 0x00b4f450, 0x00b4f510, 0x00b4f5c0, 0x00b54000, 0x00b540b0, 0x00b55a10, 0x00b55ac0,
+    0x00b57e30, 0x00b5aac0, 0x00b5ac90, 0x00b5cbd0, 0x00b5e870, 0x00b60040, 0x00b630c0, 0x00b631d0,
+    0x00b63b90, 0x00b64570, 0x00b65660, 0x00b6b260, 0x00b6b730, 0x00b6b790, 0x00b6b8d0, 0x00b6bee0,
+    0x00b6c0d0, 0x00b6dd00, 0x00b6e110, 0x00b8b200, 0x00b97550, 0x00b97de0, 0x00b97e30, 0x00b97fa0,
+    0x00b98380, 0x00b98480, 0x00b988e0, 0x00ba2f30, 0x00ba2fa0, 0x00ba30f0, 0x00ba3130, 0x00ba3390,
+    0x00ba9420, 0x00bad4a0, 0x00c3bb80, 0x00c3bbd0, 0x00c3bc20, 0x00c458f0, 0x00c459d0, 0x00c4f270,
+    0x00c4f2d0, 0x00c51f20, 0x00c52020, 0x00c66760, 0x00ec17c0, 0x00ec25e0, 0x00ec29b0, 0x00ec6130,
+    0x00ec623a, 0x00ec9a47, 0x00eca6d3, 0x00ecbf05, 0x00ecc104,
 ];
 
 /// The common world of the part-2 tests.
@@ -3692,6 +3703,7 @@ fn main_p2_constructors() {
     Diff::new(entry!(0x0087_79f0, main_p2::fn_008779f0(Ptr) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0044_f700])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -4158,6 +4170,7 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7f10, main_p2::fn_00877f10(Ptr, u32, u32) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_4920])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(64)
         .setup(|e, c| {
@@ -4684,6 +4697,7 @@ fn main_p2_setup() {
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0063_3c90, 0x00a6_9400])
+        .goes_by_address(&[0x005d_8b10])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -4941,6 +4955,7 @@ fn misc_018_memory_level_manager() {
         misc_018::memory_level_manager_construct(Ptr<_>) -> Ptr<_>
     ))
     .family(&main_unit::MAIN)
+    .goes_by_address(&[0x0044_fae0])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         e.register_double(0x0044_fae0, |_, a| ret(a[0]));
@@ -4979,6 +4994,7 @@ fn misc_018_memory_level_manager() {
             let manager = e.mem.alloc(0x140);
             e.mem.set_u32(manager + 0x134, 3);
             e.register_double(0x0044_b130, |_, _| ret(1));
+            e.register(0x00fd_f100, nothing);
             e.register_double(0x0040_1020, move |_, _| ret(manager));
             e.register_double(0x0086_6a90, move |e, a| {
                 if a[2] == 0 {
@@ -4998,6 +5014,7 @@ fn misc_018_memory_level_manager() {
             let level_manager = e.mem.alloc(0x2c);
             let manager = e.mem.alloc(0x140);
             e.register_double(0x0044_b130, |_, _| ret(0));
+            e.register(0x00fd_f100, nothing);
             e.register_double(0x0040_1020, move |_, _| ret(manager));
             vec![level_manager, 0]
         })
@@ -5363,6 +5380,7 @@ fn misc_018_xapi() {
     ))
     .family(&main_unit::MAIN)
     .goes_by_address(&[0x0040_6d30, 0x0040_6d50])
+    .goes_by_address(&[0x0084_ff30])
     .inputs(&[
         Input::Word,
         Input::Word,

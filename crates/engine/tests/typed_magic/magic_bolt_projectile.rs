@@ -534,6 +534,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
     ])
     .goes_by_address(&[0x004f_00e0])
     .goes_by_address(&[0x0044_8a80])
+    .goes_by_address(&[0x0081_26e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let shader = case.word(0) != 0;
@@ -904,6 +905,7 @@ fn chaining_makes_a_segment_in_front() {
             0x00aa_13e0,
         ])
         .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
+        .goes_by_address(&[0x0081_26e0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_item = case.word(0) != 0;
@@ -1038,6 +1040,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
         .goes_by_address(&[0x004b_ae00, 0x0080_6eb0])
         .goes_by_address(&[0x0052_5420])
         .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
+        .goes_by_address(&[0x0057_b1d0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;

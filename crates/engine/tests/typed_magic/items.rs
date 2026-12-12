@@ -355,6 +355,7 @@ fn magic_alchemy_item_new() {
     Diff::new(entry!(0x0040_2b40, alchemy_item::new(u32) -> u32))
         .items()
         .goes_by_address(&[0x0096_a2d0])
+        .goes_by_address(&[0x0040_2d30])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -517,6 +518,7 @@ fn magic_alchemy_item_load_chunk() {
     .items()
     .goes_by_address(&[0x006e_cd40])
     .goes_by_address(&[super::CHUNK_SIZE])
+    .goes_by_address(&[0x0047_a290])
     .inputs(&[Input::Of(TAGS), Input::Of(&[0, 0x21, 0x40])])
     .setup(|e, c| {
         world(e);
@@ -550,6 +552,7 @@ fn magic_alchemy_item_load_chunk_of_a_null_object() {
     ))
     .items()
     .goes_by_address(&[super::CHUNK_SIZE])
+    .goes_by_address(&[0x0047_a290])
     .inputs(&[Input::Of(COMPONENT_TAGS)])
     .setup(|e, c| {
         world(e);

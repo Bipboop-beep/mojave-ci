@@ -13730,15 +13730,17 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
     for offset in [0xc, 0x10, 0x14] {
         e.mem.set_u32(decoy + offset, 0);
     }
-    // Where the cache answers the decoy for the run-once packages (type 0x1b), a decoy of their own
-    // with no list: the shared one's payload holds another type's word by the time the loader asks
-    // for 0x1b, and the run-once set walks it as a list.
-    if e.mem.u32(tls + 0x10 + 4 * 0x1b) == decoy {
-        let own = e.mem.alloc(0x20);
-        for (k, word) in [vt, 0xee, 0, 0, 0, 0].into_iter().enumerate() {
-            e.mem.set_u32(own + 4 * k as u32, word);
+    // A cached run-once package or follower needs a private list head. The loader
+    // writes unrelated payloads through the other cache entries that share the decoy.
+    for kind in [0x1b, 0x1d] {
+        let slot = tls + 0x10 + 4 * kind;
+        if e.mem.u32(slot) == decoy {
+            let own = e.mem.alloc(0x20);
+            for (k, word) in [vt, 0xee, 0, 0, 0, 0].into_iter().enumerate() {
+                e.mem.set_u32(own + 4 * k as u32, word);
+            }
+            e.mem.set_u32(slot, own);
         }
-        e.mem.set_u32(tls + 0x10 + 4 * 0x1b, own);
     }
     e.map(0x0101_5000, 0x1000);
     for offset in (0..0x1000).step_by(4) {
