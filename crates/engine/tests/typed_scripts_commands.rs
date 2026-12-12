@@ -1,4 +1,4 @@
-//! The differential tests of the script command bodies typed from `tesscriptfunctions_p6.rs`
+//! Differential tests of command adapters and the script command bodies typed from `tesscriptfunctions_p6.rs`
 //! (`005d21e0` to `005d4af0`, the non-water commands): each native body against its translation on
 //! the same memory and eight stack words, comparing the result, the calls and the memory after.
 //!
@@ -8,6 +8,9 @@
 //! virtually on is built with a vtable whose slots point at registered doubles. A double that
 //! depends on the case reads its answer from [`ANSWER`], because `Engine::register` takes plain
 //! function pointers.
+
+#[path = "typed_scripts_commands/command_conditions.rs"]
+mod command_conditions;
 
 use engine as _;
 use engine_core::prelude::*;
@@ -228,17 +231,41 @@ impl ConditionCommand for Diff {
     fn condition(self, condition_fn: u32) -> Diff {
         // No family named: the condition function is a stand-in here, and a family's member
         // may not be doubled. The commands run under the same control words either way.
-        self.inputs(&[Input::Flag, Input::Flag, Input::Flag])
-            .setup(move |e, case| {
+        const PLAYER: u32 = 0x011d_ea3c;
+        const ECHO: u32 = 0x268;
+        const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+        const SUBJECT: u32 = 0x0040_0000;
+        const EVENT_LIST: usize = 5;
+        let arguments = [
+            Input::Of(&[0xface_0100, 0xface_0101]),
+            Input::Flag,
+            Input::Flag,
+            Input::Of(&[0, 1, 2, 3, 4]),
+        ];
+        self.goes_by_address(&[condition_fn])
+            .inputs(&arguments)
+            .control_words(ROUNDING_BY_THREAD)
+            .setup(move |e, c| {
                 world(e);
                 e.register(condition_fn, condition);
-                e.mem.set_u32(CONDITION_AL, case.word(0));
+                e.mem.set_u32(CONDITION_AL, c.word(0));
                 e.mem
-                    .set_f64(CONDITION_VALUE, if case.word(1) != 0 { 2.5 } else { 0.0 });
+                    .set_f64(CONDITION_VALUE, if c.word(1) != 0 { 2.5 } else { -0.0 });
                 let tls = e.tls();
-                e.mem.set_u8(tls + 0x268, u8::from(case.word(2) != 0));
+                e.mem.set_u8(tls + ECHO, u8::from(c.word(2) != 0));
+                let scenario = c.word(3);
+                parse(
+                    e,
+                    scenario != 0,
+                    &[if scenario == 1 { 0 } else { 0x8174_2305 }, 0x4010_9043],
+                );
+                e.mem
+                    .set_u32(PLAYER, if scenario == 4 { 0 } else { 0x0321_c000 });
                 let result = e.mem.alloc(8);
-                script_words(0x0040_0000, result)
+                e.mem.set_f64(result, -123.25);
+                let mut words = script_words(if scenario == 2 { 0 } else { SUBJECT }, result);
+                words[EVENT_LIST] = 0x1327_1140;
+                words
             })
     }
 }

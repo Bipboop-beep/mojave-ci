@@ -43,6 +43,7 @@ use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::types::NiTArray;
 use engine_core::{entry, AbiFn};
 
+pub mod command_conditions;
 pub mod commands;
 pub mod condition;
 pub mod conditions;
@@ -847,5 +848,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005b_3cd0, tesscriptcompiler::script_compiler_message_box_compile(u32, u32, u32, Ptr<tesscriptcompiler::CompileData>, u8, u8) -> bool),
     ];
     all.extend(fields::funcs());
+    all.extend(command_conditions::funcs());
     all
 }

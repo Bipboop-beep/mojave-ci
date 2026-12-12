@@ -277,7 +277,7 @@ pub(crate) fn echo_enabled(e: &mut Engine) -> bool {
 }
 
 /// The player pointer.
-fn player(e: &Engine) -> Ptr {
+pub(super) fn player(e: &Engine) -> Ptr {
     Ptr::new(e.global::<u32>(PLAYER))
 }
 
@@ -307,11 +307,15 @@ fn call_condition(e: &mut Engine, function: u32, a: ScriptArgs, argument: u32) -
 /// [`call_condition`], echoing the result double with `format` when the TLS flag is set.
 fn condition_with_echo(e: &mut Engine, a: ScriptArgs, function: u32, format: u32) -> bool {
     let verdict = call_condition(e, function, a, 0);
+    echo_condition(e, a, format);
+    verdict
+}
+
+pub(super) fn echo_condition(e: &mut Engine, a: ScriptArgs, format: u32) {
     if echo_enabled(e) {
         let value = e.mem.f64(a.result.addr());
         console_print(e, &args![format, value]);
     }
-    verdict
 }
 
 /// [`condition_with_echo`] for the commands that always answer true.
