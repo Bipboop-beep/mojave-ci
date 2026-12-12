@@ -112,7 +112,7 @@ fn facegen_coords_sum() {
     // The translation copies a single source plainly; the typed sum through `typed_call!`.
     .translation_calls_plainly(&[0x0065_29a0])
     .family(&engine_typed::scripts::SCRIPTS)
-    .goes_by_address(&[0x0043_b1d0, 0x0044_dee0])
+    .goes_by_address(&[0x0043_b1d0, 0x0044_dee0, 0x0060_b980])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         // The second block's length against the first's: the same, 3 or 20 longer, one shorter.
@@ -653,7 +653,16 @@ const SWEEP_CASES: [[u32; 6]; 16] = [
 fn facegen_coords_debug_sweep() {
     Diff::new(entry!(0x0065_2510, coords::debug_sweep(u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_2230, 0x0065_2320, 0x0065_2e00, 0x0065_a970])
+        .goes_by_address(&[
+            0x005d_9fb0,
+            0x0060_1800,
+            0x0060_3ad0,
+            0x0060_7310,
+            0x0065_2230,
+            0x0065_2320,
+            0x0065_2e00,
+            0x0065_a970,
+        ])
         .translation_calls_plainly(&[0x0065_2230])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,

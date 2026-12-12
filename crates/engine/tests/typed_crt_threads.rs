@@ -549,6 +549,7 @@ fn freefls() {
 fn mtinit() {
     Diff::new(entry!(0x00ed_1327, threads::mtinit() -> u32))
         .common()
+        .family(&engine_typed::dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
         .setup(with(|e, case| {
             for (number, _) in STATIC_LOCK_NUMBERS.iter().zip(0..) {

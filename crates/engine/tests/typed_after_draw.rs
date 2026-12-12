@@ -462,7 +462,7 @@ fn after_draw_ragdoll_step() {
             .islands(typed_islands)
             // The stubs the typed step leaves out (`00483710`, `004534f0`).
             .ignore_calls(&[0x0048_3710, 0x0045_34f0])
-            .goes_by_address(&[0x0062_99a0, 0x0062_9b40])
+            .goes_by_address(&[0x004a_3a20, 0x0062_99a0, 0x0062_9b40])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 3]),
                 Input::Flag,

@@ -509,7 +509,7 @@ fn tes_save_world() {
         .common()
         // The path's copy and append (`00406d30`, `00406d50`) are the C runtime family's.
         .family(&crt::CRT)
-        .goes_by_address(&[CELL_HAVOK_WORLD])
+        .goes_by_address(&[CELL_HAVOK_WORLD, 0x0045_1010])
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -535,7 +535,7 @@ fn tes_save_world() {
 fn tes_toggle_world() {
     Diff::new(entry!(0x0045_6be0, tes_helpers::toggle_world(Ptr)))
         .common()
-        .goes_by_address(&[CELL_HAVOK_WORLD])
+        .goes_by_address(&[CELL_HAVOK_WORLD, 0x0045_1010])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0, 1, 2]),
