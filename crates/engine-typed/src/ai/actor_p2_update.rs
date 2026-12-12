@@ -138,7 +138,6 @@ const ANIMATION_ENTRY_TEST_0X4937E0: u32 = 0x0049_37e0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
 const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
 const ANIMATION_GROUP_LOADED: u32 = 0x0049_4710;
-const CLEAR_INTERPOLATORS: u32 = 0x0057_1560;
 const GET_BIP_BLEND_VALUE: u32 = 0x00c8_2580;
 const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
 const CALENDAR_GET_TIME_SCALE: u32 = 0x0086_7950;
@@ -1821,7 +1820,11 @@ fn animation_block_flags(e: &mut Engine, f: &Frame) {
     }
     e.vcall(actor, SLOT_D4, &args![1u32]);
     if interpolate {
-        e.call(CLEAR_INTERPOLATORS, &args![actor]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_1560,
+            crate::refr_3d::set_3d::tes_object_refr_clear_interpolators(e, crate::word_as(actor))
+        );
     }
 }
 

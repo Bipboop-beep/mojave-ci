@@ -98,7 +98,6 @@ const EXTRA_LIST: u32 = 0x005d_43c0;
 const WORLD_OBJECT: u32 = 0x0059_bb30;
 const WORLD_OBJECT_SET: u32 = 0x0093_7090;
 const CREATE_LOADED_DATA: u32 = 0x0057_c180;
-const SET_3D: u32 = 0x0057_0f70;
 const SET_3D_FLAGGED: u32 = 0x0044_1780;
 const FLAGGED_DONE: u32 = 0x0044_17c0;
 const ADDON_TEST: u32 = 0x0057_84b0;
@@ -112,7 +111,6 @@ const SAVED_HAVOK_TEST: u32 = 0x0050_8d70;
 const NODE_HAVOK_TEST: u32 = 0x0047_7560;
 const DESTRUCTION_STAGE_TEST: u32 = 0x0047_6f50;
 const DESTRUCTION_STEP: u32 = 0x0057_a3c0;
-const REFERENCE_MODEL: u32 = 0x0057_1630;
 const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
 const BASE_NODE_STEP: u32 = 0x004b_7660;
 const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
@@ -139,7 +137,6 @@ const SECTION_TIME: u32 = 0x0050_8100;
 const SECTION_SET_TIME: u32 = 0x0098_adb0;
 const ANIMATION_SET_TIME: u32 = 0x0049_1180;
 const ANIMATION_UPDATE: u32 = 0x0049_3900;
-const DEAD_TEST: u32 = 0x0057_22c0;
 const SECTION_GROUP: u32 = 0x0048_f7f0;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
 const RAGDOLL_SET_STATE: u32 = 0x00c7_c150;
@@ -420,7 +417,11 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
 
     let node = held(e, slot);
     if flag == 0 {
-        e.call(SET_3D, &args![this, node]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_0f70,
+            crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(this), crate::word_as(node))
+        );
     } else {
         e.call(SET_3D_FLAGGED, &args![this, node]);
         if held(e, slot) != 0 {
@@ -461,7 +462,11 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
         set_up_destruction(e, this, slot);
     }
 
-    let model = e.call(REFERENCE_MODEL, &args![this]).u32();
+    let model = typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_1630,
+        crate::refr_3d::set_3d::tes_object_refr_get_tes_model(e, crate::word_as(this))
+    );
     let swap = e
         .call(
             RT_DYNAMIC_CAST,
@@ -813,7 +818,11 @@ fn set_up_actor(e: &mut Engine, actor: u32, creature: u32, loading: bool, frame:
         let time = e.call(SECTION_TIME, &args![section]).f32();
         e.call(ANIMATION_SET_TIME, &args![animation, actor, 0.0f32, time]);
         e.call(ANIMATION_UPDATE, &args![animation, actor]);
-    } else if !e.call(DEAD_TEST, &args![actor, 0u32]).bool() {
+    } else if !typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_22c0,
+        crate::refr_3d::queries::tes_object_refr_is_dead(e, crate::word_as(actor), 0u32)
+    ) {
         let group = e.call(SECTION_GROUP, &args![section]).u32();
         let time = typed_call!(
             animation::FAMILY,

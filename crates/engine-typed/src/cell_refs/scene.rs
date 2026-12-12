@@ -90,10 +90,8 @@ const SHADOW_SCENE_NODES: u32 = 0x011f_91c8;
 /// the attach, the master particle addon nodes' removal and addition (`cdecl(node)`), `00547ad0`
 /// (`(cell; position, count, 1.0)`), `Actor::UpdateAlpha`, the reference's scale, and the ID set on
 /// the scene graph (`cdecl(node, form id)`).
-const REFERENCE_SET_3D: u32 = 0x0057_0f70;
 const SET_STARTS_DEAD: u32 = 0x0056_5210;
 const SHADOW_ADD_ACTOR: u32 = 0x00b5_cbd0;
-const REFERENCE_AFTER_ATTACH: u32 = 0x0056_f700;
 const REMOVE_PARTICLE_ADDON_NODES: u32 = 0x0057_8170;
 const ADD_PARTICLE_ADDON_NODES: u32 = 0x0057_8060;
 const CELL_LARGE_STEP: u32 = 0x0054_7ad0;
@@ -221,7 +219,15 @@ pub fn load_reference(
     let node = if source_node != 0 {
         let node = e.mem.u32(source.wrapping_add(SOURCE_NODE));
         if get_3d(e, reference) == 0 {
-            e.call(REFERENCE_SET_3D, &args![reference, node]);
+            typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_0f70,
+                crate::refr_3d::set_3d::fn_00570f70(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(node)
+                )
+            );
         }
         node
     } else {
@@ -293,7 +299,11 @@ fn give_up_distant_3d(e: &mut Engine, reference: u32) {
         let node = slot_3d(e, reference);
         e.vcall(parent, SLOT_PARENT_TAKE, &args![node]);
     }
-    e.call(REFERENCE_SET_3D, &args![reference, 0u32]);
+    typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_0f70,
+        crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(reference), 0u32)
+    );
     e.call(SET_STARTS_DEAD, &args![reference, 0u32]);
 }
 
@@ -331,7 +341,11 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
     }
     if attach {
         e.call(CELL_ATTACH_REFERENCE_3D, &args![cell, reference, 0u32]);
-        e.call(REFERENCE_AFTER_ATTACH, &args![reference]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_f700,
+            crate::refr_3d::collision::fn_0056f700(e, crate::word_as(reference))
+        );
     }
     let loaded = e.mem.u32(reference.wrapping_add(REFERENCE_LOADED_DATA));
     if form_flags(e, reference) & FLAG_PARTICLES != 0

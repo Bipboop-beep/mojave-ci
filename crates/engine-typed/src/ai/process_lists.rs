@@ -1063,7 +1063,6 @@ const COLLECTED_SETTINGS: [u32; 2] = [0x011d_0cd8, 0x011d_0964];
 const SEEN_SETTINGS: [u32; 2] = [0x011d_09a0, 0x011d_08f8];
 const LARGEST_FLOAT: u32 = 0x0101_6970;
 const DEATH_TEST: u32 = 0x0057_7de0;
-const IS_DEAD: u32 = 0x0057_22c0;
 const FADE_DEAD: u32 = 0x008f_eb60;
 const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const SLOT_610: u32 = 0x610;
@@ -1205,7 +1204,11 @@ fn excess_dead(e: &mut Engine, actor: u32) -> bool {
         && slot_610(e, process) == 0
         && !e.vcall(actor, SLOT_160, &[]).bool()
         && !e.call(DEATH_TEST, &args![actor]).bool()
-        && !e.call(IS_DEAD, &args![actor, 0u32]).bool()
+        && !typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_22c0,
+            crate::refr_3d::queries::tes_object_refr_is_dead(e, crate::word_as(actor), 0u32)
+        )
         && dead_time(e, process) < 0.0;
     collect
         && match typed_call!(
