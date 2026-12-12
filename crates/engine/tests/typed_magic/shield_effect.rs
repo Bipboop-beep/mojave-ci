@@ -146,6 +146,7 @@ fn construct_copy_and_make() {
         .assert_same();
     Diff::new(entry!(0x0082_80a0, shield::shield_make(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, 0);

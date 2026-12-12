@@ -77,7 +77,6 @@ const LOG: u32 = 0x005b_5e40;
 const LOG_INDEX_LOW: u32 = 0x0104_8578;
 const LOG_INDEX_HIGH: u32 = 0x0104_8528;
 const LOG_TIME_NAN: u32 = 0x0104_84f8;
-/// A controller sequence's priority for a bone name (`thiscall(sequence, name, 0)`).
 
 pub(super) fn at(this: Ptr, offset: u32) -> u32 {
     this.addr().wrapping_add(offset)
@@ -91,7 +90,7 @@ fn category(e: &Engine, group: u32) -> u32 {
 
 /// The type's name (the type table's +0).
 fn type_name(e: &mut Engine, group: u32) -> u32 {
-    let kind = typed_call!(FAMILY, 0x005f_2440, type_of(e, group as u16));
+    let kind = typed_call!(FAMILY, 0x005f_2440, type_of(e, crate::crt::low_half(group)));
     e.mem
         .u32(TYPE_NAMES.wrapping_add(kind.wrapping_mul(TYPE_ROW)))
 }

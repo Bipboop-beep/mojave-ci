@@ -2054,6 +2054,14 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::F32])
         .setup(|e, c| {
+            let router = e.mem.alloc(0x20);
+            let allocator = e.mem.alloc(0x20);
+            e.mem.set_u32(router + 0x10, allocator);
+            let table = e.mem.alloc(0x40);
+            e.mem.set_u32(table + 0x10, FREE_SLOT);
+            e.mem.set_u32(allocator, table);
+            route_memory(e, router);
+            e.register(FREE_SLOT, nothing);
             collector_distance(e);
             e.map(CAST_TOLERANCE, 4);
             e.set_global(CAST_TOLERANCE, 0.001f32.to_bits());
@@ -2398,6 +2406,7 @@ mod controller_area {
             cc::bhk_character_controller_set_shape_type(Ctl, i32)
         ))
         .hk()
+        .goes_by_address(&[0x0044_ddc0, 0x0045_8b20, 0x0062_0b80])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Word])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2430,6 +2439,7 @@ mod controller_area {
             cc::bhk_character_controller_set_size(Ctl, f32)
         ))
         .hk()
+        .goes_by_address(&[0x0044_ddc0, 0x0045_8b20, 0x0062_0b80])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
         .setup(|e, c| {
             let case = c.word(0);
@@ -3077,6 +3087,7 @@ mod controller_area {
         ))
         .hk()
         .goes_by_address(&[0x0045_8620, 0x0080_7080, 0x00ec_6040])
+        .goes_by_address(&[0x0044_ddc0, 0x0045_8b20, 0x0062_0b80])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Word,

@@ -20839,6 +20839,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     ))
     .extra_data_case()
     .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()

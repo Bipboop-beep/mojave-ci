@@ -30,6 +30,9 @@ pub fn body(e: &mut Engine, wrapper: u32, scene: u32) {
 }
 
 pub fn position(e: &mut Engine, controller: u32, vector: u32) {
+    const HAVOK_SCALE: u32 = 0x011c_582c;
+    e.map(HAVOK_SCALE, 4);
+    e.mem.set_f32(HAVOK_SCALE, 0.125);
     const UNMARK: u32 = 0x94;
     let mut table = e.mem.u32(controller);
     if table == 0 {

@@ -804,17 +804,31 @@ pub fn use_weapon_data(e: &mut Engine, this: u32) -> u32 {
 /// +4 for the types 1, 2, 3, 8 and 9, +8 for the use weapon type; null without a data object or
 /// for another type.
 pub fn second_location(e: &mut Engine, this: u32) -> u32 {
-    let data = e.mem.u32(at(this, DATA));
-    if data == 0 {
-        return 0;
+    let data = at(this, DATA);
+    let at_offset = |e: &Engine, offset| e.mem.u32(at(e.mem.u32(data), offset));
+    if e.mem.u32(data) != 0
+        && (read_pack_type(e, this) == TYPE_DIALOGUE
+            || read_pack_type(e, this) == TYPE_DIALOGUE_SECOND)
+    {
+        return at_offset(e, DIALOGUE_SECOND_LOCATION);
     }
-    let offset = match pack_type(e, this) {
-        TYPE_DIALOGUE | TYPE_DIALOGUE_SECOND => DIALOGUE_SECOND_LOCATION,
-        1 | 2 | 3 | 8 | 9 => SMALL_SECOND_LOCATION,
-        TYPE_USE_WEAPON => USE_WEAPON_SECOND_LOCATION,
-        _ => return 0,
-    };
-    e.mem.u32(at(data, offset))
+    for kind in [3, 2, 9, 8, 1] {
+        if e.mem.u32(data) != 0 && read_pack_type(e, this) == kind {
+            return at_offset(e, SMALL_SECOND_LOCATION);
+        }
+    }
+    if e.mem.u32(data) != 0 && read_pack_type(e, this) == TYPE_USE_WEAPON {
+        return at_offset(e, USE_WEAPON_SECOND_LOCATION);
+    }
+    0
+}
+
+fn read_pack_type(e: &mut Engine, this: u32) -> i32 {
+    typed_call!(
+        crate::ai_queries::FAMILY,
+        0x0041_ca90,
+        crate::ai_queries::queries::package_type(e, this)
+    )
 }
 
 fn primary_location(e: &mut Engine, package: u32) -> u32 {
@@ -835,11 +849,7 @@ fn read_second_location(e: &mut Engine, package: u32) -> u32 {
 /// second one is of location type 7; null for the others.
 pub fn search_location(e: &mut Engine, this: u32) -> u32 {
     const LOCATION_TYPE: u32 = 0x0067_8ca0;
-    match typed_call!(
-        crate::ai_queries::FAMILY,
-        0x0041_ca90,
-        crate::ai_queries::queries::package_type(e, this)
-    ) {
+    match read_pack_type(e, this) {
         0 | 0xc | 0x11 | 0x1c => primary_location(e, this),
         2 | 3 | 8 | TYPE_USE_WEAPON => {
             let second = read_second_location(e, this);

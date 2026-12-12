@@ -15997,7 +15997,7 @@ fn fn_007052f0_diff() {
         0x0070_52f0,
         interface::interface_cpp::fn_007052f0(u32, u32, u32, u32, f32, u8) -> u8
     ))
-    .in_arena_and(
+    .with_menu_manager_and(
         &[
             Arg::Word,
             Arg::Word,
@@ -16008,8 +16008,7 @@ fn fn_007052f0_diff() {
         ],
         CALLEES,
         &[],
-        &[0, 1],
-        |e, jip| {
+        Some((&[0, 1], |e, jip| {
             // The manager ready and the HUD object there, so the show runs.
             let manager = arena::object(7);
             e.mem.set_u32(0x011d_8a80, manager);
@@ -16021,7 +16020,7 @@ fn fn_007052f0_diff() {
                 e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
                 e.on_site_for_test(0x0070_535c, |_, a| Some(a[0].wrapping_add(1)));
             }
-        },
+        })),
     )
     .max_cases(32)
     .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])

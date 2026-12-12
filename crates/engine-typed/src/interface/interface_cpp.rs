@@ -2890,7 +2890,7 @@ pub fn fn_007052f0(
             scene::helpers::scope_enter(e, guard, 0xd, 1, INTERFACE_UNIT_PATH, 0x901)
         );
         let hud = e.mem.u32(in_place::HUD_MAIN_MENU);
-        if ready_manager(e).is_some() && hud != 0 {
+        if manager_is_ready(e) && hud != 0 {
             // JIP LN NVSE's G09 at `0x70535C` (a fix row: `WriteRelJump(0x70535C,
             // QueueUIMessageHook)`, the time pushed in place of the caller's): the seam with the
             // time's bits answers the time to show. One load while JIP's fixes are not in.

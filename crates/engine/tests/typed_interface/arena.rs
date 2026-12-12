@@ -954,6 +954,13 @@ pub trait InArena {
         callees: &'static [u32],
         plain: &[u32],
     ) -> Diff;
+    fn with_menu_manager_and(
+        self,
+        args: &'static [Arg],
+        callees: &'static [u32],
+        plain: &[u32],
+        extra: Option<Extra>,
+    ) -> Diff;
     /// The family named, the seeds and `args`'s values as the cases, the world built with stand-ins
     /// at `callees`; `plain`: the family's functions the translation reaches with a plain Rust call.
     /// What the family does in place is left out of the translation's calls.
@@ -1034,6 +1041,16 @@ impl InArena for Diff {
         callees: &'static [u32],
         plain: &[u32],
     ) -> Diff {
+        self.with_menu_manager_and(args, callees, plain, None)
+    }
+
+    fn with_menu_manager_and(
+        self,
+        args: &'static [Arg],
+        callees: &'static [u32],
+        plain: &[u32],
+        extra: Option<Extra>,
+    ) -> Diff {
         let in_place = engine_typed::interface::interface_cpp::in_place::ADDRESSES
             .iter()
             .copied()
@@ -1046,6 +1063,7 @@ impl InArena for Diff {
             plain,
             &[],
             ArenaOptions {
+                extra,
                 in_place: Some(&in_place),
                 ..Default::default()
             },

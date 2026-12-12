@@ -63,7 +63,11 @@ fn world(e: &mut Engine, _locals: bool, version: u32) {
     e.register(0x005a_94f0, |_, _| 0x20u32.into_ret());
     e.register(0x005a_bf60, |_, _| 0x6600u32.into_ret());
     e.register(0x0085_79e0, |e, a| {
-        e.mem.set_u16(a[1], 0x33);
+        if a[2] == 2 {
+            e.mem.set_u16(a[1], 0x33);
+        } else {
+            e.mem.zero(a[1], a[2]);
+        }
         Ret::default()
     });
     e.register(0x0086_4980, |e, a| {
@@ -347,6 +351,14 @@ fn buffered_save_and_load() {
         .assert_same();
     for (locals, flag) in [(true, true), (false, true), (true, false)] {
         Diff::new(entry!(0x0082_7e60, script::script_load_game_ov2(Ptr, u32)))
+            .goes_by_address(&[
+                0x0086_4980,
+                0x0086_48e0,
+                0x0086_48a0,
+                0x0048_39c0,
+                0x0086_4a60,
+                0x005a_9f20,
+            ])
             .family(&magic::MAGIC)
             .inputs(&[])
             .setup(move |e, _| {

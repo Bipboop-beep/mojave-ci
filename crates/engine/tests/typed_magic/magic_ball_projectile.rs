@@ -783,12 +783,8 @@ fn controller_setup_reuses_or_builds_one() {
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
         .setup(|e, case| {
-            e.map(0x011f_4000, 0x1000);
-            e.register(0x00fd_f1c0, |e, a| {
-                let value = e.mem.u32(a[0]).wrapping_add(1);
-                e.mem.set_u32(a[0], value);
-                ret(value)
-            });
+            const CONTROLLER_CONSTRUCT: u32 = 0x00c7_41e0;
+            e.register(CONTROLLER_CONSTRUCT, |_, a| ret(a[0]));
             world(e);
             let this = controller_rig(e, case.word(0));
             vec![this]

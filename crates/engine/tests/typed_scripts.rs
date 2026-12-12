@@ -3953,6 +3953,13 @@ fn scripts_stage_cleanup_clears_the_list_and_the_member() {
     Diff::new(entry!(0x0060f260, quest_records::stage_cleanup(Ptr<_>)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1030,
+            0x0046_ffb0,
+            0x0048_3630,
+            0x0063_f7b0,
+            0x0068_08b0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             destructor_doubles(e);
@@ -4004,6 +4011,13 @@ fn scripts_stage_clear_item_list_deletes_every_item() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0046_ffb0,
+        0x0048_3630,
+        0x0063_f7b0,
+        0x0068_08b0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         destructor_doubles(e);
@@ -4025,6 +4039,13 @@ fn scripts_stage_item_deleting_destructor_frees_on_bit_0() {
         quest_records::stage_item_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0046_ffb0,
+        0x0048_3630,
+        0x0068_08b0,
+        0x0082_56d0,
+    ])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, case| {
         destructor_doubles(e);
@@ -4042,6 +4063,13 @@ fn scripts_stage_item_destructor_destroys_its_parts() {
         quest_records::stage_item_destructor(Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0046_ffb0,
+        0x0048_3630,
+        0x0068_08b0,
+        0x0082_56d0,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         destructor_doubles(e);

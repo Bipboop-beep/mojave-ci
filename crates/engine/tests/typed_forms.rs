@@ -11838,7 +11838,12 @@ fn pf_use_weapon_data() {
 fn pf_second_location() {
     Diff::new(entry!(0x0067_2dd0, package::second_location(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
-        .pf_packages()
+        .pf_locations()
+        .inputs(&[Input::Of(PF_TYPES), Input::Of(PF_SEEDS)])
+        .setup(|e, case| {
+            pf_world(e);
+            vec![pf_package(e, case.word(0), case.word(1))]
+        })
         .run()
         .assert_same();
 }

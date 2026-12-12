@@ -786,6 +786,7 @@ fn constructor_destructors_and_factory() {
     Diff::new(entry!(0x0082_a540, tk::tk_destroy(Ptr)))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0045_cec0, 0x0048_3710])
+        .goes_by_address(&[0x0045_cec0, 0x0048_3710])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
