@@ -208,12 +208,39 @@ thread_local! {
     static REACHING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Whether the world makes its double at `addr`. A double over one of the family's functions is
-/// made in the reach tests only (`REACHING`), where no family is on and it shows the branch; a Diff
-/// may not double a member, so there the function runs as itself on the world the double's answers
-/// were drawn for (the movers, [`MOVERS`]; the requests, [`REQUEST_CONSTRUCT`] and
-/// [`UNDER_MEMBERS`]; the alarm's world, [`World::seed_alarm_list`]), its answers still drawn so the
-/// streams stay.
+/// Keep the draw order stable even when a callee starts running as itself.
+/// The reach tests also need counters on AI members. Diffs run those members.
+fn scripted_calls(
+    e: &mut Engine,
+    rows: &[(u32, &[u32])],
+    at: impl Fn(usize) -> u32,
+    mut draw: impl FnMut(&[u32]) -> u32,
+    target: impl Fn(u32) -> u32,
+) -> Vec<(u32, u32)> {
+    let mut calls = Vec::new();
+    for (index, &(addr, answers)) in rows.iter().enumerate() {
+        let block = at(index);
+        for i in 0..8 {
+            e.mem.set_u32(block + 4 + 4 * i, draw(answers));
+        }
+        let addr = target(addr);
+        if stands_in(addr) {
+            calls.push((addr, block));
+        }
+    }
+    calls
+}
+
+fn register_answers(e: &mut Engine, addr: u32, block: u32) {
+    e.register_double(addr, move |e, a| {
+        let n = e.mem.u32(block);
+        e.mem.set_u32(block, n + 1);
+        e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
+        e.mem.set_u32(block + 0x28, a.get(1).copied().unwrap_or(0));
+        ret(e.mem.u32(block + 4 + 4 * (n % 8)))
+    });
+}
+
 fn stands_in(addr: u32) -> bool {
     static MEMBERS: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
     let members = MEMBERS.get_or_init(|| {
@@ -809,6 +836,11 @@ const TEAMMATE: u32 = 0x18d;
 
 /// The typed callees of families this test does not run, so they stand in on both sides.
 const BY_ADDRESS: &[u32] = &[
+    0x006d_2c00,
+    0x0048_3710,
+    0x0041_81e0,
+    0x0046_ffb0,
+    0x0069_e390,
     0x0067_4d70, // the forms family's package functions: the created flag, the creation, the second
     // location
     0x0067_0b90,
@@ -859,6 +891,7 @@ const BY_ADDRESS: &[u32] = &[
 /// The callees the translations call and the typed code does in place (one load, store or test
 /// each), or leaves out (a getter whose answer the exe never reads).
 const IN_PLACE: &[u32] = &[
+    0x0048_3710, // Other low process paths inline this empty method.
     0x0067_4d40, // the package's created flag (`ActorPackage::Clear` under slot 0x230's body)
     0x008d_7e00, // the process flags' setter
     0x0084_d030, // the frame timer's step
@@ -866,7 +899,6 @@ const IN_PLACE: &[u32] = &[
     0x0056_4db0, // TESObjectREFR::SetTargeted
     0x0040_3550, // the package's target setter
     0x0071_7e50, // the embedded package
-    0x0048_3710, // the empty body
     0x0067_1d10, // the leaves
     0x0044_ddc0,
     0x0072_6070,
@@ -933,7 +965,6 @@ const IN_PLACE: &[u32] = &[
     0x008d_8520, // the actor's process
     0x008d_7e40, // the process flag tests
     0x008d_7fc0,
-    0x006d_2c00, // under the family's `ActorMover` functions: the failed destination's reset
     0x006a_9520, // the location's flag 2, the request's origin, destination and fields
     0x0048_d150,
     0x006a_9540,
@@ -1153,22 +1184,16 @@ impl World {
                 ret(e.mem.u32(vt + ANSWERS + slot))
             });
         }
-        for (k, (addr, answers)) in DOUBLES.iter().enumerate() {
-            let block = block(k);
-            for i in 0..8 {
-                let answer = w.pick(answers);
-                e.mem.set_u32(block + 4 + 4 * i, answer);
+        for (addr, block) in scripted_calls(
+            e,
+            DOUBLES,
+            block,
+            |answers| w.pick(answers),
+            std::convert::identity,
+        ) {
+            if !TYPED_NOW.contains(&addr) {
+                register_answers(e, addr, block);
             }
-            if TYPED_NOW.contains(addr) || !stands_in(*addr) {
-                continue;
-            }
-            e.register_double(*addr, move |e, a| {
-                let n = e.mem.u32(block);
-                e.mem.set_u32(block, n + 1);
-                e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
-                e.mem.set_u32(block + 0x28, a.get(1).copied().unwrap_or(0));
-                ret(e.mem.u32(block + 4 + 4 * (n % 8)))
-            });
         }
         for i in 0..COUNT {
             w.objects[i] = e.mem.alloc(0x400);
@@ -1225,10 +1250,11 @@ impl World {
         w.seed_part_2(e);
         w.seed_part_3(e);
         w.seed_part_4(e);
-        for (k, &(addr, answer)) in STEP_DOUBLES.iter().enumerate() {
-            if !stands_in(addr) {
-                continue;
-            }
+        for (k, &(addr, answer)) in STEP_DOUBLES
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| stands_in(row.0))
+        {
             let count = STEP_COUNTS + 4 * k as u32;
             e.register_double(addr, move |e, _| {
                 let n = e.mem.u32(count);
@@ -1446,18 +1472,21 @@ impl World {
     /// The second part's doubles, slots, globals and fields, from the second stream, so the first
     /// part's world stays as it was.
     fn seed_part_2(&mut self, e: &mut Engine) {
-        for (k, (addr, answers)) in DOUBLES_2.iter().enumerate() {
-            let block = block(DOUBLES.len() + k);
-            for i in 0..8 {
+        for (addr, block) in scripted_calls(
+            e,
+            DOUBLES_2,
+            |k| block(DOUBLES.len() + k),
+            |answers| {
                 let answer = self.pick2(answers);
-                let answer = self.resolve(answer);
-                e.mem.set_u32(block + 4 + 4 * i, answer);
-            }
+                self.resolve(answer)
+            },
+            std::convert::identity,
+        ) {
             // The cast runs as itself; in the reach tests' worlds a double counts its calls and answers
             // what it answers.
-            if *addr == RT_DYNAMIC_CAST {
+            if addr == RT_DYNAMIC_CAST {
                 if REACHING.with(std::cell::Cell::get) {
-                    e.register_double(*addr, move |e, a| {
+                    e.register_double(addr, move |e, a| {
                         let n = e.mem.u32(block);
                         e.mem.set_u32(block, n + 1);
                         let word = |i: usize| a.get(i).copied().unwrap_or(0);
@@ -1474,16 +1503,15 @@ impl World {
                 continue;
             }
             // A callee done in place runs as itself on the translation's side.
-            if IN_PLACE.contains(addr)
-                || TYPED_NOW_2.contains(addr)
-                || CELL_REFS_NOW.contains(addr)
-                || !stands_in(*addr)
+            if IN_PLACE.contains(&addr)
+                || TYPED_NOW_2.contains(&addr)
+                || CELL_REFS_NOW.contains(&addr)
             {
                 continue;
             }
-            let empties = *addr == LIST_REMOVE_ITEM;
-            let constructs = *addr == REQUEST_CONSTRUCT;
-            e.register_double(*addr, move |e, a| {
+            let empties = addr == LIST_REMOVE_ITEM;
+            let constructs = addr == REQUEST_CONSTRUCT;
+            e.register_double(addr, move |e, a| {
                 let n = e.mem.u32(block);
                 e.mem.set_u32(block, n + 1);
                 e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
@@ -1614,20 +1642,17 @@ impl World {
     /// stay as they were.
     fn seed_part_3(&mut self, e: &mut Engine) {
         let first = DOUBLES.len() + DOUBLES_2.len();
-        for (k, (addr, answers)) in DOUBLES_3.iter().enumerate() {
-            let block = block(first + k);
-            for i in 0..8 {
+        for (addr, block) in scripted_calls(
+            e,
+            DOUBLES_3,
+            |k| block(first + k),
+            |answers| {
                 let answer = self.pick3(answers);
-                let answer = self.resolve(answer);
-                e.mem.set_u32(block + 4 + 4 * i, answer);
-            }
-            e.register_double(*addr, move |e, a| {
-                let n = e.mem.u32(block);
-                e.mem.set_u32(block, n + 1);
-                e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
-                e.mem.set_u32(block + 0x28, a.get(1).copied().unwrap_or(0));
-                ret(e.mem.u32(block + 4 + 4 * (n % 8)))
-            });
+                self.resolve(answer)
+            },
+            std::convert::identity,
+        ) {
+            register_answers(e, addr, block);
         }
         for &slot in SLOTS_3 {
             e.register_double(VT_FN + slot, move |e, _| {
@@ -1659,16 +1684,19 @@ impl World {
     /// reached; the lists the new functions walk end (each next word 0 or a node whose next is 0).
     fn seed_part_4(&mut self, e: &mut Engine) {
         let first = DOUBLES.len() + DOUBLES_2.len() + DOUBLES_3.len();
-        for (k, (addr, answers)) in DOUBLES_4.iter().enumerate() {
-            let block = block(first + k);
-            for i in 0..8 {
+        for (addr, block) in scripted_calls(
+            e,
+            DOUBLES_4,
+            |k| block(first + k),
+            |answers| {
                 let answer = self.pick4(answers);
-                let answer = self.resolve(answer);
-                e.mem.set_u32(block + 4 + 4 * i, answer);
-            }
-            if *addr == QUIET {
+                self.resolve(answer)
+            },
+            std::convert::identity,
+        ) {
+            if addr == QUIET {
                 let named: Vec<u32> = self.objects[..WITH_VTABLE].to_vec();
-                e.register_double(*addr, move |e, a| {
+                e.register_double(addr, move |e, a| {
                     let id = a.first().copied().unwrap_or(0);
                     if named.contains(&id) {
                         ret(id)
@@ -1678,10 +1706,6 @@ impl World {
                 });
                 continue;
             }
-            if !stands_in(*addr) {
-                continue;
-            }
-            let addr = *addr;
             e.register_double(addr, move |e, a| {
                 let n = e.mem.u32(block);
                 e.mem.set_u32(block, n + 1);
@@ -1883,25 +1907,19 @@ impl World {
                 e.map(page, 0x1000);
             }
         }
-        for (k, (addr, answers)) in DOUBLES_5.iter().enumerate() {
-            let block = block_5(k);
-            for i in 0..8 {
+        for (addr, block) in scripted_calls(
+            e,
+            DOUBLES_5,
+            block_5,
+            |answers| {
                 let answer = self.pick5(answers);
-                let answer = self.resolve(answer);
-                e.mem.set_u32(block + 4 + 4 * i, answer);
+                self.resolve(answer)
+            },
+            std::convert::identity,
+        ) {
+            if !IN_PLACE_5.contains(&addr) {
+                register_answers(e, addr, block);
             }
-            // A callee done in place since runs as itself (its answers still drawn, so the stream
-            // stays).
-            if IN_PLACE_5.contains(addr) || !stands_in(*addr) {
-                continue;
-            }
-            e.register_double(*addr, move |e, a| {
-                let n = e.mem.u32(block);
-                e.mem.set_u32(block, n + 1);
-                e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
-                e.mem.set_u32(block + 0x28, a.get(1).copied().unwrap_or(0));
-                ret(e.mem.u32(block + 4 + 4 * (n % 8)))
-            });
         }
         // The reference's container changes, which the changes' tests (`Actor::HasObjects`,
         // `Actor::GetGoldAmount`, this family's) pass to their doubles; drawn from no stream.
@@ -2339,28 +2357,23 @@ impl World {
         // (`0047ebf0`) takes its double, the answer the whole test had (no faction changes here).
         // `operator new` (`00401000`, the CRT's) runs as itself too: `MemoryManager::Allocate`
         // (`00aa3e40`) under it takes its double.
-        for (k, (addr, answers)) in DOUBLES_6.iter().enumerate() {
-            let addr = &match *addr {
+        for (addr, block) in scripted_calls(
+            e,
+            DOUBLES_6,
+            block_6,
+            |answers| {
+                let answer = self.pick6(answers);
+                self.resolve(answer)
+            },
+            |addr| match addr {
                 0x008b_8e90 => 0x0047_ebf0,
                 0x0040_1000 => 0x00aa_3e40,
                 addr => addr,
-            };
-            let block = block_6(k);
-            for i in 0..8 {
-                let answer = self.pick6(answers);
-                let answer = self.resolve(answer);
-                e.mem.set_u32(block + 4 + 4 * i, answer);
+            },
+        ) {
+            if !CELL_REFS_NOW.contains(&addr) {
+                register_answers(e, addr, block);
             }
-            if CELL_REFS_NOW.contains(addr) || !stands_in(*addr) {
-                continue;
-            }
-            e.register_double(*addr, move |e, a| {
-                let n = e.mem.u32(block);
-                e.mem.set_u32(block, n + 1);
-                e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
-                e.mem.set_u32(block + 0x28, a.get(1).copied().unwrap_or(0));
-                ret(e.mem.u32(block + 4 + 4 * (n % 8)))
-            });
         }
         for &slot in SLOTS_6 {
             e.register_double(VT_FN + slot, move |e, a| {

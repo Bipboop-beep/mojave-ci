@@ -16,6 +16,25 @@ mod projection;
 #[path = "typed_ai_combat_utilities/sectors.rs"]
 mod sectors;
 
+const DIMENSIONS: u32 = 0xa8;
+const SNEAK_FACTOR: u32 = 0x0108_4830;
+
+fn set_sneak_factor(e: &mut Engine) {
+    e.map(SNEAK_FACTOR, 8);
+    e.mem.set_u64(SNEAK_FACTOR, 0x3fe2_3d70_a000_0000);
+}
+
+fn actor_dimension(e: &mut Engine, actor: u32, slot: u32, value: f32) {
+    let vtable = e.mem.alloc(0x30);
+    let target = e.mem.alloc(4);
+    e.mem.set_u32(actor + DIMENSIONS, vtable);
+    e.mem.set_u32(vtable + slot, target);
+    e.register_double(target, move |_, _| Ret {
+        st0: f64::from(value),
+        ..Ret::default()
+    });
+}
+
 /// Faithful `GetUnclampedZAngleFromVector` (`004b1550`) stand-in shared by `facing`, `los`, and
 /// `projection`: follows `004b1550..004b15db` and `004b1460..004b147e` (`x / y`, `atan`, `+ pi`
 /// when `y < 0`, `pi/2` / `3*pi/2` when `y == 0`), rounding each dword store under the guest x87

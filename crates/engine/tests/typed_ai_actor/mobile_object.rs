@@ -142,7 +142,10 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 30] = [
+const BY_ADDRESS: [u32; 33] = [
+    0x0045_cbc0,
+    0x0056_4930,
+    0x0056_7400,
     0x0040_fbf0,
     0x0040_fba0,
     0x0096_8670,
@@ -405,16 +408,7 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(old)
     });
-    e.register(0x00fd_f1c0, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_add(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
-    e.register(0x00fd_f1c4, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_sub(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
+    interlocked_counts(e);
     e.register(0x0085_79e0, read_level);
     e.register(0x00ad_7480, make_sound);
     e.register(0x00ad_73b0, make_sound);
@@ -1103,7 +1097,6 @@ fn mobile_object_process_level_changes() {
     .plain()
     .run()
     .assert_same();
-    // A level: `MobileObject::GetCurrentProcessType` (`00931850`) reads it in place.
     Diff::new(entry!(
         0x0093_19c0,
         mobile_object::set_process_level(Ptr, i32) -> bool
@@ -1114,7 +1107,6 @@ fn mobile_object_process_level_changes() {
         |_, w, case| vec![w.this, case.word(1)],
     )
     .plain()
-    .ignore_calls(&[0x0045_cd60])
     .run()
     .assert_same();
 }
@@ -1316,4 +1308,17 @@ fn mobile_object_sounds_and_3d_load() {
         .plain()
         .run()
         .assert_same();
+}
+
+pub(super) fn interlocked_counts(e: &mut Engine) {
+    e.register(0x00fd_f1c0, |e, a| {
+        let n = e.mem.u32(a[0]).wrapping_add(1);
+        e.mem.set_u32(a[0], n);
+        ret(n)
+    });
+    e.register(0x00fd_f1c4, |e, a| {
+        let n = e.mem.u32(a[0]).wrapping_sub(1);
+        e.mem.set_u32(a[0], n);
+        ret(n)
+    });
 }

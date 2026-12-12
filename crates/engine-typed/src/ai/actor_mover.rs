@@ -25,8 +25,8 @@
 //! (`00507e10` +0x8c, `0051b860` +0x70, `009b0bd0` +0x74, each an `FLD`) and its one-store setters
 //! (`006e2b50` +0x98, `006e2b70` +0x9d, `006e2b90` +0x9e, `008df1c0` +0xa1, the `FLD`/`FSTP` ones
 //! `006d3b00` +0x74 and `006d3ae0` +0x68, and `008e7c20`: +0x8c and the byte +0x99 set); a
-//! location's world space and word +0x18 (`00441110`, `009611e0`), its flag 2 test and set
-//! (`006a9520`, `006d2c00`, bit 1 of the byte +0x26), its position copied out (`005c3420`, three
+//! location's world space and word +0x18 (`00441110`, `009611e0`), its flag 2 test
+//! (`006a9520`, bit 1 of the byte +0x26), its position copied out (`005c3420`, three
 //! words from +4); a path's node count (`005a4320`, the array +8's count at +0x10), its second
 //! array's count (`008b6800`, +0x28), the empty test of either array (`0076b610`), its byte +0x40
 //! (`006b05d0`); a node's flags test (`006e2330`, both low bits), flag 1 (`006ca830`) and location
@@ -51,7 +51,7 @@ use super::{
     actor_pathing, actor_reactions, actor_steps, actor_update, mobile_object, movement, word_as,
     FAMILY,
 };
-use crate::{animation, crt, forms, pathing, save, scene};
+use crate::{animation, crt, dispatch, forms, pathing, save, scene};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
@@ -610,6 +610,14 @@ fn build_path(e: &mut Engine, mover: u32, raw: u32, flag: bool) -> bool {
 
 // ---- Construction, destruction, the current data ---------------------------------------------
 
+fn debug_stub(e: &mut Engine, this: Ptr) {
+    typed_call!(
+        dispatch::FAMILY,
+        0x0048_3710,
+        dispatch::refs::nothing_1(e, this.addr())
+    );
+}
+
 // Typed from 009dad00
 /// `ActorMover::ActorMover(Actor*)` (Xbox PDB): the vtable, both points cleared to the unset point,
 /// the `NiPointer` members and the failed destination built, the actor stored and every state field
@@ -733,6 +741,7 @@ pub fn clear_current_data(e: &mut Engine, this: Ptr) {
         set_flag(e, m, WAITING_FOR_PATH, false);
     }
     e.vcall(m, 0x10, &[]);
+    debug_stub(e, this);
 }
 
 // ---- Pathing requests ----------------------------------------------------------------------
@@ -796,6 +805,7 @@ fn start_pathing_in_frame(e: &mut Engine, this: Ptr, given: u32, raw: u32) -> bo
     let actor = actor(e, m);
     let held = request(e, m);
     request_set_actor(e, held, actor);
+    debug_stub(e, this);
     let retry_count = field(e, m, FAILURE_COUNT).wrapping_add(3);
     let held = request(e, m);
     typed_call!(FAMILY, 0x009d_b930, set_retry_count(e, held, retry_count));
@@ -946,6 +956,7 @@ pub fn clear_data_for_new_pathing_request(e: &mut Engine, this: Ptr, clear_waiti
     }
     set_pointer(e, m.wrapping_add(PATH), 0);
     typed_call!(FAMILY, 0x009d_e490, set_pathing_failed(e, this, false));
+    debug_stub(e, this);
 }
 
 // Typed from 009dba30
@@ -1182,6 +1193,7 @@ pub fn fill_request(
 /// is 0 and the second array has nodes, or when it is not 0 and the array is empty; a virtual one
 /// otherwise), started with `(0.0, delta_time)` and its result handled.
 pub fn take_path(e: &mut Engine, this: Ptr, delta_time: f32) {
+    debug_stub(e, this);
     let m = this.addr();
     let actor = actor(e, m);
     let path = path(e, m);
@@ -1266,6 +1278,7 @@ pub fn update(e: &mut Engine, this: Ptr, delta_time: f32) {
         update_movement(e, this, actor, delta_time);
     }
     typed_call!(FAMILY, 0x009d_dc00, compute_move_delta(e, this));
+    debug_stub(e, this);
 }
 
 /// A path that is there and usable (`009dc530`).
@@ -1714,6 +1727,12 @@ pub fn request_rotate_to_point(
 /// so), or handed to the actor's slot 0x2c4 outside the loaded area; otherwise a rotation started
 /// through a detailed handler (slot 0x08). True when finished or rotating.
 pub fn request_rotate(e: &mut Engine, this: Ptr, angle: f32, flag: u8) -> bool {
+    let result = begin_rotation(e, this, angle, flag);
+    debug_stub(e, this);
+    result
+}
+
+fn begin_rotation(e: &mut Engine, this: Ptr, angle: f32, flag: u8) -> bool {
     let m = this.addr();
     typed_call!(
         FAMILY,
@@ -1765,6 +1784,7 @@ pub fn request_rotate(e: &mut Engine, this: Ptr, angle: f32, flag: u8) -> bool {
 /// `ActorMover::StopMoving` (Xbox PDB): `DoStopMoving`.
 pub fn stop_moving(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x009d_d150, do_stop_moving(e, this));
+    debug_stub(e, this);
 }
 
 // Typed from 009dd0c0
@@ -1781,6 +1801,7 @@ pub fn force_stop_moving(e: &mut Engine, this: Ptr) {
         copy_point(e, UNSET_POINT, m.wrapping_add(CACHED_MOVE_DELTA));
         set_flag(e, m, VALID_DELTA, true);
     }
+    debug_stub(e, this);
 }
 
 // Typed from 009dd130
@@ -1829,6 +1850,7 @@ pub fn finish_moving(e: &mut Engine, this: Ptr, clear_movement: bool) {
         set_flag(e, m, WAITING_FOR_PATH, false);
     }
     typed_call!(FAMILY, 0x009d_e490, set_pathing_failed(e, this, false));
+    debug_stub(e, this);
 }
 
 // ---- The handler rebuilt after a process level change ----------------------------------------
@@ -2121,6 +2143,7 @@ pub fn compute_move_delta(e: &mut Engine, this: Ptr) {
         copy_point(e, delta, m.wrapping_add(CACHED_MOVE_DELTA));
         set_flag(e, m, VALID_DELTA, moving);
     });
+    debug_stub(e, this);
 }
 
 /// `Actor::GetAnimAction` (`008a7570`).
@@ -2243,6 +2266,7 @@ pub fn set_look_at_target(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32) {
         let new = new_simple_handler(e, m, actor);
         set_field(e, m, HANDLER, new);
     }
+    debug_stub(e, this);
 }
 
 // Typed from 009de230
@@ -2250,6 +2274,7 @@ pub fn set_look_at_target(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32) {
 pub fn clear_look_at_target(e: &mut Engine, this: Ptr) {
     copy_point(e, UNSET_POINT, this.addr().wrapping_add(LOOK_AT_POINT));
     set_flag(e, this.addr(), FACE_TARGET_POINT, false);
+    debug_stub(e, this);
 }
 
 // Typed from 009de270
@@ -2401,9 +2426,14 @@ pub fn set_pathing_failed(e: &mut Engine, this: Ptr, failed: bool) {
     let m = this.addr();
     set_flag(e, m, PATHING_FAILED, failed);
     if !failed {
-        let flags = m.wrapping_add(FAILED_DESTINATION + 0x26);
-        let byte = e.mem.u8(flags);
-        e.mem.set_u8(flags, byte | 2);
+        typed_call!(
+            pathing::FAMILY,
+            0x006d_2c00,
+            pathing::pathfind_accessors::location_set_flag_2(
+                e,
+                Ptr::new(m.wrapping_add(FAILED_DESTINATION))
+            )
+        );
         return;
     }
     e.with_stack(0x8c, |e, frame| {
@@ -2451,6 +2481,7 @@ pub fn set_pathing_failed(e: &mut Engine, this: Ptr, failed: bool) {
             set_field(e, m, LAST_FAILURE, timer_now(e));
         }
     });
+    debug_stub(e, this);
 }
 
 /// `SetPathingFailed`'s placement: an actor in grid cell (0, 0) (its position's x and y truncated
@@ -2527,6 +2558,7 @@ fn unstick_in_frame(e: &mut Engine, this: Ptr, frame: u32) {
     let actor = actor(e, m);
     let handler = handler(e, m);
     if handler != 0 && word(e, handler + 0x0c) != 0 && e.vcall(handler, 0x74, &[]).bool() {
+        debug_stub(e, this);
         return;
     }
     let mut stuck = false;
@@ -2699,6 +2731,7 @@ fn replace_and_place(e: &mut Engine, this: Ptr, actor: u32, player: u32, frame: 
         copy_point(e, point, target);
     }
     if found {
+        debug_stub(e, this);
         let follower_elsewhere = typed_call!(
             FAMILY,
             0x008b_c7f0,

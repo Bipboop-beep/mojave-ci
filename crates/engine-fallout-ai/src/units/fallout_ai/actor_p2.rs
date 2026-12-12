@@ -1274,7 +1274,7 @@ pub fn actor_get_sneak_height(e: &mut Engine, this: Ptr<Actor>, use_eye_level: b
         e.call(0x0088_53a0, &args![this]).f32()
     };
     let factor: f64 = e.global(SNEAK_HEIGHT_FACTOR);
-    (base as f64 * factor) as f32
+    f32::from_bits(x87_store32(x87_mul(f64::from(base), factor)))
 }
 
 // Translated from 00885520 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -10257,6 +10257,26 @@ mod tests {
         double(&mut e, GET_EYE_LEVEL, st0(4.0));
         assert_eq!(actor_get_sneak_height(&mut e, actor, false), 5.0);
         assert_eq!(actor_get_sneak_height(&mut e, actor, true), 2.0);
+    }
+
+    #[test]
+    fn sneak_height_store_obeys_directed_rounding() {
+        let mut e = engine();
+        let actor = new_actor(&mut e);
+        e.set_global(SNEAK_HEIGHT_FACTOR, f64::from(0.57f32));
+        double(&mut e, GET_EYE_LEVEL, st0(75.0));
+        // At 008854e9 the product lies just below the exactly representable 42.75.
+        let nearest = 42.75f32.to_bits();
+        for (word, expected) in [
+            (0x027f, nearest),
+            (0x047f, nearest - 1),
+            (0x0c7f, nearest - 1),
+        ] {
+            crate::x87::set_control_word(word);
+            let actual = actor_get_sneak_height(&mut e, actor, true).to_bits();
+            crate::x87::set_control_word(crate::x87::DEFAULT_CONTROL_WORD);
+            assert_eq!(actual, expected, "control word {word:#06x}");
+        }
     }
 
     #[test]

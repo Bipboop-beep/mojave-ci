@@ -512,6 +512,9 @@ fn world(e: &mut Engine, seed: u32) -> World {
 /// The other families' typed callees, by address in these tests (stand-ins, and the translation of
 /// the actor's byte +0x104).
 const BY_ADDRESS: &[u32] = &[
+    0x0040_1170,
+    0x0049_94f0,
+    0x0070_2360,
     // The forms: the package flags, the package's creation and procedure type.
     0x0067_a380,
     0x0067_a850,

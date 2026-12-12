@@ -220,6 +220,12 @@ const ANGLES: [f32; 5] = [90.0, -45.0, 30.0, 0.0, 12.5];
 /// `memset`, the scene's transform inverse, which runs as its translation, and the dispatch
 /// family's store a missing controller asks).
 const BY_ADDRESS: &[u32] = &[
+    0x0040_7840,
+    0x0046_1130,
+    0x0048_cee0,
+    0x004b_45b0,
+    0x0056_7400,
+    0x00aa_13e0,
     0x00ec_43fb,
     0x0040_1000,
     0x0040_3d30,

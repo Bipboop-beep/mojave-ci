@@ -84,6 +84,12 @@ const PROCESS_VT: u32 = 28;
 /// The other families' typed callees, by address in these tests (stand-ins, or their
 /// translations).
 const BY_ADDRESS: &[u32] = &[
+    0x0048_cee0,
+    0x0049_6940,
+    0x0040_1170,
+    0x0040_6d90,
+    0x0055_0890,
+    0x0056_53d0,
     0x0040_1000,
     0x0040_1030,
     0x0040_fba0,
@@ -665,14 +671,13 @@ fn actor_p4_save_load_load() {
     // A base that does not start dead, the life state saved only in the extra flags: the life
     // state's set (`008a1800`) is a stand-in, so this Diff runs without the AI family (its typed
     // calls by address, to their translations), on a few seeds.
-    let mut by_address = BY_ADDRESS.to_vec();
-    by_address.extend([0x008a_cc80, 0x0093_20e0]);
     Diff::new(entry!(
         0x008a_9940,
         actor_save_load::load_game_old(Ptr<_>, u32, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&by_address)
+    .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x008a_1800, 0x008a_cc80, 0x0093_20e0])
     .ignore_calls(IN_PLACE)
     .max_calls(4000)
     .inputs(&[Input::Of(&[1, 2, 3, 4])])

@@ -202,6 +202,13 @@ fn stand_in(e: &mut Engine, a: &[u32], tag: u32, kind: Kind) -> Ret {
 /// The typed callees by address in these tests (their translations, or the stand-ins above): the
 /// other families' and, in the death test, which leaves the AI family unnamed, its own.
 const BY_ADDRESS: &[u32] = &[
+    0x0040_1170,
+    0x0047_ead0,
+    0x0049_9240,
+    0x0056_73e0,
+    0x0056_7790,
+    0x0087_f3d0,
+    0x008a_1800,
     0x0041_cf00,
     0x0048_26d0,
     0x005a_9140,

@@ -42,6 +42,10 @@ const SNAN: u32 = 0x7f80_0001;
 /// The other families' typed functions these call, which go by address here (each family's own
 /// tests run them).
 const BY_ADDRESS: &[u32] = &[
+    0x0049_8910,
+    0x0049_bf10,
+    0x0070_3150,
+    0x0070_5210,
     0x0040_1000,
     0x0043_fcd0,
     0x00ec_43fb,
@@ -548,9 +552,6 @@ fn mobile_object_dialogue_conversation_starts() {
         dialogue::start_conversation(Ptr<_>, Ptr<_>, u32, u32, u32, u32, u8, u32, u32, u32) -> bool
     ))
     .common()
-    // `MobileObject::GetCurrentProcessType` (`00931850`) reads the process's level (`0045cd60`) in
-    // place.
-    .ignore_calls(&[0x0045_cd60])
     .inputs(&[Input::Of(START)])
     .setup(|e, case| {
         let v = case.word(0);

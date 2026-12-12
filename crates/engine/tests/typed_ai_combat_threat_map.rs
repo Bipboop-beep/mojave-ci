@@ -1318,6 +1318,7 @@ fn map_queries_and_save_load() {
         ) -> Ptr
     ))
     .ctm()
+    .goes_by_address(&[0x0042_ea20])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -1330,7 +1331,8 @@ fn map_queries_and_save_load() {
         install_vector_math(e);
         e.register(0x009a_4960, |_, _| ret(1));
         e.register(0x009a_49b0, |e, a| ret_f(e.mem.f32(a[0] + 0x10)));
-        e.register(0x008a_7f80, |_, a| ret(a[0] + 4));
+        e.register(0x005d_43c0, |_, a| ret(a[0] + 0x44));
+        e.register(0x0042_ea20, |_, a| ret(a[0]));
         let mode = c.word(0);
         e.register(0x0099_89d0, |e, _| {
             ret(u32::from(e.mem.u32(SEED_SLOT) == 1))
@@ -1381,7 +1383,8 @@ fn map_queries_and_save_load() {
         };
         let p = e.mem.alloc(12);
         put_vec3(e, p, [1.0, 0.0, 0.0]);
-        vec![map, p, 0x55, c.word(1)]
+        let other = new_ref(e, 3, [0.0; 3], 0, 0, 0);
+        vec![map, p, other, c.word(1)]
     })
     .run()
     .assert_same();

@@ -927,11 +927,11 @@ pub fn char_controller(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00931850
 /// `MobileObject::GetCurrentProcessType` (Xbox PDB): the process's level (`0045cd60`, its word
-/// at +0x28, in place), -1 without a process.
+/// at +0x28), -1 without a process.
 pub fn current_process_type(e: &mut Engine, this: Ptr) -> i32 {
     match process_of(e, this.addr()) {
         0 => -1,
-        process => e.mem.i32(process.wrapping_add(0x28)),
+        process => typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process)) as i32,
     }
 }
 

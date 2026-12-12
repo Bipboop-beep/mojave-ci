@@ -222,6 +222,7 @@ fn part_condition(e: &mut Engine, a: &[u32]) -> Ret {
 
 /// The callees of the other families, in this test by address: each a stand-in.
 const BY_ADDRESS: &[u32] = &[
+    0x0056_7d20,
     0x0047_f520,
     0x0047_f590,
     0x0067_8610,

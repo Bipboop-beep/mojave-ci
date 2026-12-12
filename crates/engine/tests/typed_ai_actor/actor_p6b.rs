@@ -85,6 +85,9 @@ const HITS: u32 = 24;
 
 /// The other families' typed callees, by address in these tests (stand-ins).
 const BY_ADDRESS: &[u32] = &[
+    0x0041_ce50,
+    0x0047_eb90,
+    0x0049_bdc0,
     0x0040_3e20,
     0x0041_8a80,
     0x0040_8d60,
@@ -508,7 +511,6 @@ impl OnWorld for Diff {
 
     fn fade(self) -> Diff {
         self.control_words(&[OTHER_THREADS])
-            .ignore_calls(&[0x0045_cd60])
             .on_world(&[Input::Of(&[0, 1, 2])], |e, w, case| {
                 match case.word(0) {
                     0 => e.mem.set_u32(w.actor + 0x68, 0),

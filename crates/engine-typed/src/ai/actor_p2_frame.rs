@@ -105,8 +105,6 @@ const PICK_COUNT_OVERRIDE: u32 = 0x0126_77a3;
 /// body's activity test.
 const SKIP_SET_POSITION: u32 = 0x011e_0550;
 const MAKE_ROTATION: u32 = 0x004a_0c90;
-const CONTROLLER_PITCH: u32 = 0x0056_7730;
-const CONTROLLER_ROLL: u32 = 0x0056_7750;
 const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MAKE_Y_ROTATION: u32 = 0x0043_f850;
 const MULTIPLY_BY_RACE: u32 = 0x0056_fac0;
@@ -553,12 +551,24 @@ pub fn update_3d_position(e: &mut Engine, this: Ptr) {
         e.call(MAKE_ROTATION, &args![rotation, heading]);
         if controller != 0 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, second));
-            for (angle, make) in [
-                (CONTROLLER_PITCH, MAKE_X_ROTATION),
-                (CONTROLLER_ROLL, MAKE_Y_ROTATION),
-            ] {
-                if e.call(angle, &args![controller]).f32() != 0.0 {
-                    let value = e.call(angle, &args![controller]).f32();
+            for make in [MAKE_X_ROTATION, MAKE_Y_ROTATION] {
+                let angle = |e: &mut Engine| {
+                    if make == MAKE_X_ROTATION {
+                        typed_call!(
+                            cell_refs::FAMILY,
+                            0x0056_7730,
+                            cell_refs::refr_ownership::controller_float_550(e, controller)
+                        )
+                    } else {
+                        typed_call!(
+                            cell_refs::FAMILY,
+                            0x0056_7750,
+                            cell_refs::refr_ownership::controller_float_554(e, controller)
+                        )
+                    }
+                };
+                if angle(e) != 0.0 {
+                    let value = angle(e);
                     e.call(make, &args![second, value]);
                     let result = typed_call!(
                         dispatch::FAMILY,

@@ -435,6 +435,11 @@ fn world(e: &mut Engine, seed: u32, crt: bool) -> World {
 /// The other families' typed callees, stand-ins here: their direct branches run in their own
 /// families' tests.
 const BY_ADDRESS: &[u32] = &[
+    0x0047_0470,
+    0x0040_1170,
+    0x0040_6d70,
+    0x0056_4db0,
+    0x0056_7790,
     0x0041_81e0,
     0x0042_16f0,
     0x0041_8520,
@@ -477,13 +482,7 @@ trait Common {
 fn common(diff: Diff, extra: &[Input], words: Words, crt: bool, ai: bool) -> Diff {
     let mut inputs = vec![Input::Of(&SEEDS)];
     inputs.extend_from_slice(extra);
-    let diff = if ai {
-        diff.family(&AI)
-    } else {
-        diff.goes_by_address(RELATION_STAND_INS)
-    };
-    let diff = diff
-        .family(&leaf::LEAVES)
+    diff.family(&leaf::LEAVES)
         .goes_by_address(BY_ADDRESS)
         .max_calls(2000)
         .inputs(&inputs)
@@ -494,23 +493,30 @@ fn common(diff: Diff, extra: &[Input], words: Words, crt: bool, ai: bool) -> Dif
                 relation_stand_ins(e);
             }
             words(&w, case)
-        });
-    if crt {
-        diff.family(&CRT)
-    } else {
-        diff.goes_by_address(CRT_BY_ADDRESS)
-    }
+        })
 }
 
 impl Common for Diff {
     fn on_world(self, extra: &[Input], words: Words) -> Diff {
-        common(self, extra, words, false, true)
+        common(
+            self.family(&AI).goes_by_address(CRT_BY_ADDRESS),
+            extra,
+            words,
+            false,
+            true,
+        )
     }
     fn on_world_crt(self, extra: &[Input], words: Words) -> Diff {
-        common(self, extra, words, true, true)
+        common(self.family(&AI).family(&CRT), extra, words, true, true)
     }
     fn on_world_crt_beside_ai(self, extra: &[Input], words: Words) -> Diff {
-        common(self, extra, words, true, false)
+        common(
+            self.family(&CRT).goes_by_address(RELATION_STAND_INS),
+            extra,
+            words,
+            true,
+            false,
+        )
     }
     fn integer_only(self) -> Diff {
         self.control_words(&[MAIN_THREAD])

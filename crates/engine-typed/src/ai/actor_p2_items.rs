@@ -71,8 +71,6 @@ const FORM_TYPE_WEAPON: u32 = 0x28;
 const FORM_TYPE_ARMOR: u32 = 0x18;
 const OBJECT_TYPE_NO_DAMAGE_A: i32 = 8;
 const OBJECT_TYPE_NO_DAMAGE_B: i32 = 0x10;
-/// The actor's process (+0x68).
-
 /// The callees by address.
 const VECTOR_SPLAT_FIRST: u32 = 0x0056_1240;
 const FLAG_WORD_SET_OR_CLEAR: u32 = 0x0062_0760;

@@ -74,10 +74,6 @@ const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 /// `TESObjectREFR::MarkAsPickedUp`.
 const MARK_AS_PICKED_UP: u32 = 0x0057_2230;
-/// `Actor::QueueEquipObject` (6 words).
-const ACTOR_QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
-/// `Actor::EquipObject` (6 words).
-const ACTOR_EQUIP_OBJECT: u32 = 0x0088_c830;
 /// `TESObjectWEAP::GetCurrentAmmo`.
 const WEAPON_GET_CURRENT_AMMO: u32 = 0x0052_5980;
 /// `TESObjectWEAP::GetAmmoRegenRate` (returns a `float` in ST0).
@@ -924,7 +920,6 @@ pub fn fn_00892520(e: &mut Engine, this: Ptr<Actor>, item: Ptr, extra: Ptr, arg_
                 .bool()
             {
                 let form = entry_form(e, entry);
-                let equip_args = args![this, form, 1u32, 0u32, 1u32, 0u32, 1u32];
                 if typed_call!(
                     interface::FAMILY,
                     0x0070_2360,
@@ -940,9 +935,35 @@ pub fn fn_00892520(e: &mut Engine, this: Ptr<Actor>, item: Ptr, extra: Ptr, arg_
                     .into_ret()
                     .bool()
                 {
-                    e.call(ACTOR_EQUIP_OBJECT, &equip_args);
+                    typed_call!(
+                        FAMILY,
+                        0x0088_c830,
+                        super::actor_p2_equip::equip_object(
+                            e,
+                            this.cast(),
+                            form,
+                            1,
+                            Ptr::NULL,
+                            1,
+                            0,
+                            1
+                        )
+                    );
                 } else {
-                    e.call(ACTOR_QUEUE_EQUIP_OBJECT, &equip_args);
+                    typed_call!(
+                        FAMILY,
+                        0x0088_c650,
+                        super::actor_p2_equip::queue_equip_object(
+                            e,
+                            this.cast(),
+                            form,
+                            1,
+                            Ptr::NULL,
+                            1,
+                            0,
+                            1
+                        )
+                    );
                 }
             }
             delete_entry(e, entry);

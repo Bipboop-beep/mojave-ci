@@ -257,8 +257,6 @@ fn actor_p3_life_state() {
         actor_p3::actor_set_life_state(Ptr<Actor>, u32)
     ))
     .in_world(0x008a_1800, &[Arg::This, Arg::Word])
-    // The mover sets the location bit and handles the empty slot in place.
-    .ignore_calls(&[0x006d_2c00, 0x0048_3710])
     .control_words(&[MAIN_THREAD])
     .run()
     .assert_same();
@@ -448,4 +446,37 @@ fn actor_p3_life_state() {
         FALLBACKS.load(Ordering::Relaxed) > 0,
         "the fallback duration was never reached"
     );
+}
+
+#[test]
+fn weapon_drop_checks_the_process_for_a_drawn_weapon() {
+    const CURRENT_WEAPON: u32 = 0x148;
+    const DRAWN: u32 = 0x454;
+    const GET_PROCESS: u32 = 0x008d_8520;
+    const GET_FORM: u32 = 0x0044_ddc0;
+    const CANNOT_WEAR: u32 = 0x0041_8b10;
+    static CHECKS: AtomicU32 = AtomicU32::new(0);
+
+    CHECKS.store(0, Ordering::Relaxed);
+    Diff::new(entry!(0x0089_f580, actor_p3::fn_0089f580(Ptr<Actor>)))
+        .family(&engine_typed::ai::AI)
+        .goes_by_address(GOES_BY_ADDRESS)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            quiet(e, 0x0089_f580);
+            let [weapon, form, ..] = SPARE;
+            answer(e, GET_PROCESS, eax(PROCESS));
+            answer_slot(e, PROCESS, CURRENT_WEAPON, eax(weapon));
+            answer_slot(e, PROCESS, DRAWN, eax(case.word(0)));
+            answer(e, GET_FORM, eax(form));
+            e.register_double(CANNOT_WEAR, |_, _| {
+                CHECKS.fetch_add(1, Ordering::Relaxed);
+                eax(1)
+            });
+            vec![ACTOR]
+        })
+        .control_words(&[MAIN_THREAD])
+        .run()
+        .assert_same();
+    assert_eq!(CHECKS.load(Ordering::Relaxed), 3);
 }

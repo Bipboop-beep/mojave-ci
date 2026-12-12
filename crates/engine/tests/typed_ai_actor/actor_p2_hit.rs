@@ -23,10 +23,14 @@ use engine_typed::{
 /// The extra data family's typed callees, left by address: its base form (`004181e0`) reads
 /// `007af430`'s word in place where the translation calls it, so its translations run on both
 /// sides.
-const EXTRA_DATA_BY_ADDRESS: &[u32] = &[0x0041_81e0, 0x0041_8900, 0x0041_a250, 0x0041_3f40];
-/// The float root (`004019d0`), which the translation of `004019b0` under the vector length calls
-/// plainly; the native root takes the square root in place, not through the C runtime's `sqrt`
-/// ([`SQRT`]).
+const EXTRA_DATA_BY_ADDRESS: &[u32] = &[
+    0x009a_9350,
+    0x0041_81e0,
+    0x0041_8900,
+    0x0041_a250,
+    0x0041_3f40,
+];
+/// The translation of the vector length calls the float root directly.
 const ROOT: u32 = 0x0040_19d0;
 const SQRT: u32 = 0x00ec_6054;
 /// The game update family reads `TESObjectCELL::spExteriorWorld` in place where its translations
@@ -301,7 +305,7 @@ fn actor_p2_hit_impact_sounds_match_the_translation() {
         .family(&LEAVES)
         .goes_by_address(EXTRA_DATA_BY_ADDRESS)
         .translation_calls_plainly(&[ROOT, 0x00ed_4563])
-        .ignore_calls(&[SQRT])
+        .goes_by_address(&[SQRT])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_cases(5)
         .setup(impact_world)
@@ -582,7 +586,7 @@ fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
     .family(&CRT)
     .goes_by_address(EXTRA_DATA_BY_ADDRESS)
     .translation_calls_plainly(&[ROOT, 0x00ed_4563])
-    .ignore_calls(&[SQRT, EXTERIOR_WORLD_READ])
+    .ignore_calls(&[0x00ed_27c5, 0x00ec_605d, EXTERIOR_WORLD_READ])
     .goes_by_address(&[
         0x008b_a410,
         0x008a_1710,

@@ -779,7 +779,7 @@ impl Common for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .family(&CELL_REFS)
-            .goes_by_address(&[ENABLE_CHILDREN])
+            .goes_by_address(&[ENABLE_CHILDREN, 0x0040_6d70])
             .goes_by_address(&[
                 0x0042_2480,
                 0x0049_3bb0,

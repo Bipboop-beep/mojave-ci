@@ -136,6 +136,7 @@ fn stand_in_byte(e: &mut Engine, args: &[u32]) -> Ret {
 
 fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
     e.map(0, LOW_END);
+    super::mobile_object::interlocked_counts(e);
     for w in (OBJECTS[0] & !0xfff..OBJECTS_END).step_by(4) {
         e.mem.set_u32(w, word(mix(seed, w), w));
     }
@@ -191,6 +192,7 @@ fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
 /// [`answer_slot`]); the actor under test is [`ACTOR`], its process [`PROCESS`].
 pub fn quiet(e: &mut Engine, at: u32) {
     e.map(0, OBJECTS_END + 0x4000);
+    super::mobile_object::interlocked_counts(e);
     for f in FLOATS {
         e.map(f, 0x2000);
     }
@@ -251,6 +253,22 @@ pub fn st0(value: f32) -> Ret {
 }
 
 pub const GOES_BY_ADDRESS: &[u32] = &[
+    0x00aa_13e0,
+    0x0040_6d30,
+    0x0042_e800,
+    0x0044_1110,
+    0x0056_6970,
+    0x0040_4eb0,
+    0x0040_4ee0,
+    0x0046_ffb0,
+    0x0041_8a80,
+    0x006d_2c00,
+    0x0040_6d70,
+    0x0046_1130,
+    0x0047_6a80,
+    0x004b_4880,
+    0x0055_1110,
+    0x0062_c250,
     0x0040_1000,
     0x0040_1170,
     0x0040_30b0,
@@ -436,6 +454,9 @@ pub const GOES_BY_ADDRESS: &[u32] = &[
 ];
 
 const CALLEES: &[u32] = &[
+    0x00aa_13e0,
+    0x0090_57d0,
+    0x008d_f900,
     0x0040_1000,
     0x0040_1170,
     0x0040_30b0,
@@ -1015,6 +1036,8 @@ const GLOBALS: &[u32] = &[
     0x0101_2054,
     0x0101_2058,
     0x0101_2060,
+    0x0101_5f5c,
+    0x011f_6080,
     0x0101_2070,
     0x0101_3974,
     0x0101_3d84,

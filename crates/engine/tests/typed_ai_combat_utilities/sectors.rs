@@ -46,7 +46,6 @@ const CONTROLLER_ACTOR: u32 = 0x0097_ae90;
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const PROJECTILE_EXPLOSION: u32 = 0x004f_d3c0;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
-const ACTOR_GET_RADIUS: u32 = 0x008b_e1b0;
 const POINT_CROSS: u32 = 0x004b_3800;
 const EDGE_WIDE_FLAG: u32 = 0x0098_2be0;
 const COMBAT_PLAN_CONTAINS_ACTION: u32 = 0x0098_1940;
@@ -368,9 +367,9 @@ fn calculate_cover_positions() {
         e.mem.set_u8(info + 2, 4);
         e.mem.set_u8(info + 3, 1);
 
-        let actor = e.mem.alloc(0x10);
+        let actor = e.mem.alloc(super::DIMENSIONS + 4);
+        super::actor_dimension(e, actor, 0, 4.0);
         e.register_double(CONTROLLER_ACTOR, move |_, _| ret_u(actor));
-        e.register(ACTOR_GET_RADIUS, |_, _| ret_f(4.0));
         let height_flag = case.word(0) & 1;
         e.register_double(0x006e_4820, move |_, _| ret_u(height_flag));
         e.register(EDGE_WIDE_FLAG, |_, _| ret_u(0));
@@ -406,9 +405,9 @@ fn calculate_cover_edge_positions() {
         e.mem.set_u8(info + 2, 5);
         e.mem.set_u8(info + 3, 2);
 
-        let actor = e.mem.alloc(0x10);
+        let actor = e.mem.alloc(super::DIMENSIONS + 4);
+        super::actor_dimension(e, actor, 0, 6.5);
         e.register_double(CONTROLLER_ACTOR, move |_, _| ret_u(actor));
-        e.register(ACTOR_GET_RADIUS, |_, _| ret_f(6.5));
         let height_flag = case.word(0) & 1;
         e.register_double(0x006e_4820, move |_, _| ret_u(height_flag));
         e.register(EDGE_WIDE_FLAG, |_, _| ret_u(1));

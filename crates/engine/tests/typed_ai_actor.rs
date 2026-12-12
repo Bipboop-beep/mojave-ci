@@ -36,6 +36,8 @@ mod actor_p2_update;
 mod actor_p3_animation;
 #[path = "typed_ai_actor/actor_p3_combat.rs"]
 mod actor_p3_combat;
+#[path = "typed_ai_actor/actor_p3_hooks.rs"]
+mod actor_p3_hooks;
 #[path = "typed_ai_actor/actor_p3_items.rs"]
 mod actor_p3_items;
 #[path = "typed_ai_actor/actor_p3_senses.rs"]

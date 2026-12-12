@@ -83,6 +83,15 @@ const REFRACTIVE: u32 = 0x005b_9b00;
 
 /// The typed callees of other families, by address in this test.
 const BY_ADDRESS: &[u32] = &[
+    0x0048_cee0,
+    0x0049_9b80,
+    0x00aa_13e0,
+    0x0040_1170,
+    0x0045_6610,
+    0x0047_0470,
+    0x0049_6940,
+    0x0049_9b70,
+    0x0070_38b0,
     0x0040_1000,
     0x0040_1030,
     0x0040_3df0,
