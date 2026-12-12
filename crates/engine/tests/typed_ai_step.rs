@@ -853,6 +853,12 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests (stand-ins or their translations).
 const BY_ADDRESS: &[u32] = &[
+    // Scripted 3D queries and updates. `typed_refr_3d` runs each against the translation.
+    0x0057_10c0,
+    0x0057_15d0,
+    0x0057_1b50,
+    0x0057_22c0,
+    0x0057_2380,
     0x0049_9240,
     0x0040_1170,
     0x0043_d4d0,
