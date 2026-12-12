@@ -909,6 +909,24 @@ fn fn_004586d0_reads_the_first_lane() {
         .assert_same();
 }
 
+// Passing the f32 through the ABI widens it to ST0 and quiets a signaling NaN
+// even when the native getter omitted the FLD. Inspect its bits before widening.
+#[test]
+fn fn_004586d0_quiets_the_first_lane_before_returning_to_native_code() {
+    let mut e = Engine::new_untyped_for_test();
+    let vector = e.mem.alloc(16);
+    for (input, expected) in [
+        (0x7f80_0001, 0x7fc0_0001),
+        (0xffa0_1234, 0xffe0_1234),
+        (0x8000_0000, 0x8000_0000),
+    ] {
+        e.mem.set_u32(vector, input);
+        let lane = tes_p2::fn_004586d0(&mut e, Ptr::new(vector));
+        assert_eq!(lane.to_bits(), expected);
+        assert_eq!(e.mem.u32(vector), input);
+    }
+}
+
 #[test]
 fn fn_00458700_broadcasts_a_lane() {
     Diff::new(entry!(0x0045_8700, tes_p2::fn_00458700(Ptr, Ptr, i32) -> Ptr))
