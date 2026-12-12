@@ -6475,11 +6475,6 @@ fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
              typed body keeps `e.site` at JIP LN's three sites in it (00940998, 00943279, 009438f6) \
              and JohnnyGuitar's (00943748), the only extender sites in 0093e860..0094421d",
         ),
-        (
-            0x0057_1b50,
-            "`TESObjectREFR::RemoveWeapon`; its typed body keeps `e.site` at JIP LN's two sites in \
-             it (00571f65, 00571fdf) through `remove_from_scene`",
-        ),
     ];
     // Compared, not answered: `process/bones.rs` sorts the interpolators by it for the off-by-default
     // `NV_PAR_BONES` and still calls it through the slot; kNVSE, which overrides it, is not built in.

@@ -1623,6 +1623,58 @@ fn equip_fn_00571760() {
 }
 
 #[test]
+fn equip_removes_each_scene_object_through_its_jip_site() {
+    use engine_core::extend::jip_patches::{FIXES, INSTALLED};
+
+    const HELD_SITE: u32 = 0x0057_1f65;
+    const CHILD_SITE: u32 = 0x0057_1fdf;
+    const HELD_QUERY: u32 = VT_FN + 0x400 + 0x1a0;
+    const FIND_CHILD: u32 = 0x004a_ae30;
+    const LOADED_DATA: u32 = 0x64;
+    const HELD: u32 = 1;
+    const CHILD: u32 = 2;
+    const REPLACE: u32 = CONTROL + 0x40;
+    const TRACE: u32 = CONTROL + 0x44;
+
+    fn remove_hook<const WHICH: u32>(e: &mut Engine, args: &[u32]) -> Option<u32> {
+        let [node] = args else {
+            panic!("expected a scene object");
+        };
+        e.mem.set_u32(TRACE + 4 * WHICH, *node);
+        (e.mem.u32(REPLACE) & WHICH != 0).then_some(0)
+    }
+
+    Diff::new(entry!(
+        0x0057_1b50,
+        equip::tes_object_refr_remove_weapon(Ptr)
+    ))
+    .in_world()
+    .inputs(&[
+        Input::Of(&[0, INSTALLED, FIXES, INSTALLED | FIXES]),
+        Input::Of(&[0, HELD, CHILD, HELD | CHILD]),
+    ])
+    .setup(|e, case| {
+        let r = actor(e, 1);
+        let node = scene_node(e, r);
+        let held = scene_node(e, node);
+        let child = scene_node(e, node);
+        e.mem.set_u32(r + LOADED_DATA, node);
+        e.mem.set_u32(r + R_NODE, node);
+        e.mem.set_u32(r + R_BIPED, node);
+        e.mem.set_u32(r + R_FLAG_21C, 1);
+        model_answer(e, HELD_QUERY, held);
+        model_answer(e, FIND_CHILD, child);
+        e.mem.set_u32(REPLACE, case.word(1));
+        e.set_jip_patches(case.word(0));
+        e.on_site_for_test(HELD_SITE, remove_hook::<HELD>);
+        e.on_site_for_test(CHILD_SITE, remove_hook::<CHILD>);
+        vec![r]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn equip_tes_object_refr_remove_weapon() {
     Diff::new(entry!(
         0x0057_1b50,
