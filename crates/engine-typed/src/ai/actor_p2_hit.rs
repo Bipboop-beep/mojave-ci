@@ -968,11 +968,11 @@ fn second_hit_decal(
     if material_flag || entry == 0 {
         return;
     }
-    let distance = f64::from(typed_call!(
+    let distance = typed_call!(
         crate::scripts::FAMILY,
         0x005c_5420,
-        crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
-    ));
+        crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
+    .f64();
     let limit = setting_float(e, HIT_SECOND_RANGE_OBJECT);
     if !(f64::from(limit) > distance) {
         return;

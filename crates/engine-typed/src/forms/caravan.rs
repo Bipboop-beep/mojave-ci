@@ -375,15 +375,14 @@ pub fn card_base_two_word_thunk(e: &mut Engine, this: Ptr, first: u32, second: u
 // Typed from 0059bf60
 /// Thunk: `this` moved back by 0x78, jumping to `0059adb0`.
 pub fn card_base_value_thunk(e: &mut Engine, this: Ptr, value: u32) -> u32 {
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         crate::forms::FAMILY,
         0x0059_adb0,
         crate::forms::lifecycle::tescaravan_invoke_forward_target(
             e,
             crate::word_as(this.addr().wrapping_sub(0x78)),
             crate::word_as(value)
-        )
-    ))
+        ); registers this.addr().wrapping_sub(0x78), value)
     .u32()
 }
 
@@ -416,14 +415,13 @@ pub fn card_base_sum_thunk(e: &mut Engine, this: Ptr, value: u32) -> u32 {
 // Typed from 0059bf90
 /// Thunk: `this` moved back by 0x78, jumping to `0059b850`.
 pub fn card_base_flag_thunk(e: &mut Engine, this: Ptr, value: u32) -> u32 {
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         crate::forms::FAMILY,
         0x0059_b850,
         crate::forms::lifecycle::save_game_invoke_field_78(
             e,
             crate::word_as(this.addr().wrapping_sub(0x78)),
             crate::word_as(value)
-        )
-    ))
+        ); registers this.addr().wrapping_sub(0x78), value)
     .u32()
 }

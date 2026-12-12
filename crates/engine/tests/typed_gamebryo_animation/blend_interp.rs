@@ -546,6 +546,7 @@ fn is_equal_compares_every_member() {
         blend_interp::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),

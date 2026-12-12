@@ -258,6 +258,7 @@ fn missile_predicate() {
         run_009ba550::missile_predicate(Ptr<MissileProjectile>) -> bool
     ))
     .family(&AI)
+    .goes_by_address(&[0x0097_8f10])
     .inputs(&[Input::Of(&[0, 3, 4])])
     .setup(|e, case| {
         let answer = case.word(0);

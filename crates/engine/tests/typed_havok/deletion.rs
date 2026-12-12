@@ -23,8 +23,11 @@ trait DeletionDiff {
 
 impl DeletionDiff for Diff {
     fn with_delete(self, adjustment: u32, base: Base) -> Self {
-        self.family(&HAVOK)
-            .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ff81])])
+        let diff = match base {
+            Base::Body(address) | Base::Jump(address) => self.goes_by_address(&[address]),
+            Base::Native | Base::Viewer => self.family(&HAVOK),
+        };
+        diff.inputs(&[Input::Of(&[0, 1, 2, 0xffff_ff81])])
             .setup(move |e, c| {
                 agent_world(e);
                 let router = hk_router(e);

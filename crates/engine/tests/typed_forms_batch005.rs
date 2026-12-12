@@ -1221,6 +1221,7 @@ fn debris_load() {
             0x0040_1030,
             0x0084_e3a0,
         ])
+        .goes_by_address(&[0x0040_1660])
         .inputs(&[Input::Of(&[0x51, 0x52])])
         .setup(|e, case| {
             let chunks = if case.word(0) == 0x52 {
@@ -1254,6 +1255,7 @@ fn debris_load_warns_without_last_data() {
             0x0084_e3a0,
         ])
         .goes_by_address(&[0x0048_8fd0, 0x0048_8ff0])
+        .goes_by_address(&[0x0040_1660])
         .inputs(&[Input::Of(&[0x52])])
         .setup(|e, _| {
             let (this, file) = debris_world(
@@ -1574,6 +1576,7 @@ fn constructible_object_load() {
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .goes_by_address(&[0x0040_3570, 0x0048_61f0, 0x0048_7050])
     .goes_by_address(&[0x006e_cd40])
+    .goes_by_address(&[0x0040_1660])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (this, file) = co_load_world(e, chunks);
@@ -1751,6 +1754,7 @@ fn head_part_load() {
     Diff::new(entry!(0x005e_7530, bgs_head_part::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110, 0x005e_7790])
         .goes_by_address(&[0x0040_3570, 0x0048_7050])
+        .goes_by_address(&[0x0040_1660])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[8, 9])])
         .setup(move |e, case| {
             let chunks = if case.word(1) == 9 && case.word(0) == 0 {
@@ -2228,6 +2232,7 @@ fn explosion_load() {
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
         .goes_by_address(&[0x0048_61f0, 0x0048_7050])
         .goes_by_address(&[0x0048_3170, 0x006e_cd40])
+        .goes_by_address(&[0x0040_1660])
         .inputs(&[Input::Of(&[0x51, 0x50]), Input::Flag])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x51 { chunks } else { &[] };
@@ -2253,6 +2258,7 @@ fn explosion_save() {
         ])
         .goes_by_address(&[0x0048_5e20, 0x0048_7450, 0x008a_c890])
         .goes_by_address(&[0x0040_1500, 0x004f_d3c0, 0x004f_ebf0, 0x0051_6bf0])
+        .goes_by_address(&[0x004f_d380])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2274,6 +2280,7 @@ fn explosion_copy() {
         .goes_by_address(&[0x004f_adc0])
         .goes_by_address(&[0x0040_1460, 0x0048_51b0, 0x00ec_43fb])
         .goes_by_address(&[0x0057_bd60])
+        .goes_by_address(&[0x004f_d380])
         .inputs(&[Input::Of(&[0]), Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2652,6 +2659,7 @@ fn encounter_zone_load() {
         bgs_encounter_zone::load(Ptr, Ptr) -> bool
     ))
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
+    .goes_by_address(&[0x0040_1660])
     .inputs(&[Input::Of(&[0x61, 0x60]), Input::Flag])
     .setup(move |e, case| {
         let chunks = if case.word(0) == 0x61 { chunks } else { &[] };
@@ -3213,6 +3221,7 @@ fn camera_shot_load() {
         .goes_by_address(&[0x0048_5110, 0x0058_c2e0, 0x0058_c3c0, 0x0040_3d30])
         .goes_by_address(&[0x0048_61f0])
         .goes_by_address(&[0x006e_cd40])
+        .goes_by_address(&[0x0040_1660])
         .inputs(&[Input::Of(&[0x5b, 0x5a]), Input::Flag])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x5b { chunks } else { &[] };

@@ -254,6 +254,7 @@ fn texture_swap_construct() {
         component_parts::texture_swap_construct(u32) -> u32
     ))
     .one_component()
+    .goes_by_address(&[0x0048_a470])
     .run()
     .assert_same();
 }
@@ -300,6 +301,7 @@ fn reaction_form_destruct() {
     ))
     .one_component()
     .goes_by_address(&[LIST_DESTRUCT])
+    .goes_by_address(&[0x0048_baf0])
     .run()
     .assert_same();
 }
@@ -353,6 +355,7 @@ fn spell_list_destruct() {
     ))
     .one_component()
     .goes_by_address(&[LIST_DESTRUCT])
+    .goes_by_address(&[0x0048_d0d0])
     .run()
     .assert_same();
 }

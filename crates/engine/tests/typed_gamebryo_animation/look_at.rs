@@ -317,6 +317,7 @@ fn look_at_is_equal() {
     // answers, both flags words, whether either look-at object is there, and whether the
     // interpolators are.
     Diff::new(entry!(0x00a4_bc40, look_at::is_equal(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x00ba_87d0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

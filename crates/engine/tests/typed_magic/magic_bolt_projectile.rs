@@ -814,6 +814,7 @@ fn hit_targets_and_makes_the_effect() {
     ])
     .goes_by_address(&[0x0081_f000, 0x008c_e390])
     .goes_by_address(&[0x0043_c490, 0x004f_d400, 0x0081_2870])
+    .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -902,6 +903,7 @@ fn chaining_makes_a_segment_in_front() {
             0x0093_06d0,
             0x00aa_13e0,
         ])
+        .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_item = case.word(0) != 0;
@@ -1035,6 +1037,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
         ])
         .goes_by_address(&[0x004b_ae00, 0x0080_6eb0])
         .goes_by_address(&[0x0052_5420])
+        .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;

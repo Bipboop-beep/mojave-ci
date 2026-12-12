@@ -671,8 +671,7 @@ pub fn bgs_load_game_sub_buffer_create_load_form_buffer(
             e,
             crate::word_as(buffer),
             crate::word_as(version)
-        )
-    );
+        ); words buffer, version);
     e.with_stack(4, |e, size| {
         let data = e.mem.u32(this.addr());
         let read = typed_call!(

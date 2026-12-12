@@ -406,6 +406,7 @@ fn node_fill_sets_only_the_missing_slots() {
     Diff::new(entry!(0x008d_4210, run_008d40e0::fill_missing_nodes(Ptr)))
         .family(&AI)
         .goes_by_address(&[0x0045_cd60, 0x0065_3270, 0x0086_76d0])
+        .goes_by_address(&[0x004a_de00])
         .inputs(&[Input::Of(&FILL_VARIANTS)])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -582,6 +583,7 @@ fn summon_dispel_walks_the_effect_list() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x007d_f1d0, 0x0080_4210])
     .goes_by_address(&[0x0068_a810])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Of(&SUMMON_VARIANTS)])
     .setup(|e, case| {
         let variant = case.word(0);
@@ -924,6 +926,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
 fn event_table_reset_and_stop_talk_to_the_workers() {
     Diff::new(entry!(0x008c_78c0, run_008c7790::reset(u32)))
         .family(&AI)
+        .goes_by_address(&[0x008c_9fb0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = event_object(e);
@@ -940,6 +943,7 @@ fn event_table_reset_and_stop_talk_to_the_workers() {
         .assert_same();
     Diff::new(entry!(0x008c_7990, run_008c7790::stop(u32)))
         .family(&AI)
+        .goes_by_address(&[0x008c_7490])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = event_object(e);
@@ -1917,6 +1921,7 @@ fn delete_critical_section_forwards_this() {
         run_008caa70::delete_critical_section(Ptr)
     ))
     .family(&AI)
+    .goes_by_address(&[0x0044_fb00])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0044_fb00, |_, _| Ret::default());
@@ -2905,6 +2910,7 @@ fn place_controller_builds_or_places_the_controller() {
         0x00c7_0c90,
     ])
     .goes_by_address(&[0x0052_5420])
+    .goes_by_address(&[0x0085_7230])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1]), Input::F32])
     .setup(|e, case| {
         map_controller_data(e);
@@ -3850,6 +3856,7 @@ fn finish_init_load_game_defers_finishes_or_drops() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0043_fcd0, 0x00ec_43fb])
+    .goes_by_address(&[0x004a_ae30])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, // A record with both form flags and no 3D: the drop path.
         0x09,

@@ -1431,8 +1431,7 @@ pub fn script_wake_up_pc_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 crate::word_as(player),
                 crate::word_as(hours),
                 1u8
-            )
-        );
+            ); words player, hours, 1u8);
         if hours == 0 {
             typed_call!(
                 crate::interface::FAMILY,

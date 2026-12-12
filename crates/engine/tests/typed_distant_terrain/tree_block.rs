@@ -31,8 +31,8 @@ use crate::world::{
 };
 use engine_typed::distant_terrain::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
-    ALPHA_SET_BLENDING, ALPHA_SET_TESTING, ALPHA_SET_TEST_FUNCTION, BOUND_CONSTRUCT, BS_FILE_READ,
-    DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2,
+    ALPHA_SET_TEST_FUNCTION, BOUND_CONSTRUCT, BS_FILE_READ, DESTROY_ELEMENTS,
+    DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2,
     GEOMETRY_DATA_SET_SHARED, NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY,
     NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED,
     QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_DESTRUCT,
@@ -2165,6 +2165,7 @@ fn allocates_static_data_with_world_specific_atlas_and_optional_type_file() {
     let seen = (builds.clone(), atlases.clone(), completions.clone());
     Diff::new(entry!(0x006f_77a0, tree_block::allocate_static_data(u32)))
         .with_fixture(tree_reader_diff)
+        .family(&engine_typed::sky::SKY)
         .family(&game_update::GAME_UPDATE)
         .goes_by_address(&[super::world::GET_TEXTURE_BY_PATH])
         .translation_calls_plainly(&[0x0040_19d0])
@@ -2261,8 +2262,6 @@ fn allocates_static_data_with_world_specific_atlas_and_optional_type_file() {
             }
             for (setter, global, offset, expected) in [
                 (TWO_SIDED_SET_MODE, TREE_SHARED_STENCIL, 0xc, 3),
-                (ALPHA_SET_TESTING, TREE_SHARED_ALPHA, 0xc, 1),
-                (ALPHA_SET_BLENDING, TREE_SHARED_ALPHA, 0x10, 0),
                 (ALPHA_SET_TEST_FUNCTION, TREE_SHARED_ALPHA, 0x18, 4),
             ] {
                 e.register_double(setter, move |e, a| {

@@ -62,6 +62,7 @@ trait SoundDiff {
 impl SoundDiff for Diff {
     fn sound(self) -> Self {
         self.family(&game_sound::GAME_SOUND)
+            .goes_by_address(&[0x00ee_81e6, 0x00ee_81ec, 0x00ee_81f2, 0x00ee_81f8])
             .family(&engine_core::typed::leaf::LEAVES)
             .family(&crt::CRT)
             .family(&archives::ARCHIVES)

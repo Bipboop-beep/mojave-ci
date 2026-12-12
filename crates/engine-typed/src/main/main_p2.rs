@@ -4558,11 +4558,10 @@ pub fn fn_008779f0(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00877a10
 pub fn fn_00877a10(e: &mut Engine, this: Ptr) -> u32 {
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_f650,
-        crate::cell_refs::lifecycle::modelloader_destruct(e, crate::word_as(this))
-    ))
+        crate::cell_refs::lifecycle::modelloader_destruct(e, crate::word_as(this)); registers this)
     .u32()
 }
 

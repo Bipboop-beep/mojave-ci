@@ -256,6 +256,7 @@ fn init_havok_system_builds_the_singletons() {
             0x0056_d280,
         ])
         .goes_by_address(&[0x0056_09f0])
+        .goes_by_address(&[0x004a_dd50])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -306,6 +307,7 @@ fn fn_00624d70_keeps_the_part_before_tes4() {
         env::havokstream::fn_00624d70(Ptr<env::havokstream::HavokError>, Ptr)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x004a_dd50])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
@@ -857,6 +859,7 @@ fn hk_get_file_base_name_skips_both_separators() {
         ) -> u32
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x00cb_1150])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -905,6 +908,7 @@ fn the_error_deleting_destructor_frees_with_bit_zero() {
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&facegen::FACEGEN)
     .goes_by_address(&[0x0053_8eb0, 0x00a2_9680, 0x00c8_5750])
+    .goes_by_address(&[0x0056_d6c0])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         world(e);
@@ -927,6 +931,7 @@ fn the_error_destructor_frees_the_report_names_and_the_containers() {
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&facegen::FACEGEN)
     .goes_by_address(&[0x00a2_9680, 0x00c8_5750])
+    .goes_by_address(&[0x0056_d6c0])
     .setup(|e, _| {
         world(e);
         container_doubles(e);
@@ -1085,6 +1090,7 @@ fn fn_00625f80_frees_with_bit_zero() {
     ) -> Ptr))
     .family(&env::ENV)
     .goes_by_address(&[0x0053_8eb0])
+    .goes_by_address(&[0x0056_d6c0])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         world(e);
@@ -1184,6 +1190,7 @@ fn the_reader_deleting_destructor_frees_with_bit_zero() {
     ))
     .family(&env::ENV)
     .goes_by_address(&[0x0053_8eb0])
+    .goes_by_address(&[0x0056_d6c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1205,6 +1212,7 @@ fn the_reader_destructor_deletes_an_owned_file() {
         env::havokstream::fn_00626060(Ptr<env::havokstream::HavokFileStreambufReader>)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0056_d6c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1381,6 +1389,7 @@ fn the_writer_deleting_destructor_frees_with_bit_zero() {
     ))
     .family(&env::ENV)
     .goes_by_address(&[0x0053_8eb0])
+    .goes_by_address(&[0x0056_d6c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1402,6 +1411,7 @@ fn the_writer_destructor_deletes_an_owned_file() {
         env::havokstream::fn_00626280(Ptr<env::havokstream::HavokFileStreambufWriter>)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0056_d6c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);

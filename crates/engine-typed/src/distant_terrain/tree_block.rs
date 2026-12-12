@@ -8,16 +8,16 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
 use super::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
-    ALPHA_SET_BLENDING, ALPHA_SET_TESTING, ALPHA_SET_TEST_FUNCTION, ALPHA_SET_THRESHOLD,
-    ARRAY_APPEND_WORD, BOUND_CONSTRUCT, BS_FILE_READ, CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS,
-    DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2,
-    GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, MAP_REMOVE_ALL, NI_ALPHA_PROPERTY_CONSTRUCT,
-    NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_CANCEL,
-    QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT,
-    QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
-    RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT,
-    SET_TREE_SHADER_INSTANCE, SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SPRINTF_S,
-    TWO_SIDED_PROPERTY_CONSTRUCT, TWO_SIDED_SET_MODE,
+    ALPHA_SET_TEST_FUNCTION, ARRAY_APPEND_WORD, BOUND_CONSTRUCT, BS_FILE_READ,
+    CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE,
+    FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, MAP_REMOVE_ALL,
+    NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT,
+    PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE,
+    QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
+    QUEUED_FILE_ENTRY_SET_FILE_NAME, RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD,
+    SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT, SET_TREE_SHADER_INSTANCE,
+    SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SPRINTF_S, TWO_SIDED_PROPERTY_CONSTRUCT,
+    TWO_SIDED_SET_MODE,
 };
 use super::layout::*;
 use super::FAMILY;
@@ -1258,6 +1258,18 @@ pub fn append_and_allocate_tree_type(e: &mut Engine, tree_type: Ptr<TreeType>) {
     );
 }
 
+pub(super) fn set_lod_threshold(e: &mut Engine, property: u32) {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0094_db80,
+        crate::ai::fields::playercharacter_write_u8_at_1a(
+            e,
+            Ptr::new(property),
+            crate::word_as(LOD_ALPHA_THRESHOLD)
+        )
+    );
+}
+
 // Typed from 006f77a0
 pub fn allocate_static_data(e: &mut Engine, world: u32) {
     let cookie = e.global::<u32>(SECURITY_COOKIE);
@@ -1341,15 +1353,17 @@ pub fn allocate_static_data(e: &mut Engine, world: u32) {
         0
     };
     assign_scene_pointer(e, alpha, object);
-    for (callee, value) in [
-        (ALPHA_SET_TESTING, 1u32),
-        (ALPHA_SET_BLENDING, 0),
-        (ALPHA_SET_THRESHOLD, LOD_ALPHA_THRESHOLD),
-        (ALPHA_SET_TEST_FUNCTION, LOD_ALPHA_TEST_FUNCTION),
-    ] {
-        let object = held(e, alpha);
-        e.call(callee, &args![object, value]);
-    }
+    let object = held(e, alpha);
+    crate::scene::tree_model::set_alpha_testing(e, object, 1);
+    let object = held(e, alpha);
+    crate::scene::tree_model::set_alpha_blending(e, object, 0);
+    let object = held(e, alpha);
+    set_lod_threshold(e, object);
+    let object = held(e, alpha);
+    e.call(
+        ALPHA_SET_TEST_FUNCTION,
+        &args![object, LOD_ALPHA_TEST_FUNCTION],
+    );
     e.call(SECURITY_CHECK_COOKIE, &args![cookie]);
 }
 

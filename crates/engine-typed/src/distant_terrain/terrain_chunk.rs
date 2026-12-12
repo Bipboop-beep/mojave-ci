@@ -6,8 +6,8 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
 use super::calls::{
     ADD_DISTANT_WATER, ARCHIVE_WORD_AT_1C8, BS_SHADER_PROPERTY_SET_FLAG, BS_STREAM_DESTRUCT,
-    BS_STREAM_LOAD, BYTE_AT_6, DEFER_RELEASE, FIXED_STRING_CONSTRUCT, FIXED_STRING_C_STR,
-    FIXED_STRING_DESTRUCT, GEOMETRY_DATA_SET_BYTE_38, GEOMETRY_DATA_SET_BYTE_39, GEOMETRY_GET_DATA,
+    BS_STREAM_LOAD, BYTE_AT_6, DEFER_RELEASE, FIXED_STRING_CONSTRUCT, FIXED_STRING_DESTRUCT,
+    GEOMETRY_DATA_SET_BYTE_38, GEOMETRY_DATA_SET_BYTE_39, GEOMETRY_GET_DATA,
     GEOMETRY_SET_CONSISTENCY, LIGHTING_DIFFUSE_TEXTURE, LIGHTING_NORMAL_MAP, LIST_APPEND,
     LOD_LAND_OBJECT, MULTI_BOUND_AABB_CONSTRUCT, MULTI_BOUND_CONSTRUCT, MULTI_BOUND_NODE_CONSTRUCT,
     MULTI_BOUND_SET_DATA, MULTI_BOUND_SET_SHAPE, NI_OBJECT_NET_SET_NAME, PRINT_WARNING,
@@ -257,7 +257,11 @@ pub fn finish_chunk_load(e: &mut Engine, this: Ptr<BGSTerrainChunkLoadTask>) {
             let string = e
                 .call(FIXED_STRING_CONSTRUCT, &args![format_string, format])
                 .u32();
-            let text = e.call(FIXED_STRING_C_STR, &args![string]).u32();
+            let text = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b1b0,
+                crate::dispatch::forward::modelloader_forward(e, Ptr::new(string))
+            );
             e.call(SPRINTF, &args![buffer, text, level, x, y, far_x, far_y]);
             e.call(FIXED_STRING_DESTRUCT, &args![format_string]);
             let name = e

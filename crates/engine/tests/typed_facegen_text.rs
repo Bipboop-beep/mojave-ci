@@ -2262,6 +2262,7 @@ fn facegen_text_save_csv_file() {
         .family(&facegen::FACEGEN)
         .goes_by_address(&[SAME_WORD])
         // The table: empty, rows of none to two cells; the file opening or not.
+        .goes_by_address(&[0x00ec_3241])
         .inputs(&[Input::Of(&[0, 1, 2, 4]), Input::Flag])
         .setup(|e, case: &Case| {
             world(e);

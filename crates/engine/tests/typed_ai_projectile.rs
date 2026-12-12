@@ -2074,6 +2074,7 @@ fn arms_a_mine() {
         projectile::fn_009c43e0(Ptr<Projectile>, u32, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x004f_df20, 0x0058_6150])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);

@@ -433,6 +433,7 @@ fn member_copy_copies_the_base_then_each_interpolator() {
     ))
     .translation_calls_plainly(&[0x00a2_feb0])
     .goes_by_address(&[0x00a2_feb0, 0x00a4_0aa0])
+    .goes_by_address(&[0x00a2_f8a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         array_doubles(e, true);

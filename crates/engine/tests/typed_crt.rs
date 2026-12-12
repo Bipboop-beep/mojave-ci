@@ -528,6 +528,7 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&crt::CRT)
             .family(&leaf::LEAVES)
+            .goes_by_address(&[0x00ee_8210])
             .max_calls(MAX_CALLS)
             .max_cases(160)
     }

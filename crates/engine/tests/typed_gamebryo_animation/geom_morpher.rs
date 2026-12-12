@@ -1070,6 +1070,7 @@ fn copy_members_copies_flags_data_and_cloned_interpolators() {
         geom_morpher::copy_members(Ptr<_>, Ptr<_>, u32)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a2_f8a0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1127,6 +1128,7 @@ fn create_clone_copies_the_members() {
         geom_morpher::create_clone(Ptr<_>, u32) -> Ptr
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a2_f8a0])
     .inputs(&[Input::Flag])
     .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {

@@ -1113,6 +1113,7 @@ mod capsule_shape {
             cs::bhk_capsule_shape_create_clone(Ptr<cs::BhkCapsuleShape>, Ptr) -> Ptr
         ))
         .goes_by_address(&[0x00ca_ae30])
+        .goes_by_address(&[0x00c8_76f0, 0x00c8_7700])
         .setup(|e, _| {
             data(e);
             e.register(CLONE_LOCK, nothing);

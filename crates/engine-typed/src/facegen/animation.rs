@@ -1146,11 +1146,10 @@ fn add_blink(e: &mut Engine, this: Ptr) {
     e.with_stack(0x44, |e, values| {
         eyelids(e, values, FLOAT_ZERO);
         let min = setting(e, F_BLINK_DELAY_MIN);
-        let random = engine_core::abi::RetVal::into_ret(typed_call!(
+        let random = typed_call!(
             crate::scripts::FAMILY,
             0x005c_5420,
-            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
-        ))
+            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
         .st0;
         let delay = x87_store32(x87_add(
             x87_mul(random, x87_m32(span)),

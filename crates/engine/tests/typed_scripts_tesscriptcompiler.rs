@@ -496,6 +496,7 @@ fn compile_data_frees_its_variables() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[VARIABLE_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);

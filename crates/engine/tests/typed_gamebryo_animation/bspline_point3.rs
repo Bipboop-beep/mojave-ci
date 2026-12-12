@@ -357,6 +357,7 @@ fn is_equal_compares_the_base_the_value_and_the_handle() {
         bspline_point3::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

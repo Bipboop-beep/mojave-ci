@@ -192,11 +192,9 @@ fn vats_command_destruct() {
 
 #[test]
 fn attack_low_construct() {
-    const BASE_CONSTRUCT: u32 = 0x009c_a680;
     Diff::new(entry!(0x009c_bad0, run_009cbad0::construct(Ptr) -> Ptr))
         .family(&AI)
         .setup(|e, _| {
-            e.register(BASE_CONSTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(0x20);
             e.mem.write(this, &[0xcd; 0x20]);
             vec![this]
@@ -247,8 +245,6 @@ fn attack_low_scalar_deleting_destructor() {
 
 #[test]
 fn attack_melee_construct() {
-    const BASE_CONSTRUCT: u32 = 0x009c_a680;
-    const CLEAR_TWO_FLOATS: u32 = 0x0090_6f60;
     const CLEAR_FLOAT: u32 = 0x0043_00a0;
     const MEMBER_CONSTRUCT: u32 = 0x009c_ff10;
     const MINUS_ONE: u32 = 0x0101_2054;
@@ -261,15 +257,7 @@ fn attack_melee_construct() {
             e.mem.set_f32(MINUS_ONE, -1.0);
             e.map(FLOAT_MAX & !0xfff, 0x1000);
             e.mem.set_f32(FLOAT_MAX, f32::MAX);
-            stub(
-                e,
-                &[
-                    BASE_CONSTRUCT,
-                    CLEAR_TWO_FLOATS,
-                    CLEAR_FLOAT,
-                    MEMBER_CONSTRUCT,
-                ],
-            );
+            stub(e, &[CLEAR_FLOAT, MEMBER_CONSTRUCT]);
             e.register(SET_TIME_STAMP, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 Ret::default()
@@ -315,9 +303,7 @@ fn attack_melee_scalar_deleting_destructor() {
 
 #[test]
 fn attack_ranged_construct() {
-    const BASE_CONSTRUCT: u32 = 0x009c_a680;
     const ZERO_POINT: u32 = 0x011f_426c;
-    const CLEAR_TWO_FLOATS: u32 = 0x0090_6f60;
     Diff::new(entry!(0x009d_0890, run_009d0890::construct(Ptr) -> Ptr))
         .family(&AI)
         .setup(|e, _| {
@@ -325,7 +311,6 @@ fn attack_ranged_construct() {
             for (i, v) in [1.0f32, 2.0, 3.0].iter().enumerate() {
                 e.mem.set_f32(ZERO_POINT + 4 * i as u32, *v);
             }
-            stub(e, &[BASE_CONSTRUCT, CLEAR_TWO_FLOATS]);
             let this = e.mem.alloc(0x48);
             e.mem.write(this, &[0xcd; 0x48]);
             vec![this]

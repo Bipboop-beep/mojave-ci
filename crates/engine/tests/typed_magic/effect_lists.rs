@@ -600,6 +600,7 @@ fn magic_effect_list_load() {
     ))
     .magic()
     .goes_by_address(&[0x0048_5d50, 0x0048_39c0])
+    .goes_by_address(&[super::SETTING_ACTOR_VALUE])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),
@@ -672,6 +673,7 @@ fn magic_effect_list_can_be_poison() {
         list::can_be_poison(Ptr<list::EffectItemList>) -> bool
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, case| vec![the_list(e, case).1])
     .run()
@@ -685,6 +687,7 @@ fn magic_effect_left_out() {
         list::item_setting_flagged(Ptr<list::EffectItem>) -> bool
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -699,6 +702,7 @@ fn magic_effect_left_out() {
 fn magic_setting_left_out() {
     Diff::new(entry!(0x0040_5e60, list::setting_flagged(Ptr) -> bool))
         .magic()
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Of(&[0, 0x0040_0000, 0x0040_0001, 0xffbf_ffff])])
         .setup(|e, case| {
             world(e);
@@ -715,6 +719,7 @@ fn magic_effect_list_has_script() {
         list::has_script(Ptr<list::EffectItemList>, u32) -> bool
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(VARIANTS), Input::Of(&[0x5c01, 0x5c02, 0x5c03, 0])])
     .setup(|e, case| vec![the_list(e, case).1, case.word(1)])
     .run()
@@ -728,6 +733,7 @@ fn magic_effect_list_has_target_effect() {
         list::has_target_effect(Ptr<list::EffectItemList>) -> bool
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, case| vec![the_list(e, case).1])
     .run()
@@ -741,6 +747,7 @@ fn magic_effect_list_has_touch_effect() {
         list::has_touch_effect(Ptr<list::EffectItemList>) -> bool
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, case| vec![the_list(e, case).1])
     .run()
@@ -754,6 +761,7 @@ fn magic_effect_list_has_self_effect() {
         list::has_self_effect(Ptr<list::EffectItemList>) -> bool
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, case| vec![the_list(e, case).1])
     .run()
@@ -767,6 +775,7 @@ fn magic_effect_list_has_effect_with_flag() {
         list::has_effect_with_flag(Ptr<list::EffectItemList>, u32) -> bool
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[
         Input::Of(VARIANTS),
         Input::Of(&[0, 1, 4, 0x2000, 0x0040_0000, 0xffff_ffff]),
@@ -796,6 +805,7 @@ fn magic_effect_list_has_left_out_effect() {
         list::has_left_out_effect(Ptr<list::EffectItemList>) -> bool
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, case| vec![the_list(e, case).1])
     .run()
@@ -887,6 +897,7 @@ fn magic_effect_list_effect_score() {
         list::effect_score(Ptr<list::EffectItemList>, u32, u32, u32) -> f32
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG, super::SETTING_ACTOR_VALUE])
     .inputs(&[
         Input::Of(VARIANTS),
         Input::Of(&[1, 2, 3]),
@@ -910,6 +921,7 @@ fn magic_effect_list_cost() {
         list::cost(Ptr<list::EffectItemList>, u32) -> f32
     ))
     .magic()
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(WITHOUT_NULLS), Input::Of(&[0, 1])])
     .setup(|e, case| vec![the_list(e, case).1, case.word(1)])
     .run()
@@ -937,6 +949,7 @@ fn magic_effect_list_costliest_effect() {
     ))
     .magic()
     .goes_by_address(&crt_members())
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[
         Input::Of(WITHOUT_NULLS),
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -960,6 +973,7 @@ fn magic_effect_list_associated_skill() {
     ))
     .magic()
     .goes_by_address(&crt_members())
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(WITHOUT_NULLS)])
     .setup(|e, case| {
         let (_, list) = the_list(e, case);
@@ -1005,6 +1019,7 @@ fn magic_effect_list_build_menu_string() {
     .goes_by_address(&crt_members())
     .goes_by_address(&[0x007e_0b20, 0x0040_6de0, 0x0040_6db0])
     .goes_by_address(&[0x0066_eb00])
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[
         Input::Of(VARIANTS),
         Input::Of(&[0, 1]),

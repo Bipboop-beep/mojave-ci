@@ -466,6 +466,7 @@ fn quat_interpolator_create_clone() {
         quat_interpolator::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

@@ -552,6 +552,7 @@ fn radio_008329a0() {
 fn radio_00832ad0() {
     Diff::new(entry!(0x00832ad0, audio::radio::fallout_radio_update(u8) -> bool))
         .radio_world()
+        .goes_by_address(&[0x0083_73f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -844,6 +845,7 @@ fn radio_00833d00() {
     ))
     .radio_world()
     .goes_by_address(&[0x0045_8b30])
+    .goes_by_address(&[0x0083_73f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);

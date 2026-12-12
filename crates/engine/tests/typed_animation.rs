@@ -2422,6 +2422,7 @@ fn animation_sequence_single_set() {
     ))
     .family(&animation::ANIMATION)
     .goes_by_address(&[0x0040_1970, 0x0040_f6e0, 0x0041_3f40])
+    .goes_by_address(&[0x0043_b1b0])
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, case| {
         sequence_stand_ins(e);
@@ -3591,6 +3592,7 @@ fn animation_sequence_single_destructor() {
         .family(&animation::ANIMATION)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1970, 0x0040_6d30, 0x0041_3f40, 0x0048_ef40])
+        .goes_by_address(&[0x0043_b1b0])
         .inputs(&[Input::Of(&[0, 0x0700_0000])])
         .setup(|e, case| {
             e.map(0x011c_3000, 0x3000);
@@ -3720,6 +3722,7 @@ fn animation_sequence_multiple_destructor() {
         0x0063_17a0,
         0x007b_52d0,
     ])
+    .goes_by_address(&[0x0043_b1b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x3000);
@@ -3826,6 +3829,7 @@ fn animation_sequence_multiple_corresponding() {
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0041_3f40, 0x0063_17a0, 0x007b_52d0, 0x00ec_6380])
+    .goes_by_address(&[0x0040_46f0, 0x0043_b1b0, 0x0043_b9d0])
     .inputs(&[Input::Of(&[0, 5, 6])])
     .setup(|e, case| {
         anim_object_pages(e);

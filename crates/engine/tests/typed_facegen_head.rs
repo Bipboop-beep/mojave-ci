@@ -594,6 +594,7 @@ fn facegen_head_apply_coordinate_texturing() {
     ))
     .family(&leaf::LEAVES)
     .ignore_calls(&TINT_IGNORED)
+    .goes_by_address(&[0x0061_cc40])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         Input::Of(&[0, 1, 2]),

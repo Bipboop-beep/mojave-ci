@@ -37,7 +37,6 @@ const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const PALETTE_OBJECT_RESET: u32 = 0x00a6_e960;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-const FIXED_STRING_CSTR: u32 = 0x0043_b1b0;
 const WEAPON_SELECTOR: u32 = 0x390;
 const CURRENT_WEAPON: u32 = 0x148;
 const IRON_SIGHTS: u32 = 0x404;
@@ -142,10 +141,6 @@ fn world_for(e: &mut Engine) {
             current = e.mem.u32(current + 0x30);
         }
         ret(0)
-    });
-    e.register(FIXED_STRING_CSTR, |e, a| {
-        log_call(e, FIXED_STRING_CSTR, a);
-        ret(e.mem.u32(a[0]))
     });
     for slot in [
         CURRENT_WEAPON,
@@ -358,6 +353,7 @@ fn reload_targets_reaims_the_manager_sequences() {
     Diff::new(entry!(0x0049_9240, clear::reload_targets(Ptr<_>, u8)))
         .runtime()
         .translation_calls_plainly(&[0x0065_3290])
+        .goes_by_address(&[0x00db_bc10])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[1, 0])])
         .setup(|e, case| {
             world_for(e);

@@ -166,16 +166,20 @@ pub fn random_in_triangle(
             0x0043_9ef0,
             super::point::subtract(e, c, at(0x10), a)
         );
-        let mut s = to_float(f64::from(typed_call!(
+        let mut s = to_float(
+            typed_call!(
             crate::scripts::FAMILY,
             0x005c_5420,
-            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
-        )));
-        let mut t = to_float(f64::from(typed_call!(
+            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
+            .f64(),
+        );
+        let mut t = to_float(
+            typed_call!(
             crate::scripts::FAMILY,
             0x005c_5420,
-            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
-        )));
+            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
+            .f64(),
+        );
         // `TEST AH,0x41; JNZ`: drawn again while the sum is above 1, at the thread's precision.
         loop {
             let above = if float_precision() {
@@ -186,16 +190,20 @@ pub fn random_in_triangle(
             if !above {
                 break;
             }
-            s = to_float(f64::from(typed_call!(
+            s = to_float(
+                typed_call!(
                 crate::scripts::FAMILY,
                 0x005c_5420,
-                crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
-            )));
-            t = to_float(f64::from(typed_call!(
+                crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
+                .f64(),
+            );
+            t = to_float(
+                typed_call!(
                 crate::scripts::FAMILY,
                 0x005c_5420,
-                crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
-            )));
+                crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
+                .f64(),
+            );
         }
         typed_call!(
             crate::dispatch::FAMILY,

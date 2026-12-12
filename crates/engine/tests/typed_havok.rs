@@ -249,6 +249,21 @@ trait Hk {
 impl Hk for Diff {
     fn hk(self) -> Diff {
         self.family(&havok::HAVOK)
+            .goes_by_address(&[
+                0x004a_4840,
+                0x0055_45f0,
+                0x0056_e090,
+                0x00ca_95e0,
+                0x00cf_7060,
+                0x00d0_81e0,
+                0x00aa_0ad0,
+                0x00c8_4cc0,
+                0x00c8_76f0,
+                0x00c8_7700,
+                0x00cb_1260,
+                0x00c9_e820,
+                0x00ba_87d0,
+            ])
             .allow_nan_payloads()
             .max_calls(MAX_CALLS)
             .float_sweep(FLOAT_SWEEP)
@@ -9443,6 +9458,11 @@ fn havok_dispatch_batched_jobs() {
         };
         e.mem.set_u32(world + W_KD_TREE, tree);
         let notifier = object(e, 0x40, &[], &[0x99]);
+        let semaphore = block(e, 4, &[0x0bad_0003]);
+        e.register(0x00fd_f1c8, |_, a| {
+            assert_eq!(a, &[0x0bad_0003, u32::MAX]);
+            ret(0)
+        });
         let array = block(e, 0x100, &[0x5555_5555; 64]);
         vec![
             world,
@@ -9450,7 +9470,7 @@ fn havok_dispatch_batched_jobs() {
             c.word(0),
             0x0bad_0002,
             notifier,
-            0x0bad_0003,
+            semaphore,
             c.word(1),
         ]
     })
@@ -10194,8 +10214,6 @@ fn havok_move_action_to_island() {
 
 const JOB_QUEUE_ADD_JOB: u32 = 0x00d0_4b90;
 
-const SEMAPHORE_ACQUIRE: u32 = 0x00d0_4380;
-
 const LINEAR_CASTER_LINEAR_CAST: u32 = 0x00cf_aed0;
 
 const QUEUE_ENQUEUE: u32 = 0x00cf_7690;
@@ -10238,7 +10256,8 @@ fn job_world(e: &mut Engine, tree_mode: u32) -> u32 {
     world(e);
     agent_bits(e);
     e.register(JOB_QUEUE_ADD_JOB, job_add::<16>);
-    e.register(SEMAPHORE_ACQUIRE, |e, a| {
+    e.register(0x00fd_f1c8, |e, a| {
+        assert_eq!(a[1], u32::MAX);
         log(e, 0x4380, a[0]);
         ret(0)
     });
@@ -11873,8 +11892,6 @@ const WORLD_K_ENTITY_RELEASE_BOUNDING_DATA: u32 = 0x00d0_1a80;
 
 const WORLD_K_COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 
-const WORLD_K_COLLIDABLE_AGENT_ENTRIES: u32 = 0x00d0_81e0;
-
 const WORLD_K_REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
 
 const WORLD_K_REMOVE_AGENT: u32 = 0x00cc_1160;
@@ -11949,11 +11966,6 @@ fn world_k_filter_slot(e: &mut Engine, a: &[u32]) -> Ret {
     ret(KNOBS + 0x30)
 }
 
-/// The collidable's agent entries (`00d081e0`): the array kept at `KNOBS + 0x24`.
-fn world_k_entries_slot(e: &mut Engine, _: &[u32]) -> Ret {
-    ret(e.mem.u32(KNOBS + 0x24))
-}
-
 /// A world with a broad phase, a collision filter, its group table and the pair array of the
 /// filter updates.
 fn world_k_filter_world(e: &mut Engine, lock: i32) -> u32 {
@@ -12019,9 +12031,12 @@ fn world_k_filter_entity(
     e.mem.set_u32(partner + 0xcc, island);
     let entry = block(e, 0x20, &[0x1111, partner, 0, 0, 0x100, 0x200, 0, 0]);
     let entry_data = block(e, 0x10, &[entry, partner, 0, 0]);
-    let entries = block(e, 0x10, &[entry_data, entry_count, 0, 0]);
+    const COLLIDABLE: u32 = 0x10;
+    const ENTRIES: u32 = 0x50;
+    let entries = entity + COLLIDABLE + ENTRIES;
+    e.mem.set_u32(entries, entry_data);
+    e.mem.set_u32(entries + 4, entry_count);
     e.mem.set_u32(KNOBS + 0x24, entries);
-    e.register(WORLD_K_COLLIDABLE_AGENT_ENTRIES, world_k_entries_slot);
     e.register(WORLD_K_REMOVE_AGENT, world_k_remove_agent_slot);
     e.register(WORLD_K_QUEUE_ENQUEUE, words_slot);
     for at in [
@@ -12336,6 +12351,7 @@ fn havok_world_destructor() {
     // and the kd-tree manager.
     Diff::new(entry!(0x00c9_3e50, hkpworld_k::destructor(Ptr)))
         .allow_nan_payloads()
+        .goes_by_address(&[0x00cf_7060])
         .max_calls(MAX_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -17053,8 +17069,6 @@ const WHEEL_COUNT: u32 = 0x0126_85e8;
 
 const WHEEL_DATA_CONSTRUCT: u32 = 0x00d4_edc0;
 
-const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
-
 const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 
 const CONSTRAINT_HEAP_ALLOCATE: u32 = 0x00aa_13e0;
@@ -17151,7 +17165,7 @@ fn havok_wheel_constraint_factory() {
                     ret(e.mem.alloc(a[0]))
                 }
             });
-            e.register_double(CONSTRAINT_CONSTRUCT, |_, _| Ret::default());
+            e.register_double(0x00a5_d3a0, |_, _| Ret::default());
             vec![]
         })
         .run()
@@ -17255,7 +17269,7 @@ fn havok_wheel_constraint_create_clone() {
                 ret(e.mem.alloc(a[0]))
             }
         });
-        e.register_double(CONSTRAINT_CONSTRUCT, |_, _| Ret::default());
+        e.register_double(0x00a5_d3a0, |_, _| Ret::default());
         e.register_double(CONSTRAINT_CLONE_LOCK, |_, _| Ret::default());
         e.register_double(CONSTRAINT_CLONE_UNLOCK, |_, _| Ret::default());
         let cinfo = e.mem.alloc(0x14);
@@ -17659,7 +17673,6 @@ const TS_COUNT_SPHERE_REP: u32 = 0x0126_8274;
 
 const TS_COUNT_CONVEX: u32 = 0x0126_8250;
 
-const SPHERE_REP_DESTRUCT: u32 = 0x00ca_0540;
 const SPHERE_REP_VIEWER: u32 = 0x00ca_05b0;
 const FLOAT_VIEWER: u32 = 0x00a7_d550;
 const RADIUS_SCALE: u32 = 0x011b_15c0;
@@ -17679,8 +17692,6 @@ const TS_DEFAULT_RADIUS: u32 = 0x010c_72bc;
 const TS_HK_DEFAULT_RADIUS: u32 = 0x011b_153c;
 
 const TS_OPERATOR_NEW: u32 = 0x00aa_13e0;
-
-const TS_BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 
 const TS_SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 
@@ -20066,7 +20077,9 @@ fn havok_triangle_shape_destructor() {
     Diff::new(entry!(0x00cc_a8d0, triangle_shape::destructor(Ptr)))
         .hk()
         .setup(|e, _| {
-            lower_calls(e, &[SPHERE_REP_DESTRUCT]);
+            e.map(0x0126_8000, 0x1000);
+            e.register(0x00c8_76a0, |_, _| Ret::default());
+            e.register(0x00c8_77b0, |_, _| Ret::default());
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(TS_COUNT_TRIANGLE, 9);
             e.register_double(TS_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -20091,7 +20104,7 @@ fn havok_triangle_shape_construct() {
         .hk()
         .setup(|e, _| {
             ts_counters(e);
-            e.register_double(TS_BASE_CONSTRUCT, |_, _| Ret::default());
+            e.register_double(0x00a5_d3a0, |_, _| Ret::default());
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             e.mem.set_u32(this + 0xc, 5);
             e.mem.set_u32(this + 0x10, 6);
@@ -20112,7 +20125,9 @@ fn havok_triangle_shape_scalar_deleting_destructor() {
     .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xfe])])
     .setup(|e, c| {
-        lower_calls(e, &[SPHERE_REP_DESTRUCT]);
+        e.map(0x0126_8000, 0x1000);
+        e.register(0x00c8_76a0, |_, _| Ret::default());
+        e.register(0x00c8_77b0, |_, _| Ret::default());
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(TS_COUNT_TRIANGLE, 3);
         e.register_double(TS_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -20191,7 +20206,7 @@ fn havok_triangle_shape_allocate_and_construct() {
                 ret(e.mem.alloc(a[0]))
             }
         });
-        e.register_double(TS_BASE_CONSTRUCT, |_, _| Ret::default());
+        e.register_double(0x00a5_d3a0, |_, _| Ret::default());
         vec![]
     })
     .run()
@@ -20277,7 +20292,7 @@ fn havok_triangle_shape_create_clone() {
                 ret(e.mem.alloc(a[0]))
             }
         });
-        e.register_double(TS_BASE_CONSTRUCT, |_, _| Ret::default());
+        e.register_double(0x00a5_d3a0, |_, _| Ret::default());
         e.register_double(TS_CLONE_LOCK, |_, _| Ret::default());
         e.register_double(TS_CLONE_UNLOCK, |_, _| Ret::default());
         vec![this, 0x4242]
@@ -20414,8 +20429,6 @@ const HF_HK_HEIGHT_FIELD_CONSTRUCT: u32 = 0x00d2_48a0;
 
 const HF_HK_COLLECTION_CONSTRUCT: u32 = 0x00d2_6700;
 
-const HF_HK_TREE_CONSTRUCT: u32 = 0x00d2_6b50;
-
 const HF_FLOAT_TO_INT: u32 = 0x00ec_62c0;
 
 const HF_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -20507,7 +20520,6 @@ fn hf_init_doubles(e: &mut Engine) {
         ret(a[0])
     });
     e.register_double(HF_HK_COLLECTION_CONSTRUCT, |_, a| ret(a[0]));
-    e.register_double(HF_HK_TREE_CONSTRUCT, |_, a| ret(a[0]));
     e.register_double(HF_FLOAT_TO_INT, |_, a| {
         let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
         ret(value as i32 as u32)
@@ -20524,7 +20536,9 @@ fn havok_hf_destructor() {
     Diff::new(entry!(0x00ca_ff80, height_field_bv_tree::destructor(Ptr)))
         .hk()
         .setup(|e, _| {
-            lower_calls(e, &[TR_SHAPE_DESTRUCT, UA_SERIALIZABLE_KILL]);
+            e.map(0x0126_8000, 0x1000);
+            e.register(0x00c8_76a0, |_, _| Ret::default());
+            e.register(0x00c8_77b0, |_, _| Ret::default());
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(HF_COUNT_TRI, 9);
             e.register_double(UA_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -20772,7 +20786,7 @@ fn havok_hf_create_clone() {
                 ret(e.mem.alloc(a[0]))
             }
         });
-        e.register_double(TS_BASE_CONSTRUCT, |_, _| Ret::default());
+        e.register_double(0x00a5_d3a0, |_, _| Ret::default());
         e.register_double(TS_CLONE_LOCK, |_, _| Ret::default());
         e.register_double(TS_CLONE_UNLOCK, |_, _| Ret::default());
         vec![this, 0x4242]
@@ -20861,7 +20875,6 @@ fn havok_hf_init() {
                 ret(a[0])
             });
             e.register_double(HF_HK_COLLECTION_CONSTRUCT, |_, a| ret(a[0]));
-            e.register_double(HF_HK_TREE_CONSTRUCT, |_, a| ret(a[0]));
             e.register_double(HF_FLOAT_TO_INT, |_, a| {
                 let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
                 ret(value as i32 as u32)
@@ -21520,8 +21533,6 @@ const TR_COUNT_TRANSFORM: u32 = 0x0126_81b0;
 
 const TR_SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 
-const TR_SHAPE_DESTRUCT: u32 = 0x00c8_4c50;
-
 const TR_JUMP_TARGET: u32 = 0x00c8_4dc0;
 
 const TR_RENORMALIZE_BLOCK: u32 = 0x00cb_2fc0;
@@ -21529,8 +21540,6 @@ const TR_RENORMALIZE_BLOCK: u32 = 0x00cb_2fc0;
 const TR_COPY_VECTOR: u32 = 0x004b_4db0;
 
 const TR_OPERATOR_NEW: u32 = 0x00aa_13e0;
-
-const TR_BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 
 const TR_SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 
@@ -21627,7 +21636,9 @@ fn havok_transform_shape_destructor() {
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(TR_COUNT_TRANSFORM, 9);
             e.register_double(TR_SERIALIZABLE_KILL, |_, _| Ret::default());
-            e.register_double(TR_SHAPE_DESTRUCT, |_, _| Ret::default());
+            e.map(0x0126_8000, 0x1000);
+            e.register(0x00c8_76a0, |_, _| Ret::default());
+            e.register(0x00c8_77b0, |_, _| Ret::default());
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
@@ -21717,7 +21728,7 @@ fn havok_transform_shape_allocate_and_construct() {
                 ret(e.mem.alloc(a[0]))
             }
         });
-        e.register_double(TR_BASE_CONSTRUCT, |_, _| Ret::default());
+        e.register_double(0x00a5_d3a0, |_, _| Ret::default());
         vec![]
     })
     .run()
@@ -21902,7 +21913,7 @@ fn havok_transform_shape_create_clone() {
         .setup(|e, c| {
             e.map(0x0126_8000, 0x1000);
             e.register_double(TR_OPERATOR_NEW, |e, a| ret(e.mem.alloc(a[0])));
-            e.register_double(TR_BASE_CONSTRUCT, |_, _| Ret::default());
+            e.register_double(0x00a5_d3a0, |_, _| Ret::default());
             e.register_double(TR_CLONE_LOCK, |_, _| Ret::default());
             e.register_double(TR_CLONE_UNLOCK, |_, _| Ret::default());
             let (this, _, _) = transform_shape(e, 0);
@@ -23820,7 +23831,9 @@ fn havok_env_cell_mopp_bv_tree_shape_scalar_deleting_destructor() {
     .max_cases(20)
     .setup(|e, c| {
         hf_counters(e);
-        lower_calls(e, &[TR_SHAPE_DESTRUCT, UA_SERIALIZABLE_KILL]);
+        e.map(0x0126_8000, 0x1000);
+        e.register(0x00c8_76a0, |_, _| Ret::default());
+        e.register(0x00c8_77b0, |_, _| Ret::default());
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![this, c.word(0)]
@@ -23856,7 +23869,7 @@ fn havok_env_cell_mopp_tri_sampled_shape_scalar_deleting_destructor() {
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
-lower_calls(e,&[TR_SHAPE_DESTRUCT, UA_SERIALIZABLE_KILL]);
+e.map(0x0126_8000,0x1000);e.register(0x00c8_76a0, |_,_| Ret::default());e.register(0x00c8_77b0, |_,_| Ret::default());
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(HF_COUNT_TRI, 9);
         e.register_double(UA_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -26566,6 +26579,21 @@ fn havok_rigid_body_cinfo_construct() {
 /// A motion constructor double at `address`: writes a vtable whose slots 0x1c, 0x2c and 0xc are
 /// doubles into the buffer, and answers it.
 fn motion_construct_double(e: &mut Engine, address: u32) {
+    const FIXED: u32 = 0x010c_6cdc;
+    const THIN_BOX: u32 = 0x010c_6e34;
+    for (table, methods) in [
+        (FIXED, [0x00d1_dec0u32, 0x00d1_dee0, 0x00c8_6380]),
+        (THIN_BOX, [0x00d1_e670u32, 0x00d1_e750, 0x00c8_6380]),
+    ] {
+        e.map(table, 0x30);
+        for (slot, method) in [0xc, 0x1c, 0x2c].into_iter().zip(methods) {
+            e.mem.set_u32(table + slot, method);
+            if table != FIXED || slot == 0x2c {
+                e.register_double(method, |_, _| Ret::default());
+            }
+        }
+    }
+
     e.register_double(address, |e, a| {
         let buffer = a[0];
         let table = e.mem.alloc(0x40);
@@ -26640,7 +26668,7 @@ fn havok_rigid_body_create_dynamic_rigid_motion() {
         } else {
             0
         };
-        for constructor in [0x00d1_e690, 0x00d1_dfa0, 0x00d2_1930, 0x00d1_e160] {
+        for constructor in [0x00d1_e690, 0x00d1_dfa0] {
             motion_construct_double(e, constructor);
         }
         // The real float helpers, so the min/max selection decides the sphere or the box.
@@ -27030,7 +27058,7 @@ fn havok_rigid_body_ctor_fixed_motion() {
             e.mem.set_u32(cinfo + 0x08, 0);
             e.mem.set_u32(cinfo + 0x04, 0);
             e.mem.set_u32(cinfo + 0xb0, c.word(4));
-            motion_construct_double(e, 0x00d1_e160);
+            motion_construct_double(e, 0x00d1_dfa0);
             for address in [
                 0x00c9_cce0,
                 0x00ca_9360,
@@ -27041,7 +27069,7 @@ fn havok_rigid_body_ctor_fixed_motion() {
                 e.register_double(address, |_, _| Ret::default());
             }
             // The six-motion type's constructor (motion type 6), with its vtable's slots.
-            motion_construct_double(e, 0x00d2_1930);
+            motion_construct_double(e, 0x00d1_e690);
             // The shape key level's limit: above the level, so the assertion block runs.
             e.register_double(0x00d2_1960, |_, _| ret(3));
             // The error reporter the assertion writes through.
@@ -27137,7 +27165,7 @@ fn havok_rigid_body_clone() {
             e.register_double(0x0079_0014, |_, _| Ret::default());
             e.mem.set_u32(this + 0xe0, motion);
             // The cinfo constructor and the callees of the new body's construction.
-            motion_construct_double(e, 0x00d1_e160);
+            motion_construct_double(e, 0x00d1_dfa0);
             for address in [0x00c9_cce0, 0x00ca_9360, 0x00d2_1960, 0x00cb_0c10] {
                 e.register_double(address, |_, _| Ret::default());
             }

@@ -155,6 +155,7 @@ fn blend_transform_is_equal() {
     ))
     .family(&ANIMATION)
     .translation_calls_plainly(&[0x00a3_6f10])
+    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),

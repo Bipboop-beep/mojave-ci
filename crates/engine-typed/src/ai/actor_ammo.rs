@@ -376,8 +376,7 @@ pub fn set_has_been_eaten(e: &mut Engine, this: Ptr, value: u8) {
                 e,
                 crate::word_as(extra),
                 crate::word_as(u32::from(value))
-            )
-        );
+            ); words extra, u32::from(value));
     }
 }
 
@@ -824,8 +823,7 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
                     crate::word_as(controller),
                     crate::word_as(weapon),
                     crate::word_as(u32::from(mode == 2))
-                )
-            );
+                ); words controller, weapon, u32::from(mode == 2));
         }
     }
     let reloaded = count != 0 && item != 0 && change != 0;

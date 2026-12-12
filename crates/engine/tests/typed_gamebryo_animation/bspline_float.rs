@@ -112,6 +112,7 @@ fn equality_needs_the_base_value_and_handle() {
         bspline_float::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[ONE, NAN, SNAN, HALF, MINUS_ZERO]),

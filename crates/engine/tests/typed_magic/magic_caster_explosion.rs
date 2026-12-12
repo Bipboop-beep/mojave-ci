@@ -162,6 +162,7 @@ fn check_will_kill_adds_up_the_spells_effects() {
     .goes_by_address(&[0x0081_5410])
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0049_5460, 0x007d_f1d0, 0x007d_f1f0])
+    .goes_by_address(&[SETTING_HAS_FLAG])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -448,6 +449,7 @@ fn an_explosion_makes_its_phantom_and_tests_the_actors() {
         0x00ec_62c0,
     ])
     .goes_by_address(&[0x0063_9b20, 0x00c8_5810])
+    .goes_by_address(&[SETTING_HAS_FLAG])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         constants(e);

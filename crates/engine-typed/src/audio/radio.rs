@@ -2377,11 +2377,12 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             e.mem.set_u32(station + 0x10, 1);
         }
     }
-    let byte = u32::from(typed_call!(
+    let byte = typed_call!(
         crate::dispatch::FAMILY,
         0x0082_4060,
-        crate::dispatch::lifecycle::get_field_11(e, crate::word_as(state))
-    )) & 0xff;
+        crate::dispatch::lifecycle::get_field_11(e, crate::word_as(state)); registers state)
+    .u32()
+        & 0xff;
     e.call(STATE_SET_VALUE, &args![state, byte]);
     let power = low_byte(typed_call!(
         FAMILY,

@@ -770,6 +770,7 @@ fn constructor_destructors_and_factory() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250, 0x0063_3c90, 0x0066_b0d0, 0x0082_5c00])
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -821,6 +822,7 @@ fn constructor_destructors_and_factory() {
             0x0066_b0d0,
             0x0082_5c00,
         ])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[
             Input::Word,
             Input::Of(&[super::BASE_SPELL]),
@@ -847,6 +849,7 @@ fn copy_makes_a_new_effect_and_fills_it() {
             0x0066_b0d0,
             0x0082_5c00,
         ])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[])
         .setup(|e, _| {
             world(e);

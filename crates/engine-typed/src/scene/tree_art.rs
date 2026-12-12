@@ -7,8 +7,7 @@ use super::tree_geometry::{
 };
 use super::tree_manager::in_heap_scope;
 use super::tree_model::{
-    self, assign, hold, new_object, release_pointer, BSTreeModel, ALPHA_SET_TESTING,
-    CREATE_TREE_BODY, SOURCE_FILE,
+    self, assign, hold, new_object, release_pointer, BSTreeModel, CREATE_TREE_BODY, SOURCE_FILE,
 };
 use super::tree_node;
 use super::trees::{self, pointer, SLOT_BILLBOARD_NODE, SLOT_BRANCH_LEVEL, SLOT_BRANCH_NODE};
@@ -234,7 +233,7 @@ fn add_branches(e: &mut Engine, this: Ptr<BSTreeModel>, node: u32, levels: u16) 
         let geometry = create_geometry(e, this, data, level, TRI_STRIPS_CONSTRUCT);
         let alpha = typed_call!(FAMILY, 0x0066_98f0, tree_model::create_alpha_property(e));
         if !alpha.is_null() {
-            e.call(ALPHA_SET_TESTING, &args![alpha, 0u32]);
+            tree_model::set_alpha_testing(e, alpha.addr(), 0);
             e.call(ATTACH_PROPERTY, &args![geometry, alpha]);
         }
         let properties = BSTreeModel::pspBranchShaderProperties;

@@ -97,8 +97,8 @@ pub fn bhk_convex_sweep_shape_link_object(e: &mut Engine, this: Ptr, stream: u32
             crate::word_as(this),
             crate::word_as(stream)
         )
-    );
-    0
+    ; registers this, stream)
+    .u32()
 }
 
 // Typed from 00ccf5d0
