@@ -19,7 +19,7 @@
 use super::actor_base::cast_form;
 use engine_core::typed::leaf;
 use engine_core::x87::{
-    x87_add, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32, x87_sub,
+    x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32, x87_sub,
 };
 use engine_core::{args, entry, typed_call, Engine};
 
@@ -3789,8 +3789,8 @@ fn passes_kind_test(e: &mut Engine, ebp: u32, h: f32) -> bool {
 /// Table lookup: `angle * (512.0 / period)` truncated (`_ftol2`), masked to 0..512, indexes the
 /// 512 floats at `0x011f_4ae0`.
 pub fn table_value(e: &mut Engine, angle: f32) -> f32 {
-    let scale = e.global::<f64>(TABLE_SIZE) / f64::from(e.global::<f32>(TABLE_PERIOD));
-    let index = unsigned(ftol(e, scale * f64::from(angle))) & 0x1ff;
+    let scale = x87_div(e.global(TABLE_SIZE), x87_load32(e.global(TABLE_PERIOD)));
+    let index = unsigned(ftol(e, x87_mul(scale, x87_m32(angle.to_bits())))) & 0x1ff;
     x87_quiet(e.global::<f32>(TABLE + index * 4))
 }
 

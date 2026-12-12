@@ -61,8 +61,6 @@ const ADDRESSES: &[u32] = &[
     menus::DROP_CURRENT_ITEM,
     menus::SELECT_CURRENT_ITEM,
     menus::CONTAINER_DO_IDLE,
-    menus::LIST_REMOVE_ALL,
-    menus::LIST_DESTRUCTOR,
     menus::DO_USE_STIM,
     menus::DRINK_POTION,
     textures::TEX_MAP_REMOVE,
@@ -103,7 +101,7 @@ mod tests {
     use super::*;
 
     /// The parts whose fix is a native function's guard: they register at no address.
-    const NATIVE_GUARDS: &[&str] = &[menus::NAMELESS_ITEM.env];
+    const NATIVE_GUARDS: &[&str] = &[menus::NAMELESS_ITEM.env, menus::REPAIR_TARGET.env];
 
     #[test]
     fn the_rows_addresses_are_the_parts_once_each() {

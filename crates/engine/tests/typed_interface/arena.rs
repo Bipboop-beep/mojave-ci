@@ -702,7 +702,13 @@ static INDEX: [u32; 24] = [
 
 /// The other families' typed functions the family calls through `typed_call!`: by address in these
 /// tests (their stand-ins answer), each family's own tests run them.
+const MANAGER: u32 = 0x004b_7210;
+const READY: u32 = 0x0093_73f0;
+const ENTER_STACK: u32 = 0x0071_4f70;
+
 const OTHER_FAMILIES: &[u32] = &[
+    MANAGER,
+    READY,
     // The C runtime's `strcpy_s` and `strcat_s` wrappers and its rounding to an integer.
     0x0040_6d30,
     0x0040_6d50,
@@ -835,23 +841,12 @@ impl InArena for Diff {
         callees: &'static [u32],
         plain: &[u32],
     ) -> Diff {
-        const MANAGER: u32 = 0x004b_7210;
-        const READY: u32 = 0x0093_73f0;
-        const ENTER_STACK: u32 = 0x0071_4f70;
         let in_place = engine_typed::interface::interface_cpp::in_place::ADDRESSES
             .iter()
             .copied()
             .filter(|a| !matches!(*a, MANAGER | READY | ENTER_STACK))
             .collect::<Vec<_>>();
-        arena_with_calls(
-            self.goes_by_address(&[MANAGER, READY]),
-            args,
-            callees,
-            plain,
-            &[],
-            None,
-            &in_place,
-        )
+        arena_with_calls(self, args, callees, plain, &[], None, &in_place)
     }
 
     fn in_arena(self, args: &'static [Arg], callees: &'static [u32], plain: &[u32]) -> Diff {

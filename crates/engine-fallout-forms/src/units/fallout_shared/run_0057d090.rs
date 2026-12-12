@@ -983,8 +983,8 @@ fn passes_kind_test(e: &mut Engine, ebp: u32, h: f32) -> bool {
 /// 0..512, indexes the 512 floats at `0x011f_4ae0` (`period` is the float
 /// at `0x011c_a4bc`).
 pub fn fn_0057e960(e: &mut Engine, angle: f32) -> f32 {
-    let scale = e.global::<f64>(TABLE_SIZE) / e.global::<f32>(TABLE_PERIOD) as f64;
-    let index = float_to_int(e, scale * angle as f64) as u32 & 0x1ff;
+    let scale = x87_div(e.global(TABLE_SIZE), x87_load32(e.global(TABLE_PERIOD)));
+    let index = float_to_int(e, x87_mul(scale, x87_m32(angle.to_bits()))) as u32 & 0x1ff;
     quiet(e.global::<f32>(TABLE + index * 4))
 }
 

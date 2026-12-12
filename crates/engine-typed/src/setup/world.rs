@@ -28,7 +28,6 @@ const ROOT: u32 = 0x011d_eb7c;
 const WORLD: u32 = 0x011d_ea10;
 const PLAYER: u32 = 0x011d_ea3c;
 const MAIN_OBJECT: u32 = 0x011d_ea0c;
-const INTERFACE_OFFSCREEN: u32 = 0x011f_91a4;
 const PICKED: u32 = 0x011d_ea20;
 const SCENE_NODE_TABLE: u32 = 0x011f_91c8;
 /// The `Main` object's members: the world accumulator `NiPointer` (+0x88), the rendering-menu
@@ -483,7 +482,12 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
         timed(Column::TargetMarker, || screen_position_of_reference(e));
     }
 
-    if e.global::<u8>(INTERFACE_OFFSCREEN) != 0 {
+    if typed_call!(
+        crate::main_unit::FAMILY,
+        0x0087_09f0,
+        crate::main_unit::main_p2::fn_008709f0(e)
+    ) != 0
+    {
         timed(Column::Interface, || {
             typed_call!(
                 crate::main_unit::FAMILY,
@@ -669,7 +673,11 @@ pub fn water_stages(e: &mut Engine, _this: Ptr) {
             e.set_global(0x011f_f8c4, 0u8);
             let world = e.mem.u32(WORLD);
             e.call(0x0070_ec90, &args![world]);
-            e.set_global(0x011c_7a59, 0u8);
+            typed_call!(
+                crate::main_unit::FAMILY,
+                0x0087_2930,
+                crate::main_unit::main_p2::fn_00872930(e, 0u8)
+            );
         }
         e.set_global(0x011a_9608, saved);
     }

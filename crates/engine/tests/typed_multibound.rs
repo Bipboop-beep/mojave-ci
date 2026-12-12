@@ -472,6 +472,7 @@ fn multibound_add() {
     Diff::new(entry!(0x0045_b070, pass::add(Ptr<_>, u32)))
         .goes_by_address(BATCH_NATIVES)
         .common()
+        .goes_by_address(&[0x0045_bc40, 0x0045_bc60])
         .inputs(&pass_inputs())
         .max_cases(320)
         .setup(|e, case| {
@@ -491,6 +492,7 @@ fn multibound_remove() {
     Diff::new(entry!(0x0045_bc80, pass::remove(Ptr<_>, u8, u8)))
         .goes_by_address(BATCH_NATIVES)
         .common()
+        .goes_by_address(&[0x0045_c4a0, 0x0045_c4c0, 0x0045_c4e0, 0x0045_c570])
         .inputs(&inputs)
         .max_cases(320)
         .setup(|e, case| {

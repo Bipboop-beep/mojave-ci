@@ -1500,6 +1500,8 @@ pub(crate) struct ExtendState {
     /// JohnnyGuitar NVSE's event seams installed ([`Engine::jg_events`]). Set before the threads
     /// start, copied to each thread's engine.
     pub(crate) jg_events: bool,
+    /// Keep a repair menu's current item alive across inventory rebuilds.
+    repair_target_guard: bool,
 }
 
 /// JIP LN NVSE's on-demand hooks (`kHook_*`, `internal/hooks.h` (JIP LN NVSE)), in JIP's order.
@@ -1816,6 +1818,7 @@ impl ExtendState {
             expression_alt_buffer: 0,
             uio: false,
             jg_events: false,
+            repair_target_guard: false,
         }
     }
 
@@ -1848,6 +1851,7 @@ impl ExtendState {
             expression_alt_buffer: self.expression_alt_buffer,
             uio: self.uio,
             jg_events: self.jg_events,
+            repair_target_guard: self.repair_target_guard,
         }
     }
 }
@@ -2441,6 +2445,42 @@ impl Engine {
     /// Sets [`Engine::uio`] (UI Organizer's install, before the threads start).
     pub fn set_uio(&mut self, on: bool) {
         self.extend.uio = on;
+    }
+
+    /// Enables the repair target crash fix for this run, before the game threads start.
+    pub fn set_repair_target_guard(&mut self, on: bool) {
+        self.extend.repair_target_guard = on;
+    }
+
+    /// The open repair menu still refers to this item after the list behind it empties.
+    /// Detach it from the list before the game deletes the owned items. The menu's
+    /// destructor clears the menu pointer but leaves the target pointer behind.
+    pub fn keep_repair_target(&mut self, list: u32) {
+        if !self.extend.repair_target_guard {
+            return;
+        }
+        const REPAIR_MENU: u32 = 0x011d_a75c;
+        const REPAIR_TARGET_ENTRY: u32 = 0x011d_a760;
+        let target = self.global::<u32>(REPAIR_TARGET_ENTRY);
+        if self.global::<u32>(REPAIR_MENU) == 0 || target == 0 {
+            return;
+        }
+        let mut items = Vec::new();
+        let mut node = self.mem.u32(list + 8);
+        while node != 0 {
+            let item = self.mem.u32(node);
+            if item == 0 {
+                break;
+            }
+            items.push(item);
+            node = self.mem.u32(node + 4);
+        }
+        items.push(self.mem.u32(list + 4));
+        for item in items.into_iter().filter(|&i| i != 0) {
+            if self.mem.u32(item + 4) == target {
+                self.mem.set_u32(item + 4, 0);
+            }
+        }
     }
 
     /// Whether JohnnyGuitar NVSE's event seams are in (`crates/johnnyguitar`, while it answers

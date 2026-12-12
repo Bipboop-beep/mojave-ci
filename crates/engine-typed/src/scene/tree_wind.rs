@@ -39,7 +39,6 @@ const WIND_MATRICES: u32 = 4;
 const LEAF_MATRIX: u32 = 2;
 /// The two table lookups the wind matrix's angles go through (`cdecl(angle)`, `ST0`).
 const SWAY_FIRST: u32 = 0x0063_c600;
-const SWAY_SECOND: u32 = 0x0057_e960;
 /// Gives the tree shaders a wind matrix (`cdecl(index, angle, angle)`) and the leaves' movement
 /// (`cdecl(rock amount, rustle amount, rock time, rustle time)`).
 const SET_WIND_MATRIX: u32 = 0x00bb_2fc0;
@@ -271,13 +270,22 @@ fn matrix_angles(e: &mut Engine, wind: u32, matrix: u32) -> [u32; 2] {
         e.set_global(phase, rescaled);
     }
     let amplitude = x87_store32(x87_mul(load(e, wind), e.global(TWENTY)));
-    [(SWAY_FIRST, 0), (SWAY_SECOND, 4)].map(|(sway, frequency)| {
+    [0, 4].map(|frequency| {
         let product = x87_mul(
             x87_load32(amplitude),
             operand(e, FREQUENCIES + 8 * matrix + frequency),
         );
         let angle = x87_store32(x87_mul(product, operand(e, phase)));
-        x87_store32(e.call(sway, &args![angle]).f64())
+        if frequency == 0 {
+            x87_store32(e.call(SWAY_FIRST, &args![angle]).f64())
+        } else {
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0057_e960,
+                crate::forms::fallout_shared::table_value(e, f32::from_bits(angle))
+            )
+            .to_bits()
+        }
     })
 }
 

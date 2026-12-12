@@ -160,6 +160,7 @@ pub(super) fn reaches(
     for case in cases(inputs, 512).iter().filter(|case| !stops(case)) {
         let mut e = Engine::new_untyped_for_test();
         let words = setup(&mut e, case);
+        e.call_log = Some(Vec::new());
         e.call(at, &words);
         for (n, (_, is_taken)) in taken.iter_mut().zip(branches) {
             *n += u32::from(is_taken(&e));
@@ -247,7 +248,6 @@ pub(super) fn construct_world(e: &mut Engine) {
         e,
         &[
             (0x00b4_dec0, 2),
-            (0x0049_02f0, 2),
             (0x0051_d000, 2),
             (0x0064_04b0, 5),
             (0x00a5_bca0, 2),
@@ -723,12 +723,13 @@ fn viewer_strings_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     }
     let node = node(e, models[0]);
     let changes = case.word(2);
-    let added = e.mem.alloc(4);
-    stand_in(e, 0x0096_a610, 1, move |e, a| {
-        let string = e.mem.u32(a[1]);
-        log(e, 0x0096_a610, string);
-        let n = e.mem.u32(added) + 1;
-        e.mem.set_u32(added, n);
+    e.map(STRINGS, 0x10);
+    e.mem.set_u16(STRINGS + 8, 16);
+    stand_in(e, SET_STRING, 1, move |e, a| {
+        let string = e.mem.u32(a[2]);
+        log(e, SET_STRING, string);
+        let n = a[1] + 1;
+        e.mem.set_u16(STRINGS + 0xa, n as u16);
         if n == changes {
             e.mem.set_u32(node + MODEL, models[1]);
         }
@@ -744,6 +745,9 @@ fn node_viewer_strings() {
         .inputs(VIEWER_STRINGS)
         .setup(viewer_strings_setup)
         .local_at(0x0096_a610, 1, 4)
+        .local_at(0x0047_0000, 2, 4)
+        .local_at(SET_STRING, 2, 4)
+        .goes_by_address(&[SET_STRING])
         .run()
         .assert_same();
 }
@@ -781,21 +785,20 @@ fn node_levels_and_strings_reach_every_branch() {
                 added_lines(e).contains(&format!("Seed = {}", 0x8765_4322u32 as i32).into_bytes())
             }),
             ("a failed allocation", |e| {
-                logged(e, ADD_STRING).contains(&0)
+                logged(e, SET_STRING).contains(&0)
             }),
         ],
     );
 }
 
-/// The viewer strings' add (`0096a610`), whose stand-in logs each line it is handed.
-const ADD_STRING: u32 = 0x0096_a610;
+const SET_STRING: u32 = 0x0096_ae90;
 
 /// The list the viewer strings are added to, which the add's stand-in logs first.
-const STRINGS: u32 = 0x1234_5678;
+const STRINGS: u32 = 0x0334_5678;
 
 /// The texts of the lines the viewer strings added (a failed allocation's null line left out).
 fn added_lines(e: &Engine) -> Vec<Vec<u8>> {
-    logged(e, ADD_STRING)
+    logged(e, SET_STRING)
         .into_iter()
         .filter(|&line| line != 0 && line != STRINGS)
         .map(|line| e.mem.cstr(line))

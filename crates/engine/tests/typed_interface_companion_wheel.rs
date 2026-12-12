@@ -119,6 +119,7 @@ const CALLEES: &[u32] = &[
 /// The other families' typed functions this unit's code reaches through `typed_call!`: they go
 /// by address in these tests (their stand-ins answer), and their own families' tests run them.
 const OTHER_FAMILIES: &[u32] = &[
+    0x0045_3a70,
     0x0070_0320,
     0x00a0_1350,
     0x00a0_12d0,
@@ -607,7 +608,6 @@ const STATS_MENU_IN_PLACE: &[u32] = &[
     0x0073_ac90,
     0x007b_5370,
     0x0070_ed80,
-    0x0045_3a70,
     0x0040_6db0,
     0x0040_39a0,
     0x004d_5e00,

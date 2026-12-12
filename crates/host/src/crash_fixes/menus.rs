@@ -8,7 +8,6 @@ use super::Part;
 use engine::engine_typed::interface::item_list_box;
 use engine::prelude::*;
 use engine::units::fallout_ai::actor_magic::actor_drink_potion;
-use engine::units::fallout_interface::bartermenu::{fn_007308e0, list_box_item_change_remove_all};
 use engine::units::fallout_interface::companionwheelmenu::companion_wheel_menu_do_use_stim;
 use engine::units::fallout_interface::containermenu::container_menu_do_idle;
 use engine::units::fallout_interface::inventorymenu::{
@@ -22,10 +21,6 @@ pub const DROP_CURRENT_ITEM: u32 = 0x0078_0c50;
 pub const SELECT_CURRENT_ITEM: u32 = 0x0078_0d60;
 /// `ContainerMenu::DoIdle` (Xbox PDB).
 pub const CONTAINER_DO_IDLE: u32 = 0x0075_eac0;
-/// The item list box's "remove all" (`ListBox<ItemChange *>`, engine map) and its destructor,
-/// which empties the list the same way first.
-pub const LIST_REMOVE_ALL: u32 = 0x0073_0950;
-pub const LIST_DESTRUCTOR: u32 = 0x0073_08e0;
 /// `CompanionWheelMenu::Do_UseStim` (engine map) and `Actor::DrinkPotion` (Xbox PDB).
 pub const DO_USE_STIM: u32 = 0x0075_6490;
 pub const DRINK_POTION: u32 = 0x008c_1f80;
@@ -176,66 +171,13 @@ fn clear_subtitle_when_due(e: &mut Engine, this: u32) {
 pub const REPAIR_TARGET: Part = Part {
     name: "repair target kept while the repair menu is open",
     env: "NV_CRASH_FIX_REPAIR_TARGET",
-    addresses: &[LIST_REMOVE_ALL, LIST_DESTRUCTOR],
+    addresses: &[],
     summary: "an item list rebuilt behind the open repair menu no longer frees the item being repaired, so the menu keeps the right item and values and the repair no longer stops the game",
     install: install_repair_target,
 };
 
 fn install_repair_target(e: &mut Engine) {
-    e.register(LIST_REMOVE_ALL, remove_all_keeping_repair_target);
-    e.register(LIST_DESTRUCTOR, destroy_keeping_repair_target);
-}
-
-/// `RepairMenu::pMe` and `RepairMenu::pBrokenItem` (Xbox PDB): the open repair menu and the
-/// entry it repairs. The menu's destructor clears only the first.
-const REPAIR_MENU: u32 = 0x011d_a75c;
-const REPAIR_TARGET_ENTRY: u32 = 0x011d_a760;
-
-/// Emptying an item list deletes every entry's data (`004459e0`, when the list owns it), the
-/// open repair menu's target among them, and the menu then works on freed memory. While the
-/// repair menu is open, the list item that holds the target gives it up first: the list empties
-/// as the game's, every other entry's data freed, and the target stays where the menu keeps it.
-/// The target is not freed later: the inventory's highlighted entry may name it too, and one
-/// entry a rebuild is too small to matter.
-fn remove_all_keeping_repair_target(e: &mut Engine, a: &[u32]) -> Ret {
-    keep_repair_target(e, a[0]);
-    list_box_item_change_remove_all(e, Ptr::new(a[0]));
-    Ret::default()
-}
-
-/// The destructor empties the list the same way first. Its other callers reach it by its address
-/// too: the barter menu's destructor (`0072d0a0`, its two item lists) and the list's deleting
-/// destructor (`00731580`); its own "remove all" runs after the keep.
-fn destroy_keeping_repair_target(e: &mut Engine, a: &[u32]) -> Ret {
-    keep_repair_target(e, a[0]);
-    fn_007308e0(e, Ptr::new(a[0]));
-    Ret::default()
-}
-
-/// The list items "remove all" reaches (the list's first item at +4, then the nodes from +8,
-/// item at +0 and next at +4, up to the first node with no item, as its walk goes): the one
-/// whose data (+4) is the repair menu's target forgets it.
-fn keep_repair_target(e: &mut Engine, list: u32) {
-    let target = e.global::<u32>(REPAIR_TARGET_ENTRY);
-    if e.global::<u32>(REPAIR_MENU) == 0 || target == 0 {
-        return;
-    }
-    let mut items = Vec::new();
-    let mut node = e.mem.u32(list + 8);
-    while node != 0 {
-        let item = e.mem.u32(node);
-        if item == 0 {
-            break;
-        }
-        items.push(item);
-        node = e.mem.u32(node + 4);
-    }
-    items.push(e.mem.u32(list + 4));
-    for item in items.into_iter().filter(|&i| i != 0) {
-        if e.mem.u32(item + 4) == target {
-            e.mem.set_u32(item + 4, 0);
-        }
-    }
+    e.set_repair_target_guard(true);
 }
 
 /// The wheel's stimpak taken from the companion too.
@@ -345,6 +287,11 @@ mod tests {
     use super::*;
     use std::panic::{catch_unwind, AssertUnwindSafe};
     use std::rc::Rc;
+
+    const LIST_REMOVE_ALL: u32 = 0x0073_0950;
+    const LIST_DESTRUCTOR: u32 = 0x0073_08e0;
+    const REPAIR_MENU: u32 = 0x011d_a75c;
+    const REPAIR_TARGET_ENTRY: u32 = 0x011d_a760;
 
     /// A test engine with `part` installed or not, the pages of the globals mapped and every
     /// call logged.
