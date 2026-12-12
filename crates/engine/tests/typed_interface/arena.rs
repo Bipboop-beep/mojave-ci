@@ -944,6 +944,8 @@ const OTHER_FAMILIES: &[u32] = &[
     0x00a7_12f0,
     0x00aa_13e0,
     0x00b5_ca70,
+    0x0044_31f0,
+    0x0044_59e0,
 ];
 
 /// The world's settings for a Diff of the family.
