@@ -79,6 +79,7 @@ const BATCH_NATIVES: &[u32] = &[
     0x0040_1170,
     0x0040_6d30,
     0x0040_6d50,
+    0x0045_2440,
 ];
 
 /// The game update family's functions these tests reach through `typed_call!`: their own tests run

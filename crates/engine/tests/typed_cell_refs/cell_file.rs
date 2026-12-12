@@ -183,6 +183,7 @@ const ARRAY_COUNT: u32 = 8;
 const BY_ADDRESS: &[u32] = &[
     0x0088_1d10,
     0x0088_1c90,
+    0x0045_2440,
     0x0042_5fd0,
     0x0054_4c30,
     0x0054_4c60,

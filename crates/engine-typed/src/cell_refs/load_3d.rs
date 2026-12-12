@@ -155,7 +155,6 @@ const REFERENCE_MULTIBOUND: u32 = 0x0056_9920;
 const ROOM_OF: u32 = 0x0056_99b0;
 const ROOM_NODE: u32 = 0x0045_c650;
 const ROOM_HAS_MULTIBOUND: u32 = 0x0057_c6a0;
-const FORM_FLAG_TEST: u32 = 0x0045_2440;
 const MULTIBOUND_DATA_TEST: u32 = 0x0057_bd80;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
@@ -308,7 +307,7 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
             && base_form_is(e, this, u32::from(FORM_TYPE_23))
             && !{
                 let base = base_form(e, this);
-                e.call(FORM_FLAG_TEST, &args![base]).bool()
+                super::base_is_cell_water(e, base)
             }
         {
             check_water_multibound(e, this, frame);
