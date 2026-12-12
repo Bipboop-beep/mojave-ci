@@ -16951,6 +16951,7 @@ fn subclass_textures() {
         setups::subclass_textures(Ptr<_>, Ptr<_>)
     ))
     .shader_translated()
+    .family(&engine_typed::havok::HAVOK)
     .float_sweep(0)
     .goes_by_address(&[
         0x00b7_d200,

@@ -185,10 +185,8 @@ fn sky_equal_and_clamp() {
     ))
     .common()
     .inputs(&[Input::Of(&[0, 0x1234, 0xffff_ffff])])
-    .setup(|e, case| {
-        e.register(0x00c9_a420, move |_, a| ret(a[0] ^ a[1]));
-        vec![0x1000, case.word(0)]
-    })
+    .family(&engine_typed::havok::HAVOK)
+    .setup(|_, case| vec![0x1000, case.word(0)])
     .run()
     .assert_same();
     Diff::new(entry!(

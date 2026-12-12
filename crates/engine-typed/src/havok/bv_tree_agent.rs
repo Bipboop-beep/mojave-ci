@@ -22,8 +22,6 @@ const LABEL_BV_TREE: u32 = 0x010c_ea04;
 const LABEL_QUERY_TREE: u32 = 0x010c_e7e0;
 const LABEL_NARROW_PHASE: u32 = 0x010c_e9f4;
 const LABEL_END: u32 = 0x0107_6f38;
-/// `hkpNullAgent::getNullAgent` (no arguments).
-const NULL_AGENT: u32 = 0x00d1_07a0;
 const MEM_MOVE: u32 = 0x00d2_cc70;
 const SET_OUT_OF_MEMORY_STATE: u32 = 0x00d8_8040;
 const STATISTICS_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
@@ -174,6 +172,14 @@ fn create_from_dispatcher(e: &mut Engine, ctx: &AgentContext, shape: u32, owner_
     .u32()
 }
 
+fn get_null_agent(e: &mut Engine) -> u32 {
+    typed_call!(
+        FAMILY,
+        0x00d1_07a0,
+        super::callbacks::hkp_null_agent_get_null_agent(e)
+    )
+}
+
 /// The agent for one key: the child record, then the filter; the create function when the
 /// filter allows the pair, the null agent otherwise.
 fn make_agent(e: &mut Engine, ctx: &AgentContext, key: u32, owner_word: u32) -> u32 {
@@ -181,7 +187,7 @@ fn make_agent(e: &mut Engine, ctx: &AgentContext, key: u32, owner_word: u32) -> 
     if filter_enabled(e, ctx, key) {
         create_from_dispatcher(e, ctx, shape, owner_word)
     } else {
-        e.call(NULL_AGENT, &args![]).u32()
+        get_null_agent(e)
     }
 }
 
@@ -695,7 +701,7 @@ pub fn update_shape_collection_filter(
             let key = e.mem.u32(e.mem.u32(this + 0xc).wrapping_add(offset));
             let enabled = filter_enabled(e, &ctx, key);
             let entry = e.mem.u32(this + 0xc).wrapping_add(offset);
-            let null_agent = e.call(NULL_AGENT, &args![]).u32();
+            let null_agent = get_null_agent(e);
             if enabled {
                 if e.mem.u32(entry + 8) == null_agent {
                     let owner_word = e.mem.u32(this + 8);
@@ -716,7 +722,7 @@ pub fn update_shape_collection_filter(
                 let agent = e.mem.u32(entries.wrapping_add(offset) + 8);
                 e.vcall(agent, 0x1c, &args![destroy_word]);
                 let entry = e.mem.u32(this + 0xc).wrapping_add(offset);
-                let null_agent = e.call(NULL_AGENT, &args![]).u32();
+                let null_agent = get_null_agent(e);
                 e.mem.set_u32(entry + 8, null_agent);
             }
             index += 1;

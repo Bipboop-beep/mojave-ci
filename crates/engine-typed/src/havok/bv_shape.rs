@@ -148,15 +148,5 @@ pub fn deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
         0x00c9_d930,
         crate::havok::bv_shape::destructor(e, crate::word_as(this))
     );
-    if flags & 1 != 0 {
-        let router = engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c8_5750,
-            crate::havok::agents::memory_router(e)
-        );
-        let allocator = e.mem.u32(router + 0x10);
-        let size = u32::from(e.mem.u16(this.addr() + 4));
-        e.vcall(allocator, 8, &args![this, size]);
-    }
-    this
+    super::deletion::release_storage(e, this, flags)
 }

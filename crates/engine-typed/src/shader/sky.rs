@@ -49,8 +49,6 @@ const SETTING: u32 = 0x011f_941e;
 const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// The byte `011ff8c4`: chooses pass 0x23e over 0x23d for sky object type 3.
 const PASS_FLAG: u32 = 0x011f_f8c4;
-/// `00c9a420`, where `IsEqual` jumps (`thiscall`, one word: the other object).
-const IS_EQUAL: u32 = 0x00c9_a420;
 
 image! {
     /// `SkyShaderProperty` on PC, 0x90 bytes: the fields this module reads, the rest unnamed.
@@ -93,7 +91,11 @@ fn add_pass(e: &mut Engine, passes: u32, geometry: u32, pass: u32) {
 /// `IsEqual` (`00ba_e710`, slot +0x5c of the property's vtable): a jump to `00c9a420` with
 /// `this` and its one word; answers the target's `EAX`.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: u32) -> u32 {
-    e.call(IS_EQUAL, &args![this, other]).u32()
+    u32::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_a420,
+        crate::havok::callbacks::constant_00c9a420(e, this.addr(), other)
+    ))
 }
 
 // Typed from 00bae720

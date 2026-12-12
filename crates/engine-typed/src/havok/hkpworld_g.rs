@@ -17,9 +17,8 @@ use engine_core::sync_direct;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, Engine};
 
-/// The job queue's add, the job header initializer and the semaphore acquire.
+/// The job queue's add and the semaphore acquire.
 const JOB_QUEUE_ADD_JOB: u32 = 0x00d0_4b90;
-const JOB_HEADER_INIT: u32 = 0x00d0_5de0;
 const SEMAPHORE_ACQUIRE: u32 = 0x00d0_4380;
 
 /// The profiling stream's TLS index (`0126835c`).
@@ -199,7 +198,11 @@ pub fn fn_00c92290(
         e.mem.set_u32(job.wrapping_add(0x30), 0x40);
         e.mem.set_u32(job.wrapping_add(0x34), array);
         e.mem.set_u32(job.wrapping_add(0x38), count as u32);
-        e.call(JOB_HEADER_INIT, &args![job]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00d0_5de0,
+            super::callbacks::ignore_00d05de0(e, Ptr::new(job))
+        );
         let tree = e.mem.u32(at.wrapping_add(KDTREE_MANAGER));
         if tree != 0 && e.vcall(tree, 0x10, &args![]).bool() {
             let first = e.mem.u32(tree.wrapping_add(0xc));

@@ -126,6 +126,7 @@ pub mod convex_transform_shape;
 pub mod convex_vertices_shape;
 pub mod cylinder_shape;
 pub mod decal_caster;
+pub mod deletion;
 pub mod filter;
 pub mod gsk;
 pub mod height_field;
@@ -1573,5 +1574,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         (0x00cc_f850, get_first_vertex_entry as AbiFn),
     ];
     all.extend(callbacks::funcs());
+    all.extend(deletion::funcs());
     all
 }

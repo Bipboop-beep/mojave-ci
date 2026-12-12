@@ -35,6 +35,8 @@ use std::cell::Cell;
 
 #[path = "typed_havok/callbacks.rs"]
 mod callbacks;
+#[path = "typed_havok/deletion.rs"]
+mod deletion;
 
 const VT_FN: u32 = 0x00ff_2000;
 
@@ -18666,6 +18668,14 @@ fn phantom(e: &mut Engine, entries: &[(u32, u32)], capacity: u32, changed: u8) -
     p
 }
 
+fn null_agent_at_static_address(e: &mut Engine) -> u32 {
+    const NULL_AGENT: u32 = 0x0126_87fc;
+    e.map(NULL_AGENT, 0x20);
+    let table = vtable(e, &[]);
+    e.mem.set_u32(NULL_AGENT, table);
+    NULL_AGENT
+}
+
 /// An agent whose slots log their words.
 fn logging_agent(e: &mut Engine) -> u32 {
     let mut slots = Vec::new();
@@ -19909,12 +19919,7 @@ fn havok_bv_tree_agent_update_shape_collection_filter() {
     ])
     .setup(|e, c| {
         world(e);
-        let null_agent = object(e, 0x20, &[], &[]);
-        e.mem.set_u32(LOG + 0x3f94, null_agent);
-        e.register(0x00d1_07a0, |e, _| Ret {
-            eax: e.mem.u32(LOG + 0x3f94),
-            ..Ret::default()
-        });
+        let null_agent = null_agent_at_static_address(e);
         let real_agent = logging_agent(e);
         let entries = [
             (
@@ -19953,12 +19958,7 @@ fn havok_bv_tree_agent_prepare_collision_partners() {
     ])
     .setup(|e, c| {
         world(e);
-        let null_agent = object(e, 0x20, &[], &[]);
-        e.mem.set_u32(LOG + 0x3f94, null_agent);
-        e.register(0x00d1_07a0, |e, _| Ret {
-            eax: e.mem.u32(LOG + 0x3f94),
-            ..Ret::default()
-        });
+        let null_agent = null_agent_at_static_address(e);
         let real_agent = logging_agent(e);
         let entries = [
             (
@@ -20009,12 +20009,7 @@ fn havok_bv_tree_agent_process_collision() {
     .max_cases(16)
     .setup(|e, c| {
         world(e);
-        let null_agent = object(e, 0x20, &[], &[]);
-        e.mem.set_u32(LOG + 0x3f94, null_agent);
-        e.register(0x00d1_07a0, |e, _| Ret {
-            eax: e.mem.u32(LOG + 0x3f94),
-            ..Ret::default()
-        });
+        let null_agent = null_agent_at_static_address(e);
         let real_agent = logging_agent(e);
         let entries = [
             (
@@ -23113,7 +23108,7 @@ fn havok_env_camera_caster_pick() {
         });
         e.register(0x009c_71c0, |_, _| 0u32.into_ret());
         e.register(0x0093_06d0, |_, _| CONTROLLER.into_ret());
-        e.register(0x0045_6610, |_, a| ret((a[0] & 1) as u32));
+        e.register(0x0045_6610, |_, a| ret(a[0] & 1));
         e.register(0x0045_8620, |_, _| Ret::default());
         e.register(0x0062_1b60, |_, _| Ret::default());
         e.register(0x00ca_bad0, |_, _| Ret::default());

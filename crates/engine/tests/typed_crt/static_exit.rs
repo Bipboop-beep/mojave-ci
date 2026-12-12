@@ -369,7 +369,7 @@ fn vector() {
     check_vector(
         Diff::new(entry!(0x00fd_cf70, static_exit::destroy_array_00fdcf70())),
         0x0120_05e0,
-        0x4 * 0x1,
+        0x4,
     );
     check_vector(
         Diff::new(entry!(0x00fd_d0d0, static_exit::destroy_array_00fdd0d0())),

@@ -877,9 +877,6 @@ fn subclass_stage_calls(pass_type: u32) -> Option<&'static [StageCall]> {
     })
 }
 
-/// The empty function three of the first subclass's lists call (`00d3dd00`).
-const EMPTY_SETTER: u32 = 0x00d3_dd00;
-
 // Typed from 00bce500
 /// The first subclass's `SetupGeometryTextures` (vtable `010bb7a8` slot 0x78), `thiscall(shader, state)` (not a
 /// Ghidra function: typed from its bytes): for the pass types with a stage list ([`subclass_stage_calls`]) its
@@ -924,7 +921,11 @@ pub fn subclass_textures(e: &mut Engine, this: Ptr, state: Ptr) {
                 shader::textures::stage_light_texture(e, stage)
             ),
             StageCall::N(a, b, c) => {
-                e.call(EMPTY_SETTER, &args![this.addr(), property, a, b, c]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00d3_dd00,
+                    crate::havok::callbacks::ignore_00d3dd00(e, this, property, a, b, c)
+                );
             }
         }
     }
