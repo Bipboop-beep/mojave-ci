@@ -1578,6 +1578,7 @@ fn script_is_guard_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0040_1170, 0x0050_2430])
+    .goes_by_address(&[0x005f_6e60])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);

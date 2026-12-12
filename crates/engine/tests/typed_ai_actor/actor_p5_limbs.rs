@@ -275,6 +275,7 @@ const BY_ADDRESS: &[u32] = &[
     0x004f_d400,
     0x005d_43c0,
     0x0064_47b0,
+    0x004a_de00,
 ];
 
 struct Rng(u64);

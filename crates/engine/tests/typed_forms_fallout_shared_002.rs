@@ -726,6 +726,7 @@ fn bgs_004f8d50_addon_node_reader() {
         bgsaddonnode::fn_004f8d50(Ptr, Ptr) -> bool
     ))
     .goes_by_address(&[0x0040_3570, 0x0044_8bf0, 0x0048_5110])
+    .goes_by_address(&[0x0040_1660])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w0 = case.word(0);
@@ -765,6 +766,7 @@ fn bgs_004f8fe0_addon_node_save() {
     Diff::new(entry!(0x004f_8fe0, bgsaddonnode::bgs_addon_node_save(Ptr)))
         .goes_by_address(&[0x0048_55a0, 0x0048_5680, 0x0048_5910, 0x0048_5990])
         .goes_by_address(&[0x0040_1500])
+        .goes_by_address(&[0x0051_2810])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -1677,6 +1679,7 @@ fn bd_005e4d80_load() {
             0x0068_38b0,
         ])
         .goes_by_address(&[0x005e_3af0])
+        .goes_by_address(&[0x0040_1660])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -1947,6 +1950,7 @@ fn bd_005e55e0_hide_below() {
         bgsbodypartdata::fn_005e55e0(Ptr, u32, u32, u32, u32)
     ))
     .goes_by_address(&[0x007f_a950, 0x0096_11e0])
+    .goes_by_address(&[0x004a_ae30])
     .cases()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -1968,6 +1972,7 @@ fn bd_005e5750_show_child_limbs() {
         bgsbodypartdata::bgs_body_part_data_show_child_limbs(Ptr, u32, u32, u32, u32)
     ))
     .goes_by_address(&[0x007f_a950, 0x0096_11e0])
+    .goes_by_address(&[0x004a_ae30])
     .cases()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -2564,6 +2569,7 @@ fn cp_0058a450_destructor() {
             0x005f_4bb0,
             0x0068_08b0,
         ])
+        .goes_by_address(&[0x008d_7dc0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -2656,6 +2662,7 @@ fn cp_0058a9e0_load() {
             0x0058_b960,
         ])
         .goes_by_address(&[0x0068_0960])
+        .goes_by_address(&[0x0040_1660])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -2787,6 +2794,7 @@ fn cp_0058aef0_init_parents() {
             0x005f_4bb0,
             0x00ec_43fb,
         ])
+        .goes_by_address(&[0x008d_7dc0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -3050,6 +3058,7 @@ fn cp_0058a750_compare() {
 fn cp_0058a870_duplicate() {
     Diff::new(entry!(0x0058_a870, bgscamerapath::fn_0058a870(Ptr, u8, u32) -> u32))
         .goes_by_address(&[0x005f_4bb0, 0x0085_3130, 0x00ec_43fb])
+        .goes_by_address(&[0x008d_7dc0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let w0 = case.word(0);

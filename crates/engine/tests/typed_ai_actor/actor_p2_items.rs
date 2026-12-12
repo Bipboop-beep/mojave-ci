@@ -129,9 +129,9 @@ fn stand_ins(e: &mut Engine) {
         ($($a:literal => $id:ident),* $(,)?) => { $( e.register($a, answered::<$id>); )* };
     }
     answered_at!(
-        0x004c_0bf0 => FORM_FLAG, 0x0052_5a90 => AMMO, 0x004f_d360 => AMMO_FLAG,
+        0x004c_0bf0 => FORM_FLAG, 0x0052_5a90 => AMMO, 0x004f_d420 => AMMO_FLAG,
         0x0047_bcf0 => NOT_80, 0x0046_e8c0 => FLAG_20, 0x005b_6f70 => DEBUG,
-        0x0046_1130 => MATRIX, 0x004a_de00 => NODE, 0x004a_ae30 => BACKPACK,
+        0x0046_1130 => MATRIX, 0x00c4_b470 => NODE, 0x00c4_b310 => BACKPACK,
         0x0052_5420 => OVERRIDE, 0x0082_1660 => ACTOR_WEIGHT, 0x0048_ebc0 => FORM_WEIGHT,
         0x0041_8b10 => CAN_NOT_WEAR, 0x004c_8c10 => QUERY, 0x004c_7400 => QUERY,
         0x004c_6f60 => QUERY, 0x004c_afe0 => QUERY,

@@ -534,6 +534,7 @@ fn actor_p2_speed_jump_and_swim() {
     ))
     .in_ai(JUMP_SEEDS, &[], |w, _| vec![w.actor])
     .goes_by_address(&[0x005f_4d60])
+    .goes_by_address(&[0x005c_0880])
     .run()
     .assert_same();
     Diff::new(entry!(

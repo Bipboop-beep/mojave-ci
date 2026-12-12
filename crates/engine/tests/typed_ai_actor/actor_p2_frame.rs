@@ -116,6 +116,7 @@ impl Frame for Diff {
             .family(&leaf::LEAVES)
             .goes_by_address(by_address)
             .goes_by_address(&[
+                0x0040_ab30,
                 0x0048_f810,
                 0x0049_0330,
                 0x0049_55a0,

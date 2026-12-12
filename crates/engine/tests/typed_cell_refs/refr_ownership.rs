@@ -362,6 +362,7 @@ fn scale() {
     Diff::new(entry!(0x0056_7400, refr_ownership::scale(u32) -> f32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x0094_4300])
         .run()
         .assert_same();
 }

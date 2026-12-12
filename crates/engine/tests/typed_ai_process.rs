@@ -2225,7 +2225,7 @@ fn low_process_reaches() {
             vec![
                 calls(e, 0x0047_0470) > 0,
                 calls(e, 0x0047_0470) == 0,
-                calls(e, 0x0093_7b30) > 0,
+                calls(e, 0x0093_70b0) > 0,
             ]
         },
     );
@@ -2251,7 +2251,7 @@ fn low_process_reaches() {
         &MANY,
         World::low_buffer,
         &["the modifiers reverted"],
-        |e, _, _| vec![calls(e, 0x0093_7b30) > 0],
+        |e, _, _| vec![calls(e, 0x0093_70b0) > 0],
     );
     reaches(
         0x0092_e560,

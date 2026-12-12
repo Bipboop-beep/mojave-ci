@@ -2712,7 +2712,7 @@ fn map_and_landscape_loaders_keep_their_different_unknown_chunk_results() {
 
                 e.register(READ_CHUNK, |e, a| {
                     assert_eq!(a[2], 0);
-                    let size = e.mem.u32(a[0] + WORD_SIZE);
+                    let size = e.mem.u32(a[0] + ACTUAL_CHUNK_SIZE);
                     for index in 0..size {
                         e.mem.set_u8(a[1] + index, 0x41 + index as u8);
                     }

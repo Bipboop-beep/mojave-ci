@@ -61,13 +61,11 @@ const CELL_HAVOK_WORLD: u32 = 0x0041_b9a0;
 
 /// The callees that stand in, by index: stand-in `K` counts at `COUNTS + 4K` and answers
 /// `ANSWERS + 4K`.
-const STAND_INS: [u32; 14] = [
+const STAND_INS: [u32; 12] = [
     0x00fd_f05c, // EnterCriticalSection
     0x0082_f1f0, // the leave
-    0x0045_1570,
     VT_SLOT_8,
     0x0046_2290,
-    0x008d_7dc0,
     0x00af_e0d0,
     0x0055_4910,
     0x0055_49d0,
@@ -77,10 +75,10 @@ const STAND_INS: [u32; 14] = [
     CELL_HAVOK_WORLD,
     0x0054_97a0, // the cell's node
 ];
-const WATER_NODE: u32 = 10;
-const CELL_TOGGLE: u32 = 11;
-const HAVOK_WORLD: u32 = 12;
-const CELL_NODE: u32 = 13;
+const WATER_NODE: u32 = 8;
+const CELL_TOGGLE: u32 = 9;
+const HAVOK_WORLD: u32 = 10;
+const CELL_NODE: u32 = 11;
 /// The `.hkx` suffix the save appends.
 const HKX_SUFFIX: u32 = 0x0101_7cec;
 /// The grid's slot 8, registered here.
@@ -135,6 +133,9 @@ fn world(e: &mut Engine, seed: u32) {
             e.mem.set_u32(page + i, PATTERN);
         }
     }
+    const GRID_POINTER: u32 = 0x011f_95e8;
+    e.map(GRID_POINTER, 4);
+    e.mem.set_u32(GRID_POINTER, 0);
     e.map(CONTROL, 0x2000);
     e.mem.set_u32(LOCALE_CHANGED, 0);
     e.register(0x0045_1010, |e, _| ret(e.mem.u32(EXTERIOR_WORLD)));
@@ -145,7 +146,7 @@ fn world(e: &mut Engine, seed: u32) {
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    register!(0 1 2 3 4 5 6 7 8 9 10 11 12 13);
+    register!(0 1 2 3 4 5 6 7 8 9 10 11);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -290,6 +291,8 @@ fn tes_grid_reset() {
     Diff::new(entry!(0x0045_3940, tes_helpers::grid_reset(Ptr)))
         .common()
         .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&dispatch::DISPATCH)
+        .family(&scene::SCENE)
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x8000_0000])])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -317,7 +320,7 @@ fn tes_setting_011c3c90() {
 #[test]
 fn tes_reset() {
     const PIN_COUNT: u32 = 0x80;
-    const UNLOAD: usize = 4;
+    const UNLOAD: usize = 3;
     const INTERIOR: u32 = 0x34;
     const INSIDE: u32 = 0x38;
     const OUTSIDE: u32 = 0x3c;

@@ -4460,6 +4460,9 @@ const BATCH_NATIVES: &[u32] = &[
     0x0045_3490,
     0x0056_f700,
     0x0057_0f70,
+    0x0059_1300,
+    0x0067_da80,
+    0x0040_39a0,
 ];
 
 /// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
@@ -13276,6 +13279,8 @@ fn xs_reach_stand_ins(e: &mut Engine) {
     }
     e.register(0x0042_f5f0, xs_resize::<0x0042_f5f0>);
     e.register(0x0042_f780, xs_store::<0x0042_f780>);
+    e.register(0x0043_8260, xs_hit::<0x0043_8260>);
+    e.register(0x0043_8280, xs_hit::<0x0043_8280>);
     e.register(0x0042_dee0, xs_hit::<0x0042_dee0>);
     e.register(0x0042_e680, xs_hit::<0x0042_e680>);
     e.register(0x0042_e250, xs_pick::<0x0042_e250>);
@@ -13584,7 +13589,7 @@ fn xs_stand_ins(e: &mut Engine) {
         0x005a_e3d0, 0x009a_5f90, 0x009a_5ff0, 0x0043_5e40, 0x005a_9db0, 0x005a_9f20, 0x005a_8b80,
         0x005a_8bc0, 0x005a_bf60, 0x005a_a090, 0x0047_5920, 0x0047_59a0, 0x0040_a1e0, 0x0082_54c0,
         0x0040_a250, 0x0082_5550, 0x0080_6a10, 0x0080_6a90, 0x0080_6b00, 0x0080_6b50, 0x0083_fb10,
-        0x0083_fbe0, 0x0043_aa40, 0x0043_aaa0, 0x0083_5fe0, 0x0040_37d0, 0x0043_8260, 0x0043_8280,
+        0x0083_fbe0, 0x0043_aa40, 0x0043_aaa0, 0x0083_5fe0, 0x0040_37d0, 0x0040_37f0,
         0x0047_7ce0, 0x0084_aa30, 0x008b_6820, 0x008b_6ae0, 0x008a_dc50, 0x0057_5690,
         0x004d_1440, 0x004d_1610, 0x004d_1960, 0x0067_77b0, 0x009e_b9c0, 0x0093_6a20, 0x0047_e340,
         0x0047_cdb0,
@@ -21451,7 +21456,13 @@ fn p3_string_set() {
         extra_data::object_templates::bs_string_t_set(u32, u32) -> bool
     ))
     .family(&EXTRA_DATA)
-    .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0055_9450])
+    .goes_by_address(&[
+        P3_STRING_CAPACITY,
+        0x0040_1000,
+        0x0040_1030,
+        0x0040_1460,
+        0x0055_9450,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         p3_world(e);

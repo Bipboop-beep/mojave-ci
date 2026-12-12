@@ -232,7 +232,7 @@ fn stand_ins(e: &mut Engine) {
     answering_at!(
         0x0083_97d0 => TODDLER, 0x0044_6390 => GROUP_INDEX, 0x0044_7330 => LIST,
         0x0043_cc60 => HEAD, 0x0057_15d0 => MODEL, 0x0049_7280 => SEQUENCES,
-        0x0043_b1b0 => NAME,
+        0x0043_b1d0 => NAME,
     );
     for at in [0x0044_5430, 0x0044_65f0, 0x0044_6500] {
         e.register(at, |_, _| Ret::default());
@@ -437,6 +437,7 @@ impl OnWorld for Diff {
             .family(&SCENE)
             .ignore_calls(IN_PLACE)
             .goes_by_address(&[
+                0x0043_b1d0,
                 0x0049_4390,
                 0x00c8_21b0,
                 0x0057_15d0,

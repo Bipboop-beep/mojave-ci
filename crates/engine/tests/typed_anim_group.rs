@@ -912,6 +912,7 @@ fn anim9_fill_priorities() {
         anim_group::fill_priorities(Ptr<_>, Ptr<_>)
     ))
     .common()
+    .goes_by_address(&[0x0043_b1d0])
     .inputs(&[Input::Of(&[0, 1, 2, 8])])
     .setup(|e, case| {
         world(e);

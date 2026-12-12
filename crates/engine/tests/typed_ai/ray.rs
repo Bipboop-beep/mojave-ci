@@ -28,8 +28,17 @@ pub(super) fn ray_tree(e: &mut Engine, variant: u32) -> u32 {
     let root = node_object(e, 0x10, 0x7100_0000);
     let child = node_object(e, 0x10, 0x7200_0000);
     let node = if variant & 2 != 0 { 0 } else { root };
+    const DISTANCE_TRAVELED: u32 = 0x18;
+    const SECOND_DISTANCE: u32 = 256;
+    let collision = e.mem.alloc(DISTANCE_TRAVELED + 4);
+    let distance = if variant & SECOND_DISTANCE != 0 {
+        2.0
+    } else {
+        1.0
+    };
+    e.mem.set_f32(collision + DISTANCE_TRAVELED, distance);
     e.register_double(0x0043_b610, move |_, a| Ret {
-        eax: if a[0] == child { 0xc00 } else { 0 },
+        eax: if a[0] == child { collision } else { 0 },
         ..Ret::default()
     });
     let body = node_object(e, 0x10, 0x7300_0000);
@@ -98,10 +107,6 @@ pub(super) fn ray_tree(e: &mut Engine, variant: u32) -> u32 {
             (variant & 64 != 0 && a[0] == 0x0126_7e64)
                 || (variant & 128 != 0 && a[0] == 0x0126_83c8),
         ),
-        ..Ret::default()
-    });
-    e.register_double(0x004a_7bd0, move |_, _| Ret {
-        st0: if variant & 256 != 0 { 2.0 } else { 1.0 },
         ..Ret::default()
     });
     e.register(0x0046_1130, |_, _| Ret {

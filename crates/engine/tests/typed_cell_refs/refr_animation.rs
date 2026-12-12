@@ -732,6 +732,7 @@ fn init_animation() {
             0x0087_b360,
         ])
         .goes_by_address(&[0x005d_43c0, 0x0075_9450, 0x0098_adb0])
+        .goes_by_address(&[0x0040_ab30, 0x0044_7300])
         .setup(|e, case| vec![animation_world(e, case.word(0))])
         .stack_bytes(0x400)
         .run()
@@ -774,6 +775,7 @@ fn build_kf_file_list() {
     Diff::new(entry!(0x0056_6970, refr_animation::build_kf_file_list(u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .animation_case()
+        .goes_by_address(&[0x0040_ab30, 0x0044_7300])
         .inputs(&seeds_and(&[0, 1, 0x0e00_0007]))
         .max_cases(SEEDS.len() * 3)
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
