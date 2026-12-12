@@ -292,7 +292,7 @@ fn stand_ins(e: &mut Engine) {
         (0x0057_8060, logged::<0x71>),
         (0x0057_8170, logged::<0x72>),
         (0x009b_b8a0, logged::<0x73>),
-        (0x008d_9f70, logged::<0x75>),
+        (0x009b_adc0, logged::<0x75>),
         (0x0052_4d10, logged::<0x77>),
         (0x0054_97a0, logged::<0x79>),
         // The thread test's (`008c7aa0`, typed): the queue's test, the gate, the thread and the

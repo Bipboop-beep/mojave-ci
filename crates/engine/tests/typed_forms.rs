@@ -10714,8 +10714,8 @@ fn pf_doubles(e: &mut Engine) {
         e.mem.set_u32(a[0], 0x0dea_d000 | a[1]);
         ret(a[0])
     });
-    e.register(0x0067_0b30, |e, a| {
-        e.mem.set_u32(a[0] + 8, 0xdead_0000 | a[1]);
+    e.register(0x0067_f110, |e, a| {
+        e.mem.set_u32(a[0] + 8, 0xdead_0000);
         ret(a[0])
     });
     e.register(0x0067_f4d0, |e, a| {
@@ -14411,8 +14411,8 @@ fn pr_world(e: &mut Engine) {
     });
     e.register(PR_FN + 0x10c, |e, a| pr_words_differ(e, a, &[4]));
     e.register(PR_FN + 0x20c, |e, a| pr_words_differ(e, a, &[0xc]));
-    e.register(0x0067_0b60, |e, a| {
-        e.mem.set_u32(a[0] + 4, 0xdead_0000 | a[1]);
+    e.register(0x0047_97c0, |e, a| {
+        e.mem.set_u32(a[0] + 4, 0xdead_0000);
         ret(a[0])
     });
     e.register(0x0047_9790, |e, a| {
@@ -16631,10 +16631,12 @@ fn caravan_thunk_to_base_deleting_destructor() {
         caravan::card_base_deleting_destructor_thunk(Ptr, u32) -> u32
     ))
     .forms()
-    .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| {
-        e.register(0x0059_af90, |_, a| ret(a[0] ^ 0xff));
-        vec![0x1000, 5]
+    .goes_by_address(&[OPERATOR_DELETE])
+    .inputs(&[Input::Of(&[0, 1, 4, 5, u32::MAX])])
+    .setup(|e, c| {
+        e.register(0x0059_afc0, |_, a| ret(a[0] ^ 0xff));
+        e.register(OPERATOR_DELETE, |_, _| ret(0));
+        vec![0x1000, c.word(0)]
     })
     .run()
     .assert_same();

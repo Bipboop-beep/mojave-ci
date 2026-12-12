@@ -199,7 +199,7 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
                 e.mem.set_u32(a[1], 0x123);
                 Ret::default()
             });
-            for address in [0x0047_2f60, 0x0054_9580, 0x0048_2f20, 0x0058_6280] {
+            for address in [0x0047_2f60, 0x0054_9580, 0x0058_6280] {
                 e.register(address, |_, _| Ret::default());
             }
             e.register_double(0x004f_81e0, move |e, a| {
