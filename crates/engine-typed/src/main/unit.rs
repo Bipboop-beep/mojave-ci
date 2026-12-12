@@ -1031,13 +1031,13 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     e.call(0x004a_0370, &args![renderer]);
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     typed_call!(
         FAMILY,
@@ -1047,7 +1047,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     e.call(0x0086_bae0, &args![renderer, 0x0087_2570, 0]);
     typed_call!(FAMILY, 0x0086_bf70, main_shader_init(e));
@@ -1082,7 +1082,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     e.call(0x004a_03c0, &args![renderer]);
     e.call(0x0086_6ff0, &args![]);
@@ -1338,7 +1338,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
-                crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+                crate::cell_refs::fields::model_loader_renderer(e)
             );
             let device = typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1352,13 +1352,13 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                 let renderer = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_c4b0,
-                    crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+                    crate::cell_refs::fields::model_loader_renderer(e)
                 );
                 typed_call!(FAMILY, 0x0086_ba10, fn_0086ba10(e, Ptr::new(renderer)));
                 let renderer = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_c4b0,
-                    crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+                    crate::cell_refs::fields::model_loader_renderer(e)
                 );
                 typed_call!(FAMILY, 0x0086_ba90, fn_0086ba90(e, Ptr::new(renderer)));
                 e.call(API_SLEEP, &args![0x32u32]);
@@ -1669,7 +1669,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     typed_call!(
         FAMILY,
@@ -1679,7 +1679,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     typed_call!(
         FAMILY,
@@ -3650,7 +3650,7 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     typed_call!(
         crate::scene::FAMILY,
@@ -5122,7 +5122,7 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     e.call(0x004a_0370, &args![renderer]);
     if byte_flag(e, 0x011d_890a) {
@@ -5205,7 +5205,7 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
     let renderer_again = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     typed_call!(
         crate::scene::FAMILY,

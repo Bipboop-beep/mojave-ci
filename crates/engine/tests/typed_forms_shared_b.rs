@@ -490,7 +490,7 @@ fn destructor(d: Diff) -> Diff {
 #[test]
 fn members_construct_attack_damage() {
     Diff::new(entry!(0x0047_fdc0, component_members::construct_attack_damage(u32) -> u32))
-        .constructor(Some(0x0047_fe10))
+        .constructor(None)
         .run()
         .assert_same();
 }

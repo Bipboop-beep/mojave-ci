@@ -1573,6 +1573,7 @@ fn constructible_object_load() {
     ))
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .goes_by_address(&[0x0040_3570, 0x0048_61f0, 0x0048_7050])
+    .goes_by_address(&[0x006e_cd40])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (this, file) = co_load_world(e, chunks);
@@ -2072,6 +2073,7 @@ fn explosion_construct() {
     Diff::new(entry!(0x004f_abf0, bgs_explosion::construct(Ptr) -> Ptr))
         .goes_by_address(&[0x004f_ade0, 0x004f_adc0])
         .goes_by_address(&[0x0048_30a0, 0x0048_7420, 0x0048_8f50, 0x0050_e820])
+        .goes_by_address(&[0x0041_fd00])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2131,6 +2133,7 @@ fn explosion_init_item() {
     Diff::new(entry!(0x004f_ae10, bgs_explosion::init_item(Ptr)))
         .goes_by_address(EX_BY_ADDRESS)
         .goes_by_address(&[0x0040_13e0, 0x008a_c890, 0x00ec_43fb])
+        .goes_by_address(&[0x004f_d3c0, 0x0051_6bf0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2224,6 +2227,7 @@ fn explosion_load() {
     Diff::new(entry!(0x004f_b0d0, bgs_explosion::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
         .goes_by_address(&[0x0048_61f0, 0x0048_7050])
+        .goes_by_address(&[0x0048_3170, 0x006e_cd40])
         .inputs(&[Input::Of(&[0x51, 0x50]), Input::Flag])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x51 { chunks } else { &[] };
@@ -2248,6 +2252,7 @@ fn explosion_save() {
             0x004f_b0b0,
         ])
         .goes_by_address(&[0x0048_5e20, 0x0048_7450, 0x008a_c890])
+        .goes_by_address(&[0x0040_1500, 0x004f_d3c0, 0x004f_ebf0, 0x0051_6bf0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2268,6 +2273,7 @@ fn explosion_copy() {
     Diff::new(entry!(0x004f_b5a0, bgs_explosion::copy(Ptr, u32)))
         .goes_by_address(&[0x004f_adc0])
         .goes_by_address(&[0x0040_1460, 0x0048_51b0, 0x00ec_43fb])
+        .goes_by_address(&[0x0057_bd60])
         .inputs(&[Input::Of(&[0]), Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2355,6 +2361,7 @@ fn explosion_impact_entry_of_explosion() {
         bgs_explosion::impact_entry_of_explosion(Ptr, u32) -> u32
     ))
     .goes_by_address(&[0x004f_b7a0])
+    .goes_by_address(&[0x0051_6bf0])
     .inputs(&[Input::Flag, Input::Of(&[0x13])])
     .setup(|e, case| {
         ex_accessors(e);
@@ -2407,6 +2414,7 @@ fn explosion_clone3d() {
         0x004f_b880,
         bgs_explosion::clone3d(Ptr, u32, u8) -> u32
     ))
+    .goes_by_address(&[0x004f_b970])
     .inputs(&[Input::Of(&[0]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x1000);
@@ -3204,6 +3212,7 @@ fn camera_shot_load() {
     Diff::new(entry!(0x0058_c090, bgs_camera_shot::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110, 0x0058_c2e0, 0x0058_c3c0, 0x0040_3d30])
         .goes_by_address(&[0x0048_61f0])
+        .goes_by_address(&[0x006e_cd40])
         .inputs(&[Input::Of(&[0x5b, 0x5a]), Input::Flag])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x5b { chunks } else { &[] };
@@ -3411,6 +3420,7 @@ fn camera_shot_save() {
     Diff::new(entry!(0x0058_c4d0, bgs_camera_shot::save(Ptr)))
         .goes_by_address(&[0x0058_c3c0, 0x0048_55a0, 0x0048_5680])
         .goes_by_address(&[0x0048_5e20, 0x0048_7450])
+        .goes_by_address(&[0x0040_1500])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.map(0x011c_5000, 0x1000);
@@ -3558,6 +3568,7 @@ fn camera_shot_init_camera() {
         0x00a5_c570,
         0x00ad_7550,
     ])
+    .goes_by_address(&[0x0043_c490])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -3684,6 +3695,7 @@ fn camera_shot_update() {
             0x00a5_9c60,
             0x00a6_faf0,
         ])
+        .goes_by_address(&[0x0043_c490, 0x0043_c4b0, 0x0058_ccd0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

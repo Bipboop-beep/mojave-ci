@@ -571,6 +571,7 @@ fn fs_0051ddf0_sets_the_weapon_defaults() {
         fallout_shared::init_weapon_defaults(u32)
     ))
     .goes_by_address(&[0x0040_3d30, 0x0051_e2a0])
+    .goes_by_address(&[0x0041_fd00])
     .cases()
     .inputs(&[Input::Of(&[0, 0x13, 0x80])])
     .setup(|e, case| {
@@ -1842,6 +1843,7 @@ fn fs_00564f40_sets_extra_flag_2() {
         fallout_shared::set_extra_flag_2(u32, u8)
     ))
     .goes_by_address(&[0x0052_7080])
+    .goes_by_address(&[0x0041_fd00])
     .cases()
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -1895,6 +1897,7 @@ fn fs_005650d0_sets_extra_flag_8() {
         fallout_shared::set_extra_flag_8(u32, u8)
     ))
     .goes_by_address(&[0x0052_7080])
+    .goes_by_address(&[0x0041_fd00])
     .cases()
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -2797,6 +2800,7 @@ fn fs_00591200_constructs_the_music_type() {
 fn fs_005912d0_constructs_the_component() {
     Diff::new(entry!(0x0059_12d0, fallout_shared::construct_music_component(u32) -> u32))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_2d30])
         .setup(|e, _| {
             e.register(0x0040_2d30, |e, a| {
                 e.mem.set_u32(a[0] + 8, 1);
@@ -3561,6 +3565,7 @@ fn fs_00591e10_saves_the_radiation_stage() {
         0x0048_5e20,
         0x0050_f9a0,
     ])
+    .goes_by_address(&[0x0040_1500])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         for target in [
@@ -3611,6 +3616,7 @@ fn fs_00591e10_saves_a_stage_without_a_record_form() {
         0x0048_5e20,
         0x0050_f9a0,
     ])
+    .goes_by_address(&[0x0040_1500])
     .setup(|e, _| {
         for target in [
             0x0048_55a0,

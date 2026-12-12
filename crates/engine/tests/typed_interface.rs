@@ -3323,6 +3323,7 @@ fn fn_00709b10_diff() {
     ))
     .in_arena_without(&[], CALLEES, &[], &[0x0070_9ac0])
     .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0])
+    .goes_by_address(&[0x0043_c4b0])
     .run()
     .assert_same();
 }
@@ -3346,6 +3347,7 @@ fn fn_00709b30_diff() {
     ))
     .in_arena_without(&[], CALLEES, &[], &[0x0070_9ac0])
     .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0])
+    .goes_by_address(&[0x0043_c4b0])
     .run()
     .assert_same();
 }
@@ -11212,6 +11214,7 @@ fn map_menu_update_current_page_diff() {
     .in_map_menu(&[Arg::MapMenu], &MAP_VARIANTS, 4000)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0096_6bb0])
+    .goes_by_address(&[0x005e_b7e0])
     .run()
     .assert_same();
 }
@@ -11259,6 +11262,7 @@ fn map_menu_toggle_notes_challenge_mode_diff() {
     ))
     .in_map_menu(&[Arg::MapMenu, Arg::Byte], &[0, 6, 3], 4000)
     .goes_by_address(&[0x0096_6bb0])
+    .goes_by_address(&[0x005e_b7e0])
     .run()
     .assert_same();
 }
@@ -12059,6 +12063,7 @@ fn map_menu_do_idle_diff() {
         put_idle_world,
     )
     .goes_by_address(&[0x0087_9d90])
+    .goes_by_address(&[0x005e_b7e0])
     .max_cases(96)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x00aa_13e0])
@@ -12073,6 +12078,7 @@ fn map_menu_calculate_player_marker_space_diff() {
         interface::map_menu_p3::map_menu_calculate_player_marker_space(Ptr, u32, u32, u32) -> u32
     ))
     .in_map_world(&[Arg::MapMenu, Arg::F32, Arg::F32, Arg::F32], &[0, 1], 2000)
+    .goes_by_address(&[0x004f_f7e0])
     .run()
     .assert_same();
 }
@@ -12275,6 +12281,7 @@ fn map_menu_do_wheel_move_diff() {
         &[8, 9, 0, 1, 3],
         2000,
     )
+    .goes_by_address(&[0x005e_b7e0])
     .run()
     .assert_same();
 }
@@ -12290,6 +12297,7 @@ fn map_menu_zoom_map_diff() {
         interface::map_menu_p3::map_menu_zoom_map(Ptr, u8, f32)
     ))
     .in_map_world(&[Arg::MapMenu, Arg::Byte, Arg::F32], &[8, 9, 1, 2, 7], 2000)
+    .goes_by_address(&[0x005e_b7e0])
     .max_cases(128)
     .run()
     .assert_same();
@@ -12303,6 +12311,7 @@ fn map_menu_update_world_map_diff() {
     ))
     .in_map_world(&[Arg::MapMenu], &[9, 1, 0, 10], 3000)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x005e_b7e0])
     .run()
     .assert_same();
 }
@@ -12314,6 +12323,7 @@ fn map_menu_update_local_map_diff() {
         interface::map_menu_p3::map_menu_update_local_map(Ptr)
     ))
     .in_map_world(&[Arg::MapMenu], &[8, 0, 7, 10], 3000)
+    .goes_by_address(&[0x0047_7ba0, 0x005e_b7e0])
     .run()
     .assert_same();
 }
@@ -12337,6 +12347,7 @@ fn map_menu_update_companion_markers_diff() {
         interface::map_menu_p3::map_menu_update_companion_markers(Ptr)
     ))
     .in_map_world(&[Arg::MapMenu], &[8, 9, 0, 1, 7], 2000)
+    .goes_by_address(&[0x005e_b7e0])
     .run()
     .assert_same();
 }
@@ -12436,6 +12447,7 @@ fn map_menu_fn_0079ffb0_diff() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x0087_9d90])
+    .goes_by_address(&[0x005e_b7e0])
     .run()
     .assert_same();
 }
@@ -12654,6 +12666,7 @@ fn menutopic_menu_topic_manager_load_next_topic_list_diff() {
     ))
     .in_arena(&[Arg::Ptr], CALLEES, &[])
     .goes_by_address(&[0x0040_1030, 0x00ec_43fb])
+    .goes_by_address(&[0x0046_4e30])
     .run()
     .assert_same();
 }
@@ -13089,6 +13102,7 @@ fn dialogue_item_constructor_diff() {
         &[0],
         no_responses,
     )
+    .goes_by_address(&[0x0044_dee0])
     .max_calls(8000)
     .run()
     .assert_same();
@@ -13176,6 +13190,7 @@ fn dialogue_item_run_result_diff() {
         e.register(0x0061_f150, |_, _| 0u32.into_ret());
         e.register(0x0061_f170, |_, _| 0u32.into_ret());
     })
+    .goes_by_address(&[0x0057_9200])
     .run()
     .assert_same();
 }
@@ -13978,6 +13993,7 @@ fn barter_menu_complete_transaction_diff() {
     ))
     .in_arena_and(&[Arg::Object], CALLEES, &[], &[0], put_barter)
     .goes_by_address(&[0x0042_1400, 0x0047_0470, 0x005a_3370, 0x0044_0da0])
+    .goes_by_address(&[0x005d_43c0])
     .max_calls(400)
     .run()
     .assert_same();
@@ -14812,6 +14828,7 @@ fn repair_filter_func_diff() {
         interface::repair_services_menu::repair_services_menu_filter_func(u32) -> bool
     ))
     .in_arena(&[Arg::Word], REPAIR_CALLEES, &[])
+    .goes_by_address(&[0x0048_0d90])
     .run()
     .assert_same();
 }
@@ -15069,6 +15086,7 @@ fn roulette_fn_007bf530_diff() {
         interface::roulette_menu::fn_007bf530(Ptr, u32) -> bool
     ))
     .in_arena(&[Arg::Ptr, Arg::Small], ROULETTE_CALLEES, &[])
+    .goes_by_address(&[0x0043_c490])
     .run()
     .assert_same();
 }
@@ -15261,6 +15279,7 @@ fn roulette_set_bet_diff() {
         &[],
         put_roulette_bets,
     )
+    .goes_by_address(&[0x0043_c490])
     .run()
     .assert_same();
 }
@@ -15322,6 +15341,7 @@ fn roulette_set_bet_chip_diff() {
         interface::roulette_menu::roulette_menu_set_bet_chip(Ptr)
     ))
     .in_arena_after(&[Arg::Object], ROULETTE_CALLEES, &[], put_roulette_menu)
+    .goes_by_address(&[0x0043_c490])
     .run()
     .assert_same();
 }
@@ -15338,6 +15358,7 @@ fn roulette_do_click_diff() {
         &[],
         put_roulette_click,
     )
+    .goes_by_address(&[0x0043_c490])
     .max_calls(2000)
     .run()
     .assert_same();
@@ -15399,6 +15420,7 @@ fn roulette_do_idle_spin_diff() {
         ROULETTE_IDLE_PLAIN,
         put_roulette_idle_spin,
     )
+    .goes_by_address(&[0x0050_8100])
     .max_calls(4000)
     .run()
     .assert_same();
@@ -15416,6 +15438,7 @@ fn roulette_do_idle_payout_diff() {
         ROULETTE_IDLE_PLAIN,
         put_roulette_idle_payout,
     )
+    .goes_by_address(&[0x0050_4e60])
     .max_calls(4000)
     .run()
     .assert_same();
@@ -15433,6 +15456,7 @@ fn roulette_do_idle_betting_diff() {
         ROULETTE_IDLE_PLAIN,
         put_roulette_idle_betting,
     )
+    .goes_by_address(&[0x0043_c490])
     .max_calls(4000)
     .run()
     .assert_same();
@@ -15479,6 +15503,7 @@ fn roulette_prepare_3d_elements_diff() {
         interface::roulette_menu::roulette_menu_prepare_3d_elements(Ptr)
     ))
     .in_arena_after(&[Arg::Object], ROULETTE_CALLEES, &[], put_bet_tiles)
+    .goes_by_address(&[0x0043_c490])
     .max_calls(4000)
     .run()
     .assert_same();
@@ -15508,6 +15533,7 @@ fn roulette_create_diff() {
         &[],
         put_roulette_create,
     )
+    .goes_by_address(&[0x0043_c490, 0x0050_4e60])
     .max_calls(4000)
     .run()
     .assert_same();
@@ -16606,6 +16632,7 @@ fn lock_pick_menu_rotate_lock_diff() {
         interface::lock_pick_menu::lock_pick_menu_rotate_lock(Ptr, u32)
     ))
     .in_arena(&[Arg::Object, Arg::Word], CALLEES, &[])
+    .goes_by_address(&[0x0050_8100])
     .run()
     .assert_same();
 }
@@ -16747,6 +16774,7 @@ fn lock_pick_menu_do_idle_diff() {
             }
         },
     )
+    .goes_by_address(&[0x0043_c490, 0x0050_8100])
     .run()
     .assert_same();
 }

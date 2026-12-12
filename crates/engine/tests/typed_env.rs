@@ -255,6 +255,7 @@ fn init_havok_system_builds_the_singletons() {
             0x0053_8ef0,
             0x0056_d280,
         ])
+        .goes_by_address(&[0x0056_09f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -443,6 +444,7 @@ fn havok_error_constructor_disables_the_start_up_reports() {
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[0x0040_6d50, 0x0053_8ef0])
+    .goes_by_address(&[0x0056_09f0])
     .setup(|e, _| {
         world(e);
         put_exe_strings(e);
@@ -471,6 +473,7 @@ fn set_enabled_removes_or_inserts() {
         env::havokstream::havok_error_set_enabled(Ptr<env::havokstream::HavokError>, u32, u32)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0056_09f0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -568,6 +571,7 @@ fn message_dispatches_by_severity() {
         ) -> bool
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0056_09f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 99]),
         Input::Of(&[7, 700]),
@@ -661,6 +665,7 @@ fn assert_message_shows_the_file_under_the_root_directory() {
     ))
     .family(&env::ENV)
     .goes_by_address(&[0x0040_6d30, 0x0040_6d50])
+    .goes_by_address(&[0x0043_bd00])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 8, 16, 48, 80])])
     .setup(|e, c| {
         world(e);
@@ -1726,6 +1731,7 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
         0x006d_97b0,
         0x0093_06d0,
     ])
+    .goes_by_address(&[0x0098_4230])
     .inputs(&[
         Input::Of(&[0, engine_core::extend::jip_patches::INSTALLED]),
         Input::Of(&[0, 1, 2, 3]),
@@ -1875,6 +1881,7 @@ fn find_warp_location_takes_each_source_in_turn() {
         0x0062_0b80,
         0x006d_97b0,
     ])
+    .goes_by_address(&[0x0045_0fd0, 0x0098_4230])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
         let scenario = c.word(0);

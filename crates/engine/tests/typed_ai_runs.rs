@@ -4071,6 +4071,7 @@ fn load_game_reads_the_arrow_back() {
             0x004f_0180,
             0x0082_5c00,
         ])
+        .goes_by_address(&[0x004f_d3c0])
         .inputs(&[Input::Of(&VARIANTS), Input::Word, Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);

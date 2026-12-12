@@ -1162,7 +1162,7 @@ fn precache_billboard(e: &mut Engine, this: Ptr<BSTreeModel>) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     let declaration = typed_call!(FAMILY, 0x0066_98d0, shader_declaration(e, Ptr::new(shader)));
     let shape = pointer(e, held);
@@ -1174,7 +1174,7 @@ fn precache_billboard(e: &mut Engine, this: Ptr<BSTreeModel>) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     e.call(PERFORM_PRECACHE, &args![renderer]);
 }

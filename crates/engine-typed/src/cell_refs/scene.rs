@@ -7,12 +7,12 @@
 //!
 //! **Native.** The order of work and every call that does work stay the exe's. Done in place: the
 //! form type (`00401170`, the byte at +4), the reference's form flags it tests (`00564e60`'s
-//! `0x8000` on the reference or its base form, `005651e0`'s `0x80000`, `00452370`'s `0x1000000`),
+//! `0x8000` on the reference or its base form, `005651e0`'s `0x80000`),
 //! the source's node
 //! (`005d8710`, the counted pointer at +0x34), the node's parent (`009611e0`, +0x18), the shadow
 //! scene node (`00450b80`, the table at `011f91c8`), the cell's state (`00450fd0`, the byte at
 //! +0x26) and its count of references seen from a distance (`00452390`, the 16-bit word at +0xaa),
-//! the loaded data's count (`0057b200`), the extra data's address
+//! the extra data's address
 //! (`00430830`, +0x24), the game loader's flag (`0042ce10`), the extra data list (`005d43c0`,
 //! +0x44), the byte `00452480` answers and the cast's two sizes (`0045bb80`, +0x8c). Two empty
 //! bodies are not called: `00483710` (`ret`, an actor's step and the slot 0x40 of four of the six
@@ -68,15 +68,9 @@ const SOURCE_NODE: u32 = 0x34;
 /// node is handed to.
 const NODE_PARENT: u32 = 0x18;
 const SLOT_PARENT_TAKE: u32 = 0xe8;
-/// A form's flags (+8): seen from a distance (`0x8000`), the one `005651e0` tests (`0x80000`) and
-/// the master particle addon nodes' (`0x1000000`).
 const FORM_FLAGS: u32 = 8;
 const FLAG_DISTANT: u32 = 0x8000;
 const FLAG_80000: u32 = 0x0008_0000;
-const FLAG_PARTICLES: u32 = 0x0100_0000;
-/// A reference's loaded data and the count tested by `0057b200`.
-const REFERENCE_LOADED_DATA: u32 = 0x64;
-const LOADED_COUNT: u32 = 4;
 const PARTICLE_ADDONS: u32 = 2;
 /// The cell's count of the loaded references seen from a distance (`00452390`).
 const CELL_DISTANT_COUNT: u32 = 0xaa;
@@ -312,6 +306,14 @@ fn give_up_distant_3d(e: &mut Engine, reference: u32) {
     e.call(SET_STARTS_DEAD, &args![reference, 0u32]);
 }
 
+// Typed from 0057b200
+pub fn loaded_reference_underwater(e: &mut Engine, reference: Ptr) -> bool {
+    const LOADED_DATA: u32 = 0x64;
+    const UNDERWATER_COUNT: u32 = 4;
+    let slot = reference.addr().wrapping_add(LOADED_DATA);
+    e.mem.u32(slot) != 0 && e.mem.i32(e.mem.u32(slot).wrapping_add(UNDERWATER_COUNT)) > 0
+}
+
 /// The node put in the scene: the cell's 3D loaded (`TESObjectCELL::Load3D`), the node added to the
 /// first shadow scene node (and as an actor's for an actor), the cell's count of references seen
 /// from a distance up by one for one, the reference attached (`TESObjectCELL::AttachReference3D`,
@@ -352,25 +354,27 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
             crate::refr_3d::collision::fn_0056f700(e, crate::word_as(reference))
         );
     }
-    let loaded = e.mem.u32(reference.wrapping_add(REFERENCE_LOADED_DATA));
-    if form_flags(e, reference) & FLAG_PARTICLES != 0
-        && loaded != 0
-        && e.mem.i32(loaded.wrapping_add(LOADED_COUNT)) > 0
-    {
+    if typed_call!(
+        FAMILY,
+        0x0045_2370,
+        super::fields::tes_test_bit_24_at_8(e, Ptr::new(reference))
+    ) && typed_call!(
+        FAMILY,
+        0x0057_b200,
+        loaded_reference_underwater(e, Ptr::new(reference))
+    ) {
         e.call(REMOVE_PARTICLE_ADDON_NODES, &args![node]);
     } else if typed_call!(
         game_update::FAMILY,
         0x0045_23e0,
         game_update::tes_cells::reference_has_flags(e, reference, PARTICLE_ADDONS)
-    ) {
-        if typed_call!(
-            game_update::FAMILY,
-            0x0045_0ff0,
-            game_update::cells::cell_is_loaded(e, cell)
-        ) || e.call(0x0045_23c0, &args![cell]).bool()
-        {
-            e.call(ADD_PARTICLE_ADDON_NODES, &args![node]);
-        }
+    ) && (typed_call!(
+        game_update::FAMILY,
+        0x0045_0ff0,
+        game_update::cells::cell_is_loaded(e, cell)
+    ) || e.call(0x0045_23c0, &args![cell]).bool())
+    {
+        e.call(ADD_PARTICLE_ADDON_NODES, &args![node]);
     }
     // The exe asks the slot 0x100 here for an actor's step, the empty body `00483710`: the question
     // stays (a class's slot is called as the exe calls it), the step goes.

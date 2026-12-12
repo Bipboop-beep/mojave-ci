@@ -340,6 +340,19 @@ struct Picture {
 }
 
 impl Picture {
+    fn needs_null_object(&self) -> bool {
+        let empty_picture = !self.textures[1] || self.interior && !(self.loaded && self.root);
+        self.no_camera || self.sky_node && !self.precipitation || empty_picture
+    }
+
+    // The two setters dereference the accumulator even after a failed allocation.
+    fn fails_to_draw(&self) -> bool {
+        self.no_accumulator && self.textures[0] && self.accumulator && !self.needs_null_object()
+    }
+    fn fails_exterior_draw(case: &engine_core::typed::diff::Case) -> bool {
+        let p = Self::draw(case.word(0));
+        !p.interior && p.fails_to_draw()
+    }
     fn draw(seed: u32) -> Picture {
         let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x0e83);
         Picture {
@@ -521,7 +534,6 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         }
         ret(a[0])
     });
-    // The accumulator's scene node and mode, kept in it when there is one.
     e.register(CULLING_BEGIN, |e, a| {
         e.mem.set_u32(a[0] + 0x10, a[1]);
         Ret::default()
@@ -531,7 +543,12 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         Ret::default()
     });
     e.register(ACCUMULATE_SCENE, count::<ACCUMULATED>);
-    e.register(SCENE_DRAW, count::<DRAWN>);
+    e.register(SCENE_DRAW, |e, a| {
+        const MODE: u32 = 0x19c;
+        assert_eq!(e.mem.u32(a[1] + MODE), 9);
+        count::<MODE_SET>(e, a);
+        count::<DRAWN>(e, a)
+    });
     e.register(IMAGE_SPACE_EFFECT, answer::<EFFECT_ANSWER>);
     e.register(IMAGE_SPACE_RENDER, count::<EFFECT_RENDERED>);
     // The rotation from Euler angles: the angles kept, and a matrix of short floats, so the north
@@ -742,8 +759,7 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     // first word the shared vtable: the refused camera's members and its update's downward pass, the
     // null precipitation node culled when the sky has a node, and the texture slots of an empty
     // picture (no second texture, or an interior without a 3D) emptied by the getters.
-    let empty_picture = !p.textures[1] || (p.interior && !(p.loaded && p.root));
-    if p.no_camera || (p.sky_node && !p.precipitation) || empty_picture {
+    if p.needs_null_object() {
         e.map(0, 0x1000);
         e.mem.set_u32(0, vtable);
     }
@@ -822,6 +838,7 @@ impl PictureCase for Diff {
     fn whole_picture_case(self) -> Diff {
         self.picture_families()
             .goes_by_address(SCENE_AND_CULLING)
+            .goes_by_address(&[0x004e_20b0])
             .max_cases(SEEDS.len())
     }
 }
@@ -835,6 +852,7 @@ fn exterior_local_map_texture() {
     ))
     .whole_picture_case()
     .inputs(&[Input::Of(SEEDS)])
+    .expect_stops(Picture::fails_exterior_draw)
     .setup(|e, case| picture_world(e, Picture::draw(case.word(0)), true).to_vec())
     .run()
     .assert_same();
@@ -848,7 +866,6 @@ fn interior_local_map_texture() {
         local_map::interior_local_map_texture(u32, i32, i32, u32)
     ))
     .whole_picture_case()
-    .goes_by_address(&[0x004e_20b0])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let p = Picture::draw(case.word(0));
@@ -868,6 +885,7 @@ fn take_exterior_local_map_picture() {
     ))
     .whole_picture_case()
     .inputs(&[Input::Of(SEEDS)])
+    .expect_stops(Picture::fails_exterior_draw)
     .setup(|e, case| picture_world(e, Picture::draw(case.word(0)), true).to_vec())
     .run()
     .assert_same();
@@ -881,7 +899,6 @@ fn take_interior_local_map_picture() {
         local_map::take_interior_local_map_picture(u32, i32, i32, u32)
     ))
     .whole_picture_case()
-    .goes_by_address(&[0x004e_20b0])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let p = Picture::draw(case.word(0));
@@ -908,6 +925,7 @@ fn take_local_map_picture() {
     .ignore_calls(&[0x0040_8d60])
     .max_cases(SEEDS.len())
     .inputs(&[Input::Of(SEEDS)])
+    .expect_stops(|case| Picture::draw(case.word(0)).fails_to_draw())
     .setup(|e, case| {
         let [cell, out] = picture_world(e, Picture::draw(case.word(0)), false);
         vec![cell, 0x0713_5790 + case.word(0), out]
@@ -945,6 +963,10 @@ fn the_picture_seeds_reach_every_branch() {
     for &seed in SEEDS {
         let p = Picture::draw(seed);
         for (i, addr) in [EXTERIOR_TEXTURE, INTERIOR_TEXTURE].into_iter().enumerate() {
+            if (i == 1) == p.interior && (i == 0 || p.loaded && p.root) && p.fails_to_draw() {
+                no_accumulator += 1;
+                continue;
+            }
             let (counts, gone) = reached(addr, seed);
             for (sum, n) in steps.iter_mut().zip(counts) {
                 *sum += n;
@@ -968,7 +990,6 @@ fn the_picture_seeds_reach_every_branch() {
                 child_drawn += u32::from(counts[ACCUMULATED as usize] == 2);
                 main += u32::from(counts[MAIN_TARGET as usize] == 2);
                 other += u32::from(counts[OTHER_TARGET as usize] == 2);
-                no_accumulator += u32::from(p.no_accumulator);
             } else {
                 undrawn += 1;
             }
@@ -1104,7 +1125,6 @@ fn far_plane_rounds_by_thread() {
             local_map::take_exterior_local_map_picture(u32, u32)
         ))
         .whole_picture_case()
-        .goes_by_address(&[0x004e_20b0])
         .control_words(&[control])
         .inputs(&[Input::Of(&[0])])
         .setup(move |e, _| picture_world(e, exterior, true).to_vec())

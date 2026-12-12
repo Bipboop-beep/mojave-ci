@@ -2772,7 +2772,8 @@ const ABD_IN_PLACE: &[u32] = &[
     0x0042_cde0, // the inventory changes' empty-list test
 ];
 /// The pages of the settings, the karma tables and the constants the component reads.
-const ACTOR_PAGES: [u32; 5] = [
+const ACTOR_PAGES: [u32; 6] = [
+    0x011c_9000,
     0x011c_4000,
     0x0118_6000,
     0x0101_7000,
@@ -3384,6 +3385,7 @@ fn abd_apply_template() {
     .translation_calls_plainly(&[0x00ed_4563])
     .goes_by_address(&[0x0042_14f0, 0x0042_1c30, 0x0043_d4d0, 0x008d_6f30])
     .goes_by_address(&[0x005a_bf60])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
         Input::Of(&APPLY_TEMPLATE_ACTORS),
@@ -3422,7 +3424,11 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
             // else the base form's script when the fourth word says it has one.
             let extra = if words[2] != 0 {
                 let extra = e.mem.alloc(0x10);
-                e.mem.set_u32(extra + 0xc, 0x0077_5c00);
+                // This lookup also supplies the encounter zone for GetCalcLevel.
+                const ZONE_LEVEL: u32 = 0x2c;
+                let zone = e.mem.alloc(ZONE_LEVEL + 2);
+                e.mem.set_u16(zone + ZONE_LEVEL, 7);
+                e.mem.set_u32(extra + 0xc, zone);
                 extra
             } else {
                 0
@@ -4391,12 +4397,11 @@ const AB_IN_PLACE: &[u32] = &[
 ];
 /// The floats the combat formulas answer (`ST0`), a double each.
 const FLOAT_ANSWERS: u32 = 0x0300_5000;
-const FLOAT_CALLEES: [u32; 5] = [
+const FLOAT_CALLEES: [u32; 4] = [
     0x0064_4ce0, // CalcWeaponDamage
     0x0064_7cf0, // the clothing's rating
     0x0064_6360, // CalcArmorRating
     0x004b_e060, // the armour's base rating
-    0x004b_e180, // and its extra
 ];
 /// A text the full name holds (`Abc`).
 const NAME_TEXT: u32 = 0x0300_5100;
@@ -4447,16 +4452,10 @@ fn ab_world(e: &mut Engine) {
     e.register(FLOAT_CALLEES[1], float_answer::<1>);
     e.register(FLOAT_CALLEES[2], float_answer::<2>);
     e.register(FLOAT_CALLEES[3], float_answer::<3>);
-    e.register(FLOAT_CALLEES[4], float_answer::<4>);
-    // The armour's base rating truncates to 65836, whose low word (300) is what the rating takes; its
-    // extra rating is a hair above half a float's step at 11 (2^-21 + 2^-56), so 11 plus it rounds
-    // up in a 24-bit add and to even (11) in a 53-bit add and the float store: the threads'
-    // precisions give different results.
-    let extra = f64::from_bits(0x3ea0_0000_0002_0000);
-    for (i, v) in [7.25f64, 3.5, 11.0, 65836.75, extra]
-        .into_iter()
-        .enumerate()
-    {
+    // 65836 truncates to 300 in the low word. Adding a value just above 2^-21
+    // to the armour's 11 rounds up at 24 bits, but down after a 53-bit sum.
+    let rating = f64::from_bits(0x3ea0_0000_0002_0000);
+    for (i, v) in [7.25f64, 3.5, rating, 65836.75].into_iter().enumerate() {
         e.mem.set_f64(FLOAT_ANSWERS + 8 * i as u32, v);
     }
     // LoadString: two characters and a zero into the buffer it is given.
@@ -5081,7 +5080,9 @@ fn ab_get_desirability() {
         .setup(|e, case| {
             ab_world(e);
             let a = actor_base_form(e, 0x2a, 0, 0x0100_0001, 0, false);
-            let item = e.mem.alloc(0x80);
+            const ARMOR_EXTRA: u32 = 0x17c;
+            let item = e.mem.alloc(ARMOR_EXTRA + 4);
+            e.mem.set_f32(item + ARMOR_EXTRA, 11.0);
             e.mem.set_u32(item, VTABLE);
             e.mem.set_u8(item + 4, case.word(0) as u8);
             e.mem.set_u32(item + 0xc, 0x0100_0040);
@@ -7900,6 +7901,7 @@ fn ob_clone_3d() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .goes_by_address(&[0x0045_7ba0, 0x0057_15d0])
+        .goes_by_address(&[0x0044_31f0, 0x0044_8a80, 0x009c_dae0])
         .inputs(&[
             // The form is one of the two special forms.
             Input::Flag,
@@ -9212,6 +9214,7 @@ fn pk_find_current_package() {
     .pk_caller()
     .goes_by_address(&[0x0086_7d20, 0x0086_7da0, 0x0086_7ef0])
     .goes_by_address(&[0x0068_0c30])
+    .goes_by_address(&[0x0041_ca90])
     .inputs(&[
         // The list: its seed and size (0: empty), a null item in it.
         Input::Of(&[1, 2, 3, 4, 5, 6, 7, 8]),
@@ -9295,6 +9298,7 @@ fn pk_missed_packages() {
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_caller()
     .goes_by_address(&[0x0086_7d20, 0x0086_7da0, 0x0086_7ef0])
+    .goes_by_address(&[0x0041_ca90])
     .inputs(&[
         // The list's seed and size (0: empty).
         Input::Of(&[1, 2, 3, 4, 5]),
@@ -10878,6 +10882,7 @@ trait PfCases {
 impl PfCases for Diff {
     fn pf(self) -> Diff {
         self.forms()
+            .goes_by_address(&[0x0040_1030, 0x0041_ca90, 0x0055_b980])
             .ignore_calls(PF_IN_PLACE)
             .ignore_calls(TG_IN_PLACE)
             .ignore_calls(TG_OWN_IN_PLACE)
@@ -10896,7 +10901,7 @@ impl PfCases for Diff {
             .filter(|a| !reads.contains(a))
             .collect();
         self.forms()
-            .goes_by_address(&[0x0041_ca90, 0x0055_b980])
+            .goes_by_address(&[0x0040_1030, 0x0041_ca90, 0x0055_b980])
             .ignore_calls(&other)
             .ignore_calls(TG_IN_PLACE)
             .ignore_calls(TG_OWN_IN_PLACE)
@@ -12033,6 +12038,7 @@ fn pf_init_item() {
         .ignore_calls(&[0x0044_ddc0, 0x0040_3550, 0x0084_d030, 0x0063_f790])
         .ignore_calls(TG_OWN_IN_PLACE)
         .local_at(0x0048_5d50, 0, 4)
+        .goes_by_address(&[0x0040_1030, 0x0041_fd00, 0x0067_3400])
         .max_cases(1024)
         .inputs(&[
             Input::Of(PF_INIT_TYPES),
@@ -14563,6 +14569,7 @@ fn pr_set_idle_collection() {
     Diff::new(entry!(0x0067_30a0, package::set_idle_collection(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .pr()
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             pr_world(e);
@@ -14641,6 +14648,7 @@ fn pr_copy() {
         .pr()
         .ignore_calls(PF_OWN_IN_PLACE)
         .goes_by_address(&[0x0068_0a70])
+        .goes_by_address(&[0x0040_1030, 0x0055_b980])
         .max_cases(2048)
         .inputs(&[
             Input::Of(PR_TYPES),
@@ -15832,6 +15840,7 @@ fn av_register_info() {
     ))
     .forms()
     .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0040_1290])
     .inputs(&[
         Input::Of(&[7]),
         Input::Of(&[0, 2, 0xffff_ffff]),
@@ -15914,6 +15923,7 @@ fn av_register_all() {
     ))
     .forms()
     .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0040_1290])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -16001,6 +16011,7 @@ fn av_info_construct() {
     ))
     .forms()
     .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0040_1290])
     .inputs(&[
         Input::Of(&[0xffff_ffff, 7]),
         Input::Of(&[0, 0x2000_0000]),
@@ -16958,6 +16969,7 @@ fn globals_load() {
 fn globals_copy() {
     Diff::new(entry!(0x005a_65e0, globals::copy(Ptr, u32)))
         .forms()
+        .goes_by_address(&[0x0052_9ea0])
         .inputs(&[Input::Of(&[0, 3])])
         .ignore_calls(&[0x0047_c050])
         .setup(|e, case| {
@@ -16985,6 +16997,7 @@ fn globals_copy() {
 fn globals_compare() {
     Diff::new(entry!(0x005a_6640, globals::compare(Ptr, u32) -> bool))
         .forms()
+        .goes_by_address(&[0x0052_9ea0])
         .inputs(&[Input::Of(&[0, 1]), Input::Flag, Input::Flag])
         .ignore_calls(&[0x0047_c050])
         .setup(|e, case| {
@@ -18398,6 +18411,7 @@ fn media_ammo_effects_apply() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
         .goes_by_address(&[0x0047_02f0, 0x0096_a2d0])
+        .goes_by_address(&[0x0075_9450])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag, Input::F32])
         .setup(|e, case| {
             world(e);

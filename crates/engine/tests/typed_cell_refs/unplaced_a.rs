@@ -371,6 +371,7 @@ fn ua_init_loaded() {
     .family(&engine_typed::interface::INTERFACE)
     .goes_by_address(&[0x0067_77b0])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x008d_f040])
     .max_cases(3 * 2 * 2 * 5 * 3 * 3)
     .inputs(&[
         Input::Of(&[0, 1, 2]),

@@ -416,7 +416,7 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     let byte_flag = e.call(0x004d_c310, &args![]).u8();
     let menu = typed_call!(
@@ -649,7 +649,7 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     let global_91ac = typed_call!(
         crate::game_update::FAMILY,
@@ -898,7 +898,7 @@ pub fn main_update_offscreen_interface(e: &mut Engine, _this: Ptr) {
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
-                crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+                crate::cell_refs::fields::model_loader_renderer(e)
             );
             let factory = typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1113,7 +1113,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let renderer = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+            crate::cell_refs::fields::model_loader_renderer(e)
         );
         e.call(0x004a_0370, &args![renderer]);
         typed_call!(
@@ -1144,7 +1144,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let renderer = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+            crate::cell_refs::fields::model_loader_renderer(e)
         );
         let factory = typed_call!(
             crate::cell_refs::FAMILY,
@@ -1170,7 +1170,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let renderer = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+            crate::cell_refs::fields::model_loader_renderer(e)
         );
         let group = e.vcall(renderer, 0xc8, &args![]).u32();
         let target = pointer_get(e, MENU_TARGET_POINTER);
@@ -1181,7 +1181,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
-                crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+                crate::cell_refs::fields::model_loader_renderer(e)
             );
             let group = e.vcall(renderer, 0xc8, &args![]).u32();
             let target = pointer_get(e, MENU_TARGET_POINTER);
@@ -1194,7 +1194,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
-                crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+                crate::cell_refs::fields::model_loader_renderer(e)
             );
             let group = e.vcall(renderer, 0xc8, &args![]).u32();
             let target = pointer_get(e, MENU_TARGET_POINTER);
@@ -1210,7 +1210,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
-                crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+                crate::cell_refs::fields::model_loader_renderer(e)
             );
             let group = e.vcall(renderer, 0xc8, &args![]).u32();
             let target = pointer_get(e, MENU_TARGET_POINTER);
@@ -1326,7 +1326,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let renderer = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+            crate::cell_refs::fields::model_loader_renderer(e)
         );
         e.call(0x004a_03c0, &args![renderer]);
         e.mem.set_u8(this.addr() + MAIN_RENDERING_MENU, 0);
@@ -1623,7 +1623,7 @@ pub fn fn_00872940(e: &mut Engine, this: Ptr, target: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     let global_91ac = typed_call!(
         crate::game_update::FAMILY,
@@ -2699,7 +2699,7 @@ fn renderer_color_applies(e: &mut Engine) -> bool {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     if e.vcall(renderer, 0xcc, &args![]).u32() == 0 {
         return true;
@@ -2707,12 +2707,12 @@ fn renderer_color_applies(e: &mut Engine) -> bool {
     let first = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     let second = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     let wanted = e.vcall(second, 0xc8, &args![]).u32();
     e.vcall(first, 0xcc, &args![]).u32() == wanted
@@ -3454,8 +3454,8 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
             e.mem.set_u32(color + 4 * k, word);
         }
         if e.global::<u8>(0x011f_9426) != 0 {
-            let first = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::modelloader_read_default_texture_setting(e));
-            let second = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::modelloader_read_default_texture_setting(e));
+            let first = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::model_loader_renderer(e));
+            let second = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::model_loader_renderer(e));
             let wanted = e.vcall(second, 0xc8, &args![]).u32();
             if e.vcall(first, 0xcc, &args![]).u32() == wanted {
                 typed_call!(crate::scene::FAMILY, 0x0071_2e60, crate::scene::frame::set_viewport(e, crate::word_as(scene), crate::word_as(CONSTANT_COLOR)));

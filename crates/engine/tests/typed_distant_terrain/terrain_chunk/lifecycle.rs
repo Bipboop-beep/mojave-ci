@@ -26,10 +26,10 @@ use engine_typed::distant_terrain::calls::{
     MODEL_LOADER_QUEUE_TEXTURE, MULTI_BOUND_AABB_CONSTRUCT, MULTI_BOUND_CONSTRUCT,
     MULTI_BOUND_SET_DATA, MULTI_BOUND_SET_SHAPE, NI_OBJECT_NET_SET_NAME, PRINT_WARNING,
     QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-    QUEUED_FILE_ENTRY_GET_FILE, QUEUED_FILE_ENTRY_SET_FILE_NAME, REMOVE_DISTANT_WATER, RENDERER,
-    RENDERER_AFTER_QUEUE, SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE,
-    SHAPE_ENABLE_ALL_SEGMENTS, SPRINTF, STREAM_CONSTRUCT, STREAM_ROOT, STREAM_ROOT_COUNT,
-    TASK_MANAGER_CANCEL_TASK, TASK_POINTER_CONSTRUCT, TASK_PRIORITY, TEXTURE_PALETTE_PURGE_UNUSED,
+    QUEUED_FILE_ENTRY_GET_FILE, QUEUED_FILE_ENTRY_SET_FILE_NAME, REMOVE_DISTANT_WATER,
+    RENDERER_AFTER_QUEUE, SHADER_MANAGER_PREPARE_OBJECT, SHAPE_ENABLE_ALL_SEGMENTS, SPRINTF,
+    STREAM_CONSTRUCT, STREAM_ROOT, STREAM_ROOT_COUNT, TASK_MANAGER_CANCEL_TASK,
+    TASK_POINTER_CONSTRUCT, TASK_PRIORITY, TEXTURE_PALETTE_PURGE_UNUSED,
 };
 
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
@@ -325,7 +325,6 @@ fn archive_index_distinguishes_no_file_no_owner_and_found() {
 pub(super) fn put_lighting(e: &mut Engine, chunk: Ptr<BGSTerrainChunk>, class: u32) -> Ptr {
     let mesh = e.get(chunk, BGSTerrainChunk::mesh);
     e.mem.set_u32(mesh.addr() + 0x24, 0);
-    e.register(SHADER_PROPERTY_TYPE, |_, _| 3u32.into_ret());
     if class == 0 {
         return Ptr::NULL;
     }
@@ -396,8 +395,9 @@ fn prepare_fixture(e: &mut Engine, chunk: Ptr<BGSTerrainChunk>) {
     e.mem.set_u32(mesh.addr() + PREPARE_DATA, geometry);
     e.mem
         .set_u32(mesh.addr() + RENDERER_OBJECT, renderer.addr());
-    e.map(FIXTURE, 0x1000);
-    e.mem.set_u32(FIXTURE, renderer.addr());
+    const RENDERER_INSTANCE: u32 = 0x011f_4748;
+    e.map(RENDERER_INSTANCE, 4);
+    e.mem.set_u32(RENDERER_INSTANCE, renderer.addr());
     e.register(BS_SHADER_PROPERTY_SET_FLAG, |e, a| {
         e.mem.set_u32(a[0] + 0xe0, a[1] | (a[2] << 16));
         Ret::default()
@@ -413,7 +413,6 @@ fn prepare_fixture(e: &mut Engine, chunk: Ptr<BGSTerrainChunk>) {
         e.mem.set_u32(a[0] + 0x14, a[1]);
         Ret::default()
     });
-    e.register(RENDERER, |e, _| e.mem.u32(FIXTURE).into_ret());
     e.register(GET_RENDERER_DATA, renderer_object_data);
     e.register(PRECACHE_MESH, |e, a| {
         e.mem.set_u32(a[0] + 0x1c, a[4]);

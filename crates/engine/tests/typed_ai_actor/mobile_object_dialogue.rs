@@ -100,6 +100,8 @@ const BY_ADDRESS: &[u32] = &[
     0x005b_7470,
     0x005d_43c0,
     0x0067_0b30,
+    0x0051_6bf0,
+    0x0057_bd60,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -616,6 +618,8 @@ fn mobile_object_dialogue_conversation_starts() {
     ))
     .common()
     .inputs(&[Input::Of(PACKAGE_START)])
+    // 009356e2 sets the package field even when allocating the package failed.
+    .expect_stops(|case| bit(case.word(0), 0x40))
     .setup(|e, case| {
         let v = case.word(0);
         let b = base(e);
@@ -640,7 +644,8 @@ fn mobile_object_dialogue_conversation_starts() {
         if bit(v, 0x40) {
             set_answer(e, 0x0040_1000, 0xd0);
         }
-        set_answer(e, 0x009e_dd80, 0x0073_0000);
+        let package = e.mem.alloc(0x20);
+        set_answer(e, 0x009e_dd80, package);
         e.mem.set_u32(source + 0x1c, 2);
         set_answer(e, 0x0067_efd0, 1);
         set_answer(e, 0x0067_2dd0, 0x0074_0000);

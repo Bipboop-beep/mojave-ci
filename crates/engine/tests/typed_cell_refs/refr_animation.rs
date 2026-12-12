@@ -731,6 +731,7 @@ fn init_animation() {
             0x0084_a6d0,
             0x0087_b360,
         ])
+        .goes_by_address(&[0x005d_43c0, 0x0075_9450, 0x0098_adb0])
         .setup(|e, case| vec![animation_world(e, case.word(0))])
         .stack_bytes(0x400)
         .run()

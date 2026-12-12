@@ -163,6 +163,7 @@ fn ap_0066dce0_weapon_cost() {
         actionpoints::action_points_get_weapon_attack_action_points(Ptr) -> f32
     ))
     .goes_by_address(&[0x0040_3e20])
+    .goes_by_address(&[0x0082_1660])
     .cases()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
@@ -763,6 +764,7 @@ fn bgs_004f8d50_addon_node_reader() {
 fn bgs_004f8fe0_addon_node_save() {
     Diff::new(entry!(0x004f_8fe0, bgsaddonnode::bgs_addon_node_save(Ptr)))
         .goes_by_address(&[0x0048_55a0, 0x0048_5680, 0x0048_5910, 0x0048_5990])
+        .goes_by_address(&[0x0040_1500])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -1066,6 +1068,7 @@ fn bgs_00474f70_biped_list_copy() {
         bgsbipedmodellist::bgs_biped_model_list_copy_component(Ptr, Ptr)
     ))
     .goes_by_address(&[0x00ec_43fb])
+    .goes_by_address(&[0x006e_cd40])
     .cases()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -2412,6 +2415,7 @@ fn af_00643ff0_follow_radius_fudge() {
         0x008b_e1b0,
         0x0093_44a0,
     ])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[
         Input::Of(&[0x6000, 0x6001]),
         Input::Of(&[0, 0x5000, 0x5001, 0x5002]),
@@ -3102,6 +3106,7 @@ fn cp_0058ac10_save() {
             0x0089_1170,
         ])
         .goes_by_address(&[0x0068_0910])
+        .goes_by_address(&[0x0040_1500])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let w0 = case.word(0);

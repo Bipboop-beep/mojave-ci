@@ -598,6 +598,7 @@ fn references_after_load_with_the_list_in_sight() {
     .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
     .goes_by_address(&[0x0086_7e30, 0x0096_f400])
     .goes_by_address(&[0x0052_6100])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(SEEDS), Input::Of(DETACHES), Input::Flag])
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![walked_world(e, case.word(0), case.word(1)), case.word(2)])
@@ -2123,12 +2124,10 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
 
 /// The calls the load's typed version does in place: the form type, the game loader's flag, the
 /// extra data and the extra data list, the base form's flag test, the large cell's byte and the
-/// cast's sizes, the two empty bodies, the reference's flag tests, the loaded data's count, the
+/// cast's sizes, the two empty bodies, the reference's flag tests, the
 /// source's node, the node's parent.
 const SCENE_INLINED: &[u32] = &[
     0x0040_1170,
-    // The cell's loaded test (`00450ff0`), which the translation now calls by address.
-    0x0045_0ff0,
     0x0042_ce10,
     0x0043_0830,
     0x0045_2480,
@@ -2137,11 +2136,34 @@ const SCENE_INLINED: &[u32] = &[
     0x0045_34f0,
     0x0056_4e60,
     0x0056_51e0,
-    0x0057_b200,
     0x005d_43c0,
     0x005d_8710,
     0x0096_11e0,
 ];
+
+#[test]
+fn loaded_reference_underwater_requires_a_positive_count() {
+    Diff::new(entry!(0x0057_b200, cell_refs::scene::loaded_reference_underwater(Ptr) -> bool))
+        .family(&CELL_REFS)
+        .inputs(&[
+            Input::Flag,
+            Input::Of(&[0, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX]),
+        ])
+        .setup(|e, case| {
+            const LOADED_DATA: u32 = 0x64;
+            const UNDERWATER_COUNT: u32 = 4;
+            let reference = e.mem.alloc(LOADED_DATA + 4);
+            let data = e.mem.alloc(UNDERWATER_COUNT + 4);
+            e.mem.set_u32(data + UNDERWATER_COUNT, case.word(1));
+            e.mem.set_u32(
+                reference + LOADED_DATA,
+                if case.word(0) == 0 { 0 } else { data },
+            );
+            vec![reference]
+        })
+        .run()
+        .assert_same();
+}
 
 /// `TES`'s load of a reference into the scene against its translation, over the seeds' worlds and
 /// `flag` 0, 1 and a word whose low byte is 0.
@@ -2154,7 +2176,7 @@ fn tes_load_reference() {
     .goes_by_address(BATCH_NATIVES)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0047_c850, 0x0043_fcd0])
+    .goes_by_address(&[0x0047_c850, 0x0043_fcd0, 0x0045_0ff0])
     // The walk's node child count and child (the dispatch family's), on JIP's node.
     .goes_by_address(&[0x0043_b480, 0x0043_b4a0])
     // The shadow scene node's queue lock (the dispatch family's) and list node pool (the draw F
@@ -17289,6 +17311,7 @@ fn xo_calc_level_reference(e: &mut Engine, which: u32) -> u32 {
 
 fn xo_lock_levels_shape(diff: Diff, own: u32) -> Diff {
     diff.xo_case(own)
+        .goes_by_address(&[0x005d_43c0])
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .max_cases(5 * 4 * 5 * 3)
         .inputs(&[
@@ -17299,6 +17322,9 @@ fn xo_lock_levels_shape(diff: Diff, own: u32) -> Diff {
         ])
         .setup(|e, case| {
             xo_world(e, 3);
+            const EXCLUDED_FORM: u32 = 0x011c_9520;
+            e.map(EXCLUDED_FORM, 4);
+            e.mem.set_u32(EXCLUDED_FORM, 0);
             e.mem.set_u32(XO_LOCK_SCALE, case.word(3));
             let lock = xo_lock_record(e, case.word(0), 0, case.word(1), 0, 0);
             let reference = xo_calc_level_reference(e, case.word(2));

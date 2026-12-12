@@ -1771,13 +1771,14 @@ fn prepares_regular_and_stinger_geometry_when_needed() {
     ))
     .family(&DISTANT_TERRAIN)
     .family(&leaf::LEAVES)
-    .family(&cell_refs::CELL_REFS)
+    .goes_by_address(&[SHADER_PROPERTY_TYPE])
     .family(&dispatch::DISPATCH)
     .family(&game_update::GAME_UPDATE)
-    .family(&magic::MAGIC)
+    .goes_by_address(&[ALPHA_PROPERTY_TYPE])
     .family(&multibound::MULTIBOUND)
     .family(&scene::SCENE)
     .family(&setup::SETUP)
+    .goes_by_address(&[0x0040_30b0, 0x00a5_9d30])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(move |e, case| {
         let world = World::new(e);

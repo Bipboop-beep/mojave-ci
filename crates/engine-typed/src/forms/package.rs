@@ -225,12 +225,12 @@ pub(super) fn allocate_and_construct(
     e.call(constructor, &words).u32()
 }
 
-fn new_location(e: &mut Engine) -> u32 {
+pub(super) fn new_location(e: &mut Engine) -> u32 {
     const LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
     allocate_and_construct(e, LOCATION_SIZE, LOCATION_CONSTRUCTOR, &[])
 }
 
-fn new_target(e: &mut Engine) -> u32 {
+pub(super) fn new_target(e: &mut Engine) -> u32 {
     let block = e.call(OPERATOR_NEW, &args![TARGET_SIZE]).u32();
     if block == 0 {
         0

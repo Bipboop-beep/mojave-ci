@@ -465,6 +465,7 @@ fn loaded_refs_extra_data_lookup() {
         dispatch::loaded_refs::extra_data_lookup(u32, u8) -> u32
     ))
     .goes_by_address(&[0x0041_0220])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&[0, 1, 0x5d]), Input::Of(&[0x10, 0x20])])
     .setup(|e, case| {
         world(e);
@@ -763,6 +764,7 @@ fn loaded_refs_iterator_next() {
         0x004b_9ba0,
         0x006b_7f20,
     ])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[
         // The flags are 0: with others the world's map chain runs out into a null reference.
         Input::Of(&[0]),

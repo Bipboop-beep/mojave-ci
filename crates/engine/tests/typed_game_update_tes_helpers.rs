@@ -18,6 +18,7 @@ use engine_typed::{crt, dispatch, draw, multibound, scene};
 const PATTERN: u32 = 0x6b6b_6b6b;
 /// The globals' pages.
 const PAGES: &[(u32, u32)] = &[
+    (0x0118_9000, 0x1000),
     (0x011c_3000, 0x4000),
     (0x011c_a000, 0x1000),
     (0x011d_e000, 0x1000),
@@ -60,11 +61,11 @@ const CELL_HAVOK_WORLD: u32 = 0x0041_b9a0;
 
 /// The callees that stand in, by index: stand-in `K` counts at `COUNTS + 4K` and answers
 /// `ANSWERS + 4K`.
-const STAND_INS: [u32; 15] = [
+const STAND_INS: [u32; 14] = [
     0x00fd_f05c, // EnterCriticalSection
     0x0082_f1f0, // the leave
     0x0045_1570,
-    0x0045_1520,
+    VT_SLOT_8,
     0x0046_2290,
     0x008d_7dc0,
     0x00af_e0d0,
@@ -75,7 +76,6 @@ const STAND_INS: [u32; 15] = [
     0x0055_7990,
     CELL_HAVOK_WORLD,
     0x0054_97a0, // the cell's node
-    VT_SLOT_8,
 ];
 const WATER_NODE: u32 = 10;
 const CELL_TOGGLE: u32 = 11;
@@ -145,7 +145,7 @@ fn world(e: &mut Engine, seed: u32) {
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    register!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14);
+    register!(0 1 2 3 4 5 6 7 8 9 10 11 12 13);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -289,6 +289,7 @@ fn tes_node_updates() {
 fn tes_grid_reset() {
     Diff::new(entry!(0x0045_3940, tes_helpers::grid_reset(Ptr)))
         .common()
+        .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x8000_0000])])
         .setup(|e, case| {
             world(e, case.word(0));

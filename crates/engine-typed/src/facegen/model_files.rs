@@ -612,7 +612,7 @@ pub fn precache_geometry(e: &mut Engine, object: u32, _unused: u32, a3: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     let property = e.call(GEOMETRY_PROPERTY, &args![geometry, 3u32]).u32();
     let value = e.vcall(shader, 0x118, &args![geometry, property]).u32();
@@ -620,7 +620,7 @@ pub fn precache_geometry(e: &mut Engine, object: u32, _unused: u32, a3: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     e.call(RENDERER_FINISH, &args![renderer]);
 }

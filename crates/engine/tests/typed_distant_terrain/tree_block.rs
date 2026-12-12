@@ -31,12 +31,12 @@ use crate::world::{
 };
 use engine_typed::distant_terrain::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
-    ALPHA_SET_BLENDING, ALPHA_SET_TESTING, ALPHA_SET_TEST_FUNCTION, ALPHA_SET_THRESHOLD,
-    BOUND_CONSTRUCT, BS_FILE_READ, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE,
-    FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, NI_ALPHA_PROPERTY_CONSTRUCT,
-    NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_CANCEL,
-    QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT,
-    QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
+    ALPHA_SET_BLENDING, ALPHA_SET_TESTING, ALPHA_SET_TEST_FUNCTION, BOUND_CONSTRUCT, BS_FILE_READ,
+    DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2,
+    GEOMETRY_DATA_SET_SHARED, NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY,
+    NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED,
+    QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_DESTRUCT,
+    QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
     RESIZABLE_TRI_SHAPE_CONSTRUCT, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT,
     SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, TWO_SIDED_PROPERTY_CONSTRUCT,
     TWO_SIDED_SET_MODE,
@@ -56,7 +56,7 @@ trait DiffFixture {
 
 impl DiffFixture for Diff {
     fn with_fixture(self, configure: impl FnOnce(Diff) -> Diff) -> Diff {
-        configure(self)
+        configure(self.goes_by_address(&[DESTROY_ELEMENTS]))
     }
 }
 
@@ -2263,12 +2263,15 @@ fn allocates_static_data_with_world_specific_atlas_and_optional_type_file() {
                 (TWO_SIDED_SET_MODE, TREE_SHARED_STENCIL, 0xc, 3),
                 (ALPHA_SET_TESTING, TREE_SHARED_ALPHA, 0xc, 1),
                 (ALPHA_SET_BLENDING, TREE_SHARED_ALPHA, 0x10, 0),
-                (ALPHA_SET_THRESHOLD, TREE_SHARED_ALPHA, 0x14, 0x80),
                 (ALPHA_SET_TEST_FUNCTION, TREE_SHARED_ALPHA, 0x18, 4),
             ] {
                 e.register_double(setter, move |e, a| {
                     assert_eq!(a, &[e.global::<u32>(global), expected]);
-                    e.mem.set_u32(a[0] + offset, a[1]);
+                    if setter == ALPHA_SET_TEST_FUNCTION {
+                        const THRESHOLD: u32 = 0x1a;
+                        assert_eq!(e.mem.u8(a[0] + THRESHOLD), 0x80);
+                    }
+                    e.mem.set_u8(a[0] + offset, u8::try_from(a[1]).unwrap());
                     Ret::default()
                 });
             }
@@ -2481,6 +2484,7 @@ fn hides_queued_instance_ids_and_releases_the_queue() {
     .family(&leaf::LEAVES)
     .family(&pathing::PATHING)
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[DESTROY_ELEMENTS])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         let block = World::new(e).trees[0];
@@ -2666,8 +2670,9 @@ fn updates_only_stale_shader_properties_that_are_present() {
     .family(&DISTANT_TERRAIN)
     .family(&leaf::LEAVES)
     .family(&pathing::PATHING)
-    .family(&cell_refs::CELL_REFS)
+    .goes_by_address(&[SHADER_PROPERTY_TYPE])
     .family(&extra_data::EXTRA_DATA)
+    .goes_by_address(&[0x00a5_9d30])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(move |e, case| {
         let this = World::new(e).trees[0];

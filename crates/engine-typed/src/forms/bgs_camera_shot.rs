@@ -1229,7 +1229,7 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     let width = typed_call!(
         crate::scene::FAMILY,
@@ -1239,7 +1239,7 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     let height = typed_call!(
         crate::scene::FAMILY,
