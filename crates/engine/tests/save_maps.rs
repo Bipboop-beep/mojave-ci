@@ -1006,6 +1006,8 @@ fn cleanup_expired_data_diff() {
     .family(&engine_typed::save::SAVE)
     .family(&engine_typed::extra_data::EXTRA_DATA)
     .goes_by_address(&[0x0040_3d30, 0x0040_1000, 0x0040_1460, 0x0040_1030])
+    .family(&engine_typed::interface::INTERFACE)
+    .goes_by_address(&[0x0052_6100])
     .family(&leaf::LEAVES)
     .family(&engine_typed::cell_refs::CELL_REFS)
     .family(&engine_typed::ai::AI)
