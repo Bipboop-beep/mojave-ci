@@ -259,15 +259,17 @@ pub fn hk_kd_tree_building_utils_build_tree_ov2(e: &mut Engine, buffers: Ptr, jo
         let leaf_data = e.mem.u32(j + 0x1c);
         let context_word = e.mem.u32(j + 4);
         let nodes = e.mem.u32(j);
-        hk_kd_tree_building_utils_build_tree(
-            e,
-            buffers,
-            nodes,
-            leaf_data,
-            context_word,
-            count as u32,
-            counter,
-            Ptr::new(j + 0xc),
+        e.call(
+            0x00d9_d880,
+            &engine_core::args![
+                buffers,
+                nodes,
+                leaf_data,
+                context_word,
+                count as u32,
+                counter,
+                Ptr::<()>::new(j + 0xc)
+            ],
         );
     }
 }

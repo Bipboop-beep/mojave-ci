@@ -288,7 +288,7 @@ pub fn bs_temp_effect_debris_destructor(e: &mut Engine, this: Ptr) {
         e.call(0x0087_b140, &args![queue, node]);
     }
     if e.mem.u8(base + 0x20) != 0 {
-        fn_00683330(e, base);
+        e.call(0x0068_3330, &engine_core::args![base]);
     }
     e.call(POINTER_SET_0066B0D0, &args![base + 0x18, 0u32]);
     e.call(0x0045_cec0, &args![base + 0x18]);

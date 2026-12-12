@@ -413,7 +413,10 @@ pub fn door_teleport_data_get_teleport_world_location(
 ) -> Ptr {
     let space = e.call(0x0043_a3f0, &engine_core::args![this]).u32();
     let position = e.call(ADDRESS_PLUS_4, &args![this]).u32();
-    bgs_world_location_bgs_world_location(e, result, Ptr::new(position), space);
+    e.call(
+        0x0043_a3c0,
+        &engine_core::args![result, Ptr::<()>::new(position), space],
+    );
     result
 }
 
@@ -485,7 +488,10 @@ pub fn fn_0043a810(e: &mut Engine, this: Ptr<DoorTeleportData>, other: Ptr<DoorT
     let position = e.call(ADDRESS_PLUS_4, &args![other]).u32();
     e.call(SET_POINT_AT_4, &args![this, position]);
     let rotation = e.call(ADDRESS_PLUS_16, &args![other]).u32();
-    fn_0043a280(e, this, Ptr::new(rotation));
+    e.call(
+        0x0043_a280,
+        &engine_core::args![this, Ptr::<()>::new(rotation)],
+    );
     let flags = e.get(other, DoorTeleportData::cFlags);
     e.set(this, DoorTeleportData::cFlags, flags);
 }

@@ -206,7 +206,7 @@ pub fn fn_006186a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (`0061bf50`), then the info array at +4 (`00618920`).
 pub fn fn_006188c0(e: &mut Engine, this: Ptr) {
     e.call(0x0061_bf50, &args![this.addr() + 0x1c]);
-    fn_00618920(e, this.byte_add(4));
+    e.call(0x0061_8920, &engine_core::args![this.byte_add(4)]);
 }
 
 // Translated from 00618890 (decompiled, FalloutNV.exe 1.4.0.525)

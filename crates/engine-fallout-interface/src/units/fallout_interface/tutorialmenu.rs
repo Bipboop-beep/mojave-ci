@@ -228,7 +228,7 @@ pub fn tutorial_menu_do_click(
 /// Shows the next page: `SetPage(iCurrentPage + 1)`.
 pub fn fn_007e8e20(e: &mut Engine, this: Ptr<TutorialMenu>) {
     let page = e.get(this, TutorialMenu::iCurrentPage).wrapping_add(1);
-    tutorial_menu_set_page(e, this, page);
+    e.call(0x007e_8ed0, &engine_core::args![this, page]);
 }
 
 // Translated from 007e8e40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -236,7 +236,7 @@ pub fn fn_007e8e20(e: &mut Engine, this: Ptr<TutorialMenu>) {
 /// unsigned page number wraps and `SetPage` ignores it.
 pub fn fn_007e8e40(e: &mut Engine, this: Ptr<TutorialMenu>) {
     let page = e.get(this, TutorialMenu::iCurrentPage).wrapping_sub(1);
-    tutorial_menu_set_page(e, this, page);
+    e.call(0x007e_8ed0, &engine_core::args![this, page]);
 }
 
 // Translated from 007e8e60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -267,7 +267,7 @@ pub fn tutorial_menu_do_gamepad_up_event(
     if e.call(IS_TOP_MENU_ID, &args![class]).bool() && button == 10 {
         e.call(INTERFACE_SINGLETON, &args![]);
         e.call(CLEAR_MENU_BUTTON, &args![10i32]);
-        tutorial_menu_close(e);
+        e.call(0x007e_8d60, &[]);
         true
     } else {
         false

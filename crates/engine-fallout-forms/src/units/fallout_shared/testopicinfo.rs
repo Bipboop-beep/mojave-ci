@@ -198,7 +198,10 @@ pub fn fn_0061cc60(e: &mut Engine, this: Ptr, response: u32) {
     if first == 0 {
         e.mem.set_u32(this.addr(), response);
     } else {
-        fn_0061cc90(e, Ptr::new(first), response);
+        e.call(
+            0x0061_cc90,
+            &engine_core::args![Ptr::<()>::new(first), response],
+        );
     }
 }
 
@@ -218,7 +221,10 @@ pub fn fn_0061cc90(e: &mut Engine, this: Ptr<TesResponse>, response: u32) {
 /// Clears the shared response list (`0061cad0` on `011cc07c`); `ECX` (an
 /// info) is not read. The engine map gives it no name.
 pub fn fn_0061d230(e: &mut Engine, _this: Ptr) {
-    fn_0061cad0(e, Ptr::new(SHARED_RESPONSES));
+    e.call(
+        0x0061_cad0,
+        &engine_core::args![Ptr::<()>::new(SHARED_RESPONSES)],
+    );
 }
 
 // Translated from 0061e2b0 (decompiled, FalloutNV.exe 1.4.0.525)

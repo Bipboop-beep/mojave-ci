@@ -476,7 +476,7 @@ fn run_items(e: &mut Engine, array: impl Fn(&Engine) -> u32, offset: u32) {
 // Translated from 007c5fb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `SPECIALBookMenu::Create` (engine map; no arguments): `Create_ov2(0x23)`.
 pub fn special_book_menu_create(e: &mut Engine) {
-    special_book_menu_create_ov2(e, 0x23);
+    e.call(0x007c_5fc0, &engine_core::args![0x23u32]);
 }
 
 // Translated from 007c5fc0 (decompiled, FalloutNV.exe 1.4.0.525)

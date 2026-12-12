@@ -210,7 +210,10 @@ pub fn fn_004a3d80(e: &mut Engine, this: Ptr<HkpShapeRayCastOutput>) {
 /// `hkpShapeRayCastOutput` constructor: the collector output's
 /// constructor, then `fn_004a3d80`. Returns `this`.
 pub fn fn_004a3d20(e: &mut Engine, this: Ptr<HkpShapeRayCastOutput>) -> Ptr<HkpShapeRayCastOutput> {
-    fn_004a3d40(e, this.at(HkpShapeRayCastOutput::collector_output));
+    e.call(
+        0x004a_3d40,
+        &engine_core::args![this.at(HkpShapeRayCastOutput::collector_output)],
+    );
     e.call(0x004a_3d80, &engine_core::args![this]);
     this
 }
@@ -219,7 +222,10 @@ pub fn fn_004a3d20(e: &mut Engine, this: Ptr<HkpShapeRayCastOutput>) -> Ptr<HkpS
 /// `hkpWorldRayCastOutput` constructor: the shape output's constructor and
 /// a null `m_rootCollidable`. Returns `this`.
 pub fn fn_004a3d00(e: &mut Engine, this: Ptr<HkpWorldRayCastOutput>) -> Ptr<HkpWorldRayCastOutput> {
-    fn_004a3d20(e, this.at(HkpWorldRayCastOutput::shape_output));
+    e.call(
+        0x004a_3d20,
+        &engine_core::args![this.at(HkpWorldRayCastOutput::shape_output)],
+    );
     e.set(this, HkpWorldRayCastOutput::m_rootCollidable, Ptr::NULL);
     this
 }
@@ -300,7 +306,10 @@ pub fn fn_004a3da0(e: &mut Engine, this: Ptr, input: Ptr) {
 // Translated from 004a3f90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `bhkPickData`: copies the vector at `vector` to `hkLength`.
 pub fn fn_004a3f90(e: &mut Engine, this: Ptr<BhkPickData>, vector: Ptr) {
-    fn_004a3f10(e, this.at(BhkPickData::hkLength).cast(), vector);
+    e.call(
+        0x004a_3f10,
+        &engine_core::args![this.at(BhkPickData::hkLength).cast::<()>(), vector],
+    );
 }
 
 // Translated from 004a3f40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -308,9 +317,9 @@ pub fn fn_004a3f90(e: &mut Engine, this: Ptr<BhkPickData>, vector: Ptr) {
 /// and copies the vector at `to` into `m_to`.
 pub fn fn_004a3f40(e: &mut Engine, this: Ptr<BhkPickData>, to: Ptr) {
     let default_length = e.call(DEFAULT_LENGTH_VECTOR, &args![]).ptr::<()>();
-    fn_004a3f90(e, this, default_length);
+    e.call(0x004a_3f90, &engine_core::args![this, default_length]);
     let m_to = this.at(BhkPickData::input).at(HkpWorldRayCastInput::m_to);
-    fn_004a3f10(e, m_to.cast(), to);
+    e.call(0x004a_3f10, &engine_core::args![m_to.cast::<()>(), to]);
 }
 
 // Translated from 004a3eb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -595,7 +604,7 @@ pub fn fn_004a4260(e: &mut Engine, this: Ptr) -> f32 {
 /// `fn_004a4260` on the object `0x00476c00` returns.
 pub fn fn_004a4240(e: &mut Engine) -> f32 {
     let owner = e.call(ELAPSED_TIME_OWNER, &args![]).ptr::<()>();
-    fn_004a4260(e, owner)
+    e.call(0x004a_4260, &engine_core::args![owner]).f32()
 }
 
 /// This unit's translated functions, by exe address.

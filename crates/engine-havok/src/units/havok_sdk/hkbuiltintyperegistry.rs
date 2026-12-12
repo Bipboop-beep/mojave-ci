@@ -155,7 +155,7 @@ pub fn hk_default_builtin_type_registry_init(e: &mut Engine) {
 pub fn construct_00d478c0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(this.addr() + 6, 1);
     e.mem.set_u32(this.addr(), VTABLE_DEFAULT_REGISTRY);
-    hk_default_builtin_type_registry_init(e);
+    e.call(0x00d4_7860, &[]);
     this
 }
 

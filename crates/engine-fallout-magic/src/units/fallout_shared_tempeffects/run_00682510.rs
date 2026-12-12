@@ -40,7 +40,7 @@ pub fn fn_00682510(e: &mut Engine, this: Ptr, argument: u32) -> Ptr {
 /// Unnamed: a constructor body (thiscall, one word, `RET 4`): runs [`fn_00682570`] with 0,
 /// stores 0 at `+0xc` and the argument at `+0x10` and `+0x14`. Returns `this`.
 pub fn fn_00682530(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
-    fn_00682570(e, this, 0);
+    e.call(0x0068_2570, &engine_core::args![this, 0u32]);
     let base = this.addr();
     e.mem.set_u32(base + 0xc, 0);
     e.mem.set_u32(base + 0x10, value);
@@ -132,7 +132,7 @@ pub fn fn_006826a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// same way as this one ([`fn_006826a0`] with 1).
 pub fn fn_006826f0(e: &mut Engine, this: Ptr) {
     let array = e.mem.u32(this.addr());
-    fn_00682740(e, array);
+    e.call(0x0068_2740, &engine_core::args![array]);
     let next = e.mem.u32(this.addr() + 8);
     if next != 0 {
         e.call(0x0068_26a0, &engine_core::args![Ptr::<()>::new(next), 1u32]);

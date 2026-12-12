@@ -76,6 +76,7 @@ pub mod magic_target_base;
 pub mod methods;
 pub mod non_actor_magic;
 pub mod open_effect;
+pub mod operations;
 pub mod projectiles;
 pub mod records;
 pub mod script_effect;
@@ -164,6 +165,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
+    all.extend(operations::funcs());
     all.extend(records::funcs());
     all
 }

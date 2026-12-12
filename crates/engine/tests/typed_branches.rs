@@ -198,3 +198,30 @@ mod misc;
 
 #[path = "typed_branches/scripts.rs"]
 mod scripts;
+
+#[path = "typed_branches/operations_ai.rs"]
+mod operations_ai;
+
+#[path = "typed_branches/operations_cell_refs.rs"]
+mod operations_cell_refs;
+
+#[path = "typed_branches/operations_dispatch.rs"]
+mod operations_dispatch;
+
+#[path = "typed_branches/operations_forms.rs"]
+mod operations_forms;
+
+#[path = "typed_branches/operations_havok.rs"]
+mod operations_havok;
+
+#[path = "typed_branches/operations_interface.rs"]
+mod operations_interface;
+
+#[path = "typed_branches/operations_magic.rs"]
+mod operations_magic;
+
+#[path = "typed_branches/operations_misc.rs"]
+mod operations_misc;
+
+#[path = "typed_branches/operations_scripts.rs"]
+mod operations_scripts;

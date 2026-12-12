@@ -157,7 +157,7 @@ pub fn fn_004fa970(e: &mut Engine, this: Ptr, a: u32, b: u32) {
 /// Constructor of the float record (no Xbox PDB name): [`fn_004faa20`].
 /// Returns `this`.
 pub fn fn_004faa00(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_004faa20(e, this);
+    e.call(0x004f_aa20, &engine_core::args![this]);
     this
 }
 

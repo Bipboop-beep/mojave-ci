@@ -40,7 +40,7 @@ const MAP_COPY_KEYS: u32 = 0x10;
 /// flag)): the `NiTStringTemplateMap` one (`006010a0`, the flag's low
 /// byte), then its own vtable. Returns `this`.
 pub fn fn_00600fd0(e: &mut Engine, this: Ptr, size: u32, copy: u8) -> Ptr {
-    fn_006010a0(e, this, size, copy);
+    e.call(0x0060_10a0, &engine_core::args![this, size, copy]);
     e.mem.set_u32(this.addr(), STRING_MAP_VTABLE);
     this
 }
@@ -72,7 +72,7 @@ pub fn fn_00601000(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u16) -> Pt
 /// the `NiTMap` one (`006010d0`), its vtable, and the key-copy byte at
 /// `+0x10`. Returns `this`.
 pub fn fn_006010a0(e: &mut Engine, this: Ptr, size: u32, copy: u8) -> Ptr {
-    fn_006010d0(e, this, size);
+    e.call(0x0060_10d0, &engine_core::args![this, size]);
     e.mem.set_u32(this.addr(), STRING_TEMPLATE_MAP_VTABLE);
     e.mem.set_u8(this.addr() + MAP_COPY_KEYS, copy);
     this

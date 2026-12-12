@@ -153,16 +153,11 @@ pub fn combat_dialogue_manager_start_dialogue(
 ) -> bool {
     let word = e.call(CONTROLLER_WORD, &args![controller]).u32();
     let actor = e.call(CONTROLLER_ACTOR, &args![controller]).u32();
-    fn_009839b0(
-        e,
-        this,
-        actor,
-        word,
-        dialogue_type,
-        subtype,
-        flag,
-        controller,
+    e.call(
+        0x0098_39b0,
+        &engine_core::args![this, actor, word, dialogue_type, subtype, flag, controller],
     )
+    .bool()
 }
 
 // Translated from 009839b0 (decompiled, FalloutNV.exe 1.4.0.525)

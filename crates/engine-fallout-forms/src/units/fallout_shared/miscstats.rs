@@ -139,13 +139,13 @@ pub fn fn_004d5c20(e: &mut Engine, this: Ptr<MiscStat>) {
 // Translated from 004d5c60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `MiscStatManager::Increment` (Xbox PDB, cdecl): `ModVal(id, 1)`.
 pub fn misc_stat_manager_increment(e: &mut Engine, id: i32) {
-    misc_stat_manager_mod_val(e, id, 1);
+    e.call(0x004d_5e10, &engine_core::args![id, 1i32]);
 }
 
 // Translated from 004d5d40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// A `thiscall` member that runs `004d5d50` (`this` is not read).
 pub fn fn_004d5d40(e: &mut Engine, _this: Ptr) {
-    fn_004d5d50(e);
+    e.call(0x004d_5d50, &[]);
 }
 
 // Translated from 004d5d50 (decompiled, FalloutNV.exe 1.4.0.525)

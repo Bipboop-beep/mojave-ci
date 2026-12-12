@@ -129,7 +129,7 @@ pub fn fn_00d66160(e: &mut Engine, this: Ptr, world: Ptr) {
     let whole = Ptr::new(this.addr().wrapping_sub(0x20));
     let index = e.call(FIND_WORLD_RECORD, &args![whole, world]).i32();
     if index >= 0 {
-        fn_00d65fc0(e, whole, index);
+        e.call(0x00d6_5fc0, &engine_core::args![whole, index]);
     }
 }
 

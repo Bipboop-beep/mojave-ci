@@ -1235,7 +1235,11 @@ pub fn fn_008d7f80(e: &mut Engine, this: Ptr<CombatTimer>) -> bool {
 /// `LowProcess::CheckCombatDelayTimer` (Xbox PDB): whether the
 /// `CombatTimer` at +0x38 has run out.
 pub fn low_process_check_combat_delay_timer(e: &mut Engine, this: Ptr<LowProcess>) -> bool {
-    fn_008d7f80(e, Ptr::new(this.addr() + 0x38))
+    e.call(
+        0x008d_7f80,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x38)],
+    )
+    .bool()
 }
 
 // Translated from 008d7fc0 (decompiled, FalloutNV.exe 1.4.0.525)

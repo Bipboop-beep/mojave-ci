@@ -426,14 +426,14 @@ pub fn tes_container_tes_container(e: &mut Engine, this: Ptr<TESContainer>) -> P
 // Translation incomplete: 00481680 - SEH exception unwinding is unsupported.
 pub fn fn_00481680(e: &mut Engine, this: Ptr<TESContainer>) {
     e.mem.set_u32(this.addr(), TES_CONTAINER_VTABLE);
-    tes_container_clear_data_component(e, this);
+    e.call(0x0048_16e0, &engine_core::args![this]);
     e.call(LIST_DESTRUCT, &args![this.addr() + 4]);
 }
 
 // Translated from 004816e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `TESContainer::ClearDataComponent` (Xbox PDB): `FreeObjectList`.
 pub fn tes_container_clear_data_component(e: &mut Engine, this: Ptr<TESContainer>) {
-    tes_container_free_object_list(e, this);
+    e.call(0x0048_1700, &engine_core::args![this]);
 }
 
 // Translated from 00481700 (decompiled, FalloutNV.exe 1.4.0.525)

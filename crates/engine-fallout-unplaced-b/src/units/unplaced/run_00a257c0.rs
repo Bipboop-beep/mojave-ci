@@ -75,7 +75,11 @@ pub fn fn_00a25810(e: &mut Engine, this: u32) {
 pub fn fn_00a25920(e: &mut Engine) -> u32 {
     if e.mem.u32(SINGLETON) == 0 {
         let block = e.call(MEMORY_ALLOCATE, &[MEMORY_MANAGER, 0x14280]).u32();
-        let object = if block != 0 { fn_00a259b0(e, block) } else { 0 };
+        let object = if block != 0 {
+            e.call(0x00a2_59b0, &engine_core::args![block]).u32()
+        } else {
+            0
+        };
         e.mem.set_u32(SINGLETON, object);
     }
     e.mem.u32(SINGLETON)
@@ -742,11 +746,15 @@ pub fn fn_00a25870(e: &mut Engine) -> u8 {
 pub fn fn_00a25880(e: &mut Engine) {
     if e.mem.u32(SINGLETON) == 0 {
         let block = e.call(MEMORY_ALLOCATE, &[MEMORY_MANAGER, 0x14280]).u32();
-        let object = if block != 0 { fn_00a259b0(e, block) } else { 0 };
+        let object = if block != 0 {
+            e.call(0x00a2_59b0, &engine_core::args![block]).u32()
+        } else {
+            0
+        };
         e.mem.set_u32(SINGLETON, object);
     }
     let singleton = e.mem.u32(SINGLETON);
-    fn_00a25de0(e, singleton);
+    e.call(0x00a2_5de0, &engine_core::args![singleton]);
 }
 
 // Translated from 00a25b00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1083,7 +1091,7 @@ pub fn fn_00a261a0(e: &mut Engine, _this: u32, name: u32) -> u32 {
 /// Clears the list at `this` ([`fn_00a26240`]) and passes on its EAX (no
 /// caller or vtable in the exe).
 pub fn fn_00a26220(e: &mut Engine, this: u32) -> u32 {
-    fn_00a26240(e, this)
+    e.call(0x00a2_6240, &engine_core::args![this]).u32()
 }
 
 // Translated from 00a26240 (decompiled, FalloutNV.exe 1.4.0.525)

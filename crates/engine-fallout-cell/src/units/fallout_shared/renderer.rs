@@ -2082,7 +2082,9 @@ pub fn fn_004dcd00(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// Whether the device information `selector` of an adapter description
 /// (`004dc160`) exists and allows windowed rendering (`004dcd60`).
 pub fn fn_004dcd30(e: &mut Engine, this: Ptr, selector: u32) -> u8 {
-    let info = fn_004dc160(e, this, selector);
+    let info = e
+        .call(0x004d_c160, &engine_core::args![this, selector])
+        .ptr();
     if info.is_null() {
         return 0;
     }
@@ -2130,7 +2132,11 @@ pub fn fn_004dcdb0(e: &mut Engine, index: u32) -> u32 {
         return 0;
     }
     let list: u32 = e.global(ADAPTER_LIST_POINTER);
-    fn_004dcdf0(e, Ptr::new(list), index)
+    e.call(
+        0x004d_cdf0,
+        &engine_core::args![Ptr::<()>::new(list), index],
+    )
+    .u32()
 }
 
 // Translated from 004dcdf0 (decompiled, FalloutNV.exe 1.4.0.525)

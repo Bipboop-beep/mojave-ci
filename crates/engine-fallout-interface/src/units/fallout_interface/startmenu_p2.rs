@@ -1423,14 +1423,16 @@ pub fn fn_007d4950(
     layout: u8,
 ) {
     let spacing = if layout & 1 != 0 { 0xA8 } else { 0x55 };
-    fn_007d49a0(
-        e,
-        this,
-        dialog_mode,
-        x_value,
-        y_value,
-        spacing,
-        layout & 2 != 0,
+    e.call(
+        0x007d_49a0,
+        &engine_core::args![
+            this,
+            dialog_mode,
+            x_value,
+            y_value,
+            spacing,
+            layout & 2 != 0
+        ],
     );
 }
 
@@ -3162,7 +3164,7 @@ fn construct_list_box(e: &mut Engine, this: Ptr<ListBoxLayout>, vtable: u32) -> 
 /// translated.
 pub fn list_box_option_ptr_destruct(e: &mut Engine, this: Ptr<ListBoxLayout>) {
     e.mem.set_u32(this.addr(), OPTION_LIST_BOX_VTABLE);
-    list_box_option_remove_all(e, this);
+    e.call(0x007d_7290, &engine_core::args![this]);
     e.call(LIST_BOX_FN_7211C0, &args![this]);
     e.call(EMBEDDED_LIST_DESTRUCT, &args![this.byte_add(4)]);
 }
@@ -3960,7 +3962,8 @@ pub fn list_box_option_get_highlight_target(
 /// Selects the tile (`007d9000` with mode 0). Its twin `007d8d60` is named
 /// `ListBox<BGSSaveLoadFileEntry*>::SetSelection` in the Xbox PDB.
 pub fn fn_007d7a80(e: &mut Engine, this: Ptr<ListBoxLayout>, tile: Ptr) -> bool {
-    fn_007d9000(e, this, tile, 0)
+    e.call(0x007d_9000, &engine_core::args![this, tile, 0u32])
+        .bool()
 }
 
 // Translated from 007d7aa0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4007,7 +4010,7 @@ pub fn list_box_file_entry_construct(
 // Translation incomplete: 007d7d30 - the exception-unwinding frame is not translated.
 pub fn list_box_file_entry_destruct(e: &mut Engine, this: Ptr<ListBoxLayout>) {
     e.mem.set_u32(this.addr(), FILE_ENTRY_LIST_BOX_VTABLE);
-    list_box_file_entry_remove_all(e, this);
+    e.call(0x007d_81f0, &engine_core::args![this]);
     e.call(LIST_BOX_FN_7211C0, &args![this]);
     e.call(EMBEDDED_LIST_DESTRUCT, &args![this.byte_add(4)]);
 }
@@ -4125,7 +4128,7 @@ pub fn list_box_file_entry_remove_all(e: &mut Engine, this: Ptr<ListBoxLayout>) 
 /// (`007d9590`).
 pub fn list_box_file_entry_sort(e: &mut Engine, this: Ptr<ListBoxLayout>, argument: u32) {
     e.call(LIST_SORT, &args![this.byte_add(4), argument]);
-    list_box_file_entry_synchronize(e, this);
+    e.call(0x007d_9590, &engine_core::args![this]);
 }
 
 // Translated from 007d8450 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4285,13 +4288,15 @@ pub fn list_box_file_entry_set_selection(
     this: Ptr<ListBoxLayout>,
     tile: Ptr,
 ) -> bool {
-    fn_007d9660(e, this, tile, 0)
+    e.call(0x007d_9660, &engine_core::args![this, tile, 0u32])
+        .bool()
 }
 
 // Translated from 007d8d80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Deselects the tile (`007d9660` with mode 1).
 pub fn fn_007d8d80(e: &mut Engine, this: Ptr<ListBoxLayout>, tile: Ptr) -> bool {
-    fn_007d9660(e, this, tile, 1)
+    e.call(0x007d_9660, &engine_core::args![this, tile, 1u32])
+        .bool()
 }
 
 // Translated from 007d8da0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4318,7 +4323,10 @@ pub fn fn_007d8e20(e: &mut Engine, this: Ptr<BSSimpleArray>, free_buffer: u8) {
         return;
     }
     let size = e.get(this, BSSimpleArray::iSize);
-    fn_007d9e80(e, this.cast(), buffer, size);
+    e.call(
+        0x007d_9e80,
+        &engine_core::args![this.cast::<()>(), buffer, size],
+    );
     if free_buffer != 0 {
         e.call(ARRAY_BUFFER_RELEASE, &args![this]);
         e.set(this, BSSimpleArray::pBuffer, 0);
@@ -4381,7 +4389,8 @@ pub fn list_box_option_synchronize(e: &mut Engine, this: Ptr<ListBoxLayout>) {
 // Translated from 007d8fe0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Deselects the tile (`007d9000` with mode 1).
 pub fn fn_007d8fe0(e: &mut Engine, this: Ptr<ListBoxLayout>, tile: Ptr) -> bool {
-    fn_007d9000(e, this, tile, 1)
+    e.call(0x007d_9000, &engine_core::args![this, tile, 1u32])
+        .bool()
 }
 
 // Translated from 007d9000 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -273,7 +273,9 @@ pub fn list_box_get_tile_at(
     index: u32,
     by_position: u8,
 ) -> Ptr {
-    let item = list_box_get_at(e, this, index, by_position);
+    let item = e
+        .call(0x007a_6fa0, &engine_core::args![this, index, by_position])
+        .ptr();
     if item.is_null() {
         Ptr::NULL
     } else {
@@ -3883,7 +3885,9 @@ pub fn fn_007d1260(e: &mut Engine, option: Ptr) {
 pub fn fn_007d12d0(e: &mut Engine, this: Ptr, value: u32) {
     let old = e.call(0x007d_1340, &engine_core::args![this]).u32();
     e.call(0x007d_1320, &engine_core::args![this, value]);
-    if old != e.call(0x007d_1340, &engine_core::args![this]).u32() && fn_007d1360(e, this) {
+    if old != e.call(0x007d_1340, &engine_core::args![this]).u32()
+        && e.call(0x007d_1360, &engine_core::args![this]).bool()
+    {
         e.call(FN_0093E770, &args![this, old, 1u32]);
     }
 }

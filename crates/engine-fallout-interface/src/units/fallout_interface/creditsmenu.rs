@@ -1474,7 +1474,7 @@ pub fn credits_menu_create_image(
 /// (`0075f600`), clears the start menu's flag 0x40000000 and, when the answer is 0 and a save
 /// entry was offered, clears `011dcfa5` (`00761460`), runs `008304f0` and loads the save.
 pub fn fn_00761410(e: &mut Engine) {
-    fn_0075f600(e);
+    e.call(0x0075_f600, &[]);
     let start = e.global::<u32>(START_MENU);
     e.call(
         0x0075_f6f0,
@@ -1538,7 +1538,7 @@ pub fn fn_007615d0(e: &mut Engine, this: Ptr<BSSimpleArray>, free: u8) {
     }
     let buffer = e.get(this, BSSimpleArray::pBuffer);
     let size = e.get(this, BSSimpleArray::iSize);
-    fn_00761760(e, this, buffer, size);
+    e.call(0x0076_1760, &engine_core::args![this, buffer, size]);
     if free != 0 {
         e.call(ARRAY_FREE_BUFFER, &args![this]);
         e.set(this, BSSimpleArray::pBuffer, 0);

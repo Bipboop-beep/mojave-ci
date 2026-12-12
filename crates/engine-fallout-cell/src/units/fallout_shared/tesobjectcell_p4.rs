@@ -475,7 +475,7 @@ pub fn fn_005596a0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 pub fn fn_005596e0(e: &mut Engine, this: Ptr<BSScrapMap>) {
     e.mem.set_u32(this.addr(), BS_SCRAP_MAP_VTABLE);
     if e.get(this, BSScrapMap::bClearOnDestruct) != 0 {
-        fn_00559bc0(e, this.cast());
+        e.call(0x0055_9bc0, &engine_core::args![this.cast::<()>()]);
     }
     e.set(this, BSScrapMap::m_ppkHashTable, 0);
     e.set(this, BSScrapMap::m_uiCount, 0);
@@ -517,7 +517,7 @@ pub fn fn_005597d0(e: &mut Engine, this: Ptr<NiTPointerList>, element: Ptr) {
     let node = e.call(LIST_ALLOCATE_NODE, &args![this]).u32();
     let value = e.mem.u32(element.addr());
     e.mem.set_u32(node + 8, value);
-    fn_00559a70(e, this, Ptr::new(node));
+    e.call(0x0055_9a70, &engine_core::args![this, Ptr::<()>::new(node)]);
 }
 
 // Translated from 00559810 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -525,7 +525,7 @@ pub fn fn_005597d0(e: &mut Engine, this: Ptr<NiTPointerList>, element: Ptr) {
 /// list (`fn_00559c30`), then runs the base destructor `00483710`. The
 /// exception-unwinding frame is not translated.
 pub fn fn_00559810(e: &mut Engine, this: Ptr<NiTPointerList>) {
-    fn_00559c30(e, this);
+    e.call(0x0055_9c30, &engine_core::args![this]);
     e.call(LIST_OWNER_BASE_DESTRUCT, &args![this]);
 }
 
@@ -765,7 +765,7 @@ pub fn fn_00559c90(e: &mut Engine, this: Ptr<NiTPointerList>, node: Ptr<NiTListI
 /// constructor (`fn_00559d20`) with the bucket count, then the derived
 /// vtable. Returns `this`.
 pub fn fn_00559cc0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_00559d20(e, this, hash_size);
+    e.call(0x0055_9d20, &engine_core::args![this, hash_size]);
     e.mem
         .set_u32(this.addr(), NI_T_MAP_REFERENCE_REFERENCE_VTABLE);
     this
@@ -829,7 +829,7 @@ pub fn fn_00559e20(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<
 /// `NiTMapBase` constructor (`fn_00559eb0`) with the bucket count, then the
 /// derived vtable. Returns `this`.
 pub fn fn_00559e50(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_00559eb0(e, this, hash_size);
+    e.call(0x0055_9eb0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), NI_T_MAP_QUEUED_ATTACH_VTABLE);
     this
 }
@@ -908,7 +908,8 @@ pub fn fn_00559ff0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 /// allocates an item through the map's item allocator at `+0xC`
 /// (`fn_0055a160`).
 pub fn fn_0055a020(e: &mut Engine, this: Ptr<NiTPointerMap>) -> Ptr {
-    fn_0055a160(e, this.byte_add(0x0c))
+    e.call(0x0055_a160, &engine_core::args![this.byte_add(0x0c)])
+        .ptr()
 }
 
 // Translated from 0055a040 (decompiled, FalloutNV.exe 1.4.0.525)

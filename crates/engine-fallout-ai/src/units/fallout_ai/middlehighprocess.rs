@@ -1091,7 +1091,7 @@ pub fn queued_item_load_game(e: &mut Engine, this: Ptr<QueuedItem>, buffer: u32)
 /// slot 0x0C gives (unnamed in the map).
 pub fn fn_00913fb0(e: &mut Engine, this: Ptr<QueuedItem>, source: u32) {
     let actor = e.vcall(source, 0xc, &[]).u32();
-    fn_00913a20(e, this, actor);
+    e.call(0x0091_3a20, &engine_core::args![this, actor]);
 }
 
 // Translated from 009145c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1680,7 +1680,7 @@ pub fn middle_high_process_setup_new_package(e: &mut Engine, this: Ptr<MiddleHig
     e.vcall(p, 0x5a8, &args![0u32]);
     e.vcall(p, 0x12c, &args![0u32]);
     e.vcall(p, 0x330, &[]);
-    middle_high_process_clear_reservation(e, this);
+    e.call(0x0091_4b40, &engine_core::args![this]);
 }
 
 /// Whether the item's queued file (+0x14) blocks it: set and not done.
@@ -3082,7 +3082,10 @@ pub fn middle_high_process_process_accompany_one_hour(
     actor: u32,
 ) {
     let seconds = x87_quiet(e.global::<f32>(ACCOMPANY_SECONDS));
-    middle_high_process_process_follow_one_hour(e, this, actor, seconds.to_bits(), 1);
+    e.call(
+        0x0091_d3c0,
+        &engine_core::args![this, actor, seconds.to_bits(), 1u8],
+    );
 }
 
 // Translated from 009177a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7575,7 +7578,7 @@ pub fn middle_high_process_set_target(e: &mut Engine, this: Ptr<MiddleHighProces
     let changed = target != word(e, p, 0x40);
     if changed {
         if word(e, p, 0x40) != 0 {
-            middle_high_process_clear_reservation(e, this);
+            e.call(0x0091_4b40, &engine_core::args![this]);
         }
         e.mem.set_u32(p + 0x40, target);
         let holder = e.vcall(p, 0x278, &[]).u32();

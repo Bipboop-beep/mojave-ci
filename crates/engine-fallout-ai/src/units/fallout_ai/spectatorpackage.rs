@@ -1363,7 +1363,7 @@ pub fn fn_009f8ac0(e: &mut Engine, this: Ptr, index: u32) -> Ptr {
 /// size)`. Returns `this`.
 pub fn fn_009f8ae0(e: &mut Engine, this: Ptr, alloc_size: u32, size: u32) -> Ptr {
     e.mem.set_u32(this.addr(), ARRAY_VTABLE_01093980);
-    fn_009f90f0(e, this, alloc_size, size);
+    e.call(0x009f_90f0, &engine_core::args![this, alloc_size, size]);
     this
 }
 
@@ -1442,7 +1442,10 @@ pub fn fn_009f8c70(e: &mut Engine, this: Ptr, start: u32, count: u32) {
     let gap = start
         .wrapping_mul(THREAT_SIZE)
         .wrapping_add(e.mem.u32(base + ARRAY_BUFFER));
-    fn_009f8f60(e, this, Ptr::new(gap), count);
+    e.call(
+        0x009f_8f60,
+        &engine_core::args![this, Ptr::<()>::new(gap), count],
+    );
     let size = e.mem.u32(base + ARRAY_SIZE);
     let source = e
         .mem
@@ -1470,7 +1473,10 @@ pub fn fn_009f8d00(e: &mut Engine, this: Ptr, free: u8) {
     }
     let buffer = e.mem.u32(base + ARRAY_BUFFER);
     let size = e.mem.u32(base + ARRAY_SIZE);
-    fn_009f8f60(e, this, Ptr::new(buffer), size);
+    e.call(
+        0x009f_8f60,
+        &engine_core::args![this, Ptr::<()>::new(buffer), size],
+    );
     if free != 0 {
         e.call(ARRAY_FREE_BUFFER_006A8500, &args![this]);
         e.mem.set_u32(base + ARRAY_BUFFER, 0);

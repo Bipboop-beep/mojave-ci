@@ -404,20 +404,29 @@ pub fn fn_00d08570(e: &mut Engine, this: Ptr, object: u32) {
 // Translated from 00d089c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Listener thunk (`this` is the sub-object at `+0x14`): `00d08570` on the manager.
 pub fn fn_00d089c0(e: &mut Engine, this: Ptr, object: u32) {
-    fn_00d08570(e, Ptr::new(this.addr().wrapping_sub(0x14)), object);
+    e.call(
+        0x00d0_8570,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x14)), object],
+    );
 }
 
 // Translated from 00d089d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Listener thunk (`this` is the sub-object at `+0x14`): `00d08570` on the manager. Identical
 /// to `00d089c0`.
 pub fn fn_00d089d0(e: &mut Engine, this: Ptr, object: u32) {
-    fn_00d08570(e, Ptr::new(this.addr().wrapping_sub(0x14)), object);
+    e.call(
+        0x00d0_8570,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x14)), object],
+    );
 }
 
 // Translated from 00d089e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Listener thunk (`this` is the sub-object at `+0x18`): `00d08570` on the manager.
 pub fn fn_00d089e0(e: &mut Engine, this: Ptr, object: u32) {
-    fn_00d08570(e, Ptr::new(this.addr().wrapping_sub(0x18)), object);
+    e.call(
+        0x00d0_8570,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x18)), object],
+    );
 }
 
 /// Puts `key` into the pending map (`+0x50`) with `value` when the map does not have it:
@@ -503,10 +512,12 @@ pub fn fn_00d08a90(e: &mut Engine, this: Ptr, entity: u32) {
     }
     e.mem.set_u8(base + 0x49, 1);
     e.mem.set_u8(base + 0x48, 0);
-    fn_00d08940(
-        e,
-        Ptr::new(base.wrapping_sub(0x20)),
-        entity.wrapping_add(0x10),
+    e.call(
+        0x00d0_8940,
+        &engine_core::args![
+            Ptr::<()>::new(base.wrapping_sub(0x20)),
+            entity.wrapping_add(0x10)
+        ],
     );
 }
 
@@ -529,10 +540,12 @@ pub fn fn_00d08fb0(e: &mut Engine, this: Ptr, object: u32) {
     let base = this.addr();
     e.mem.set_u8(base + 0x55, 1);
     e.mem.set_u8(base + 0x54, 0);
-    push_back_to_active_list(
-        e,
-        Ptr::new(base.wrapping_sub(0x14)),
-        object.wrapping_add(0x10),
+    e.call(
+        0x00d0_8c90,
+        &engine_core::args![
+            Ptr::<()>::new(base.wrapping_sub(0x14)),
+            object.wrapping_add(0x10)
+        ],
     );
 }
 
@@ -543,10 +556,12 @@ pub fn fn_00d08fd0(e: &mut Engine, this: Ptr, object: u32) {
     let base = this.addr();
     e.mem.set_u8(base + 0x51, 1);
     e.mem.set_u8(base + 0x50, 0);
-    push_back_to_active_list(
-        e,
-        Ptr::new(base.wrapping_sub(0x18)),
-        object.wrapping_add(0x10),
+    e.call(
+        0x00d0_8c90,
+        &engine_core::args![
+            Ptr::<()>::new(base.wrapping_sub(0x18)),
+            object.wrapping_add(0x10)
+        ],
     );
 }
 
@@ -633,8 +648,8 @@ pub fn fn_00d08b90(e: &mut Engine, array: u32, world: u32) {
 /// size is reset to 0, then `00d08ac0` and `00d08b90`.
 pub fn fn_00d08ff0(e: &mut Engine, array: u32, world: u32) {
     e.mem.set_u32(array + 4, 0);
-    fn_00d08ac0(e, array, world);
-    fn_00d08b90(e, array, world);
+    e.call(0x00d0_8ac0, &engine_core::args![array, world]);
+    e.call(0x00d0_8b90, &engine_core::args![array, world]);
 }
 
 /// Whether `collidable` goes inactive: its flag byte `+0x18` is 1, its owner address is not
@@ -1162,7 +1177,10 @@ pub fn fn_00d099a0(e: &mut Engine, this: Ptr, array: u32, job_queue: u32, thread
         return;
     }
     let world = e.mem.u32(base + 0x28);
-    build_kd_tree(e, this, base + 0x10, array, world, job_queue, thread_pool);
+    e.call(
+        0x00d0_94a0,
+        &engine_core::args![this, base + 0x10, array, world, job_queue, thread_pool],
+    );
 }
 
 /// The integer-to-float conversion of the AABB code: `FILD` of the 32-bit value (signed),

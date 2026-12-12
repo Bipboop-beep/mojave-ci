@@ -47,7 +47,7 @@ pub fn hk_large_block_allocator_hk_large_block_allocator(
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + 4, 0);
     e.mem.set_u32(base + 0x98, parent);
-    fn_00dd7f10(e, this);
+    e.call(0x00dd_7f10, &engine_core::args![this]);
     this
 }
 
@@ -615,7 +615,7 @@ pub fn hk_large_block_allocator_resize_single_block_server_page(
 pub fn hk_large_block_allocator_underscore_alloc(e: &mut Engine, this: Ptr, size: u32) -> u32 {
     let base = this.addr();
     if word(e, base + 8) != 0 {
-        let found = hk_large_block_allocator_alloc_large(e, this, size);
+        let found = e.call(0x00dd_8180, &engine_core::args![this, size]).u32();
         if found != 0 {
             return found;
         }
@@ -623,7 +623,7 @@ pub fn hk_large_block_allocator_underscore_alloc(e: &mut Engine, this: Ptr, size
     if size.wrapping_add(0x100) >= word(e, base + 0x14) {
         return 0;
     }
-    fn_00dd83c0(e, this, size)
+    e.call(0x00dd_83c0, &engine_core::args![this, size]).u32()
 }
 
 /// Asks the server to round `wanted` (slot `8`) and for a segment of that size (slot `0xc`,
@@ -1114,13 +1114,13 @@ pub fn fn_00dd8c20(e: &mut Engine, this: Ptr) -> u32 {
 /// total segment size (`+0`), the bytes handed out without headers (`+4`, from `+0xc0`), the
 /// difference of the two (`+0xc`), the largest free chunk (`+0x14`, `00dd8350`) and 0 at `+0x10`.
 pub fn fn_00dd8d70(e: &mut Engine, this: Ptr, out: Ptr) {
-    let total = fn_00dd8c20(e, this);
+    let total = e.call(0x00dd_8c20, &engine_core::args![this]).u32();
     put(e, out.addr(), total);
     let handed = word(e, this.addr() + 0xc0);
     put(e, out.addr() + 4, handed);
     let free = total.wrapping_sub(word(e, this.addr() + 0xc0));
     put(e, out.addr() + 0xc, free);
-    let largest = fn_00dd8350(e, this);
+    let largest = e.call(0x00dd_8350, &engine_core::args![this]).u32();
     put(e, out.addr() + 0x14, largest);
     put(e, out.addr() + 0x10, 0);
 }
@@ -1134,7 +1134,7 @@ pub fn hk_large_block_allocator_scalar_deleting_destructor(
     this: Ptr,
     _unused_1: u32,
 ) -> Ptr {
-    hk_large_block_allocator_destructor(e, this);
+    e.call(0x00dd_7ec0, &engine_core::args![this]);
     this
 }
 

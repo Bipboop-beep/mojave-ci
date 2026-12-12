@@ -472,7 +472,7 @@ pub fn fn_00e61720(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     e.mem.set_u32(t + 0x24, 0x8000_0000);
     e.mem.set_u32(t + 0x1c, 0);
     e.mem.set_u32(t + 0x20, 0);
-    fn_00e61770(e, this, source)
+    e.call(0x00e6_1770, &engine_core::args![this, source]).ptr()
 }
 
 // Translated from 00e61a10 (decompiled, FalloutNV.exe 1.4.0.525)

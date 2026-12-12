@@ -697,7 +697,7 @@ pub fn fn_0094c660(e: &mut Engine, this: Ptr, first: u32, second: f32) {
 pub fn player_character_add_spell(e: &mut Engine, this: Ptr<PlayerCharacter>, spell: Ptr) -> u8 {
     let added = e.call(ACTOR_ADD_SPELL, &args![this, spell]).u8();
     if added != 0 {
-        player_character_spell_learned(e, this, spell);
+        e.call(0x0094_c6c0, &engine_core::args![this, spell]);
     }
     added
 }
@@ -6835,7 +6835,7 @@ pub fn fn_00958fc0(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
     if e.call(0x0055_f5b0, &args![save_load]).bool() {
         e.set_global(SAVED_FORM_011E0784, 0u32);
         e.set_global(SAVED_FORM_011E078C, 0u32);
-        player_character_stop_vanity_mode(e, this.cast());
+        e.call(0x0095_00a0, &engine_core::args![this.cast::<()>()]);
         e.call(0x0095_0010, &engine_core::args![this, 0u8]);
         e.call(LIST_CLEAR, &args![0x011e_0ae8u32]);
         let progress = e.mem.u32(player + 0x210);

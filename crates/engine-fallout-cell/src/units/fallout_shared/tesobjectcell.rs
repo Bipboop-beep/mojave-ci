@@ -4001,7 +4001,7 @@ pub fn fn_00546c70(e: &mut Engine, this: Ptr<TESObjectCELL>) {
     let time = e
         .call(DETACH_TIME_SOURCE, &args![DETACH_TIME_SOURCE_OBJECT])
         .u32();
-    fn_00546b10(e, this, time, false);
+    e.call(0x0054_6b10, &engine_core::args![this, time, false]);
 }
 
 // Translated from 00546ca0 (decompiled, FalloutNV.exe 1.4.0.525)

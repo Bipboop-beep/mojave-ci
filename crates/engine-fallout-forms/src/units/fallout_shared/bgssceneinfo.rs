@@ -1082,7 +1082,7 @@ pub fn fn_004a95b0(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32) -> Ptr 
 /// Constructor of `NiTMap<NiTexture *, TEX_USER_DATA *>`: the base
 /// constructor [`fn_004a97e0`], then the vtable `0101ecec`. Returns `this`.
 pub fn fn_004a95d0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    fn_004a97e0(e, this, buckets);
+    e.call(0x004a_97e0, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), TEXTURE_USER_DATA_MAP_VTABLE);
     this
 }
@@ -1091,7 +1091,7 @@ pub fn fn_004a95d0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 /// Constructor of `NiTMap<TESObjectCELL *, bool>`: the base constructor
 /// [`fn_004a98e0`], then the vtable `0101ed0c`. Returns `this`.
 pub fn fn_004a9600(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    fn_004a98e0(e, this, buckets);
+    e.call(0x004a_98e0, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), CELL_FLAG_MAP_VTABLE);
     this
 }
@@ -1311,7 +1311,7 @@ pub fn fn_004a9b50(
 /// Constructor of `NiTMap<NiTexture *, bool>`: the base constructor
 /// [`fn_004a9c50`], then the vtable `0101ed6c`. Returns `this`.
 pub fn fn_004a9bf0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    fn_004a9c50(e, this, buckets);
+    e.call(0x004a_9c50, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), TEXTURE_FLAG_MAP_VTABLE);
     this
 }
@@ -1427,7 +1427,7 @@ pub fn fn_004a9e00(e: &mut Engine, this: Ptr<BSSimpleArray>, reserve: u32, size:
     }
     if size != 0 {
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_004a9ab0(e, this, buffer, size);
+        e.call(0x004a_9ab0, &engine_core::args![this, buffer, size]);
         e.set(this, BSSimpleArray::iSize, size);
     }
 }
@@ -1436,7 +1436,7 @@ pub fn fn_004a9e00(e: &mut Engine, this: Ptr<BSSimpleArray>, reserve: u32, size:
 /// Constructor of `NiTMap<TESActorBase *, bool>`: the base constructor
 /// [`fn_004a9ef0`], then the vtable `0101edc0`. Returns `this`.
 pub fn fn_004a9e90(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    fn_004a9ef0(e, this, buckets);
+    e.call(0x004a_9ef0, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), ACTOR_FLAG_MAP_VTABLE);
     this
 }
@@ -1471,7 +1471,7 @@ pub fn fn_004a9ef0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 pub fn fn_004a9f60(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), ACTOR_FLAG_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_004a9fc0(e, this);
+    e.call(0x004a_9fc0, &engine_core::args![this]);
 }
 
 // Translated from 004a9fc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1500,7 +1500,7 @@ pub fn ni_t_map_base_tes_actor_base_p_bool_scalar_deleting_destructor(
 /// Constructor of `NiTMap<int, int>`: the base constructor
 /// [`fn_004aa080`], then the vtable `0101ee00`. Returns `this`.
 pub fn fn_004aa020(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    fn_004aa080(e, this, buckets);
+    e.call(0x004a_a080, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), INT_MAP_VTABLE);
     this
 }
@@ -1535,7 +1535,7 @@ pub fn fn_004aa080(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 pub fn fn_004aa0f0(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), INT_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_004aa150(e, this);
+    e.call(0x004a_a150, &engine_core::args![this]);
 }
 
 // Translated from 004aa150 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1564,7 +1564,7 @@ pub fn ni_t_map_base_int_int_scalar_deleting_destructor(
 /// Constructor of `NiTMap<ShadowSceneLight *, int>`: the base constructor
 /// [`fn_004aa210`], then the vtable `0101ee40`. Returns `this`.
 pub fn fn_004aa1b0(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMap> {
-    fn_004aa210(e, this, buckets);
+    e.call(0x004a_a210, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), LIGHT_INT_MAP_VTABLE);
     this
 }
@@ -1599,7 +1599,7 @@ pub fn fn_004aa210(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 pub fn fn_004aa280(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), LIGHT_INT_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_004aa2e0(e, this);
+    e.call(0x004a_a2e0, &engine_core::args![this]);
 }
 
 // Translated from 004aa2e0 (decompiled, FalloutNV.exe 1.4.0.525)

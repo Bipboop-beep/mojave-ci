@@ -240,7 +240,7 @@ pub fn animating_text_reset_buffer(
     text: u32,
 ) -> Ptr<AnimatingText> {
     e.call(STRING_SET_00438390, &args![this, text]);
-    fn_006ffda0(e, this);
+    e.call(0x006f_fda0, &engine_core::args![this]);
     this
 }
 

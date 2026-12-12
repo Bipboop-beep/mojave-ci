@@ -48,7 +48,7 @@ pub fn fn_004a4460(e: &mut Engine, this: Ptr) -> bool {
 /// destructor body (`00483710`). The exception-unwinding frame is not
 /// translated.
 pub fn fn_004a44a0(e: &mut Engine, this: Ptr) {
-    fn_004a4650(e, this);
+    e.call(0x004a_4650, &engine_core::args![this]);
     e.call(BASE_DESTRUCTOR, &args![this]);
 }
 

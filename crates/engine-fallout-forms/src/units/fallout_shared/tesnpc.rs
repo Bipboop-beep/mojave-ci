@@ -1082,7 +1082,8 @@ pub fn tesnpc_get_race_height(e: &mut Engine, this: Ptr<TESNPC>) -> f32 {
     let race = e.call(NPC_GET_RACE, &args![this]).u32();
     if race != 0 {
         let sex = e.call(GET_SEX, &args![this]).i32();
-        fn_00604210(e, Ptr::new(race), sex)
+        e.call(0x0060_4210, &engine_core::args![Ptr::<()>::new(race), sex])
+            .f32()
     } else {
         0.0
     }
@@ -5716,7 +5717,10 @@ pub fn fn_0060b240(e: &mut Engine, this: Ptr<TESNPC>, race: Ptr, actor: Ptr) {
 pub fn fn_0060b340(e: &mut Engine, this: Ptr<Fr2Matrix>, rows: u32, columns: u32) {
     e.set(this, Fr2Matrix::nrows, rows);
     e.set(this, Fr2Matrix::ncols, columns);
-    fn_0060b3f0(e, this, rows.wrapping_mul(columns));
+    e.call(
+        0x0060_b3f0,
+        &engine_core::args![this, rows.wrapping_mul(columns)],
+    );
 }
 
 // Translated from 0060b370 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5748,7 +5752,7 @@ pub fn fn_0060b3b0(e: &mut Engine, this: Ptr<Fr2Matrix>) {
 // Translated from 0060b3f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `vector<float>::resize(count)`: `resize(count, 0.0f)`.
 pub fn fn_0060b3f0(e: &mut Engine, this: Ptr<Fr2Matrix>, count: u32) {
-    fn_0060b410(e, this, count, 0.0);
+    e.call(0x0060_b410, &engine_core::args![this, count, 0.0f32]);
 }
 
 // Translated from 0060b410 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5960,7 +5964,10 @@ pub fn fn_0060b8a0(
     count: u32,
     value: Ptr,
 ) -> u32 {
-    fn_0060bc10(e, destination, count, value.addr(), this.addr() + 8);
+    e.call(
+        0x0060_bc10,
+        &engine_core::args![destination, count, value.addr(), this.addr() + 8],
+    );
     destination.wrapping_add(count.wrapping_mul(4))
 }
 
@@ -5968,7 +5975,7 @@ pub fn fn_0060b8a0(
 /// Iterator `operator+=`: advances by `count` (`fn_0060b900`) and returns
 /// the iterator.
 pub fn fn_0060b8e0(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
-    fn_0060b900(e, this, count);
+    e.call(0x0060_b900, &engine_core::args![this, count]);
     this
 }
 
@@ -6091,7 +6098,11 @@ pub fn fn_0060bb40(
     last: u32,
     destination: u32,
 ) -> u32 {
-    fn_0060be00(e, first, last, destination, this.addr() + 8)
+    e.call(
+        0x0060_be00,
+        &engine_core::args![first, last, destination, this.addr() + 8],
+    )
+    .u32()
 }
 
 // Translated from 0060bb70 (decompiled, FalloutNV.exe 1.4.0.525)

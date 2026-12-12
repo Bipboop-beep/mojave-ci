@@ -653,7 +653,8 @@ pub fn fn_00cba2d0(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00cba110(e, Ptr::new(block))
+    e.call(0x00cb_a110, &engine_core::args![Ptr::<()>::new(block)])
+        .ptr()
 }
 
 // Translated from 00cba340 (decompiled, FalloutNV.exe 1.4.0.525)

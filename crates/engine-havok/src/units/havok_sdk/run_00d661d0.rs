@@ -161,13 +161,19 @@ pub fn fn_00d66330(e: &mut Engine, this: Ptr) {
 // Translated from 00d66370 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Thunk: moves `this` back by `0x20` and jumps to `00d66250` with the same stack word.
 pub fn fn_00d66370(e: &mut Engine, this: Ptr, world: Ptr) {
-    fn_00d66250(e, Ptr::new(this.addr().wrapping_sub(0x20)), world);
+    e.call(
+        0x00d6_6250,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x20)), world],
+    );
 }
 
 // Translated from 00d66380 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Thunk: moves `this` back by `0x20` and jumps to `00d662c0` with the same stack word.
 pub fn fn_00d66380(e: &mut Engine, this: Ptr, world: Ptr) {
-    fn_00d662c0(e, Ptr::new(this.addr().wrapping_sub(0x20)), world);
+    e.call(
+        0x00d6_62c0,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x20)), world],
+    );
 }
 
 // Translated from 00d66390 (decompiled, FalloutNV.exe 1.4.0.525)

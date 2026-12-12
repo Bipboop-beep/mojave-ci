@@ -3741,7 +3741,7 @@ pub fn tes_object_refr_get_world_location(
     out: Ptr,
 ) -> Ptr {
     let me = this.addr();
-    let space = tes_object_refr_get_space(e, this);
+    let space = e.call(0x0057_5ca0, &engine_core::args![this]).u32();
     let location = e.vcall(me, 0x1f4, &args![]).u32();
     e.call(0x0043_a3c0, &args![out, location, space]);
     out

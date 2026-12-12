@@ -2551,7 +2551,7 @@ pub fn magic_shader_hit_effect_finish_load_game(
 /// (`00438660`) and the word +0x20 cleared. Returns `this`.
 // Translation incomplete: 00822440 - the FS:[0] exception frame (unwinding the base on a throw) is not translated
 pub fn fn_00822440(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00822600(e, this);
+    e.call(0x0082_2600, &engine_core::args![this]);
     e.call(
         WEIGHTS_CONSTRUCT_00438660,
         &args![this.addr().wrapping_add(0x10)],

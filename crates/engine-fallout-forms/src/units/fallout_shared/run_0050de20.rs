@@ -520,7 +520,11 @@ pub fn fn_0050e5f0(e: &mut Engine, this: Ptr, argument: u32) {
 /// Thunk: moves `this` back by 0x8C (`SUB ECX,0x8c`) and jumps to
 /// `0050e4f0`, passing its stack word on.
 pub fn fn_0050e680(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
-    fn_0050e4f0(e, Ptr::new(this.addr().wrapping_sub(0x8c)), argument)
+    e.call(
+        0x0050_e4f0,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x8c)), argument],
+    )
+    .u16()
 }
 
 // Translated from 0050e690 (decompiled, FalloutNV.exe 1.4.0.525)

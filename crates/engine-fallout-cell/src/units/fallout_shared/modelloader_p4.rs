@@ -430,7 +430,7 @@ pub fn fn_0044b0c0(e: &mut Engine, this: Ptr, file: Ptr<LoadedFile>) -> Ptr {
     e.mem.set_u32(this.addr(), file.addr());
     if e.mem.u32(this.addr()) != 0 {
         let held = Ptr::new(e.mem.u32(this.addr()));
-        fn_0044b0f0(e, held);
+        e.call(0x0044_b0f0, &engine_core::args![held]);
     }
     this
 }
@@ -467,7 +467,7 @@ pub fn fn_0044b130(e: &mut Engine, section: Ptr) -> bool {
 pub fn fn_0044b160(e: &mut Engine, this: Ptr) {
     let held = e.mem.u32(this.addr());
     if held != 0 {
-        fn_0044b180(e, Ptr::new(held));
+        e.call(0x0044_b180, &engine_core::args![Ptr::<()>::new(held)]);
     }
 }
 
@@ -514,12 +514,12 @@ pub fn fn_0044b220(e: &mut Engine, this: Ptr, file: Ptr<LoadedFile>) -> Ptr {
     if e.mem.u32(this.addr()) != file.addr() {
         let old = e.mem.u32(this.addr());
         if old != 0 {
-            fn_0044b180(e, Ptr::new(old));
+            e.call(0x0044_b180, &engine_core::args![Ptr::<()>::new(old)]);
         }
         e.mem.set_u32(this.addr(), file.addr());
         let new = e.mem.u32(this.addr());
         if new != 0 {
-            fn_0044b0f0(e, Ptr::new(new));
+            e.call(0x0044_b0f0, &engine_core::args![Ptr::<()>::new(new)]);
         }
     }
     this
@@ -1199,7 +1199,7 @@ pub fn setting_t_ini_setting_collection_scalar_deleting_destructor(
 /// `00404950`. The compiler's exception-unwinding frame is not translated.
 pub fn fn_0044f4f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), INI_COLLECTION_VTABLE);
-    let instance = fn_0044f560(e);
+    let instance = e.call(0x0044_f560, &[]).ptr();
     e.vcall(instance.addr(), 8, &args![this]);
     e.call(INI_COLLECTION_BASE_DESTRUCT, &args![this]);
 }
@@ -1208,7 +1208,7 @@ pub fn fn_0044f4f0(e: &mut Engine, this: Ptr) {
 /// The settings singleton (`011f96a0`), created by [`fn_0044f570`] on first
 /// use.
 pub fn fn_0044f560(e: &mut Engine) -> Ptr {
-    fn_0044f570(e);
+    e.call(0x0044_f570, &[]);
     Ptr::new(e.global::<u32>(SETTINGS_INSTANCE))
 }
 

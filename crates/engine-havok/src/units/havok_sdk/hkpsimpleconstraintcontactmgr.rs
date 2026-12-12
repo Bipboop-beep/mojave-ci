@@ -536,7 +536,10 @@ pub fn hkp_simple_constraint_contact_mgr_get_all_contact_point_ids(
     this: Ptr,
     out: Ptr,
 ) {
-    hkp_dynamics_cp_id_mgr_get_all_used_ids(e, Ptr::new(this.addr() + 0x20), out);
+    e.call(
+        0x00cf_d9f0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x20), out],
+    );
 }
 
 // Translated from 00cfd670 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -633,7 +636,11 @@ pub fn hkp_simple_constraint_contact_mgr_factory_create_contact_mgr(
     let block = e.vcall(allocator, 4, &args![0x80u32]).u32();
     e.mem.set_u16(block + 4, 0x80);
     let world = e.mem.u32(this.addr() + 8);
-    fn_00cfd670(e, Ptr::new(block), world, body_a, body_b)
+    e.call(
+        0x00cf_d670,
+        &engine_core::args![Ptr::<()>::new(block), world, body_a, body_b],
+    )
+    .ptr()
 }
 
 // Translated from 00cfd7d0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -468,7 +468,7 @@ pub fn combat_group_data_get_members_targets_intersecting(
 /// `i32::MAX`.
 pub fn fn_00990540(e: &mut Engine, this: Ptr<CombatGroupData>) -> i32 {
     if e.mem.u32(this.addr() + DATA_MIN_DETECTION) == i32::MAX as u32 {
-        fn_009905a0(e, this);
+        e.call(0x0099_05a0, &engine_core::args![this]);
     }
     e.mem.u32(this.addr() + DATA_MIN_DETECTION) as i32
 }
@@ -479,7 +479,7 @@ pub fn fn_00990540(e: &mut Engine, this: Ptr<CombatGroupData>) -> i32 {
 /// still `i32::MIN`.
 pub fn fn_00990570(e: &mut Engine, this: Ptr<CombatGroupData>) -> i32 {
     if e.mem.u32(this.addr() + DATA_MAX_DETECTION) == i32::MIN as u32 {
-        fn_009905a0(e, this);
+        e.call(0x0099_05a0, &engine_core::args![this]);
     }
     e.mem.u32(this.addr() + DATA_MAX_DETECTION) as i32
 }
@@ -645,7 +645,7 @@ pub fn combat_group_strategy_flank_can_execute(
     {
         return false;
     }
-    if fn_00990570(e, data) <= 0 {
+    if e.call(0x0099_0570, &engine_core::args![data]).i32() <= 0 {
         return false;
     }
     !e.call(0x0099_04c0, &engine_core::args![data]).bool()
@@ -841,7 +841,7 @@ pub fn combat_group_strategy_ambush_can_execute(
     {
         return false;
     }
-    if fn_00990570(e, data) <= 0 {
+    if e.call(0x0099_0570, &engine_core::args![data]).i32() <= 0 {
         return false;
     }
     !e.call(0x0099_04c0, &engine_core::args![data]).bool()

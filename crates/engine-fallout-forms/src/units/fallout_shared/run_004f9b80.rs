@@ -103,7 +103,7 @@ pub fn fn_004f9bf0(e: &mut Engine, this: Ptr) -> u32 {
 pub fn fn_004f9db0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0102_4834);
     e.mem.set_u32(this.addr() + 0x18, 0x0102_4818);
-    fn_004f9e30(e, this);
+    e.call(0x004f_9e30, &engine_core::args![this]);
     e.call(0x0046_ffb0, &args![this.addr() + 0x1c]);
     e.call(0x0048_3630, &args![this]);
 }

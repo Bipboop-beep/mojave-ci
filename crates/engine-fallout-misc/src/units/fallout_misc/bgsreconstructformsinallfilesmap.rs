@@ -73,9 +73,12 @@ pub fn fn_00843470(e: &mut Engine, this: Ptr) -> Ptr {
 /// member at +0x10 through `00843470`, and 0 at +0x30. Returns `this`.
 // Translation incomplete: 008433d0 - SEH exception unwinding is unsupported.
 pub fn bgsreconstructformsinallfilesmap_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00844130(e, this, BUCKET_COUNT);
+    e.call(0x0084_4130, &engine_core::args![this, BUCKET_COUNT]);
     e.mem.set_u32(this.addr(), 0x0107_ea74);
-    fn_00843470(e, this.byte_add(0x10).cast());
+    e.call(
+        0x0084_3470,
+        &engine_core::args![this.byte_add(0x10).cast::<()>()],
+    );
     e.mem.set_u32(this.addr() + 0x30, 0);
     this
 }
@@ -146,8 +149,11 @@ pub fn fn_00843170(e: &mut Engine, this: Ptr) {
 /// Empties both arrays (at `+0` and `+0x10`) and frees their memory
 /// (`00844ae0` with 0 and 1).
 pub fn fn_00843240(e: &mut Engine, this: Ptr) {
-    fn_00844ae0(e, this, 0, 1);
-    fn_00844ae0(e, this.byte_add(0x10), 0, 1);
+    e.call(0x0084_4ae0, &engine_core::args![this, 0u32, 1u8]);
+    e.call(
+        0x0084_4ae0,
+        &engine_core::args![this.byte_add(0x10), 0u32, 1u8],
+    );
 }
 
 // Translated from 00843440 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -174,8 +180,8 @@ pub fn bgs_reconstruct_forms_in_all_files_map_scalar_deleting_destructor(
 /// the `NiTMap` destructor (`00844e20`).
 pub fn bgs_reconstruct_forms_in_all_files_map_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ALL_FILES_MAP_VTABLE);
-    fn_008435a0(e, this);
-    fn_00843540(e, this.byte_add(0x10));
+    e.call(0x0084_35a0, &engine_core::args![this]);
+    e.call(0x0084_3540, &engine_core::args![this.byte_add(0x10)]);
     e.call(0x0084_4e20, &engine_core::args![this]);
 }
 
@@ -773,7 +779,7 @@ pub fn bs_scrap_array_offset_data_allocate(e: &mut Engine, this: Ptr, count: u32
 /// ReconstructFormData>` constructor (`00844040` with 0x25 buckets), its vtable and 0 in the
 /// flags at +0x10. Answers `this`.
 pub fn bgs_reconstruct_forms_map_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00844040(e, this, BUCKET_COUNT);
+    e.call(0x0084_4040, &engine_core::args![this, BUCKET_COUNT]);
     e.mem.set_u32(this.addr(), FORMS_MAP_VTABLE);
     e.mem.set_u32(this.addr() + 0x10, 0);
     this
@@ -1021,7 +1027,7 @@ pub fn fn_00841990(e: &mut Engine, this: Ptr, mask: u32) -> bool {
 /// with 0x25 buckets, the vtable, 0 at +0x10 and the byte at +0x14 (1 from the world-space
 /// maps, 0 from `BGSReconstructFormsInFileMap::AddCellForm`). Answers `this`.
 pub fn bgs_reconstruct_cell_blocks_map_constructor(e: &mut Engine, this: Ptr, exterior: u8) -> Ptr {
-    fn_008440d0(e, this, BUCKET_COUNT);
+    e.call(0x0084_40d0, &engine_core::args![this, BUCKET_COUNT]);
     e.mem.set_u32(this.addr(), CELL_BLOCKS_MAP_VTABLE);
     e.mem.set_u32(this.addr() + 0x10, 0);
     e.mem.set_u8(this.addr() + 0x14, exterior);
@@ -1132,7 +1138,7 @@ pub fn fn_00841e20(e: &mut Engine, this: Ptr, mask: u32) -> bool {
 /// engine map's `NiTMapBase<..BGSReconstructCellBlocksMap *>` name is a folded one):
 /// `00844100` with 0x25 buckets, then the vtable. Answers `this`.
 pub fn fn_00841ea0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00844100(e, this, BUCKET_COUNT);
+    e.call(0x0084_4100, &engine_core::args![this, BUCKET_COUNT]);
     e.mem.set_u32(this.addr(), WORLD_SPACES_MAP_VTABLE);
     this
 }
@@ -1952,7 +1958,7 @@ const OBJECT_SET_00693EF0: u32 = 0x0069_3ef0;
 /// the class): the `BSScrapArray<OffsetData,1024>` constructor `00844f00(0x20, 0, 0)`, then
 /// the vtable. Answers `this`.
 pub fn fn_00843190(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00844f00(e, this, 0x20, 0, 0);
+    e.call(0x0084_4f00, &engine_core::args![this, 0x20u32, 0u32, 0u32]);
     e.mem.set_u32(this.addr(), OFFSET_DATA_ARRAY_VTABLE);
     this
 }
@@ -1987,9 +1993,10 @@ pub fn fn_00843270(e: &mut Engine, this: Ptr, entry: u32) -> u32 {
         || e.call(FORM_TYPE, &args![e.mem.u32(entry)]).u32() == 0x39
         || e.call(FORM_TYPE, &args![e.mem.u32(entry)]).u32() == 0x41;
     if second {
-        fn_00844eb0(e, this.byte_add(0x10), entry)
+        e.call(0x0084_4eb0, &engine_core::args![this.byte_add(0x10), entry])
+            .u32()
     } else {
-        fn_00844eb0(e, this, entry)
+        e.call(0x0084_4eb0, &engine_core::args![this, entry]).u32()
     }
 }
 
@@ -2224,7 +2231,7 @@ pub fn bgs_reconstruct_forms_in_all_files_map_get_file_for_form_id(
 /// `NiTMapBase<..>::NiTMapBase` name is the base's; `RET 4`): `008442a0(count)`, then the
 /// vtable. Answers `this`.
 pub fn fn_00844040(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
-    fn_008442a0(e, this, bucket_count);
+    e.call(0x0084_42a0, &engine_core::args![this, bucket_count]);
     e.mem.set_u32(this.addr(), FORM_DATA_NITMAP_VTABLE);
     this
 }
@@ -2251,7 +2258,7 @@ pub fn fn_008440a0(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
 /// The `NiTMap<unsigned int, BGSReconstructCellSubBlocksMap *>` constructor (`RET 4`):
 /// `00844870(count)`, then the vtable. Answers `this`.
 pub fn fn_008440d0(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
-    fn_00844870(e, this, bucket_count);
+    e.call(0x0084_4870, &engine_core::args![this, bucket_count]);
     e.mem.set_u32(this.addr(), SUB_BLOCKS_MAP_NITMAP_VTABLE);
     this
 }
@@ -2260,7 +2267,7 @@ pub fn fn_008440d0(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
 /// The `NiTMap<unsigned int, BGSReconstructCellBlocksMap *>` constructor (`RET 4`):
 /// `00844970(count)`, then the vtable. Answers `this`.
 pub fn fn_00844100(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
-    fn_00844970(e, this, bucket_count);
+    e.call(0x0084_4970, &engine_core::args![this, bucket_count]);
     e.mem.set_u32(this.addr(), CELL_BLOCKS_MAP_NITMAP_VTABLE);
     this
 }

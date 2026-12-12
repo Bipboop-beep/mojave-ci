@@ -485,7 +485,8 @@ pub fn bs_attach_points_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
 pub fn bs_attach_points_create_object(e: &mut Engine) -> Ptr {
     let block = e.call(OBJECT_ALLOCATE, &args![0x1cu32]).u32();
     let object = if block != 0 {
-        bs_attach_points_ctor(e, Ptr::new(block)).addr()
+        e.call(0x00c6_4de0, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };
@@ -547,7 +548,7 @@ pub fn bs_attach_points_add_pair(e: &mut Engine, this: Ptr, first: Ptr, second: 
 /// `BSAttachPoints`'s deleting destructor (unnamed in the engine map): the destructor
 /// (`00c64e70`), then with bit 0 of `flags` its 0x1c bytes freed (`00aa1460`). Returns `this`.
 pub fn bs_attach_points_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    bs_attach_points_dtor(e, this);
+    e.call(0x00c6_4e70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OBJECT_DEALLOCATE, &args![this, 0x1cu32]);
     }

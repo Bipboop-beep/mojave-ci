@@ -173,7 +173,10 @@ pub fn hkp_convex_list_agent_linear_cast(
     cast_collector: u32,
     start_collector: u32,
 ) {
-    fn_00d33ca0(e, first, second, input, cast_collector, start_collector);
+    e.call(
+        0x00d3_3ca0,
+        &engine_core::args![first, second, input, cast_collector, start_collector],
+    );
 }
 
 /// The memory router (`00c85750`, no arguments): the word at +0x10 of the object it returns is
@@ -545,7 +548,10 @@ pub fn hkp_convex_list_agent_get_closest_points(
     input: Ptr,
     collector: Ptr,
 ) {
-    hkp_convex_list_agent_static_get_closest_points(e, body_a, body_b, input, collector);
+    e.call(
+        0x00d3_39d0,
+        &engine_core::args![body_a, body_b, input, collector],
+    );
 }
 
 // Translated from 00d33b90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -587,7 +593,10 @@ pub fn hkp_convex_list_agent_get_penetrations(
     input: Ptr,
     collector: Ptr,
 ) {
-    hkp_convex_list_agent_static_get_penetrations(e, body_a, body_b, input, collector);
+    e.call(
+        0x00d3_3b90,
+        &engine_core::args![body_a, body_b, input, collector],
+    );
 }
 
 // Translated from 00d33dd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1196,7 +1205,10 @@ pub fn hkp_symmetric_agent_linear_cast_convex_list_update_shape_collection_filte
     third: u32,
     fourth: u32,
 ) {
-    hkp_convex_list_agent_update_shape_collection_filter(e, this, second, first, third, fourth);
+    e.call(
+        0x00d3_38e0,
+        &engine_core::args![this, second, first, third, fourth],
+    );
 }
 
 // Translated from 00d34ac0 (decompiled, FalloutNV.exe 1.4.0.525)

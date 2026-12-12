@@ -974,7 +974,10 @@ pub fn fn_00d11960(e: &mut Engine, array: u32, first: u32, second: u32) {
 pub fn get_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, index: u32, out: u32) {
     let nodes = e.get(this, Hkp3AxisSweep::nodes);
     let node = nodes.wrapping_add(e.mem.u32(index) << 4);
-    get_aabb_from_node(e, this, Ptr::new(node), out);
+    e.call(
+        0x00d1_1650,
+        &engine_core::args![this, Ptr::<()>::new(node), out],
+    );
 }
 
 // Translated from 00d119e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2928,7 +2931,11 @@ pub fn fn_00d182a0(
     let heap = e.mem.u32(router + 0x10);
     let object = e.vcall(heap, 4, &args![0xe0u32]).u32();
     e.mem.set_u16(object + 4, 0xe0);
-    hkp_3_axis_sweep(e, Ptr::new(object), world_min, world_max, marker_request)
+    e.call(
+        0x00d1_3bd0,
+        &engine_core::args![Ptr::<()>::new(object), world_min, world_max, marker_request],
+    )
+    .ptr()
 }
 
 /// Empties an `hkArray` and gives its memory back to the heap allocator `heap` through
@@ -2989,7 +2996,7 @@ pub fn hkp_3_axis_sweep_scalar_deleting_destructor(
     this: Ptr<Hkp3AxisSweep>,
     flags: u32,
 ) -> Ptr<Hkp3AxisSweep> {
-    hkp_3_axis_sweep_destructor(e, this);
+    e.call(0x00d1_82e0, &engine_core::args![this]);
     if flags & 1 != 0 {
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         let size = e.mem.u16(this.addr() + 4) as u32;

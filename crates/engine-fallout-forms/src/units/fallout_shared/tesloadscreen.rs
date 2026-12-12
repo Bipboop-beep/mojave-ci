@@ -120,7 +120,7 @@ pub fn fn_005a67e0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, 0x0103_66cc);
     e.mem.set_u32(base + 0x18, 0x0103_66ac);
     e.mem.set_u32(base + 0x24, 0x0103_6694);
-    fn_005a6880(e, this);
+    e.call(0x005a_6880, &engine_core::args![this]);
     e.call(0x0040_37d0, &args![base + 0x38]);
     e.call(0x0046_ffb0, &args![base + 0x2c]);
     e.call(0x0048_e2e0, &args![base + 0x18]);
@@ -131,7 +131,7 @@ pub fn fn_005a67e0(e: &mut Engine, this: Ptr) {
 /// Frees the location entries ([`fn_005a6e50`]), clears the word at +0x34
 /// and runs `00483710` on `this`.
 pub fn fn_005a6880(e: &mut Engine, this: Ptr) {
-    fn_005a6e50(e, this);
+    e.call(0x005a_6e50, &engine_core::args![this]);
     e.mem.set_u32(this.addr() + 0x34, 0);
     e.call(0x0048_3710, &args![this]);
 }

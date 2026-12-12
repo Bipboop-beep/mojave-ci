@@ -172,6 +172,7 @@ pub mod methods;
 pub mod mopp;
 pub mod motion;
 pub mod objects;
+pub mod operations;
 pub mod phantom;
 pub mod ragdoll;
 pub mod raycast_jobs;
@@ -1586,6 +1587,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
+    all.extend(operations::funcs());
     all.extend(records::funcs());
     all
 }

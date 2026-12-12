@@ -4550,7 +4550,7 @@ pub fn fn_00c7a730(e: &mut Engine, this: Ptr) -> u32 {
         } else {
             capacity.wrapping_add(capacity)
         };
-        fn_00c76180(e, this, grown, size);
+        e.call(0x00c7_6180, &engine_core::args![this, grown, size]);
         e.mem.set_u32(array + 0xc, grown);
     }
     let used = e.mem.u32(array + 8).wrapping_add(1);
@@ -4811,7 +4811,7 @@ pub fn bhk_ragdoll_controller_enable_ragdoll_feedback(e: &mut Engine, this: Ptr,
         return;
     }
     if e.mem.u8(base + 0x28e) != 0 {
-        bhk_ragdoll_controller_set_ragdoll_feedback_active(e, this, 0);
+        e.call(0x00c7_b6a0, &engine_core::args![this, 0u8]);
     }
     e.mem.set_u8(base + 0x28d, 0);
 }

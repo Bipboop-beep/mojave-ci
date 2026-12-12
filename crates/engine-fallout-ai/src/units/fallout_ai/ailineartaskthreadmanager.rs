@@ -290,7 +290,7 @@ pub fn ai_linear_task_thread_construct(
     this: Ptr<AILinearTaskThread>,
     task: u32,
 ) -> Ptr<AILinearTaskThread> {
-    fn_008c76a0(e, this.cast());
+    e.call(0x008c_76a0, &engine_core::args![this.cast::<()>()]);
     e.set(
         this,
         AILinearTaskThread::vfptr,

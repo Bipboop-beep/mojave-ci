@@ -242,7 +242,7 @@ pub fn fn_0097bbd0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
 /// constructor `0097bbd0` with `kind`, the vtable, then the list entries below
 /// (see the note above `LIST_ADD`). Returns `this`.
 pub fn fn_0097bfe0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
-    fn_0097bbd0(e, this, kind);
+    e.call(0x0097_bbd0, &engine_core::args![this, kind]);
     e.mem.set_u32(this.addr(), 0x0108_cc54);
     e.call(0x0097_c070, &engine_core::args![this, 0xau32]);
     e.call(0x0097_ade0, &args![this, 0xcu32, 0x2u32]);
@@ -900,14 +900,15 @@ pub fn combat_action_move_check_identical(
     controller: u32,
     location: u32,
 ) -> bool {
-    combat_action_move_check_location_identical(e, controller, location)
+    e.call(0x0097_bd20, &engine_core::args![controller, location])
+        .bool()
 }
 
 // Translated from 0097bca0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `CombatActionMove::Execute` (Xbox PDB; `thiscall(controller, word)`):
 /// [`combat_action_move_start_movement_procedure`].
 pub fn combat_action_move_execute(e: &mut Engine, _this: Ptr, controller: u32, word: u32) {
-    combat_action_move_start_movement_procedure(e, controller, word);
+    e.call(0x0097_bed0, &engine_core::args![controller, word]);
 }
 
 // Translated from 0097bcc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1157,7 +1158,11 @@ pub fn combat_action_move_and_attack_ranged_can_execute(
     {
         return false;
     }
-    fn_0097beb0(e, controller, world_state, default_value)
+    e.call(
+        0x0097_beb0,
+        &engine_core::args![controller, world_state, default_value],
+    )
+    .bool()
 }
 
 // Translated from 0097c4d0 (decompiled, FalloutNV.exe 1.4.0.525)

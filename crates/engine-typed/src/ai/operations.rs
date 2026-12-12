@@ -1,0 +1,3390 @@
+//! Field tests, component operations, and calls through object slots.
+
+use engine_core::{args, entry, AbiFn, Engine, Ptr};
+
+// Typed from 006f25d0
+pub fn bs_simple_array_destruct(e: &mut Engine, this: Ptr) {
+    const SCRAP_ARRAY_VTABLE: u32 = 0x0106_d7ec;
+    e.mem.set_u32(this.addr(), SCRAP_ARRAY_VTABLE);
+    e.call(0x0084_54f0, &args![this, 1u32]);
+    e.call(0x006f_25b0, &args![this]);
+}
+
+// Typed from 006f26f0
+pub fn bs_simple_array_destruct_2(e: &mut Engine, this: Ptr) {
+    const SCRAP_ARRAY_VTABLE: u32 = 0x0106_d814;
+    e.mem.set_u32(this.addr(), SCRAP_ARRAY_VTABLE);
+    e.call(0x0084_54f0, &args![this, 1u32]);
+    e.call(0x006f_26d0, &args![this]);
+}
+
+// Typed from 006f2810
+pub fn bs_simple_array_destruct_3(e: &mut Engine, this: Ptr) {
+    const SCRAP_ARRAY_VTABLE: u32 = 0x0106_d83c;
+    e.mem.set_u32(this.addr(), SCRAP_ARRAY_VTABLE);
+    e.call(0x0084_54f0, &args![this, 1u32]);
+    e.call(0x006f_27f0, &args![this]);
+}
+
+// Typed from 00815340
+pub fn playercharacter_start_aim(e: &mut Engine, this: Ptr) {
+    e.call(0x0081_5360, &args![this]);
+}
+
+// Typed from 00844470
+pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) {
+    const FORM_DATA_MAP_VTABLE: u32 = 0x0107_eba8;
+    e.mem.set_u32(this.addr(), FORM_DATA_MAP_VTABLE);
+    e.call(0x0043_8af0, &args![this]);
+    e.call(0x0084_44d0, &args![this]);
+}
+
+// Typed from 00844600
+pub fn ni_t_map_base_destruct_2(e: &mut Engine, this: Ptr) {
+    const FORMS_MAP_MAP_VTABLE: u32 = 0x0107_ebc8;
+    e.mem.set_u32(this.addr(), FORMS_MAP_MAP_VTABLE);
+    e.call(0x0043_8af0, &args![this]);
+    e.call(0x0084_4660, &args![this]);
+}
+
+// Typed from 008c7630
+pub fn ai_linear_task_thread_construct(e: &mut Engine, this: Ptr, task: u32) -> Ptr {
+    const AI_LINEAR_TASK_THREAD_VTABLE: u32 = 0x0108_5688;
+    const FIELD_50: u32 = 0x50;
+    const PFN_TASK_FUNC: u32 = 0x4c;
+    e.call(0x008c_76a0, &args![this]);
+    e.mem.set_u32(this.addr(), AI_LINEAR_TASK_THREAD_VTABLE);
+    e.call(0x00c8_5770, &args![this.addr() + FIELD_50]);
+    e.mem.set_u32(this.byte_add(PFN_TASK_FUNC).addr(), task);
+    this
+}
+
+// Typed from 008c82a0
+pub fn aitaskmanager_construct(e: &mut Engine, this: Ptr, shared: u32) -> Ptr {
+    const VTABLE_DETECTION_TASK_DATA: u32 = 0x0108_5728;
+    const F_NUMBER: u32 = 0x38;
+    const I_UPDATED: u32 = 0x3c;
+    e.call(0x008c_82e0, &args![this, shared]);
+    e.mem.set_u32(this.addr(), VTABLE_DETECTION_TASK_DATA);
+    e.mem.set_f32(this.byte_add(F_NUMBER).addr(), 0.0);
+    e.mem.set_i32(this.byte_add(I_UPDATED).addr(), 0);
+    this
+}
+
+// Typed from 008c8430
+pub fn aitaskmanager_destruct(e: &mut Engine, this: Ptr) {
+    const VTABLE_DETECTION_TASK_DATA: u32 = 0x0108_5728;
+    e.mem.set_u32(this.addr(), VTABLE_DETECTION_TASK_DATA);
+    e.call(0x008c_83a0, &args![this]);
+}
+
+// Typed from 008c8490
+pub fn detection_task_data_handle_end_message(e: &mut Engine, _this: Ptr, _unused_1: u32) {
+    const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
+    const CRITICAL_SECTION: u32 = 0x011d_fc04;
+    const CRITICAL_SECTION_2: u32 = 0x011d_fbe8;
+    let player = Ptr::<()>::new(e.mem.u32(PLAYER_CHARACTER));
+    e.call(0x0096_4260, &args![player]);
+    e.call(0x0045_38c0, &args![CRITICAL_SECTION]);
+    e.call(0x0045_38c0, &args![CRITICAL_SECTION_2]);
+}
+
+// Typed from 008c8830
+pub fn aitaskmanager_construct_2(e: &mut Engine, this: Ptr, shared: u32) -> Ptr {
+    const VTABLE_ANIMATION_TASK_DATA: u32 = 0x0108_5768;
+    e.call(0x008c_82e0, &args![this, shared]);
+    e.mem.set_u32(this.addr(), VTABLE_ANIMATION_TASK_DATA);
+    this
+}
+
+// Typed from 008c8890
+pub fn aitaskmanager_destruct_2(e: &mut Engine, this: Ptr) {
+    const VTABLE_ANIMATION_TASK_DATA: u32 = 0x0108_5768;
+    e.mem.set_u32(this.addr(), VTABLE_ANIMATION_TASK_DATA);
+    e.call(0x008c_83a0, &args![this]);
+}
+
+// Typed from 008c89a0
+pub fn aitaskmanager_construct_3(e: &mut Engine, this: Ptr, shared: u32) -> Ptr {
+    const VTABLE_ACTOR_UPDATE_TASK_DATA: u32 = 0x0108_5788;
+    const I_UPDATED: u32 = 0x38;
+    e.call(0x008c_82e0, &args![this, shared]);
+    e.mem.set_u32(this.addr(), VTABLE_ACTOR_UPDATE_TASK_DATA);
+    e.mem.set_i32(this.byte_add(I_UPDATED).addr(), 0);
+    this
+}
+
+// Typed from 008c8a00
+pub fn aitaskmanager_destruct_3(e: &mut Engine, this: Ptr) {
+    const VTABLE_ACTOR_UPDATE_TASK_DATA: u32 = 0x0108_5788;
+    e.mem.set_u32(this.addr(), VTABLE_ACTOR_UPDATE_TASK_DATA);
+    e.call(0x008c_83a0, &args![this]);
+}
+
+// Typed from 008c8ae0
+pub fn aitaskmanager_construct_4(e: &mut Engine, this: Ptr, shared: u32) -> Ptr {
+    const VTABLE_PACKAGE_UPDATE_TASK_DATA: u32 = 0x0108_57a8;
+    const I_PACKAGE_UPDATED: u32 = 0x3c;
+    const I_ACTORS_PROCESSED: u32 = 0x40;
+    e.call(0x008c_82e0, &args![this, shared]);
+    e.mem.set_u32(this.addr(), VTABLE_PACKAGE_UPDATE_TASK_DATA);
+    e.mem.set_i32(this.byte_add(I_PACKAGE_UPDATED).addr(), 0);
+    e.mem.set_i32(this.byte_add(I_ACTORS_PROCESSED).addr(), 0);
+    this
+}
+
+// Typed from 008c8b50
+pub fn aitaskmanager_destruct_4(e: &mut Engine, this: Ptr) {
+    const VTABLE_PACKAGE_UPDATE_TASK_DATA: u32 = 0x0108_57a8;
+    e.mem.set_u32(this.addr(), VTABLE_PACKAGE_UPDATE_TASK_DATA);
+    e.call(0x008c_83a0, &args![this]);
+}
+
+// Typed from 008c8b70
+pub fn package_update_task_data_handle_count_message(e: &mut Engine, this: Ptr, _unused_1: u32) {
+    const I_PACKAGE_UPDATED: u32 = 0x3c;
+    const I_ACTORS_PROCESSED: u32 = 0x40;
+    const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
+    const CRITICAL_SECTION: u32 = 0x011d_fbe8;
+    e.mem.set_i32(this.byte_add(I_PACKAGE_UPDATED).addr(), 0);
+    e.mem.set_i32(this.byte_add(I_ACTORS_PROCESSED).addr(), 0);
+    e.call(0x008c_8bd0, &args![]);
+    let player = Ptr::<()>::new(e.mem.u32(PLAYER_CHARACTER));
+    e.call(0x008c_8bb0, &args![player, 0u8]);
+    e.call(0x0045_38a0, &args![CRITICAL_SECTION, 0u32]);
+}
+
+// Typed from 008c9020
+pub fn aitaskmanager_construct_5(e: &mut Engine, this: Ptr, shared: u32) -> Ptr {
+    const VTABLE_ACTORS_SCRIPT_TASK_DATA: u32 = 0x0108_57c8;
+    const I_SCRIPTS_RUN: u32 = 0x3c;
+    e.call(0x008c_82e0, &args![this, shared]);
+    e.mem.set_u32(this.addr(), VTABLE_ACTORS_SCRIPT_TASK_DATA);
+    e.mem.set_i32(this.byte_add(I_SCRIPTS_RUN).addr(), 0);
+    this
+}
+
+// Typed from 008c9080
+pub fn aitaskmanager_destruct_5(e: &mut Engine, this: Ptr) {
+    const VTABLE_ACTORS_SCRIPT_TASK_DATA: u32 = 0x0108_57c8;
+    e.mem.set_u32(this.addr(), VTABLE_ACTORS_SCRIPT_TASK_DATA);
+    e.call(0x008c_83a0, &args![this]);
+}
+
+// Typed from 008c9170
+pub fn movement_task_data_constructor(e: &mut Engine, this: Ptr, task_type: u32) -> Ptr {
+    const VTABLE_MOVEMENT_TASK_DATA: u32 = 0x0108_57e8;
+    const I_UPDATED: u32 = 0x38;
+    e.call(0x008c_82e0, &args![this, task_type]);
+    e.mem.set_u32(this.addr(), VTABLE_MOVEMENT_TASK_DATA);
+    e.mem.set_i32(this.byte_add(I_UPDATED).addr(), 0);
+    this
+}
+
+// Typed from 008c91d0
+pub fn movement_task_data_destructor(e: &mut Engine, this: Ptr) {
+    const VTABLE_MOVEMENT_TASK_DATA: u32 = 0x0108_57e8;
+    e.mem.set_u32(this.addr(), VTABLE_MOVEMENT_TASK_DATA);
+    e.call(0x008c_83a0, &args![this]);
+}
+
+// Typed from 008c9430
+pub fn ai_task_manager_destructor(e: &mut Engine, this: Ptr) {
+    const FIELD_174: u32 = 0x174;
+    const FIELD_138: u32 = 0x138;
+    const FIELD_F8: u32 = 0xf8;
+    const FIELD_BC: u32 = 0xbc;
+    const FIELD_78: u32 = 0x78;
+    const FIELD_40: u32 = 0x40;
+    e.call(0x008c_a350, &args![Ptr::<()>::new(this.addr() + FIELD_174)]);
+    e.call(0x008c_91d0, &args![Ptr::<()>::new(this.addr() + FIELD_138)]);
+    e.call(0x008c_9080, &args![Ptr::<()>::new(this.addr() + FIELD_F8)]);
+    e.call(0x008c_8a00, &args![Ptr::<()>::new(this.addr() + FIELD_BC)]);
+    e.call(0x008c_8b50, &args![Ptr::<()>::new(this.addr() + FIELD_78)]);
+    e.call(0x008c_8890, &args![Ptr::<()>::new(this.addr() + FIELD_40)]);
+    e.call(0x008c_8430, &args![Ptr::<()>::new(this.addr())]);
+}
+
+// Typed from 008ca680
+pub fn ai_task_message_pool_constructor(e: &mut Engine, this: Ptr) -> Ptr {
+    const VTABLE_MESSAGE_POOL: u32 = 0x0108_5834;
+    const FIELD_C: u32 = 0xc;
+    const POOL_NODE_SIZE: u32 = 0x10;
+    const POOL_NODE_COUNT: u32 = 0x1000;
+    const NODE_CONSTRUCTOR: u32 = 0x008c_aae0;
+    const EMPTY_DESTRUCTOR: u32 = 0x0048_3710;
+    e.call(0x008c_a800, &args![this]);
+    e.mem.set_u32(this.addr(), VTABLE_MESSAGE_POOL);
+    e.call(
+        0x00ec_782f,
+        &args![
+            this.addr() + FIELD_C,
+            POOL_NODE_SIZE,
+            POOL_NODE_COUNT,
+            NODE_CONSTRUCTOR,
+            EMPTY_DESTRUCTOR
+        ],
+    );
+    e.call(
+        0x008c_a830,
+        &args![this, POOL_NODE_COUNT, Ptr::<()>::new(this.addr() + FIELD_C)],
+    );
+    this
+}
+
+// Typed from 008ca770
+pub fn message_pool_release_node(e: &mut Engine, this: Ptr, node_slot: Ptr) {
+    let node = e.mem.u32(node_slot.addr());
+    e.call(0x0048_3710, &args![node]);
+    e.call(0x008c_a8d0, &args![this, node_slot]);
+}
+
+// Typed from 008ca7c0
+pub fn message_pool_allocate(e: &mut Engine, this: Ptr, out: Ptr, value: Ptr) -> bool {
+    if !e.call(0x008c_a940, &args![this, out]).bool() {
+        return false;
+    }
+    let node = Ptr::<()>::new(e.mem.u32(out.addr()));
+    e.call(0x008c_a9e0, &args![node, value]);
+    true
+}
+
+// Typed from 008d1740
+pub fn bs_player_distance_check_controller_create_clone(
+    e: &mut Engine,
+    this: Ptr,
+    cloning_process: u32,
+) -> Ptr {
+    const SIZE: u32 = 0x3c;
+    let block = e.call(0x00aa_13e0, &args![SIZE]).u32();
+    let clone = if block == 0 {
+        0u32
+    } else {
+        e.call(0x008d_15d0, &args![block]).u32()
+    };
+    let clone = Ptr::<()>::new(clone);
+    e.call(0x008d_17d0, &args![this, clone, cloning_process]);
+    clone
+}
+
+// Typed from 008d5590
+pub fn construct(e: &mut Engine, this: u32) -> u32 {
+    e.call(0x008d_55b0, &args![this]);
+    this
+}
+
+// Typed from 008d5660
+pub fn invoke(e: &mut Engine, this: u32, buffer: u32) {
+    let held = e.mem.u32(this);
+    e.call(0x008d_56c0, &args![held, buffer]);
+}
+
+// Typed from 008d5680
+pub fn invoke_2(e: &mut Engine, this: u32, buffer: u32) {
+    let held = e.mem.u32(this);
+    e.call(0x008d_56f0, &args![held, buffer]);
+}
+
+// Typed from 008d56a0
+pub fn invoke_3(e: &mut Engine, this: u32, value: u32) {
+    let held = e.mem.u32(this);
+    e.call(0x008d_5720, &args![held, value]);
+}
+
+// Typed from 008d7e40
+pub fn low_process_get_current_action_complete(e: &mut Engine, this: Ptr) -> bool {
+    const FLAG_ACTION_COMPLETE: u32 = 2;
+    e.call(0x008d_7e60, &args![this, FLAG_ACTION_COMPLETE])
+        .bool()
+}
+
+// Typed from 008d7e80
+pub fn low_process_is_a_follower(e: &mut Engine, this: Ptr) -> bool {
+    const FLAG_FOLLOWER: u32 = 0x10;
+    e.call(0x008d_7e60, &args![this, FLAG_FOLLOWER]).bool()
+}
+
+// Typed from 008d7ec0
+pub fn low_process_get_is_aggressor(e: &mut Engine, this: Ptr) -> bool {
+    const FLAG_AGGRESSOR: u32 = 4;
+    e.call(0x008d_7e60, &args![this, FLAG_AGGRESSOR]).bool()
+}
+
+// Typed from 008d7f20
+pub fn low_process_set_combat_delay_timer(e: &mut Engine, this: Ptr, delay: f32) {
+    const FIELD_38: u32 = 0x38;
+    e.call(
+        0x008d_7f40,
+        &args![Ptr::<()>::new(this.addr() + FIELD_38), delay],
+    );
+}
+
+// Typed from 008d7f60
+pub fn low_process_check_combat_delay_timer(e: &mut Engine, this: Ptr) -> bool {
+    const FIELD_38: u32 = 0x38;
+    e.call(0x008d_7f80, &args![Ptr::<()>::new(this.addr() + FIELD_38)])
+        .bool()
+}
+
+// Typed from 008d7fc0
+pub fn low_process_is_target_activated(e: &mut Engine, this: Ptr) -> bool {
+    e.call(0x008d_7e60, &args![this, 1u32]).bool()
+}
+
+// Typed from 008d8000
+pub fn low_process_is_package_done_once(e: &mut Engine, this: Ptr) -> bool {
+    const FLAG_PACKAGE_DONE_ONCE: u32 = 0x20;
+    e.call(0x008d_7e60, &args![this, FLAG_PACKAGE_DONE_ONCE])
+        .bool()
+}
+
+// Typed from 008d8060
+pub fn low_process_get_locked_location(e: &mut Engine, this: Ptr) -> bool {
+    const FLAG_LOCKED_LOCATION: u32 = 0x80;
+    e.call(0x008d_7e60, &args![this, FLAG_LOCKED_LOCATION])
+        .bool()
+}
+
+// Typed from 008d80a0
+pub fn low_process_get_alert(e: &mut Engine, this: Ptr) -> bool {
+    const FLAG_ALERT: u32 = 8;
+    e.call(0x008d_7e60, &args![this, FLAG_ALERT]).bool()
+}
+
+// Typed from 008d80e0
+pub fn dialogue_package_get_target_of_conversation(e: &mut Engine, this: Ptr) -> Ptr {
+    const TARGET_ACTOR: u32 = 0xb4;
+    Ptr::<()>::new(e.mem.u32(this.addr().wrapping_add(TARGET_ACTOR)))
+}
+
+// Typed from 008e7c00
+pub fn highprocess_test_argument(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT: u8 = 0x40;
+    e.call(0x008d_7e60, &args![this, ARGUMENT]).bool()
+}
+
+// Typed from 009010f0
+pub fn high_process_clear_default_head_track_target(e: &mut Engine, this: Ptr) {
+    const HEAD_TRACKING_TARGETS: u32 = 0x3f8;
+    const HEAD_TRACKING_TARGET_FLAGS: u32 = 0x410;
+    let base = this.addr();
+    e.mem.set_u32(base + HEAD_TRACKING_TARGETS, 0);
+    e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS, 0);
+    e.call(0x0090_14d0, &args![this]);
+}
+
+// Typed from 00902640
+pub fn highprocess_invoke_slot(e: &mut Engine, this: Ptr, actor: u32, state: u32) {
+    const SLOT: u32 = 0x7f8;
+    e.vcall(this.addr(), SLOT, &args![actor, state]);
+    e.call(0x0090_26a0, &args![Ptr::<()>::new(state)]);
+    e.call(0x0090_2680, &args![Ptr::<()>::new(state)]);
+}
+
+// Typed from 00902bd0
+pub fn high_process_process_guard_warn(e: &mut Engine, this: Ptr, actor: u32, state: u32) {
+    const SLOT: u32 = 0x128;
+    const ARGUMENT: u32 = 2;
+    const ARGUMENT_2: u32 = 0x14;
+    const SLOT_2: u32 = 0x2a4;
+    let base = this.addr();
+    engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0044_ddc0,
+        engine_core::typed::leaf::word_at_8(e, state)
+    );
+    let guard = e.vcall(base, SLOT, &args![]).u32();
+    if guard != 0 {
+        e.call(0x0056_7790, &args![guard]);
+    }
+    let value = e.call(0x0061_a2d0, &args![ARGUMENT, ARGUMENT_2]).u32();
+    e.call(0x0090_2c60, &args![Ptr::<()>::new(state)]);
+    e.call(0x0090_2680, &args![Ptr::<()>::new(state)]);
+    e.vcall(base, SLOT_2, &args![actor, value, 0u32, 0u32, 1u32, 0u32]);
+}
+
+// Typed from 00905580
+pub fn highprocess_destruct(e: &mut Engine, this: Ptr, free_list: u32) -> Ptr {
+    const LL_QUEUE_VTABLE: u32 = 0x0108_83f8;
+    const FIELD_8: u32 = 8;
+    const FIELD_C: u32 = 0xc;
+    const FIELD_10: u32 = 0x10;
+    e.call(0x0090_5990, &args![this]);
+    let base = this.addr();
+    e.mem.set_u32(base, LL_QUEUE_VTABLE);
+    e.mem.set_u32(base + FIELD_8, free_list);
+    e.mem.set_u32(base + FIELD_C, 0);
+    e.mem.set_u32(base + FIELD_10, base + FIELD_C);
+    this
+}
+
+// Typed from 009059c0
+pub fn bst_free_list_actor_pathing_message_deallocate(e: &mut Engine, this: Ptr, node_slot: Ptr) {
+    let node = e.mem.u32(node_slot.addr());
+    e.call(0x0090_5ae0, &args![Ptr::<()>::new(node)]);
+    e.call(0x006e_cc70, &args![this, node_slot]);
+}
+
+// Typed from 00905d20
+pub fn lip_task_finish(e: &mut Engine, this: Ptr) {
+    const FIELD_30: u32 = 0x30;
+    const FIELD_34: u32 = 0x34;
+    const SLOT: u32 = 0x380;
+    const SLOT_2: u32 = 0x370;
+    const SLOT_3: u32 = 0x374;
+    const FIELD_38: u32 = 0x38;
+    let base = this.addr();
+    let mobile = e.mem.u32(base + FIELD_30);
+    if (engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x008d_8520,
+        engine_core::typed::leaf::word_at_68(e, mobile)
+    )) != 0
+    {
+        let mobile = e.mem.u32(base + FIELD_30);
+        let object = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x008d_8520,
+            engine_core::typed::leaf::word_at_68(e, mobile)
+        );
+        let anim = e.mem.u32(base + FIELD_34);
+        e.vcall(object, SLOT, &args![anim]);
+        let mobile = e.mem.u32(base + FIELD_30);
+        let object = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x008d_8520,
+            engine_core::typed::leaf::word_at_68(e, mobile)
+        );
+        e.vcall(object, SLOT_2, &args![0u32]);
+        if e.mem.u32(base + FIELD_34) == 0 {
+            let mobile = e.mem.u32(base + FIELD_30);
+            let object = engine_core::typed_call!(
+                engine_core::typed::leaf::FAMILY,
+                0x008d_8520,
+                engine_core::typed::leaf::word_at_68(e, mobile)
+            );
+            e.vcall(object, SLOT_3, &args![1u32]);
+        }
+    }
+    let mobile = e.mem.u32(base + FIELD_30);
+    let manager = Ptr::<()>::new(e.mem.u32(base + FIELD_38));
+    e.call(0x0090_60f0, &args![manager, mobile]);
+}
+
+// Typed from 00905dc0
+pub fn lip_task_cancel(e: &mut Engine, this: Ptr, state: u32, second: u32) {
+    const LIMIT: u32 = 5;
+    const FIELD_30: u32 = 0x30;
+    const FIELD_38: u32 = 0x38;
+    let base = this.addr();
+    e.call(0x00c3_cb70, &args![this, state, second]);
+    if state != LIMIT {
+        let mobile = e.mem.u32(base + FIELD_30);
+        let manager = Ptr::<()>::new(e.mem.u32(base + FIELD_38));
+        e.call(0x0090_60f0, &args![manager, mobile]);
+    }
+}
+
+// Typed from 00913fb0
+pub fn middlehighprocess_invoke_slot(e: &mut Engine, this: Ptr, source: u32) {
+    const SLOT: u32 = 0xc;
+    let actor = e.vcall(source, SLOT, &args![]).u32();
+    e.call(0x0091_3a20, &args![this, actor]);
+}
+
+// Typed from 00914b40
+pub fn middle_high_process_clear_reservation(e: &mut Engine, this: Ptr) {
+    const DATA_HANDLER: u32 = 0x011c_3f2c;
+    const ARGUMENT: u32 = 0x40;
+    const ARGUMENT_2: u32 = 0x1a8;
+    const FIELD_1A8: u32 = 0x1a8;
+    const ARGUMENT_3: u32 = 0x140;
+    const SAVE_LOAD_GAME: u32 = 0x011d_df38;
+    const ARGUMENT_4: u32 = 0x144;
+    let process = this.addr();
+    let handler = e.mem.u32(DATA_HANDLER);
+    if e.call(0x0042_26e0, &args![handler]).bool() {
+        return;
+    }
+    if (e.mem.u32(process.wrapping_add(ARGUMENT)) != 0)
+        && ((i32::from_ne_bytes(e.mem.u32(process.wrapping_add(ARGUMENT_2)).to_ne_bytes())) >= 0)
+    {
+        let target = e.mem.u32(process.wrapping_add(ARGUMENT));
+        let slot = e.mem.u32(process.wrapping_add(ARGUMENT_2));
+        e.call(0x0056_8150, &args![target, slot, 0u32]);
+        e.mem.set_u32(process + FIELD_1A8, u32::MAX);
+    }
+    if e.mem.u32(process.wrapping_add(ARGUMENT_3)) != 0 {
+        let save_load = e.mem.u32(SAVE_LOAD_GAME);
+        if !e.call(0x0042_ce10, &args![save_load]).bool() {
+            let furniture = e.mem.u32(process.wrapping_add(ARGUMENT_3));
+            let index = u32::from(e.mem.u8(process.wrapping_add(ARGUMENT_4)));
+            e.call(0x0056_8150, &args![furniture, index, 0u32]);
+        }
+    }
+}
+
+// Typed from 00915400
+pub fn middle_high_process_setup_new_package(e: &mut Engine, this: Ptr) {
+    const FIELD_34: u32 = 0x34;
+    const FIELD_22A: u32 = 0x22a;
+    const VALUE: u16 = 2;
+    const SLOT: u32 = 0x4e4;
+    const SLOT_2: u32 = 0x118;
+    const SLOT_3: u32 = 0x4ec;
+    const SLOT_4: u32 = 0x5a8;
+    const SLOT_5: u32 = 0x12c;
+    const SLOT_6: u32 = 0x330;
+    let p = this.addr();
+    e.call(0x0048_3710, &args![p]);
+    e.mem.set_u32(p + FIELD_34, 0);
+    e.mem.set_u16(p + FIELD_22A, VALUE);
+    e.vcall(p, SLOT, &args![0u32]);
+    e.vcall(p, SLOT_2, &args![0u32]);
+    e.vcall(p, SLOT_3, &args![0u32]);
+    e.call(0x0090_ac20, &args![p, 0u32]);
+    e.vcall(p, SLOT_4, &args![0u32]);
+    e.vcall(p, SLOT_5, &args![0u32]);
+    e.vcall(p, SLOT_6, &args![]);
+    e.call(0x0091_4b40, &args![this]);
+}
+
+// Typed from 00915d00
+pub fn middle_high_process_get_want_weapon_drawn(e: &mut Engine, this: Ptr) -> u8 {
+    const ARGUMENT: u32 = 0x134;
+    e.mem.u8(this.addr().wrapping_add(ARGUMENT))
+}
+
+// Typed from 00915d60
+pub fn middle_high_process_set_weapon_drawn(e: &mut Engine, this: Ptr, actor: u32, drawn: u8) {
+    const ARGUMENT: u32 = 0x135;
+    const FIELD_135: u32 = 0x135;
+    const SLOT: u32 = 0x1e4;
+    const SLOT_2: u32 = 0x1e8;
+    const SLOT_3: u32 = 0x1cc;
+    const PLAYER: u32 = 0x011d_ea3c;
+    const ARGUMENT_2: u32 = 0x114;
+    const ARGUMENT_3: u32 = 2;
+    const SLOT_4: u32 = 0x3ec;
+    let p = this.addr();
+    if e.mem.u8(p.wrapping_add(ARGUMENT)) != drawn {
+        e.mem.set_u8(p + FIELD_135, drawn);
+        if (actor != 0) && (e.mem.u8(p.wrapping_add(ARGUMENT)) == 0) {
+            let first = e.vcall(actor, SLOT, &args![]).u32();
+            let second = e.vcall(actor, SLOT_2, &args![]).u32();
+            let state = u32::from(e.mem.u8(p.wrapping_add(ARGUMENT)));
+            e.vcall(p, SLOT_3, &args![state, second, first, actor]);
+        }
+    }
+    if (((actor != 0) && (actor != e.mem.u32(PLAYER))) && (e.mem.u8(p.wrapping_add(ARGUMENT)) != 0))
+        && (e.mem.u32(p.wrapping_add(ARGUMENT_2)) != 0)
+    {
+        let weapon = e.mem.u32(p.wrapping_add(ARGUMENT_2));
+        let active = e.call(0x004b_da70, &args![weapon, ARGUMENT_3]).u8();
+        let weapon = e.mem.u32(p.wrapping_add(ARGUMENT_2));
+        let form = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0044_ddc0,
+            engine_core::typed::leaf::word_at_8(e, weapon)
+        );
+        e.vcall(actor, SLOT_4, &args![form, 0u32, u32::from(active), 0u32]);
+    }
+    e.call(0x0088_4f80, &args![actor]);
+}
+
+// Typed from 00917770
+pub fn middle_high_process_process_accompany_one_hour(e: &mut Engine, this: Ptr, actor: u32) {
+    const ACCOMPANY_SECONDS: u32 = 0x0108_4838;
+    let seconds = engine_core::x87::x87_quiet(e.mem.f32(ACCOMPANY_SECONDS));
+    e.call(0x0091_d3c0, &args![this, actor, seconds.to_bits(), 1u8]);
+}
+
+// Typed from 009185e0
+pub fn middlehighprocess_get_u32(e: &mut Engine, this: u32) -> u32 {
+    const ARGUMENT: u32 = 0x94;
+    e.mem.u32(this.wrapping_add(ARGUMENT))
+}
+
+// Typed from 0091e9f0
+pub fn middle_high_process_set_current_ammo(e: &mut Engine, this: Ptr, ammo: u32) -> bool {
+    const ARGUMENT: u32 = 0x118;
+    const FIELD_118: u32 = 0x118;
+    let p = this.addr();
+    let old = e.mem.u32(p.wrapping_add(ARGUMENT));
+    if old != 0 {
+        e.call(0x0044_59e0, &args![old, 1u32]);
+    }
+    e.mem.set_u32(p + FIELD_118, ammo);
+    true
+}
+
+// Typed from 0091ea40
+pub fn middle_high_process_set_target(e: &mut Engine, this: Ptr, target: u32) {
+    const ARGUMENT: u32 = 0x40;
+    const FIELD_40: u32 = 0x40;
+    const SLOT: u32 = 0x278;
+    const SLOT_2: u32 = 0x294;
+    const SLOT_3: u32 = 0x22c;
+    const FIELD_1A8: u32 = 0x1a8;
+    const ARGUMENT_2: u32 = 0x1a8;
+    let p = this.addr();
+    let changed = target != e.mem.u32(p.wrapping_add(ARGUMENT));
+    if changed {
+        if e.mem.u32(p.wrapping_add(ARGUMENT)) != 0 {
+            e.call(0x0091_4b40, &args![this]);
+        }
+        e.mem.set_u32(p + FIELD_40, target);
+        let holder = e.vcall(p, SLOT, &args![]).u32();
+        e.call(0x0040_3550, &args![holder, target]);
+    }
+    if target == 0 {
+        e.vcall(p, SLOT_2, &args![0u32]);
+    } else {
+        e.call(0x0056_4db0, &args![target, 1u32]);
+        if changed {
+            let package = e.vcall(p, SLOT_3, &args![]).u32();
+            if (package != 0) && e.call(0x0067_8d00, &args![package]).bool() {
+                let index = e.call(0x0056_82c0, &args![target, 1u32]).u32();
+                e.mem.set_u32(p + FIELD_1A8, index);
+                let index = e.mem.u32(p.wrapping_add(ARGUMENT_2));
+                e.call(0x0056_8150, &args![target, index, 1u32]);
+            }
+        }
+    }
+}
+
+// Typed from 0091eb20
+pub fn middle_high_process_reset_target(e: &mut Engine, this: Ptr) {
+    const SLOT: u32 = 0x27c;
+    const ARGUMENT: u32 = 0x40;
+    const SLOT_2: u32 = 0x12c;
+    let p = this.addr();
+    let package = e.vcall(p, SLOT, &args![]).u32();
+    if package == 0 {
+        return;
+    }
+    if (engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0067_1d10,
+        engine_core::typed::leaf::word_at_30(e, package)
+    )) == 0
+    {
+        return;
+    }
+    let target_word = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0067_1d10,
+        engine_core::typed::leaf::word_at_30(e, package)
+    );
+    if e.call(0x0068_0020, &args![target_word]).u32() == 0 {
+        return;
+    }
+    let target_word = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0067_1d10,
+        engine_core::typed::leaf::word_at_30(e, package)
+    );
+    let reference = e.call(0x0068_0020, &args![target_word]).u32();
+    if ((!(engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0044_0d80,
+        engine_core::typed::leaf::form_flag_20(e, reference)
+    ))) && (e.mem.u32(p.wrapping_add(ARGUMENT)) != 0))
+        && (reference != e.mem.u32(p.wrapping_add(ARGUMENT)))
+    {
+        e.vcall(p, SLOT_2, &args![reference]);
+    }
+}
+
+// Typed from 0091fe80
+pub fn middle_high_process_set_animation(e: &mut Engine, this: Ptr, animation: u32) {
+    const ARGUMENT: u32 = 0x1c0;
+    const FIELD_1C4: u32 = 0x1c4;
+    const ARGUMENT_2: u32 = 0xc;
+    const FIELD_1C0: u32 = 0x1c0;
+    let p = this.addr();
+    let old = e.mem.u32(p.wrapping_add(ARGUMENT));
+    if old != 0 {
+        if old == animation {
+            return;
+        }
+        e.call(0x0040_3d30, &args![p + FIELD_1C4, 0u32, ARGUMENT_2]);
+        let old = e.mem.u32(p.wrapping_add(ARGUMENT));
+        e.call(0x0086_8330, &args![old]);
+    }
+    e.mem.set_u32(p + FIELD_1C0, animation);
+}
+
+// Typed from 00921250
+pub fn middle_high_process_reload_dynamic_idle_on_1st_person(
+    e: &mut Engine,
+    this: Ptr,
+    actor: u32,
+) -> bool {
+    const PLAYER: u32 = 0x011d_ea3c;
+    const ARGUMENT: u32 = 0x140;
+    const FIELD_144: u32 = 0x144;
+    const SLOT: u32 = 0x4c0;
+    const IDLE_MANAGER: u32 = 0x011c_b6a0;
+    const ARGUMENT_2: u32 = 4;
+    let p = this.addr();
+    let player = e.mem.u32(PLAYER);
+    let first_person = e.call(0x004e_af60, &args![player]).u32().to_le_bytes()[0];
+    if actor == e.mem.u32(PLAYER) {
+        if first_person != 0 {
+            let player = e.mem.u32(PLAYER);
+            e.call(0x005c_4210, &args![player, 0u32]);
+        }
+        let reference = e.mem.u32(p.wrapping_add(ARGUMENT));
+        let marker = u32::from(e.mem.u8(p + FIELD_144));
+        e.vcall(p, SLOT, &args![actor, 1u32, reference, marker]);
+        let manager = e.mem.u32(IDLE_MANAGER);
+        let reference = e.mem.u32(p.wrapping_add(ARGUMENT));
+        let idle = e.call(0x0060_0950, &args![manager, actor, reference]).u32();
+        let reference = e.mem.u32(p.wrapping_add(ARGUMENT));
+        let marker = u32::from(e.mem.u8(p + FIELD_144));
+        e.vcall(p, SLOT, &args![actor, ARGUMENT_2, reference, marker]);
+        if idle != 0 {
+            let player = e.mem.u32(PLAYER);
+            let animation = e.call(0x0095_0a60, &args![player, 1u32]).u32();
+            if animation != 0 {
+                let section = e.call(0x005f_f160, &args![idle]).u32();
+                e.call(0x0049_8030, &args![animation, idle, actor, section]);
+            }
+        }
+        if first_person != 0 {
+            let player = e.mem.u32(PLAYER);
+            e.call(0x005c_4210, &args![player, 1u32]);
+        }
+    }
+    true
+}
+
+// Typed from 00922af0
+pub fn middle_high_process_get_weapon_bone(e: &mut Engine, this: Ptr, node: u32) -> u32 {
+    const ARGUMENT: u32 = 0x12c;
+    if node == 0 {
+        return e.mem.u32(this.addr().wrapping_add(ARGUMENT));
+    }
+    e.call(0x004a_b230, &args![node, 1u32]).u32()
+}
+
+// Typed from 00922b20
+pub fn middle_high_process_get_right_weapon_bone(e: &mut Engine, this: Ptr, node: u32) -> u32 {
+    const ARGUMENT: u32 = 0x12c;
+    if node == 0 {
+        e.mem.u32(this.addr().wrapping_add(ARGUMENT))
+    } else {
+        0
+    }
+}
+
+// Typed from 00924100
+pub fn middle_high_process_remove_and_attach_items(e: &mut Engine, this: Ptr, object: u32) {
+    const TYPE_MOBILE_OBJECT: u32 = 0x0118_4920;
+    const TYPE_ACTOR: u32 = 0x0118_46d4;
+    const ARGUMENT: u32 = 5;
+    const SLOT: u32 = 0x160;
+    const ARGUMENT_2: u32 = 0x114;
+    const ARGUMENT_3: u32 = 0x118;
+    let p = this.addr();
+    let actor = e
+        .call(
+            0x00ec_43fb,
+            &args![object, 0u32, TYPE_MOBILE_OBJECT, TYPE_ACTOR, 0u32],
+        )
+        .u32();
+    if actor == 0 {
+        return;
+    }
+    let list = e.call(0x005d_43c0, &args![object]).u32();
+    let changes = e.call(0x0041_8520, &args![list]).u32();
+    if changes == 0 {
+        return;
+    }
+    e.call(0x008b_0b00, &args![actor, 0u32]);
+    let worn = e.call(0x004c_8c10, &args![changes, ARGUMENT, 0u32]).u32();
+    e.vcall(p, SLOT, &args![worn, 0u32, 0u32]);
+    e.call(0x0057_1b50, &args![object]);
+    if e.mem.u32(p.wrapping_add(ARGUMENT_2)) != 0 {
+        let change = e.mem.u32(p.wrapping_add(ARGUMENT_2));
+        let form = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0044_ddc0,
+            engine_core::typed::leaf::word_at_8(e, change)
+        );
+        e.call(0x0057_1760, &args![object, form]);
+    }
+    e.call(0x0048_3710, &args![object]);
+    if e.mem.u32(p.wrapping_add(ARGUMENT_3)) != 0 {
+        let change = e.mem.u32(p.wrapping_add(ARGUMENT_3));
+        let form = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0044_ddc0,
+            engine_core::typed::leaf::word_at_8(e, change)
+        );
+        e.call(0x0045_34f0, &args![object, form]);
+    }
+    e.call(0x0045_34f0, &args![object, 0u32]);
+    e.call(0x0048_3710, &args![object]);
+    e.call(
+        0x00ec_43fb,
+        &args![object, 0u32, TYPE_MOBILE_OBJECT, TYPE_ACTOR, 0u32],
+    );
+}
+
+// Typed from 0093a5f0
+pub fn playercharacter_update_b_ai_controlled_to_pos(e: &mut Engine, this: Ptr, value: u8) {
+    const B_AI_CONTROLLED_TO_POS: u32 = 0x798;
+    const SLOT: u32 = 0x258;
+    e.mem.set_u8(this.addr() + B_AI_CONTROLLED_TO_POS, value);
+    let controlled = e.call(0x0093_a740, &args![this]).bool();
+    e.vcall(this.addr(), SLOT, &args![u32::from(!controlled)]);
+}
+
+// Typed from 0093a6f0
+pub fn playercharacter_update_b_ai_controlled_from_pos(e: &mut Engine, this: Ptr, value: u8) {
+    const B_AI_CONTROLLED_FROM_POS: u32 = 0x799;
+    const SLOT: u32 = 0x258;
+    e.mem.set_u8(this.addr() + B_AI_CONTROLLED_FROM_POS, value);
+    let controlled = e.call(0x0093_a740, &args![this]).bool();
+    e.vcall(this.addr(), SLOT, &args![u32::from(!controlled)]);
+}
+
+// Typed from 0093be30
+pub fn player_character_request_position_player(e: &mut Engine, this: Ptr, request: Ptr) {
+    const P_QUEUED_TARGET_LOC: u32 = 0x1ec;
+    const RECORD: u32 = 0x0108_af58;
+    const TES_SINGLETON: u32 = 0x011d_ea10;
+    let earlier = Ptr::<()>::new(e.mem.u32(this.byte_add(P_QUEUED_TARGET_LOC).addr()));
+    if !earlier.is_null() {
+        if !request.is_null() {
+            e.call(0x005b_5e40, &args![RECORD]);
+        }
+        let earlier = Ptr::<()>::new(e.mem.u32(this.byte_add(P_QUEUED_TARGET_LOC).addr()));
+        e.call(0x0040_1030, &args![earlier]);
+    }
+    e.mem
+        .set_u32(this.byte_add(P_QUEUED_TARGET_LOC).addr(), request.addr());
+    let tes = e.mem.u32(TES_SINGLETON);
+    if e.call(0x0045_1530, &args![tes]).bool() {
+        e.call(0x0093_bea0, &args![this]);
+    }
+}
+
+// Typed from 0093e770
+pub fn playercharacter_update_game_timer(e: &mut Engine, this: Ptr, mode: i32, flag: bool) {
+    const GAME_TIMER: u32 = 0x011f_6394;
+    const LIMIT: i32 = 2;
+    const F_TIME_IN_SLOW_MO_CAM: u32 = 0xe18;
+    const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
+    const ARGUMENT: u32 = 3;
+    const VATS_OBJECT: u32 = 0x011f_2250;
+    const GLOBAL: u32 = 0x011f_21d0;
+    e.call(0x0093_e840, &args![Ptr::<()>::new(GAME_TIMER)]);
+    let third_person = e.call(0x004e_af60, &args![this]).bool();
+    if e.call(0x0095_0a60, &args![this, !third_person]).u32() != 0 {
+        let third_person = e.call(0x004e_af60, &args![this]).bool();
+        let animation = e.call(0x0095_0a60, &args![this, !third_person]).u32();
+        e.call(0x0088_b030, &args![animation, 1.0f32]);
+    }
+    if mode == LIMIT {
+        if (!flag) && e.call(0x004a_4040, &args![]).bool() {
+            e.mem
+                .set_f32(this.byte_add(F_TIME_IN_SLOW_MO_CAM).addr(), 0.0);
+            return;
+        }
+        let player = e.mem.u32(PLAYER_SINGLETON);
+        e.call(0x0095_f530, &args![player, 0u32, ARGUMENT]);
+        e.call(0x009c_8950, &args![VATS_OBJECT, 0u32, 1u32]);
+        e.call(0x009c_6ba0, &args![VATS_OBJECT]);
+        e.call(0x009c_6c30, &args![VATS_OBJECT, 0u32, 1u32]);
+        e.mem.set_u8(GLOBAL, 1);
+    }
+    e.mem
+        .set_f32(this.byte_add(F_TIME_IN_SLOW_MO_CAM).addr(), 0.0);
+}
+
+// Typed from 00944400
+pub fn playercharacter_test_argument(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT: u32 = 0x410;
+    const ARGUMENT_2: u32 = 0x400;
+    e.call(
+        0x0062_1270,
+        &args![this.addr().wrapping_add(ARGUMENT), ARGUMENT_2],
+    )
+    .u32()
+        != 0
+}
+
+// Typed from 00944460
+pub fn playercharacter_query_in_order(e: &mut Engine, low: i32, high: i32) -> i32 {
+    let random = e.call(0x0047_6c00, &args![]).u32();
+    e.call(0x0094_4480, &args![Ptr::<()>::new(random), low, high])
+        .i32()
+}
+
+// Typed from 0094a0a0
+pub fn playercharacter_get_u8(e: &mut Engine, this: Ptr) -> u8 {
+    const ARGUMENT: u32 = 0x198;
+    e.mem.u8(this.addr().wrapping_add(ARGUMENT))
+}
+
+// Typed from 0094c460
+pub fn actor_value_owner_query_actor_value_owner_base(
+    e: &mut Engine,
+    this: Ptr,
+    actor_value: u32,
+) -> f32 {
+    const ACTOR_VALUE_OWNER_BASE: u32 = 0xa4;
+    let player = Ptr::<()>::new(this.addr().wrapping_sub(ACTOR_VALUE_OWNER_BASE));
+    e.call(0x0094_c3d0, &args![player, 0u32, actor_value]).f32()
+}
+
+// Typed from 0094c680
+pub fn player_character_add_spell(e: &mut Engine, this: Ptr, spell: Ptr) -> u8 {
+    let added = e.call(0x008c_32f0, &args![this, spell]).u8();
+    if added != 0 {
+        e.call(0x0094_c6c0, &args![this, spell]);
+    }
+    added
+}
+
+// Typed from 0094c7a0
+pub fn playercharacter_remove_spell(e: &mut Engine, this: Ptr, spell: Ptr) -> u8 {
+    const STEP: u32 = 0x18;
+    let removed = e.call(0x008c_3400, &args![this, spell]).u8();
+    if removed != 0 {
+        let interface = if spell.is_null() {
+            0u32
+        } else {
+            spell.addr().wrapping_add(STEP)
+        };
+        if interface == e.call(0x0094_c8c0, &args![this]).u32() {
+            e.call(0x0094_c8e0, &args![this, 0u32]);
+        }
+    }
+    removed
+}
+
+// Typed from 00950030
+pub fn player_character_update_player_3d(e: &mut Engine, this: Ptr) {
+    const P_CURRENT_PROCESS: u32 = 0x68;
+    const SLOT: u32 = 0x474;
+    const SLOT_2: u32 = 0x464;
+    let process = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_CURRENT_PROCESS).addr()))).addr();
+    if (!e.vcall(process, SLOT, &args![1u32]).bool()) && e.call(0x0070_4ad0, &args![]).bool() {
+        e.call(0x0048_3710, &args![this]);
+    }
+    let process = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_CURRENT_PROCESS).addr()))).addr();
+    e.vcall(process, SLOT_2, &args![this]);
+}
+
+// Typed from 009508b0
+pub fn playercharacter_damage_equipment(
+    e: &mut Engine,
+    this: Ptr,
+    first: u32,
+    amount: f32,
+    flag: u8,
+) -> bool {
+    if e.call(0x0095_26b0, &args![]).u8() != 0 {
+        return false;
+    }
+    e.call(0x0089_1360, &args![this, first, amount, flag])
+        .bool()
+}
+
+// Typed from 00950ad0
+pub fn playercharacter_query_in_order_2(e: &mut Engine, this: Ptr) -> u32 {
+    let own = e.call(0x0052_4d10, &args![this]).bool();
+    e.call(0x0095_0b00, &args![this, u8::from(!own)]).u32()
+}
+
+// Typed from 00950be0
+pub fn player_character_get_current_3d(e: &mut Engine, this: Ptr) -> u32 {
+    const FIELD_694: u32 = 0x694;
+    let player = this.addr();
+    if e.call(0x0052_4d10, &args![player]).bool() {
+        e.call(0x0043_fcd0, &args![player]).u32()
+    } else {
+        engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0055_9450,
+            engine_core::typed::leaf::word_at_0(e, player + FIELD_694)
+        )
+    }
+}
+
+// Typed from 00952720
+pub fn playercharacter_query(e: &mut Engine, _this: Ptr) -> u8 {
+    e.call(0x0095_26b0, &args![]).u8()
+}
+
+// Typed from 00958fc0
+pub fn playercharacter_update_list_clear(e: &mut Engine, this: Ptr, flags: u32) {
+    const FIELD_C8: u32 = 0xc8;
+    const FIELD_66D: u32 = 0x66d;
+    const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
+    const SAVED_FORM: u32 = 0x011e_0784;
+    const SAVED_FORM_2: u32 = 0x011e_078c;
+    const RECORD: u32 = 0x011e_0ae8;
+    const FIELD_210: u32 = 0x210;
+    const MASK: u32 = 0x1000_0000;
+    const FIELD_690: u32 = 0x690;
+    const FIELD_84C: u32 = 0x84c;
+    const CHARACTER_PROGRESSION: u32 = 0x878;
+    const FIELD_75D: u32 = 0x75d;
+    let player = this.addr();
+    e.call(0x008d_3330, &args![this, flags]);
+    e.call(0x0095_90d0, &args![this, 1u8]);
+    e.mem.set_f32(player + FIELD_C8, 0.0);
+    e.mem.set_u8(player + FIELD_66D, 0);
+    e.call(0x005d_14d0, &args![this, 1u32]);
+    e.mem.set_f32(player + FIELD_C8, 0.0);
+    let save_load = e.mem.u32(SAVE_LOAD_GAME);
+    if e.call(0x0055_f5b0, &args![save_load]).bool() {
+        e.mem.set_u32(SAVED_FORM, 0u32);
+        e.mem.set_u32(SAVED_FORM_2, 0u32);
+        e.call(0x0095_00a0, &args![this]);
+        e.call(0x0095_0010, &args![this, 0u8]);
+        e.call(0x0047_0470, &args![RECORD]);
+        let progress = e.mem.u32(player + FIELD_210);
+        e.call(0x0080_61b0, &args![progress, this]);
+        if ((flags & MASK) != 0) && (e.mem.u32(player + FIELD_690) != 0) {
+            let animation = e.mem.u32(player + FIELD_690);
+            e.call(0x0049_a920, &args![animation, this]);
+        }
+        e.call(0x0085_1d10, &args![this]);
+        e.call(0x0096_1280, &args![this]);
+        e.call(0x0047_0470, &args![player + FIELD_84C]);
+    }
+    e.call(0x0045_34f0, &args![player + CHARACTER_PROGRESSION, flags]);
+    e.mem.set_u8(player + FIELD_75D, 1);
+}
+
+// Typed from 0095f530
+pub fn playercharacter_invoke_uc_controls_disabled(
+    e: &mut Engine,
+    this: Ptr,
+    enable: u8,
+    bits: u8,
+) {
+    const UC_CONTROLS_DISABLED: u32 = 0x680;
+    let current = e.mem.u8(this.byte_add(UC_CONTROLS_DISABLED).addr());
+    let value = if enable != 0 {
+        current | bits
+    } else {
+        current & (!bits)
+    };
+    e.call(0x0095_f590, &args![this, value]);
+}
+
+// Typed from 0095f6a0
+pub fn playercharacter_query_2(e: &mut Engine, this: Ptr) -> Ptr {
+    e.call(0x0096_1280, &args![this]).ptr::<()>()
+}
+
+// Typed from 0096a950
+pub fn invoke_4(e: &mut Engine, this: Ptr) {
+    e.call(0x0096_a930, &args![this]);
+}
+
+// Typed from 0096af30
+pub fn construct_2(e: &mut Engine, this: Ptr, capacity: u32, second_word: u32) -> Ptr {
+    const RECORD: u32 = 0x0108_c0d0;
+    e.call(0x0096_afe0, &args![this, capacity, second_word]);
+    e.mem.set_u32(this.addr(), RECORD);
+    this
+}
+
+// Typed from 00979e60
+pub fn combat_action_get_debug_text(
+    e: &mut Engine,
+    this: Ptr,
+    buffer: u32,
+    size: u32,
+    _unused_3: u32,
+) {
+    let name = e.call(0x0097_9e20, &args![this]).u32();
+    e.call(0x0040_6d30, &args![buffer, size, name]);
+}
+
+// Typed from 0097ad10
+pub fn combat_action_attack_ranged_construct(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
+    const ATTACK_RANGED_VTABLE: u32 = 0x0108_cb50;
+    const ARGUMENT: u32 = 3;
+    const ARGUMENT_2: u32 = 5;
+    const ARGUMENT_3: u32 = 6;
+    const ARGUMENT_4: u32 = 0xb;
+    const ARGUMENT_5: u32 = 0xa;
+    e.call(0x0097_9bd0, &args![this, kind]);
+    e.mem.set_u32(this.addr(), ATTACK_RANGED_VTABLE);
+    e.call(0x0097_ade0, &args![this, ARGUMENT, 0u32]);
+    e.call(0x0098_4390, &args![this, ARGUMENT_2, 1u32]);
+    e.call(0x0098_4390, &args![this, ARGUMENT_3, 0u32]);
+    e.call(0x0098_4390, &args![this, ARGUMENT_4, 1u32]);
+    e.call(0x0098_4390, &args![this, ARGUMENT_5, 1u32]);
+    e.call(0x0097_adc0, &args![this, 0u32, 1u32]);
+    this
+}
+
+// Typed from 0097bbd0
+pub fn combatactions_construct(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
+    const RECORD: u32 = 0x0108_cc3c;
+    const ARGUMENT: u32 = 0x12;
+    const ARGUMENT_2: u32 = 0x11;
+    const ARGUMENT_3: u32 = 0xa;
+    const RECORD_2: u32 = 0xffff_0018;
+    const ARGUMENT_4: u32 = 6;
+    e.call(0x0097_9bd0, &args![this, kind]);
+    e.mem.set_u32(this.addr(), RECORD);
+    e.call(0x0097_ade0, &args![this, ARGUMENT, ARGUMENT_2]);
+    e.call(0x0098_4390, &args![this, ARGUMENT_3, RECORD_2]);
+    e.call(0x0097_adc0, &args![this, 1u32, u32::MAX]);
+    e.call(0x0097_bc60, &args![this, ARGUMENT_4, 0u32]);
+    this
+}
+
+// Typed from 0097bc80
+pub fn combat_action_move_check_identical(
+    e: &mut Engine,
+    _this: Ptr,
+    controller: u32,
+    location: u32,
+) -> bool {
+    e.call(0x0097_bd20, &args![controller, location]).bool()
+}
+
+// Typed from 0097bca0
+pub fn combat_action_move_execute(e: &mut Engine, _this: Ptr, controller: u32, word: u32) {
+    e.call(0x0097_bed0, &args![controller, word]);
+}
+
+// Typed from 0097bfe0
+pub fn combatactions_construct_2(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
+    const RECORD: u32 = 0x0108_cc54;
+    const ARGUMENT: u32 = 0xa;
+    const ARGUMENT_2: u32 = 0xc;
+    const ARGUMENT_3: u32 = 2;
+    const ARGUMENT_4: u32 = 0xb;
+    e.call(0x0097_bbd0, &args![this, kind]);
+    e.mem.set_u32(this.addr(), RECORD);
+    e.call(0x0097_c070, &args![this, ARGUMENT]);
+    e.call(0x0097_ade0, &args![this, ARGUMENT_2, ARGUMENT_3]);
+    e.call(0x0097_bc60, &args![this, ARGUMENT_4, ARGUMENT_3]);
+    e.call(0x0097_bc60, &args![this, ARGUMENT, ARGUMENT_3]);
+    this
+}
+
+// Typed from 0097c170
+pub fn combatactions_construct_3(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
+    const RECORD: u32 = 0x0108_cc6c;
+    const ARGUMENT: u32 = 3;
+    const ARGUMENT_2: u32 = 0x12;
+    const ARGUMENT_3: u32 = 6;
+    const ARGUMENT_4: u32 = 5;
+    const ARGUMENT_5: u32 = 0x11;
+    const ARGUMENT_6: u32 = 0xf;
+    e.call(0x0097_ad10, &args![this, kind]);
+    e.mem.set_u32(this.addr(), RECORD);
+    e.call(0x0097_c260, &args![this, ARGUMENT]);
+    e.call(0x0097_c260, &args![this, ARGUMENT_2]);
+    e.call(0x0097_c070, &args![this, 1u32]);
+    e.call(0x0097_c070, &args![this, ARGUMENT_3]);
+    e.call(0x0097_c070, &args![this, ARGUMENT_4]);
+    e.call(0x0097_c240, &args![this, 0u32]);
+    e.call(0x0097_ade0, &args![this, ARGUMENT_2, ARGUMENT_5]);
+    e.call(0x0097_ade0, &args![this, ARGUMENT_6, 0u32]);
+    e.call(0x0097_adc0, &args![this, 1u32, u32::MAX]);
+    e.call(0x0097_bc60, &args![this, ARGUMENT_3, 0u32]);
+    this
+}
+
+// Typed from 0097c3a0
+pub fn combatactions_construct_4(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
+    const RECORD: u32 = 0x0108_cc84;
+    const ARGUMENT: u32 = 3;
+    const ARGUMENT_2: u32 = 0x12;
+    const ARGUMENT_3: u32 = 6;
+    const ARGUMENT_4: u32 = 5;
+    const ARGUMENT_5: u32 = 0x11;
+    const ARGUMENT_6: u32 = 0xf;
+    e.call(0x0097_b0b0, &args![this, kind]);
+    e.mem.set_u32(this.addr(), RECORD);
+    e.call(0x0097_c260, &args![this, ARGUMENT]);
+    e.call(0x0097_c260, &args![this, ARGUMENT_2]);
+    e.call(0x0097_c070, &args![this, 1u32]);
+    e.call(0x0097_c070, &args![this, ARGUMENT_3]);
+    e.call(0x0097_c070, &args![this, ARGUMENT_4]);
+    e.call(0x0097_c240, &args![this, 0u32]);
+    e.call(0x0097_ade0, &args![this, ARGUMENT_2, ARGUMENT_5]);
+    e.call(0x0097_ade0, &args![this, ARGUMENT_6, 0u32]);
+    e.call(0x0097_adc0, &args![this, 1u32, u32::MAX]);
+    e.call(0x0097_bc60, &args![this, ARGUMENT_3, 0u32]);
+    this
+}
+
+// Typed from 0097c490
+pub fn combat_action_move_and_attack_ranged_can_execute(
+    e: &mut Engine,
+    this: Ptr,
+    controller: u32,
+    world_state: u32,
+    default_value: u32,
+) -> bool {
+    if !e
+        .call(
+            0x0097_9e90,
+            &args![this, controller, world_state, default_value],
+        )
+        .bool()
+    {
+        return false;
+    }
+    e.call(0x0097_beb0, &args![controller, world_state, default_value])
+        .bool()
+}
+
+// Typed from 0097c560
+pub fn combatactions_construct_5(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
+    const RECORD: u32 = 0x0108_cc9c;
+    const ARGUMENT: u32 = 3;
+    const ARGUMENT_2: u32 = 6;
+    const ARGUMENT_3: u32 = 5;
+    const ARGUMENT_4: u32 = 0x12;
+    const ARGUMENT_5: u32 = 0x11;
+    const ARGUMENT_6: u32 = 0xf;
+    e.call(0x0097_b620, &args![this, kind]);
+    e.mem.set_u32(this.addr(), RECORD);
+    e.call(0x0097_c260, &args![this, ARGUMENT]);
+    e.call(0x0097_c070, &args![this, 1u32]);
+    e.call(0x0097_c070, &args![this, ARGUMENT_2]);
+    e.call(0x0097_c070, &args![this, ARGUMENT_3]);
+    e.call(0x0097_c240, &args![this, 0u32]);
+    e.call(0x0097_ade0, &args![this, ARGUMENT_4, ARGUMENT_5]);
+    e.call(0x0097_ade0, &args![this, ARGUMENT_6, 0u32]);
+    e.call(0x0097_adc0, &args![this, 1u32, u32::MAX]);
+    e.call(0x0097_bc60, &args![this, ARGUMENT_2, 0u32]);
+    this
+}
+
+// Typed from 0097d990
+pub fn combatcontroller_invoke_p_combat_state(e: &mut Engine, this: Ptr) {
+    const P_COMBAT_STATE: u32 = 0x9c;
+    const P_ATTACKER: u32 = 0xbc;
+    e.call(0x0097_f390, &args![this]);
+    let state = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_STATE).addr()));
+    e.call(0x0099_7c30, &args![state]);
+    let attacker = Ptr::<()>::new(e.mem.u32(this.byte_add(P_ATTACKER).addr()));
+    if e.call(0x0093_1850, &args![attacker]).u32() == 0 {
+        e.call(0x0097_d9d0, &args![this]);
+    }
+}
+
+// Typed from 0097f200
+pub fn call_member_offset(e: &mut Engine, this: Ptr) {
+    const FIELD_B4: u32 = 0xb4;
+    e.call(0x0097_f220, &args![this.byte_add(FIELD_B4)]);
+}
+
+// Typed from 00980250
+pub fn combatcontroller_invoke_in_order(e: &mut Engine, this: Ptr) {
+    e.call(0x0098_0110, &args![this, Ptr::<()>::NULL]);
+    e.call(0x0098_01b0, &args![this, Ptr::<()>::NULL]);
+}
+
+// Typed from 00980470
+pub fn combatcontroller_test_p_action_procedure(e: &mut Engine, this: Ptr) -> bool {
+    const P_ACTION_PROCEDURE: u32 = 0x84;
+    const P_MOVEMENT_PROCEDURE: u32 = 0x88;
+    let action = Ptr::<()>::new(e.mem.u32(this.byte_add(P_ACTION_PROCEDURE).addr()));
+    if (!action.is_null()) && e.call(0x0097_e310, &args![action]).bool() {
+        return true;
+    }
+    let movement = Ptr::<()>::new(e.mem.u32(this.byte_add(P_MOVEMENT_PROCEDURE).addr()));
+    if (!movement.is_null()) && e.call(0x0097_e310, &args![movement]).bool() {
+        return true;
+    }
+    false
+}
+
+// Typed from 00980790
+pub fn combatcontroller_release(e: &mut Engine, this: Ptr) {
+    const P_COMBAT_STATE: u32 = 0x9c;
+    let state = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_STATE).addr()));
+    e.call(0x0098_07b0, &args![state]);
+}
+
+// Typed from 00981660
+pub fn combat_controller_clear_move_mode(e: &mut Engine, this: Ptr) {
+    const I_MOVE_MODE: u32 = 0xc8;
+    e.mem.set_u32(this.byte_add(I_MOVE_MODE).addr(), 0);
+    let mode = e.mem.u32(this.byte_add(I_MOVE_MODE).addr());
+    e.call(0x0098_15f0, &args![this, mode]);
+}
+
+// Typed from 00981940
+pub fn combat_plan_contains_action(e: &mut Engine, this: Ptr, action: u32) -> bool {
+    const STEP: u32 = 0xa0;
+    let steps = e.mem.u32(this.addr().wrapping_add(STEP));
+    if steps == 0 {
+        return false;
+    }
+    e.call(0x0099_4860, &args![Ptr::<()>::new(steps), action])
+        .bool()
+}
+
+// Typed from 00981970
+pub fn combat_controller_is_switching_weapons(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT_2: u32 = 5;
+    !e.call(0x0098_0400, &args![this, ARGUMENT_2])
+        .ptr::<()>()
+        .is_null()
+}
+
+// Typed from 00982310
+pub fn combatcontroller_invoke_in_order_2(e: &mut Engine, this: Ptr, value: u32) {
+    e.call(0x009d_ace0, &args![this, value]);
+    e.call(0x0097_f390, &args![this]);
+    e.call(0x0097_f3f0, &args![this]);
+    e.call(0x0097_d9d0, &args![this]);
+    e.call(0x0097_ff60, &args![this]);
+}
+
+// Typed from 00982d10
+pub fn combatcovermap_destruct(e: &mut Engine, this: Ptr) {
+    const FIELD_18: u32 = 0x18;
+    const SLOT: u32 = 0xe8;
+    let pointer = this.addr() + FIELD_18;
+    if (engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0055_9450,
+        engine_core::typed::leaf::word_at_0(e, pointer)
+    )) != 0
+    {
+        let object = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0055_9450,
+            engine_core::typed::leaf::word_at_0(e, pointer)
+        );
+        if e.call(0x0096_11e0, &args![object]).u32() != 0 {
+            if !e.call(0x008c_7aa0, &args![]).bool() {
+                let object = engine_core::typed_call!(
+                    engine_core::typed::leaf::FAMILY,
+                    0x0055_9450,
+                    engine_core::typed::leaf::word_at_0(e, pointer)
+                );
+                let owner = e.call(0x0096_11e0, &args![object]).u32();
+                let object = engine_core::typed_call!(
+                    engine_core::typed::leaf::FAMILY,
+                    0x0055_9450,
+                    engine_core::typed::leaf::word_at_0(e, pointer)
+                );
+                e.vcall(owner, SLOT, &args![object]);
+            } else {
+                let object = engine_core::typed_call!(
+                    engine_core::typed::leaf::FAMILY,
+                    0x0055_9450,
+                    engine_core::typed::leaf::word_at_0(e, pointer)
+                );
+                let queue = e.call(0x0045_37b0, &args![]).u32();
+                e.call(0x0087_ac60, &args![queue, object]);
+            }
+        }
+    }
+    e.call(0x0045_cec0, &args![pointer]);
+    e.call(0x0098_3700, &args![this]);
+}
+
+// Typed from 00983380
+pub fn combatcovermap_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const FIELD_10: u32 = 0x10;
+    const FIELD_14: u32 = 0x14;
+    const FIELD_15: u32 = 0x15;
+    const FIELD_16: u32 = 0x16;
+    const FIELD_18: u32 = 0x18;
+    e.call(0x0098_36d0, &args![this]);
+    let base = this.addr();
+    e.mem.set_u32(base + FIELD_10, 0);
+    e.mem.set_u8(base + FIELD_14, 0);
+    e.mem.set_u8(base + FIELD_15, 0);
+    e.mem.set_u8(base + FIELD_16, 0);
+    e.call(0x0063_3c90, &args![base + FIELD_18, 0u32]);
+    this
+}
+
+// Typed from 00983670
+pub fn ni_t_map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
+    const NI_TMAP_VTABLE: u32 = 0x0108_d104;
+    e.call(0x0098_37b0, &args![this, hash_size]);
+    e.mem.set_u32(this.addr(), NI_TMAP_VTABLE);
+    this
+}
+
+// Typed from 00983820
+pub fn ni_t_map_base_destruct_3(e: &mut Engine, this: Ptr) {
+    const NI_TMAP_VTABLE: u32 = 0x0108_d104;
+    e.mem.set_u32(this.addr(), NI_TMAP_VTABLE);
+    e.call(0x0043_8af0, &args![this]);
+    e.call(0x0098_3880, &args![this]);
+}
+
+// Typed from 00983970
+pub fn combat_dialogue_manager_start_dialogue(
+    e: &mut Engine,
+    this: Ptr,
+    controller: u32,
+    dialogue_type: u32,
+    subtype: u32,
+    flag: u8,
+) -> bool {
+    let word = e.call(0x0040_30b0, &args![controller]).u32();
+    let actor = e.call(0x0097_ae90, &args![controller]).u32();
+    e.call(
+        0x0098_39b0,
+        &args![this, actor, word, dialogue_type, subtype, flag, controller],
+    )
+    .bool()
+}
+
+// Typed from 009865b0
+pub fn combat_group_is_target(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
+    !e.call(0x0098_65d0, &args![this, actor])
+        .ptr::<()>()
+        .is_null()
+}
+
+// Typed from 009865d0
+pub fn combat_target_query(e: &mut Engine, this: Ptr, actor: Ptr) -> Ptr {
+    let form_id = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0084_e3a0,
+        engine_core::typed::leaf::word_at_c(e, actor)
+    );
+    e.call(0x0098_6610, &args![this, form_id]).ptr::<()>()
+}
+
+// Typed from 009865f0
+pub fn combat_member_query(e: &mut Engine, this: Ptr, actor: Ptr) -> Ptr {
+    let form_id = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0084_e3a0,
+        engine_core::typed::leaf::word_at_c(e, actor)
+    );
+    e.call(0x0098_6670, &args![this, form_id]).ptr::<()>()
+}
+
+// Typed from 00986a80
+pub fn combat_group_is_member(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
+    !e.call(0x0098_65f0, &args![this, actor])
+        .ptr::<()>()
+        .is_null()
+}
+
+// Typed from 009874b0
+pub fn combat_group_increment_attacker_count(e: &mut Engine, this: Ptr, actor: Ptr) {
+    const S_ATTACKER_COUNT: u32 = 0x4a;
+    let target = e.call(0x0098_65d0, &args![this, actor]).ptr::<()>();
+    if !target.is_null() {
+        let count = e.mem.u16(target.byte_add(S_ATTACKER_COUNT).addr());
+        e.mem.set_u16(
+            target.byte_add(S_ATTACKER_COUNT).addr(),
+            count.wrapping_add(1),
+        );
+    }
+}
+
+// Typed from 009874f0
+pub fn combatgroup_update_s_attacker_count(e: &mut Engine, this: Ptr, actor: Ptr) {
+    const S_ATTACKER_COUNT: u32 = 0x4a;
+    let target = e.call(0x0098_65d0, &args![this, actor]).ptr::<()>();
+    if !target.is_null() {
+        let count = e.mem.u16(target.byte_add(S_ATTACKER_COUNT).addr());
+        e.mem.set_u16(
+            target.byte_add(S_ATTACKER_COUNT).addr(),
+            count.wrapping_sub(1),
+        );
+    }
+}
+
+// Typed from 00989090
+pub fn combatgroup_initialize(e: &mut Engine, this: Ptr, result: Ptr, actor: Ptr) -> Ptr {
+    const MAX_FLOAT: u32 = 0x0108_d540;
+    const F_LAST_DETECTED_TIME_STAMP: u32 = 0x50;
+    let target = e.call(0x0098_65d0, &args![this, actor]).ptr::<()>();
+    if target.is_null() {
+        let lowest = -e.mem.f32(MAX_FLOAT);
+        e.call(0x0043_5de0, &args![result, lowest]);
+    } else {
+        let value = e.mem.u32(target.addr() + F_LAST_DETECTED_TIME_STAMP);
+        e.mem.set_u32(result.addr(), value);
+    }
+    result
+}
+
+// Typed from 009891a0
+pub fn combatgroup_query_c_member_los_count(e: &mut Engine, this: Ptr, actor: Ptr) -> u8 {
+    const C_MEMBER_LOS_COUNT: u32 = 0x64;
+    let target = e.call(0x0098_65d0, &args![this, actor]).ptr::<()>();
+    if target.is_null() {
+        0
+    } else {
+        e.mem.u8(target.byte_add(C_MEMBER_LOS_COUNT).addr())
+    }
+}
+
+// Typed from 009891d0
+pub fn combatgroup_invoke_p_group_strategy(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
+    const P_GROUP_STRATEGY: u32 = 0x28;
+    if (Ptr::<()>::new(e.mem.u32(this.byte_add(P_GROUP_STRATEGY).addr()))).is_null() {
+        return;
+    }
+    let actor = e.call(0x0097_ae90, &args![first]).u32();
+    let wanted = e.call(0x0096_11e0, &args![second]).u32();
+    if (wanted != 0)
+        && (e
+            .call(0x0098_a310, &args![this, Ptr::<()>::new(actor)])
+            .u32()
+            == wanted)
+    {
+        e.call(0x0098_a360, &args![this, Ptr::<()>::new(actor), 0u32]);
+    }
+}
+
+// Typed from 0098a310
+pub fn combatgroup_query_i_group_strategy_assignment(e: &mut Engine, this: Ptr, actor: Ptr) -> u32 {
+    const I_GROUP_STRATEGY_ASSIGNMENT: u32 = 4;
+    let member = e.call(0x0098_65f0, &args![this, actor]).ptr::<()>();
+    if member.is_null() {
+        0
+    } else {
+        e.mem
+            .u32(member.byte_add(I_GROUP_STRATEGY_ASSIGNMENT).addr())
+    }
+}
+
+// Typed from 0098a360
+pub fn combatgroup_update_i_group_strategy_assignment(
+    e: &mut Engine,
+    this: Ptr,
+    actor: Ptr,
+    assignment: u32,
+) {
+    const I_GROUP_STRATEGY_ASSIGNMENT: u32 = 4;
+    let member = e.call(0x0098_65f0, &args![this, actor]).ptr::<()>();
+    if !member.is_null() {
+        e.mem.set_u32(
+            member.byte_add(I_GROUP_STRATEGY_ASSIGNMENT).addr(),
+            assignment,
+        );
+    }
+}
+
+// Typed from 0098c6e0
+pub fn combatgroup_update_offset(e: &mut Engine, this: Ptr, reference: u32) {
+    const FIELD_9: u32 = 9;
+    let door = e.call(0x0098_c590, &args![this, reference]).ptr::<()>();
+    if !door.is_null() {
+        e.mem.set_u8(door.addr() + FIELD_9, 1);
+    }
+}
+
+// Typed from 0098c710
+pub fn combat_group_failed_to_investigate_search_door(e: &mut Engine, this: Ptr, reference: u32) {
+    const FIELD_A: u32 = 0xa;
+    const FIELD_8: u32 = 8;
+    let door = e.call(0x0098_c590, &args![this, reference]).ptr::<()>();
+    if !door.is_null() {
+        e.mem.set_u8(door.addr() + FIELD_A, 0);
+        let attempts = (e.mem.u8(door.addr() + FIELD_8)).wrapping_add(1);
+        e.mem.set_u8(door.addr() + FIELD_8, attempts);
+    }
+}
+
+// Typed from 0098c750
+pub fn combatgroup_update_offset_2(e: &mut Engine, this: Ptr, reference: u32) {
+    const FIELD_A: u32 = 0xa;
+    let door = e.call(0x0098_c590, &args![this, reference]).ptr::<()>();
+    if !door.is_null() {
+        e.mem.set_u8(door.addr() + FIELD_A, 1);
+    }
+}
+
+// Typed from 0098c780
+pub fn combat_group_unreserve_search_door(e: &mut Engine, this: Ptr, reference: u32) {
+    const FIELD_A: u32 = 0xa;
+    let door = e.call(0x0098_c590, &args![this, reference]).ptr::<()>();
+    if !door.is_null() {
+        e.mem.set_u8(door.addr() + FIELD_A, 0);
+    }
+}
+
+// Typed from 0098de00
+pub fn combatgroup_query_p_cluster(e: &mut Engine, this: Ptr, actor: Ptr) -> u32 {
+    const P_CLUSTER: u32 = 0x10;
+    let member = e.call(0x0098_65f0, &args![this, actor]).ptr::<()>();
+    if member.is_null() {
+        0
+    } else {
+        (Ptr::<()>::new(e.mem.u32(member.byte_add(P_CLUSTER).addr()))).addr()
+    }
+}
+
+// Typed from 0098ed30
+pub fn combatgroup_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const TARGET_ARRAY_VTABLE: u32 = 0x0108_d6f4;
+    e.mem.set_u32(this.addr(), TARGET_ARRAY_VTABLE);
+    e.call(0x0098_fab0, &args![this, 0u32, 0u32]);
+    this
+}
+
+// Typed from 0098eff0
+pub fn combatgroup_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
+    const MEMBER_ARRAY_VTABLE: u32 = 0x0108_d708;
+    e.mem.set_u32(this.addr(), MEMBER_ARRAY_VTABLE);
+    e.call(0x0098_fbe0, &args![this, 0u32, 0u32]);
+    this
+}
+
+// Typed from 0098f2a0
+pub fn combatgroup_construct_3(e: &mut Engine, this: Ptr) -> Ptr {
+    const SEARCH_LOCATION_ARRAY_VTABLE: u32 = 0x0108_d71c;
+    e.mem.set_u32(this.addr(), SEARCH_LOCATION_ARRAY_VTABLE);
+    e.call(0x0098_fd10, &args![this, 0u32, 0u32]);
+    this
+}
+
+// Typed from 0098fa00
+pub fn update_offset(e: &mut Engine, this: Ptr, capacity: u32, old_capacity: u32) {
+    const FIELD_4: u32 = 4;
+    const SLOT: u32 = 4;
+    const FIELD_C: u32 = 0xc;
+    const SLOT_2: u32 = 0xc;
+    let at = this.addr();
+    if e.mem.u32(at + FIELD_4) == 0 {
+        let buffer = e.vcall(at, SLOT, &args![capacity]).u32();
+        e.mem.set_u32(at + FIELD_4, buffer);
+        e.mem.set_u32(at + FIELD_C, capacity);
+        return;
+    }
+    if old_capacity == e.mem.u32(at + FIELD_C) {
+        let buffer = e.mem.u32(at + FIELD_4);
+        let resized = e.vcall(at, SLOT_2, &args![buffer, capacity]).u32();
+        e.mem.set_u32(at + FIELD_4, resized);
+    } else {
+        let buffer = e.vcall(at, SLOT, &args![capacity]).u32();
+        let old = e.mem.u32(at + FIELD_4);
+        e.call(0x0098_f960, &args![this, buffer, old, old_capacity]);
+        e.call(0x006a_8500, &args![this]);
+        e.mem.set_u32(at + FIELD_4, buffer);
+    }
+}
+
+// Typed from 0098ff80
+pub fn combatgroupstrategy_construct(e: &mut Engine, this: Ptr, strategy_type: u32) -> Ptr {
+    const VTABLE_FLANK: u32 = 0x0108_d93c;
+    e.call(0x0098_ffb0, &args![this, strategy_type]);
+    e.mem.set_u32(this.addr(), VTABLE_FLANK);
+    this
+}
+
+// Typed from 0098ffe0
+pub fn combatgroupstrategy_construct_2(e: &mut Engine, this: Ptr, strategy_type: u32) -> Ptr {
+    const VTABLE_FALL_BACK: u32 = 0x0108_d95c;
+    e.call(0x0098_ffb0, &args![this, strategy_type]);
+    e.mem.set_u32(this.addr(), VTABLE_FALL_BACK);
+    this
+}
+
+// Typed from 00990010
+pub fn combatgroupstrategy_construct_3(e: &mut Engine, this: Ptr, strategy_type: u32) -> Ptr {
+    const VTABLE_AMBUSH: u32 = 0x0108_d96c;
+    e.call(0x0098_ffb0, &args![this, strategy_type]);
+    e.mem.set_u32(this.addr(), VTABLE_AMBUSH);
+    this
+}
+
+// Typed from 00990040
+pub fn combatgroupstrategy_construct_4(e: &mut Engine, this: Ptr, strategy_type: u32) -> Ptr {
+    const VTABLE_ADVANCE: u32 = 0x0108_d97c;
+    e.call(0x0098_ffb0, &args![this, strategy_type]);
+    e.mem.set_u32(this.addr(), VTABLE_ADVANCE);
+    this
+}
+
+// Typed from 00990540
+pub fn combatgroupstrategy_query_data_min_detection(e: &mut Engine, this: Ptr) -> i32 {
+    const DATA_MIN_DETECTION: u32 = 0xc;
+    if (e.mem.u32(this.addr() + DATA_MIN_DETECTION)) == u32::from_ne_bytes(i32::MAX.to_ne_bytes()) {
+        e.call(0x0099_05a0, &args![this]);
+    }
+    i32::from_ne_bytes((e.mem.u32(this.addr() + DATA_MIN_DETECTION)).to_ne_bytes())
+}
+
+// Typed from 00990570
+pub fn combatgroupstrategy_compute_min_max_target_detection(e: &mut Engine, this: Ptr) -> i32 {
+    const DATA_MAX_DETECTION: u32 = 0x10;
+    if (e.mem.u32(this.addr() + DATA_MAX_DETECTION)) == u32::from_ne_bytes(i32::MIN.to_ne_bytes()) {
+        e.call(0x0099_05a0, &args![this]);
+    }
+    i32::from_ne_bytes((e.mem.u32(this.addr() + DATA_MAX_DETECTION)).to_ne_bytes())
+}
+
+// Typed from 009908b0
+pub fn combat_group_strategy_flank_can_execute(
+    e: &mut Engine,
+    _this: Ptr,
+    group: Ptr,
+    data: Ptr,
+) -> bool {
+    const LIMIT: i32 = 3;
+    const TIME_FLANK_FALL_BACK: u32 = 0x0101_8f5c;
+    const ARGUMENT: u32 = 2;
+    if i32::from_ne_bytes(
+        (engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0072_6070,
+            engine_core::typed::leaf::word_at_4(e, data)
+        ))
+        .to_ne_bytes(),
+    ) < LIMIT
+    {
+        return false;
+    }
+    if (i32::from_ne_bytes(e.call(0x0099_0890, &args![data]).u32().to_ne_bytes())) < 1 {
+        return false;
+    }
+    let time = engine_core::x87::x87_quiet_bits(e.mem.u32(TIME_FLANK_FALL_BACK));
+    if !e.call(0x0098_a470, &args![group, ARGUMENT, time]).bool() {
+        return false;
+    }
+    if e.call(0x0099_0570, &args![data]).i32() <= 0 {
+        return false;
+    }
+    !e.call(0x0099_04c0, &args![data]).bool()
+}
+
+// Typed from 00990c40
+pub fn combat_group_strategy_ambush_can_execute(
+    e: &mut Engine,
+    _this: Ptr,
+    group: Ptr,
+    data: Ptr,
+) -> bool {
+    const LIMIT: i32 = 2;
+    const TIME_AMBUSH_ADVANCE: u32 = 0x0103_4294;
+    const ARGUMENT: u32 = 3;
+    if i32::from_ne_bytes(
+        (engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0072_6070,
+            engine_core::typed::leaf::word_at_4(e, data)
+        ))
+        .to_ne_bytes(),
+    ) < LIMIT
+    {
+        return false;
+    }
+    let time = engine_core::x87::x87_quiet_bits(e.mem.u32(TIME_AMBUSH_ADVANCE));
+    if !e.call(0x0098_a470, &args![group, ARGUMENT, time]).bool() {
+        return false;
+    }
+    if e.call(0x0099_0570, &args![data]).i32() <= 0 {
+        return false;
+    }
+    !e.call(0x0099_04c0, &args![data]).bool()
+}
+
+// Typed from 00990ff0
+pub fn destruct(e: &mut Engine) {
+    const COMBAT_MANAGER: u32 = 0x011f_1958;
+    e.call(0x0097_aa40, &args![]);
+    e.call(0x0098_4a90, &args![]);
+    e.call(0x0099_00b0, &args![]);
+    e.call(0x0098_3940, &args![]);
+    let manager = e.mem.u32(COMBAT_MANAGER);
+    if manager != 0 {
+        e.call(0x0099_1050, &args![Ptr::<()>::new(manager), 1u32]);
+    }
+    e.mem.set_u32(COMBAT_MANAGER, 0u32);
+}
+
+// Typed from 00991080
+pub fn combat_timer_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const FLOAT_MAX: u32 = 0x0108_d9b0;
+    const FIELD_20: u32 = 0x20;
+    const FIELD_24: u32 = 0x24;
+    const FIELD_2C: u32 = 0x2c;
+    const I_NEXT_GROUP_ID: u32 = 0x34;
+    const FIELD_38: u32 = 0x38;
+    e.call(0x0099_3960, &args![this, 0u32, 1u32]);
+    let stamp = -engine_core::x87::x87_quiet(e.mem.f32(FLOAT_MAX));
+    e.call(0x0043_5de0, &args![this.addr() + FIELD_20, stamp]);
+    e.call(0x0090_6f60, &args![this.addr() + FIELD_24]);
+    e.call(0x0090_6f60, &args![this.addr() + FIELD_2C]);
+    e.mem.set_u32(this.byte_add(I_NEXT_GROUP_ID).addr(), 1);
+    e.call(0x0063_3c90, &args![this.addr() + FIELD_38, 0u32]);
+    e.call(0x0099_11c0, &args![this]);
+    this
+}
+
+// Typed from 00991150
+pub fn ni_pointer_destruct(e: &mut Engine, this: Ptr) {
+    const FIELD_38: u32 = 0x38;
+    e.call(0x0099_1310, &args![this, 0u8]);
+    e.call(0x0045_cec0, &args![this.addr() + FIELD_38]);
+    e.call(0x0099_1130, &args![this]);
+}
+
+// Typed from 009926c0
+pub fn combatmanager_invoke(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
+    e.call(0x0099_2a50, &args![this, second, first]);
+}
+
+// Typed from 009926e0
+pub fn combatmanager_invoke_2(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
+    e.call(0x0099_2b00, &args![this, second, first]);
+}
+
+// Typed from 00992700
+pub fn combatmanager_invoke_3(e: &mut Engine, this: Ptr, _unused_1: u32, actor: Ptr) {
+    e.call(0x0099_29e0, &args![this, actor]);
+}
+
+// Typed from 009928a0
+pub fn combatmanager_test_argument(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT: u32 = 0x20;
+    e.call(0x0099_28c0, &args![this, ARGUMENT]).bool()
+}
+
+// Typed from 009928e0
+pub fn combatmanager_test_argument_2(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT: u32 = 0x40;
+    e.call(0x0099_28c0, &args![this, ARGUMENT]).bool()
+}
+
+// Typed from 00992900
+pub fn combatmanager_test_argument_3(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT: u32 = 0x80;
+    e.call(0x0099_28c0, &args![this, ARGUMENT]).bool()
+}
+
+// Typed from 00993820
+pub fn combatmanager_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
+    const ACTOR_MAP_VTABLE: u32 = 0x0108_db2c;
+    e.call(0x0099_3990, &args![this, hash_size]);
+    e.mem.set_u32(this.addr(), ACTOR_MAP_VTABLE);
+    this
+}
+
+// Typed from 00993960
+pub fn ni_t_array_construct(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u16) -> Ptr {
+    const COMBAT_GROUP_PRIMITIVE_ARRAY_VTABLE: u32 = 0x0108_db54;
+    e.call(0x0099_3cf0, &args![this, max_size, grow_by]);
+    e.mem
+        .set_u32(this.addr(), COMBAT_GROUP_PRIMITIVE_ARRAY_VTABLE);
+    this
+}
+
+// Typed from 00993b60
+pub fn combatmanager_destruct(e: &mut Engine, this: Ptr) {
+    const ACTOR_MAP_VTABLE: u32 = 0x0108_db2c;
+    e.mem.set_u32(this.addr(), ACTOR_MAP_VTABLE);
+    e.call(0x0043_8af0, &args![this]);
+    e.call(0x0099_3bc0, &args![this]);
+}
+
+// Typed from 009950a0
+pub fn query(e: &mut Engine, _this: Ptr, node: u32) -> u32 {
+    let node = e.mem.u32(node);
+    e.call(0x0099_4a90, &args![Ptr::<()>::new(node)]).u32()
+}
+
+// Typed from 009959f0
+pub fn combatplanner_construct(
+    e: &mut Engine,
+    this: Ptr,
+    planner: u32,
+    plan: u32,
+    known: u32,
+) -> Ptr {
+    const GLOBAL: u32 = 0x011d_ea0c;
+    const COMBAT_PLAN_TITLE: u32 = 0x0108_dc00;
+    const RECORD: u32 = 0x8000_0000;
+    const ARGUMENT: u32 = 0x320;
+    const ARGUMENT_2: u32 = 0x258;
+    const STEP: u32 = 0x30;
+    const STEP_2: u32 = 0x34;
+    const STEP_3: u32 = 0x38;
+    let object = e.mem.u32(GLOBAL);
+    let second = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0044_ddc0,
+        engine_core::typed::leaf::word_at_8(e, object)
+    );
+    let object = e.mem.u32(GLOBAL);
+    let first = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0084_e3a0,
+        engine_core::typed::leaf::word_at_c(e, object)
+    );
+    e.call(
+        0x004d_61b0,
+        &args![
+            this,
+            first,
+            second,
+            0u32,
+            COMBAT_PLAN_TITLE,
+            RECORD,
+            RECORD,
+            ARGUMENT,
+            ARGUMENT_2
+        ],
+    );
+    let me = this.addr();
+    e.mem.set_u32(me.wrapping_add(STEP), planner);
+    e.mem.set_u32(me.wrapping_add(STEP_2), plan);
+    e.mem.set_u32(me.wrapping_add(STEP_3), known);
+    e.call(0x0099_5aa0, &args![this]);
+    this
+}
+
+// Typed from 00996de0
+pub fn combat_procedure_get_attacker(e: &mut Engine, this: Ptr) -> u32 {
+    const STEP: u32 = 4;
+    let controller = e.mem.u32(this.addr().wrapping_add(STEP));
+    e.call(0x0097_ae90, &args![controller]).u32()
+}
+
+// Typed from 00996e00
+pub fn combat_procedure_get_target(e: &mut Engine, this: Ptr) -> u32 {
+    const STEP: u32 = 4;
+    let controller = e.mem.u32(this.addr().wrapping_add(STEP));
+    e.call(0x0040_30b0, &args![controller]).u32()
+}
+
+// Typed from 00996e20
+pub fn combat_procedure_set_move_mode(e: &mut Engine, this: Ptr, mode: u32) {
+    const STEP: u32 = 4;
+    let controller = e.mem.u32(this.addr().wrapping_add(STEP));
+    e.call(0x0098_1570, &args![controller, mode]);
+}
+
+// Typed from 00996e40
+pub fn combat_procedure_clear_move_mode(e: &mut Engine, this: Ptr) {
+    const STEP: u32 = 4;
+    let controller = e.mem.u32(this.addr().wrapping_add(STEP));
+    e.call(0x0098_1660, &args![controller]);
+}
+
+// Typed from 00996e60
+pub fn combat_procedure_set_look_at_target(e: &mut Engine, this: Ptr, target: Ptr, priority: u8) {
+    const STEP: u32 = 4;
+    let controller = e.mem.u32(this.addr().wrapping_add(STEP));
+    let index = e.call(0x0098_1690, &args![controller, this]).u32();
+    let controller = e.mem.u32(this.addr().wrapping_add(STEP));
+    e.call(
+        0x0098_16d0,
+        &args![controller, index, target, u32::from(priority)],
+    );
+}
+
+// Typed from 00996ea0
+pub fn combat_procedure_clear_look_at_target(e: &mut Engine, this: Ptr) {
+    const STEP: u32 = 4;
+    let controller = e.mem.u32(this.addr().wrapping_add(STEP));
+    let index = e.call(0x0098_1690, &args![controller, this]).u32();
+    let controller = e.mem.u32(this.addr().wrapping_add(STEP));
+    e.call(0x0098_1720, &args![controller, index]);
+}
+
+// Typed from 00997ba0
+pub fn combatstate_invoke_clear_cover_location(e: &mut Engine, this: Ptr, first: u32, second: u32) {
+    if (first == 0) && (second != 0) {
+        e.call(0x009a_03d0, &args![this, 0u32]);
+        e.call(0x0099_7bf0, &args![this]);
+        e.call(0x009a_0470, &args![this, 0u32]);
+        e.call(0x0099_7c10, &args![this]);
+        e.call(0x009a_0680, &args![this]);
+    }
+}
+
+// Typed from 00997bf0
+pub fn combatstate_call_member_cover_search_info(e: &mut Engine, this: Ptr) {
+    const COVER_SEARCH_INFO: u32 = 0xec;
+    e.call(0x0099_75c0, &args![this.byte_add(COVER_SEARCH_INFO)]);
+}
+
+// Typed from 00997c10
+pub fn combatstate_call_member_secondary_cover_search_info(e: &mut Engine, this: Ptr) {
+    const SECONDARY_COVER_SEARCH_INFO: u32 = 0x128;
+    e.call(
+        0x0099_75c0,
+        &args![this.byte_add(SECONDARY_COVER_SEARCH_INFO)],
+    );
+}
+
+// Typed from 0099a2a0
+pub fn combatstate_call_member_fill_bytes(e: &mut Engine, this: Ptr) {
+    const ARGUMENT: u32 = 0xc;
+    const ARGUMENT_2: u32 = 0x18;
+    const EMBEDDED_WEAPONS_ARRAY: u32 = 0x24;
+    e.call(
+        0x0040_3d30,
+        &args![this.addr().wrapping_add(ARGUMENT), 0u32, ARGUMENT_2],
+    );
+    let embedded = this.byte_add(EMBEDDED_WEAPONS_ARRAY).addr();
+    e.call(0x0084_54f0, &args![embedded, 0u32]);
+}
+
+// Typed from 0099a650
+pub fn combatstate_invoke_argument(e: &mut Engine, this: Ptr, _unused_1: u32, skip: u8) {
+    const ARGUMENT: u32 = 0x214;
+    if skip == 0 {
+        e.call(0x0097_f220, &args![this.addr().wrapping_add(ARGUMENT)]);
+    }
+}
+
+// Typed from 0099a780
+pub fn combat_state_pre_activate_reference(e: &mut Engine, this: Ptr, reference: u32) {
+    const ARGUMENT: u32 = 2;
+    const P_COMBAT_CONTROLLER: u32 = 0x1c4;
+    let item = e.call(0x0097_cfc0, &args![this, ARGUMENT]).u32();
+    if (item != 0) && (e.mem.u32(item) == reference) {
+        let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
+        e.call(0x0098_1380, &args![controller]);
+    }
+    e.call(0x0099_a420, &args![this, reference, 1u8]);
+}
+
+// Typed from 0099aa10
+pub fn combatstate_invoke_controller_group(e: &mut Engine, this: Ptr, reference: u32, kind: u32) {
+    const LIMIT: u32 = 0xf;
+    const P_COMBAT_CONTROLLER: u32 = 0x1c4;
+    const P_COMBAT_LOCATION: u32 = 0x18c;
+    if kind == LIMIT {
+        let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
+        let group = e.call(0x004f_b070, &args![controller]).u32();
+        e.call(0x0098_bd70, &args![group, reference]);
+    }
+    if e.mem.u32(this.byte_add(P_COMBAT_LOCATION).addr()) != 0 {
+        let location = e.mem.u32(this.byte_add(P_COMBAT_LOCATION).addr());
+        if e.call(0x0082_5c00, &args![location]).u32() == kind {
+            e.call(0x009a_0680, &args![this]);
+        }
+    }
+}
+
+// Typed from 009a0370
+pub fn combatstate_clear(e: &mut Engine, this: Ptr, cover: u32) {
+    const P_COVER_LOCATION: u32 = 0xe4;
+    e.call(0x009a_03d0, &args![this, 0u8]);
+    e.mem.set_u32(this.byte_add(P_COVER_LOCATION).addr(), cover);
+}
+
+// Typed from 009a03a0
+pub fn combatstate_clear_2(e: &mut Engine, this: Ptr, cover: u32) {
+    const P_SECONDARY_COVER_LOCATION: u32 = 0xe8;
+    e.call(0x009a_0470, &args![this, 0u8]);
+    e.mem
+        .set_u32(this.byte_add(P_SECONDARY_COVER_LOCATION).addr(), cover);
+}
+
+// Typed from 009a0650
+pub fn combatstate_update_p_combat_location(e: &mut Engine, this: Ptr, location: u32) {
+    const P_COMBAT_LOCATION: u32 = 0x18c;
+    e.call(0x009a_0680, &args![this]);
+    e.mem
+        .set_u32(this.byte_add(P_COMBAT_LOCATION).addr(), location);
+}
+
+// Typed from 009a0b00
+pub fn combat_state_get_location_target_distance(e: &mut Engine, this: Ptr) -> f32 {
+    const P_LOCATION_TARGET: u32 = 0xc4;
+    const F_MAX_DISTANCE: u32 = 0x1c;
+    if e.call(0x009a_0a80, &args![this]).bool() {
+        engine_core::x87::x87_quiet(
+            e.mem.f32(
+                ((Ptr::<()>::new(e.mem.u32(this.byte_add(P_LOCATION_TARGET).addr())))
+                    .byte_add(F_MAX_DISTANCE))
+                .addr(),
+            ),
+        )
+    } else {
+        e.call(0x009a_0b30, &args![this]).f32()
+    }
+}
+
+// Typed from 009a3430
+pub fn bs_simple_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const ARRAY_VTABLE: u32 = 0x0108_e07c;
+    e.mem.set_u32(this.addr(), ARRAY_VTABLE);
+    e.call(0x009a_39f0, &args![this, 0u32, 0u32]);
+    this
+}
+
+// Typed from 009a35c0
+pub fn bs_simple_array_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
+    const ARRAY_VTABLE: u32 = 0x0108_e090;
+    e.mem.set_u32(this.addr(), ARRAY_VTABLE);
+    e.call(0x009a_3bc0, &args![this, 0u32, 0u32]);
+    this
+}
+
+// Typed from 009a40c0
+pub fn combat_target_data_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const ARGUMENT: u32 = 5;
+    const FIELD_10: u32 = 0x10;
+    e.call(0x009a_42f0, &args![this, ARGUMENT, 0u32]);
+    e.call(0x0063_3c90, &args![this.addr() + FIELD_10, 0u32]);
+    this
+}
+
+// Typed from 009a4290
+pub fn ni_t_map_base_construct_2(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
+    const NI_TMAP_VTABLE: u32 = 0x0108_e258;
+    e.call(0x009a_43b0, &args![this, hash_size]);
+    e.mem.set_u32(this.addr(), NI_TMAP_VTABLE);
+    this
+}
+
+// Typed from 009aa250
+pub fn test(e: &mut Engine, this: Ptr, kind: u32, value: u32) -> bool {
+    if kind == e.mem.u32(this.addr()) {
+        e.call(0x009a_a280, &args![this, value]).bool()
+    } else {
+        false
+    }
+}
+
+// Typed from 009aa470
+pub fn query_2(e: &mut Engine, this: Ptr) -> Ptr {
+    e.call(0x009a_a4b0, &args![this]);
+    this
+}
+
+// Typed from 009ae4a0
+pub fn explosion_query_offset(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
+    const FIELD_30: u32 = 0x30;
+    const FIELD_24: u32 = 0x24;
+    e.call(0x009a_e4d0, &args![this, source]);
+    e.call(
+        0x004b_4e50,
+        &args![this.addr() + FIELD_30, source.addr() + FIELD_24],
+    );
+    this
+}
+
+// Typed from 009b0cf0
+pub fn explosion_invoke_in_order(e: &mut Engine, this: Ptr, impulse: Ptr) {
+    let body = e.call(0x004a_e750, &args![this]).u32();
+    if body != 0 {
+        e.call(0x00a2_9680, &args![this]);
+        e.call(0x009b_0d30, &args![Ptr::<()>::new(body), impulse]);
+        e.call(0x00a2_9680, &args![this]);
+    }
+}
+
+// Typed from 009b2cb0
+pub fn explosion_initialize(e: &mut Engine, this: Ptr, capacity: u32) -> Ptr {
+    const FIELD_8: u32 = 8;
+    const MASK: u32 = 0x8000_0000;
+    const FIELD_C: u32 = 0xc;
+    e.call(0x0062_99a0, &args![this]);
+    let storage = e.call(0x009b_2e60, &args![capacity, 0u32]).ptr::<()>();
+    e.mem.set_u32(this.addr(), storage.addr());
+    e.mem.set_u32(this.addr() + FIELD_8, capacity | MASK);
+    e.mem.set_u32(this.addr() + FIELD_C, storage.addr());
+    this
+}
+
+// Typed from 009b2e00
+pub fn explosion_invoke(e: &mut Engine, records: Ptr, count: i32) {
+    e.call(0x009b_2e90, &args![records, count, 0u8]);
+}
+
+// Typed from 009b4d90
+pub fn hit_data_constructor(e: &mut Engine, this: Ptr) -> Ptr {
+    const HIT_LOCATION: u32 = 0x38;
+    const HIT_DIRECTION: u32 = 0x44;
+    engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, this.addr().wrapping_add(HIT_LOCATION))
+    );
+    engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, this.addr().wrapping_add(HIT_DIRECTION))
+    );
+    e.call(0x009b_4dc0, &args![this]);
+    this
+}
+
+// Typed from 009b5050
+pub fn hit_data_initialize_hit_data(e: &mut Engine, hit: Ptr, command: Ptr) {
+    const FIELD_C: u32 = 0xc;
+    const P_VATS_COMMAND: u32 = 0x54;
+    const FIELD_4: u32 = 4;
+    const SLOT: u32 = 0x100;
+    const PLAYER: u32 = 0x011d_ea3c;
+    const SLOT_2: u32 = 0x148;
+    if (hit.is_null() || command.is_null()) || ((e.mem.u32(command.addr() + FIELD_C)) == 0) {
+        return;
+    }
+    e.mem
+        .set_u32(hit.byte_add(P_VATS_COMMAND).addr(), command.addr());
+    let action = e.mem.u32(command.addr());
+    let melee =
+        e.call(0x0066_de30, &args![action]).bool() && ((e.mem.u8(command.addr() + FIELD_4)) != 0);
+    let target = e.mem.u32(command.addr() + FIELD_C);
+    let character = if e.vcall(target, SLOT, &args![]).bool() {
+        e.mem.u32(command.addr() + FIELD_C)
+    } else {
+        0u32
+    };
+    let player = e.mem.u32(PLAYER);
+    let process = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x008d_8520,
+        engine_core::typed::leaf::word_at_68(e, player)
+    );
+    let item = e.vcall(process, SLOT_2, &args![]).u32();
+    let player = e.mem.u32(PLAYER);
+    e.call(
+        0x009b_5170,
+        &args![hit, player, character, item, u32::from(melee)],
+    );
+}
+
+// Typed from 009b5120
+pub fn hit_data_initialize_hit_data_ov2(
+    e: &mut Engine,
+    hit: Ptr,
+    aggressor: u32,
+    target: u32,
+    item: u32,
+    power_attack: u32,
+    projectile: u32,
+) {
+    const MASK: u32 = 0xff;
+    if projectile != 0 {
+        e.call(
+            0x009b_5650,
+            &args![hit, aggressor, target, item, projectile],
+        );
+    } else {
+        e.call(
+            0x009b_5170,
+            &args![hit, aggressor, target, item, power_attack & MASK],
+        );
+    }
+}
+
+// Typed from 009b7870
+pub fn hitdata_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const FIELD_10: u32 = 0x10;
+    const FIELD_20: u32 = 0x20;
+    e.call(0x009b_7940, &args![this]);
+    e.call(0x0043_8660, &args![this.addr() + FIELD_10]);
+    e.mem.set_u32(this.addr() + FIELD_20, 0);
+    this
+}
+
+// Typed from 009b78e0
+pub fn hitdata_destruct(e: &mut Engine, this: Ptr) {
+    const FIELD_10: u32 = 0x10;
+    e.call(0x0043_8690, &args![this.addr() + FIELD_10]);
+    e.call(0x009b_7970, &args![this]);
+}
+
+// Typed from 009badc0
+pub fn muzzle_flash_destruct(e: &mut Engine, this: Ptr) {
+    const SLOT: u32 = 0x14;
+    const DESTRUCTOR_TARGET: u32 = 0x011c_3b3c;
+    const FIELD_C: u32 = 0xc;
+    const SLOT_2: u32 = 0xe8;
+    const FIELD_10: u32 = 0x10;
+    let object = e.call(0x009b_aee0, &args![this]).u32();
+    if e.call(0x0048_cee0, &args![object]).u32() != 0 {
+        let value = e.vcall(object, SLOT, &args![]).u32();
+        let target = e.mem.u32(DESTRUCTOR_TARGET);
+        e.call(0x0045_a5e0, &args![target, value]);
+    }
+    if (engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0055_9450,
+        engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_C))
+    )) != 0
+    {
+        let node = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0055_9450,
+            engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_C))
+        );
+        if e.call(0x0096_11e0, &args![node]).u32() != 0 {
+            if !e.call(0x008c_7aa0, &args![]).bool() {
+                let node = engine_core::typed_call!(
+                    engine_core::typed::leaf::FAMILY,
+                    0x0055_9450,
+                    engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_C))
+                );
+                let parent = e.call(0x0096_11e0, &args![node]).u32();
+                let node = engine_core::typed_call!(
+                    engine_core::typed::leaf::FAMILY,
+                    0x0055_9450,
+                    engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_C))
+                );
+                e.vcall(parent, SLOT_2, &args![node]);
+            } else {
+                let node = engine_core::typed_call!(
+                    engine_core::typed::leaf::FAMILY,
+                    0x0055_9450,
+                    engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_C))
+                );
+                let queue = e.call(0x0045_37b0, &args![]).u32();
+                e.call(0x0087_ac60, &args![queue, node]);
+            }
+        }
+    }
+    e.call(0x0066_b0d0, &args![this.byte_add(FIELD_C), 0u32]);
+    e.call(0x009b_b850, &args![this]);
+    e.call(0x0045_cec0, &args![this.byte_add(FIELD_10)]);
+    e.call(0x0045_cec0, &args![this.byte_add(FIELD_C)]);
+}
+
+// Typed from 009bb7f0
+pub fn muzzleflash_call_member_projectile_light(e: &mut Engine, this: Ptr) {
+    const FIELD_C: u32 = 0xc;
+    const P_PROJECTILE: u32 = 0x14;
+    const FIELD_10: u32 = 0x10;
+    if (engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0055_9450,
+        engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_C))
+    )) == 0
+    {
+        return;
+    }
+    let projectile = Ptr::<()>::new(e.mem.u32(this.byte_add(P_PROJECTILE).addr()));
+    if e.call(0x004f_d3a0, &args![projectile]).u32() == 0 {
+        return;
+    }
+    let node = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0055_9450,
+        engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_C))
+    );
+    let projectile = Ptr::<()>::new(e.mem.u32(this.byte_add(P_PROJECTILE).addr()));
+    let form = e.call(0x004f_d3a0, &args![projectile]).u32();
+    let light = e.call(0x0050_d810, &args![form, 0u32, node, 1u32]).u32();
+    e.call(0x0066_b0d0, &args![this.byte_add(FIELD_10), light]);
+}
+
+// Typed from 009bb850
+pub fn muzzleflash_call_member_shadow_scene_node(e: &mut Engine, this: Ptr) {
+    const FIELD_10: u32 = 0x10;
+    if (engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0055_9450,
+        engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_10))
+    )) == 0
+    {
+        return;
+    }
+    let light = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0055_9450,
+        engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_10))
+    );
+    let scene = e.call(0x0045_0b80, &args![0u32]).u32();
+    e.call(0x00b5_eed0, &args![scene, light]);
+    e.call(0x0066_b0d0, &args![this.byte_add(FIELD_10), 0u32]);
+}
+
+// Typed from 009c8a90
+pub fn vats_quit_vats_playback_ov2(e: &mut Engine, this: Ptr, weapon: u32, extra: u32) {
+    const P_UN_EQUIP_WEAPON: u32 = 0x40;
+    const P_UN_EQUIP_EXTRA: u32 = 0x44;
+    e.mem.set_u32(
+        this.byte_add(P_UN_EQUIP_WEAPON).addr(),
+        (Ptr::<()>::new(weapon)).addr(),
+    );
+    e.mem.set_u32(
+        this.byte_add(P_UN_EQUIP_EXTRA).addr(),
+        (Ptr::<()>::new(extra)).addr(),
+    );
+    e.call(0x009c_8950, &args![this, 1u8, 1u8]);
+}
+
+// Typed from 009ca5f0
+pub fn combat_procedure_activate_object_construct(
+    e: &mut Engine,
+    this: Ptr,
+    reference: Ptr,
+    form: u32,
+) -> Ptr {
+    const ACTIVATE_OBJECT_VTABLE: u32 = 0x0109_082c;
+    const STEP: u32 = 0x10;
+    const STEP_2: u32 = 0x14;
+    const STEP_3: u32 = 0x18;
+    let me = this.addr();
+    e.call(0x009c_a680, &args![this]);
+    e.mem.set_u32(me, ACTIVATE_OBJECT_VTABLE);
+    e.mem.set_u32(me.wrapping_add(STEP), reference.addr());
+    e.mem.set_u32(me.wrapping_add(STEP_2), form);
+    e.mem.set_u8(me.wrapping_add(STEP_3), 0);
+    let reference = e.mem.u32(me.wrapping_add(STEP));
+    if reference != 0 {
+        e.call(0x0056_4db0, &args![reference, 1u32]);
+    }
+    this
+}
+
+// Typed from 009cab00
+pub fn combat_procedure_activate_object_clear_reference_pointers(
+    e: &mut Engine,
+    this: Ptr,
+    reference: Ptr,
+) {
+    const STEP: u32 = 0x10;
+    const CLEARED_REFERENCE_TEXT: u32 = 0x0109_08e4;
+    if e.mem.u32(this.addr().wrapping_add(STEP)) == reference.addr() {
+        e.mem.set_u32(this.addr().wrapping_add(STEP), 0);
+        e.call(0x009c_aac0, &args![this, CLEARED_REFERENCE_TEXT]);
+    }
+}
+
+// Typed from 009cce70
+pub fn start_attack(e: &mut Engine, this: Ptr, attack: u32, _unused_2: u32) {
+    const LIMIT: u32 = 0xff;
+    const E_CURRENT_ATTACK: u32 = 0x1c;
+    if (attack == LIMIT) || (e.call(0x0082_5c00, &args![this]).u32() == 0) {
+        return;
+    }
+    let attacker = e.call(0x0099_6de0, &args![this]).u32();
+    if e.call(0x0089_35f0, &args![attacker, attack]).bool() {
+        e.call(0x009c_f6d0, &args![this, 0u32]);
+        e.mem
+            .set_u32(this.byte_add(E_CURRENT_ATTACK).addr(), attack);
+    }
+}
+
+// Typed from 009cced0
+pub fn handle_attack(e: &mut Engine, this: Ptr) {
+    const SLOT: u32 = 0x1e4;
+    const ARGUMENT: u32 = 4;
+    const ARGUMENT_2: u32 = 3;
+    const LIMIT: u32 = 3;
+    const P_COMBAT_CONTROLLER: u32 = 4;
+    let t = this.addr();
+    if e.call(0x0082_5c00, &args![t]).u32() != 0 {
+        return;
+    }
+    let attacker = e.call(0x0099_6de0, &args![t]).u32();
+    let _target = e.call(0x0099_6e00, &args![t]).u32();
+    let animation = e.vcall(attacker, SLOT, &args![]).u32();
+    let group = e.call(0x0043_01b0, &args![animation, ARGUMENT]).u16();
+    if !e.call(0x005f_2540, &args![u32::from(group)]).bool() {
+        e.call(0x009c_f6d0, &args![this, ARGUMENT_2]);
+        return;
+    }
+    let animation = e.vcall(attacker, SLOT, &args![]).u32();
+    if e.call(0x0070_f490, &args![animation, ARGUMENT]).u32() == LIMIT {
+        e.call(0x009c_f6d0, &args![this, ARGUMENT_2]);
+        e.call(0x009c_c510, &args![this]);
+    }
+    let controller = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr();
+    let weapon = e.call(0x0070_31c0, &args![controller]).u32();
+    if weapon != 0 {
+        let group = e.call(0x0051_f5f0, &args![weapon]).u32();
+        if e.call(0x005f_25d0, &args![group]).bool() {
+            let group = e.call(0x0051_f5f0, &args![weapon]).u32();
+            e.call(0x0089_35f0, &args![attacker, group]);
+        }
+    }
+}
+
+// Typed from 009cd3d0
+pub fn combatprocedureattackmelee_invoke_word_at_14(e: &mut Engine, this: Ptr) {
+    const LIMIT: u32 = 2;
+    const MELEE_TIMER: u32 = 0x20;
+    const ARGUMENT: u32 = 3;
+    if e.call(0x0082_5c00, &args![this]).u32() != LIMIT {
+        return;
+    }
+    if e.call(0x008d_7f80, &args![this.addr() + MELEE_TIMER])
+        .bool()
+    {
+        e.call(0x009c_f6d0, &args![this, ARGUMENT]);
+    }
+}
+
+// Typed from 009cd410
+pub fn combatprocedureattackmelee_invoke(e: &mut Engine, this: Ptr) {
+    e.call(0x009c_f660, &args![this, 0u32]);
+}
+
+// Typed from 009ce190
+pub fn combatprocedureattackmelee_invoke_set_move_mode(e: &mut Engine, this: Ptr) {
+    const ARGUMENT_2: u32 = 4;
+    const ARGUMENT: u32 = 3;
+    const THREE_FLOAT: u32 = 0x0101_7718;
+    const MANEUVER_TIMER: u32 = 0x28;
+    let t = this.addr();
+    e.call(0x009c_f660, &args![this, ARGUMENT_2]);
+    e.call(0x0099_6e20, &args![t, ARGUMENT]);
+    let three = engine_core::x87::x87_quiet_bits(e.mem.u32(THREE_FLOAT));
+    e.call(0x008d_7f40, &args![t + MANEUVER_TIMER, three]);
+    e.call(0x009c_e1d0, &args![this]);
+}
+
+// Typed from 009cf660
+pub fn combatprocedureattackmelee_update_empty_hook(e: &mut Engine, this: Ptr, state: u32) {
+    const E_MANEUVER_STATE: u32 = 0x10;
+    const LIMIT: u32 = 4;
+    const P_COMBAT_CONTROLLER: u32 = 4;
+    let current = e.mem.u32(this.byte_add(E_MANEUVER_STATE).addr());
+    if current != state {
+        if ((state == 0) && (current == LIMIT)) && e.call(0x009c_fd70, &args![this]).bool() {
+            return;
+        }
+        if (state == LIMIT) || (e.mem.u32(this.byte_add(E_MANEUVER_STATE).addr()) == LIMIT) {
+            let controller =
+                (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr();
+            e.call(0x0048_3710, &args![controller]);
+        }
+        e.call(0x009c_fc00, &args![this]);
+    }
+    e.mem.set_u32(this.byte_add(E_MANEUVER_STATE).addr(), state);
+}
+
+// Typed from 009cfbd0
+pub fn combatprocedureattackmelee_test_movement_restrictions(
+    e: &mut Engine,
+    this: Ptr,
+    moves: u16,
+) -> bool {
+    const MOVEMENT_RESTRICTIONS: u32 = 0x64;
+    e.call(
+        0x009c_dde0,
+        &args![Ptr::<()>::new(this.addr() + MOVEMENT_RESTRICTIONS), moves],
+    )
+    .bool()
+}
+
+// Typed from 009cfc00
+pub fn combatprocedureattackmelee_invoke_get_attacker(e: &mut Engine, this: Ptr) {
+    const MOVEMENT_RESTRICTIONS: u32 = 0x64;
+    let attacker = e.call(0x0099_6de0, &args![this]).u32();
+    if !e.call(0x008b_3bd0, &args![attacker]).bool() {
+        e.call(
+            0x009c_fc40,
+            &args![Ptr::<()>::new(this.addr() + MOVEMENT_RESTRICTIONS), 1u32],
+        );
+    }
+}
+
+// Typed from 009cfc60
+pub fn stop_moving(e: &mut Engine, this: Ptr) {
+    let attacker = e.call(0x0099_6de0, &args![this]).u32();
+    e.call(0x008b_3a50, &args![attacker]);
+    e.call(0x008b_3ab0, &args![attacker]);
+    e.call(0x009c_fc90, &args![this]);
+}
+
+// Typed from 009d09a0
+pub fn shutdown(e: &mut Engine, this: Ptr) {
+    const P_COMBAT_CONTROLLER: u32 = 4;
+    let _attacker = e.call(0x0099_6de0, &args![this]).u32();
+    e.call(0x0099_6ea0, &args![this]);
+    let controller = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr();
+    e.call(0x009d_0a10, &args![controller, 0u8]);
+    e.call(0x009d_1c30, &args![this]);
+    let controller = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr();
+    e.call(0x009d_09f0, &args![controller, u8::MAX]);
+}
+
+// Typed from 009d1bc0
+pub fn combatprocedureattackranged_invoke_controller_actor(
+    e: &mut Engine,
+    this: Ptr,
+    automatic: u8,
+) {
+    const P_COMBAT_CONTROLLER: u32 = 4;
+    const SLOT: u32 = 0x6e0;
+    const SLOT_2: u32 = 0x434;
+    const FIRING_TIMER: u32 = 0x28;
+    let controller = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr();
+    let actor = e.call(0x0097_ae90, &args![controller]).u32();
+    let object = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x008d_8520,
+        engine_core::typed::leaf::word_at_68(e, actor)
+    );
+    e.vcall(object, SLOT, &args![u32::from(automatic)]);
+    let object = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x008d_8520,
+        engine_core::typed::leaf::word_at_68(e, actor)
+    );
+    e.vcall(object, SLOT_2, &args![1u32]);
+    e.call(0x0091_0b10, &args![this.addr() + FIRING_TIMER]);
+}
+
+// Typed from 009d1c30
+pub fn stop_firing(e: &mut Engine, this: Ptr) {
+    const P_COMBAT_CONTROLLER: u32 = 4;
+    const SLOT: u32 = 0x6e0;
+    const SLOT_2: u32 = 0x434;
+    const FIRING_TIMER: u32 = 0x28;
+    let controller = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr();
+    let actor = e.call(0x0097_ae90, &args![controller]).u32();
+    let object = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x008d_8520,
+        engine_core::typed::leaf::word_at_68(e, actor)
+    );
+    e.vcall(object, SLOT, &args![0u32]);
+    let object = engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x008d_8520,
+        engine_core::typed::leaf::word_at_68(e, actor)
+    );
+    e.vcall(object, SLOT_2, &args![0u32]);
+    e.call(0x0091_0b10, &args![this.addr() + FIRING_TIMER]);
+}
+
+// Typed from 009d2570
+pub fn shutdown_2(e: &mut Engine, this: Ptr) {
+    const P_COMBAT_CONTROLLER: u32 = 4;
+    let controller = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr();
+    let actor = e.call(0x0097_ae90, &args![controller]).u32();
+    e.call(0x008b_3ab0, &args![actor]);
+    e.call(0x0099_6e40, &args![this]);
+    e.call(0x0099_6ea0, &args![this]);
+}
+
+// Typed from 009d3b00
+pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    e.call(0x009d_3b30, &args![this]);
+    if (flags & 1) != 0 {
+        e.call(0x0040_1030, &args![this]);
+    }
+    this
+}
+
+// Typed from 009d60f0
+pub fn scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    e.call(0x009d_6120, &args![this]);
+    if (flags & 1) != 0 {
+        e.call(0x0040_1030, &args![this]);
+    }
+    this
+}
+
+// Typed from 009d6b70
+pub fn scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    e.call(0x009d_6ba0, &args![this]);
+    if (flags & 1) != 0 {
+        e.call(0x0040_1030, &args![this.addr()]);
+    }
+    this
+}
+
+// Typed from 009e3970
+pub fn detailedactorpathhandler_get_offset(e: &mut Engine, controller: Ptr) -> f32 {
+    const FIELD_560: u32 = 0x560;
+    engine_core::x87::x87_quiet(e.mem.f32(controller.addr() + FIELD_560))
+}
+
+// Typed from 009e9950
+pub fn detailedactorpathhandler_construct(e: &mut Engine, array: Ptr) -> Ptr {
+    const AVOID_ARRAY_VTABLE: u32 = 0x0109_2640;
+    e.mem.set_u32(array.addr(), AVOID_ARRAY_VTABLE);
+    e.call(0x009e_9b20, &args![array, 0u32, 0u32]);
+    array
+}
+
+// Typed from 009e9a20
+pub fn bs_simple_array_actor_avoidance_data_scalar_deleting_destructor(
+    e: &mut Engine,
+    array: Ptr,
+    flags: u32,
+) -> Ptr {
+    e.call(0x009e_9980, &args![array]);
+    if (flags & 1) != 0 {
+        e.call(0x0040_1030, &args![array]);
+    }
+    array
+}
+
+// Typed from 009e9dc0
+pub fn player_mover_set_move_mode_preference(e: &mut Engine, this: Ptr, mode: u32) {
+    e.call(0x009e_a360, &args![this, mode, true]);
+}
+
+// Typed from 009e9de0
+pub fn player_mover_clear_move_mode(e: &mut Engine, this: Ptr, mode: u32) {
+    e.call(0x009e_a3b0, &args![this, mode]);
+}
+
+// Typed from 009ea7c0
+pub fn virtual_actor_path_handler_destruct(e: &mut Engine, this: Ptr) {
+    const VIRTUAL_ACTOR_PATH_HANDLER_VTABLE: u32 = 0x0109_29fc;
+    e.mem
+        .set_u32(this.addr(), VIRTUAL_ACTOR_PATH_HANDLER_VTABLE);
+    e.call(0x009e_b040, &args![this]);
+    e.call(0x009d_fed0, &args![this]);
+}
+
+// Typed from 009ee040
+pub fn dialogue_package_get_actor_started_conversation(e: &mut Engine, this: Ptr) -> Ptr {
+    const ACTOR: u32 = 0xb0;
+    Ptr::<()>::new(e.mem.u32(this.addr().wrapping_add(ACTOR)))
+}
+
+// Typed from 009ef510
+pub fn dialoguepackage_get_actor_head_track(e: &mut Engine, this: Ptr) -> u8 {
+    const ACTOR_HEAD_TRACK: u32 = 0xbc;
+    e.mem.u8(this.addr().wrapping_add(ACTOR_HEAD_TRACK))
+}
+
+// Typed from 009ef530
+pub fn dialoguepackage_invoke_talking_actor(e: &mut Engine, this: Ptr) {
+    const TALKING_ACTOR: u32 = 0x94;
+    let talking = e.mem.u32(this.addr().wrapping_add(TALKING_ACTOR));
+    if talking != 0 {
+        e.call(0x0093_4250, &args![talking]);
+    }
+}
+
+// Typed from 009f09b0
+pub fn escort_actor_package_data_destruct(e: &mut Engine, this: Ptr) {
+    const ESCORT_ACTOR_PACKAGE_DATA_VTABLE: u32 = 0x0109_3188;
+    const FIELD_10: u32 = 0x10;
+    e.mem.set_u32(this.addr(), ESCORT_ACTOR_PACKAGE_DATA_VTABLE);
+    e.call(0x0047_0470, &args![this.addr() + FIELD_10]);
+    e.call(0x0046_ffb0, &args![this.addr() + FIELD_10]);
+    e.call(0x0067_d970, &args![this]);
+}
+
+// Typed from 009f0b70
+pub fn escort_actor_package_data_handle_deleted_reference(
+    e: &mut Engine,
+    this: Ptr,
+    reference: Ptr,
+) {
+    const SLOT: u32 = 0x100;
+    if e.vcall(reference.addr(), SLOT, &args![]).bool() {
+        e.call(0x009f_0a60, &args![this, reference]);
+    }
+}
+
+// Typed from 009f10c0
+pub fn flee_package_destruct(e: &mut Engine, this: Ptr) {
+    const FLEE_PACKAGE_VTABLE: u32 = 0x0109_31e4;
+    const AVOID_LIST: u32 = 0x98;
+    e.mem.set_u32(this.addr(), FLEE_PACKAGE_VTABLE);
+    e.call(0x0047_0470, &args![this.addr().wrapping_add(AVOID_LIST)]);
+    e.call(0x0046_ffb0, &args![this.addr().wrapping_add(AVOID_LIST)]);
+    e.call(0x0067_08b0, &args![this]);
+}
+
+// Typed from 009f1140
+pub fn flee_package_find_teleport_door(
+    e: &mut Engine,
+    this: Ptr,
+    reference: u32,
+    actor: u32,
+) -> bool {
+    const EVALUATE_POINT: u32 = 0x80;
+    const DOOR_SEARCH_ACTOR: u32 = 0x011f_2f1c;
+    const GLOBAL: u32 = 0x0104_fabc;
+    const SLOT: u32 = 0x1f4;
+    const GLOBAL_2: u32 = 0x011c_3f2c;
+    const ARGUMENT: u32 = 0x009f_1600;
+    const DOOR_FOUND: u32 = 0x011f_2f10;
+    const TELEPORT_DOOR: u32 = 0xa0;
+    if e.mem.u8(this.addr().wrapping_add(EVALUATE_POINT)) == 0 {
+        return false;
+    }
+    if actor == 0 {
+        return false;
+    }
+    e.mem.set_u32(DOOR_SEARCH_ACTOR, actor);
+    if e.call(0x0056_53d0, &args![reference]).bool() {
+        let radius = engine_core::x87::x87_quiet_bits(e.mem.u32(GLOBAL));
+        let near = e.vcall(reference, SLOT, &args![]).u32();
+        let radius_near = engine_core::x87::x87_quiet_bits(e.mem.u32(GLOBAL));
+        let point = e.vcall(reference, SLOT, &args![]).u32();
+        let cell = e.call(0x008d_6f30, &args![reference]).u32();
+        let handler = e.mem.u32(GLOBAL_2);
+        e.call(
+            0x0046_f280,
+            &args![
+                handler,
+                cell,
+                point,
+                radius_near,
+                near,
+                radius,
+                ARGUMENT,
+                reference
+            ],
+        );
+    }
+    let door = e.mem.u32(DOOR_FOUND);
+    e.mem.set_u32(this.addr().wrapping_add(TELEPORT_DOOR), door);
+    e.mem.set_u32(DOOR_SEARCH_ACTOR, 0u32);
+    e.mem.set_u32(DOOR_FOUND, 0u32);
+    e.mem.u32(this.addr().wrapping_add(TELEPORT_DOOR)) != 0
+}
+
+// Typed from 009f2a70
+pub fn actor_package_data_destruct(e: &mut Engine, this: Ptr) {
+    const RECORD: u32 = 0x0109_3418;
+    const GLOBAL: u32 = 0x011c_3f2c;
+    const REFERENCES: u32 = 0x1c;
+    const E_STATE: u32 = 4;
+    const VALUE: u32 = 4;
+    const P_ACTOR: u32 = 0x10;
+    const P_PACKAGE: u32 = 0x14;
+    const P_PACKAGE_DATA: u32 = 0x18;
+    e.mem.set_u32(this.addr(), RECORD);
+    let data_handler = e.mem.u32(GLOBAL);
+    if !e.call(0x0042_26e0, &args![data_handler]).bool() {
+        e.call(0x009f_2b30, &args![this]);
+    }
+    e.call(
+        0x006f_2290,
+        &args![this.addr().wrapping_add(REFERENCES), 0u32, 1u32],
+    );
+    e.mem.set_u32(this.byte_add(E_STATE).addr(), VALUE);
+    e.mem.set_u32(this.byte_add(P_ACTOR).addr(), 0);
+    e.mem.set_u32(this.byte_add(P_PACKAGE).addr(), 0);
+    e.mem.set_u32(this.byte_add(P_PACKAGE_DATA).addr(), 0);
+    e.call(0x005e_04f0, &args![this.addr().wrapping_add(REFERENCES)]);
+    e.call(0x0067_d970, &args![this]);
+}
+
+// Typed from 009f2ba0
+pub fn patrol_actor_package_data_init(e: &mut Engine, this: Ptr, actor: u32, package: u32) -> u8 {
+    const P_ACTOR: u32 = 0x10;
+    const P_PACKAGE: u32 = 0x14;
+    const P_PACKAGE_DATA: u32 = 0x18;
+    const I_CURRENT_REFERENCE: u32 = 0x34;
+    const B_PATROL_DIRECTION: u32 = 0xc;
+    const I_LOOP_AROUND_INDEX: u32 = 0x30;
+    const SLOT: u32 = 0x1f4;
+    e.mem.set_u32(this.byte_add(P_ACTOR).addr(), actor);
+    e.mem.set_u32(this.byte_add(P_PACKAGE).addr(), package);
+    let data = e.call(0x0067_5920, &args![package]).u32();
+    e.mem.set_u32(this.byte_add(P_PACKAGE_DATA).addr(), data);
+    e.mem.set_u32(this.byte_add(I_CURRENT_REFERENCE).addr(), 0);
+    e.mem.set_u8(this.byte_add(B_PATROL_DIRECTION).addr(), 1);
+    e.mem.set_u32(this.byte_add(I_LOOP_AROUND_INDEX).addr(), 0);
+    let built = e.call(0x009f_2da0, &args![this]).u32().to_le_bytes()[0];
+    if built != 0 {
+        let data = e.mem.u32(this.byte_add(P_PACKAGE_DATA).addr());
+        if e.call(0x004f_1540, &args![data]).bool() {
+            let position = e.vcall(actor, SLOT, &args![]).u32();
+            e.call(0x009f_31c0, &args![this, position]);
+        }
+    }
+    built
+}
+
+// Typed from 009f3a70
+pub fn sand_box_actor_package_data_destruct(e: &mut Engine, this: Ptr) {
+    const SANDBOX_ACTOR_PACKAGE_DATA_VTABLE: u32 = 0x0109_35f8;
+    const POTENTIAL_TARGETS: u32 = 0x20;
+    let base = this.addr();
+    e.mem.set_u32(base, SANDBOX_ACTOR_PACKAGE_DATA_VTABLE);
+    e.call(0x009f_4060, &args![this]);
+    e.call(0x0084_54f0, &args![base + POTENTIAL_TARGETS, 1u32]);
+    e.call(
+        0x009f_61e0,
+        &args![Ptr::<()>::new(base + POTENTIAL_TARGETS)],
+    );
+    e.call(0x0067_d970, &args![this]);
+}
+
+// Typed from 009f41c0
+pub fn sandboxpackage_update_should_pick_new_procedure(e: &mut Engine, this: Ptr) {
+    const SHOULD_PICK_NEW_PROCEDURE: u32 = 0x34;
+    const STATE: u32 = 4;
+    e.call(0x009f_4060, &args![this]);
+    let base = this.addr();
+    e.mem.set_u8(base + SHOULD_PICK_NEW_PROCEDURE, 1);
+    e.mem.set_u32(base + STATE, 1);
+}
+
+// Typed from 009f45e0
+pub fn sandboxpackage_get_offset(e: &mut Engine, this: Ptr) -> bool {
+    const FIELD_24: u32 = 0x24;
+    ((e.mem.u16(this.addr() + FIELD_24)) & 1) == 0
+}
+
+// Typed from 009f4600
+pub fn sandboxpackage_get_bool(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT: u16 = 2;
+    const FIELD_24: u32 = 0x24;
+    ((e.mem.u16(this.addr() + FIELD_24)) & ARGUMENT) == 0
+}
+
+// Typed from 009f4620
+pub fn sandboxpackage_get_bool_2(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT: u16 = 0x10;
+    const FIELD_24: u32 = 0x24;
+    ((e.mem.u16(this.addr() + FIELD_24)) & ARGUMENT) == 0
+}
+
+// Typed from 009f54b0
+pub fn sandboxpackage_get_bool_3(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT: u16 = 8;
+    const FIELD_24: u32 = 0x24;
+    ((e.mem.u16(this.addr() + FIELD_24)) & ARGUMENT) == 0
+}
+
+// Typed from 009f5690
+pub fn sandboxpackage_get_bool_4(e: &mut Engine, this: Ptr) -> bool {
+    const ARGUMENT: u16 = 0x20;
+    const FIELD_24: u32 = 0x24;
+    ((e.mem.u16(this.addr() + FIELD_24)) & ARGUMENT) == 0
+}
+
+// Typed from 009f7410
+pub fn spectator_package_destruct(e: &mut Engine, this: Ptr) {
+    const DEBUG_GEOMETRY: u32 = 0xb0;
+    const SPECTATOR_PACKAGE_VTABLE: u32 = 0x0109_381c;
+    const SLOT: u32 = 0xe8;
+    const THREAT_INFO_LIST: u32 = 0xa0;
+    let base = this.addr();
+    let pointer = base + DEBUG_GEOMETRY;
+    e.mem.set_u32(base, SPECTATOR_PACKAGE_VTABLE);
+    if (engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0055_9450,
+        engine_core::typed::leaf::word_at_0(e, pointer)
+    )) != 0
+    {
+        let geometry = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0055_9450,
+            engine_core::typed::leaf::word_at_0(e, pointer)
+        );
+        if e.call(0x0096_11e0, &args![geometry]).u32() != 0 {
+            let geometry = engine_core::typed_call!(
+                engine_core::typed::leaf::FAMILY,
+                0x0055_9450,
+                engine_core::typed::leaf::word_at_0(e, pointer)
+            );
+            let parent = e.call(0x0096_11e0, &args![geometry]).u32();
+            let geometry = engine_core::typed_call!(
+                engine_core::typed::leaf::FAMILY,
+                0x0055_9450,
+                engine_core::typed::leaf::word_at_0(e, pointer)
+            );
+            e.vcall(parent, SLOT, &args![geometry]);
+        }
+        e.call(0x0066_b0d0, &args![pointer, 0u32]);
+    }
+    e.call(0x0045_cec0, &args![pointer]);
+    e.call(0x009f_8b10, &args![Ptr::<()>::new(base + THREAT_INFO_LIST)]);
+    e.call(0x0067_08b0, &args![this]);
+}
+
+// Typed from 009f8aa0
+pub fn spectatorpackage_query(e: &mut Engine, this: Ptr) -> Ptr {
+    e.call(0x009f_8ac0, &args![this, 0u32]).ptr::<()>()
+}
+
+// Typed from 009f8ae0
+pub fn spectatorpackage_construct(e: &mut Engine, this: Ptr, alloc_size: u32, size: u32) -> Ptr {
+    const ARRAY_VTABLE: u32 = 0x0109_3980;
+    e.mem.set_u32(this.addr(), ARRAY_VTABLE);
+    e.call(0x009f_90f0, &args![this, alloc_size, size]);
+    this
+}
+
+// Typed from 009f8c70
+pub fn spectatorpackage_update_move_count(e: &mut Engine, this: Ptr, start: u32, count: u32) {
+    const ARRAY_SIZE: u32 = 8;
+    const THREAT_SIZE: u32 = 0x34;
+    const ARRAY_BUFFER: u32 = 4;
+    let base = this.addr();
+    let size = e.mem.u32(base + ARRAY_SIZE);
+    let moved = e
+        .call(
+            0x0042_f5a0,
+            &args![size.wrapping_sub(start).wrapping_sub(count), count],
+        )
+        .u32();
+    let gap = start
+        .wrapping_mul(THREAT_SIZE)
+        .wrapping_add(e.mem.u32(base + ARRAY_BUFFER));
+    e.call(0x009f_8f60, &args![this, Ptr::<()>::new(gap), count]);
+    let size = e.mem.u32(base + ARRAY_SIZE);
+    let source = e
+        .mem
+        .u32(base + ARRAY_BUFFER)
+        .wrapping_add(size.wrapping_mul(THREAT_SIZE))
+        .wrapping_sub(moved.wrapping_mul(THREAT_SIZE));
+    let gap = start
+        .wrapping_mul(THREAT_SIZE)
+        .wrapping_add(e.mem.u32(base + ARRAY_BUFFER));
+    e.call(0x009f_8fa0, &args![this, gap, source, moved]);
+    let size = e.mem.u32(base + ARRAY_SIZE);
+    e.mem.set_u32(base + ARRAY_SIZE, size.wrapping_sub(count));
+}
+
+// Typed from 009f8d00
+pub fn spectatorpackage_update_array_free_buffer(e: &mut Engine, this: Ptr, free: u8) {
+    const ARRAY_BUFFER: u32 = 4;
+    const ARRAY_SIZE: u32 = 8;
+    const ARRAY_ALLOC_SIZE: u32 = 0xc;
+    let base = this.addr();
+    if e.mem.u32(base + ARRAY_BUFFER) == 0 {
+        return;
+    }
+    let buffer = e.mem.u32(base + ARRAY_BUFFER);
+    let size = e.mem.u32(base + ARRAY_SIZE);
+    e.call(0x009f_8f60, &args![this, Ptr::<()>::new(buffer), size]);
+    if free != 0 {
+        e.call(0x006a_8500, &args![this]);
+        e.mem.set_u32(base + ARRAY_BUFFER, 0);
+        e.mem.set_u32(base + ARRAY_ALLOC_SIZE, 0);
+    }
+    e.mem.set_u32(base + ARRAY_SIZE, 0);
+}
+
+pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x006f_25d0, bs_simple_array_destruct(Ptr)),
+        entry!(0x006f_26f0, bs_simple_array_destruct_2(Ptr)),
+        entry!(0x006f_2810, bs_simple_array_destruct_3(Ptr)),
+        entry!(0x0081_5340, playercharacter_start_aim(Ptr)),
+        entry!(0x0084_4470, ni_t_map_base_destruct(Ptr)),
+        entry!(0x0084_4600, ni_t_map_base_destruct_2(Ptr)),
+        entry!(0x008c_7630, ai_linear_task_thread_construct(Ptr, u32) -> Ptr),
+        entry!(0x008c_82a0, aitaskmanager_construct(Ptr, u32) -> Ptr),
+        entry!(0x008c_8430, aitaskmanager_destruct(Ptr)),
+        entry!(
+            0x008c_8490,
+            detection_task_data_handle_end_message(Ptr, u32)
+        ),
+        entry!(0x008c_8830, aitaskmanager_construct_2(Ptr, u32) -> Ptr),
+        entry!(0x008c_8890, aitaskmanager_destruct_2(Ptr)),
+        entry!(0x008c_89a0, aitaskmanager_construct_3(Ptr, u32) -> Ptr),
+        entry!(0x008c_8a00, aitaskmanager_destruct_3(Ptr)),
+        entry!(0x008c_8ae0, aitaskmanager_construct_4(Ptr, u32) -> Ptr),
+        entry!(0x008c_8b50, aitaskmanager_destruct_4(Ptr)),
+        entry!(
+            0x008c_8b70,
+            package_update_task_data_handle_count_message(Ptr, u32)
+        ),
+        entry!(0x008c_9020, aitaskmanager_construct_5(Ptr, u32) -> Ptr),
+        entry!(0x008c_9080, aitaskmanager_destruct_5(Ptr)),
+        entry!(0x008c_9170, movement_task_data_constructor(Ptr, u32) -> Ptr),
+        entry!(0x008c_91d0, movement_task_data_destructor(Ptr)),
+        entry!(0x008c_9430, ai_task_manager_destructor(Ptr)),
+        entry!(0x008c_a680, ai_task_message_pool_constructor(Ptr) -> Ptr),
+        entry!(0x008c_a770, message_pool_release_node(Ptr, Ptr)),
+        entry!(0x008c_a7c0, message_pool_allocate(Ptr, Ptr, Ptr) -> bool),
+        entry!(0x008d_1740, bs_player_distance_check_controller_create_clone(Ptr, u32) -> Ptr),
+        entry!(0x008d_5590, construct(u32) -> u32),
+        entry!(0x008d_5660, invoke(u32, u32)),
+        entry!(0x008d_5680, invoke_2(u32, u32)),
+        entry!(0x008d_56a0, invoke_3(u32, u32)),
+        entry!(0x008d_7e40, low_process_get_current_action_complete(Ptr) -> bool),
+        entry!(0x008d_7e80, low_process_is_a_follower(Ptr) -> bool),
+        entry!(0x008d_7ec0, low_process_get_is_aggressor(Ptr) -> bool),
+        entry!(0x008d_7f20, low_process_set_combat_delay_timer(Ptr, f32)),
+        entry!(0x008d_7f60, low_process_check_combat_delay_timer(Ptr) -> bool),
+        entry!(0x008d_7fc0, low_process_is_target_activated(Ptr) -> bool),
+        entry!(0x008d_8000, low_process_is_package_done_once(Ptr) -> bool),
+        entry!(0x008d_8060, low_process_get_locked_location(Ptr) -> bool),
+        entry!(0x008d_80a0, low_process_get_alert(Ptr) -> bool),
+        entry!(0x008d_80e0, dialogue_package_get_target_of_conversation(Ptr) -> Ptr),
+        entry!(0x008e_7c00, highprocess_test_argument(Ptr) -> bool),
+        entry!(
+            0x0090_10f0,
+            high_process_clear_default_head_track_target(Ptr)
+        ),
+        entry!(0x0090_2640, highprocess_invoke_slot(Ptr, u32, u32)),
+        entry!(0x0090_2bd0, high_process_process_guard_warn(Ptr, u32, u32)),
+        entry!(0x0090_5580, highprocess_destruct(Ptr, u32) -> Ptr),
+        entry!(
+            0x0090_59c0,
+            bst_free_list_actor_pathing_message_deallocate(Ptr, Ptr)
+        ),
+        entry!(0x0090_5d20, lip_task_finish(Ptr)),
+        entry!(0x0090_5dc0, lip_task_cancel(Ptr, u32, u32)),
+        entry!(0x0091_3fb0, middlehighprocess_invoke_slot(Ptr, u32)),
+        entry!(0x0091_4b40, middle_high_process_clear_reservation(Ptr)),
+        entry!(0x0091_5400, middle_high_process_setup_new_package(Ptr)),
+        entry!(0x0091_5d00, middle_high_process_get_want_weapon_drawn(Ptr) -> u8),
+        entry!(
+            0x0091_5d60,
+            middle_high_process_set_weapon_drawn(Ptr, u32, u8)
+        ),
+        entry!(
+            0x0091_7770,
+            middle_high_process_process_accompany_one_hour(Ptr, u32)
+        ),
+        entry!(0x0091_85e0, middlehighprocess_get_u32(u32) -> u32),
+        entry!(0x0091_e9f0, middle_high_process_set_current_ammo(Ptr, u32) -> bool),
+        entry!(0x0091_ea40, middle_high_process_set_target(Ptr, u32)),
+        entry!(0x0091_eb20, middle_high_process_reset_target(Ptr)),
+        entry!(0x0091_fe80, middle_high_process_set_animation(Ptr, u32)),
+        entry!(0x0092_1250, middle_high_process_reload_dynamic_idle_on_1st_person(Ptr, u32) -> bool),
+        entry!(0x0092_2af0, middle_high_process_get_weapon_bone(Ptr, u32) -> u32),
+        entry!(0x0092_2b20, middle_high_process_get_right_weapon_bone(Ptr, u32) -> u32),
+        entry!(
+            0x0092_4100,
+            middle_high_process_remove_and_attach_items(Ptr, u32)
+        ),
+        entry!(
+            0x0093_a5f0,
+            playercharacter_update_b_ai_controlled_to_pos(Ptr, u8)
+        ),
+        entry!(
+            0x0093_a6f0,
+            playercharacter_update_b_ai_controlled_from_pos(Ptr, u8)
+        ),
+        entry!(
+            0x0093_be30,
+            player_character_request_position_player(Ptr, Ptr)
+        ),
+        entry!(
+            0x0093_e770,
+            playercharacter_update_game_timer(Ptr, i32, bool)
+        ),
+        entry!(0x0094_4400, playercharacter_test_argument(Ptr) -> bool),
+        entry!(0x0094_4460, playercharacter_query_in_order(i32, i32) -> i32),
+        entry!(0x0094_a0a0, playercharacter_get_u8(Ptr) -> u8),
+        entry!(0x0094_c460, actor_value_owner_query_actor_value_owner_base(Ptr, u32) -> f32),
+        entry!(0x0094_c680, player_character_add_spell(Ptr, Ptr) -> u8),
+        entry!(0x0094_c7a0, playercharacter_remove_spell(Ptr, Ptr) -> u8),
+        entry!(0x0095_0030, player_character_update_player_3d(Ptr)),
+        entry!(0x0095_08b0, playercharacter_damage_equipment(Ptr, u32, f32, u8) -> bool),
+        entry!(0x0095_0ad0, playercharacter_query_in_order_2(Ptr) -> u32),
+        entry!(0x0095_0be0, player_character_get_current_3d(Ptr) -> u32),
+        entry!(0x0095_2720, playercharacter_query(Ptr) -> u8),
+        entry!(0x0095_8fc0, playercharacter_update_list_clear(Ptr, u32)),
+        entry!(
+            0x0095_f530,
+            playercharacter_invoke_uc_controls_disabled(Ptr, u8, u8)
+        ),
+        entry!(0x0095_f6a0, playercharacter_query_2(Ptr) -> Ptr),
+        entry!(0x0096_a950, invoke_4(Ptr)),
+        entry!(0x0096_af30, construct_2(Ptr, u32, u32) -> Ptr),
+        entry!(
+            0x0097_9e60,
+            combat_action_get_debug_text(Ptr, u32, u32, u32)
+        ),
+        entry!(0x0097_ad10, combat_action_attack_ranged_construct(Ptr, u32) -> Ptr),
+        entry!(0x0097_bbd0, combatactions_construct(Ptr, u32) -> Ptr),
+        entry!(0x0097_bc80, combat_action_move_check_identical(Ptr, u32, u32) -> bool),
+        entry!(0x0097_bca0, combat_action_move_execute(Ptr, u32, u32)),
+        entry!(0x0097_bfe0, combatactions_construct_2(Ptr, u32) -> Ptr),
+        entry!(0x0097_c170, combatactions_construct_3(Ptr, u32) -> Ptr),
+        entry!(0x0097_c3a0, combatactions_construct_4(Ptr, u32) -> Ptr),
+        entry!(0x0097_c490, combat_action_move_and_attack_ranged_can_execute(Ptr, u32, u32, u32) -> bool),
+        entry!(0x0097_c560, combatactions_construct_5(Ptr, u32) -> Ptr),
+        entry!(0x0097_d990, combatcontroller_invoke_p_combat_state(Ptr)),
+        entry!(0x0097_f200, call_member_offset(Ptr)),
+        entry!(0x0098_0250, combatcontroller_invoke_in_order(Ptr)),
+        entry!(0x0098_0470, combatcontroller_test_p_action_procedure(Ptr) -> bool),
+        entry!(0x0098_0790, combatcontroller_release(Ptr)),
+        entry!(0x0098_1660, combat_controller_clear_move_mode(Ptr)),
+        entry!(0x0098_1940, combat_plan_contains_action(Ptr, u32) -> bool),
+        entry!(0x0098_1970, combat_controller_is_switching_weapons(Ptr) -> bool),
+        entry!(0x0098_2310, combatcontroller_invoke_in_order_2(Ptr, u32)),
+        entry!(0x0098_2d10, combatcovermap_destruct(Ptr)),
+        entry!(0x0098_3380, combatcovermap_construct(Ptr) -> Ptr),
+        entry!(0x0098_3670, ni_t_map_base_construct(Ptr, u32) -> Ptr),
+        entry!(0x0098_3820, ni_t_map_base_destruct_3(Ptr)),
+        entry!(0x0098_3970, combat_dialogue_manager_start_dialogue(Ptr, u32, u32, u32, u8) -> bool),
+        entry!(0x0098_65b0, combat_group_is_target(Ptr, Ptr) -> bool),
+        entry!(0x0098_65d0, combat_target_query(Ptr, Ptr) -> Ptr),
+        entry!(0x0098_65f0, combat_member_query(Ptr, Ptr) -> Ptr),
+        entry!(0x0098_6a80, combat_group_is_member(Ptr, Ptr) -> bool),
+        entry!(0x0098_74b0, combat_group_increment_attacker_count(Ptr, Ptr)),
+        entry!(0x0098_74f0, combatgroup_update_s_attacker_count(Ptr, Ptr)),
+        entry!(0x0098_9090, combatgroup_initialize(Ptr, Ptr, Ptr) -> Ptr),
+        entry!(0x0098_91a0, combatgroup_query_c_member_los_count(Ptr, Ptr) -> u8),
+        entry!(
+            0x0098_91d0,
+            combatgroup_invoke_p_group_strategy(Ptr, Ptr, Ptr)
+        ),
+        entry!(0x0098_a310, combatgroup_query_i_group_strategy_assignment(Ptr, Ptr) -> u32),
+        entry!(
+            0x0098_a360,
+            combatgroup_update_i_group_strategy_assignment(Ptr, Ptr, u32)
+        ),
+        entry!(0x0098_c6e0, combatgroup_update_offset(Ptr, u32)),
+        entry!(
+            0x0098_c710,
+            combat_group_failed_to_investigate_search_door(Ptr, u32)
+        ),
+        entry!(0x0098_c750, combatgroup_update_offset_2(Ptr, u32)),
+        entry!(0x0098_c780, combat_group_unreserve_search_door(Ptr, u32)),
+        entry!(0x0098_de00, combatgroup_query_p_cluster(Ptr, Ptr) -> u32),
+        entry!(0x0098_ed30, combatgroup_construct(Ptr) -> Ptr),
+        entry!(0x0098_eff0, combatgroup_construct_2(Ptr) -> Ptr),
+        entry!(0x0098_f2a0, combatgroup_construct_3(Ptr) -> Ptr),
+        entry!(0x0098_fa00, update_offset(Ptr, u32, u32)),
+        entry!(0x0098_ff80, combatgroupstrategy_construct(Ptr, u32) -> Ptr),
+        entry!(0x0098_ffe0, combatgroupstrategy_construct_2(Ptr, u32) -> Ptr),
+        entry!(0x0099_0010, combatgroupstrategy_construct_3(Ptr, u32) -> Ptr),
+        entry!(0x0099_0040, combatgroupstrategy_construct_4(Ptr, u32) -> Ptr),
+        entry!(0x0099_0540, combatgroupstrategy_query_data_min_detection(Ptr) -> i32),
+        entry!(0x0099_0570, combatgroupstrategy_compute_min_max_target_detection(Ptr) -> i32),
+        entry!(0x0099_08b0, combat_group_strategy_flank_can_execute(Ptr, Ptr, Ptr) -> bool),
+        entry!(0x0099_0c40, combat_group_strategy_ambush_can_execute(Ptr, Ptr, Ptr) -> bool),
+        entry!(0x0099_0ff0, destruct()),
+        entry!(0x0099_1080, combat_timer_construct(Ptr) -> Ptr),
+        entry!(0x0099_1150, ni_pointer_destruct(Ptr)),
+        entry!(0x0099_26c0, combatmanager_invoke(Ptr, Ptr, Ptr)),
+        entry!(0x0099_26e0, combatmanager_invoke_2(Ptr, Ptr, Ptr)),
+        entry!(0x0099_2700, combatmanager_invoke_3(Ptr, u32, Ptr)),
+        entry!(0x0099_28a0, combatmanager_test_argument(Ptr) -> bool),
+        entry!(0x0099_28e0, combatmanager_test_argument_2(Ptr) -> bool),
+        entry!(0x0099_2900, combatmanager_test_argument_3(Ptr) -> bool),
+        entry!(0x0099_3820, combatmanager_construct(Ptr, u32) -> Ptr),
+        entry!(0x0099_3960, ni_t_array_construct(Ptr, u16, u16) -> Ptr),
+        entry!(0x0099_3b60, combatmanager_destruct(Ptr)),
+        entry!(0x0099_50a0, query(Ptr, u32) -> u32),
+        entry!(0x0099_59f0, combatplanner_construct(Ptr, u32, u32, u32) -> Ptr),
+        entry!(0x0099_6de0, combat_procedure_get_attacker(Ptr) -> u32),
+        entry!(0x0099_6e00, combat_procedure_get_target(Ptr) -> u32),
+        entry!(0x0099_6e20, combat_procedure_set_move_mode(Ptr, u32)),
+        entry!(0x0099_6e40, combat_procedure_clear_move_mode(Ptr)),
+        entry!(
+            0x0099_6e60,
+            combat_procedure_set_look_at_target(Ptr, Ptr, u8)
+        ),
+        entry!(0x0099_6ea0, combat_procedure_clear_look_at_target(Ptr)),
+        entry!(
+            0x0099_7ba0,
+            combatstate_invoke_clear_cover_location(Ptr, u32, u32)
+        ),
+        entry!(0x0099_7bf0, combatstate_call_member_cover_search_info(Ptr)),
+        entry!(
+            0x0099_7c10,
+            combatstate_call_member_secondary_cover_search_info(Ptr)
+        ),
+        entry!(0x0099_a2a0, combatstate_call_member_fill_bytes(Ptr)),
+        entry!(0x0099_a650, combatstate_invoke_argument(Ptr, u32, u8)),
+        entry!(0x0099_a780, combat_state_pre_activate_reference(Ptr, u32)),
+        entry!(
+            0x0099_aa10,
+            combatstate_invoke_controller_group(Ptr, u32, u32)
+        ),
+        entry!(0x009a_0370, combatstate_clear(Ptr, u32)),
+        entry!(0x009a_03a0, combatstate_clear_2(Ptr, u32)),
+        entry!(0x009a_0650, combatstate_update_p_combat_location(Ptr, u32)),
+        entry!(0x009a_0b00, combat_state_get_location_target_distance(Ptr) -> f32),
+        entry!(0x009a_3430, bs_simple_array_construct(Ptr) -> Ptr),
+        entry!(0x009a_35c0, bs_simple_array_construct_2(Ptr) -> Ptr),
+        entry!(0x009a_40c0, combat_target_data_construct(Ptr) -> Ptr),
+        entry!(0x009a_4290, ni_t_map_base_construct_2(Ptr, u32) -> Ptr),
+        entry!(0x009a_a250, test(Ptr, u32, u32) -> bool),
+        entry!(0x009a_a470, query_2(Ptr) -> Ptr),
+        entry!(0x009a_e4a0, explosion_query_offset(Ptr, Ptr) -> Ptr),
+        entry!(0x009b_0cf0, explosion_invoke_in_order(Ptr, Ptr)),
+        entry!(0x009b_2cb0, explosion_initialize(Ptr, u32) -> Ptr),
+        entry!(0x009b_2e00, explosion_invoke(Ptr, i32)),
+        entry!(0x009b_4d90, hit_data_constructor(Ptr) -> Ptr),
+        entry!(0x009b_5050, hit_data_initialize_hit_data(Ptr, Ptr)),
+        entry!(
+            0x009b_5120,
+            hit_data_initialize_hit_data_ov2(Ptr, u32, u32, u32, u32, u32)
+        ),
+        entry!(0x009b_7870, hitdata_construct(Ptr) -> Ptr),
+        entry!(0x009b_78e0, hitdata_destruct(Ptr)),
+        entry!(0x009b_adc0, muzzle_flash_destruct(Ptr)),
+        entry!(0x009b_b7f0, muzzleflash_call_member_projectile_light(Ptr)),
+        entry!(0x009b_b850, muzzleflash_call_member_shadow_scene_node(Ptr)),
+        entry!(0x009c_8a90, vats_quit_vats_playback_ov2(Ptr, u32, u32)),
+        entry!(0x009c_a5f0, combat_procedure_activate_object_construct(Ptr, Ptr, u32) -> Ptr),
+        entry!(
+            0x009c_ab00,
+            combat_procedure_activate_object_clear_reference_pointers(Ptr, Ptr)
+        ),
+        entry!(0x009c_ce70, start_attack(Ptr, u32, u32)),
+        entry!(0x009c_ced0, handle_attack(Ptr)),
+        entry!(
+            0x009c_d3d0,
+            combatprocedureattackmelee_invoke_word_at_14(Ptr)
+        ),
+        entry!(0x009c_d410, combatprocedureattackmelee_invoke(Ptr)),
+        entry!(
+            0x009c_e190,
+            combatprocedureattackmelee_invoke_set_move_mode(Ptr)
+        ),
+        entry!(
+            0x009c_f660,
+            combatprocedureattackmelee_update_empty_hook(Ptr, u32)
+        ),
+        entry!(0x009c_fbd0, combatprocedureattackmelee_test_movement_restrictions(Ptr, u16) -> bool),
+        entry!(
+            0x009c_fc00,
+            combatprocedureattackmelee_invoke_get_attacker(Ptr)
+        ),
+        entry!(0x009c_fc60, stop_moving(Ptr)),
+        entry!(0x009d_09a0, shutdown(Ptr)),
+        entry!(
+            0x009d_1bc0,
+            combatprocedureattackranged_invoke_controller_actor(Ptr, u8)
+        ),
+        entry!(0x009d_1c30, stop_firing(Ptr)),
+        entry!(0x009d_2570, shutdown_2(Ptr)),
+        entry!(0x009d_3b00, scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x009d_60f0, scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
+        entry!(0x009d_6b70, scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
+        entry!(0x009e_3970, detailedactorpathhandler_get_offset(Ptr) -> f32),
+        entry!(0x009e_9950, detailedactorpathhandler_construct(Ptr) -> Ptr),
+        entry!(0x009e_9a20, bs_simple_array_actor_avoidance_data_scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x009e_9dc0, player_mover_set_move_mode_preference(Ptr, u32)),
+        entry!(0x009e_9de0, player_mover_clear_move_mode(Ptr, u32)),
+        entry!(0x009e_a7c0, virtual_actor_path_handler_destruct(Ptr)),
+        entry!(0x009e_e040, dialogue_package_get_actor_started_conversation(Ptr) -> Ptr),
+        entry!(0x009e_f510, dialoguepackage_get_actor_head_track(Ptr) -> u8),
+        entry!(0x009e_f530, dialoguepackage_invoke_talking_actor(Ptr)),
+        entry!(0x009f_09b0, escort_actor_package_data_destruct(Ptr)),
+        entry!(
+            0x009f_0b70,
+            escort_actor_package_data_handle_deleted_reference(Ptr, Ptr)
+        ),
+        entry!(0x009f_10c0, flee_package_destruct(Ptr)),
+        entry!(0x009f_1140, flee_package_find_teleport_door(Ptr, u32, u32) -> bool),
+        entry!(0x009f_2a70, actor_package_data_destruct(Ptr)),
+        entry!(0x009f_2ba0, patrol_actor_package_data_init(Ptr, u32, u32) -> u8),
+        entry!(0x009f_3a70, sand_box_actor_package_data_destruct(Ptr)),
+        entry!(
+            0x009f_41c0,
+            sandboxpackage_update_should_pick_new_procedure(Ptr)
+        ),
+        entry!(0x009f_45e0, sandboxpackage_get_offset(Ptr) -> bool),
+        entry!(0x009f_4600, sandboxpackage_get_bool(Ptr) -> bool),
+        entry!(0x009f_4620, sandboxpackage_get_bool_2(Ptr) -> bool),
+        entry!(0x009f_54b0, sandboxpackage_get_bool_3(Ptr) -> bool),
+        entry!(0x009f_5690, sandboxpackage_get_bool_4(Ptr) -> bool),
+        entry!(0x009f_7410, spectator_package_destruct(Ptr)),
+        entry!(0x009f_8aa0, spectatorpackage_query(Ptr) -> Ptr),
+        entry!(0x009f_8ae0, spectatorpackage_construct(Ptr, u32, u32) -> Ptr),
+        entry!(
+            0x009f_8c70,
+            spectatorpackage_update_move_count(Ptr, u32, u32)
+        ),
+        entry!(
+            0x009f_8d00,
+            spectatorpackage_update_array_free_buffer(Ptr, u8)
+        ),
+    ]
+}

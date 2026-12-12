@@ -279,7 +279,7 @@ pub fn fn_005100d0(e: &mut Engine, this: Ptr, _unused_1: u32) -> Ptr {
 // Translated from 00510110 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Empties the list (`005102e0`).
 pub fn fn_00510110(e: &mut Engine, this: Ptr) {
-    fn_005102e0(e, this);
+    e.call(0x0051_02e0, &engine_core::args![this]);
 }
 
 // Translated from 00510130 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -357,7 +357,8 @@ pub fn fn_005101e0(e: &mut Engine, this: Ptr, previous: u32, node: u32) -> u32 {
 /// Appends `node` after the tail (`005101e0(tail, node)`) and returns it.
 pub fn fn_005102b0(e: &mut Engine, this: Ptr, node: u32) -> u32 {
     let tail = e.mem.u32(this.addr() + 8);
-    fn_005101e0(e, this, tail, node)
+    e.call(0x0051_01e0, &engine_core::args![this, tail, node])
+        .u32()
 }
 
 // Translated from 005102e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -397,7 +398,11 @@ pub fn fn_00510380(e: &mut Engine, _this: Ptr, node: u32) -> u32 {
 /// (`005103d0` with its length, `0044a670`).
 pub fn fn_005103a0(e: &mut Engine, this: Ptr, needle: u32, position: u32) -> u32 {
     let length = e.call(C_STRING_LENGTH, &args![needle]).u32();
-    fn_005103d0(e, this, needle, position, length)
+    e.call(
+        0x0051_03d0,
+        &engine_core::args![this, needle, position, length],
+    )
+    .u32()
 }
 
 // Translated from 005103d0 (decompiled, FalloutNV.exe 1.4.0.525)

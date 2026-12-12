@@ -1009,7 +1009,7 @@ fn new_item(e: &mut Engine, block: u32, tile: u32, value: u32) -> u32 {
 // Translated from 00754930 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Toggles the selection of a list item: `00754a00(this, tile, 2)`.
 pub fn fn_00754930(e: &mut Engine, this: Ptr, tile: u32) {
-    fn_00754a00(e, this, tile, 2);
+    e.call(0x0075_4a00, &engine_core::args![this, tile, 2i32]);
 }
 
 // Translated from 00754950 (decompiled, FalloutNV.exe 1.4.0.525)

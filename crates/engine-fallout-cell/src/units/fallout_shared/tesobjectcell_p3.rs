@@ -935,7 +935,7 @@ pub fn fn_005532a0(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32, w: f32) ->
 // Translated from 00553300 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Allocates `size` bytes aligned to 16 (cdecl): `fn_00553320(16, size)`.
 pub fn fn_00553300(e: &mut Engine, size: u32) -> u32 {
-    fn_00553320(e, 0x10, size)
+    e.call(0x0055_3320, &engine_core::args![0x10u8, size]).u32()
 }
 
 // Translated from 00553320 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1018,7 +1018,7 @@ pub fn fn_00553440(e: &mut Engine, this: Ptr, value: u32) {
 /// object, sets `00c93860(world, value + 0x14)` (0 for a null `value`)
 /// between two calls of `fn_005533c0`; stores `value` at `+0x20`.
 pub fn fn_00553480(e: &mut Engine, this: Ptr, value: u32) {
-    fn_005533f0(e, this, value);
+    e.call(0x0055_33f0, &engine_core::args![this, value]);
     let world = e.call(HOLDER_GET_WORLD, &args![this]).u32();
     if world != 0 {
         e.call(0x0055_33c0, &engine_core::args![this]);
@@ -1033,14 +1033,14 @@ pub fn fn_00553480(e: &mut Engine, this: Ptr, value: u32) {
 /// Havok world wrapper: runs `fn_005533f0(this, value)` and stores `value` at
 /// `+0x28`.
 pub fn fn_005534f0(e: &mut Engine, this: Ptr, value: u32) {
-    fn_005533f0(e, this, value);
+    e.call(0x0055_33f0, &engine_core::args![this, value]);
     e.mem.set_u32(this.addr() + 0x28, value);
 }
 
 // Translated from 00553520 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Calls the destructor [`hkp_world_cinfo_destructor`] of the world cinfo.
 pub fn fn_00553520(e: &mut Engine, this: Ptr) {
-    hkp_world_cinfo_destructor(e, this);
+    e.call(0x0055_3540, &engine_core::args![this]);
 }
 
 // Translated from 00553540 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1060,7 +1060,7 @@ pub fn hkp_world_cinfo_destructor(e: &mut Engine, this: Ptr) {
 /// destructor, then frees the block (`00538eb0`) when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn hkp_world_cinfo_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    hkp_world_cinfo_destructor(e, this);
+    e.call(0x0055_3540, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(CINFO_FREE, &args![this]);
     }
@@ -1972,7 +1972,7 @@ pub fn fn_00554590(e: &mut Engine, this: Ptr) -> Ptr {
 // Translated from 005545b0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Calls `fn_005545d0`.
 pub fn fn_005545b0(e: &mut Engine, this: Ptr) {
-    fn_005545d0(e, this);
+    e.call(0x0055_45d0, &engine_core::args![this]);
 }
 
 // Translated from 005545d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2094,14 +2094,14 @@ pub fn tes_object_cell_is_form_cell_child(e: &mut Engine, form: Ptr) -> u8 {
         u8::from(kind == 6 || (kind > 7 && kind <= 9))
     } else {
         let kind = e.call(FORM_TYPE_FROM_STRING, &args![first]).u32();
-        u8::from(fn_005548a0(e, kind as u8))
+        u8::from(e.call(0x0055_48a0, &engine_core::args![kind as u8]).bool())
     }
 }
 
 // Translated from 00554880 (decompiled, FalloutNV.exe 1.4.0.525)
 /// thiscall wrapper that ignores `this` and answers `fn_005548a0(kind)`.
 pub fn fn_00554880(e: &mut Engine, _unused_0: Ptr, kind: u8) -> bool {
-    fn_005548a0(e, kind)
+    e.call(0x0055_48a0, &engine_core::args![kind]).bool()
 }
 
 // Translated from 005548a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2122,7 +2122,7 @@ pub fn fn_00554910(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u8 {
         return 0;
     }
     let flag = u8::from(e.call(WORLD_BYTE_16, &args![world]).u8() == 0);
-    fn_00554960(e, this, flag);
+    e.call(0x0055_4960, &engine_core::args![this, flag]);
     flag
 }
 
@@ -2135,7 +2135,7 @@ pub fn fn_00554960(e: &mut Engine, this: Ptr<TESObjectCELL>, flag: u8) {
     let node = e.call(CELL_NODE_OF_CELL, &args![this]).u32();
     if world != 0 && node != 0 {
         e.vcall(world, WORLD_PREPARE_SLOT, &args![node, flag]);
-        fn_00554a20(e, this, flag);
+        e.call(0x0055_4a20, &engine_core::args![this, flag]);
         e.call(PREPARE_WITHOUT_LIGHTING, &args![node]);
     }
 }
@@ -3584,7 +3584,7 @@ pub fn fn_00557d50(e: &mut Engine, this: Ptr) -> Ptr {
 /// the report callback `fn_005586c0` at `+0x18` and `0` at `+0x1c`.
 /// Returns `this`. The map has no name for it.
 pub fn fn_00557da0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00557d50(e, this);
+    e.call(0x0055_7d50, &engine_core::args![this]);
     e.mem.set_u32(this.addr() + 0x18, RENDER_FAILURE_CALLBACK);
     e.mem.set_u32(this.addr() + 0x1c, 0);
     this
@@ -3796,7 +3796,7 @@ pub fn fn_00558600(e: &mut Engine, _this: Ptr, targets: [Ptr; 11]) {
 /// (`fn_00557d50`), then `006815c0` (a function that returns its `this`) on
 /// `+0x1c` and `+0x28`. Returns `this`. The map has no name for it.
 pub fn fn_00558690(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00557d50(e, this);
+    e.call(0x0055_7d50, &engine_core::args![this]);
     typed_call!(
         leaf::FAMILY,
         0x0068_15c0,
@@ -3814,7 +3814,7 @@ pub fn fn_00558690(e: &mut Engine, this: Ptr) -> Ptr {
 /// cdecl `(record)`: the report callback of the default configuration,
 /// `SaveRenderFailureData(record)`.
 pub fn fn_005586c0(e: &mut Engine, record: Ptr) {
-    tes_object_cell_save_render_failure_data(e, record);
+    e.call(0x0055_86e0, &engine_core::args![record]);
 }
 
 // Translated from 00557dd0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -345,9 +345,15 @@ pub fn fn_00801a60(e: &mut Engine, this: Ptr, first: u32, texture: u32, third: u
         return;
     }
     if e.mem.u8(at + 0x2b4) != 0 {
-        fn_00801ad0(e, this, first, texture, third, flag);
+        e.call(
+            0x0080_1ad0,
+            &engine_core::args![this, first, texture, third, flag],
+        );
     } else {
-        fn_00801bb0(e, this, first, texture, third, flag);
+        e.call(
+            0x0080_1bb0,
+            &engine_core::args![this, first, texture, third, flag],
+        );
     }
 }
 
@@ -781,7 +787,7 @@ pub fn fn_00802880(e: &mut Engine, this: Ptr, callback: u32) {
 /// Unnamed in the engine map (`thiscall`, two words): selects the entry named `name`
 /// ([`fn_00802a20`]): +0x18 = its index and +0x1C = `value`. Returns whether it was found.
 pub fn fn_008029c0(e: &mut Engine, this: Ptr, name: u32, value: u32) -> bool {
-    let index = fn_00802a20(e, this, name);
+    let index = e.call(0x0080_2a20, &engine_core::args![this, name]).i32();
     if index != -1 {
         e.mem.set_u32(this.addr() + 0x18, index as u32);
         e.mem.set_u32(this.addr() + 0x1c, value);
@@ -825,7 +831,8 @@ pub fn fn_00802a90(e: &mut Engine) {
     }
     let block = e.call(OPERATOR_NEW, &args![0x1120u32]).u32();
     let table = if block != 0 {
-        fn_008027d0(e, Ptr::new(block)).addr()
+        e.call(0x0080_27d0, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };

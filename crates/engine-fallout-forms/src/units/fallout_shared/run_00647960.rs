@@ -416,7 +416,12 @@ pub fn fn_00647f50(
     fifth: u8,
     sixth: u8,
 ) -> f32 {
-    let value = fn_00647d10(e, actor, second, third, 0, fourth, fifth, sixth);
+    let value = e
+        .call(
+            0x0064_7d10,
+            &engine_core::args![actor, second, third, 0u8, fourth, fifth, sixth],
+        )
+        .f32();
     f32::from_bits(x87_quiet_bits(value.to_bits()))
 }
 
@@ -433,7 +438,12 @@ pub fn fn_00647f90(
     fifth: u8,
     sixth: u8,
 ) -> f32 {
-    let value = fn_00647f00(e, actor, second, third, fourth, fifth, 0, sixth);
+    let value = e
+        .call(
+            0x0064_7f00,
+            &engine_core::args![actor, second, third, fourth, fifth, 0u8, sixth],
+        )
+        .f32();
     f32::from_bits(x87_quiet_bits(value.to_bits()))
 }
 

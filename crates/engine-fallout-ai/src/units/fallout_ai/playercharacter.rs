@@ -803,7 +803,7 @@ pub fn fn_0093a5d0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u8 {
 pub fn fn_0093a5f0(e: &mut Engine, this: Ptr<PlayerCharacter>, value: u8) {
     e.mem
         .set_u8(this.addr() + PlayerCharacter::bAiControlledToPos.off, value);
-    let controlled = fn_0093a740(e, this);
+    let controlled = e.call(0x0093_a740, &engine_core::args![this]).bool();
     e.vcall(this.addr(), 0x258, &args![!controlled as u32]);
 }
 
@@ -857,7 +857,7 @@ pub fn fn_0093a6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, value: u8) {
         this.addr() + PlayerCharacter::bAiControlledFromPos.off,
         value,
     );
-    let controlled = fn_0093a740(e, this);
+    let controlled = e.call(0x0093_a740, &engine_core::args![this]).bool();
     e.vcall(this.addr(), 0x258, &args![!controlled as u32]);
 }
 
@@ -1798,7 +1798,7 @@ pub fn player_character_request_position_player(
     e.set(this, PlayerCharacter::pQueuedTargetLoc, request.cast());
     let tes = e.global::<u32>(TES_SINGLETON);
     if e.call(0x0045_1530, &args![tes]).bool() {
-        player_character_handle_position_player_request(e, this);
+        e.call(0x0093_bea0, &engine_core::args![this]);
     }
 }
 
@@ -7845,7 +7845,8 @@ pub fn fn_0094c3d0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, actor_
 /// [`fn_0094c3d0`].
 pub fn fn_0094c460(e: &mut Engine, this: Ptr, actor_value: u32) -> f32 {
     let player = Ptr::new(this.addr().wrapping_sub(ACTOR_VALUE_OWNER_BASE));
-    fn_0094c3d0(e, player, 0, actor_value)
+    e.call(0x0094_c3d0, &engine_core::args![player, 0u32, actor_value])
+        .f32()
 }
 
 /// Global pointer to the actor the look code of modes 1 to 3 turns the player

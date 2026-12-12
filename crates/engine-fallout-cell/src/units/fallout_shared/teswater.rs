@@ -2672,7 +2672,7 @@ fn publish_height_scale(e: &mut Engine, value: f32, destination: u32) {
 // Translated from 004e4430 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `ceilf`: `fn_004e4450`.
 pub fn fn_004e4430(e: &mut Engine, value: f32) -> f32 {
-    fn_004e4450(e, value)
+    e.call(0x004e_4450, &engine_core::args![value]).f32()
 }
 
 // Translated from 004e4450 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2685,7 +2685,7 @@ pub fn fn_004e4450(e: &mut Engine, value: f32) -> f32 {
 // Translated from 004e4470 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `cosf`: `fn_004e4490`.
 pub fn fn_004e4470(e: &mut Engine, value: f32) -> f32 {
-    fn_004e4490(e, value)
+    e.call(0x004e_4490, &engine_core::args![value]).f32()
 }
 
 // Translated from 004e4490 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2698,7 +2698,7 @@ pub fn fn_004e4490(e: &mut Engine, value: f32) -> f32 {
 // Translated from 004e44b0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `sinf`: `fn_004e44d0`.
 pub fn fn_004e44b0(e: &mut Engine, value: f32) -> f32 {
-    fn_004e44d0(e, value)
+    e.call(0x004e_44d0, &engine_core::args![value]).f32()
 }
 
 // Translated from 004e44d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3828,11 +3828,16 @@ pub fn tes_water_system_remove_tes_object_from_water_group(
     if reference == 0 && (object == 0 || e.call(REFERENCE_PARENT_CELL, &args![object]).u32() == 0) {
         return;
     }
-    let group = fn_004e59f0(e, this, reference, object, height);
+    let group = e
+        .call(
+            0x004e_59f0,
+            &engine_core::args![this, reference, object, height],
+        )
+        .u32();
     if group == 0 {
         return;
     }
-    tes_water_system_remove_tes_object_from_water_group_ov2(e, this, object, group);
+    e.call(0x004e_5e50, &engine_core::args![this, object, group]);
 }
 
 // Translated from 004e5e50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4605,16 +4610,19 @@ pub fn fn_004e7730(
     normals: bool,
     colors: bool,
 ) -> u32 {
-    tes_water_system_create_quad_data(
-        e,
-        this.addr(),
-        size,
-        size,
-        ignored_word,
-        texture_scale,
-        normals,
-        colors,
+    e.call(
+        0x004e_7770,
+        &engine_core::args![
+            this.addr(),
+            size,
+            size,
+            ignored_word,
+            texture_scale,
+            normals,
+            colors
+        ],
     )
+    .u32()
 }
 
 // Translated from 004e7770 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -8080,7 +8088,7 @@ pub fn fn_004ed780(e: &mut Engine, this: u32, value: f32) -> u32 {
 /// map has no name): `004ed960(this, size)`, then the vtable `0x010231f4`.
 /// Returns `this`.
 pub fn fn_004ed7a0(e: &mut Engine, this: u32, size: u32) -> u32 {
-    fn_004ed960(e, this, size);
+    e.call(0x004e_d960, &engine_core::args![this, size]);
     e.mem.set_u32(this, REFERENCE_MAP_VTABLE);
     this
 }
@@ -8089,7 +8097,7 @@ pub fn fn_004ed7a0(e: &mut Engine, this: u32, size: u32) -> u32 {
 /// `NiTPointerMap<TESWaterForm *, bool>` constructor: `004eda60(this,
 /// size)`, then the vtable `0x01023214`. Returns `this`.
 pub fn fn_004ed7d0(e: &mut Engine, this: u32, size: u32) -> u32 {
-    fn_004eda60(e, this, size);
+    e.call(0x004e_da60, &engine_core::args![this, size]);
     e.mem.set_u32(this, WATER_FORM_MAP_VTABLE);
     this
 }

@@ -435,8 +435,8 @@ pub fn interface_manager_is_current_rendered_menu_topmost(e: &mut Engine) -> boo
     {
         return false;
     }
-    if interface_manager_is_in_pipboy_menu(e) {
-        return interface_manager_is_pipboy_menu_topmost(e);
+    if e.call(0x0071_78a0, &[]).bool() {
+        return e.call(0x0071_7920, &[]).bool();
     }
     let state = e.call(GET_STATE_OBJECT, &args![1u32]).u32();
     if e.call(STATE_OBJECT_FLAG, &args![state]).bool() {
@@ -567,7 +567,7 @@ pub fn interface_manager_clear_menu_button(e: &mut Engine, button: i32) {
     }
     let object = e.global::<u32>(OBJECT_011DEA0C);
     let target = e.call(0x0087_7720, &args![object]).u32();
-    let mapped = fn_007189c0(e, button);
+    let mapped = e.call(0x0071_89c0, &engine_core::args![button]).i32();
     e.call(0x00a2_5560, &args![target, mapped]);
 }
 
@@ -1103,7 +1103,8 @@ pub fn system_color_manager_get_instance(e: &mut Engine) -> Ptr<SystemColorManag
     if e.global::<u32>(SYSTEM_COLOR_MANAGER_INSTANCE) == 0 {
         let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
         let manager = if block != 0 {
-            system_color_manager_new(e, Ptr::new(block)).addr()
+            e.call(0x0071_8c90, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };
@@ -1163,12 +1164,46 @@ pub fn system_color_manager_new(
 ) -> Ptr<SystemColorManager> {
     e.call(0x0048_f200, &args![this]);
     e.set(this, SystemColorManager::iNextID, 1);
-    fn_00718db0(e, this, 0x0106_f404, 0xff, 0xb6, 0x42, 0x011d_8ad4, 1);
-    fn_00718ee0(e, this, 0x0106_f3fc, 0xff, 0x43, 0x2a, 2);
-    fn_00718ee0(e, this, 0x0102_93a8, 0x21, 0xe7, 0x79, 3);
-    fn_00718db0(e, this, 0x0101_fb30, 0xff, 0xb6, 0x42, 0x011d_8ae4, 4);
-    fn_00718ee0(e, this, 0x0106_f3f0, 0xff, 0xb6, 0x42, -1);
-    fn_00718ee0(e, this, 0x0106_f3e8, 0xff, 0xb6, 0x42, -1);
+    e.call(
+        0x0071_8db0,
+        &engine_core::args![
+            this,
+            0x0106_f404u32,
+            0xffu32,
+            0xb6u32,
+            0x42u32,
+            0x011d_8ad4u32,
+            1i32
+        ],
+    );
+    e.call(
+        0x0071_8ee0,
+        &engine_core::args![this, 0x0106_f3fcu32, 0xffu32, 0x43u32, 0x2au32, 2i32],
+    );
+    e.call(
+        0x0071_8ee0,
+        &engine_core::args![this, 0x0102_93a8u32, 0x21u32, 0xe7u32, 0x79u32, 3i32],
+    );
+    e.call(
+        0x0071_8db0,
+        &engine_core::args![
+            this,
+            0x0101_fb30u32,
+            0xffu32,
+            0xb6u32,
+            0x42u32,
+            0x011d_8ae4u32,
+            4i32
+        ],
+    );
+    e.call(
+        0x0071_8ee0,
+        &engine_core::args![this, 0x0106_f3f0u32, 0xffu32, 0xb6u32, 0x42u32, -1i32],
+    );
+    e.call(
+        0x0071_8ee0,
+        &engine_core::args![this, 0x0106_f3e8u32, 0xffu32, 0xb6u32, 0x42u32, -1i32],
+    );
     this
 }
 
@@ -1444,11 +1479,14 @@ pub fn system_color_manager_get_color(
     id: u32,
     color: Ptr,
 ) -> bool {
-    let found = system_color_manager_find(e, this, id);
+    let found = e.call(0x0071_8fb0, &engine_core::args![this, id]).u32();
     if found == 0 {
         return false;
     }
-    system_color_get_color(e, Ptr::new(found), color);
+    e.call(
+        0x0071_93b0,
+        &engine_core::args![Ptr::<()>::new(found), color],
+    );
     true
 }
 
@@ -1456,7 +1494,7 @@ pub fn system_color_manager_get_color(
 /// The packed color of the system color `id` (its virtual `GetColor`,
 /// slot 4), 0 when there is none.
 pub fn fn_007190a0(e: &mut Engine, this: Ptr<SystemColorManager>, id: u32) -> u32 {
-    let found = system_color_manager_find(e, this, id);
+    let found = e.call(0x0071_8fb0, &engine_core::args![this, id]).u32();
     if found == 0 {
         return 0;
     }
@@ -1473,11 +1511,14 @@ pub fn system_color_manager_set_color(
     id: u32,
     color: Ptr,
 ) -> bool {
-    let found = system_color_manager_find(e, this, id);
+    let found = e.call(0x0071_8fb0, &engine_core::args![this, id]).u32();
     if found == 0 {
         return false;
     }
-    system_color_set_color(e, Ptr::new(found), color);
+    e.call(
+        0x0071_9490,
+        &engine_core::args![Ptr::<()>::new(found), color],
+    );
     true
 }
 
@@ -1485,7 +1526,7 @@ pub fn system_color_manager_set_color(
 /// Sets the packed color of the system color `id` through its virtual
 /// `SetColor` (slot 8). Returns whether it was found.
 pub fn fn_00719120(e: &mut Engine, this: Ptr<SystemColorManager>, id: u32, value: u32) -> bool {
-    let found = system_color_manager_find(e, this, id);
+    let found = e.call(0x0071_8fb0, &engine_core::args![this, id]).u32();
     if found == 0 {
         return false;
     }
@@ -1803,7 +1844,10 @@ pub fn fn_00719630(e: &mut Engine, this: Ptr<InterfaceManagerFields>, _unused_1:
 pub fn fn_00719740(e: &mut Engine, _unused_0: Ptr<InterfaceManagerFields>, flag: u8) {
     e.call(SET_RENDERER_FLAG, &args![RENDERER_OBJECT, flag]);
     let manager = e.call(GET_MANAGER, &args![]).u32();
-    fn_00719630(e, Ptr::new(manager), (flag == 0) as u32);
+    e.call(
+        0x0071_9630,
+        &engine_core::args![Ptr::<()>::new(manager), (flag == 0) as u32],
+    );
     let object = e.global::<u32>(OBJECT_011DEA0C);
     let target = e.call(GET_OBJECT_FROM_011DEA0C, &args![object]).u32();
     e.call(STORE_BYTE, &args![target, flag]);

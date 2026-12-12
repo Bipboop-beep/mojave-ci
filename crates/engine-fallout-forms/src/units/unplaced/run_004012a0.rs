@@ -203,7 +203,7 @@ pub fn fn_004017a0(e: &mut Engine, form: Ptr) {
 /// Unnamed in the engine map (`ECX` only, plain `RET`): removes the form from the sorted
 /// list (`004017a0`). The destructor `004012d0` runs it.
 pub fn fn_00401330(e: &mut Engine, this: Ptr) {
-    fn_004017a0(e, this);
+    e.call(0x0040_17a0, &engine_core::args![this]);
 }
 
 // Translated from 004012d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -214,7 +214,7 @@ pub fn fn_00401330(e: &mut Engine, this: Ptr) {
 /// (the `TESForm` destructor).
 pub fn fn_004012d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_144c);
-    fn_00401330(e, this);
+    e.call(0x0040_1330, &engine_core::args![this]);
     e.call(0x0048_3630, &args![this]);
 }
 

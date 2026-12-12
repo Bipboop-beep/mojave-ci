@@ -2797,7 +2797,11 @@ pub fn tes_data_handler_get_cell_from_world_coord(
 ) -> Ptr {
     let cell_x = e.call(FLOAT_TO_INT, &args![x]).i32() >> 12;
     let cell_y = e.call(FLOAT_TO_INT, &args![y]).i32() >> 12;
-    fn_00461c20(e, this, cell_x, cell_y, world, create)
+    e.call(
+        0x0046_1c20,
+        &engine_core::args![this, cell_x, cell_y, world, create],
+    )
+    .ptr()
 }
 
 // Translated from 00461c20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4238,7 +4242,7 @@ pub fn nav_mesh_array_get_nav_mesh_by_index(
 ) -> Ptr {
     let size = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
     if index >= size {
-        fn_00464fc0(e, out, 0);
+        e.call(0x0046_4fc0, &engine_core::args![out, 0u32]);
     } else {
         let element = typed_call!(
             leaf::FAMILY,

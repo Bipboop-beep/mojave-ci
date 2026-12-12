@@ -204,7 +204,7 @@ pub fn tes_response_load(e: &mut Engine, this: Ptr<TesResponse>, file: Ptr) {
     }
     e.call(GET_CHUNK_DATA, &args![file, this, RESPONSE_DATA_SIZE]);
     if e.call(FILE_NEEDS_SWAP, &args![file]).u8() != 0 {
-        fn_00616c70(e, this);
+        e.call(0x0061_6c70, &engine_core::args![this]);
     }
 }
 
@@ -443,7 +443,12 @@ pub fn fn_00616f40(
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, speaker))
             .into_ret()
             .ptr();
-        return tes_response_get_audio_full_path(e, this, form, quest, topic, info, result);
+        return e
+            .call(
+                0x0061_6fa0,
+                &engine_core::args![this, form, quest, topic, info, result],
+            )
+            .bool();
     }
     false
 }

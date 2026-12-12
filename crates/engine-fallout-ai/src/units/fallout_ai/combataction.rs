@@ -280,7 +280,7 @@ pub fn combat_action_get_debug_text(
     size: u32,
     _unused_3: u32,
 ) {
-    let name = combat_action_get_name(e, this);
+    let name = e.call(0x0097_9e20, &engine_core::args![this]).u32();
     e.call(COPY_TEXT, &args![buffer, size, name]);
 }
 

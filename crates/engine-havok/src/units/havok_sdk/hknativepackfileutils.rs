@@ -673,7 +673,10 @@ pub fn fn_00dc0ec0(e: &mut Engine, this: Ptr, _unused_1: u32, _unused_2: u32) ->
 /// two stack words in the opposite order: `(buffer, second, first)`.
 pub fn hk_native_resource_get_imports_exports(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     let buffer = e.mem.u32(this.addr() + 8);
-    hk_native_packfile_utils_get_imports_exports(e, Ptr::new(buffer), second, first);
+    e.call(
+        0x00dc_08f0,
+        &engine_core::args![Ptr::<()>::new(buffer), second, first],
+    );
 }
 
 // Translated from 00dc0ef0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -684,7 +687,10 @@ pub fn hk_native_resource_call_destructors(e: &mut Engine, this: Ptr) {
     if e.mem.u32(this.addr() + 0x14) != 0 {
         let buffer = e.mem.u32(this.addr() + 8);
         let size = e.mem.u32(this.addr() + 0xc);
-        hk_native_packfile_utils_unload(e, Ptr::new(buffer), size);
+        e.call(
+            0x00dc_0de0,
+            &engine_core::args![Ptr::<()>::new(buffer), size],
+        );
         e.mem.set_u32(this.addr() + 0x14, 0);
         e.mem.set_u32(this.addr() + 0x18, 0);
     }
@@ -703,7 +709,10 @@ pub fn hk_native_resource_destructor(e: &mut Engine, this: Ptr) {
     if e.mem.u32(base + 0x14) != 0 {
         let buffer = e.mem.u32(base + 8);
         let size = e.mem.u32(base + 0xc);
-        hk_native_packfile_utils_unload(e, Ptr::new(buffer), size);
+        e.call(
+            0x00dc_0de0,
+            &engine_core::args![Ptr::<()>::new(buffer), size],
+        );
         e.mem.set_u32(base + 0x14, 0);
         e.mem.set_u32(base + 0x18, 0);
     }

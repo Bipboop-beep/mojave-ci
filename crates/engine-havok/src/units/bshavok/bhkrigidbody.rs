@@ -1774,7 +1774,7 @@ pub fn fn_00c8e940(e: &mut Engine, root: Ptr, out_centre: Ptr, out_total: Ptr) {
 /// action/constraint list (`004ee840`) and runs `bhkEntity::~bhkEntity`.
 pub fn bhk_rigid_body_destruct(e: &mut Engine, this: Ptr<BhkRigidBody>) {
     e.mem.set_u32(this.addr(), BHK_RIGID_BODY_VTABLE);
-    bhk_rigid_body_kill(e, this);
+    e.call(0x00c8_da40, &engine_core::args![this]);
     let count = e.mem.u32(RIGID_BODY_COUNT);
     e.mem.set_u32(RIGID_BODY_COUNT, count.wrapping_sub(1));
     e.call(
@@ -1833,7 +1833,7 @@ pub fn bhk_rigid_body_load_binary(e: &mut Engine, this: Ptr<BhkRigidBody>, strea
 pub fn bhk_rigid_body_remove(e: &mut Engine, this: Ptr<BhkRigidBody>) -> u32 {
     let flags = e.get(this, BhkRigidBody::iFlags);
     e.set(this, BhkRigidBody::iFlags, flags & 0xffff_ff77);
-    bhk_rigid_body_remove_action_constraints_from_world(e, this);
+    e.call(0x00c8_e770, &engine_core::args![this]);
     e.call(ENTITY_REMOVE, &args![this]).u32()
 }
 

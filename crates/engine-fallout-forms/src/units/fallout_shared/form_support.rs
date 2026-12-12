@@ -26,7 +26,7 @@ pub fn set_form_type(e: &mut Engine, this: Ptr<TESForm>, kind: u8) -> Ptr<TESFor
 /// Constructs the form registry's editor-ID map; the second stack word is
 /// narrowed to a byte before the base call. Both stack words are consumed.
 pub fn construct_editor_id_map(e: &mut Engine, this: Ptr, buckets: u32, flag: u8) -> Ptr {
-    construct_case_insensitive_map(e, this, buckets, flag);
+    e.call(0x0048_6ee0, &engine_core::args![this, buckets, flag]);
     e.mem.set_u32(this.addr(), 0x0101_cab8);
     this
 }
@@ -34,7 +34,7 @@ pub fn construct_editor_id_map(e: &mut Engine, this: Ptr, buckets: u32, flag: u8
 // Translated from 00486ee0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Constructs the string-map base, then installs vtable `0101cb38`.
 pub fn construct_case_insensitive_map(e: &mut Engine, this: Ptr, buckets: u32, flag: u8) -> Ptr {
-    construct_string_map(e, this, buckets, flag);
+    e.call(0x0048_6f40, &engine_core::args![this, buckets, flag]);
     e.mem.set_u32(this.addr(), 0x0101_cb38);
     this
 }
@@ -43,7 +43,7 @@ pub fn construct_case_insensitive_map(e: &mut Engine, this: Ptr, buckets: u32, f
 /// Constructs the pointer-map base, installs `0101cad8`, and writes only
 /// the flag byte at +0x10 (not the adjacent padding).
 pub fn construct_string_map(e: &mut Engine, this: Ptr, buckets: u32, flag: u8) -> Ptr {
-    construct_pointer_map(e, this, buckets);
+    e.call(0x0048_6f70, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), 0x0101_cad8);
     e.mem.set_u8(this.addr() + 0x10, flag);
     this
@@ -75,7 +75,7 @@ pub fn construct_bucket_map(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
 // Translated from 004701d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Constructs the form registry's array base, then installs `01019a3c`.
 pub fn construct_form_array(e: &mut Engine, this: Ptr, capacity: u32, grow_by: u32) -> Ptr {
-    construct_form_array_base(e, this, capacity, grow_by);
+    e.call(0x0047_05e0, &engine_core::args![this, capacity, grow_by]);
     e.mem.set_u32(this.addr(), 0x0101_9a3c);
     this
 }

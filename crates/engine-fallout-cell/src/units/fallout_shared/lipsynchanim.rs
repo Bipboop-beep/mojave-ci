@@ -128,7 +128,7 @@ pub fn lip_synch_anim_load_from_file(e: &mut Engine, path: u32) -> u32 {
     let file = e
         .call(FILE_FINDER_GET_FILE, &args![path, 0u32, 0x4000u32, 0x10u32])
         .u32();
-    lip_synch_anim_load_from_file_ov2(e, file)
+    e.call(0x004d_5350, &engine_core::args![file]).u32()
 }
 
 // Translated from 004d5350 (decompiled, FalloutNV.exe 1.4.0.525)

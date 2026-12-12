@@ -441,15 +441,15 @@ pub fn fn_005fc3a0(e: &mut Engine, this: Ptr, source: u32) {
     let flag = e
         .call(0x005f_c4d0, &engine_core::args![Ptr::<()>::new(other)])
         .bool();
-    fn_005fc4f0(e, this, u8::from(flag));
+    e.call(0x005f_c4f0, &engine_core::args![this, u8::from(flag)]);
     let flag = e
         .call(0x005f_c530, &engine_core::args![Ptr::<()>::new(other)])
         .bool();
-    fn_005fc550(e, this, u8::from(flag));
+    e.call(0x005f_c550, &engine_core::args![this, u8::from(flag)]);
     let flag = e
         .call(0x005f_c590, &engine_core::args![Ptr::<()>::new(other)])
         .bool();
-    fn_005fc5b0(e, this, u8::from(flag));
+    e.call(0x005f_c5b0, &engine_core::args![this, u8::from(flag)]);
 }
 
 // Translated from 005fc420 (decompiled, FalloutNV.exe 1.4.0.525)

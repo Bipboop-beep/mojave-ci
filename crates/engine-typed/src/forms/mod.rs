@@ -207,6 +207,7 @@ pub mod load_screen;
 pub mod media;
 pub mod methods;
 pub mod object;
+pub mod operations;
 pub mod package;
 pub mod package_data;
 pub mod package_flags;
@@ -1410,6 +1411,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
+    all.extend(operations::funcs());
     all.extend(records::funcs());
     all
 }

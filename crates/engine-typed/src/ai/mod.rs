@@ -292,6 +292,7 @@ pub mod mobile_object;
 pub mod mobile_object_dialogue;
 pub mod movement;
 pub mod movement_step;
+pub mod operations;
 pub mod playercharacter_p3;
 pub mod playercharacter_p4;
 pub mod process_lists;
@@ -2491,6 +2492,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
+    all.extend(operations::funcs());
     all.extend(records::funcs());
     all
 }

@@ -600,15 +600,18 @@ pub fn fn_00e118e0(e: &mut Engine, this: Ptr, triangle: Ptr, out: Ptr, check: u8
     let v0 = e.mem.u32(t + TRIANGLE_VERTEX_0);
     let v1 = e.mem.u32(t + TRIANGLE_VERTEX_1);
     let v2 = e.mem.u32(t + TRIANGLE_VERTEX_2);
-    mesh_set_plane(
-        e,
-        this,
-        Ptr::new(v0 + VERTEX_POSITION),
-        Ptr::new(v1 + VERTEX_POSITION),
-        Ptr::new(v2 + VERTEX_POSITION),
-        out,
-        check,
+    e.call(
+        0x00e1_1710,
+        &engine_core::args![
+            this,
+            Ptr::<()>::new(v0 + VERTEX_POSITION),
+            Ptr::<()>::new(v1 + VERTEX_POSITION),
+            Ptr::<()>::new(v2 + VERTEX_POSITION),
+            out,
+            check
+        ],
     )
+    .u8()
 }
 
 // Translated from 00e11910 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1331,8 +1334,14 @@ pub fn fn_00e23d70(e: &mut Engine, this: Ptr) {
 /// `hkgpAbstractMesh<Edge, Vertex, Triangle>::reset` (Xbox PDB; `this` is ECX): releases the
 /// blocks of the pools at `this + 8` and `this + 0x20` (`00e234e0`).
 pub fn hkgp_abstract_mesh_reset_00e238e0(e: &mut Engine, this: Ptr) {
-    fn_00e234e0(e, Ptr::new(this.addr() + MESH_VERTEX_POOL));
-    fn_00e234e0(e, Ptr::new(this.addr() + MESH_TRIANGLE_POOL));
+    e.call(
+        0x00e2_34e0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL)],
+    );
+    e.call(
+        0x00e2_34e0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL)],
+    );
 }
 
 // Translated from 00e24a80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1340,8 +1349,14 @@ pub fn hkgp_abstract_mesh_reset_00e238e0(e: &mut Engine, this: Ptr) {
 /// blocks of the pool at `this + 8` (`0x288`-byte blocks, `00e239c0`) and of the pool at
 /// `this + 0x20` (`0x488`-byte blocks, `00e23a10`).
 pub fn hkgp_abstract_mesh_reset_00e24a80(e: &mut Engine, this: Ptr) {
-    fn_00e239c0(e, Ptr::new(this.addr() + MESH_VERTEX_POOL));
-    fn_00e23a10(e, Ptr::new(this.addr() + MESH_TRIANGLE_POOL));
+    e.call(
+        0x00e2_39c0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL)],
+    );
+    e.call(
+        0x00e2_3a10,
+        &engine_core::args![Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL)],
+    );
 }
 
 // Translated from 00e23b50 (decompiled, FalloutNV.exe 1.4.0.525)

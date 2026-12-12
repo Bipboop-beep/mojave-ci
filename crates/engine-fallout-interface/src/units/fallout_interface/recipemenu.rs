@@ -1227,7 +1227,10 @@ pub fn list_box_tes_condition_item_scalar_deleting_destructor(
 /// method (folded name): the list's tile at index `NumUnfiltered - 1` (`fn_0072bab0`, then
 /// vtable +0x14 with 0), its `EAX` returned.
 pub fn fn_0072ba50(e: &mut Engine, this: Ptr<ListBox>) -> u32 {
-    let last = fn_0072bab0(e, this).wrapping_sub(1);
+    let last = e
+        .call(0x0072_bab0, &engine_core::args![this])
+        .i32()
+        .wrapping_sub(1);
     e.vcall(this.addr(), 0x14, &args![last, 0u32]).u32()
 }
 
@@ -1660,9 +1663,18 @@ pub fn fn_00726f50(e: &mut Engine, this: Ptr) {
     let owner = e.global::<u32>(OWNER_011C3F2C);
     e.call(DESTRUCTOR_STEP_0046FB20, &args![owner]);
     e.set_global(RECIPE_MENU, 0u32);
-    fn_0072b2e0(e, Ptr::new(this.addr() + CONDITIONAL_LIST));
-    fn_0072a890(e, Ptr::new(this.addr() + INGREDIENT_LIST));
-    fn_00729a70(e, Ptr::new(this.addr() + RECIPE_LIST));
+    e.call(
+        0x0072_b2e0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + CONDITIONAL_LIST)],
+    );
+    e.call(
+        0x0072_a890,
+        &engine_core::args![Ptr::<()>::new(this.addr() + INGREDIENT_LIST)],
+    );
+    e.call(
+        0x0072_9a70,
+        &engine_core::args![Ptr::<()>::new(this.addr() + RECIPE_LIST)],
+    );
     e.call(MENU_DESTRUCTOR, &args![this]);
 }
 
@@ -2683,7 +2695,10 @@ pub fn fn_00728a30(e: &mut Engine, now: u8) {
         if me(e) != 0 {
             let menu = me(e);
             let category = 0;
-            fn_00727680(e, Ptr::new(menu), 0, category);
+            e.call(
+                0x0072_7680,
+                &engine_core::args![Ptr::<()>::new(menu), 0u32, category],
+            );
         }
         e.set_global(REFRESH_011D8EA4, 0u8);
     } else {

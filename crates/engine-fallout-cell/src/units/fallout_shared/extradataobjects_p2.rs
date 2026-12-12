@@ -834,7 +834,7 @@ pub fn fn_00435e00(e: &mut Engine, this: Ptr) -> f32 {
 /// `ExtraFriendHits::GetHitCount` (Xbox PDB): drops the old hits, then
 /// returns how many remain.
 pub fn extra_friend_hits_get_hit_count(e: &mut Engine, this: Ptr<ExtraFriendHits>) -> u32 {
-    extra_friend_hits_remove_old_hits(e, this);
+    e.call(0x0043_5e40, &engine_core::args![this]);
     let hits = this.at(ExtraFriendHits::Hits);
     array_size(e, hits)
 }
@@ -2693,7 +2693,7 @@ pub fn fixed_string_construct(e: &mut Engine, this: Ptr, text: u32) -> Ptr {
 /// The destructor of a fixed string that the engine map has no name for:
 /// releases the text (`004381d0`).
 pub fn fixed_string_destruct(e: &mut Engine, this: Ptr) {
-    fixed_string_release(e, this);
+    e.call(0x0043_81d0, &engine_core::args![this]);
 }
 
 // Translated from 004381d0 (decompiled, FalloutNV.exe 1.4.0.525)

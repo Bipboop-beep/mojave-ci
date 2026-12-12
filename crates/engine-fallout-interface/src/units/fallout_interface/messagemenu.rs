@@ -1565,9 +1565,11 @@ pub fn fn_007aa6a0(e: &mut Engine, value: u8) {
 pub fn message_menu_disable_message_menu(e: &mut Engine, disable: u8) {
     e.set_global(DISABLE_MESSAGE_MENU, disable);
     if menu_object(e) != 0 && e.global::<u8>(DISABLE_MESSAGE_MENU) != 0 {
-        message_menu_close(e);
+        e.call(0x007a_8df0, &[]);
     }
-    if menu_object(e) == 0 && e.global::<u8>(DISABLE_MESSAGE_MENU) == 0 && !fn_007a92a0(e).is_null()
+    if menu_object(e) == 0
+        && e.global::<u8>(DISABLE_MESSAGE_MENU) == 0
+        && !e.call(0x007a_92a0, &[]).ptr::<()>().is_null()
     {
         let setting = e.call(SETTING_INT_POINTER, &args![SETTING_011C3EA4]).u32();
         if e.mem.i32(setting) > 1 {
@@ -1576,7 +1578,7 @@ pub fn message_menu_disable_message_menu(e: &mut Engine, disable: u8) {
                 &args![7u32, 0u32, 0u32, 0u32, 1u32, 0u32],
             );
         } else {
-            message_menu_create(e);
+            e.call(0x007a_8ba0, &[]);
         }
     }
 }
@@ -1835,14 +1837,14 @@ pub fn message_menu_set_pause_menu_mode(e: &mut Engine, pause: u8) {
     if pause != 0 {
         let size = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, ENTRY_LIST));
         e.set_global(START_INDEX, size);
-        message_menu_close(e);
+        e.call(0x007a_8df0, &[]);
         let flag = e.global::<u8>(DISABLE_MESSAGE_MENU);
         e.set_global(SAVED_DISABLE_FLAG, flag);
-        message_menu_disable_message_menu(e, 0);
+        e.call(0x007a_a6b0, &engine_core::args![0u8]);
     } else {
         e.set_global(START_INDEX, 0u32);
         let saved = e.global::<u8>(SAVED_DISABLE_FLAG);
-        message_menu_disable_message_menu(e, saved);
+        e.call(0x007a_a6b0, &engine_core::args![saved]);
     }
 }
 
@@ -1852,7 +1854,11 @@ pub fn message_menu_set_pause_menu_mode(e: &mut Engine, pause: u8) {
 /// length to `fn_007ab0a0`.
 pub fn fn_007aaf80(e: &mut Engine, this: u32, pos: u32, count: u32, text: u32) -> u32 {
     let length = e.call(C_STRING_LENGTH, &args![text]).u32();
-    fn_007ab0a0(e, this, pos, count, text, length)
+    e.call(
+        0x007a_b0a0,
+        &engine_core::args![this, pos, count, text, length],
+    )
+    .u32()
 }
 
 // Translated from 007aafb0 (decompiled, FalloutNV.exe 1.4.0.525)

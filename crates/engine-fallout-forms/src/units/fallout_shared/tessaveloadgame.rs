@@ -1534,7 +1534,7 @@ pub fn changes_map_scalar_deleting_destructor(
 /// `ChangeData`, then runs the `NiTPointerMap` base destructor (`00863640`).
 pub fn fn_00854f00(e: &mut Engine, this: Ptr<ChangesMap>) {
     e.mem.set_u32(this.addr(), CHANGES_MAP_VTABLE);
-    changes_map_remove_all_changes(e, this);
+    e.call(0x0085_4f60, &engine_core::args![this]);
     e.call(CHANGES_MAP_BASE_DESTRUCT, &args![this]);
 }
 
@@ -1606,7 +1606,7 @@ pub fn fn_00855100(e: &mut Engine, this: Ptr<ChangesMap>, key: u32) -> Ptr<Chang
 /// The `ChangeData` of `form` (looked up by the form's key), or null.
 pub fn fn_00855130(e: &mut Engine, this: Ptr<ChangesMap>, form: Ptr) -> Ptr<ChangeData> {
     let key = form_key(e, form);
-    fn_00855100(e, this, key)
+    e.call(0x0085_5100, &engine_core::args![this, key]).ptr()
 }
 
 // Translated from 00855150 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1636,7 +1636,8 @@ pub fn fn_00855150(e: &mut Engine, this: Ptr<ChangesMap>, form: Ptr, flags: u32)
 /// `fn_00855220` for the key of `form`.
 pub fn fn_008551f0(e: &mut Engine, this: Ptr<ChangesMap>, form: Ptr, force: u8) -> bool {
     let key = form_key(e, form);
-    fn_00855220(e, this, key, force)
+    e.call(0x0085_5220, &engine_core::args![this, key, force])
+        .bool()
 }
 
 // Translated from 00855220 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2260,7 +2261,7 @@ pub fn tes_save_load_game_remove_changes(
 ) {
     if !e.call(FORM_IS_DELETED, &args![form]).bool() {
         let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-        fn_008551f0(e, changes, form, force);
+        e.call(0x0085_51f0, &engine_core::args![changes, form, force]);
     }
 }
 
@@ -3264,7 +3265,7 @@ pub fn tes_save_load_game_write_file(
     buffer: Ptr,
     size: u32,
 ) {
-    fn_00857b50(e, this, file, buffer, size);
+    e.call(0x0085_7b50, &engine_core::args![this, file, buffer, size]);
 }
 
 // Translated from 008586d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3952,7 +3953,9 @@ pub fn fn_00859690(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cell: Ptr) -> boo
 /// follows them is not reachable and is not translated).
 pub fn fn_008598d0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form_id: u32) {
     let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-    let change_data = fn_00855100(e, changes, form_id);
+    let change_data = e
+        .call(0x0085_5100, &engine_core::args![changes, form_id])
+        .ptr();
     if !change_data.is_null() {
         typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, change_data));
         e.call(LOG_ERROR, &args![MSG_CELL_REFERENCE_NO_FLAG]);
@@ -4186,7 +4189,7 @@ pub(crate) fn load_from_file(e: &mut Engine, file: u32) -> u32 {
 /// slot `0x128`) after `fn_0085a290` has dealt with an existing form of that
 /// id. Returns the new form.
 pub fn fn_0085a240(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form_id: u32, form_type: u8) -> Ptr {
-    fn_0085a290(e, this, form_id);
+    e.call(0x0085_a290, &engine_core::args![this, form_id]);
     let form = e
         .call(CREATE_FORM_OF_TYPE, &args![form_type as u32])
         .ptr::<()>();
@@ -4201,10 +4204,10 @@ pub fn fn_0085a240(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form_id: u32, for
 pub fn fn_0085a290(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form_id: u32) {
     let form = e.call(LOOKUP_FORM, &args![form_id]).u32();
     if form != 0 {
-        tes_save_load_game_delete_form(e, this, Ptr::new(form));
+        e.call(0x0085_a2e0, &engine_core::args![this, Ptr::<()>::new(form)]);
     } else {
         let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-        fn_00855220(e, changes, form_id, 1);
+        e.call(0x0085_5220, &engine_core::args![changes, form_id, 1u8]);
     }
 }
 
@@ -5233,7 +5236,7 @@ pub fn fn_0085f150(
 pub fn fn_0085f2b0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr, size: u16) {
     let key = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
     let map = e.get(this, TESSaveLoadGame::m_pAttachedAnimationMap);
-    fn_0085efc0(e, this, map, key, size);
+    e.call(0x0085_efc0, &engine_core::args![this, map, key, size]);
 }
 
 // Translated from 0085f2e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5296,7 +5299,7 @@ pub fn fn_0085f3d0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, reference: Ptr, b
 pub fn fn_0085f420(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr, size: u16) {
     let key = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
     let map = e.get(this, TESSaveLoadGame::m_pCharControllerMap);
-    fn_0085efc0(e, this, map, key, size);
+    e.call(0x0085_efc0, &engine_core::args![this, map, key, size]);
 }
 
 // Translated from 0085f450 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5351,7 +5354,7 @@ pub fn fn_0085f450(e: &mut Engine, this: Ptr<TESSaveLoadGame>) {
 pub fn fn_0085f5a0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr, size: u16) {
     let key = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
     let map = e.get(this, TESSaveLoadGame::m_pHavokDataMap);
-    fn_0085efc0(e, this, map, key, size);
+    e.call(0x0085_efc0, &engine_core::args![this, map, key, size]);
 }
 
 // Translated from 0085f5d0 (decompiled, FalloutNV.exe 1.4.0.525)

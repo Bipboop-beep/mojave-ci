@@ -126,7 +126,8 @@ pub fn mbscmp_l(e: &mut Engine, first: Ptr, second: Ptr, locale: u32) -> i32 {
 // Translated from 00ec8244 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `__mbscmp` (Ghidra library match; cdecl, two words): `__mbscmp_l(first, second, 0)`.
 pub fn mbscmp(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
-    mbscmp_l(e, first, second, 0)
+    e.call(0x00ec_811d, &engine_core::args![first, second, 0u32])
+        .i32()
 }
 
 // Translated from 00ec825b (decompiled, FalloutNV.exe 1.4.0.525)
@@ -361,7 +362,8 @@ pub fn mbsicmp_l(e: &mut Engine, first: Ptr, second: Ptr, locale: u32) -> i32 {
 // Translated from 00ec858a (decompiled, FalloutNV.exe 1.4.0.525)
 /// `__mbsicmp` (Ghidra library match; cdecl, two words): `__mbsicmp_l(first, second, 0)`.
 pub fn mbsicmp(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
-    mbsicmp_l(e, first, second, 0)
+    e.call(0x00ec_8364, &engine_core::args![first, second, 0u32])
+        .i32()
 }
 
 /// This unit's translated functions, by exe address.

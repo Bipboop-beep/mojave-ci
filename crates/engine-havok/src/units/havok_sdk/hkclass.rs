@@ -242,7 +242,7 @@ pub fn hk_class_get_member(e: &mut Engine, this: Ptr, index: i32) -> u32 {
 // Translated from 00d46f60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `hkClass::getMember` (the second overload, Xbox PDB): a jump to [`hk_class_get_member`].
 pub fn hk_class_get_member_ov2(e: &mut Engine, this: Ptr, index: i32) -> u32 {
-    hk_class_get_member(e, this, index)
+    e.call(0x00d4_6f20, &engine_core::args![this, index]).u32()
 }
 
 // Translated from 00d46f70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -463,7 +463,11 @@ pub fn hk_class_get_attribute(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     if attributes == 0 {
         return 0;
     }
-    hk_custom_attributes_get_attribute(e, Ptr::new(attributes), name)
+    e.call(
+        0x00d4_6cf0,
+        &engine_core::args![Ptr::<()>::new(attributes), name],
+    )
+    .u32()
 }
 
 // Translated from 00d47280 (decompiled, FalloutNV.exe 1.4.0.525)

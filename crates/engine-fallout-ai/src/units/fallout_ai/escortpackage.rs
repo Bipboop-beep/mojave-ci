@@ -209,7 +209,7 @@ pub fn escort_actor_package_data_handle_deleted_reference(
     reference: Ptr,
 ) {
     if e.vcall(reference.addr(), 0x100, &args![]).bool() {
-        fn_009f0a60(e, this, reference);
+        e.call(0x009f_0a60, &engine_core::args![this, reference]);
     }
 }
 

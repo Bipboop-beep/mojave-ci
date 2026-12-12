@@ -199,7 +199,7 @@ pub fn fn_00d9bef0(e: &mut Engine, this: Ptr, value: u16) {
 // Translated from 00d9c2d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// A one-instruction thunk: jumps to `00d9bef0` (same arguments, `RET 4`).
 pub fn fn_00d9c2d0(e: &mut Engine, this: Ptr, value: u16) {
-    fn_00d9bef0(e, this, value);
+    e.call(0x00d9_bef0, &engine_core::args![this, value]);
 }
 
 // Translated from 00d9bf30 (decompiled, FalloutNV.exe 1.4.0.525)

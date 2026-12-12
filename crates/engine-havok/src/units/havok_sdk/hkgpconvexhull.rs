@@ -438,7 +438,8 @@ pub fn fn_00d752c0(e: &mut Engine, node: Ptr, index: u32) -> u32 {
 /// words: its `RET` is plain); answers what it answers.
 pub fn fn_00d752d0(e: &mut Engine, this: Ptr<HkgpConvexHull>) -> Ptr {
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    fn_00d7a180(e, implementation)
+    e.call(0x00d7_a180, &engine_core::args![implementation])
+        .ptr()
 }
 
 // Translated from 00d752e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -574,7 +575,7 @@ pub fn fn_00d756a0(e: &mut Engine, this: Ptr<HkgpConvexHull>, out: Ptr) {
 /// owned object as `00d74dd0` does.
 pub fn fn_00d75850(e: &mut Engine, this: Ptr<HkgpConvexHull>) {
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    hkgp_convex_hull_impl_reset(e, implementation, 0);
+    e.call(0x00d7_ac40, &engine_core::args![implementation, 0u8]);
     e.call(0x00d7_4dd0, &engine_core::args![this]);
 }
 
@@ -864,7 +865,11 @@ pub fn fn_00d76100(
     tolerance: f32,
 ) -> bool {
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    fn_00d7b330(e, implementation, point, flag as u8, x87_quiet(tolerance))
+    e.call(
+        0x00d7_b330,
+        &engine_core::args![implementation, point, flag as u8, x87_quiet(tolerance)],
+    )
+    .bool()
 }
 
 // Translated from 00d76120 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1215,7 +1220,7 @@ pub fn hkgp_convex_hull_destruct(e: &mut Engine, this: Ptr<HkgpConvexHull>) {
     let implementation = e.get(this, HkgpConvexHull::implementation);
     e.mem.set_u32(this.addr(), HULL_VTABLE);
     if !implementation.is_null() {
-        hkgp_convex_hull_impl_destruct(e, implementation);
+        e.call(0x00d7_ce20, &engine_core::args![implementation]);
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         let allocator = e.mem.u32(router + 0x10);
         e.vcall(allocator, 8, &args![implementation, 0x1c0u32]);
@@ -1315,7 +1320,8 @@ pub fn hkgp_convex_hull_construct(
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![0x1c0u32]).u32();
     let implementation = if block != 0 {
-        hkgp_convex_hull_impl_construct(e, Ptr::new(block))
+        e.call(0x00d7_f6a0, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     } else {
         Ptr::NULL
     };
@@ -1337,17 +1343,17 @@ pub fn hkgp_convex_hull_clone(e: &mut Engine, this: Ptr<HkgpConvexHull>) -> Ptr<
     let block = e.vcall(allocator, 4, &args![0x14u32]).u32();
     let block: Ptr<HkgpConvexHull> = Ptr::new(block);
     e.set(block, HkgpConvexHull::memory_size, 0x14);
-    let created = hkgp_convex_hull_construct(e, block);
+    let created = e.call(0x00d7_6ca0, &engine_core::args![block]).ptr();
     let old = e.get(created, HkgpConvexHull::implementation);
     if !old.is_null() {
-        hkgp_convex_hull_impl_destruct(e, old);
+        e.call(0x00d7_ce20, &engine_core::args![old]);
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         let allocator = e.mem.u32(router + 0x10);
         e.vcall(allocator, 8, &args![old, 0x1c0u32]);
     }
     e.set(created, HkgpConvexHull::implementation, Ptr::NULL);
     let source = e.get(this, HkgpConvexHull::implementation);
-    let cloned = hkgp_convex_hull_impl_clone(e, source);
+    let cloned = e.call(0x00d7_f720, &engine_core::args![source]).ptr();
     e.set(created, HkgpConvexHull::implementation, cloned);
     let extra = e.get(this, HkgpConvexHull::extra_word);
     e.set(created, HkgpConvexHull::extra_word, extra);
@@ -1372,7 +1378,10 @@ pub fn hkgp_convex_hull_impl_get_oriented_bounding_box(
     second: Ptr,
 ) {
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    hkgp_convex_hull_impl_get_oriented_rectangle(e, implementation, first, second)
+    e.call(
+        0x00d8_1340,
+        &engine_core::args![implementation, first, second],
+    );
 }
 
 // Translated from 00d76d90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1945,7 +1954,8 @@ pub fn hkgp_convex_hull_build_from_planes_ov2(
 /// what it answers (`true` when the mass properties are not valid afterwards: a failure).
 pub fn hkgp_convex_hull_build_mass_properties(e: &mut Engine, this: Ptr<HkgpConvexHull>) -> bool {
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    hkgp_convex_hull_impl_build_mass_properties(e, implementation)
+    e.call(0x00d7_b600, &engine_core::args![implementation])
+        .bool()
 }
 
 /// The `float` `buildIndices` is asked to use after a rebuild (`0106ea1c`, the build
@@ -2130,7 +2140,11 @@ fn new_hull(e: &mut Engine) -> Ptr<HkgpConvexHull> {
 /// passed on; answers its result.
 pub fn fn_00d77bd0(e: &mut Engine, this: Ptr<HkgpConvexHull>, count: i32, options: u32) -> bool {
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    hkgp_convex_hull_impl_decimate_vertices(e, implementation, count, options)
+    e.call(
+        0x00d8_2ad0,
+        &engine_core::args![implementation, count, options],
+    )
+    .bool()
 }
 
 // Translated from 00d78b90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2374,7 +2388,11 @@ pub fn fn_00d790a0(
     fourth: f32,
 ) -> u32 {
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    hkgp_convex_hull_impl_split_by_plane(e, implementation, first, second, third, x87_quiet(fourth))
+    e.call(
+        0x00d8_3430,
+        &engine_core::args![implementation, first, second, third, x87_quiet(fourth)],
+    )
+    .u32()
 }
 
 /// Makes room for one more 4-byte element in an `hkArray` of words: when the size equals the
@@ -4203,8 +4221,14 @@ pub fn hk_geometry_processing_pool_allocator_triangle_allocate_new_pool(
 /// = the mesh): clears its vertex pool (`+8`, `00d7c200`) and its triangle pool (`+0x20`,
 /// `00d7c250`).
 pub fn hkgp_abstract_mesh_reset(e: &mut Engine, this: Ptr) {
-    fn_00d7c200(e, Ptr::new(this.addr() + 8));
-    fn_00d7c250(e, Ptr::new(this.addr() + 0x20));
+    e.call(
+        0x00d7_c200,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 8)],
+    );
+    e.call(
+        0x00d7_c250,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x20)],
+    );
 }
 
 /// The vtables the mesh and the implementation carry while alive (`010d36cc`) and the base's
@@ -4219,10 +4243,10 @@ const MESH_VTABLE: u32 = 0x010d_36cc;
 pub fn hkgp_abstract_mesh_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     let at = this.addr();
     e.mem.set_u32(at, MESH_VTABLE);
-    fn_00d7c250(e, Ptr::new(at + 0x20));
-    fn_00d7c8d0(e, Ptr::new(at + 0x20));
-    fn_00d7c200(e, Ptr::new(at + 8));
-    fn_00d7c850(e, Ptr::new(at + 8));
+    e.call(0x00d7_c250, &engine_core::args![Ptr::<()>::new(at + 0x20)]);
+    e.call(0x00d7_c8d0, &engine_core::args![Ptr::<()>::new(at + 0x20)]);
+    e.call(0x00d7_c200, &engine_core::args![Ptr::<()>::new(at + 8)]);
+    e.call(0x00d7_c850, &engine_core::args![Ptr::<()>::new(at + 8)]);
     e.mem.set_u32(at, HULL_BASE_VTABLE);
     if flags & 1 != 0 {
         let router = e.call(MEMORY_ROUTER, &args![]).u32();

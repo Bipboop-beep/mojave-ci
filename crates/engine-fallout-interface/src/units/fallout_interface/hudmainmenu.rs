@@ -5173,7 +5173,10 @@ pub fn hud_main_menu_display_water_health(
 pub fn hud_main_menu_refresh_info_for_ref(e: &mut Engine) {
     if current_hud(e) != 0 {
         let reference = hud_field(e, 0x1b8);
-        hud_main_menu_set_info_for_ref(e, Ptr::new(reference), 0, 1);
+        e.call(
+            0x0077_5a00,
+            &engine_core::args![Ptr::<()>::new(reference), 0u32, 1u8],
+        );
     }
 }
 

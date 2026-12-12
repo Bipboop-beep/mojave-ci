@@ -620,7 +620,7 @@ pub fn fn_0081e6c0(e: &mut Engine, this: Ptr<MagicProjectile>, show: u8) {
         e.vcall(base, 0x310, &[]);
     } else {
         e.call(KILL_DISPLAY_GEOMETRY, &args![controller]);
-        fn_0081e730(e, this);
+        e.call(0x0081_e730, &engine_core::args![this]);
     }
 }
 

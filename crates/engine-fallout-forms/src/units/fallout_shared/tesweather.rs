@@ -160,7 +160,7 @@ const FORM_TYPE_WEATHER: u8 = 0x35;
 pub fn fn_00581fd0(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(BASE_FORM_COMPONENT_CTOR, &args![this]);
     e.mem.set_u32(this.addr(), MODIFIABLE_COUNT_FORM_VTABLE);
-    tes_image_space_modifiable_count_form_initialize_data_component(e, this);
+    e.call(0x0058_2000, &engine_core::args![this]);
     this
 }
 
@@ -276,7 +276,10 @@ pub fn tes_weather_initialize_data(e: &mut Engine, this: Ptr<TESWeather>) {
 /// `TESWeather`'s vtable slot +0x18, the `ClearData` slot of the Xbox PDB's `TESForm`
 /// (`ECX`): empties the sound list (`00581f50` on `+0x1f8`).
 pub fn tes_weather_clear_data(e: &mut Engine, this: Ptr<TESWeather>) {
-    fn_00581f50(e, Ptr::new(this.addr() + TESWeather::soundList.off));
+    e.call(
+        0x0058_1f50,
+        &engine_core::args![Ptr::<()>::new(this.addr() + TESWeather::soundList.off)],
+    );
 }
 
 // Translated from 00581f50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -307,10 +310,12 @@ pub fn tes_weather_init_item(e: &mut Engine, this: Ptr<TESWeather>) {
     if e.call(FORM_FLAG_8_SET, &args![this]).bool() {
         return;
     }
-    fn_005820a0(
-        e,
-        Ptr::new(this.addr() + TESWeather::imageSpaceModifiers.off),
-        this.cast(),
+    e.call(
+        0x0058_20a0,
+        &engine_core::args![
+            Ptr::<()>::new(this.addr() + TESWeather::imageSpaceModifiers.off),
+            this.cast::<()>()
+        ],
     );
     e.call(SET_FORM_FLAG_8, &args![this, 1u32]);
 }

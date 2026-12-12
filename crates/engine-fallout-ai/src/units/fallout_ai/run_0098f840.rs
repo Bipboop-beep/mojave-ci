@@ -93,7 +93,10 @@ pub fn fn_0098fa00(e: &mut Engine, this: Ptr, capacity: u32, old_capacity: u32) 
     } else {
         let buffer = e.vcall(at, 0x4, &args![capacity]).u32();
         let old = e.mem.u32(at + 4);
-        fn_0098f960(e, this, buffer, old, old_capacity);
+        e.call(
+            0x0098_f960,
+            &engine_core::args![this, buffer, old, old_capacity],
+        );
         e.call(0x006a_8500, &args![this]);
         e.mem.set_u32(at + 4, buffer);
     }

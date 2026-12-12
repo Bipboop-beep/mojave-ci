@@ -421,7 +421,8 @@ pub fn mbsnbicoll_l(e: &mut Engine, first: Ptr, second: Ptr, count: u32, locale:
 /// `__mbsnbicoll` (Ghidra library match; cdecl, three words):
 /// `__mbsnbicoll_l(first, second, count, NULL)`.
 pub fn mbsnbicoll(e: &mut Engine, first: Ptr, second: Ptr, count: u32) -> i32 {
-    mbsnbicoll_l(e, first, second, count, 0)
+    e.call(0x00ee_62bb, &engine_core::args![first, second, count, 0u32])
+        .i32()
 }
 
 // Translated from 00ee682a (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1212,7 +1213,8 @@ pub fn mbschr_l(e: &mut Engine, string: Ptr, character: u32, locale: u32) -> Ptr
 /// `__mbschr` (Ghidra library match; cdecl, two words): `__mbschr_l(string, character,
 /// NULL)`.
 pub fn mbschr(e: &mut Engine, string: Ptr, character: u32) -> Ptr {
-    mbschr_l(e, string, character, 0)
+    e.call(0x00ee_6c70, &engine_core::args![string, character, 0u32])
+        .ptr()
 }
 
 /// This unit's translated functions, by exe address.

@@ -320,7 +320,7 @@ fn apply_impulse(e: &mut Engine, body: u32, vector: [f32; 4]) {
 /// arguments. Lets the first held body go (`fn_00e45e60`, index 0) when there is one.
 pub fn fn_00e45fb0(e: &mut Engine, this: Ptr, _a: u32, _b: u32, _c: u32) {
     if e.mem.u32(this.addr() + 0x24) != 0 {
-        fn_00e45e60(e, this, 0);
+        e.call(0x00e4_5e60, &engine_core::args![this, 0i32]);
     }
 }
 

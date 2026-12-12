@@ -3678,7 +3678,7 @@ fn within_limit(
 // Translated from 00588a40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `00588a60` for a record type byte (the `this` is not used).
 pub fn fn_00588a40(e: &mut Engine, _this: Ptr<TESWorldSpace>, record_type: u8) -> bool {
-    fn_00588a60(e, record_type)
+    e.call(0x0058_8a60, &engine_core::args![record_type]).bool()
 }
 
 // Translated from 00588a60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3939,7 +3939,7 @@ pub fn fn_005892c0(e: &mut Engine, this: Ptr<NiTPointerMap>, buckets: u32) -> Pt
 /// BSSimpleList<TESObjectREFR *> *>` with its bucket count: the base
 /// constructor, then the derived vtable.
 pub fn fn_00588fa0(e: &mut Engine, this: Ptr<NiTPointerMap>, buckets: u32) -> Ptr {
-    fn_005890c0(e, this, buckets);
+    e.call(0x0058_90c0, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), LIST_MAP_VTABLE);
     this.cast()
 }
@@ -3948,7 +3948,7 @@ pub fn fn_00588fa0(e: &mut Engine, this: Ptr<NiTPointerMap>, buckets: u32) -> Pt
 /// The constructor of the `NiTMap<TESFile *, TESWorldSpace::OFFSET_DATA *>`
 /// with its bucket count.
 pub fn fn_00588fd0(e: &mut Engine, this: Ptr<NiTPointerMap>, buckets: u32) -> Ptr {
-    fn_005891c0(e, this, buckets);
+    e.call(0x0058_91c0, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), OFFSET_MAP_VTABLE);
     this.cast()
 }
@@ -3957,7 +3957,7 @@ pub fn fn_00588fd0(e: &mut Engine, this: Ptr<NiTPointerMap>, buckets: u32) -> Pt
 /// The constructor of the `NiTPointerMap<int, TESObjectCELL *>` with its
 /// bucket count.
 pub fn fn_00589000(e: &mut Engine, this: Ptr<NiTPointerMap>, buckets: u32) -> Ptr {
-    fn_005892c0(e, this, buckets);
+    e.call(0x0058_92c0, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), CELL_MAP_VTABLE);
     this.cast()
 }
@@ -4008,7 +4008,7 @@ pub fn fn_00589390(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 pub fn fn_00589130(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), LIST_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00589190(e, this);
+    e.call(0x0058_9190, &engine_core::args![this]);
 }
 
 // Translated from 00589230 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4017,7 +4017,7 @@ pub fn fn_00589130(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 pub fn fn_00589230(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), OFFSET_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00589290(e, this);
+    e.call(0x0058_9290, &engine_core::args![this]);
 }
 
 // Translated from 00589330 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4026,7 +4026,7 @@ pub fn fn_00589230(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 pub fn fn_00589330(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), CELL_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00589390(e, this);
+    e.call(0x0058_9390, &engine_core::args![this]);
 }
 
 // Translated from 00589030 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -732,9 +732,9 @@ pub fn fn_00997aa0(e: &mut Engine, this: Ptr<CombatState>) {
 pub fn fn_00997ba0(e: &mut Engine, this: Ptr<CombatState>, first: u32, second: u32) {
     if first == 0 && second != 0 {
         e.call(CLEAR_COVER_LOCATION, &args![this, 0u32]);
-        fn_00997bf0(e, this);
+        e.call(0x0099_7bf0, &engine_core::args![this]);
         e.call(CLEAR_SECONDARY_COVER_LOCATION, &args![this, 0u32]);
-        fn_00997c10(e, this);
+        e.call(0x0099_7c10, &engine_core::args![this]);
         e.call(0x009a_0680, &args![this]);
     }
 }
@@ -742,13 +742,19 @@ pub fn fn_00997ba0(e: &mut Engine, this: Ptr<CombatState>, first: u32, second: u
 // Translated from 00997bf0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Resets `CoverSearchInfo` (`009975c0`).
 pub fn fn_00997bf0(e: &mut Engine, this: Ptr<CombatState>) {
-    fn_009975c0(e, this.at(CombatState::CoverSearchInfo));
+    e.call(
+        0x0099_75c0,
+        &engine_core::args![this.at(CombatState::CoverSearchInfo)],
+    );
 }
 
 // Translated from 00997c10 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Resets `SecondaryCoverSearchInfo` (`009975c0`).
 pub fn fn_00997c10(e: &mut Engine, this: Ptr<CombatState>) {
-    fn_009975c0(e, this.at(CombatState::SecondaryCoverSearchInfo));
+    e.call(
+        0x0099_75c0,
+        &engine_core::args![this.at(CombatState::SecondaryCoverSearchInfo)],
+    );
 }
 
 // Translated from 00997c30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2252,7 +2258,7 @@ pub fn combat_state_pre_activate_reference(e: &mut Engine, this: Ptr<CombatState
         let controller = state_controller(e, this);
         e.call(0x0098_1380, &args![controller]);
     }
-    fn_0099a420(e, this, reference, 1);
+    e.call(0x0099_a420, &engine_core::args![this, reference, 1u8]);
 }
 
 // Translated from 0099a7d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4399,7 +4405,7 @@ pub fn combat_state_check_movement(
 /// Unnamed in the engine map (`thiscall`, `RET 4`): clears the cover location (`009a03d0`
 /// with 0) and stores `cover` as `pCoverLocation`.
 pub fn fn_009a0370(e: &mut Engine, this: Ptr<CombatState>, cover: u32) {
-    combat_state_clear_cover_location(e, this, 0);
+    e.call(0x009a_03d0, &engine_core::args![this, 0u8]);
     e.set(this, CombatState::pCoverLocation, cover);
 }
 
@@ -4407,7 +4413,7 @@ pub fn fn_009a0370(e: &mut Engine, this: Ptr<CombatState>, cover: u32) {
 /// Unnamed in the engine map (`thiscall`, `RET 4`): clears the secondary cover location
 /// (`009a0470` with 0) and stores `cover` as `pSecondaryCoverLocation`.
 pub fn fn_009a03a0(e: &mut Engine, this: Ptr<CombatState>, cover: u32) {
-    combat_state_clear_secondary_cover_location(e, this, 0);
+    e.call(0x009a_0470, &engine_core::args![this, 0u8]);
     e.set(this, CombatState::pSecondaryCoverLocation, cover);
 }
 
@@ -4680,10 +4686,10 @@ pub fn fn_009a0a80(e: &mut Engine, this: Ptr<CombatState>) -> bool {
 /// `CombatState::GetLocationTargetDistance` (Xbox PDB; `thiscall`): the location target's
 /// maximum distance when `009a0a80` holds, else `009a0b30`.
 pub fn combat_state_get_location_target_distance(e: &mut Engine, this: Ptr<CombatState>) -> f32 {
-    if fn_009a0a80(e, this) {
+    if e.call(0x009a_0a80, &engine_core::args![this]).bool() {
         x87_quiet(e.get(location_target(e, this), CombatLocationTarget::fMaxDistance))
     } else {
-        fn_009a0b30(e, this)
+        e.call(0x009a_0b30, &engine_core::args![this]).f32()
     }
 }
 
@@ -5598,7 +5604,10 @@ pub fn fn_009a33e0(e: &mut Engine, this: Ptr) -> Ptr {
 /// (`0108e07c`), then `009a39f0(this, 0, 0)`. Returns `this`.
 pub fn fn_009a3430(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), ARRAY_VTABLE_0108E07C);
-    fn_009a39f0(e, this.cast(), 0, 0);
+    e.call(
+        0x009a_39f0,
+        &engine_core::args![this.cast::<()>(), 0u32, 0u32],
+    );
     this
 }
 
@@ -5623,7 +5632,10 @@ pub fn fn_009a3480(e: &mut Engine, this: Ptr<BSSimpleArray>, size: u32, shrink: 
 /// (`0108e090`), then `009a3bc0(this, 0, 0)`. Returns `this`.
 pub fn fn_009a35c0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), ARRAY_VTABLE_0108E090);
-    fn_009a3bc0(e, this.cast(), 0, 0);
+    e.call(
+        0x009a_3bc0,
+        &engine_core::args![this.cast::<()>(), 0u32, 0u32],
+    );
     this
 }
 

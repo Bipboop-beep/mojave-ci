@@ -234,7 +234,7 @@ pub fn hkp_sphere_box_agent_get_penetrations(
     c: u32,
     d: u32,
 ) {
-    hkp_sphere_box_agent_static_get_penetrations(e, a, b, c, d);
+    e.call(0x00d3_c440, &engine_core::args![a, b, c, d]);
 }
 
 // Translated from 00d3c5b0 (decompiled, FalloutNV.exe 1.4.0.525)

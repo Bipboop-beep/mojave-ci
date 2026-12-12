@@ -292,7 +292,7 @@ pub fn fn_0051cf00(e: &mut Engine, this: Ptr) -> Ptr {
 /// of the billboard flag word at `+0xac` to `mode` (`0051d020` with mask 7,
 /// shift 0).
 pub fn fn_0051d000(e: &mut Engine, this: Ptr, mode: u16) {
-    fn_0051d020(e, this, mode, 7, 0);
+    e.call(0x0051_d020, &engine_core::args![this, mode, 7u16, 0u16]);
 }
 
 // Translated from 0051d020 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -310,7 +310,7 @@ pub fn fn_0051d020(e: &mut Engine, this: Ptr, value: u16, mask: u16, shift: u16)
 /// Unnamed in the engine map (`thiscall`, `RET 4`): sets (`on` non-zero) or
 /// clears bit 3 of the flag word at `+0xac` (`0051d080` with 8).
 pub fn fn_0051d060(e: &mut Engine, this: Ptr, on: u8) {
-    fn_0051d080(e, this, on, 8);
+    e.call(0x0051_d080, &engine_core::args![this, on, 8u16]);
 }
 
 // Translated from 0051d080 (decompiled, FalloutNV.exe 1.4.0.525)

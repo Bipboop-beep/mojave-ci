@@ -81,7 +81,7 @@ pub fn multi_bound_marker_data_construct(
 /// Saves the `MultiBoundMarkerData` chunk (`XMBO`, 12 bytes) only when the
 /// values differ from the default marker extents.
 pub fn multi_bound_marker_data_save(e: &mut Engine, this: Ptr<MultiBoundMarkerData>) {
-    if !multi_bound_marker_data_is_default(e, this) {
+    if !e.call(0x0043_9150, &engine_core::args![this]).bool() {
         e.call(MULTI_BOUND_SAVE_CHUNK, &args![0x4f42_4d58u32, this, 3u32]);
     }
 }
@@ -115,7 +115,7 @@ pub fn multi_bound_marker_data_compare(
     this: Ptr<MultiBoundMarkerData>,
     other: Ptr<MultiBoundMarkerData>,
 ) -> bool {
-    other.is_null() || !multi_bound_marker_data_extents_equal(e, this, other)
+    other.is_null() || !e.call(0x0043_90c0, &engine_core::args![this, other]).bool()
 }
 
 // Translated from 00439090 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -125,7 +125,7 @@ pub fn multi_bound_marker_data_differs(
     this: Ptr<MultiBoundMarkerData>,
     other: Ptr<MultiBoundMarkerData>,
 ) -> bool {
-    !multi_bound_marker_data_extents_equal(e, this, other)
+    !e.call(0x0043_90c0, &engine_core::args![this, other]).bool()
 }
 
 // Translated from 004390c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -159,7 +159,11 @@ pub fn multi_bound_marker_data_copy(
 // Translated from 00439150 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Returns whether this record equals the default marker half extents.
 pub fn multi_bound_marker_data_is_default(e: &mut Engine, this: Ptr<MultiBoundMarkerData>) -> bool {
-    !multi_bound_marker_data_differs(e, this, Ptr::new(DEFAULT_HALF_EXTENTS))
+    !e.call(
+        0x0043_9090,
+        &engine_core::args![this, Ptr::<()>::new(DEFAULT_HALF_EXTENTS)],
+    )
+    .bool()
 }
 
 // Translated from 00439180 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -192,10 +196,10 @@ pub fn ni_alpha_property_construct(
     e.mem.set_u32(this.addr(), 0x0101_62dc);
     e.mem.set_u16(this.addr() + 0x18, 0);
     e.call(0x0049_ed90, &args![this, 0u32]);
-    ni_alpha_property_set_field_1(e, this, 6);
-    ni_alpha_property_set_field_5(e, this, 7);
+    e.call(0x0043_9340, &engine_core::args![this, 6u16]);
+    e.call(0x0043_9390, &engine_core::args![this, 7u16]);
     e.call(0x0043_93c0, &engine_core::args![this, 0u8]);
-    ni_alpha_property_set_field_10(e, this, 0);
+    e.call(0x0043_93e0, &engine_core::args![this, 0u16]);
     e.call(0x0094_db80, &args![this, 0u32]);
     this
 }
@@ -265,7 +269,10 @@ pub fn ni_alpha_property_destruct(e: &mut Engine, this: Ptr<NiAlphaProperty>) {
 // Translated from 00439340 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Sets the alpha property's four-bit field at bits 1–4.
 pub fn ni_alpha_property_set_field_1(e: &mut Engine, this: Ptr<NiAlphaProperty>, value: u16) {
-    ni_alpha_property_update_flags(e, this, value, 0x001e, 1);
+    e.call(
+        0x0043_9360,
+        &engine_core::args![this, value, 0x001eu16, 1u32],
+    );
 }
 
 // Translated from 00439360 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -287,7 +294,10 @@ pub fn ni_alpha_property_update_flags(
 // Translated from 00439390 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Sets the alpha property's four-bit field at bits 5–8.
 pub fn ni_alpha_property_set_field_5(e: &mut Engine, this: Ptr<NiAlphaProperty>, value: u16) {
-    ni_alpha_property_update_flags(e, this, value, 0x01e0, 5);
+    e.call(
+        0x0043_9360,
+        &engine_core::args![this, value, 0x01e0u16, 5u32],
+    );
 }
 
 // Translated from 004393c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -299,7 +309,10 @@ pub fn ni_alpha_property_set_flag_9(e: &mut Engine, this: Ptr<NiAlphaProperty>, 
 // Translated from 004393e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Sets the alpha property's three-bit field at bits 10–12.
 pub fn ni_alpha_property_set_field_10(e: &mut Engine, this: Ptr<NiAlphaProperty>, value: u16) {
-    ni_alpha_property_update_flags(e, this, value, 0x1c00, 10);
+    e.call(
+        0x0043_9360,
+        &engine_core::args![this, value, 0x1c00u16, 10u32],
+    );
 }
 
 // open: C++ exception unwinding for the temporary NiPointer is omitted.

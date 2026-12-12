@@ -158,7 +158,7 @@ pub fn bgs_world_location_get_cell_or_world(
 /// (`GetCell`), otherwise `TES::IsCellLoaded(cell, 0)` (Xbox PDB) on the
 /// `TES` singleton.
 pub fn bgs_world_location_is_location_loaded(e: &mut Engine, this: Ptr<BGSWorldLocation>) -> bool {
-    let cell = bgs_world_location_get_cell(e, this);
+    let cell = e.call(0x0052_7900, &engine_core::args![this]).u32();
     if cell == 0 {
         return false;
     }
@@ -271,7 +271,7 @@ pub fn bgs_world_location_load_game(e: &mut Engine, this: Ptr<BGSWorldLocation>,
     let space = e.call(LOOKUP_FORM, &args![id]).u32();
     e.set(this, BGSWorldLocation::pSpace, space);
     let space = e.get(this, BGSWorldLocation::pSpace);
-    if !fn_00527b20(e, space) {
+    if !e.call(0x0052_7b20, &engine_core::args![space]).bool() {
         e.set(this, BGSWorldLocation::pSpace, 0);
     }
 }

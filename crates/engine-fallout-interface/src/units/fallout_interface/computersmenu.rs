@@ -1174,9 +1174,9 @@ pub fn computers_menu_display_previous_terminal(e: &mut Engine, this: Ptr) {
     let terminal = e.mem.u32(slot);
     set_word(e, this, 0xa8, terminal);
     if word(e, this, 0xa8) != 0 {
-        fn_007586e0(e, Ptr::new(this), 0);
+        e.call(0x0075_86e0, &engine_core::args![Ptr::<()>::new(this), 0u8]);
     } else {
-        computers_menu_close(e);
+        e.call(0x0075_7ea0, &[]);
     }
 }
 
@@ -1570,7 +1570,7 @@ pub fn fn_007597c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// body; `thiscall`): deletes its items (`00759850`), then destroys its list (`004a1a30`).
 // Translation incomplete: 007597f0 - the C++ exception frame (FS:[0]) is not translated.
 pub fn fn_007597f0(e: &mut Engine, this: Ptr) {
-    fn_00759850(e, this);
+    e.call(0x0075_9850, &engine_core::args![this]);
     e.call(TEXT_LIST_DESTRUCT, &args![this]);
 }
 
@@ -1855,7 +1855,10 @@ pub fn fn_00759f90(e: &mut Engine, this: Ptr) -> Ptr {
 // Translation incomplete: 0075a060 - the C++ exception frame (FS:[0]) is not translated.
 pub fn fn_0075a060(e: &mut Engine, this: Ptr) {
     set_word(e, this.addr(), 0, LIST_BOX_VTABLE);
-    list_box_terminal_menu_item_remove_all(e, Ptr::new(this.addr()));
+    e.call(
+        0x0075_a3b0,
+        &engine_core::args![Ptr::<()>::new(this.addr())],
+    );
     e.call(LIST_BOX_UNREGISTER, &args![this]);
     e.call(LIST_DESTROY_0046FFB0, &args![this.addr().wrapping_add(4)]);
 }
@@ -2040,7 +2043,7 @@ pub fn list_box_terminal_menu_item_remove_all(e: &mut Engine, this: Ptr<ListBox>
 /// sorts the list (`0083fd60`) and synchronizes.
 pub fn list_box_terminal_menu_item_sort(e: &mut Engine, this: Ptr<ListBox>, compare: u32) {
     e.call(LIST_SORT, &args![this.addr().wrapping_add(4), compare]);
-    list_box_terminal_menu_item_synchronize(e, this);
+    e.call(0x0075_aa50, &engine_core::args![this]);
 }
 
 /// Whether a tile is enabled (`_enabled` through `Tile::IsTrue`).

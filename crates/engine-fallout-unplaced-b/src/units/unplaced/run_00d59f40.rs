@@ -333,7 +333,10 @@ pub fn fn_00d5a410(
 /// Unnamed in the engine map: inserts `count` elements from `source` at `index` without
 /// removing any (`00d5a410` with 0 removed).
 pub fn fn_00d5a4c0(e: &mut Engine, this: Ptr, allocator: Ptr, index: u32, source: Ptr, count: u32) {
-    fn_00d5a410(e, this, allocator, index, 0, source, count);
+    e.call(
+        0x00d5_a410,
+        &engine_core::args![this, allocator, index, 0u32, source, count],
+    );
 }
 
 /// This unit's translated functions, by exe address.

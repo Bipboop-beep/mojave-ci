@@ -1098,7 +1098,7 @@ pub fn handle_attack(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     let animation = e.vcall(attacker, SLOT_ANIMATION, &args![]).u32();
     if e.call(ANIM_STATE_OF, &args![animation, 4u32]).u32() == 3 {
         e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
-        fn_009cc510(e, this);
+        e.call(0x009c_c510, &engine_core::args![this]);
     }
     let controller = controller_of(e, this);
     let weapon = e.call(CONTROLLER_WEAPON, &args![controller]).u32();
@@ -1228,7 +1228,7 @@ pub fn fn_009cd3d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
 // Translated from 009cd410 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Back to the maneuver state 0 (`009cf660`).
 pub fn fn_009cd410(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
-    fn_009cf660(e, this, 0);
+    e.call(0x009c_f660, &engine_core::args![this, 0u32]);
 }
 
 // Translated from 009cd430 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1766,11 +1766,11 @@ pub fn fn_009cdf80(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
 /// 3, the maneuver timer at 3 and the first step (`009ce1d0`).
 pub fn fn_009ce190(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     let t = this.addr();
-    fn_009cf660(e, this, 4);
+    e.call(0x009c_f660, &engine_core::args![this, 4u32]);
     e.call(SET_MOVE_MODE, &args![t, 3u32]);
     let three = x87_quiet_bits(e.global::<u32>(THREE_FLOAT));
     e.call(TIMER_START, &args![t + MANEUVER_TIMER, three]);
-    fn_009ce1d0(e, this);
+    e.call(0x009c_e1d0, &engine_core::args![this]);
 }
 
 // Translated from 009ce1d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2541,14 +2541,14 @@ pub fn fn_009cf570(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
 pub fn fn_009cf660(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>, state: u32) {
     let current = e.get(this, CombatProcedureAttackMelee::eManeuverState);
     if current != state {
-        if state == 0 && current == 4 && is_target_moving_away(e, this) {
+        if state == 0 && current == 4 && e.call(0x009c_fd70, &engine_core::args![this]).bool() {
             return;
         }
         if state == 4 || e.get(this, CombatProcedureAttackMelee::eManeuverState) == 4 {
             let controller = controller_of(e, this);
             e.call(EMPTY_HOOK, &args![controller]);
         }
-        fn_009cfc00(e, this);
+        e.call(0x009c_fc00, &engine_core::args![this]);
     }
     e.set(this, CombatProcedureAttackMelee::eManeuverState, state);
 }
@@ -2757,7 +2757,7 @@ pub fn stop_moving(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     let attacker = e.call(GET_ATTACKER, &args![this]).u32();
     e.call(ACTOR_CLEAR_8B3A50, &args![attacker]);
     e.call(STOP_MOVING_ACTOR, &args![attacker]);
-    check_movement_restrictions_distance(e, this);
+    e.call(0x009c_fc90, &engine_core::args![this]);
 }
 
 // Translated from 009cfc90 (decompiled, FalloutNV.exe 1.4.0.525)

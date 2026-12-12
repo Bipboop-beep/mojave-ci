@@ -839,7 +839,8 @@ pub fn fn_004fee60(e: &mut Engine, form: Ptr) -> bool {
     if form.is_null() || e.call(FORM_TYPE, &args![form]).u32() != TALKING_ACTIVATOR_TYPE {
         return false;
     }
-    e.call(0x004f_edc0, &engine_core::args![form]).u32() as u8 != 0 && fn_004fee20(e, form)
+    e.call(0x004f_edc0, &engine_core::args![form]).u32() as u8 != 0
+        && e.call(0x004f_ee20, &engine_core::args![form]).bool()
 }
 
 // Translated from 004feeb0 (decompiled, FalloutNV.exe 1.4.0.525)

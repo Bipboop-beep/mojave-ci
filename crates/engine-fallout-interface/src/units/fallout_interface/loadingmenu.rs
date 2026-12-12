@@ -2440,7 +2440,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
 /// `0078bb60` with it.
 pub fn fn_0078bb40(e: &mut Engine, this: Ptr<LoadingMenu>) {
     let current = e.get(this, LoadingMenu::pCurrentLoadScreen).addr();
-    fn_0078bb60(e, this, current);
+    e.call(0x0078_bb60, &engine_core::args![this, current]);
 }
 
 // Translated from 0078bb60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3053,14 +3053,17 @@ pub fn fn_0078d200(e: &mut Engine, this: Ptr) -> bool {
 pub fn loading_menu_setup_for_main_menu(e: &mut Engine, create: u8) {
     if e.mem.u32(MENU_INSTANCE) == 0 {
         if create != 0 {
-            loading_menu_create(e, 0, 0, 0);
+            e.call(0x0078_8cc0, &engine_core::args![0u32, 0u8, 0u8]);
         }
     } else {
-        loading_menu_suspend_background_thread(e);
+        e.call(0x0078_cfc0, &[]);
     }
     let menu = e.mem.u32(MENU_INSTANCE);
     if menu != 0 {
-        loading_menu_hide_all_but(e, Ptr::new(menu), 0, 0);
+        e.call(
+            0x0078_cbd0,
+            &engine_core::args![Ptr::<()>::new(menu), 0i32, 0u8],
+        );
     }
 }
 
@@ -3069,7 +3072,10 @@ pub fn loading_menu_setup_for_main_menu(e: &mut Engine, create: u8) {
 pub fn fn_0078d2d0(e: &mut Engine) {
     let menu = e.mem.u32(MENU_INSTANCE);
     if menu != 0 {
-        loading_menu_hide_all_but(e, Ptr::new(menu), 0, 0);
+        e.call(
+            0x0078_cbd0,
+            &engine_core::args![Ptr::<()>::new(menu), 0i32, 0u8],
+        );
     }
 }
 
@@ -3249,7 +3255,7 @@ pub fn fn_0078d670(e: &mut Engine) {
     let owner = e.mem.u32(PLAYER_OWNER);
     let process = e.call(PLAYER_PROCESS, &args![owner]).u32();
     e.mem.set_u32(TIP_TEXT_OWNER, process);
-    let progress = loading_menu_get_player_level_progress(e);
+    let progress = e.call(0x0078_d5a0, &[]).f32();
     e.mem.set_f32(TIP_SCALE, progress);
     let owner = e.mem.u32(PLAYER_OWNER);
     let level = e.call(PLAYER_LEVEL, &args![owner]).u32() & 0xffff;

@@ -509,7 +509,7 @@ pub fn hk_free_list_memory_system_scalar_deleting_destructor(
     this: Ptr,
     _unused_1: u32,
 ) -> Ptr {
-    hk_free_list_memory_system_destructor(e, this);
+    e.call(0x00cd_09d0, &engine_core::args![this]);
     this
 }
 

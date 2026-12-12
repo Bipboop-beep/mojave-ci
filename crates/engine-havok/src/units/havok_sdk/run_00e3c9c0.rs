@@ -306,7 +306,10 @@ pub fn fn_00e3cc20(e: &mut Engine, table: u32, base: u32, scale: f32, out: u32, 
 /// and `scale` (a `float` passed through the x87 stack, so a signalling NaN is quieted).
 pub fn fn_00e3cd20(e: &mut Engine, this: Ptr, scale: f32, out: u32, factor: u32) {
     let table = this.addr().wrapping_add(0x10);
-    fn_00e3cc20(e, table, this.addr(), x87_quiet(scale), out, factor);
+    e.call(
+        0x00e3_cc20,
+        &engine_core::args![table, this.addr(), x87_quiet(scale), out, factor],
+    );
 }
 
 /// One corner of `00e3cd50`: the three `u16` at `*(this + 0x10) + 2 * index` as

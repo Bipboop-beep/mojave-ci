@@ -911,7 +911,7 @@ pub fn tes_object_refr_tes_object_refr(
     e.call(0x0041_0360, &args![this.addr() + EXTRA_OFFSET]);
     e.call(0x004f_15a0, &args![this, 0x3au32]);
     e.set(this, TESObjectREFR::pLoadedData, Ptr::NULL);
-    fn_0055ac90(e, this);
+    e.call(0x0055_ac90, &engine_core::args![this]);
     let data = this.at(TESObjectREFR::data);
     e.set(data, OBJ_REFR::pObjectReference, Ptr::NULL);
     e.set(this, TESObjectREFR::pParentCell, Ptr::NULL);
@@ -4385,16 +4385,16 @@ pub fn bhk_rigid_body_get_rotation(e: &mut Engine, this: Ptr, result: Ptr) {
 /// quaternion at `dest` by calling its four component setters with
 /// `source[0]` to `source[3]`; returns `dest`.
 pub fn fn_00560c80(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
-    let at = fn_00560d10(e, source, 0);
+    let at = e.call(0x0056_0d10, &engine_core::args![source, 0u32]).ptr();
     let value = e.mem.f32(at.addr());
     e.call(QUATERNION_SET_0, &args![dest, value]);
-    let at = fn_00560d10(e, source, 1);
+    let at = e.call(0x0056_0d10, &engine_core::args![source, 1u32]).ptr();
     let value = e.mem.f32(at.addr());
     e.call(0x0056_0cf0, &engine_core::args![dest, value]);
-    let at = fn_00560d10(e, source, 2);
+    let at = e.call(0x0056_0d10, &engine_core::args![source, 2u32]).ptr();
     let value = e.mem.f32(at.addr());
     e.call(QUATERNION_SET_2, &args![dest, value]);
-    let at = fn_00560d10(e, source, 3);
+    let at = e.call(0x0056_0d10, &engine_core::args![source, 3u32]).ptr();
     let value = e.mem.f32(at.addr());
     e.call(QUATERNION_SET_3, &args![dest, value]);
     dest

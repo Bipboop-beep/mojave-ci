@@ -98,7 +98,7 @@ pub fn fn_00a982d0(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    fn_00a981d0(e, block)
+    e.call(0x00a9_81d0, &engine_core::args![block]).u32()
 }
 
 /// This unit's translated functions, by exe address.

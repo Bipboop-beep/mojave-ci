@@ -1297,9 +1297,12 @@ pub fn love_tester_menu_next_page(e: &mut Engine) {
     if instance == 0 || e.mem.u8(instance + 0x54) == 0 {
         return;
     }
-    love_tester_menu_turn_page(e, Ptr::new(instance), true);
+    e.call(
+        0x0079_49f0,
+        &engine_core::args![Ptr::<()>::new(instance), true],
+    );
     let instance = menu(e);
-    love_tester_menu_refresh_page(e, Ptr::new(instance));
+    e.call(0x0079_5e20, &engine_core::args![Ptr::<()>::new(instance)]);
 }
 
 // Translated from 00795dc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2023,7 +2026,7 @@ pub fn love_tester_menu_init_machine(e: &mut Engine, this: Ptr) {
 /// points ([`love_tester_menu_create`], `Create_ov2`). Named by address
 /// because the overload it calls has the plain name.
 pub fn fn_007915e0(e: &mut Engine) {
-    love_tester_menu_create(e, 0x23);
+    e.call(0x0079_15f0, &engine_core::args![0x23u32]);
 }
 
 /// [`love_tester_menu_do_gamepad`]'s and [`love_tester_menu_do_key`]'s raise:
@@ -2218,9 +2221,12 @@ pub fn love_tester_menu_previous_page(e: &mut Engine, _unused_0: u32) {
     if instance == 0 || e.mem.u8(instance + 0x54) == 0 {
         return;
     }
-    love_tester_menu_turn_page(e, Ptr::new(instance), false);
+    e.call(
+        0x0079_49f0,
+        &engine_core::args![Ptr::<()>::new(instance), false],
+    );
     let instance = menu(e);
-    love_tester_menu_refresh_page(e, Ptr::new(instance));
+    e.call(0x0079_5e20, &engine_core::args![Ptr::<()>::new(instance)]);
 }
 
 // Translated from 00795ce0 (decompiled, FalloutNV.exe 1.4.0.525)

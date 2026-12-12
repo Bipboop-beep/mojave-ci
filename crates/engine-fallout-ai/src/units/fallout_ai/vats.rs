@@ -1111,7 +1111,7 @@ pub fn vats_quit_vats_playback(e: &mut Engine, this: Ptr<Vats>, force: u8, keep_
 pub fn vats_quit_vats_playback_ov2(e: &mut Engine, this: Ptr<Vats>, weapon: u32, extra: u32) {
     e.set(this, Vats::pUnEquipWeapon, Ptr::new(weapon));
     e.set(this, Vats::pUnEquipExtra, Ptr::new(extra));
-    vats_quit_vats_playback(e, this, 1, 1);
+    e.call(0x009c_8950, &engine_core::args![this, 1u8, 1u8]);
 }
 
 // Translated from 009c8ac0 (decompiled, FalloutNV.exe 1.4.0.525)

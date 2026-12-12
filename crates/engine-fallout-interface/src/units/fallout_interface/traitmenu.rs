@@ -1077,7 +1077,7 @@ pub fn trait_menu_reset_perks_func(e: &mut Engine, tile: u32) {
     let which = e.global::<u32>(USER_TRAIT_011DAF5C);
     e.call(TILE_SET_VALUE, &args![tile, which, 0u32]);
     let me = e.global::<u32>(TRAIT_MENU_ME);
-    trait_menu_apply_perk_effects(e, Ptr::new(me), tile);
+    e.call(0x007e_7850, &engine_core::args![Ptr::<()>::new(me), tile]);
 }
 
 /// This unit's translated functions, by exe address.

@@ -289,7 +289,7 @@ pub fn fn_00e44cf0(e: &mut Engine, this: Ptr) {
         return;
     }
     if e.mem.u32(entity + 8) != 0 {
-        fn_00e44cc0(e, this);
+        e.call(0x00e4_4cc0, &engine_core::args![this]);
     }
     let entity = e.mem.u32(projectile + 0x10);
     e.call(REMOVE_REFERENCE, &args![entity]);
@@ -365,7 +365,7 @@ pub fn fn_00e44e70(e: &mut Engine, this: Ptr) {
     let object = this.addr();
     e.mem.set_u32(object, GUN_PARTS_VTABLE);
     e.mem.set_u32(object + 8, GUN_SECOND_BASE_VTABLE);
-    fn_00e44cf0(e, this);
+    e.call(0x00e4_4cf0, &engine_core::args![this]);
     e.mem.set_u32(object + 8, SECOND_BASE_FINAL_VTABLE);
     e.mem.set_u32(object, BASE_OBJECT_VTABLE);
 }
@@ -373,7 +373,7 @@ pub fn fn_00e44e70(e: &mut Engine, this: Ptr) {
 // Translated from 00e44ea0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map: a thunk, a jump to `00e44cf0` with the same `this`.
 pub fn fn_00e44ea0(e: &mut Engine, this: Ptr) {
-    fn_00e44cf0(e, this);
+    e.call(0x00e4_4cf0, &engine_core::args![this]);
 }
 
 // Translated from 00e44eb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -439,7 +439,7 @@ pub fn hkp_projectile_gun_on_update(
 /// `hkpProjectileGun::reset` (`this` in `ECX`, one unused word that the callee pops): clears
 /// the projectiles.
 pub fn hkp_projectile_gun_reset(e: &mut Engine, this: Ptr, _unused_0: u32) {
-    hkp_projectile_gun_clear_projectiles(e, this);
+    e.call(0x00e4_4eb0, &engine_core::args![this]);
 }
 
 // Translated from 00e44fc0 (decompiled, FalloutNV.exe 1.4.0.525)

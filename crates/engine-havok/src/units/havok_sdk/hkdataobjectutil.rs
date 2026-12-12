@@ -439,7 +439,7 @@ pub fn fn_00dc38f0(e: &mut Engine, this: Ptr<HkMapBase>) {
 /// Not named by the engine map. Empties a 12-byte-slot map (`00dc38f0`) and, unless its slots are
 /// not owned, returns them to `allocator` (vtable slot 8, the slots and their size in bytes).
 pub fn fn_00dc3b60(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr) {
-    fn_00dc38f0(e, this);
+    e.call(0x00dc_38f0, &engine_core::args![this]);
     if e.get(this, HkMapBase::m_numElems) & NOT_OWNED == 0 {
         let slots = e.get(this, HkMapBase::m_hashMod).wrapping_add(1) as u32;
         let table = e.get(this, HkMapBase::m_elem);

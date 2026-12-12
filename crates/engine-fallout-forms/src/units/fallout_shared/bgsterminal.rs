@@ -1199,7 +1199,9 @@ pub fn bgs_terminal_get_hack_mini_game_value(
     this: Ptr<BGSTerminal>,
     reference: u32,
 ) -> i32 {
-    let level = bgs_terminal_get_hack_difficulty_lock_level(e, this, reference);
+    let level = e
+        .call(0x0050_11a0, &engine_core::args![this, reference])
+        .u32();
     let doubled = level << 1;
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let value = ((id & 1).wrapping_add(doubled)).wrapping_add(4) as i32;

@@ -283,7 +283,7 @@ pub fn fn_005ff560(e: &mut Engine, this: Ptr, index: u32) {
 pub fn fn_005ff5d0(e: &mut Engine, this: Ptr, form: u32) {
     if form != 0 && e.mem.u32(this.addr() + 0x40) != 0 {
         let index = e.call(0x005f_f520, &engine_core::args![this, form]).u32();
-        fn_005ff560(e, this, index);
+        e.call(0x005f_f560, &engine_core::args![this, index]);
     }
 }
 

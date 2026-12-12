@@ -467,7 +467,8 @@ pub fn fn_004045e0(e: &mut Engine, this: Ptr<EffectItem>) -> Ptr {
 /// `EffectItem::GetEffectName` (Xbox PDB): construct the setting name into output.
 pub fn effect_item_get_effect_name(e: &mut Engine, this: Ptr<EffectItem>, output: Ptr) -> Ptr {
     let setting = e.get(this, EffectItem::pEffectSetting);
-    fn_004046b0(e, setting, output)
+    e.call(0x0040_46b0, &engine_core::args![setting, output])
+        .ptr()
 }
 
 // Translated from 004046b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -607,7 +608,7 @@ pub fn fn_00404a00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_2114);
     let collection: Ptr = e.call(0x0040_4a70, &[]).ptr();
     e.vcall(collection.addr(), 8, &args![this]);
-    fn_00404950(e, this);
+    e.call(0x0040_4950, &engine_core::args![this]);
 }
 
 // Translated from 00404a70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -626,7 +627,7 @@ pub fn fn_00404a80(e: &mut Engine) {
         let collection = if storage.is_null() {
             Ptr::NULL
         } else {
-            fn_00404b10(e, storage)
+            e.call(0x0040_4b10, &engine_core::args![storage]).ptr()
         };
         e.set_global(0x011c_8048, collection);
     }
@@ -636,7 +637,7 @@ pub fn fn_00404a80(e: &mut Engine) {
 /// Construct a `GameSettingCollection` (Xbox PDB) and install its vtable.
 pub fn fn_00404b10(e: &mut Engine, this: Ptr) -> Ptr {
     let map_size: u32 = e.global(0x0118_9c40);
-    fn_00404b90(e, this, map_size);
+    e.call(0x0040_4b90, &engine_core::args![this, map_size]);
     e.mem.set_u32(this.addr(), 0x0101_212c);
     this
 }
@@ -654,7 +655,7 @@ pub fn fn_00404b40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 00404b70 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Destroy the `GameSettingCollection` (Xbox PDB) base.
 pub fn fn_00404b70(e: &mut Engine, this: Ptr) {
-    fn_00404c00(e, this);
+    e.call(0x0040_4c00, &engine_core::args![this]);
 }
 
 // Translated from 00404b90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -676,7 +677,7 @@ pub fn fn_00404b90(e: &mut Engine, this: Ptr, map_size: u32) -> Ptr {
 pub fn fn_00404c00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_215c);
     e.call(0x0043_8af0, &args![this.byte_add(0x10c)]);
-    fn_00404da0(e, this.byte_add(0x10c));
+    e.call(0x0040_4da0, &engine_core::args![this.byte_add(0x10c)]);
     e.call(0x0040_4c80, &engine_core::args![this]);
 }
 
@@ -741,7 +742,7 @@ pub fn fn_00404d80(e: &mut Engine, destination: Ptr, capacity: u32, source: Ptr)
 /// Restore the case-insensitive map vtable and destroy its base.
 pub fn fn_00404da0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_21b4);
-    fn_00405230(e, this);
+    e.call(0x0040_5230, &engine_core::args![this]);
 }
 
 // Translated from 00404dc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -978,7 +979,7 @@ pub fn fn_00405200(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 00405230 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Destroy the string-template map base.
 pub fn fn_00405230(e: &mut Engine, this: Ptr) {
-    fn_00405250(e, this);
+    e.call(0x0040_5250, &engine_core::args![this]);
 }
 
 // Translated from 00405250 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -2827,7 +2827,10 @@ pub fn race_sex_menu_make_preset_head_list(e: &mut Engine, this: Ptr<RaceSexMenu
             &engine_core::args![Ptr::<()>::new(option), 1u8],
         );
         let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, base + 0xdc));
-        menu_option_set_range(e, Ptr::new(option), 1, count as i32);
+        e.call(
+            0x007b_3890,
+            &engine_core::args![Ptr::<()>::new(option), 1i32, count as i32],
+        );
     }
 }
 
@@ -4564,11 +4567,11 @@ pub fn menu_option_set_range(e: &mut Engine, this: Ptr<MenuOption>, min: i32, ma
     e.call(SET_TRAIT_FROM_INT, &args![tile, 0x1006u32, min]);
     let tile = e.mem.u32(this.addr());
     e.call(SET_TRAIT_FROM_INT, &args![tile, 0x1007u32, max]);
-    if menu_option_get_value(e, this) < min {
-        menu_option_set_value(e, this, min);
+    if e.call(0x007b_3740, &engine_core::args![this]).i32() < min {
+        e.call(0x007b_3760, &engine_core::args![this, min]);
     }
-    if menu_option_get_value(e, this) > max {
-        menu_option_set_value(e, this, max);
+    if e.call(0x007b_3740, &engine_core::args![this]).i32() > max {
+        e.call(0x007b_3760, &engine_core::args![this, max]);
     }
 }
 
@@ -4737,7 +4740,11 @@ pub fn fn_007b3b80(
     caption: u32,
     id: u32,
 ) -> Ptr<MenuOption> {
-    menu_option_list_add_menu_option(e, this, caption, LIST_ITEM_TEMPLATE, id, 0)
+    e.call(
+        0x007b_4650,
+        &engine_core::args![this, caption, LIST_ITEM_TEMPLATE, id, 0u32],
+    )
+    .ptr()
 }
 
 // Translated from 007b3bb0 (decompiled, FalloutNV.exe 1.4.0.525)

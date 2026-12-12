@@ -3299,7 +3299,7 @@ pub fn vats_menu_do_key(e: &mut Engine, this: Ptr<VatsMenu>, key: u32) -> bool {
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) == 2
         && e.mem.u8(this.addr() + 0xf8) != 0
     {
-        vats_menu_update_queued_action_list(e, this, 0, 0, 0);
+        e.call(0x007e_fa10, &engine_core::args![this, 0u32, 0u8, 0u8]);
     }
     true
 }

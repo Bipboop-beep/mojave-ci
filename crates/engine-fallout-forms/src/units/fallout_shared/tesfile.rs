@@ -813,7 +813,11 @@ pub fn tes_file_open_tes(
 ) -> bool {
     let directory = this.at(TESFile::m_Path).cast();
     let file_name = this.at(TESFile::m_Filename).cast();
-    tes_file_open_tes_ov2(e, this, directory, file_name, open_mode, write_flag)
+    e.call(
+        0x0047_0ca0,
+        &engine_core::args![this, directory, file_name, open_mode, write_flag],
+    )
+    .bool()
 }
 
 // Translated from 00470ca0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1582,7 +1586,9 @@ pub fn tes_file_get_tes_form(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
 /// loaded (answering 0 when it cannot be read), then answers the current
 /// chunk id.
 pub fn tes_file_get_tes_chunk(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
-    if e.get(this, TESFile::m_currentchunkID) == 0 && !tes_file_read_chunk_header(e, this) {
+    if e.get(this, TESFile::m_currentchunkID) == 0
+        && !e.call(0x0047_2d30, &engine_core::args![this]).bool()
+    {
         return 0;
     }
     e.get(this, TESFile::m_currentchunkID)
@@ -1594,7 +1600,9 @@ pub fn tes_file_get_tes_chunk(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
 /// The answer is that of [`tes_file_get_chunk_data_ov3`]; the decompiler
 /// shows it as `void` but the code returns its `AL`.
 pub fn tes_file_get_chunk_data(e: &mut Engine, this: Ptr<TESFile>, buffer: Ptr) -> bool {
-    let read = tes_file_get_chunk_data_ov3(e, this, buffer, 4);
+    let read = e
+        .call(0x0047_2890, &engine_core::args![this, buffer, 4u32])
+        .bool();
     if e.call(MUST_ENDIAN_CONVERT, &args![this]).bool() {
         e.call(SWAP_U32, &args![buffer, 0u32]);
     }
@@ -1606,7 +1614,9 @@ pub fn tes_file_get_chunk_data(e: &mut Engine, this: Ptr<TESFile>, buffer: Ptr) 
 /// buffer is a `u16`) and swaps its byte order when the file must be
 /// converted.
 pub fn tes_file_get_chunk_data_ov2(e: &mut Engine, this: Ptr<TESFile>, buffer: Ptr) -> bool {
-    let read = tes_file_get_chunk_data_ov3(e, this, buffer, 2);
+    let read = e
+        .call(0x0047_2890, &engine_core::args![this, buffer, 2u32])
+        .bool();
     if e.call(MUST_ENDIAN_CONVERT, &args![this]).bool() {
         e.call(SWAP_U16, &args![buffer, 0u32]);
     }
@@ -1849,7 +1859,7 @@ pub fn tes_file_start_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
 /// returns without popping it, is that call's second argument) and records
 /// this file as its file.
 pub fn tes_file_load_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
-    let record_type = tes_file_get_tes_form(e, this);
+    let record_type = e.call(0x0047_2660, &engine_core::args![this]).u32();
     e.call(FORM_SET_TYPE, &args![form, record_type]);
     let flags = e.call(FORM_FILE_FLAGS, &args![this]).u32();
     if e.call(FORM_IS_FLAGGED, &args![form]).bool() {
@@ -2151,7 +2161,7 @@ pub fn fn_00473660(e: &mut Engine, this: Ptr<TESFile>) -> bool {
     let header_size = e.call(FORM_HEADER_SIZE, &args![this]).u32();
     let length = e.get(form, Form::length);
     e.set(form, Form::length, length.wrapping_sub(header_size));
-    fn_004721d0(e, this)
+    e.call(0x0047_21d0, &engine_core::args![this]).bool()
 }
 
 // Translated from 004736c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2538,7 +2548,11 @@ pub fn fn_00473f20(e: &mut Engine, key: u32, file: Ptr<TESFile>) {
     if e.global::<u32>(GLOBAL_FILE_MAP) == 0 {
         let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
         let map = if block != 0 {
-            fn_004744d0(e, Ptr::new(block), GLOBAL_FILE_MAP_BUCKETS).addr()
+            e.call(
+                0x0047_44d0,
+                &engine_core::args![Ptr::<()>::new(block), GLOBAL_FILE_MAP_BUCKETS],
+            )
+            .u32()
         } else {
             0
         };
@@ -2546,8 +2560,8 @@ pub fn fn_00473f20(e: &mut Engine, key: u32, file: Ptr<TESFile>) {
     }
     let map: u32 = e.global(GLOBAL_FILE_MAP);
     e.call(THREAD_FILE_MAP_SET_AT, &args![map, key, file]);
-    if !fn_00473d70(e, file) {
-        fn_00473d20(e, file, true);
+    if !e.call(0x0047_3d70, &engine_core::args![file]).bool() {
+        e.call(0x0047_3d20, &engine_core::args![file, true]);
         let users = e.global::<u32>(GLOBAL_FILE_MAP_USERS).wrapping_add(1);
         e.set_global(GLOBAL_FILE_MAP_USERS, users);
     }
@@ -2753,7 +2767,7 @@ pub fn fn_00474480(e: &mut Engine, _unused_opaque: u32, block: u32) {
 /// thread-safe file map): base constructor with `hash_size` buckets, then
 /// its own vtable. Answers `this`.
 pub fn fn_004744a0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_00474560(e, this, hash_size);
+    e.call(0x0047_4560, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), VTABLE_POINTER_MAP);
     this
 }
@@ -2762,7 +2776,7 @@ pub fn fn_004744a0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// Constructor of the `NiTMap` of the global file map: base constructor with
 /// `hash_size` buckets, then its own vtable. Answers `this`.
 pub fn fn_004744d0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_00474660(e, this, hash_size);
+    e.call(0x0047_4660, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), VTABLE_MAP);
     this
 }

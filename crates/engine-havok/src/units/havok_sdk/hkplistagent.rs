@@ -376,7 +376,10 @@ pub fn hkp_symmetric_agent_linear_cast_hkp_list_agent_update_shape_collection_fi
     third: u32,
     fourth: u32,
 ) {
-    hkp_list_agent_update_shape_collection_filter(e, this, second, Ptr::new(first), third, fourth);
+    e.call(
+        0x00d3_68c0,
+        &engine_core::args![this, second, Ptr::<()>::new(first), third, fourth],
+    );
 }
 
 // Translated from 00d36ce0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -469,7 +469,7 @@ pub fn bhk_ni_collision_object_link_object(
             .set_u32(scene.addr() + 0x30, (flags & 0xffff_ffef) | 6);
     }
     let body = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).ptr();
-    bhk_ni_collision_object_set_world_object(e, this, body);
+    e.call(0x00c6_b980, &engine_core::args![this, body]);
 }
 
 // Translated from 00c6bbb0 (decompiled, FalloutNV.exe 1.4.0.525)

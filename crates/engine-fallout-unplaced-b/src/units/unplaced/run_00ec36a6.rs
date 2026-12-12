@@ -305,7 +305,7 @@ pub fn std_atexit(e: &mut Engine, function: u32) {
 /// A jump to `00ec3b4f` (the `atexit` destructor row at `00fde581` jumps here with `ECX`
 /// `0126fc95`, which neither reads).
 pub fn fn_00ec3b35(e: &mut Engine) {
-    fn_00ec3b4f(e);
+    e.call(0x00ec_3b4f, &[]);
 }
 
 // Translated from 00ec3b4f (decompiled, FalloutNV.exe 1.4.0.525)

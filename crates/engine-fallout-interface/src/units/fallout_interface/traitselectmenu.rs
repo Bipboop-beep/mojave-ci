@@ -422,12 +422,12 @@ pub fn trait_select_menu_do_wheel_move(e: &mut Engine, this: Ptr, _unused_1: u32
     let manager = e.call(INTERFACE_MANAGER, &args![]).u32();
     if e.call(WHEEL_DELTA_0070EC70, &args![manager]).i32() < 0 {
         let step = x87_quiet_bits(e.global::<u32>(SCROLL_UP_STEP));
-        trait_select_menu_scroll_form(e, this, f32::from_bits(step));
+        e.call(0x007e_8310, &engine_core::args![this, f32::from_bits(step)]);
     }
     let manager = e.call(INTERFACE_MANAGER, &args![]).u32();
     if e.call(WHEEL_DELTA_0070EC70, &args![manager]).i32() > 0 {
         let step = x87_quiet_bits(e.global::<u32>(SCROLL_DOWN_STEP));
-        trait_select_menu_scroll_form(e, this, f32::from_bits(step));
+        e.call(0x007e_8310, &engine_core::args![this, f32::from_bits(step)]);
     }
 }
 
@@ -615,7 +615,7 @@ pub fn fn_007e8860(e: &mut Engine, this: Ptr, index: i32) {
     if e.mem.i32(this.addr() + CHECKED) == index {
         e.call(UNCHECK_007E8840, &args![this]);
     } else {
-        trait_select_menu_set_box_as_checked(e, this, index, 0);
+        e.call(0x007e_86c0, &engine_core::args![this, index, 0u8]);
     }
 }
 

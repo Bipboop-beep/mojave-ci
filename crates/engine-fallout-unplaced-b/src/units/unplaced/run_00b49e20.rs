@@ -1807,7 +1807,11 @@ pub fn fn_00b4ddb0(
 /// Unnamed in the engine map; zlib's `compress` by its body (`cdecl`, four words): the same
 /// words to `fn_00b4ddb0` with level -1; its answer.
 pub fn fn_00b4de80(e: &mut Engine, destination: u32, size: u32, source: u32, length: u32) -> i32 {
-    fn_00b4ddb0(e, destination, size, source, length, -1)
+    e.call(
+        0x00b4_ddb0,
+        &engine_core::args![destination, size, source, length, -1i32],
+    )
+    .i32()
 }
 
 // Translated from 00b4dea0 (decompiled, FalloutNV.exe 1.4.0.525)

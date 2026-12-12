@@ -1388,9 +1388,9 @@ pub fn hkp_continuous_simulation_reset_collision_information_for_entities(
     if flags & 1 != 0 {
         if count == 1 {
             let entity = e.mem.u32(entities);
-            fn_00d0c3e0(e, this, entity);
+            e.call(0x00d0_c3e0, &engine_core::args![this, entity]);
         } else {
-            fn_00d0c290(e, this, entities, count);
+            e.call(0x00d0_c290, &engine_core::args![this, entities, count]);
         }
     }
 }

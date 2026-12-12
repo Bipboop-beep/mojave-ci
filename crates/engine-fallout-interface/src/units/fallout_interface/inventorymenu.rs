@@ -1278,7 +1278,7 @@ pub fn inventory_menu_do_leave(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32
     let keep =
         e.call(GAMEPAD_IN_USE, &args![]).bool() && e.call(GET_TOP_MENU_ID, &args![]).u32() == 0x3f8;
     if !keep {
-        inventory_menu_clear_current_item(e, this);
+        e.call(0x0078_1b10, &engine_core::args![this]);
     }
     let keyring = e.global::<u32>(TRAIT_FROM_NAME_01073974);
     let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));

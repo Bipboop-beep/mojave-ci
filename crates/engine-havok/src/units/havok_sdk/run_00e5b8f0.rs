@@ -152,13 +152,19 @@ pub fn fn_00e5c370(
 /// Thiscall, `RET 0x10`: inserts `count` elements from `items` at `index`: `00e5c370` with a
 /// remove count of 0.
 pub fn fn_00e5c420(e: &mut Engine, this: Ptr, allocator: u32, index: u32, items: u32, count: u32) {
-    fn_00e5c370(e, this, allocator, index as i32, 0, items, count as i32);
+    e.call(
+        0x00e5_c370,
+        &engine_core::args![this, allocator, index as i32, 0i32, items, count as i32],
+    );
 }
 
 // Translated from 00e5c440 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Thiscall, `RET 0xc`: inserts the one element at `items` at `index`: `00e5c420` with a count of 1.
 pub fn fn_00e5c440(e: &mut Engine, this: Ptr, allocator: u32, index: u32, items: u32) {
-    fn_00e5c420(e, this, allocator, index, items, 1);
+    e.call(
+        0x00e5_c420,
+        &engine_core::args![this, allocator, index, items, 1u32],
+    );
 }
 
 // Translated from 00e5c460 (decompiled, FalloutNV.exe 1.4.0.525)

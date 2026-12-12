@@ -149,7 +149,7 @@ pub fn hk_buffered_stream_writer_write(e: &mut Engine, this: Ptr, buffer: u32, c
 /// stream (`+8`), whose result it returns; without an inner stream it returns the result of
 /// the buffer flush (0).
 pub fn hk_buffered_stream_writer_flush(e: &mut Engine, this: Ptr) -> u32 {
-    let flushed = hk_buffered_stream_writer_flush_buffer(e, this);
+    let flushed = e.call(0x00d2_7210, &engine_core::args![this]).u32();
     let stream = e.mem.u32(this.addr() + 8);
     if stream == 0 {
         return flushed;
@@ -315,7 +315,7 @@ pub fn hk_buffered_stream_writer_hk_buffered_stream_writer(
 pub fn hk_buffered_stream_writer_destructor(e: &mut Engine, this: Ptr) {
     let t = this.addr();
     e.mem.set_u32(t, VTABLE);
-    hk_buffered_stream_writer_flush(e, this);
+    e.call(0x00d2_72e0, &engine_core::args![this]);
     let stream = e.mem.u32(t + 8);
     if stream != 0 {
         e.call(REMOVE_REFERENCE, &args![stream]);

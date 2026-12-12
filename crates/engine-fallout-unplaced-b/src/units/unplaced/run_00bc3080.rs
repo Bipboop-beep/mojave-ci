@@ -580,7 +580,8 @@ pub fn fn_00bc38c0(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    fn_00bc37b0(e, Ptr::new(block)).addr()
+    e.call(0x00bc_37b0, &engine_core::args![Ptr::<()>::new(block)])
+        .u32()
 }
 
 // Translated from 00bc3930 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -693,7 +694,7 @@ pub fn fn_00bc3bb0(e: &mut Engine, this: Ptr) -> Ptr {
 /// destructor (`thiscall`, one word: flags): the destructor body `fn_00bc39f0`, then with
 /// bit 0 the 0x180 bytes freed (`00aa1460`). Answers `this`.
 pub fn fn_00bc3d80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bc39f0(e, this);
+    e.call(0x00bc_39f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED, &args![this, HAIR_SIZE]);
     }

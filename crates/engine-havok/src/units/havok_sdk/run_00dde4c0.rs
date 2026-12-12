@@ -540,7 +540,10 @@ pub fn fn_00ddeb70(e: &mut Engine, data: u32, low: i32, high: i32, _unused_4: u3
 /// `hkArrayBase<T>::_insertAt`), thiscall with four words `(allocator, index, source,
 /// count)`: `00ddeab0` with nothing deleted.
 pub fn fn_00ddecb0(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u32, count: i32) {
-    fn_00ddeab0(e, this, allocator, index, 0, source, count);
+    e.call(
+        0x00dd_eab0,
+        &engine_core::args![this, allocator, index, 0i32, source, count],
+    );
 }
 
 // Translated from 00ddecd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -548,7 +551,10 @@ pub fn fn_00ddecb0(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source
 /// `hkArrayBase<T>::_insertAt` for one element), thiscall with three words `(allocator, index,
 /// source)`: `00ddecb0` with a count of 1.
 pub fn fn_00ddecd0(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u32) {
-    fn_00ddecb0(e, this, allocator, index, source, 1);
+    e.call(
+        0x00dd_ecb0,
+        &engine_core::args![this, allocator, index, source, 1i32],
+    );
 }
 
 /// This unit's translated functions, by exe address.

@@ -7018,7 +7018,8 @@ pub fn loaded_land_data_loaded_land_data(
 /// Default constructor of a grass map: [`fn_00540780`] with the hash size
 /// `0x25`. Returns what that does, `this`.
 pub fn fn_00540700(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00540780(e, this, GRASS_MAP_HASH_SIZE)
+    e.call(0x0054_0780, &engine_core::args![this, GRASS_MAP_HASH_SIZE])
+        .ptr()
 }
 
 // Translated from 00540720 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7091,7 +7092,7 @@ pub fn fn_00540800(e: &mut Engine, this: Ptr) {
 /// maximum size and the grow-by step, then the derived vtable. Returns
 /// `this`.
 pub fn fn_00540830(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u16) -> Ptr {
-    fn_00540b00(e, this, max_size, grow_by);
+    e.call(0x0054_0b00, &engine_core::args![this, max_size, grow_by]);
     e.mem.set_u32(this.addr(), BLOCK_PRIMITIVE_ARRAY_VTABLE);
     this
 }
@@ -7119,7 +7120,7 @@ pub fn fn_00540860(e: &mut Engine, this: Ptr, allocator: u32, new_size: i32) {
 /// base destructor (`00483710`, which does nothing). (The unwinding frame is
 /// not translated.)
 pub fn fn_005408e0(e: &mut Engine, this: Ptr) {
-    fn_00540ad0(e, this);
+    e.call(0x0054_0ad0, &engine_core::args![this]);
     e.call(FORM_BASE_DESTRUCT, &args![this]);
 }
 

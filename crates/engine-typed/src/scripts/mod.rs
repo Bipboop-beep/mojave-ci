@@ -56,6 +56,7 @@ pub mod lifecycle;
 pub mod messages;
 pub mod methods;
 pub mod numbers;
+pub mod operations;
 pub mod quest;
 pub mod quest_records;
 pub mod quest_stages;
@@ -852,6 +853,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
+    all.extend(operations::funcs());
     all.extend(command_conditions::funcs());
     all
 }

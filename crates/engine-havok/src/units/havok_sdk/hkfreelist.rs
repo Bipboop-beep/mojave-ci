@@ -133,7 +133,10 @@ pub fn fn_00dd7650(
     block_size: u32,
     allocator: u32,
 ) -> Ptr {
-    fn_00dd74b0(e, this, element_size, alignment, block_size, allocator);
+    e.call(
+        0x00dd_74b0,
+        &engine_core::args![this, element_size, alignment, block_size, allocator],
+    );
     this
 }
 
@@ -232,7 +235,7 @@ pub fn hk_free_list_walk_memory_block_list(
 /// (`_freeBlocks`, `00dd71c0`) and clears the head.
 pub fn hk_free_list_free_all_free_blocks(e: &mut Engine, this: Ptr) {
     let blocks = e.mem.u32(this.addr() + 0x10);
-    hk_free_list_free_blocks(e, this, blocks);
+    e.call(0x00dd_71c0, &engine_core::args![this, blocks]);
     e.mem.set_u32(this.addr() + 0x10, 0);
 }
 
@@ -273,9 +276,9 @@ pub fn fn_00dd7380(e: &mut Engine, this: Ptr, limit: u32) {
 pub fn fn_00dd7430(e: &mut Engine, this: Ptr, out: Ptr) {
     let base = this.addr();
     let spare = e.mem.u32(base + 0x10);
-    let first = fn_00dd72a0(e, this, spare);
+    let first = e.call(0x00dd_72a0, &engine_core::args![this, spare]).u32();
     let blocks = e.mem.u32(base + 0xc);
-    let second = fn_00dd72a0(e, this, blocks);
+    let second = e.call(0x00dd_72a0, &engine_core::args![this, blocks]).u32();
     let target = out.addr();
     e.mem.set_u32(target, first.wrapping_add(second));
     let used = e.mem.u32(base + 0x28);
@@ -319,8 +322,12 @@ pub fn fn_00dd7510(
     block_size: u32,
     allocator: u32,
 ) -> u32 {
-    fn_00dd7200(e, this);
-    fn_00dd74b0(e, this, element_size, alignment, block_size, allocator)
+    e.call(0x00dd_7200, &engine_core::args![this]);
+    e.call(
+        0x00dd_74b0,
+        &engine_core::args![this, element_size, alignment, block_size, allocator],
+    )
+    .u32()
 }
 
 // Translated from 00dd7540 (decompiled, FalloutNV.exe 1.4.0.525)

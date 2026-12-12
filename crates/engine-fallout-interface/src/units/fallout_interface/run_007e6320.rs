@@ -300,7 +300,7 @@ pub fn fn_007e65f0(e: &mut Engine, this: Ptr<TextEditMenu>) {
     let editor = this.addr() + EDITOR;
     if e.call(EDITOR_IS_ACTIVE, &args![editor]).bool() {
         e.call(EDITOR_STEP, &args![editor]);
-        fn_007e6700(e, this);
+        e.call(0x007e_6700, &engine_core::args![this]);
     }
 }
 
@@ -323,7 +323,7 @@ pub fn fn_007e6620(e: &mut Engine, this: Ptr<TextEditMenu>, key: u32) -> bool {
         let editor = this.addr() + EDITOR;
         if e.call(EDITOR_IS_ACTIVE, &args![editor]).bool() {
             e.call(EDITOR_KEY, &args![editor, key]);
-            fn_007e6700(e, this);
+            e.call(0x007e_6700, &engine_core::args![this]);
             true
         } else {
             false

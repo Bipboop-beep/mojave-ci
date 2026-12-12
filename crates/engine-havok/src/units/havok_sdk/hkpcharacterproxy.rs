@@ -1329,7 +1329,7 @@ pub fn fn_00cada70(
     e.mem.set_u32(me + 0xa0, NO_STORAGE);
     e.mem.set_u32(me + 0x98, 0);
     e.mem.set_u32(me + 0x9c, 0);
-    fn_00cad500(e, this, cinfo);
+    e.call(0x00ca_d500, &engine_core::args![this, cinfo]);
     this
 }
 
@@ -1888,15 +1888,17 @@ pub fn hkp_character_proxy_integrate_with_collectors(
     cast_collector: Ptr,
     start_collector: Ptr,
 ) {
-    hkp_character_proxy_integrate_implementation(
-        e,
-        this,
-        step,
-        velocity,
-        cast_collector,
-        start_collector,
-        Ptr::new(0),
-        0,
+    e.call(
+        0x00ca_de20,
+        &engine_core::args![
+            this,
+            step,
+            velocity,
+            cast_collector,
+            start_collector,
+            Ptr::<()>::new(0),
+            0i32
+        ],
     );
 }
 

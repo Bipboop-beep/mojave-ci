@@ -1173,7 +1173,7 @@ pub fn fn_00446e10(e: &mut Engine) -> u8 {
 /// [`fn_00446cb0`] on the loader at `011c3b3c`.
 pub fn fn_00446e30(e: &mut Engine) {
     let loader = e.global::<u32>(LOADER);
-    fn_00446cb0(e, Ptr::new(loader));
+    e.call(0x0044_6cb0, &engine_core::args![Ptr::<()>::new(loader)]);
 }
 
 // Translated from 00446e40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1214,21 +1214,22 @@ pub fn fn_00446ef0(_e: &mut Engine) -> u32 {
 /// [`fn_00446dc0`] on the loader at `011c3b3c`.
 pub fn fn_00446f00(e: &mut Engine) -> u32 {
     let loader = e.global::<u32>(LOADER);
-    fn_00446dc0(e, Ptr::new(loader))
+    e.call(0x0044_6dc0, &engine_core::args![Ptr::<()>::new(loader)])
+        .u32()
 }
 
 // Translated from 00446f10 (decompiled, FalloutNV.exe 1.4.0.525)
 /// [`fn_00446f20`] on the loader at `011c3b3c`.
 pub fn fn_00446f10(e: &mut Engine) {
     let loader = e.global::<u32>(LOADER);
-    fn_00446f20(e, Ptr::new(loader));
+    e.call(0x0044_6f20, &engine_core::args![Ptr::<()>::new(loader)]);
 }
 
 // Translated from 00446f20 (decompiled, FalloutNV.exe 1.4.0.525)
 /// [`fn_00446f40`] on `pBackgroundCloneThread` (`this + 0x28`).
 pub fn fn_00446f20(e: &mut Engine, this: Ptr) {
     let thread = e.mem.u32(this.addr() + 0x28);
-    fn_00446f40(e, Ptr::new(thread));
+    e.call(0x0044_6f40, &engine_core::args![Ptr::<()>::new(thread)]);
 }
 
 // Translated from 00446f40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1254,14 +1255,14 @@ pub fn fn_00446f70(e: &mut Engine, this: Ptr) {
 /// [`fn_00446fa0`] on the loader at `011c3b3c`.
 pub fn fn_00446f90(e: &mut Engine) {
     let loader = e.global::<u32>(LOADER);
-    fn_00446fa0(e, Ptr::new(loader));
+    e.call(0x0044_6fa0, &engine_core::args![Ptr::<()>::new(loader)]);
 }
 
 // Translated from 00446fa0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// [`fn_00446fc0`] on `pBackgroundCloneThread` (`this + 0x28`).
 pub fn fn_00446fa0(e: &mut Engine, this: Ptr) {
     let thread = e.mem.u32(this.addr() + 0x28);
-    fn_00446fc0(e, Ptr::new(thread));
+    e.call(0x0044_6fc0, &engine_core::args![Ptr::<()>::new(thread)]);
 }
 
 // Translated from 00446fc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2285,10 +2286,11 @@ pub fn model_loader_load_addon_nodes(e: &mut Engine, this: Ptr, object: Ptr, nod
     let extra = e.call(OBJECT_GET_EXTRA_DATA, &args![node, name]).u32();
     if extra != 0
         && !object.is_null()
-        && fn_00448a40(e, Ptr::new(extra))
+        && e.call(0x0044_8a40, &engine_core::args![Ptr::<()>::new(extra)])
+            .bool()
         && !e.call(0x0044_8a20, &engine_core::args![object]).bool()
     {
-        model_loader_load_addons(e, this, node);
+        e.call(0x0044_8a90, &engine_core::args![this, node]);
     }
 }
 

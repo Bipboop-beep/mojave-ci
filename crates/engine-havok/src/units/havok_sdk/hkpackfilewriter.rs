@@ -533,7 +533,7 @@ pub fn hkp_packfile_writer_add_pending_write(
 /// `hkPackfileWriter::addSection` (named in the engine map): a jump to
 /// [`hkp_packfile_writer_section_tag_to_index`].
 pub fn hkp_packfile_writer_add_section(e: &mut Engine, this: Ptr, tag: u32) -> u32 {
-    hkp_packfile_writer_section_tag_to_index(e, this, tag)
+    e.call(0x00db_dd40, &engine_core::args![this, tag]).u32()
 }
 
 // Translated from 00dbdf00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -553,7 +553,7 @@ pub fn hkp_packfile_writer_set_section_for_pointer(
 /// `hkPackfileWriter::setSectionForClass` (named in the engine map): inserts the class's name ->
 /// `sectionTagToIndex(tag)` into the string map at `+0xa8`.
 pub fn hkp_packfile_writer_set_section_for_class(e: &mut Engine, this: Ptr, class: u32, tag: u32) {
-    let index = hkp_packfile_writer_section_tag_to_index(e, this, tag);
+    let index = e.call(0x00db_dd40, &engine_core::args![this, tag]).u32();
     let name = e.call(CLASS_GET_NAME, &args![class]).u32();
     e.call(STRING_MAP_INSERT, &args![this.addr() + 0xa8, name, index]);
 }

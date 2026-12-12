@@ -650,11 +650,17 @@ pub fn fn_0050a1d0(e: &mut Engine, this: Ptr) {
     e.call(START_FORM, &args![this]);
     e.call(0x0048_91d0, &args![base + 0x30, CHUNK_MODL, CHUNK_MODT]);
     if e.call(SAVE_NEEDS_SWAP, &args![]).bool() {
-        fn_0050a120(e, Ptr::new(base + 0x48));
+        e.call(
+            0x0050_a120,
+            &engine_core::args![Ptr::<()>::new(base + 0x48)],
+        );
     }
     e.call(0x0048_5e20, &args![this, base + 0x48, 0x20u32]);
     if e.call(SAVE_NEEDS_SWAP, &args![]).bool() {
-        fn_0050a120(e, Ptr::new(base + 0x48));
+        e.call(
+            0x0050_a120,
+            &engine_core::args![Ptr::<()>::new(base + 0x48)],
+        );
     }
     e.call(CLOSE_FORM, &args![this]);
 }

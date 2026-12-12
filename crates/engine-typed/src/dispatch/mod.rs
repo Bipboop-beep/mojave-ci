@@ -76,6 +76,7 @@ pub mod loaded_refs;
 pub mod math;
 pub mod methods;
 pub mod misc_018;
+pub mod operations;
 pub mod ray;
 pub mod refs;
 pub mod saveload;
@@ -338,5 +339,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(forward::funcs());
     funcs.extend(lifecycle::funcs());
     funcs.extend(methods::funcs());
+    funcs.extend(operations::funcs());
     funcs
 }

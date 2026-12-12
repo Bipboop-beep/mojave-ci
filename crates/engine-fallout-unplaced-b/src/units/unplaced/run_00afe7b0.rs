@@ -457,7 +457,8 @@ const WRITE_FILE: u32 = 0x00fd_f0dc;
 /// [`fn_00afe7d0`] with the flags 0xFFFF (cdecl; no caller or vtable in the
 /// exe), whose answer it passes on.
 pub fn fn_00afe7b0(e: &mut Engine, name: u32, out: u32) -> u32 {
-    fn_00afe7d0(e, name, out, 0xffff)
+    e.call(0x00af_e7d0, &engine_core::args![name, out, 0xffffu32])
+        .u32()
 }
 
 // Translated from 00afe7d0 (decompiled, FalloutNV.exe 1.4.0.525)

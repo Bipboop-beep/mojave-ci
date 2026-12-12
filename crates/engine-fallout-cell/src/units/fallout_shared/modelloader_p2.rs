@@ -840,7 +840,7 @@ pub fn fn_004404c0(
     reference: Ptr,
     node: Ptr,
 ) -> Ptr<AttachDistant3DTask> {
-    fn_00440540(e, this.cast(), 0);
+    e.call(0x0044_0540, &engine_core::args![this.cast::<()>(), 0u32]);
     e.mem.set_u32(this.addr(), ATTACH_DISTANT_3D_TASK_VTABLE);
     e.set(this, AttachDistant3DTask::pRef, reference);
     e.call(
@@ -859,7 +859,7 @@ pub fn fn_004404c0(
 pub fn fn_00440540(e: &mut Engine, this: Ptr<IOTask>, priority: u32) -> Ptr<IOTask> {
     e.call(IO_TASK_BASE_CONSTRUCT, &args![this]);
     e.mem.set_u32(this.addr(), IO_TASK_VTABLE);
-    fn_004405b0(e, this, priority as u8);
+    e.call(0x0044_05b0, &engine_core::args![this, priority as u8]);
     this
 }
 
@@ -867,7 +867,7 @@ pub fn fn_00440540(e: &mut Engine, this: Ptr<IOTask>, priority: u32) -> Ptr<IOTa
 /// `IOTask` method (no name in the engine map): [`fn_004405d0`] with the
 /// priority byte.
 pub fn fn_004405b0(e: &mut Engine, this: Ptr<IOTask>, priority: u8) {
-    fn_004405d0(e, this, priority);
+    e.call(0x0044_05d0, &engine_core::args![this, priority]);
 }
 
 // Translated from 004405d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1249,7 +1249,9 @@ pub fn queued_reference_get_description(
     }
     let reference = e.get(this, QueuedReference::pRef);
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    let type_name = fn_00440e30(e, Ptr::new(form));
+    let type_name = e
+        .call(0x0044_0e30, &engine_core::args![Ptr::<()>::new(form)])
+        .u32();
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
     let text = e.vcall(reference.addr(), 0x130, &args![]).u32();
     e.call(
@@ -1428,19 +1430,30 @@ pub fn queued_actor_queue_me(e: &mut Engine, this: Ptr<QueuedReference>) {
     let reference = e.get(this, QueuedReference::pRef);
     e.vcall(reference.addr(), 0x260, &args![]);
     // 00441228: ECX is the model loader.
-    let old_flag = fn_0043c130(e, Ptr::new(e.global::<u32>(MODEL_LOADER)));
+    let old_flag = e
+        .call(
+            0x0043_c130,
+            &engine_core::args![Ptr::<()>::new(e.global::<u32>(MODEL_LOADER))],
+        )
+        .u8();
     let loader = e.global::<u32>(MODEL_LOADER);
     if reference.addr() != e.global::<u32>(SPECIAL_REFERENCE)
         && e.call(REFERENCE_TEST_00936EF0, &args![reference]).u32() == 0
     {
-        fn_00441290(e, Ptr::new(loader), 1);
+        e.call(
+            0x0044_1290,
+            &engine_core::args![Ptr::<()>::new(loader), 1u8],
+        );
     }
     if e.call(ACTOR_TEST_008B7B70, &args![reference]).bool() {
         e.call(ACTOR_ATTACH_TASK, &args![reference, 1u32, this]);
     }
-    queued_reference_queue_me(e, this);
+    e.call(0x0043_fed0, &engine_core::args![this]);
     let loader = e.global::<u32>(MODEL_LOADER);
-    fn_00441290(e, Ptr::new(loader), old_flag);
+    e.call(
+        0x0044_1290,
+        &engine_core::args![Ptr::<()>::new(loader), old_flag],
+    );
 }
 
 // Translated from 00441290 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1532,7 +1545,10 @@ pub fn fn_00441440(
     reference: Ptr,
     context: u32,
 ) -> Ptr<QueuedCharacter> {
-    fn_004411d0(e, this.cast(), reference, context);
+    e.call(
+        0x0044_11d0,
+        &engine_core::args![this.cast::<()>(), reference, context],
+    );
     e.mem.set_u32(this.addr(), QUEUED_CHARACTER_VTABLE);
     e.call(
         TASK_POINTER_CONSTRUCT,
@@ -1573,7 +1589,7 @@ pub fn fn_004414f0(e: &mut Engine, this: Ptr<QueuedCharacter>) {
         TASK_POINTER_DESTRUCT,
         &args![this.byte_add(QueuedCharacter::spQueuedHead.off)],
     );
-    fn_00440eb0(e, this.cast());
+    e.call(0x0044_0eb0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 00441560 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1738,7 +1754,7 @@ pub fn fn_00441920(
     reference: Ptr,
     context: u32,
 ) -> Ptr<QueuedReference> {
-    fn_004411d0(e, this, reference, context);
+    e.call(0x0044_11d0, &engine_core::args![this, reference, context]);
     e.mem.set_u32(this.addr(), QUEUED_CREATURE_VTABLE);
     this
 }
@@ -1759,7 +1775,7 @@ pub fn fn_00441950(e: &mut Engine, this: Ptr<QueuedReference>, flags: u32) -> Pt
 /// `QueuedCreature` destructor (no name in the engine map): the
 /// `QueuedReference` destructor ([`fn_00440eb0`]).
 pub fn fn_00441980(e: &mut Engine, this: Ptr<QueuedReference>) {
-    fn_00440eb0(e, this);
+    e.call(0x0044_0eb0, &engine_core::args![this]);
 }
 
 // Translated from 004419a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1849,7 +1865,7 @@ pub fn fn_00441b20(
     context: u32,
 ) -> Ptr<QueuedCharacter> {
     let player = Ptr::new(e.global::<u32>(SPECIAL_REFERENCE));
-    fn_00441440(e, this, player, context);
+    e.call(0x0044_1440, &engine_core::args![this, player, context]);
     e.mem.set_u32(this.addr(), QUEUED_PLAYER_VTABLE);
     this
 }
@@ -1870,7 +1886,7 @@ pub fn fn_00441b50(e: &mut Engine, this: Ptr<QueuedCharacter>, flags: u32) -> Pt
 /// `QueuedPlayer` destructor (no name in the engine map): the
 /// `QueuedCharacter` destructor ([`fn_004414f0`]).
 pub fn fn_00441b80(e: &mut Engine, this: Ptr<QueuedCharacter>) {
-    fn_004414f0(e, this);
+    e.call(0x0044_14f0, &engine_core::args![this]);
 }
 
 // Translated from 00441ba0 (decompiled, FalloutNV.exe 1.4.0.525)

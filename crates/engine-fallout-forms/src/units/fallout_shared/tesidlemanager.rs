@@ -621,12 +621,12 @@ pub fn fn_005ffaf0(e: &mut Engine, this: Ptr) -> Ptr {
 /// then the loaded idle array's (`005ffbd0`) and the map's (`00600b00`)
 /// destructors.
 pub fn fn_005ffb60(e: &mut Engine, this: Ptr) {
-    fn_005ffd20(e, this);
+    e.call(0x005f_fd20, &engine_core::args![this]);
     e.call(
         0x005f_fbd0,
         &engine_core::args![Ptr::<()>::new(this.addr() + MANAGER_LOADED_IDLE_ARRAY)],
     );
-    fn_00600b00(e, this);
+    e.call(0x0060_0b00, &engine_core::args![this]);
 }
 
 // Translated from 005ffbf0 (decompiled, FalloutNV.exe 1.4.0.525)

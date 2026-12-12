@@ -126,7 +126,10 @@ pub fn magic_hit_effect_destructor(e: &mut Engine, this: Ptr<MagicHitEffect>) {
     e.set(this, MagicHitEffect::pTarget, 0);
     let effect = e.get(this, MagicHitEffect::pEffect);
     if effect != 0 {
-        fn_0081b830(e, Ptr::new(effect), this.addr());
+        e.call(
+            0x0081_b830,
+            &engine_core::args![Ptr::<()>::new(effect), this.addr()],
+        );
     }
     e.set(this, MagicHitEffect::pEffect, 0);
     e.call(BS_TEMP_EFFECT_DESTRUCTOR, &args![this]);

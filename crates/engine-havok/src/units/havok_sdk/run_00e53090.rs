@@ -654,7 +654,7 @@ pub fn fn_00e53350(e: &mut Engine, this: Ptr, result: Ptr, scalar: f32) -> Ptr {
 pub fn fn_00e533a0(e: &mut Engine, result: Ptr, scalar: f32, vector: Ptr) -> Ptr {
     // FLD/FSTP of the scalar into the call's argument slot quiets a signalling NaN.
     let scalar = f32::from_bits(copied_word(scalar.to_bits()));
-    fn_00e53300(e, vector, result, scalar);
+    e.call(0x00e5_3300, &engine_core::args![vector, result, scalar]);
     result
 }
 
@@ -4279,7 +4279,7 @@ pub fn fn_00e54930(e: &mut Engine, table: Ptr, count: i32) -> i32 {
 /// Four-`float` vector squared length (thiscall, no stack arguments): the dot product of `this`
 /// with itself (`00e535a0`), answered in `ST0`.
 pub fn fn_00e54ad0(e: &mut Engine, this: Ptr) -> f32 {
-    fn_00e535a0(e, this, this)
+    e.call(0x00e5_35a0, &engine_core::args![this, this]).f32()
 }
 
 // Translated from 00e54ae0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4299,12 +4299,10 @@ pub fn fn_00e54ae0(e: &mut Engine, this: Ptr) -> f32 {
 /// by its length (`00e54ae0`, passed on as a `float`) into `result` with `00e53350`. Returns
 /// `result`.
 pub fn fn_00e54b00(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
-    let length = fn_00e54ae0(e, this);
-    fn_00e53350(
-        e,
-        this,
-        result,
-        f32::from_bits(copied_word(length.to_bits())),
+    let length = e.call(0x00e5_4ae0, &engine_core::args![this]).f32();
+    e.call(
+        0x00e5_3350,
+        &engine_core::args![this, result, f32::from_bits(copied_word(length.to_bits()))],
     );
     result
 }

@@ -1651,7 +1651,10 @@ pub fn fn_00c68150(e: &mut Engine, this: Ptr) {
 /// `bhkOnStartupCallback::operator()` (Xbox PDB): runs `CreateThreadMemory`
 /// on the global thread-state table at `01267830`.
 pub fn bhk_on_startup_callback_operator(e: &mut Engine) {
-    bhk_tasklet_manager_callback_bhk_thread_state_create_thread_memory(e, Ptr::new(0x0126_7830));
+    e.call(
+        0x00c6_8050,
+        &engine_core::args![Ptr::<()>::new(0x0126_7830)],
+    );
 }
 
 // Translated from 00c681c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1927,13 +1930,13 @@ pub fn fn_00c68900(e: &mut Engine, object: Ptr, request: Ptr, callback: u32) {
 /// phantoms, then entities (the partial flush when `partial` is non-zero,
 /// the full one otherwise).
 pub fn fn_00c68a00(e: &mut Engine, this: Ptr<BhkWorld>, partial: u8) {
-    fn_00c67df0(e, this);
-    fn_00c67cd0(e, this);
-    fn_00c67bc0(e, this);
+    e.call(0x00c6_7df0, &engine_core::args![this]);
+    e.call(0x00c6_7cd0, &engine_core::args![this]);
+    e.call(0x00c6_7bc0, &engine_core::args![this]);
     if partial != 0 {
-        bhk_world_remove_batched_entities_partial(e, this);
+        e.call(0x00c6_7aa0, &engine_core::args![this]);
     } else {
-        fn_00c679a0(e, this);
+        e.call(0x00c6_79a0, &engine_core::args![this]);
     }
 }
 
@@ -1966,7 +1969,7 @@ pub fn fn_00c68a40(e: &mut Engine, this: Ptr<BhkWorld>) {
 /// releases the head item if the list still holds one.
 // Translation incomplete: 00c68ae0 - SEH exception unwinding is unsupported.
 pub fn fn_00c68ae0(e: &mut Engine, this: Ptr) {
-    fn_00c67f20(e, this);
+    e.call(0x00c6_7f20, &engine_core::args![this]);
     let head = e.mem.u32(this.addr());
     if head != 0 {
         let count = e.call(INTERLOCKED_DECREMENT, &args![head + 4]).i32();
@@ -2154,7 +2157,7 @@ pub fn bhk_world_update_debugger(e: &mut Engine, this: Ptr<BhkWorld>) {
             e.vcall(monitor, 0x24, &[]);
         }
     }
-    bhk_world_update_debug_color(e, this);
+    e.call(0x00c6_88b0, &engine_core::args![this]);
 }
 
 // Translated from 00c68e30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2210,7 +2213,7 @@ pub fn fn_00c68ec0(e: &mut Engine, object: Ptr, request: Ptr, callback: u32) -> 
     if record == 0 || e.mem.u32(record + 0xc) & 2 == 0 {
         return false;
     }
-    fn_00c68900(e, object, request, callback);
+    e.call(0x00c6_8900, &engine_core::args![object, request, callback]);
     true
 }
 

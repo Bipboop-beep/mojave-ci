@@ -286,7 +286,7 @@ pub fn fn_0061bf20(e: &mut Engine, this: Ptr) -> Ptr {
 /// Returns `this`.
 pub fn fn_00619740(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    fn_006197c0(e, this.byte_add(4));
+    e.call(0x0061_97c0, &engine_core::args![this.byte_add(4)]);
     e.call(0x0061_bf20, &engine_core::args![this.byte_add(0x1c)]);
     e.mem.set_u32(base, 0);
     e.mem.set_u32(base + 0x2c, 0);
@@ -1198,7 +1198,11 @@ pub fn tes_topic_get_matching_info_ov2(
     speaker: u32,
     target: u32,
 ) -> u32 {
-    fn_0061a790(e, this, said, speaker, target, 0, 0, 0)
+    e.call(
+        0x0061_a790,
+        &engine_core::args![this, said, speaker, target, 0u8, 0u32, 0u32],
+    )
+    .u32()
 }
 
 // Translated from 0061b320 (decompiled, FalloutNV.exe 1.4.0.525)

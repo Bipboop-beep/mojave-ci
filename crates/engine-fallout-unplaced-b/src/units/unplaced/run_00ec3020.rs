@@ -268,7 +268,7 @@ pub fn fac_node_dtor(e: &mut Engine, this: Ptr) {
 /// `std::_Fac_node`'s scalar deleting destructor (Ghidra library match; thiscall, one word:
 /// the flags): `~_Fac_node`, then `operator delete(this)` when bit 0 is set. Returns `this`.
 pub fn fac_node_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fac_node_dtor(e, this);
+    e.call(0x00ec_3451, &engine_core::args![this]);
     if flags as u8 & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

@@ -808,7 +808,7 @@ pub fn fn_009959f0(e: &mut Engine, this: Ptr, planner: u32, plan: u32, known: u3
     e.mem.set_u32(me.wrapping_add(0x30), planner);
     e.mem.set_u32(me.wrapping_add(0x34), plan);
     e.mem.set_u32(me.wrapping_add(0x38), known);
-    fn_00995aa0(e, this);
+    e.call(0x0099_5aa0, &engine_core::args![this]);
     this
 }
 

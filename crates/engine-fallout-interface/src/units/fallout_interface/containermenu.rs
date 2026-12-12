@@ -1139,7 +1139,7 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
 /// answers true; other keys answer false.
 pub fn container_menu_do_key(e: &mut Engine, _this: Ptr<ContainerMenu>, key: i32) -> bool {
     if key == 0x20 {
-        container_menu_close(e);
+        e.call(0x0075_b750, &[]);
         true
     } else {
         false

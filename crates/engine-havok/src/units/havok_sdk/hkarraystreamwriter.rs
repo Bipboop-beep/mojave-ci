@@ -262,7 +262,10 @@ pub fn memory_track_write(e: &mut Engine, this: Ptr, source: u32, size: i32) {
 /// `size` bytes from `source` to the track with `hkMemoryTrack::write` and returns `size`.
 pub fn memory_track_stream_writer_write(e: &mut Engine, this: Ptr, source: u32, size: i32) -> i32 {
     let track = e.mem.u32(this.addr() + 8);
-    memory_track_write(e, Ptr::new(track), source, size);
+    e.call(
+        0x00d4_67c0,
+        &engine_core::args![Ptr::<()>::new(track), source, size],
+    );
     size
 }
 
@@ -349,7 +352,7 @@ pub fn memory_track_clear(e: &mut Engine, this: Ptr) {
 /// (`hkMemoryTrack::clear` on the pointer at `+8`).
 pub fn memory_track_stream_writer_clear(e: &mut Engine, this: Ptr) {
     let track = e.mem.u32(this.addr() + 8);
-    memory_track_clear(e, Ptr::new(track));
+    e.call(0x00d4_69e0, &engine_core::args![Ptr::<()>::new(track)]);
 }
 
 // Translated from 00d46b30 (decompiled, FalloutNV.exe 1.4.0.525)

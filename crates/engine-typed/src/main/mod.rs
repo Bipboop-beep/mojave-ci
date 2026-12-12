@@ -28,6 +28,7 @@ pub mod lifecycle;
 pub mod main_p2;
 pub mod methods;
 pub mod misc_018;
+pub mod operations;
 pub mod records;
 pub mod unit;
 
@@ -53,6 +54,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(fields::funcs());
     funcs.extend(lifecycle::funcs());
     funcs.extend(methods::funcs());
+    funcs.extend(operations::funcs());
     funcs.extend(records::funcs());
     funcs
 }

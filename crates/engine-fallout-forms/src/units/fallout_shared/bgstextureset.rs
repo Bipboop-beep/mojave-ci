@@ -164,7 +164,7 @@ pub fn fn_005923c0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, 0x0103_3d1c);
     e.mem.set_u32(base + 0x30, 0x0103_3c7c);
-    fn_005924d0(e, this);
+    e.call(0x0059_24d0, &engine_core::args![this]);
     e.call(
         VECTOR_DESTRUCTOR,
         &args![base + TEXTURES, 0xcu32, 6u32, TEXTURE_DESTRUCTOR],

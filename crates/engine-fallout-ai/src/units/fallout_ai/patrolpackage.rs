@@ -123,7 +123,7 @@ pub fn fn_009f2a70(e: &mut Engine, this: Ptr<PatrolActorPackageData>) {
     e.mem.set_u32(this.addr(), 0x0109_3418);
     let data_handler = e.mem.u32(0x011c_3f2c);
     if !e.call(0x0042_26e0, &args![data_handler]).bool() {
-        fn_009f2b30(e, this);
+        e.call(0x009f_2b30, &engine_core::args![this]);
     }
     e.call(ARRAY_SET_SIZE, &args![references(this), 0u32, 1u32]);
     e.set(this, PatrolActorPackageData::eState, 4);
@@ -171,12 +171,12 @@ pub fn patrol_actor_package_data_init(
     e.set(this, PatrolActorPackageData::iCurrentReference, 0);
     e.set(this, PatrolActorPackageData::bPatrolDirection, 1);
     e.set(this, PatrolActorPackageData::iLoopAroundIndex, 0);
-    let built = patrol_actor_package_data_build_reference_array(e, this) as u8;
+    let built = e.call(0x009f_2da0, &engine_core::args![this]).u32() as u8;
     if built != 0 {
         let data = e.get(this, PatrolActorPackageData::pPackageData);
         if e.call(PATROL_REPEATS, &args![data]).bool() {
             let position = e.vcall(actor, GET_POSITION_SLOT, &args![]).u32();
-            patrol_actor_package_data_resume_repeatable_patrol(e, this, position);
+            e.call(0x009f_31c0, &engine_core::args![this, position]);
         }
     }
     built

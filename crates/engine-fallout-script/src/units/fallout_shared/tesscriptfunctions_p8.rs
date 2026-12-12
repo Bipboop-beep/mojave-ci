@@ -993,7 +993,7 @@ pub fn fn_005dc3b0(e: &mut Engine, a: ScriptArgs) -> bool {
 // Translated from 005dc440 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Forwards its `float` to [`fn_005dc460`].
 pub fn fn_005dc440(e: &mut Engine, x: f32) -> f32 {
-    fn_005dc460(e, x)
+    e.call(0x005d_c460, &engine_core::args![x]).f32()
 }
 
 // Translated from 005dc460 (decompiled, FalloutNV.exe 1.4.0.525)

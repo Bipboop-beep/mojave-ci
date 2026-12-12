@@ -199,7 +199,10 @@ pub fn fn_005ec700(e: &mut Engine, this: Ptr, set: u8) {
 /// values at +4 (`005ed790`) and `005eee30` on +0x40. Returns `this`.
 pub fn fn_005ed760(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u8(this.addr(), 0);
-    fn_005ed790(e, Ptr::new(this.addr() + 4));
+    e.call(
+        0x005e_d790,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 4)],
+    );
     e.call(0x005e_ee30, &args![this.addr() + 0x40]);
     this
 }
@@ -249,7 +252,10 @@ pub fn fn_005ed790(e: &mut Engine, this: Ptr) -> Ptr {
 /// +0x30. Returns `this`.
 pub fn fn_005ed850(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u8(this.addr(), 0);
-    fn_005ed8c0(e, Ptr::new(this.addr() + 4));
+    e.call(
+        0x005e_d8c0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 4)],
+    );
     e.call(0x005e_ede0, &args![this.addr() + 0x20]);
     e.call(0x005e_efc0, &args![this.addr() + 0x30]);
     this
@@ -294,7 +300,10 @@ pub fn fn_005ed980(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_005ed9f0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u8(this.addr(), 0);
     e.call(0x0040_37b0, &args![this.addr() + 4]);
-    fn_005eda60(e, Ptr::new(this.addr() + 0xc));
+    e.call(
+        0x005e_da60,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0xc)],
+    );
     this
 }
 
@@ -352,7 +361,7 @@ pub fn fn_005edc30(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, 0x0104_70ec);
     e.mem.set_u32(base + 0x18, 0x0104_70c4);
-    fn_005edfb0(e, this);
+    e.call(0x005e_dfb0, &engine_core::args![this]);
     e.call(0x0059_1300, &args![base + 0x118]);
     e.call(
         0x005e_dbd0,
@@ -663,7 +672,7 @@ pub fn fn_005ec760(e: &mut Engine, this: Ptr, other: u32) -> bool {
 /// Whether two foot IK entries differ (`RET 4`): the opposite of
 /// [`fn_005ec760`].
 pub fn fn_005ec8f0(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    !fn_005ec760(e, this, other)
+    !e.call(0x005e_c760, &engine_core::args![this, other]).bool()
 }
 
 // Translated from 005ec920 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -730,7 +739,7 @@ pub fn fn_005ecd10(e: &mut Engine, this: Ptr, other: u32) -> bool {
 /// Whether two look IK entries differ (`RET 4`): the opposite of
 /// [`fn_005ecd10`].
 pub fn fn_005ece20(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    !fn_005ecd10(e, this, other)
+    !e.call(0x005e_cd10, &engine_core::args![this, other]).bool()
 }
 
 // Translated from 005ece50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -780,7 +789,7 @@ pub fn fn_005ed160(e: &mut Engine, this: Ptr, other: u32) -> bool {
 /// Whether two grab IK entries differ (`RET 4`): the opposite of
 /// [`fn_005ed160`].
 pub fn fn_005ed1b0(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    !fn_005ed160(e, this, other)
+    !e.call(0x005e_d160, &engine_core::args![this, other]).bool()
 }
 
 // Translated from 005ed1e0 (decompiled, FalloutNV.exe 1.4.0.525)

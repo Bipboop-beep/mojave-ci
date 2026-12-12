@@ -61,7 +61,7 @@ pub fn fn_0049f990(e: &mut Engine, this: Ptr, capacity: u32, size: u32) {
     }
     if size != 0 {
         let buffer = e.mem.u32(array + 4);
-        fn_0049f8f0(e, this, buffer, size);
+        e.call(0x0049_f8f0, &engine_core::args![this, buffer, size]);
         e.mem.set_u32(array + 8, size);
     }
 }

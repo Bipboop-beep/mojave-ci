@@ -748,7 +748,7 @@ pub fn fn_00d049d0(e: &mut Engine, this: Ptr, flag: u32) {
     let shared = e.mem.u32(this.addr() + 0x18);
     e.mem.set_u32(shared.wrapping_add(0x1c), flag);
     if flag == 0 {
-        fn_00d044f0(e, this, Ptr::new(data));
+        e.call(0x00d0_44f0, &engine_core::args![this, Ptr::<()>::new(data)]);
     }
     e.call(0x00d0_4420, &engine_core::args![this, data]);
 }
@@ -825,7 +825,10 @@ pub fn hk_job_queue_add_job_queue_locked(
 /// (`addJobQueueLocked`), releases the lock.
 pub fn hk_job_queue_add_job(e: &mut Engine, this: Ptr, job: Ptr, flag: u32) {
     let data = e.call(0x00d0_4400, &engine_core::args![this, 0u32]).u32();
-    hk_job_queue_add_job_queue_locked(e, this, Ptr::new(data), job, flag);
+    e.call(
+        0x00d0_4b00,
+        &engine_core::args![this, Ptr::<()>::new(data), job, flag],
+    );
     e.call(0x00d0_4420, &engine_core::args![this, data]);
 }
 
@@ -990,7 +993,11 @@ pub fn hk_job_queue_finish_add_and_get_next_job(
 /// Unnamed in the engine map (`thiscall`, `RET 8`): the get-next-job loop without a finished
 /// job (`00d04e80` with 0), into `job_out` with the `no_wait` word.
 pub fn fn_00d05190(e: &mut Engine, this: Ptr, job_out: Ptr, no_wait: u32) -> u32 {
-    fn_00d04e80(e, this, 0, job_out, no_wait)
+    e.call(
+        0x00d0_4e80,
+        &engine_core::args![this, 0u32, job_out, no_wait],
+    )
+    .u32()
 }
 
 // Translated from 00d051b0 (decompiled, FalloutNV.exe 1.4.0.525)

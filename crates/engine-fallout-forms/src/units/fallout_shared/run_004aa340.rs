@@ -156,7 +156,7 @@ fn for_each_entry(e: &mut Engine, map: Ptr, mut visit: impl FnMut(&mut Engine, u
 /// The destructor body of `BGSTextureUseMap`: removes every entry (deleting
 /// the `TEX_USER_DATA`s), then runs the map's destructor body.
 pub fn fn_004aa340(e: &mut Engine, this: Ptr<BGSTextureUseMap>) {
-    fn_004aa5d0(e, this);
+    e.call(0x004a_a5d0, &engine_core::args![this]);
     let map = this.at(BGSTextureUseMap::UserMap);
     e.call(MAP_DESTRUCT, &args![map]);
 }
@@ -172,7 +172,7 @@ pub fn fn_004aa3a0(
     flag: u8,
 ) {
     e.set(this, BGSTextureUseMap::pDefaultUser, default_user);
-    fn_004aa3d0(e, this, node, flag);
+    e.call(0x004a_a3d0, &engine_core::args![this, node, flag]);
 }
 
 // Translated from 004aa3d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -325,7 +325,7 @@ pub fn fn_004aa6f0(e: &mut Engine, texture: Ptr, size: u32, param: Ptr<TexUseCBP
         return;
     }
     let form = e.get(param, TexUseCBParam::pForm);
-    fn_004aa720(e, map, texture, size, form);
+    e.call(0x004a_a720, &engine_core::args![map, texture, size, form]);
 }
 
 // Translated from 004aa720 (decompiled, FalloutNV.exe 1.4.0.525)

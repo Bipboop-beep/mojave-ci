@@ -149,7 +149,7 @@ pub fn fn_008258a0(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 
 pub fn night_eye_effect_init_load_game(e: &mut Engine, this: Ptr, reference: u32) {
     e.call(ACTIVE_EFFECT_INIT_LOAD_GAME, &args![this, reference]);
     if reference == e.mem.u32(PLAYER) {
-        night_eye_effect_apply_visual_effect(e);
+        e.call(0x0082_5990, &[]);
     }
 }
 
@@ -162,7 +162,7 @@ pub fn night_eye_effect_revert(e: &mut Engine, this: Ptr, reference: u32) {
     e.call(REVERT_BASE_004534F0, &args![this, reference]);
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
     if e.call(SAVE_LOAD_TEST_0055F5B0, &args![save_load]).bool() && reference == e.mem.u32(PLAYER) {
-        night_eye_effect_apply_visual_effect(e);
+        e.call(0x0082_5990, &[]);
     }
 }
 

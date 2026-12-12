@@ -705,7 +705,10 @@ pub fn model_model(
     let object_3d = object_3d_pointer(this);
     e.call(NI_POINTER_CONSTRUCT, &args![object_3d, 0u32]);
     e.call(NI_POINTER_ASSIGN, &args![object_3d, 0u32]);
-    model_init_model(e, this, name, stream, prepare, force);
+    e.call(
+        0x0043_ace0,
+        &engine_core::args![this, name, stream, prepare, force],
+    );
     this
 }
 
@@ -1281,7 +1284,11 @@ pub fn fn_0043b9d0(e: &mut Engine, text: u32, character: i32) -> Ptr {
 /// `NiControllerSequence`: assigns `name` to the `NiFixedString` at +8 (the
 /// sequence's name).
 pub fn fn_0043b9f0(e: &mut Engine, this: Ptr, name: Ptr<NiFixedString>) -> Ptr<NiFixedString> {
-    fn_0043ba10(e, this.byte_add(8).cast(), name)
+    e.call(
+        0x0043_ba10,
+        &engine_core::args![this.byte_add(8).cast::<()>(), name],
+    )
+    .ptr()
 }
 
 // Translated from 0043ba10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1795,7 +1802,10 @@ pub fn fn_0043c4b0(e: &mut Engine) -> u32 {
 pub fn bs_texture_palette_get_texture(e: &mut Engine, file_entry: u32, out: Ptr) {
     e.call(NI_POINTER_ASSIGN, &args![out, 0u32]);
     let map = e.global::<u32>(TEXTURE_MAP);
-    fn_0043c4f0(e, Ptr::new(map), file_entry, out);
+    e.call(
+        0x0043_c4f0,
+        &engine_core::args![Ptr::<()>::new(map), file_entry, out],
+    );
 }
 
 // Translated from 0043c4f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1804,7 +1814,7 @@ pub fn bs_texture_palette_get_texture(e: &mut Engine, file_entry: u32, out: Ptr)
 /// texture map `this` (`00a61a60`), storing the texture found into the
 /// `NiPointer` at `out`. Returns whether it was found.
 pub fn fn_0043c4f0(e: &mut Engine, this: Ptr, file_entry: u32, out: Ptr) -> bool {
-    let bucket = fn_0043c530(e, file_entry);
+    let bucket = e.call(0x0043_c530, &engine_core::args![file_entry]).u32();
     e.call(TEXTURE_MAP_FIND, &args![this, bucket, file_entry, out])
         .bool()
 }
@@ -2553,7 +2563,10 @@ pub fn fn_0043d540(
     context: u32,
     data: Ptr<TreeBillboardData>,
 ) -> Ptr<QueuedTreeBillboard> {
-    fn_0043bd10(e, this.cast(), name, context);
+    e.call(
+        0x0043_bd10,
+        &engine_core::args![this.cast::<()>(), name, context],
+    );
     e.mem.set_u32(this.addr(), QUEUED_TREE_BILLBOARD_VTABLE);
     e.set(this, QueuedTreeBillboard::pBillboardData, data.cast());
     this
@@ -2587,7 +2600,7 @@ pub fn fn_0043d5b0(e: &mut Engine, this: Ptr<QueuedTreeBillboard>) {
     if !data.is_null() {
         e.call(0x0043_d640, &engine_core::args![data.cast::<()>(), 1u32]);
     }
-    fn_0043bf80(e, this.cast());
+    e.call(0x0043_bf80, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0043d640 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2611,8 +2624,8 @@ pub fn fn_0043d640(
 /// `QueuedTreeBillboard::Finish` (Xbox PDB): `QueuedTexture::Finish`, then
 /// the task is added to the post-process queue ([`iomanager_add_post_process_task`]).
 pub fn queued_tree_billboard_finish(e: &mut Engine, this: Ptr<QueuedTreeBillboard>) {
-    queued_texture_finish(e, this.cast());
-    iomanager_add_post_process_task(e, this.cast());
+    e.call(0x0043_c550, &engine_core::args![this.cast::<()>()]);
+    e.call(0x0043_d690, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0043d690 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2620,7 +2633,10 @@ pub fn queued_tree_billboard_finish(e: &mut Engine, this: Ptr<QueuedTreeBillboar
 /// manager (the global at `01202d98`) with `task`.
 pub fn iomanager_add_post_process_task(e: &mut Engine, task: Ptr<IOTask>) {
     let manager = e.global::<u32>(TASK_QUEUE);
-    fn_0043d6b0(e, Ptr::new(manager), task);
+    e.call(
+        0x0043_d6b0,
+        &engine_core::args![Ptr::<()>::new(manager), task],
+    );
 }
 
 // Translated from 0043d6b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2724,7 +2740,17 @@ pub fn fn_0043d850(
     } else {
         tree.byte_add(0x30)
     };
-    fn_0043c890(e, this.cast(), tes_model, context, lod_fade_mult, 1, 0);
+    e.call(
+        0x0043_c890,
+        &engine_core::args![
+            this.cast::<()>(),
+            tes_model,
+            context,
+            lod_fade_mult,
+            1u8,
+            0u8
+        ],
+    );
     e.mem.set_u32(this.addr(), QUEUED_TREE_MODEL_VTABLE);
     e.set(this, QueuedTreeModel::pRef, reference);
     e.set(this, QueuedTreeModel::pTree, tree);
@@ -2990,7 +3016,7 @@ pub fn queued_tree_model_scalar_deleting_destructor(
 /// ([`fn_0043c830`]).
 pub fn fn_0043d8f0(e: &mut Engine, this: Ptr<QueuedTreeModel>) {
     e.mem.set_u32(this.addr(), QUEUED_TREE_MODEL_VTABLE);
-    fn_0043c830(e, this.cast());
+    e.call(0x0043_c830, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0043d910 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3547,7 +3573,10 @@ pub fn fn_0043e580(
     anim_idle: Ptr,
     reference: Ptr,
 ) -> Ptr<QueuedAnimIdle> {
-    queued_kf_queued_kf(e, this.cast(), name, context);
+    e.call(
+        0x0043_e0f0,
+        &engine_core::args![this.cast::<()>(), name, context],
+    );
     e.mem.set_u32(this.addr(), QUEUED_ANIM_IDLE_VTABLE);
     e.set(this, QueuedAnimIdle::pQueuedForRef, reference);
     let idle = this.byte_add(QueuedAnimIdle::spAnimIdle.off);
@@ -3580,7 +3609,7 @@ pub fn queued_anim_idle_scalar_deleting_destructor(
 pub fn fn_0043e630(e: &mut Engine, this: Ptr<QueuedAnimIdle>) {
     let idle = this.byte_add(QueuedAnimIdle::spAnimIdle.off);
     e.call(NI_POINTER_DESTRUCT, &args![idle]);
-    fn_0043e1b0(e, this.cast());
+    e.call(0x0043_e1b0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0043e690 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3620,7 +3649,7 @@ pub fn queued_anim_idle_check_finished(e: &mut Engine, this: Ptr<QueuedAnimIdle>
         && e.call(0x0043_caa0, &engine_core::args![this.cast::<()>()])
             .bool()
     {
-        iomanager_add_post_process_task(e, this.cast());
+        e.call(0x0043_d690, &engine_core::args![this.cast::<()>()]);
     }
 }
 
@@ -3701,7 +3730,10 @@ pub fn fn_0043e8b0(
     animation: Ptr,
     owner: Ptr,
 ) -> Ptr<QueuedReplacementKF> {
-    queued_kf_queued_kf(e, this.cast(), name, context);
+    e.call(
+        0x0043_e0f0,
+        &engine_core::args![this.cast::<()>(), name, context],
+    );
     e.mem.set_u32(this.addr(), QUEUED_REPLACEMENT_KF_VTABLE);
     e.set(this, QueuedReplacementKF::pAnim, animation);
     e.set(this, QueuedReplacementKF::pOwner, owner);
@@ -3728,7 +3760,7 @@ pub fn fn_0043e8f0(
 /// `QueuedReplacementKF` destructor (no name in the engine map): the
 /// `QueuedKF` destructor ([`fn_0043e1b0`]).
 pub fn fn_0043e920(e: &mut Engine, this: Ptr<QueuedReplacementKF>) {
-    fn_0043e1b0(e, this.cast());
+    e.call(0x0043_e1b0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0043e940 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3737,14 +3769,14 @@ pub fn fn_0043e920(e: &mut Engine, this: Ptr<QueuedReplacementKF>) {
 /// there is one) counts one more child ([`fn_0043e990`]) and the task is
 /// added to the post-process queue ([`iomanager_add_post_process_task`]).
 pub fn queued_replacement_kf_finish(e: &mut Engine, this: Ptr<QueuedReplacementKF>) {
-    queued_kf_finish(e, this.cast());
+    e.call(0x0043_e4b0, &engine_core::args![this.cast::<()>()]);
     let model_slot = this.byte_add(QueuedReplacementKF::spKFModel.off);
     if !ni_pointer_get(e, model_slot).is_null() && !e.call(TASK_STATE_IS_6, &args![this]).bool() {
         let owner = e.get(this, QueuedReplacementKF::pOwner);
         if !owner.is_null() {
             e.call(0x0043_e990, &engine_core::args![owner.cast::<()>()]);
         }
-        iomanager_add_post_process_task(e, this.cast());
+        e.call(0x0043_d690, &engine_core::args![this.cast::<()>()]);
     }
 }
 
@@ -3773,7 +3805,7 @@ pub fn queued_replacement_kf_post_process(e: &mut Engine, this: Ptr<QueuedReplac
         e.call(ANIMATION_KF_LOADED, &args![animation, model]);
         let owner = e.get(this, QueuedReplacementKF::pOwner);
         if !owner.is_null() {
-            fn_0043ea30(e, owner.cast());
+            e.call(0x0043_ea30, &engine_core::args![owner.cast::<()>()]);
         }
     }
 }
@@ -4147,7 +4179,9 @@ pub fn fn_0043ebb0(e: &mut Engine, this: Ptr<QueuedHead>) {
 /// manager (`00657150(NPC, priority byte of the key, this)`), then calls the
 /// virtual function `0x28` (`CheckFinished`).
 pub fn queued_head_queue_me(e: &mut Engine, this: Ptr<QueuedHead>) {
-    let key = fn_0043cc60(e, this.cast()) as u32;
+    let key = e
+        .call(0x0043_cc60, &engine_core::args![this.cast::<()>()])
+        .u8() as u32;
     let npc = e.get(this, QueuedHead::pNPC);
     e.call(QUEUE_NPC_FACE_GEN, &args![npc, key, this]);
     e.vcall(this.addr(), 0x28, &args![]);
@@ -4357,7 +4391,7 @@ pub fn fn_0043ef10(
 /// `QueuedHelmet::PostProcess` (Xbox PDB): `QueuedHelmet::Attach`
 /// ([`queued_helmet_attach`]).
 pub fn queued_helmet_post_process(e: &mut Engine, this: Ptr<QueuedHelmet>) {
-    queued_helmet_attach(e, this);
+    e.call(0x0043_fb80, &engine_core::args![this]);
 }
 
 // Translated from 0043f010 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4522,7 +4556,7 @@ pub fn queued_helmet_run(e: &mut Engine, this: Ptr<QueuedHelmet>) {
 pub fn queued_helmet_finish(e: &mut Engine, this: Ptr<QueuedHelmet>) {
     let parent = ni_pointer_get(e, this.byte_add(QUEUED_FILE_PARENT_OFFSET));
     if parent.is_null() && !e.call(TASK_STATE_IS_6, &args![this]).bool() {
-        iomanager_add_post_process_task(e, this.cast());
+        e.call(0x0043_d690, &engine_core::args![this.cast::<()>()]);
     }
     e.call(0x0043_c610, &engine_core::args![this.cast::<()>()]);
 }

@@ -175,7 +175,7 @@ pub fn fn_005064d0(e: &mut Engine, this: Ptr) -> Ptr {
         0x0068_15c0,
         leaf::same_word(e, this.addr() + 0xa0)
     );
-    fn_00506510(e, this);
+    e.call(0x0050_6510, &engine_core::args![this]);
     this
 }
 
@@ -185,7 +185,7 @@ pub fn fn_005064d0(e: &mut Engine, this: Ptr) -> Ptr {
 /// answers.
 pub fn fn_00505db0(e: &mut Engine, this: Ptr) {
     let data = e.call(DATA_00500940, &args![this]).u32();
-    fn_00506510(e, Ptr::new(data));
+    e.call(0x0050_6510, &engine_core::args![Ptr::<()>::new(data)]);
 }
 
 // Translated from 00506390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -878,7 +878,10 @@ pub fn tes_effect_shader_start_particle_shader(
         return 0;
     }
     let shader = e.call(PARTICLE_SHADER_START, &args![first, second]).u32();
-    tes_effect_shader_setup_particle_shader(e, this, Ptr::new(shader), flag);
+    e.call(
+        0x0050_7060,
+        &engine_core::args![this, Ptr::<()>::new(shader), flag],
+    );
     e.call(PARTICLE_INIT_DATA, &args![shader, x87_quiet_bits(time)]);
     shader
 }

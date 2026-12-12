@@ -495,7 +495,8 @@ pub fn fn_00683a70(
 /// Unnamed (cdecl, two words): `base` raised to `exponent`
 /// ([`fn_00688f10`]; the `float` copied with `FLD`/`FSTP`).
 pub fn fn_00685d20(e: &mut Engine, base: f32, exponent: i32) -> f32 {
-    fn_00688f10(e, x87_quiet(base), exponent)
+    e.call(0x0068_8f10, &engine_core::args![x87_quiet(base), exponent])
+        .f32()
 }
 
 // Translated from 00685d40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -586,7 +587,10 @@ pub fn fn_00688470(
     partitions: u32,
     count: u32,
 ) -> Ptr {
-    fn_006884c0(e, this, skin_data, root, bones);
+    e.call(
+        0x0068_84c0,
+        &engine_core::args![this, skin_data, root, bones],
+    );
     e.mem
         .set_u32(this.addr(), BS_DISMEMBER_SKIN_INSTANCE_VTABLE);
     e.mem.set_u32(this.addr() + 0x34, count);
@@ -643,9 +647,9 @@ pub fn bs_temp_effect_geometry_decal_initialize(e: &mut Engine, this: Ptr) {
                     .call(0x0068_8730, &engine_core::args![Ptr::<()>::new(target)])
                     .u32();
                 if skin != 0 && e.vcall(skin, SLOT_SKIN_TEST, &args![]).u8() != 0 {
-                    fn_00683c10(e, this);
+                    e.call(0x0068_3c10, &engine_core::args![this]);
                 } else {
-                    fn_00685ef0(e, this);
+                    e.call(0x0068_5ef0, &engine_core::args![this]);
                 }
             }
         }

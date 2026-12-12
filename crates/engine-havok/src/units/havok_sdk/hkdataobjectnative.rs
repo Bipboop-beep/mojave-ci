@@ -1324,7 +1324,8 @@ pub fn hk_data_class_native_get_declared_member_info(
     let member = e
         .call(CLASS_GET_DECLARED_MEMBER, &args![class, index])
         .u32();
-    hk_data_class_native_fill_member_info(e, this, member, out)
+    e.call(0x00db_be80, &engine_core::args![this, member, out])
+        .u32()
 }
 
 // Translated from 00dbbfd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1338,7 +1339,8 @@ pub fn hk_data_class_native_get_member_info(
 ) -> u32 {
     let class = e.get(this, HkDataClassNative::class).addr();
     let member = e.call(CLASS_GET_MEMBER, &args![class, index]).u32();
-    hk_data_class_native_fill_member_info(e, this, member, out)
+    e.call(0x00db_be80, &engine_core::args![this, member, out])
+        .u32()
 }
 
 // Translated from 00dbc000 (decompiled, FalloutNV.exe 1.4.0.525)

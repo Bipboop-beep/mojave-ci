@@ -38,7 +38,11 @@ pub fn combat_plan_contains_action(e: &mut Engine, this: Ptr, action: u32) -> bo
     if steps == 0 {
         return false;
     }
-    fn_00994860(e, Ptr::new(steps), action)
+    e.call(
+        0x0099_4860,
+        &engine_core::args![Ptr::<()>::new(steps), action],
+    )
+    .bool()
 }
 
 // Translated from 00994270 (decompiled, FalloutNV.exe 1.4.0.525)

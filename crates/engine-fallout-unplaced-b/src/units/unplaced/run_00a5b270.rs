@@ -347,7 +347,7 @@ pub fn fn_00a5b630(e: &mut Engine) {
 pub fn fn_00a5b660(e: &mut Engine) {
     let table = e.mem.u32(STRING_TABLE);
     if table != 0 {
-        fn_00a5b470(e, Ptr::new(table));
+        e.call(0x00a5_b470, &engine_core::args![Ptr::<()>::new(table)]);
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, table]);
     }
     e.mem.set_u32(STRING_TABLE, 0);

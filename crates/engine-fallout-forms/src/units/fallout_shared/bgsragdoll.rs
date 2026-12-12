@@ -164,7 +164,7 @@ fn array_set_size(e: &mut Engine, this: Ptr, size: u32, free_extra: u8, kind: &A
 /// Returns `this`.
 pub fn fn_005ef1a0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), LOOK_IK_ARRAY_VTABLE);
-    fn_005efb30(e, this, 0, 0);
+    e.call(0x005e_fb30, &engine_core::args![this, 0u32, 0u32]);
     this
 }
 
@@ -182,7 +182,7 @@ pub fn fn_005ef1d0(e: &mut Engine, this: Ptr) {
 /// Returns `this`.
 pub fn fn_005ef380(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), GRAB_IK_ARRAY_VTABLE);
-    fn_005efd40(e, this, 0, 0);
+    e.call(0x005e_fd40, &engine_core::args![this, 0u32, 0u32]);
     this
 }
 

@@ -3202,11 +3202,13 @@ pub fn tes_object_refr_get_linked_door_teleport_position(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
 ) -> u32 {
-    let link = fn_00568e50(e, this);
+    let link = e.call(0x0056_8e50, &engine_core::args![this]).u32();
     if link != 0 {
         let door = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, link));
         if door != 0 {
-            let door_link = fn_00568e50(e, Ptr::new(door));
+            let door_link = e
+                .call(0x0056_8e50, &engine_core::args![Ptr::<()>::new(door)])
+                .u32();
             if door_link != 0 {
                 return e.call(LINKED_DOOR_POSITION, &args![door_link]).u32();
             }
@@ -3555,7 +3557,7 @@ pub fn tes_object_refr_get_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32
 /// `TESObjectREFR::GetLockLevel` (Xbox PDB): 0 without a lock, else
 /// `REFR_LOCK::GetLevel` (`00430a10`) of it for this reference.
 pub fn tes_object_refr_get_lock_level(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
-    let lock = tes_object_refr_get_lock(e, this);
+    let lock = e.call(0x0056_9160, &engine_core::args![this]).u32();
     if lock == 0 {
         return 0;
     }
@@ -3585,7 +3587,7 @@ pub fn tes_object_refr_get_extra_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) 
 /// (`00569280`) and records the change (`AddLockChange`, `005789b0`); does
 /// nothing without a lock.
 pub fn tes_object_refr_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) {
-    let lock = tes_object_refr_get_extra_lock(e, this);
+    let lock = e.call(0x0056_91f0, &engine_core::args![this]).u32();
     if lock != 0 {
         e.call(0x0056_9280, &engine_core::args![Ptr::<()>::new(lock)]);
         e.call(ADD_LOCK_CHANGE, &args![this.addr()]);
@@ -3604,7 +3606,7 @@ pub fn fn_00569280(e: &mut Engine, this: Ptr) {
 /// `TESObjectREFR::UnLock` (Xbox PDB): unlocks the lock extra data
 /// (`00517360`) and records the change; does nothing without a lock.
 pub fn tes_object_refr_un_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) {
-    let lock = tes_object_refr_get_extra_lock(e, this);
+    let lock = e.call(0x0056_91f0, &engine_core::args![this]).u32();
     if lock != 0 {
         e.call(LOCK_EXTRA_UNLOCK, &args![lock]);
         e.call(ADD_LOCK_CHANGE, &args![this.addr()]);

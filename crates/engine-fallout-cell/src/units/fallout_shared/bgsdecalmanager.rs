@@ -1322,7 +1322,12 @@ pub fn fn_004a0db0(e: &mut Engine, this: Ptr) -> f32 {
 /// the name `"SetScreenSpaceCameraData"` and 1) matches, calls its virtual
 /// at `+0x190` with `camera_data`.
 pub fn fn_004a0dd0(e: &mut Engine, this: Ptr, camera_data: u32) {
-    if fn_004a0e10(e, this, TEXT_SET_SCREEN_SPACE_CAMERA_DATA, 1) {
+    if e.call(
+        0x004a_0e10,
+        &engine_core::args![this, TEXT_SET_SCREEN_SPACE_CAMERA_DATA, 1u8],
+    )
+    .bool()
+    {
         e.vcall(this.addr(), 0x190, &args![camera_data]);
     }
 }
@@ -2859,10 +2864,10 @@ pub fn fn_004a3a40(e: &mut Engine, list: u32) -> u32 {
 /// array (`m_hits`, an inplace array of 8 `hkpWorldRayCastOutput` at
 /// `+0x10`) is constructed and reset. Returns `this`.
 pub fn fn_004a3a70(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_004a3b30(e, this);
+    e.call(0x004a_3b30, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), COLLECTOR_VTABLE);
     e.call(0x004a_4730, &engine_core::args![this.byte_add(0x10), 0u32]);
-    fn_004a3b70(e, this);
+    e.call(0x004a_3b70, &engine_core::args![this]);
     this
 }
 

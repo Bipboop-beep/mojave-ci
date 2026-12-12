@@ -223,7 +223,7 @@ pub fn fn_00991080(e: &mut Engine, this: Ptr<CombatManager>) -> Ptr<CombatManage
     e.call(0x0090_6f60, &args![this.addr() + 0x2c]);
     e.set(this, CombatManager::iNextGroupID, 1);
     e.call(0x0063_3c90, &args![this.addr() + 0x38, 0u32]);
-    fn_009911c0(e, this);
+    e.call(0x0099_11c0, &engine_core::args![this]);
     this
 }
 
@@ -240,7 +240,7 @@ pub fn fn_00991130(e: &mut Engine, this: Ptr<CombatManager>) {
 /// destructor (`00991130`).
 // Translation incomplete: 00991150 - the C++ exception unwinding frame (FS:[0]) is not translated.
 pub fn fn_00991150(e: &mut Engine, this: Ptr<CombatManager>) {
-    fn_00991310(e, this, 0);
+    e.call(0x0099_1310, &engine_core::args![this, 0u8]);
     e.call(0x0045_cec0, &args![this.addr() + 0x38]);
     e.call(0x0099_1130, &engine_core::args![this]);
 }

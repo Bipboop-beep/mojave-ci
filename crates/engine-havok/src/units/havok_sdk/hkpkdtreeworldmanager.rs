@@ -387,9 +387,15 @@ pub fn fn_00d0ac40(
     workers: Ptr,
 ) {
     if job_queue.addr() != 0 && workers.addr() != 0 {
-        fn_00d0a810(e, this, tree_slot, collidables, job_queue, workers);
+        e.call(
+            0x00d0_a810,
+            &engine_core::args![this, tree_slot, collidables, job_queue, workers],
+        );
     } else {
-        build_tree_single_threaded(e, this, tree_slot, collidables);
+        e.call(
+            0x00d0_a560,
+            &engine_core::args![this, tree_slot, collidables],
+        );
     }
 }
 

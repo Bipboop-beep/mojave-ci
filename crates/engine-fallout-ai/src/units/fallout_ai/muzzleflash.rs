@@ -207,7 +207,7 @@ pub fn fn_009badc0(e: &mut Engine, this: Ptr<MuzzleFlash>) {
         }
     }
     e.call(NI_POINTER_SET, &args![this.byte_add(0x0c), 0u32]);
-    fn_009bb850(e, this);
+    e.call(0x009b_b850, &engine_core::args![this]);
     e.call(NI_POINTER_DESTROY, &args![this.byte_add(0x10)]);
     e.call(NI_POINTER_DESTROY, &args![this.byte_add(0x0c)]);
 }

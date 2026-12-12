@@ -585,12 +585,12 @@ pub fn fn_0097d960(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `MobileObject::GetCurrentProcessType` is 0, recalculates the attacker
 /// information.
 pub fn fn_0097d990(e: &mut Engine, this: Ptr<CombatController>) {
-    fn_0097f390(e, this);
+    e.call(0x0097_f390, &engine_core::args![this]);
     let state = e.get(this, CombatController::pCombatState);
     e.call(0x0099_7c30, &args![state]);
     let attacker = e.get(this, CombatController::pAttacker);
     if e.call(0x0093_1850, &args![attacker]).u32() == 0 {
-        combat_controller_calculate_attacker_info(e, this);
+        e.call(0x0097_d9d0, &engine_core::args![this]);
     }
 }
 
@@ -1558,8 +1558,8 @@ pub fn combat_controller_set_movement_procedure(
 // Translated from 00980250 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Clears both procedures.
 pub fn fn_00980250(e: &mut Engine, this: Ptr<CombatController>) {
-    combat_controller_set_action_procedure(e, this, Ptr::NULL);
-    combat_controller_set_movement_procedure(e, this, Ptr::NULL);
+    e.call(0x0098_0110, &engine_core::args![this, Ptr::<()>::NULL]);
+    e.call(0x0098_01b0, &engine_core::args![this, Ptr::<()>::NULL]);
 }
 
 // Translated from 00980270 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2284,7 +2284,7 @@ pub fn fn_009815f0(e: &mut Engine, this: Ptr<CombatController>, flags: u32) {
 pub fn combat_controller_clear_move_mode(e: &mut Engine, this: Ptr<CombatController>) {
     e.set(this, CombatController::iMoveMode, 0);
     let mode = e.get(this, CombatController::iMoveMode);
-    fn_009815f0(e, this, mode);
+    e.call(0x0098_15f0, &engine_core::args![this, mode]);
 }
 
 // Translated from 00981690 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2443,7 +2443,9 @@ pub fn combat_controller_get_target_segment_in_view(
 /// `CombatController::IsSwitchingWeapons` (Xbox PDB): whether there is a
 /// background procedure of kind 5.
 pub fn combat_controller_is_switching_weapons(e: &mut Engine, this: Ptr<CombatController>) -> bool {
-    !combat_controller_get_background_procedure(e, this, 5).is_null()
+    !e.call(0x0098_0400, &engine_core::args![this, 5u32])
+        .ptr::<()>()
+        .is_null()
 }
 
 // Translated from 00981990 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2732,10 +2734,10 @@ pub fn combat_controller_init_load_game(e: &mut Engine, this: Ptr<CombatControll
 /// information and the power-attack deltas.
 pub fn fn_00982310(e: &mut Engine, this: Ptr<CombatController>, value: u32) {
     e.call(0x009d_ace0, &args![this, value]);
-    fn_0097f390(e, this);
+    e.call(0x0097_f390, &engine_core::args![this]);
     e.call(0x0097_f3f0, &engine_core::args![this]);
-    combat_controller_calculate_attacker_info(e, this);
-    combat_controller_determine_power_attack_deltas(e, this);
+    e.call(0x0097_d9d0, &engine_core::args![this]);
+    e.call(0x0097_ff60, &engine_core::args![this]);
 }
 
 // Translated from 00982350 (decompiled, FalloutNV.exe 1.4.0.525)

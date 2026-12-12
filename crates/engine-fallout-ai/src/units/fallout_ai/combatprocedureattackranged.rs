@@ -261,7 +261,7 @@ pub fn shutdown(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
     e.call(CLEAR_LOOK_AT_TARGET, &args![this]);
     let controller = controller_of(e, this);
     e.call(0x009d_0a10, &engine_core::args![controller, 0u8]);
-    stop_firing(e, this);
+    e.call(0x009d_1c30, &engine_core::args![this]);
     let controller = controller_of(e, this);
     e.call(0x009d_09f0, &engine_core::args![controller, 0xffu8]);
 }

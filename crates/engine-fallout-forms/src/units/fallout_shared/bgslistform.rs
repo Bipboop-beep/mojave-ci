@@ -141,7 +141,7 @@ pub fn fn_0058fa60(e: &mut Engine, this: Ptr<BGSListForm>, flags: u32) -> Ptr<BG
 /// on `this + 0x18`) and runs `TESForm::~TESForm` (Xbox PDB, `00483630`).
 pub fn fn_0058fa90(e: &mut Engine, this: Ptr<BGSListForm>) {
     e.mem.set_u32(this.addr(), LIST_FORM_VTABLE);
-    fn_0058fb00(e, this);
+    e.call(0x0058_fb00, &engine_core::args![this]);
     e.call(0x0046_ffb0, &args![this.byte_add(0x18)]);
     e.call(0x0048_3630, &args![this]);
 }

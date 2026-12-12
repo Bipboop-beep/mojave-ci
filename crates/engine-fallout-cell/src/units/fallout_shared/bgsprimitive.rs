@@ -337,7 +337,7 @@ pub fn fn_004a4ac0(e: &mut Engine, this: Ptr) -> Ptr {
 /// and `+0x2c` assigned null, the type 3 at `+4`. Answers `this`.
 pub fn fn_004a5280(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
-    fn_004a4ac0(e, this);
+    e.call(0x004a_4ac0, &engine_core::args![this]);
     e.mem.set_u32(t, BGS_PRIMITIVE_PLANE_VTABLE);
     e.call(NI_POINTER_SET, &args![t + 0x24, 0u32]);
     e.call(NI_POINTER_SET, &args![t + 0x2c, 0u32]);
@@ -352,7 +352,7 @@ pub fn fn_004a5280(e: &mut Engine, this: Ptr) -> Ptr {
 /// `+0x2c` assigned null, the type 1 at `+4`. Answers `this`.
 pub fn fn_004a6370(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
-    fn_004a4ac0(e, this);
+    e.call(0x004a_4ac0, &engine_core::args![this]);
     e.mem.set_u32(t, BGS_PRIMITIVE_BOX_VTABLE);
     e.call(NI_POINTER_SET, &args![t + 0x24, 0u32]);
     e.call(NI_POINTER_SET, &args![t + 0x2c, 0u32]);
@@ -781,7 +781,7 @@ fn reloaded(bits: u32) -> u32 {
 /// The engine map's `NiColorA::operator_` (`RET 4`): 1 when the two colours
 /// are not all equal (`fn_004a4cc0` false), else 0 (`NEG`/`SBB`/`ADD`).
 pub fn fn_004a4c90(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
-    u32::from(!fn_004a4cc0(e, this, other))
+    u32::from(!e.call(0x004a_4cc0, &engine_core::args![this, other]).bool())
 }
 
 // Translated from 004a4d40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -861,14 +861,22 @@ pub fn fn_004a5200(e: &mut Engine, this: Ptr, bound: Ptr) -> Ptr {
         0x0055_9450,
         leaf::word_at_0(e, this.addr() + 0xb8)
     );
-    fn_004a5230(e, Ptr::new(object), bound)
+    e.call(
+        0x004a_5230,
+        &engine_core::args![Ptr::<()>::new(object), bound],
+    )
+    .ptr()
 }
 
 // Translated from 004a5230 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Copies a bound into the one at +0x10 (`fn_004a5250`, `RET 4`), its
 /// answer passed on.
 pub fn fn_004a5230(e: &mut Engine, this: Ptr, bound: Ptr) -> Ptr {
-    fn_004a5250(e, Ptr::new(this.addr().wrapping_add(0x10)), bound)
+    e.call(
+        0x004a_5250,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_add(0x10)), bound],
+    )
+    .ptr()
 }
 
 /// One corner of the box the plane and the box use, read from the size at
@@ -1122,7 +1130,10 @@ pub fn bgs_primitive_plane_make_portal(e: &mut Engine, this: Ptr) -> u32 {
 /// Returns `this`.
 pub fn fn_004a61f0(e: &mut Engine, this: Ptr, center: Ptr, size: Ptr, rotation: Ptr) -> Ptr {
     let t = this.addr();
-    fn_004a5ff0(e, this, center, size, rotation);
+    e.call(
+        0x004a_5ff0,
+        &engine_core::args![this, center, size, rotation],
+    );
     e.mem.set_u32(t, PORTAL_VTABLE);
     e.call(NI_POINTER_FROM_RAW, &args![t + 0x104, 0u32]);
     e.mem.set_u8(t + 0xe4, 1);
@@ -1314,7 +1325,7 @@ pub fn bs_multi_bound_obb_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
 // Translated from 004a7130 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BSMultiBoundOBB`'s destructor body: `fn_004a7c20`.
 pub fn fn_004a7130(e: &mut Engine, this: Ptr) {
-    fn_004a7c20(e, this);
+    e.call(0x004a_7c20, &engine_core::args![this]);
 }
 
 // Translated from 004a7150 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1325,7 +1336,7 @@ pub fn fn_004a7130(e: &mut Engine, this: Ptr) {
 /// +4. Returns `this`.
 pub fn fn_004a7150(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
-    fn_004a4ac0(e, this);
+    e.call(0x004a_4ac0, &engine_core::args![this]);
     e.mem.set_u32(t, SPHERE_VTABLE);
     e.call(NI_POINTER_SET, &args![t + 0x24, 0u32]);
     e.call(NI_POINTER_SET, &args![t + 0x2c, 0u32]);

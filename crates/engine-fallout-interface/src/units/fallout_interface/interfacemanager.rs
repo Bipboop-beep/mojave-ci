@@ -5837,7 +5837,7 @@ pub fn fn_00713c70(e: &mut Engine, this: Ptr<InterfaceManager>) {
             e.call(SEMAPHORE_POOL_WAIT, &args![pool, 0u32, 1u32]);
         }
     }
-    fn_00713c00(e);
+    e.call(0x0071_3c00, &[]);
     e.set_global(TILES_UPDATING, 1u8);
     e.call(GET_FRAME_SCENE_NODE, &args![this]);
     e.call(TILE_UPDATE_PREPARE, &args![]);
@@ -5854,7 +5854,7 @@ pub fn fn_00713c70(e: &mut Engine, this: Ptr<InterfaceManager>) {
     if !e.call(COLLECTION_IS_EMPTY, &args![UPDATE_ARRAY]).bool() {
         let lock = e.call(0x0071_3d70, &[]).u32();
         e.call(LOCK_ENTER, &args![lock, 0u32]);
-        fn_00713e20(e, this);
+        e.call(0x0071_3e20, &engine_core::args![this]);
         let lock = e.call(0x0071_3d70, &[]).u32();
         e.call(LOCK_LEAVE, &args![lock]);
     }
@@ -5977,7 +5977,7 @@ pub fn fn_00713f00(e: &mut Engine, this: Ptr<InterfaceManager>) {
     if !e.call(MENU_MODE_IS_NOT_ONE, &args![this]).bool()
         && !e.call(IS_IN_GAME_LOADING_MENU_OPEN, &args![]).bool()
     {
-        fn_00713c70(e, this);
+        e.call(0x0071_3c70, &engine_core::args![this]);
     }
     if e.call(MENU_PREDICATE_007079F0, &args![this]).bool()
         && !e.call(IS_IN_GAME_LOADING_MENU_OPEN, &args![]).bool()

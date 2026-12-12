@@ -402,7 +402,8 @@ pub fn fn_00994f10(
 /// (`fn_00994a90`) of the node `*node`.
 pub fn fn_009950a0(e: &mut Engine, _this: Ptr, node: u32) -> u32 {
     let node = e.mem.u32(node);
-    fn_00994a90(e, Ptr::new(node))
+    e.call(0x0099_4a90, &engine_core::args![Ptr::<()>::new(node)])
+        .u32()
 }
 
 /// This unit's translated functions, by exe address.

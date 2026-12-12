@@ -1438,7 +1438,7 @@ pub fn bhk_liquid_action_ctor(e: &mut Engine, this: Ptr, info: Ptr) -> Ptr {
 // Translated from 009ae4a0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Copies the rotation rows and converts the translation at source+0x24.
 pub fn fn_009ae4a0(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
-    fn_009ae4d0(e, this, source);
+    e.call(0x009a_e4d0, &engine_core::args![this, source]);
     e.call(
         0x004b_4e50,
         &args![this.addr() + 0x30, source.addr() + 0x24],
@@ -2807,7 +2807,7 @@ pub fn fn_009b2dd0(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
 /// Sorts contact records with a zero comparator-state byte; the decompiler's
 /// standard-library name is an incorrect identical-body match.
 pub fn fn_009b2e00(e: &mut Engine, records: Ptr, count: i32) {
-    fn_009b2e90(e, records, count, 0);
+    e.call(0x009b_2e90, &engine_core::args![records, count, 0u8]);
 }
 
 // Translated from 009b2e30 (decompiled, FalloutNV.exe 1.4.0.525)

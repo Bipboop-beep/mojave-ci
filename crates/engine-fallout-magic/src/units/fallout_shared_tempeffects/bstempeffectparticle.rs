@@ -488,7 +488,7 @@ pub fn bs_temp_effect_particle_detach(e: &mut Engine, this: Ptr) {
 pub fn bs_temp_effect_particle_destructor(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE);
-    bs_temp_effect_particle_stop_sounds(e, this);
+    e.call(0x0068_a850, &engine_core::args![this]);
     let filename = e.mem.u32(base + 0x1c);
     if filename != 0 {
         let loader = e.global::<u32>(MODEL_LOADER);

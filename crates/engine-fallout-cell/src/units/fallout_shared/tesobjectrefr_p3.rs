@@ -1875,7 +1875,7 @@ pub fn fn_0056d5c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `bhkWaterPhantomCallbackShape`) after its base ([`fn_0056d610`]).
 /// Returns `this`.
 pub fn fn_0056d5f0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056d610(e, this);
+    e.call(0x0056_d610, &engine_core::args![this]);
     e.mem
         .set_u32(this.addr(), VTABLE_BHK_WATER_PHANTOM_CALLBACK_SHAPE);
     this
@@ -1886,7 +1886,7 @@ pub fn fn_0056d5f0(e: &mut Engine, this: Ptr) -> Ptr {
 /// `hkpPhantomCallbackShape`) after its base ([`fn_0056d640`], shape
 /// type 0x1d). Returns `this`.
 pub fn fn_0056d610(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056d640(e, this, 0x1d);
+    e.call(0x0056_d640, &engine_core::args![this, 0x1du32]);
     e.mem
         .set_u32(this.addr(), VTABLE_HKP_PHANTOM_CALLBACK_SHAPE);
     this
@@ -1918,7 +1918,7 @@ pub fn fn_0056d6c0(e: &mut Engine, this: Ptr) {
 /// A scalar deleting destructor: [`fn_0056d710`], then `00538eb0` frees
 /// the object when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0056d6e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0056d710(e, this);
+    e.call(0x0056_d710, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_OBJECT, &args![this]);
     }
@@ -1934,14 +1934,14 @@ pub fn fn_0056d710(e: &mut Engine, this: Ptr) {
 // Translated from 0056d730 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Destroys a creation-info record: [`fn_0056d780`] on `this`.
 pub fn fn_0056d730(e: &mut Engine, this: Ptr) {
-    fn_0056d780(e, this);
+    e.call(0x0056_d780, &engine_core::args![this]);
 }
 
 // Translated from 0056d750 (decompiled, FalloutNV.exe 1.4.0.525)
 /// A scalar deleting destructor: [`fn_0056d7c0`], then `00538eb0` frees the
 /// object when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0056d750(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0056d7c0(e, this);
+    e.call(0x0056_d7c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_OBJECT, &args![this]);
     }
@@ -1963,7 +1963,7 @@ pub fn fn_0056d7a0(e: &mut Engine, this: Ptr) {
 // Translated from 0056d7c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Destructor body: [`fn_0056d710`] on `this`.
 pub fn fn_0056d7c0(e: &mut Engine, this: Ptr) {
-    fn_0056d710(e, this);
+    e.call(0x0056_d710, &engine_core::args![this]);
 }
 
 // Translated from 0056ded0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2307,9 +2307,15 @@ fn scalar_delete(e: &mut Engine, this: Ptr, flags: u32, body: u32, size: u32) ->
 /// [`fn_0056e120`]). Returns `this`. The exception-unwinding frame is not
 /// translated.
 pub fn fn_0056e0b0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056e180(e, this);
-    fn_0056e270(e, Ptr::new(this.addr() + 0x20));
-    fn_0056e120(e, Ptr::new(this.addr() + 0x20));
+    e.call(0x0056_e180, &engine_core::args![this]);
+    e.call(
+        0x0056_e270,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x20)],
+    );
+    e.call(
+        0x0056_e120,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x20)],
+    );
     this
 }
 
@@ -2499,7 +2505,7 @@ pub fn bhk_simple_shape_phantom_scalar_deleting_destructor(
 /// roles are not named in the Xbox PDB). Returns `this`. The
 /// exception-unwinding frame is not translated.
 pub fn fn_0056e4e0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056e180(e, this);
+    e.call(0x0056_e180, &engine_core::args![this]);
     e.call(0x0043_7c10, &args![this.addr() + 0x20]);
     e.call(0x0053_8f40, &args![this.addr() + 0x20]);
     e.call(0x0053_8f40, &args![this.addr() + 0x30]);
@@ -2632,7 +2638,7 @@ pub fn fn_0056e810(e: &mut Engine, this: Ptr, half_extents: Ptr) {
 /// ([`fn_0056e8d0`]), then the vector at `this + 0x10` (`004b4fa0`) set to
 /// (1.0, 1.0, 1.0) ([`fn_0056e8a0`]). Returns `this`.
 pub fn fn_0056e860(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056e8d0(e, this);
+    e.call(0x0056_e8d0, &engine_core::args![this]);
     e.call(0x004b_4fa0, &args![this.addr() + 0x10]);
     e.call(
         0x0056_e8a0,

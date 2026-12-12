@@ -1469,21 +1469,25 @@ pub fn fn_00986560(e: &mut Engine, this: Ptr<CombatGroup>, index: u32) {
 /// `CombatGroup::IsTarget` (Xbox PDB): whether the actor is one of the
 /// group's targets.
 pub fn combat_group_is_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> bool {
-    !fn_009865d0(e, this, actor).is_null()
+    !e.call(0x0098_65d0, &engine_core::args![this, actor])
+        .ptr::<()>()
+        .is_null()
 }
 
 // Translated from 009865d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The `CombatTarget` of an actor (by form ID, `fn_00986610`), or null.
 pub fn fn_009865d0(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> Ptr<CombatTarget> {
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
-    fn_00986610(e, this, form_id)
+    e.call(0x0098_6610, &engine_core::args![this, form_id])
+        .ptr()
 }
 
 // Translated from 009865f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The `CombatMember` of an actor (by form ID, `fn_00986670`), or null.
 pub fn fn_009865f0(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> Ptr<CombatMember> {
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
-    fn_00986670(e, this, form_id)
+    e.call(0x0098_6670, &engine_core::args![this, form_id])
+        .ptr()
 }
 
 // Translated from 00986610 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1676,7 +1680,9 @@ pub fn fn_009869a0(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) {
 /// `CombatGroup::IsMember` (Xbox PDB): whether the actor is one of the
 /// group's members.
 pub fn combat_group_is_member(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> bool {
-    !fn_009865f0(e, this, actor).is_null()
+    !e.call(0x0098_65f0, &engine_core::args![this, actor])
+        .ptr::<()>()
+        .is_null()
 }
 
 // Translated from 00986aa0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2125,7 +2131,7 @@ pub fn fn_00987220(e: &mut Engine, this: Ptr<CombatGroup>, target: Ptr<CombatTar
 /// `CombatGroup::IncrementAttackerCount` (Xbox PDB): one more attacker on
 /// the actor's target entry, if it has one.
 pub fn combat_group_increment_attacker_count(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) {
-    let target = fn_009865d0(e, this, actor);
+    let target = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
     if !target.is_null() {
         let count = e.get(target, CombatTarget::sAttackerCount);
         e.set(target, CombatTarget::sAttackerCount, count.wrapping_add(1));
@@ -2137,7 +2143,7 @@ pub fn combat_group_increment_attacker_count(e: &mut Engine, this: Ptr<CombatGro
 /// counterpart of `CombatGroup::IncrementAttackerCount`; no check against
 /// zero).
 pub fn fn_009874f0(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) {
-    let target = fn_009865d0(e, this, actor);
+    let target = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
     if !target.is_null() {
         let count = e.get(target, CombatTarget::sAttackerCount);
         e.set(target, CombatTarget::sAttackerCount, count.wrapping_sub(1));
@@ -2310,7 +2316,7 @@ pub fn fn_00989040(e: &mut Engine, this: Ptr<CombatGroup>, target: Ptr) -> i32 {
 /// time stamp at `result`, or `-FLT_MAX` (`CombatTimeStamp` setter) when the
 /// actor is not a target. Returns `result`.
 pub fn fn_00989090(e: &mut Engine, this: Ptr<CombatGroup>, result: Ptr, actor: Ptr) -> Ptr {
-    let target = fn_009865d0(e, this, actor);
+    let target = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
     if target.is_null() {
         let lowest = -e.global::<f32>(MAX_FLOAT);
         e.call(TIME_STAMP_SET, &args![result, lowest]);
@@ -2367,7 +2373,7 @@ pub fn fn_00989140(
 // Translated from 009891a0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `CombatGroup`: the actor's target entry's `cMemberLOSCount`, or 0.
 pub fn fn_009891a0(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> u8 {
-    let target = fn_009865d0(e, this, actor);
+    let target = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
     if target.is_null() {
         0
     } else {
@@ -2386,8 +2392,18 @@ pub fn fn_009891d0(e: &mut Engine, this: Ptr<CombatGroup>, first: Ptr, second: P
     }
     let actor = e.call(0x0097_ae90, &args![first]).u32();
     let wanted = e.call(0x0096_11e0, &args![second]).u32();
-    if wanted != 0 && fn_0098a310(e, this, Ptr::new(actor)) == wanted {
-        fn_0098a360(e, this, Ptr::new(actor), 0);
+    if wanted != 0
+        && e.call(
+            0x0098_a310,
+            &engine_core::args![this, Ptr::<()>::new(actor)],
+        )
+        .u32()
+            == wanted
+    {
+        e.call(
+            0x0098_a360,
+            &engine_core::args![this, Ptr::<()>::new(actor), 0u32],
+        );
     }
 }
 
@@ -2977,7 +2993,7 @@ pub fn fn_0098a2e0(e: &mut Engine, this: Ptr<CombatGroup>) -> bool {
 // Translated from 0098a310 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `CombatGroup`: the actor's member entry's `iGroupStrategyAssignment`, or 0.
 pub fn fn_0098a310(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> u32 {
-    let member = fn_009865f0(e, this, actor);
+    let member = e.call(0x0098_65f0, &engine_core::args![this, actor]).ptr();
     if member.is_null() {
         0
     } else {
@@ -3001,7 +3017,7 @@ pub fn fn_0098a340(e: &mut Engine, this: Ptr<CombatGroup>, index: u32) -> u32 {
 /// `CombatGroup`: sets the actor's member entry's
 /// `iGroupStrategyAssignment`, when it has an entry.
 pub fn fn_0098a360(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr, assignment: u32) {
-    let member = fn_009865f0(e, this, actor);
+    let member = e.call(0x0098_65f0, &engine_core::args![this, actor]).ptr();
     if !member.is_null() {
         e.set(member, CombatMember::iGroupStrategyAssignment, assignment);
     }
@@ -4398,7 +4414,9 @@ pub fn fn_0098c600(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
 /// `CombatGroup`: sets byte +9 of the search door for `reference` (when
 /// there is one).
 pub fn fn_0098c6e0(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
-    let door = combat_group_get_combat_search_door(e, this, reference);
+    let door = e
+        .call(0x0098_c590, &engine_core::args![this, reference])
+        .ptr();
     if !door.is_null() {
         e.mem.set_u8(door.addr() + 9, 1);
     }
@@ -4413,7 +4431,9 @@ pub fn combat_group_failed_to_investigate_search_door(
     this: Ptr<CombatGroup>,
     reference: u32,
 ) {
-    let door = combat_group_get_combat_search_door(e, this, reference);
+    let door = e
+        .call(0x0098_c590, &engine_core::args![this, reference])
+        .ptr();
     if !door.is_null() {
         e.mem.set_u8(door.addr() + 0xa, 0);
         let attempts = e.mem.u8(door.addr() + 8).wrapping_add(1);
@@ -4425,7 +4445,9 @@ pub fn combat_group_failed_to_investigate_search_door(
 /// `CombatGroup`: sets byte +0xa of the search door for `reference` (when
 /// there is one); `UnreserveSearchDoor` clears it.
 pub fn fn_0098c750(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
-    let door = combat_group_get_combat_search_door(e, this, reference);
+    let door = e
+        .call(0x0098_c590, &engine_core::args![this, reference])
+        .ptr();
     if !door.is_null() {
         e.mem.set_u8(door.addr() + 0xa, 1);
     }
@@ -4435,7 +4457,9 @@ pub fn fn_0098c750(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
 /// `CombatGroup::UnreserveSearchDoor` (Xbox PDB): clears byte +0xa of the
 /// search door for `reference` (when there is one).
 pub fn combat_group_unreserve_search_door(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
-    let door = combat_group_get_combat_search_door(e, this, reference);
+    let door = e
+        .call(0x0098_c590, &engine_core::args![this, reference])
+        .ptr();
     if !door.is_null() {
         e.mem.set_u8(door.addr() + 0xa, 0);
     }
@@ -5179,7 +5203,7 @@ pub fn fn_0098ddd0(e: &mut Engine, this: Ptr, point: Ptr) {
 /// `CombatGroup`: the cluster of the member entry for `actor`, or null when
 /// the actor has no entry.
 pub fn fn_0098de00(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> u32 {
-    let member = fn_009865f0(e, this, actor);
+    let member = e.call(0x0098_65f0, &engine_core::args![this, actor]).ptr();
     if member.is_null() {
         0
     } else {
@@ -5910,7 +5934,7 @@ fn array_reserve_slot(e: &mut Engine, this: Ptr<BSSimpleArray>, grow: u32) -> u3
 /// (`fn_0098fab0(0, 0)`). Returns `this`.
 pub fn fn_0098ed30(e: &mut Engine, this: Ptr<BSSimpleArray>) -> Ptr<BSSimpleArray> {
     e.mem.set_u32(this.addr(), TARGET_ARRAY_VTABLE);
-    fn_0098fab0(e, this, 0, 0);
+    e.call(0x0098_fab0, &engine_core::args![this, 0u32, 0u32]);
     this
 }
 
@@ -5986,7 +6010,7 @@ pub fn bs_simple_array_combat_target_reallocate(
 /// (`fn_0098fbe0(0, 0)`). Returns `this`.
 pub fn fn_0098eff0(e: &mut Engine, this: Ptr<BSSimpleArray>) -> Ptr<BSSimpleArray> {
     e.mem.set_u32(this.addr(), MEMBER_ARRAY_VTABLE);
-    fn_0098fbe0(e, this, 0, 0);
+    e.call(0x0098_fbe0, &engine_core::args![this, 0u32, 0u32]);
     this
 }
 
@@ -6047,7 +6071,7 @@ pub fn fn_0098f280(e: &mut Engine, _this: Ptr, buffer: u32, count: u32) -> u32 {
 /// `0108d71c`, empty (`fn_0098fd10(0, 0)`). Returns `this`.
 pub fn fn_0098f2a0(e: &mut Engine, this: Ptr<BSSimpleArray>) -> Ptr<BSSimpleArray> {
     e.mem.set_u32(this.addr(), SEARCH_LOCATION_ARRAY_VTABLE);
-    fn_0098fd10(e, this, 0, 0);
+    e.call(0x0098_fd10, &engine_core::args![this, 0u32, 0u32]);
     this
 }
 

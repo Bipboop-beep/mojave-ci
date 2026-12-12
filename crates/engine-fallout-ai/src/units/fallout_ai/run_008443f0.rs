@@ -102,7 +102,7 @@ fn construct_map_base(e: &mut Engine, this: Ptr<NiTMap>, vtable: u32, buckets: u
 pub fn fn_00844470(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), FORM_DATA_MAP_VTABLE_0107EBA8);
     e.call(MAP_REMOVE_ALL_00438AF0, &args![this]);
-    fn_008444d0(e, this);
+    e.call(0x0084_44d0, &engine_core::args![this]);
 }
 
 // Translated from 008444d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -159,7 +159,7 @@ pub fn fn_00844590(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 pub fn fn_00844600(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), FORMS_MAP_MAP_VTABLE_0107EBC8);
     e.call(MAP_REMOVE_ALL_00438AF0, &args![this]);
-    fn_00844660(e, this);
+    e.call(0x0084_4660, &engine_core::args![this]);
 }
 
 // Translated from 00844660 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -1001,8 +1001,14 @@ pub fn fn_00e0d180(
 /// dest_index, scale)` (scales one value of a tree), then `00e0d180(a, b, dest_index,
 /// source_index, scale)` (merges `b`'s children into it); the scale goes through the x87 each time.
 pub fn fn_00e0d280(e: &mut Engine, a: Ptr, b: u32, dest_index: i32, source_index: u32, scale: f32) {
-    fn_00e0c700(e, a, dest_index as u32, x87_quiet(scale));
-    fn_00e0d180(e, a.addr(), b, dest_index, source_index, x87_quiet(scale));
+    e.call(
+        0x00e0_c700,
+        &engine_core::args![a, dest_index as u32, x87_quiet(scale)],
+    );
+    e.call(
+        0x00e0_d180,
+        &engine_core::args![a.addr(), b, dest_index, source_index, x87_quiet(scale)],
+    );
 }
 
 // Translated from 00e0d880 (decompiled, FalloutNV.exe 1.4.0.525)

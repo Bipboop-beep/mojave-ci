@@ -292,7 +292,10 @@ pub fn hkp_multi_ray_convex_agent_get_penetrations(
     input: u32,
     collector: Ptr,
 ) {
-    hkp_multi_ray_convex_agent_static_get_penetrations(e, body_a, body_b, input, collector);
+    e.call(
+        0x00d3_74f0,
+        &engine_core::args![body_a, body_b, input, collector],
+    );
 }
 
 // Translated from 00d376b0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -292,13 +292,16 @@ pub fn fn_004d62a0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let title = e.mem.u32(base + 0x2c);
     e.call(0x0040_1030, &args![title]);
-    fn_004d7490(e, this);
+    e.call(0x004d_7490, &engine_core::args![this]);
     e.call(0x004d_7470, &engine_core::args![this]);
     e.call(0x004d_7440, &engine_core::args![this]);
     e.set_global::<u32>(PREVIOUS_MANAGER, 0);
     let cleared = e.global::<u32>(PREVIOUS_MANAGER);
     e.set_global::<u32>(LAST_MANAGER, cleared);
-    fn_004d9070(e, Ptr::new(base + 0x18));
+    e.call(
+        0x004d_9070,
+        &engine_core::args![Ptr::<()>::new(base + 0x18)],
+    );
 }
 
 // Translated from 004d6340 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1163,7 +1166,7 @@ pub fn fn_004d8560(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 004d85a0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `004a3a40` (cdecl) on entry `index` (`004d85d0`, `RET 4`), and its value.
 pub fn fn_004d85a0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    let entry = fn_004d85d0(e, this, index);
+    let entry = e.call(0x004d_85d0, &engine_core::args![this, index]).u32();
     e.call(0x004a_3a40, &args![entry]).u32()
 }
 

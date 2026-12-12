@@ -749,7 +749,12 @@ pub fn reanimate_effect_check_target(e: &mut Engine, _this: Ptr, target: u32) ->
 pub fn fn_008273c0(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
     let block = e.call(OPERATOR_NEW, &args![0x70u32]).u32();
     if block != 0 {
-        return fn_008265b0(e, Ptr::new(block), caster, spell, effect).addr();
+        return e
+            .call(
+                0x0082_65b0,
+                &engine_core::args![Ptr::<()>::new(block), caster, spell, effect],
+            )
+            .u32();
     }
     0
 }

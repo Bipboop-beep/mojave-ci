@@ -1440,12 +1440,30 @@ pub fn ai_task_manager_destructor(e: &mut Engine, this: Ptr) {
         0x008c_a350,
         &engine_core::args![Ptr::<()>::new(this.addr() + 0x174)],
     );
-    movement_task_data_destructor(e, Ptr::new(this.addr() + 0x138));
-    fn_008c9080(e, Ptr::new(this.addr() + 0xf8));
-    fn_008c8a00(e, Ptr::new(this.addr() + 0xbc));
-    fn_008c8b50(e, Ptr::new(this.addr() + 0x78));
-    fn_008c8890(e, Ptr::new(this.addr() + 0x40));
-    fn_008c8430(e, Ptr::new(this.addr()));
+    e.call(
+        0x008c_91d0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x138)],
+    );
+    e.call(
+        0x008c_9080,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0xf8)],
+    );
+    e.call(
+        0x008c_8a00,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0xbc)],
+    );
+    e.call(
+        0x008c_8b50,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x78)],
+    );
+    e.call(
+        0x008c_8890,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x40)],
+    );
+    e.call(
+        0x008c_8430,
+        &engine_core::args![Ptr::<()>::new(this.addr())],
+    );
 }
 
 // Translated from 008c94e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2206,7 +2224,10 @@ pub fn ai_task_message_pool_constructor(e: &mut Engine, this: Ptr) -> Ptr {
             EMPTY_DESTRUCTOR
         ],
     );
-    message_pool_link_nodes(e, this, POOL_NODE_COUNT, Ptr::new(this.addr() + 0x0c));
+    e.call(
+        0x008c_a830,
+        &engine_core::args![this, POOL_NODE_COUNT, Ptr::<()>::new(this.addr() + 0x0c)],
+    );
     this
 }
 
@@ -2243,7 +2264,7 @@ pub fn message_queue_constructor(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn message_pool_release_node(e: &mut Engine, this: Ptr, node_slot: Ptr) {
     let node = e.mem.u32(node_slot.addr());
     e.call(EMPTY_DESTRUCTOR, &args![node]);
-    message_pool_push_free_node(e, this, node_slot);
+    e.call(0x008c_a8d0, &engine_core::args![this, node_slot]);
 }
 
 // Translated from 008ca7a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2259,7 +2280,7 @@ pub fn message_queue_base_constructor(e: &mut Engine, this: Ptr) -> Ptr {
 /// constructs a copy of the message `value` in it (`008ca9e0`). False when
 /// the pool is exhausted.
 pub fn message_pool_allocate(e: &mut Engine, this: Ptr, out: Ptr, value: Ptr) -> bool {
-    if !message_pool_pop_free_node(e, this, out) {
+    if !e.call(0x008c_a940, &engine_core::args![this, out]).bool() {
         return false;
     }
     let node: Ptr = Ptr::new(e.mem.u32(out.addr()));

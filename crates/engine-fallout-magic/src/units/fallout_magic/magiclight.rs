@@ -126,7 +126,7 @@ pub fn magic_light_magic_light(
     e.set(this, MagicLight::bFadeIn, 0);
     e.set(this, MagicLight::fFadeTimer, 0);
     e.set(this, MagicLight::fFadeTargetTime, 0);
-    magic_light_init(e, this, form, parent);
+    e.call(0x0081_c030, &engine_core::args![this, form, parent]);
     this
 }
 
@@ -310,7 +310,7 @@ pub fn magic_light_fade(e: &mut Engine, this: Ptr<MagicLight>, fade_in: u8, time
 pub fn magic_light_transfer(e: &mut Engine, this: Ptr<MagicLight>, reference: u32) {
     if e.vcall(reference, 0x1d0, &[]).u32() != 0 {
         let node = e.vcall(reference, 0x1d0, &[]).u32();
-        fn_0081c4e0(e, this, node);
+        e.call(0x0081_c4e0, &engine_core::args![this, node]);
     }
 }
 

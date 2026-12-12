@@ -343,7 +343,10 @@ pub fn fn_00df8d60(e: &mut Engine, this: Ptr, entry: Ptr, _unused_1: u32) -> f32
 /// words: the output byte `out` and the `hit` entry. Runs `00df8aa0` on the state and returns
 /// `out`.
 pub fn fn_00df8d90(e: &mut Engine, this: Ptr, out: Ptr, hit: Ptr) -> Ptr {
-    fn_00df8aa0(e, Ptr::new(this.addr().wrapping_sub(4)), out, hit);
+    e.call(
+        0x00df_8aa0,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(4)), out, hit],
+    );
     out
 }
 

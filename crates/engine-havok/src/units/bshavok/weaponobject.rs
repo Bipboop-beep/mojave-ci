@@ -413,7 +413,7 @@ pub fn weapon_object_update_chain(e: &mut Engine, this: u32) {
 /// `WeaponObject::Kill` and then the base destructor tail `00c81550`.
 pub fn weapon_object_destructor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, WEAPON_VTABLE);
-    weapon_object_kill(e, this);
+    e.call(0x00c8_86c0, &engine_core::args![this]);
     e.call(BLEND_DESTRUCT, &args![this]);
 }
 
@@ -953,7 +953,10 @@ pub fn weapon_object_weapon_object(
 ) -> u32 {
     e.call(BLEND_CONSTRUCT, &args![this]);
     e.mem.set_u32(this, WEAPON_VTABLE);
-    weapon_object_init(e, this, first, root, third, collision, last);
+    e.call(
+        0x00c8_92c0,
+        &engine_core::args![this, first, root, third, collision, last],
+    );
     this
 }
 

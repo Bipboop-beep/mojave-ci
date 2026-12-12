@@ -97,7 +97,7 @@ pub fn hk_stdio_stream_writer_write(
     }
     let written = e.call(CRT_FWRITE, &args![buffer, 1u32, size, file]).i32();
     if written < 1 {
-        fn_00d2be50(e, this);
+        e.call(0x00d2_be50, &engine_core::args![this]);
     }
     written
 }
@@ -215,7 +215,7 @@ pub fn fn_00d2bf70(e: &mut Engine, this: Ptr<HkStdioStreamWriter>, name: Ptr) ->
 /// vtable (`.?AVhkBaseObject@@`).
 pub fn fn_00d2bfb0(e: &mut Engine, this: Ptr<HkStdioStreamWriter>) {
     e.mem.set_u32(this.addr(), STDIO_STREAM_WRITER_VTABLE);
-    fn_00d2be50(e, this);
+    e.call(0x00d2_be50, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), BASE_OBJECT_VTABLE);
 }
 

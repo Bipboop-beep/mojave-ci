@@ -37,7 +37,7 @@ pub fn fn_00403b30(e: &mut Engine, this: Ptr<EffectItem>, setting: u32) -> Ptr<E
         &engine_core::args![Ptr::<()>::new(this.addr())],
     );
     e.call(CONDITION_CONSTRUCT, &args![this.addr() + 0x1c]);
-    fn_00403be0(e, this, setting);
+    e.call(0x0040_3be0, &engine_core::args![this, setting]);
     this
 }
 
@@ -81,7 +81,7 @@ pub fn fn_00403be0(e: &mut Engine, this: Ptr<EffectItem>, setting: u32) {
 /// (`00403c80`; the result passes through `EAX`).
 pub fn fn_00403c60(e: &mut Engine, this: Ptr) -> bool {
     let index = e.call(WORD_AT_98, &args![this]).u32();
-    fn_00403c80(e, index, 2)
+    e.call(0x0040_3c80, &engine_core::args![index, 2u32]).bool()
 }
 
 // Translated from 00403c80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -123,7 +123,7 @@ pub fn fn_00403ca0(e: &mut Engine, this: Ptr<EffectItem>, source: u32) -> Ptr<Ef
     );
     e.call(CONDITION_CONSTRUCT, &args![this.addr() + 0x1c]);
     let setting = e.call(ITEM_EFFECT_SETTING_00825C00, &args![source]).u32();
-    fn_00403be0(e, this, setting);
+    e.call(0x0040_3be0, &engine_core::args![this, setting]);
     e.set(this, EffectItem::pEffectSetting, Ptr::new(0));
     e.call(ITEM_COPY_VALUES_00404210, &args![this, source]);
     this

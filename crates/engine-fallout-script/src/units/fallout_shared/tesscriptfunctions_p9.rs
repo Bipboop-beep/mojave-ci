@@ -134,7 +134,7 @@ pub fn fn_005e0310(
     max_size: u16,
     grow_by: u16,
 ) -> Ptr<NiTArray> {
-    fn_005e08e0(e, this, max_size, grow_by);
+    e.call(0x005e_08e0, &engine_core::args![this, max_size, grow_by]);
     set_vtable(e, this.cast(), VTABLE_0103D3F0);
     this
 }
@@ -158,7 +158,7 @@ pub fn fn_005e0370(
     max_size: u16,
     grow_by: u16,
 ) -> Ptr<NiTArray> {
-    fn_005e0950(e, this, max_size, grow_by);
+    e.call(0x005e_0950, &engine_core::args![this, max_size, grow_by]);
     set_vtable(e, this.cast(), VTABLE_0103D400);
     this
 }
@@ -195,7 +195,7 @@ pub fn fn_005e0430(
     max_size: u16,
     grow_by: u16,
 ) -> Ptr<NiTArray> {
-    fn_005e09c0(e, this, max_size, grow_by);
+    e.call(0x005e_09c0, &engine_core::args![this, max_size, grow_by]);
     set_vtable(e, this.cast(), VTABLE_0103D410);
     this
 }

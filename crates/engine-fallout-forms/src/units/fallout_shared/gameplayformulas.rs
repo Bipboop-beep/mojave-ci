@@ -610,7 +610,8 @@ pub fn fn_00648bc0(e: &mut Engine, owner: u32) -> i32 {
     let level = e.vcall(owner, 0x28, &args![]).u32() & 0xffff;
     let value = e.vcall(owner, 0x1c, &args![9u32]).u32();
     let limited = e.call(COMBINE_FIRST, &args![value, 10u32]).i32();
-    fn_00648c10(e, limited, level as i32)
+    e.call(0x0064_8c10, &engine_core::args![limited, level as i32])
+        .i32()
 }
 
 // Translated from 00648c80 (decompiled, FalloutNV.exe 1.4.0.525)

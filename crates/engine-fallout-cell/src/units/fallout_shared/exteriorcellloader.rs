@@ -42,7 +42,10 @@ pub fn fn_00527c70(e: &mut Engine, this: Ptr) {
 pub fn exterior_cell_loader_task_run(e: &mut Engine, this: Ptr) {
     let loader = e.mem.u32(this.addr() + 0x18);
     let data = e.mem.u32(this.addr() + 0x1c);
-    fn_00528620(e, Ptr::new(loader), Ptr::new(data));
+    e.call(
+        0x0052_8620,
+        &engine_core::args![Ptr::<()>::new(loader), Ptr::<()>::new(data)],
+    );
     // 00527ccb-00527cd4: `ECX = [[this+0x1c]+0xc]`, the cell itself, is the `this` of
     // `TESObjectCELL::QueueReferences` (not the word at the cell's +0xc, its form id).
     let data = e.mem.u32(this.addr() + 0x1c);
@@ -124,7 +127,7 @@ pub fn exterior_cell_loader_task_get_description(
 /// Clears outstanding cell data, then destroys the task-map storage. The
 /// compiler's SEH registration and unwind bookkeeping are omitted.
 pub fn fn_00527e50(e: &mut Engine, this: Ptr) {
-    fn_00527fc0(e, this);
+    e.call(0x0052_7fc0, &engine_core::args![this]);
     e.call(0x0052_8be0, &args![this]);
 }
 
@@ -178,7 +181,7 @@ pub fn fn_00527f90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 00528540 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Cancels all outstanding cell loads by clearing the loader's data.
 pub fn exterior_cell_loader_cancel_all_cell_loads(e: &mut Engine, this: Ptr) {
-    fn_00527fc0(e, this);
+    e.call(0x0052_7fc0, &engine_core::args![this]);
 }
 
 // Translated from 00528560 (decompiled, FalloutNV.exe 1.4.0.525)

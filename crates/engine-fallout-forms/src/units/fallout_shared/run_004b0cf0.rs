@@ -52,7 +52,7 @@ pub fn fn_004b0da0(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     e.mem.set_u32(this.addr(), first);
     e.mem.set_u32(this.addr().wrapping_add(4), second);
     e.mem.set_u32(this.addr().wrapping_add(8), 0);
-    fn_004b0eb0(e, this);
+    e.call(0x004b_0eb0, &engine_core::args![this]);
     this
 }
 
@@ -125,7 +125,9 @@ pub fn fn_004b0ef0(e: &mut Engine, this: Ptr) {
 /// the year `004b10f0(day, month)` of this unit gives for the low words of `day` and `month`,
 /// and the low word of `third` at `+2`. Returns `this`. `RET 0xc`.
 pub fn fn_004b0fc0(e: &mut Engine, this: Ptr, day: u32, month: u32, third: u32) -> Ptr {
-    let day_of_year = fn_004b10f0(e, day as u16, month as u16);
+    let day_of_year = e
+        .call(0x004b_10f0, &engine_core::args![day as u16, month as u16])
+        .u16();
     e.mem.set_u16(this.addr(), day_of_year);
     e.mem.set_u16(this.addr().wrapping_add(2), third as u16);
     this

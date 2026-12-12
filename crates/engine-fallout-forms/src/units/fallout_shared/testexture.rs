@@ -97,7 +97,7 @@ pub fn tes_texture_get_as_normal_file(e: &mut Engine, result: Ptr, path: u32) ->
 /// `__thiscall`, `RET 4`. The engine map gives it no name.
 pub fn fn_0048e580(e: &mut Engine, this: Ptr, result: Ptr) -> u32 {
     let path = e.call(0x0040_8da0, &args![this]).u32();
-    tes_texture_get_as_normal_file(e, result, path)
+    e.call(0x0048_e5b0, &engine_core::args![result, path]).u32()
 }
 
 /// `0048cee0` (thiscall on a texture): the length of its path (`004048e0` on

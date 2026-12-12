@@ -7060,7 +7060,7 @@ pub fn high_process_clear_default_head_track_target(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base + HEAD_TRACKING_TARGETS, 0);
     e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS, 0);
-    high_process_on_new_head_track_target(e, this);
+    e.call(0x0090_14d0, &engine_core::args![this]);
 }
 
 // Translated from 00901120 (decompiled, FalloutNV.exe 1.4.0.525)

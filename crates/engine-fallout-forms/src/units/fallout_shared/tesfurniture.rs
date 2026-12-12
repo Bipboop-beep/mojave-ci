@@ -227,7 +227,7 @@ pub fn tes_furniture_init_item(e: &mut Engine, this: Ptr<TESFurniture>) {
         return;
     }
     e.call(DESTRUCTIBLE_INIT_ITEM, &args![this.addr() + 0x68, this]);
-    tes_furniture_verify_markers(e, this);
+    e.call(0x0050_9350, &engine_core::args![this]);
     e.call(SET_FORM_FLAG_CHANGED, &args![this, 1u32]);
 }
 

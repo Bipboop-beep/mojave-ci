@@ -862,7 +862,12 @@ pub fn fn_0049ec80(e: &mut Engine, this: Ptr) -> Ptr {
 /// `BGSAutoWater` point-array membership check using the unit's exact
 /// three-component point comparator and the search function at 0049f7d0.
 pub fn fn_0049f190(e: &mut Engine, array: Ptr, comparison_value: u32) -> bool {
-    let index = fn_0049f7d0(e, array, comparison_value, 0, 0x0049_f830);
+    let index = e
+        .call(
+            0x0049_f7d0,
+            &engine_core::args![array, comparison_value, 0u32, 0x0049_f830u32],
+        )
+        .u32();
     index != u32::MAX
 }
 
@@ -1112,7 +1117,7 @@ pub fn fn_0049f560(e: &mut Engine, this: Ptr, compare: u32) {
 /// Constructs the nested point array, installing its vtable and empty state.
 pub fn fn_0049f640(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), 0x0101_e128);
-    fn_0049fbf0(e, this, 0, 0);
+    e.call(0x0049_fbf0, &engine_core::args![this, 0u32, 0u32]);
     this
 }
 

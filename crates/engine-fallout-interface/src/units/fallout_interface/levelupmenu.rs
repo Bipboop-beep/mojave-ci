@@ -343,7 +343,7 @@ pub fn fn_00786bb0(e: &mut Engine, this: Ptr<ListBox>) -> Ptr<ListBox> {
 /// box handed to `007211c0`, then the embedded list destroyed (`0046ffb0`).
 pub fn fn_00786c80(e: &mut Engine, this: Ptr<ListBox>) {
     e.mem.set_u32(this.addr(), PERK_LIST_BOX_VTABLE);
-    list_box_bgs_perk_remove_all(e, this);
+    e.call(0x0078_6f90, &engine_core::args![this]);
     e.call(LIST_BOX_UNREGISTER, &args![this]);
     e.call(LIST_DESTRUCT, &args![this.addr() + 4]);
 }
@@ -534,7 +534,7 @@ pub fn list_box_bgs_perk_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
 /// (`0083fd60` on +4 with `compare`), then `Synchronize`.
 pub fn list_box_bgs_perk_sort(e: &mut Engine, this: Ptr<ListBox>, compare: u32) {
     e.call(LIST_SORT, &args![this.addr() + 4, compare]);
-    list_box_bgs_perk_synchronize(e, this);
+    e.call(0x0078_7aa0, &engine_core::args![this]);
 }
 
 // Translated from 007871f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -543,7 +543,7 @@ pub fn list_box_bgs_perk_sort(e: &mut Engine, this: Ptr<ListBox>, compare: u32) 
 /// `"_enabled"`, makes it `pHighlightedItem`, moves the highlight box and
 /// returns true; otherwise false.
 pub fn list_box_bgs_perk_highlight(e: &mut Engine, this: Ptr<ListBox>, tile: u32) -> bool {
-    if !list_box_bgs_perk_is_enabled(e, this) {
+    if !e.call(0x0078_7b70, &engine_core::args![this]).bool() {
         return false;
     }
     if tile != 0 {
@@ -558,7 +558,7 @@ pub fn list_box_bgs_perk_highlight(e: &mut Engine, this: Ptr<ListBox>, tile: u32
         }
     }
     e.set(this, ListBox::pHighlightedItem, Ptr::new(tile));
-    list_box_bgs_perk_update_highlight_box_pos(e, this);
+    e.call(0x0078_7d80, &engine_core::args![this]);
     true
 }
 
@@ -622,13 +622,13 @@ pub fn list_box_bgs_perk_restore_list_state(e: &mut Engine, this: Ptr<ListBox>, 
 // Translated from 00787760 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map: `00787c40(this, tile, 0)` (select).
 pub fn fn_00787760(e: &mut Engine, this: Ptr<ListBox>, tile: u32) {
-    fn_00787c40(e, this, tile, 0);
+    e.call(0x0078_7c40, &engine_core::args![this, tile, 0u32]);
 }
 
 // Translated from 00787780 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map: `00787c40(this, tile, 2)` (toggle).
 pub fn fn_00787780(e: &mut Engine, this: Ptr<ListBox>, tile: u32) {
-    fn_00787c40(e, this, tile, 2);
+    e.call(0x0078_7c40, &engine_core::args![this, tile, 2u32]);
 }
 
 // Translated from 007877a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1302,7 +1302,10 @@ pub fn fn_00784bf0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, LEVEL_UP_MENU_VTABLE);
     e.mem.set_u32(LEVEL_UP_MENU_ME, 0);
     e.call(LIST_DESTRUCT, &args![base + AVAILABLE_PERKS]);
-    fn_00786c80(e, Ptr::new(base + PERKS_LIST));
+    e.call(
+        0x0078_6c80,
+        &engine_core::args![Ptr::<()>::new(base + PERKS_LIST)],
+    );
     e.call(SKILL_LIST_DESTROY_00721150, &args![base + SKILLS_LIST]);
     e.call(MENU_DESTROY, &args![base]);
 }
@@ -2258,7 +2261,7 @@ pub fn fn_007864e0(e: &mut Engine, tile: u32, perk: u32) {
 /// ([`level_up_menu_set_display_string`] on `pMe`).
 pub fn fn_00786550(e: &mut Engine, tile: u32, _unused_1: u32) {
     let me = level_up_me(e);
-    level_up_menu_set_display_string(e, Ptr::new(me), tile);
+    e.call(0x0078_66e0, &engine_core::args![Ptr::<()>::new(me), tile]);
 }
 
 // Translated from 00786570 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2665,7 +2668,8 @@ pub fn list_box_bgs_perk_scalar_deleting_destructor(
 /// Unnamed in the engine map: [`fn_00787c40`] with mode 1 (the code leaves
 /// its `AL` in `EAX`).
 pub fn fn_00787c20(e: &mut Engine, this: Ptr<ListBox>, tile: u32) -> bool {
-    fn_00787c40(e, this, tile, 1)
+    e.call(0x0078_7c40, &engine_core::args![this, tile, 1u32])
+        .bool()
 }
 
 // Translated from 00788360 (decompiled, FalloutNV.exe 1.4.0.525)

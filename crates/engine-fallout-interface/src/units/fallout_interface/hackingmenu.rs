@@ -434,7 +434,7 @@ pub fn hacking_menu_hacking_menu(e: &mut Engine, this: Ptr<HackingMenu>) -> Ptr<
 /// runs the simple list's destructor body (`0046ffb0`).
 // Translation incomplete: 00765810 - the C++ exception-unwinding frame (FS:[0]) is not translated
 pub fn fn_00765810(e: &mut Engine, this: Ptr) {
-    fn_0076b2a0(e, this);
+    e.call(0x0076_b2a0, &engine_core::args![this]);
     e.call(SIMPLE_LIST_DESTRUCTOR, &args![this]);
 }
 
@@ -708,7 +708,7 @@ pub fn fn_0076af90(e: &mut Engine, this: Ptr, result: Ptr, order: Ptr, size: u8)
 /// clears `pData` and assigns `source` (`0076b0c0`). Returns `this`.
 pub fn fn_0076b090(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), 0);
-    fn_0076b0c0(e, this, source);
+    e.call(0x0076_b0c0, &engine_core::args![this, source]);
     this
 }
 
@@ -1047,7 +1047,7 @@ pub fn fn_0076a3b0(e: &mut Engine, this: Ptr, value: u32) -> bool {
 pub fn fn_0076a510(e: &mut Engine, this: Ptr<HackingMenu>) {
     let now = e.call(GAME_TIME, &args![]).u32();
     if now > e.get(this, HackingMenu::dwAccessTime) {
-        hacking_menu_transition_to_computers_menu(e, this);
+        e.call(0x0076_a540, &engine_core::args![this]);
     }
 }
 
@@ -1127,7 +1127,7 @@ pub fn hacking_menu_do_gamepad_up_event(
 ) -> bool {
     if button == 0xa {
         e.set(this, HackingMenu::eStage, 4);
-        hacking_menu_close(e);
+        e.call(0x0076_6aa0, &[]);
         true
     } else {
         false

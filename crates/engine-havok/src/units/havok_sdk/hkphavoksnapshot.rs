@@ -313,7 +313,10 @@ pub fn hkp_havok_snapshot_save_under_root_level(
 /// `fn_00cc0d30` (no map name / unconfirmed; cdecl, five arguments): `saveUnderRootLevel`
 /// with the class record `01268b9c`: `(out, object, 01268b9c, tag, flag, last)`. Answers `out`.
 pub fn fn_00cc0d30(e: &mut Engine, out: Ptr, object: u32, tag: u32, flag: u32, last: u32) -> Ptr {
-    hkp_havok_snapshot_save_under_root_level(e, out, object, PHYSICS_DATA_CLASS, tag, flag, last);
+    e.call(
+        0x00cc_0bc0,
+        &engine_core::args![out, object, PHYSICS_DATA_CLASS, tag, flag, last],
+    );
     out
 }
 

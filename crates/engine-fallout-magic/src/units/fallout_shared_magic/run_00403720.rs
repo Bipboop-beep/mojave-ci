@@ -109,8 +109,8 @@ pub fn fn_004037d0(e: &mut Engine, this: Ptr) {
 /// (`pString` 0) and a length and capacity of 0.
 pub fn fn_00403970(e: &mut Engine, this: Ptr<BSStringT>) {
     e.set(this, BSStringT::pString, 0);
-    fn_004039c0(e, this, 0);
-    fn_00403a00(e, this, 0);
+    e.call(0x0040_39c0, &engine_core::args![this, 0u32]);
+    e.call(0x0040_3a00, &engine_core::args![this, 0u32]);
 }
 
 // Translated from 004039c0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -39,7 +39,7 @@ pub fn fn_00644400(e: &mut Engine, this: Ptr<BSSimpleArray>, reserve: u32, size:
     }
     if size != 0 {
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_00644490(e, this, buffer, size);
+        e.call(0x0064_4490, &engine_core::args![this, buffer, size]);
         e.set(this, BSSimpleArray::iSize, size);
     }
 }

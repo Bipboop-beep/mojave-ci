@@ -651,7 +651,7 @@ pub fn fn_00cd54d0(e: &mut Engine, record: Ptr, out: Ptr) {
 /// words, no `this`. The same instruction sequence as `setMul` second overload (`00cd55b0`),
 /// which takes the destination in `ECX`: `destination = a * b`.
 pub fn hk_matrix3_set_mul_mat3_mat3(e: &mut Engine, destination: Ptr, a: Ptr, b: Ptr) {
-    hk_matrix3_set_mul_ov2(e, destination, a, b);
+    e.call(0x00cd_55b0, &engine_core::args![destination, a, b]);
 }
 
 // Translated from 00cd55a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -659,7 +659,7 @@ pub fn hk_matrix3_set_mul_mat3_mat3(e: &mut Engine, destination: Ptr, a: Ptr, b:
 /// `hkMatrix3::invertSymmetric`; loads the one stack word into `ECX` and jumps to `00cd5050`
 /// (which ends in a plain `RET`: the caller removes the word).
 pub fn fn_00cd55a0(e: &mut Engine, matrix: Ptr) {
-    hk_matrix3_invert_symmetric(e, matrix);
+    e.call(0x00cd_5050, &engine_core::args![matrix]);
 }
 
 // Translated from 00cd5610 (decompiled, FalloutNV.exe 1.4.0.525)

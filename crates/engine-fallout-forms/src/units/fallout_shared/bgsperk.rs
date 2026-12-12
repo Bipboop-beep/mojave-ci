@@ -413,7 +413,7 @@ pub fn bgs_entry_point_perk_entry_get_function(e: &mut Engine, this: Ptr) -> u8 
 /// CRT destructors.)
 pub fn fn_005ea000(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ENTRY_POINT_PERK_ENTRY_VTABLE);
-    bgs_entry_point_perk_entry_clear_data(e, this);
+    e.call(0x005e_a230, &engine_core::args![this]);
     e.call(0x005e_9590, &args![this]);
 }
 
@@ -504,7 +504,10 @@ pub fn bgs_entry_point_perk_entry_clear_data(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let conditions = e.mem.u32(base + 0x10);
     if conditions != 0 {
-        fn_005ea2c0(e, Ptr::new(conditions), 3);
+        e.call(
+            0x005e_a2c0,
+            &engine_core::args![Ptr::<()>::new(conditions), 3u32],
+        );
     }
     let data = e.mem.u32(base + 0xc);
     if data != 0 {
@@ -685,7 +688,7 @@ pub fn fn_005eabb0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x18, 0x0104_6eac);
     e.mem.set_u32(base + 0x24, 0x0104_6e94);
     e.mem.set_u32(base + 0x2c, 0x0104_6e74);
-    fn_005eaca0(e, this);
+    e.call(0x005e_aca0, &engine_core::args![this]);
     e.call(0x0046_ffb0, &args![base + 0x48]);
     e.call(0x0068_08b0, &args![base + 0x40]);
     e.call(0x0040_2c40, &args![base + 0x2c]);
@@ -1431,7 +1434,7 @@ pub fn bgs_quest_perk_entry_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bo
 /// write (swapped by `00503210` around it when `00401500` says so) and put
 /// back, then `PRKF`.
 pub fn bgs_quest_perk_entry_save(e: &mut Engine, this: Ptr) {
-    fn_005e9620(e, this, 0);
+    e.call(0x005e_9620, &engine_core::args![this, 0u8]);
     let base = this.addr();
     let quest = e.mem.u32(base + 8);
     if e.mem.u32(base + 8) != 0 {
@@ -1495,7 +1498,7 @@ pub fn bgs_ability_perk_entry_compare(e: &mut Engine, this: Ptr, other: Ptr) -> 
 /// `BGSAbilityPerkEntry::Save` (Xbox PDB): the header (type 1), the
 /// ability's form id as a one-word `DATA` when there is one, then `PRKF`.
 pub fn bgs_ability_perk_entry_save(e: &mut Engine, this: Ptr) {
-    fn_005e9620(e, this, 1);
+    e.call(0x005e_9620, &engine_core::args![this, 1u8]);
     let ability = e.mem.u32(this.addr() + 8);
     if ability != 0 {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, ability));

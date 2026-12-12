@@ -260,11 +260,12 @@ pub fn fn_004753a0(
 /// `BGSDestructibleObjectForm::IsDestructible` (Xbox PDB), cdecl: whether
 /// the form has a destruction component with at least one valid stage.
 pub fn bgs_destructible_object_form_is_destructible(e: &mut Engine, form: Ptr) -> bool {
-    let component = bgs_destructible_object_form_get_destruction_form(e, form);
+    let component = e.call(0x0047_5400, &engine_core::args![form]).ptr();
     if component.is_null() {
         return false;
     }
-    bgs_destructible_object_form_has_valid_stages(e, component.cast())
+    e.call(0x0047_5a00, &engine_core::args![component.cast::<()>()])
+        .bool()
 }
 
 // Translated from 00475400 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -529,7 +530,7 @@ pub fn fn_00476a80(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_00476ab0(e: &mut Engine, this: Ptr) {
     e.mem.set_f32(this.addr() + 0xb8, 1.0);
     e.mem.set_f32(this.addr() + 0xb4, 1.0);
-    fn_00476ae0(e, this, 1);
+    e.call(0x0047_6ae0, &engine_core::args![this, 1u8]);
 }
 
 // Translated from 00476ae0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -568,7 +569,8 @@ pub fn fn_00476b20(e: &mut Engine, value: f32) -> f32 {
 /// from the static generator (`00476c00`).
 pub fn random_float(e: &mut Engine, min: f32, max: f32) -> f32 {
     let generator = e.call(0x0047_6c00, &[]).ptr();
-    fn_00476b90(e, generator, min, max)
+    e.call(0x0047_6b90, &engine_core::args![generator, min, max])
+        .f32()
 }
 
 // Translated from 00476b90 (decompiled, FalloutNV.exe 1.4.0.525)

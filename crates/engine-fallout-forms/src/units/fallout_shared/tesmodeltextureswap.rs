@@ -269,7 +269,7 @@ pub fn tes_model_texture_swap_clear_tex_swap_list(e: &mut Engine, this: Ptr) {
 /// list (`ClearTexSwapList`), then `TESModel::ClearDataComponent`
 /// (`004890e0`). `ECX`, no stack words.
 pub fn tes_model_texture_swap_clear_data_component(e: &mut Engine, this: Ptr) {
-    tes_model_texture_swap_clear_tex_swap_list(e, this);
+    e.call(0x0048_ade0, &engine_core::args![this]);
     e.call(0x0048_90e0, &args![this]);
 }
 
@@ -282,7 +282,7 @@ pub fn tes_model_texture_swap_clear_data_component(e: &mut Engine, this: Ptr) {
 /// stack words. The exception-unwinding frame is not translated.
 pub fn fn_0048a490(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_d124);
-    tes_model_texture_swap_clear_data_component(e, this);
+    e.call(0x0048_a500, &engine_core::args![this]);
     e.call(0x0046_ffb0, &args![this.addr() + 0x18]);
     e.call(0x0048_9070, &args![this]);
 }

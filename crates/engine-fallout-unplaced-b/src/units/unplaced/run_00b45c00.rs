@@ -1220,7 +1220,7 @@ pub fn fn_00b45e30(e: &mut Engine, stream: u32, dictionary: u32, length: u32) ->
         return -3;
     }
     let left = e.mem.u32(stream + STREAM_OUTPUT_LEFT);
-    if fn_00b45c00(e, stream, left) != 0 {
+    if e.call(0x00b4_5c00, &engine_core::args![stream, left]).i32() != 0 {
         e.mem.set_u32(state + STATE_MODE, MODE_NO_MEMORY);
         return -4;
     }
@@ -1494,7 +1494,11 @@ fn level_row(level: u32) -> u32 {
 /// stream record, the level, the version string and the record's size): `fn_00b46390`
 /// with method 8, 15 window bits, memory level 8 and strategy 0; its answer.
 pub fn fn_00b46360(e: &mut Engine, stream: u32, level: i32, version: u32, size: i32) -> i32 {
-    fn_00b46390(e, stream, level, 8, 15, 8, 0, version, size)
+    e.call(
+        0x00b4_6390,
+        &engine_core::args![stream, level, 8i32, 15i32, 8i32, 0i32, version, size],
+    )
+    .i32()
 }
 
 // Translated from 00b46390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1757,7 +1761,7 @@ pub fn fn_00b46880(e: &mut Engine, stream: u32) -> i32 {
     e.mem.set_u32(stream + STREAM_ADLER, start);
     e.mem.set_u32(state + DS_LAST_FLUSH, 0);
     e.call(TREES_INIT, &args![state]);
-    fn_00b476f0(e, state);
+    e.call(0x00b4_76f0, &engine_core::args![state]);
     0
 }
 

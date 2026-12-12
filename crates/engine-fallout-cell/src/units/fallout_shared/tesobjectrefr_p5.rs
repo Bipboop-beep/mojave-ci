@@ -474,7 +474,7 @@ pub fn fn_00576d50(e: &mut Engine, _unused_0: Ptr, node: Ptr) {
 /// Resets a 72-byte Havok transform: identity rotation (`00577090`) and a
 /// zero translation vector at +0x30.
 pub fn fn_00577070(e: &mut Engine, this: Ptr) {
-    fn_00577090(e, this);
+    e.call(0x0057_7090, &engine_core::args![this]);
     e.call(0x0053_8f40, &args![this.addr() + 0x30]);
 }
 
@@ -514,7 +514,7 @@ pub fn fn_00577110(e: &mut Engine, this: Ptr) {
 /// The shape wrapped by a collision shape: `005771f0` of it, converted by
 /// `005771d0`, or 0.
 pub fn fn_00577190(e: &mut Engine, this: Ptr) -> u32 {
-    let inner = fn_005771f0(e, this);
+    let inner = e.call(0x0057_71f0, &engine_core::args![this]).u32();
     if inner == 0 {
         0
     } else {
@@ -951,7 +951,11 @@ pub fn fn_00577bf0(e: &mut Engine, this: Ptr) -> f32 {
 pub fn fn_00577c10(e: &mut Engine, this: Ptr) -> f32 {
     let body = e.call(0x009d_9f40, &args![this]).u32();
     let info = e.call(0x0046_0140, &args![body]).u32();
-    fn_00577bf0(e, Ptr::new(info + 0xac))
+    e.call(
+        0x0057_7bf0,
+        &engine_core::args![Ptr::<()>::new(info + 0xac)],
+    )
+    .f32()
 }
 
 // Translated from 00577c40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -960,7 +964,10 @@ pub fn fn_00577c10(e: &mut Engine, this: Ptr) -> f32 {
 pub fn fn_00577c40(e: &mut Engine, this: Ptr, value: f32) {
     let object = e.call(0x004a_e750, &args![this]).u32();
     if object != 0 {
-        fn_00577c70(e, Ptr::new(object), value);
+        e.call(
+            0x0057_7c70,
+            &engine_core::args![Ptr::<()>::new(object), value],
+        );
     }
 }
 
@@ -2251,7 +2258,7 @@ pub fn tes_object_refr_update_addon_node_sounds(e: &mut Engine, this: Ptr, flag:
     let me = this.addr();
     let model = e.call(0x0043_fcd0, &args![me]).u32();
     if model != 0 && e.call(0x0045_23e0, &args![me, 2u32]).bool() {
-        fn_0057a410(e, this, model, flag);
+        e.call(0x0057_a410, &engine_core::args![this, model, flag]);
     }
 }
 
@@ -3412,7 +3419,9 @@ pub fn tes_object_refr_remove_from_all_water(e: &mut Engine, this: Ptr, flag: u8
 // Translated from 0057b700 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Looks up `form_id` with `0057b730` and hands the result to `0061ff30`.
 pub fn fn_0057b700(e: &mut Engine, this: Ptr, form_id: u32) {
-    let found = fn_0057b730(e, this, form_id);
+    let found = e
+        .call(0x0057_b730, &engine_core::args![this, form_id])
+        .u32();
     e.call(0x0061_ff30, &args![this, found]);
 }
 
@@ -3420,7 +3429,11 @@ pub fn fn_0057b700(e: &mut Engine, this: Ptr, form_id: u32) {
 /// Runs `0057b750` on the object held at `this + 0x14`.
 pub fn fn_0057b730(e: &mut Engine, this: Ptr, form_id: u32) -> u32 {
     let held = e.mem.u32(this.addr() + 0x14);
-    fn_0057b750(e, Ptr::new(held), form_id)
+    e.call(
+        0x0057_b750,
+        &engine_core::args![Ptr::<()>::new(held), form_id],
+    )
+    .u32()
 }
 
 // Translated from 0057b750 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3902,7 +3915,7 @@ pub fn fn_0057c440(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 /// Constructor of `NiTPointerMap<TESObjectREFR*,bool>`: runs the base
 /// constructor `0057c7e0` with `size` and stores the vtable. Returns `this`.
 pub fn fn_0057c470(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
-    fn_0057c7e0(e, this, size);
+    e.call(0x0057_c7e0, &engine_core::args![this, size]);
     e.mem.set_u32(this.addr(), VTABLE_NI_POINTER_MAP_REFR_BOOL);
     this
 }

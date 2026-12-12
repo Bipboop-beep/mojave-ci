@@ -20,7 +20,10 @@ const ARRAY_SET_AT: u32 = 0x0061_bd20;
 pub fn fn_00864240(e: &mut Engine, this: Ptr<NiTLargeArray>, index: u32, element: Ptr) -> u32 {
     if index >= e.get(this, NiTLargeArray::m_uiMaxSize) {
         let grow_by = e.get(this, NiTLargeArray::m_uiGrowBy);
-        fn_00864280(e, this, index.wrapping_add(grow_by));
+        e.call(
+            0x0086_4280,
+            &engine_core::args![this, index.wrapping_add(grow_by)],
+        );
     }
     e.call(ARRAY_SET_AT, &args![this, index, element]);
     index

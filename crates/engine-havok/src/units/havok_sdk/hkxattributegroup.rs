@@ -316,7 +316,10 @@ pub fn hk_array_base_hkx_attribute_splice_into(
 /// `count`): `_spliceInto` (`00e5cdb0`) with nothing deleted: inserts `count` entries of
 /// `source` at `index`.
 pub fn fn_00e5cec0(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u32, count: i32) {
-    hk_array_base_hkx_attribute_splice_into(e, this, allocator, index, 0, source, count);
+    e.call(
+        0x00e5_cdb0,
+        &engine_core::args![this, allocator, index, 0i32, source, count],
+    );
 }
 
 /// This unit's translated functions, by exe address.

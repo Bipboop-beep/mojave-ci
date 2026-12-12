@@ -272,7 +272,7 @@ pub fn hit_data_constructor(e: &mut Engine, this: Ptr<HitData>) -> Ptr<HitData> 
         0x0068_15c0,
         leaf::same_word(e, this.addr().wrapping_add(HIT_DIRECTION))
     );
-    hit_data_clear_data(e, this);
+    e.call(0x009b_4dc0, &engine_core::args![this]);
     this
 }
 
@@ -1317,7 +1317,10 @@ pub fn hit_data_initialize_hit_data(e: &mut Engine, hit: Ptr<HitData>, command: 
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
     let item = e.vcall(process, 0x148, &args![]).u32();
     let player = e.mem.u32(PLAYER_011DEA3C);
-    hit_data_initialize_hit_data_ov3(e, hit, player, character, item, u32::from(melee));
+    e.call(
+        0x009b_5170,
+        &engine_core::args![hit, player, character, item, u32::from(melee)],
+    );
 }
 
 // Translated from 009b5120 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1335,9 +1338,15 @@ pub fn hit_data_initialize_hit_data_ov2(
     projectile: u32,
 ) {
     if projectile != 0 {
-        hit_data_initialize_hit_data_ov4(e, hit, aggressor, target, item, projectile);
+        e.call(
+            0x009b_5650,
+            &engine_core::args![hit, aggressor, target, item, projectile],
+        );
     } else {
-        hit_data_initialize_hit_data_ov3(e, hit, aggressor, target, item, power_attack & 0xff);
+        e.call(
+            0x009b_5170,
+            &engine_core::args![hit, aggressor, target, item, power_attack & 0xff],
+        );
     }
 }
 

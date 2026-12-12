@@ -196,7 +196,10 @@ pub fn fn_00d647b0(e: &mut Engine, this: Ptr) {
 // Translated from 00d647f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Thunk: moves `this` back by `0x20` and jumps to `00d64650` with the same stack word.
 pub fn fn_00d647f0(e: &mut Engine, this: Ptr, world: Ptr) {
-    fn_00d64650(e, Ptr::new(this.addr().wrapping_sub(0x20)), world);
+    e.call(
+        0x00d6_4650,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x20)), world],
+    );
 }
 
 // Translated from 00d64800 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -304,7 +307,7 @@ pub fn fn_00d64950(e: &mut Engine, this: Ptr, world: Ptr) {
     let whole = Ptr::new(this.addr().wrapping_sub(0x20));
     let index = e.call(FIND_WORLD_RECORD, &args![whole, world]).i32();
     if index >= 0 {
-        fn_00d64800(e, whole, index);
+        e.call(0x00d6_4800, &engine_core::args![whole, index]);
     }
 }
 

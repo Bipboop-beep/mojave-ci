@@ -671,7 +671,7 @@ pub fn fn_00c7ffd0(e: &mut Engine, object: Ptr) -> u32 {
 /// that code inline) and, when there is one, answers its virtual slot `+0xE0` called with the
 /// object's `+4`; 0x24 without an owner.
 pub fn fn_00c80020(e: &mut Engine, object: Ptr) -> u32 {
-    let owner = fn_00c7ffd0(e, object);
+    let owner = e.call(0x00c7_ffd0, &engine_core::args![object]).u32();
     if owner == 0 {
         return 0x24;
     }

@@ -103,21 +103,37 @@ pub fn fn_00831f70(_e: &mut Engine, _interface: Ptr) -> u32 {
 /// Thunk of the interface at +0x10 (`SUB [ESP+4],4; JMP`): [`fn_00831eb0`] on the interface at
 /// +0xC (`interface - 4`) with the same two words; its answer is passed on.
 pub fn fn_00831fe0(e: &mut Engine, interface: Ptr, first: u32, second: u32) -> u32 {
-    fn_00831eb0(e, Ptr::new(interface.addr().wrapping_sub(4)), first, second)
+    e.call(
+        0x0083_1eb0,
+        &engine_core::args![
+            Ptr::<()>::new(interface.addr().wrapping_sub(4)),
+            first,
+            second
+        ],
+    )
+    .u32()
 }
 
 // Translated from 00831ff0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Thunk of the interface at +0x10: [`fn_00831f10`] on `interface - 4`; its answer is passed
 /// on.
 pub fn fn_00831ff0(e: &mut Engine, interface: Ptr) -> u32 {
-    fn_00831f10(e, Ptr::new(interface.addr().wrapping_sub(4)))
+    e.call(
+        0x0083_1f10,
+        &engine_core::args![Ptr::<()>::new(interface.addr().wrapping_sub(4))],
+    )
+    .u32()
 }
 
 // Translated from 00832000 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Thunk of the interface at +0x10: [`fn_00831ee0`] on `interface - 4`; its answer is passed
 /// on.
 pub fn fn_00832000(e: &mut Engine, interface: Ptr) -> u32 {
-    fn_00831ee0(e, Ptr::new(interface.addr().wrapping_sub(4)))
+    e.call(
+        0x0083_1ee0,
+        &engine_core::args![Ptr::<()>::new(interface.addr().wrapping_sub(4))],
+    )
+    .u32()
 }
 
 /// This unit's translated functions, by exe address.

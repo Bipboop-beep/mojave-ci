@@ -496,8 +496,8 @@ pub fn is_a_float(e: &mut Engine, text: Ptr) -> bool {
 /// `y < 0`; a quarter or three quarters of a turn when `y == 0`), through
 /// [`clamp_angle`] into `[0, 2 pi)`.
 pub fn get_z_angle_from_vector(e: &mut Engine, vector: Ptr<NiPoint3>) -> f32 {
-    let angle = get_unclamped_z_angle_from_vector(e, vector);
-    clamp_angle(e, angle)
+    let angle = e.call(0x004b_1550, &engine_core::args![vector]).f32();
+    e.call(0x004b_1480, &engine_core::args![angle]).f32()
 }
 
 // Translated from 004b1460 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -528,7 +528,7 @@ pub fn clamp_angle(e: &mut Engine, angle: f32) -> f32 {
 // Translated from 004b1500 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `fmodf(a, b)`: forwards to [`fn_004b1520`].
 pub fn fn_004b1500(e: &mut Engine, a: f32, b: f32) -> f32 {
-    fn_004b1520(e, a, b)
+    e.call(0x004b_1520, &engine_core::args![a, b]).f32()
 }
 
 // Translated from 004b1520 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1765,7 +1765,7 @@ pub fn bhk_mouse_spring_action_bhk_mouse_spring_action(
     this: Ptr<BhkSerializable>,
     arg: u32,
 ) -> Ptr<BhkSerializable> {
-    fn_004b50c0(e, this);
+    e.call(0x004b_50c0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), BHK_MOUSE_SPRING_ACTION_VTABLE);
     e.call(BHK_MOUSE_SPRING_ACTION_INIT, &args![this, arg]);
     let count: u32 = e.global(BHK_MOUSE_SPRING_ACTION_OBJECT_COUNT);
@@ -1779,7 +1779,7 @@ pub fn bhk_mouse_spring_action_bhk_mouse_spring_action(
 /// constructor, the `bhkUnaryAction` vtable and its object count. Returns
 /// `this`.
 pub fn fn_004b50c0(e: &mut Engine, this: Ptr<BhkSerializable>) -> Ptr<BhkSerializable> {
-    fn_004b50f0(e, this);
+    e.call(0x004b_50f0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), BHK_UNARY_ACTION_VTABLE);
     let count: u32 = e.global(BHK_UNARY_ACTION_OBJECT_COUNT);
     e.set_global(BHK_UNARY_ACTION_OBJECT_COUNT, count.wrapping_add(1));
@@ -2259,8 +2259,8 @@ pub fn get_av_object_for_collidable(e: &mut Engine, collidable: Ptr) -> u32 {
 /// The collidable's owner when its broad phase handle type is 2
 /// (`004b5980`), else 0.
 pub fn fn_004b5950(e: &mut Engine, collidable: Ptr) -> u32 {
-    if fn_004b5980(e, collidable) == 2 {
-        fn_004b59c0(e, collidable)
+    if e.call(0x004b_5980, &engine_core::args![collidable]).i32() == 2 {
+        e.call(0x004b_59c0, &engine_core::args![collidable]).u32()
     } else {
         0
     }
@@ -2300,8 +2300,8 @@ pub fn fn_004b59d0(e: &mut Engine, this: Ptr) -> u32 {
 /// The collidable's owner when its broad phase handle type is 1
 /// (`004b5980`), else 0.
 pub fn fn_004b59f0(e: &mut Engine, collidable: Ptr) -> u32 {
-    if fn_004b5980(e, collidable) == 1 {
-        fn_004b59c0(e, collidable)
+    if e.call(0x004b_5980, &engine_core::args![collidable]).i32() == 1 {
+        e.call(0x004b_59c0, &engine_core::args![collidable]).u32()
     } else {
         0
     }
@@ -2311,7 +2311,7 @@ pub fn fn_004b59f0(e: &mut Engine, collidable: Ptr) -> u32 {
 /// The checked cast (`00653270`, class `012043f8`) of what [`fn_004b5a50`]
 /// finds for the object.
 pub fn fn_004b5a20(e: &mut Engine, object: Ptr) -> u32 {
-    let property = fn_004b5a50(e, object);
+    let property = e.call(0x004b_5a50, &engine_core::args![object]).u32();
     e.call(DYNAMIC_CAST, &args![CAST_CLASS_012043F8, property])
         .u32()
 }
@@ -2350,7 +2350,7 @@ pub fn fn_004b5aa0(e: &mut Engine, object: Ptr) -> u32 {
 // Translated from 004b5ad0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Like [`fn_004b5a20`] with the cast class `01268168`.
 pub fn fn_004b5ad0(e: &mut Engine, object: Ptr) -> u32 {
-    let property = fn_004b5a50(e, object);
+    let property = e.call(0x004b_5a50, &engine_core::args![object]).u32();
     e.call(DYNAMIC_CAST, &args![CAST_CLASS_01268168, property])
         .u32()
 }
@@ -3595,7 +3595,7 @@ pub fn fn_004b9930(e: &mut Engine, this: Ptr) -> bool {
 /// not in the map): the base constructor [`fn_004b99b0`] with the bucket
 /// count, then the map's own vtable (`010205b4`). Returns `this`.
 pub fn fn_004b9950(e: &mut Engine, this: Ptr<NiTMap>, hash_size: u32) -> Ptr<NiTMap> {
-    fn_004b99b0(e, this, hash_size);
+    e.call(0x004b_99b0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), VERTEX_DIST_MAP_VTABLE);
     this
 }

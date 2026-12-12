@@ -524,7 +524,7 @@ pub fn fn_007ffba0(
 /// deletes the menu's object (`009611e0`, slot 0 with 1) when there is one, then
 /// `00984f60(0)` and `InterfaceManager::EnterRenderedMenu(0)`.
 pub fn fn_007ffd50(e: &mut Engine, this: Ptr<FORenderedTerminal>) {
-    fo_rendered_terminal_play_shutdown_sound(e);
+    e.call(0x007f_fe40, &[]);
     let object = e.call(MENU_OBJECT_009611E0, &args![this]).u32();
     if object != 0 {
         e.vcall(object, 0, &args![1u32]);

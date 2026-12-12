@@ -385,13 +385,13 @@ pub fn fn_009f9c20(e: &mut Engine, media_type: Ptr) {
 /// `this` (`ECX`) passed to `009f9c20`: the media-type block's destructor
 /// shape.
 pub fn fn_009f9c60(e: &mut Engine, this: Ptr) {
-    fn_009f9c20(e, this);
+    e.call(0x009f_9c20, &engine_core::args![this]);
 }
 
 // Translated from 009f9c70 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Media-type block constructor shape: `009f9a30` on `this`, returns `this`.
 pub fn fn_009f9c70(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_009f9a30(e, this);
+    e.call(0x009f_9a30, &engine_core::args![this]);
     this
 }
 
@@ -415,7 +415,7 @@ pub fn fn_009f9c80(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
 /// null, frees its contents (`009f9c20`) and the block (`CoTaskMemFree`).
 pub fn fn_009f9cb0(e: &mut Engine, media_type: Ptr) {
     if !media_type.is_null() {
-        fn_009f9c20(e, media_type);
+        e.call(0x009f_9c20, &engine_core::args![media_type]);
         e.call(CO_TASK_MEM_FREE, &args![media_type]);
     }
 }
@@ -423,14 +423,14 @@ pub fn fn_009f9cb0(e: &mut Engine, media_type: Ptr) {
 // Translated from 009f9d10 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `009f9c80` (assign `source` to `this`), returning `this`.
 pub fn fn_009f9d10(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
-    fn_009f9c80(e, this, source);
+    e.call(0x009f_9c80, &engine_core::args![this, source]);
     this
 }
 
 // Translated from 009f9d30 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `009f9d10` on `this` and `source`, returning `this`.
 pub fn fn_009f9d30(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
-    fn_009f9d10(e, this, source);
+    e.call(0x009f_9d10, &engine_core::args![this, source]);
     this
 }
 
@@ -472,7 +472,10 @@ pub fn fn_009f9df0(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     }
     let name = field(e, this, 0x30);
     if name != 0 {
-        fn_009fcff0(e, out, Ptr::new(name), 0x80);
+        e.call(
+            0x009f_cff0,
+            &engine_core::args![out, Ptr::<()>::new(name), 0x80u32],
+        );
     } else {
         e.mem.set_u16(out.addr(), 0);
     }
@@ -581,7 +584,7 @@ pub fn fn_009fa1a0(e: &mut Engine, this: Ptr) -> u32 {
 pub fn fn_009fa1f0(e: &mut Engine, this: Ptr) {
     let name = field(e, this, 0x14);
     e.call(OPERATOR_DELETE, &args![name]);
-    fn_009f9c60(e, offset(this, 0x34));
+    e.call(0x009f_9c60, &engine_core::args![offset(this, 0x34)]);
     e.call(0x009f_ce80, &[]);
 }
 
@@ -929,7 +932,7 @@ pub fn fn_009fb860(e: &mut Engine, this: Ptr, start: u64) -> u32 {
 /// Deleting destructor of the `CEnumPins` object: `009f9f70`, then
 /// `operator delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_009fbb30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009f9f70(e, this);
+    e.call(0x009f_9f70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1007,7 +1010,7 @@ pub fn fn_009fbb50(e: &mut Engine, this: Ptr, count: u32, pins: Ptr, fetched: Pt
 /// Deleting destructor of the `CEnumMediaTypes` object: `009fa100`, then
 /// `operator delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_009fbca0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009fa100(e, this);
+    e.call(0x009f_a100, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1559,7 +1562,13 @@ pub fn fn_009fcf10(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
     if out.is_null() {
         return E_POINTER;
     }
-    if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093F14)) != 0 {
+    if e.call(
+        0x009f_9980,
+        &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093F14)],
+    )
+    .u32()
+        != 0
+    {
         e.call(0x009f_ceb0, &engine_core::args![this, out]);
         return 0;
     }
@@ -1835,7 +1844,8 @@ pub fn fn_009fd320(e: &mut Engine, this: Ptr) {
 /// object.
 pub fn fn_009fd390(e: &mut Engine, this: Ptr) -> u32 {
     let head = field(e, this, 0x0);
-    fn_009fd200(e, this, Ptr::new(head))
+    e.call(0x009f_d200, &engine_core::args![this, Ptr::<()>::new(head)])
+        .u32()
 }
 
 // Translated from 009fd3a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1857,7 +1867,7 @@ pub fn fn_009fd3c0(e: &mut Engine, this: Ptr) {
     set_field(e, this, 0x8, ASYNC_OUTPUT_PIN_VTABLE_8);
     set_field(e, this, 0x14, ASYNC_OUTPUT_PIN_VTABLE_14);
     set_field(e, this, 0x18, ASYNC_OUTPUT_PIN_VTABLE_18);
-    fn_009fa1f0(e, offset(this, 0x8));
+    e.call(0x009f_a1f0, &engine_core::args![offset(this, 0x8)]);
 }
 
 // Translated from 009fd3f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1892,7 +1902,7 @@ pub fn fn_009fd430(e: &mut Engine, this: Ptr) -> u32 {
 /// `pin`).
 pub fn fn_009fd450(e: &mut Engine, this: Ptr, pin: Ptr) -> u32 {
     set_field(e, this, 0xa0, 0);
-    fn_009fa350(e, this, pin)
+    e.call(0x009f_a350, &engine_core::args![this, pin]).u32()
 }
 
 // Translated from 009fd460 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1921,13 +1931,20 @@ pub fn fn_009fd490(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
     if out.is_null() {
         return E_POINTER;
     }
-    if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093B4C)) != 0 {
+    if e.call(
+        0x009f_9980,
+        &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093B4C)],
+    )
+    .u32()
+        != 0
+    {
         set_field(e, this, 0xa0, 1);
         return e
             .call(0x009f_ceb0, &engine_core::args![back(this, 0x8), out])
             .u32();
     }
-    fn_009fa260(e, this, id, out)
+    e.call(0x009f_a260, &engine_core::args![this, id, out])
+        .u32()
 }
 
 // Translated from 009fd4e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1950,7 +1967,10 @@ pub fn fn_009fd4e0(e: &mut Engine, this: Ptr, position: i32, media_type: Ptr) ->
     if owner == 0 {
         return E_UNEXPECTED;
     }
-    fn_009f9d30(e, media_type, Ptr::new(owner.wrapping_add(0x1a0)));
+    e.call(
+        0x009f_9d30,
+        &engine_core::args![media_type, Ptr::<()>::new(owner.wrapping_add(0x1a0))],
+    );
     0
 }
 
@@ -2184,7 +2204,11 @@ pub fn fn_009fdb60(
     word_4: u32,
 ) -> u32 {
     let reader = Ptr::new(field(e, this, 0xa4));
-    fn_009fe100(e, reader, word_1, word_2, word_3, word_4)
+    e.call(
+        0x009f_e100,
+        &engine_core::args![reader, word_1, word_2, word_3, word_4],
+    )
+    .u32()
 }
 
 // Translated from 009fdb90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2192,21 +2216,22 @@ pub fn fn_009fdb60(
 /// (stdcall, `RET 0xc`).
 pub fn fn_009fdb90(e: &mut Engine, this: Ptr, out: Ptr, word_2: Ptr) -> u32 {
     let reader = Ptr::new(field(e, this, 0xa4));
-    fn_009fe090(e, reader, out, word_2)
+    e.call(0x009f_e090, &engine_core::args![reader, out, word_2])
+        .u32()
 }
 
 // Translated from 009fdbb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `009fe690` on the reader at `this + 0xa4` (stdcall, `RET 4`).
 pub fn fn_009fdbb0(e: &mut Engine, this: Ptr) -> u32 {
     let reader = Ptr::new(field(e, this, 0xa4));
-    fn_009fe690(e, reader)
+    e.call(0x009f_e690, &engine_core::args![reader]).u32()
 }
 
 // Translated from 009fdbd0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `009fe2a0` on the reader at `this + 0xa4` (stdcall, `RET 4`).
 pub fn fn_009fdbd0(e: &mut Engine, this: Ptr) -> u32 {
     let reader = Ptr::new(field(e, this, 0xa4));
-    fn_009fe2a0(e, reader)
+    e.call(0x009f_e2a0, &engine_core::args![reader]).u32()
 }
 
 // Translated from 009fdbf0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2228,11 +2253,11 @@ pub fn fn_009fdc10(e: &mut Engine, this: Ptr) {
     set_field(e, this, 0x0, ASYNC_READER_VTABLE);
     set_field(e, this, 0xc, ASYNC_READER_VTABLE_C);
     set_field(e, this, 0x10, ASYNC_READER_VTABLE_10);
-    fn_009f9c60(e, offset(this, 0x1a0));
-    fn_009fd3c0(e, offset(this, 0xf0));
-    fn_009fe870(e, offset(this, 0x68));
+    e.call(0x009f_9c60, &engine_core::args![offset(this, 0x1a0)]);
+    e.call(0x009f_d3c0, &engine_core::args![offset(this, 0xf0)]);
+    e.call(0x009f_e870, &engine_core::args![offset(this, 0x68)]);
     e.call(DELETE_CRITICAL_SECTION, &args![offset(this, 0x50)]);
-    fn_009fb550(e, this);
+    e.call(0x009f_b550, &engine_core::args![this]);
 }
 
 // Translated from 009fdcb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2250,19 +2275,22 @@ pub fn fn_009fdcb0(e: &mut Engine, this: Ptr, index: u32) -> Ptr {
 // Translated from 009fdce0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Adjusts its first stack word by -0x14 and jumps to `009fd3f0`.
 pub fn fn_009fdce0(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
-    fn_009fd3f0(e, back(this, 0x14), id, out)
+    e.call(0x009f_d3f0, &engine_core::args![back(this, 0x14), id, out])
+        .u32()
 }
 
 // Translated from 009fdd10 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Adjusts its stack word by -0x14 and jumps to `009fd430`.
 pub fn fn_009fdd10(e: &mut Engine, this: Ptr) -> u32 {
-    fn_009fd430(e, back(this, 0x14))
+    e.call(0x009f_d430, &engine_core::args![back(this, 0x14)])
+        .u32()
 }
 
 // Translated from 009fdd40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Adjusts its stack word by -0x14 and jumps to `009fd410`.
 pub fn fn_009fdd40(e: &mut Engine, this: Ptr) -> u32 {
-    fn_009fd410(e, back(this, 0x14))
+    e.call(0x009f_d410, &engine_core::args![back(this, 0x14)])
+        .u32()
 }
 
 // Translated from 009fdd70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2280,15 +2308,17 @@ pub fn fn_009fdd70(
     lock: Ptr,
 ) -> Ptr {
     let pin = offset(this, 0x8);
-    fn_009fc890(
-        e,
-        pin,
-        Ptr::NULL,
-        filter,
-        lock,
-        status,
-        Ptr::new(NAME_STRING_01093ED4),
-        1,
+    e.call(
+        0x009f_c890,
+        &engine_core::args![
+            pin,
+            Ptr::<()>::NULL,
+            filter,
+            lock,
+            status,
+            Ptr::<()>::new(NAME_STRING_01093ED4),
+            1u32
+        ],
     );
     set_field(e, this, 0x8, ASYNC_OUTPUT_PIN_VTABLE_8);
     set_field(e, this, 0xa0, filter.addr());
@@ -2317,23 +2347,28 @@ pub fn fn_009fddf0(
     status: u32,
 ) -> Ptr {
     let section = offset(this, 0x50);
-    fn_009fc5a0(
-        e,
-        this,
-        name,
-        outer,
-        section,
-        Ptr::new(CLASS_ID_01093D70),
-        0,
+    e.call(
+        0x009f_c5a0,
+        &engine_core::args![
+            this,
+            name,
+            outer,
+            section,
+            Ptr::<()>::new(CLASS_ID_01093D70),
+            0u32
+        ],
     );
     set_field(e, this, 0x0, ASYNC_READER_VTABLE);
     set_field(e, this, 0xc, ASYNC_READER_VTABLE_C);
     set_field(e, this, 0x10, ASYNC_READER_VTABLE_10);
     e.call(INITIALIZE_CRITICAL_SECTION, &args![section]);
     let reader = offset(this, 0x68);
-    fn_009fe1d0(e, reader, stream);
-    fn_009fdd70(e, offset(this, 0xf0), status, this, reader, section);
-    fn_009f9c70(e, offset(this, 0x1a0));
+    e.call(0x009f_e1d0, &engine_core::args![reader, stream]);
+    e.call(
+        0x009f_dd70,
+        &engine_core::args![offset(this, 0xf0), status, this, reader, section],
+    );
+    e.call(0x009f_9c70, &engine_core::args![offset(this, 0x1a0)]);
     this
 }
 
@@ -2587,8 +2622,8 @@ pub fn fn_009fe1d0(e: &mut Engine, this: Ptr, stream: Ptr) -> Ptr {
     set_field(e, this, 0x18, stream.addr());
     e.call(INITIALIZE_CRITICAL_SECTION, &args![offset(this, 0x1c)]);
     set_field(e, this, 0x34, 0);
-    fn_009fd120(e, offset(this, 0x38), 0);
-    fn_009fd120(e, offset(this, 0x50), 0);
+    e.call(0x009f_d120, &engine_core::args![offset(this, 0x38), 0u32]);
+    e.call(0x009f_d120, &engine_core::args![offset(this, 0x50), 0u32]);
     e.call(0x009f_cfc0, &engine_core::args![offset(this, 0x68), 1u32]);
     e.call(0x009f_cfc0, &engine_core::args![offset(this, 0x6c), 1u32]);
     set_field(e, this, 0x70, 0);
@@ -2993,7 +3028,16 @@ pub fn fn_009f98e0(e: &mut Engine, this: Ptr, data: u32) {
 /// id at `01093f04` (sixteen zero bytes in the exe's data), else 0.
 pub fn fn_009f9a50(e: &mut Engine, media_type: Ptr) -> u32 {
     let any = Ptr::new(INTERFACE_ID_01093F04);
-    if fn_009f9980(e, media_type, any) == 0 && fn_009f9980(e, offset(media_type, 0x2c), any) == 0 {
+    if e.call(0x009f_9980, &engine_core::args![media_type, any])
+        .u32()
+        == 0
+        && e.call(
+            0x009f_9980,
+            &engine_core::args![offset(media_type, 0x2c), any],
+        )
+        .u32()
+            == 0
+    {
         return 0;
     }
     1
@@ -3152,8 +3196,8 @@ pub fn fn_009fa040(e: &mut Engine, this: Ptr) -> u32 {
 /// +0x18, to +8), the position (+4) goes back to 0 and the list at +0x18 is
 /// cleared (`009fd140`). Returns 0.
 pub fn fn_009fa090(e: &mut Engine, this: Ptr) -> u32 {
-    fn_009fa0d0(e, this);
-    fn_009fd140(e, offset(this, 0x18));
+    e.call(0x009f_a0d0, &engine_core::args![this]);
+    e.call(0x009f_d140, &engine_core::args![offset(this, 0x18)]);
     0
 }
 
@@ -3280,7 +3324,7 @@ pub fn fn_009fa560(e: &mut Engine, this: Ptr) {
     set_field(e, this, 0x0, MEDIA_SAMPLE_VTABLE);
     let media_type = field(e, this, 0x3c);
     if media_type != 0 {
-        fn_009f9cb0(e, Ptr::new(media_type));
+        e.call(0x009f_9cb0, &engine_core::args![Ptr::<()>::new(media_type)]);
     }
 }
 
@@ -3583,7 +3627,7 @@ pub fn fn_009fa8d0(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
 pub fn fn_009fa910(e: &mut Engine, this: Ptr, media_type: Ptr) -> u32 {
     let held = field(e, this, 0x3c);
     if held != 0 {
-        fn_009f9cb0(e, Ptr::new(held));
+        e.call(0x009f_9cb0, &engine_core::args![Ptr::<()>::new(held)]);
         set_field(e, this, 0x3c, 0);
     }
     if media_type.is_null() {
@@ -3592,7 +3636,7 @@ pub fn fn_009fa910(e: &mut Engine, this: Ptr, media_type: Ptr) -> u32 {
         // EAX still holds the null `media_type`.
         return 0;
     }
-    let copy = fn_009f9cd0(e, media_type).addr();
+    let copy = e.call(0x009f_9cd0, &engine_core::args![media_type]).u32();
     set_field(e, this, 0x3c, copy);
     if copy == 0 {
         let flags = field(e, this, 0x4) & 0xffff_fff7;
@@ -4088,9 +4132,9 @@ pub fn fn_009fb170(e: &mut Engine, this: Ptr) {
 pub fn fn_009fb1c0(e: &mut Engine, this: Ptr) {
     set_field(e, this, 0x0, MEM_ALLOCATOR_VTABLE);
     set_field(e, this, 0xc, MEM_ALLOCATOR_VTABLE_C);
-    fn_009faf50(e, offset(this, 0xc));
-    fn_009fb170(e, this);
-    fn_009fabb0(e, this);
+    e.call(0x009f_af50, &engine_core::args![offset(this, 0xc)]);
+    e.call(0x009f_b170, &engine_core::args![this]);
+    e.call(0x009f_abb0, &engine_core::args![this]);
 }
 
 // Translated from 009fb230 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4491,7 +4535,7 @@ pub fn fn_009fc390(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
 /// destructor (`009fa560`), then `operator delete` when bit 0 of `flags`
 /// is set. Returns `this`.
 pub fn fn_009fc460(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009fa560(e, this);
+    e.call(0x009f_a560, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -4547,7 +4591,7 @@ pub fn fn_009fc480(e: &mut Engine, this: Ptr, sample: Ptr) -> u32 {
 /// `RET 4`): the destructor (`009fb1c0`), then `operator delete` when bit
 /// 0 of `flags` is set. Returns `this`.
 pub fn fn_009fc580(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009fb1c0(e, this);
+    e.call(0x009f_b1c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -4685,7 +4729,10 @@ pub fn fn_009fcb90(
 /// allocator base (`009fcb90` with `name`, `outer`, `status`, 1, 1) and the
 /// block at +0x60 cleared. Returns `this`.
 pub fn fn_009fcc20(e: &mut Engine, this: Ptr, name: Ptr, outer: Ptr, status: Ptr) -> Ptr {
-    fn_009fcb90(e, this, name, outer, status, 1, 1);
+    e.call(
+        0x009f_cb90,
+        &engine_core::args![this, name, outer, status, 1u32, 1u32],
+    );
     set_field(e, this, 0x0, MEM_ALLOCATOR_VTABLE);
     set_field(e, this, 0xc, MEM_ALLOCATOR_VTABLE_C);
     set_field(e, this, 0x60, 0);
@@ -4977,35 +5024,40 @@ pub fn fn_009fd7f0(e: &mut Engine, this: Ptr, sample: Ptr, user: u32) -> u32 {
 /// stack word back by 0x18 (`SUB [ESP+4],0x18`) and jumps to `009fd3f0`
 /// with the other two words.
 pub fn fn_009fdcf0(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
-    fn_009fd3f0(e, back(this, 0x18), id, out)
+    e.call(0x009f_d3f0, &engine_core::args![back(this, 0x18), id, out])
+        .u32()
 }
 
 // Translated from 009fdd00 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Slot +0x40 of the `CAsyncOutputPin` vtable at `01093d9c`: moves its
 /// stack word back by 0x14 and jumps to `009fdbd0`.
 pub fn fn_009fdd00(e: &mut Engine, this: Ptr) -> u32 {
-    fn_009fdbd0(e, back(this, 0x14))
+    e.call(0x009f_dbd0, &engine_core::args![back(this, 0x14)])
+        .u32()
 }
 
 // Translated from 009fdd20 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Slot +8 of the `CAsyncOutputPin` vtable at `01093d84`: moves its stack
 /// word back by 0x18 and jumps to `009fd430`.
 pub fn fn_009fdd20(e: &mut Engine, this: Ptr) -> u32 {
-    fn_009fd430(e, back(this, 0x18))
+    e.call(0x009f_d430, &engine_core::args![back(this, 0x18)])
+        .u32()
 }
 
 // Translated from 009fdd30 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Slot +0x3c of the `CAsyncOutputPin` vtable at `01093d9c`: moves its
 /// stack word back by 0x14 and jumps to `009fdbb0`.
 pub fn fn_009fdd30(e: &mut Engine, this: Ptr) -> u32 {
-    fn_009fdbb0(e, back(this, 0x14))
+    e.call(0x009f_dbb0, &engine_core::args![back(this, 0x14)])
+        .u32()
 }
 
 // Translated from 009fdd60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Slot +4 of the `CAsyncOutputPin` vtable at `01093d84`: moves its stack
 /// word back by 0x18 and jumps to `009fd410`.
 pub fn fn_009fdd60(e: &mut Engine, this: Ptr) -> u32 {
-    fn_009fd410(e, back(this, 0x18))
+    e.call(0x009f_d410, &engine_core::args![back(this, 0x18)])
+        .u32()
 }
 
 // Translated from 009fddd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5013,7 +5065,7 @@ pub fn fn_009fdd60(e: &mut Engine, this: Ptr) -> u32 {
 /// through `009fdd50`): the destructor (`009fd3c0`), then `operator delete`
 /// when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_009fddd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009fd3c0(e, this);
+    e.call(0x009f_d3c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -5025,7 +5077,7 @@ pub fn fn_009fddd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `RET 4`): the destructor (`009fdc10`), then `operator delete` when bit
 /// 0 of `flags` is set. Returns `this`.
 pub fn fn_009fdeb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009fdc10(e, this);
+    e.call(0x009f_dc10, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -5038,7 +5090,13 @@ pub fn fn_009fdeb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (`009fd270`) and signals the event at +0x6c (`SetEvent`), returning 0;
 /// `E_OUTOFMEMORY` when the add fails.
 pub fn fn_009fe3f0(e: &mut Engine, this: Ptr, request: Ptr) -> u32 {
-    if fn_009fd270(e, offset(this, 0x50), request).is_null() {
+    if e.call(
+        0x009f_d270,
+        &engine_core::args![offset(this, 0x50), request],
+    )
+    .ptr::<()>()
+    .is_null()
+    {
         return E_OUTOFMEMORY;
     }
     let event = field(e, this, 0x6c);
@@ -5108,7 +5166,7 @@ pub fn fn_009fe500(e: &mut Engine, this: Ptr) -> u32 {
 /// function; bytes `8b 4c 24 04 e8 ..`: stdcall, `RET 4`): the reader
 /// thread body (`009fe500`) on its parameter, whose result it returns.
 pub fn fn_009fe560(e: &mut Engine, this: Ptr) -> u32 {
-    fn_009fe500(e, this)
+    e.call(0x009f_e500, &engine_core::args![this]).u32()
 }
 
 // Translated from 009fe780 (decompiled, FalloutNV.exe 1.4.0.525)

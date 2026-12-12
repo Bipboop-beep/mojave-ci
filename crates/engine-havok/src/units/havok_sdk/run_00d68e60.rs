@@ -186,7 +186,10 @@ pub fn fn_00d68fc0(e: &mut Engine, this: Ptr) {
 /// (`ADD ECX,-0x20; JMP 00d68e60`, so its `RET 4` is that function's) that adds `world` to the
 /// viewer whose subobject at `+0x20` is `this`.
 pub fn fn_00d69000(e: &mut Engine, this: Ptr, world: u32) {
-    fn_00d68e60(e, Ptr::new(this.addr().wrapping_sub(0x20)), world);
+    e.call(
+        0x00d6_8e60,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x20)), world],
+    );
 }
 
 // Translated from 00d69010 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -277,7 +280,10 @@ pub fn fn_00d69160(e: &mut Engine, this: Ptr, world: u32) {
     let viewer = this.addr().wrapping_sub(0x20);
     let index = e.call(FIND_WORLD, &args![viewer, world]).i32();
     if index >= 0 {
-        fn_00d69010(e, Ptr::new(viewer), index as u32);
+        e.call(
+            0x00d6_9010,
+            &engine_core::args![Ptr::<()>::new(viewer), index as u32],
+        );
     }
 }
 

@@ -94,7 +94,8 @@ pub fn fn_00517630(e: &mut Engine, this: Ptr) -> u32 {
     if proxy == 0 {
         5
     } else {
-        fn_00517670(e, Ptr::new(proxy))
+        e.call(0x0051_7670, &engine_core::args![Ptr::<()>::new(proxy)])
+            .u32()
     }
 }
 

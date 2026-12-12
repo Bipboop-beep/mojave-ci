@@ -469,7 +469,7 @@ pub fn fn_00dbe920(e: &mut Engine, this: Ptr<HkMapBase>) {
 /// Not named by the engine map. Empties the map (`00dbe920`) and, unless its slots are not
 /// owned, returns them to `allocator` (vtable slot 8, the slots and their size in bytes).
 pub fn fn_00dbe950(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr) {
-    fn_00dbe920(e, this);
+    e.call(0x00db_e920, &engine_core::args![this]);
     if e.get(this, HkMapBase::m_numElems) & NOT_OWNED == 0 {
         let slots = e.get(this, HkMapBase::m_hashMod).wrapping_add(1) as u32;
         let table = e.get(this, HkMapBase::m_elem);
@@ -575,7 +575,10 @@ pub fn fn_00dbec60(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr, slots: 
 /// string map with the number `m_numElems + 1`.
 pub fn writer_write_string(e: &mut Engine, this: Ptr<TagfileWriter>, string: u32) {
     if string == 0 {
-        fn_00dbe790(e, this.cast(), 0xffff_ffff, -1);
+        e.call(
+            0x00db_e790,
+            &engine_core::args![this.cast::<()>(), 0xffff_ffffu32, -1i32],
+        );
         return;
     }
     let strings = this.at(TagfileWriter::strings).addr();
@@ -587,7 +590,10 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr<TagfileWriter>, string: u32
         .i32();
     if number == -1 {
         let length = e.call(STRING_LENGTH, &args![string]).i32();
-        fn_00dbe790(e, this.cast(), length as u32, length >> 31);
+        e.call(
+            0x00db_e790,
+            &engine_core::args![this.cast::<()>(), length as u32, length >> 31],
+        );
         e.call(WRITE_RAW, &args![this, string, length]);
         let count = e.mem.u32(strings + 4);
         e.call(
@@ -596,7 +602,10 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr<TagfileWriter>, string: u32
         );
     } else {
         let negated = number.wrapping_neg();
-        fn_00dbe790(e, this.cast(), negated as u32, negated >> 31);
+        e.call(
+            0x00db_e790,
+            &engine_core::args![this.cast::<()>(), negated as u32, negated >> 31],
+        );
     }
 }
 

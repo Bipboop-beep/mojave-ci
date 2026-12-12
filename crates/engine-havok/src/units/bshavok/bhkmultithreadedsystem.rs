@@ -132,7 +132,7 @@ pub fn bhk_multithreaded_system_bhk_multithreaded_system(
 /// pool (`00cbf2f0`), then runs the `SettingT` base destructor (`0044f4f0`).
 // Translation incomplete: 00cbf430 - C++ exception unwinding (SEH frame state) is not translated.
 pub fn fn_00cbf430(e: &mut Engine, this: Ptr<BhkMultithreadedSystem>) {
-    fn_00cbf2f0(e, this);
+    e.call(0x00cb_f2f0, &engine_core::args![this]);
     e.call(SETTING_DESTRUCTOR, &args![this]);
 }
 

@@ -67,7 +67,8 @@ pub fn bhk_liquid_action_ctor(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bhk_liquid_action_create(e: &mut Engine) -> Ptr {
     let block = e.call(OBJECT_ALLOCATE, &args![0x40u32]).u32();
     if block != 0 {
-        bhk_liquid_action_ctor(e, Ptr::new(block))
+        e.call(0x00cb_c550, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     } else {
         Ptr::new(0)
     }

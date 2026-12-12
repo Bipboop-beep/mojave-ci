@@ -918,7 +918,7 @@ pub fn fn_004aae30(e: &mut Engine, node: Ptr, name: Ptr) -> Ptr {
 // Translated from 004aae50 (decompiled, FalloutNV.exe 1.4.0.525)
 /// A wrapper of [`biped_anim_remove_all_parts`] (`ECX` is passed on).
 pub fn fn_004aae50(e: &mut Engine, this: Ptr<BipedAnim>) {
-    biped_anim_remove_all_parts(e, this);
+    e.call(0x004a_ae70, &engine_core::args![this]);
 }
 
 // Translated from 004aae70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -986,7 +986,10 @@ pub fn fn_004aaf90(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr) {
 // Translated from 004aaff0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// [`fn_004ab020`] on slot `slot`.
 pub fn fn_004aaff0(e: &mut Engine, this: Ptr<BipedAnim>, slot: u32, clear: u8, new_part: Ptr) {
-    fn_004ab020(e, this, object(this, slot), clear, new_part);
+    e.call(
+        0x004a_b020,
+        &engine_core::args![this, object(this, slot), clear, new_part],
+    );
 }
 
 // Translated from 004ab020 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1004,9 +1007,7 @@ pub fn fn_004ab020(
 ) {
     let clone = e.get(entry, BipedObject::pPartClone);
     if !clone.is_null() {
-        biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon_bone(
-            e, this, clone,
-        );
+        e.call(0x004a_b130, &engine_core::args![this, clone]);
         if !e.call(MUST_DEFER, &[]).bool() {
             e.call(0x004a_b0c0, &engine_core::args![clone]);
         } else {

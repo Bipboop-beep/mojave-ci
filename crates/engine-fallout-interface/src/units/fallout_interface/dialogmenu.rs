@@ -523,7 +523,7 @@ pub fn fn_007642f0(e: &mut Engine, this: Ptr<ListBox>) -> Ptr<ListBox> {
 /// list box handed to `007211c0`, then the embedded list destroyed (`0046ffb0`).
 pub fn fn_007643c0(e: &mut Engine, this: Ptr<ListBox>) {
     e.mem.set_u32(this.addr(), INT_LIST_BOX_VTABLE);
-    list_box_int_remove_all(e, this);
+    e.call(0x0076_46d0, &engine_core::args![this]);
     e.call(LIST_BOX_UNREGISTER, &args![this]);
     e.call(LIST_DESTRUCT, &args![this.addr() + 4]);
 }
@@ -736,7 +736,7 @@ pub fn list_box_int_synchronize(e: &mut Engine, this: Ptr<ListBox>) {
 /// is one of its items (`007242f0`) and `"_enabled"`, makes it `pHighlightedItem`, moves
 /// the highlight box and returns true; otherwise false.
 pub fn list_box_int_highlight(e: &mut Engine, this: Ptr<ListBox>, tile: u32) -> bool {
-    if !list_box_int_is_enabled(e, this) {
+    if !e.call(0x0076_4e40, &engine_core::args![this]).bool() {
         return false;
     }
     if tile != 0 {
@@ -751,7 +751,7 @@ pub fn list_box_int_highlight(e: &mut Engine, this: Ptr<ListBox>, tile: u32) -> 
         }
     }
     e.set(this, ListBox::pHighlightedItem, Ptr::new(tile));
-    list_box_int_update_highlight_box_pos(e, this);
+    e.call(0x0076_4ef0, &engine_core::args![this]);
     true
 }
 
@@ -1041,7 +1041,10 @@ pub fn fn_00761960(e: &mut Engine, this: Ptr<DialogMenu>) {
     e.call(TOPICS_RELEASE_0083E510, &args![]);
     e.set_global(OPEN_MENU_011D9510, 0u32);
     e.call(SOUND_HANDLE_DESTROY, &args![this.addr() + 0x74]);
-    fn_007643c0(e, Ptr::new(this.addr() + 0x40));
+    e.call(
+        0x0076_43c0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x40)],
+    );
     e.call(MENU_DESTROY, &args![this]);
 }
 
@@ -2584,7 +2587,7 @@ const SCROLL_ROUND_004BD510: u32 = 0x004b_d510;
 /// `compare` (`0083fd60`), then the list box synchronized.
 pub fn list_box_int_sort(e: &mut Engine, this: Ptr<ListBox>, compare: u32) {
     e.call(LIST_SORT_0083FD60, &args![this.addr() + 4, compare]);
-    list_box_int_synchronize(e, this);
+    e.call(0x0076_4930, &engine_core::args![this]);
 }
 
 /// [`list_box_int_get_highlight_target`]'s page step: 0 without a container; otherwise its

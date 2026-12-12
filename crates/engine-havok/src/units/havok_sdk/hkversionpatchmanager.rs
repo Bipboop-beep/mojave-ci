@@ -490,14 +490,20 @@ pub fn fn_00dba270(
 /// Unnamed in the engine map (`thiscall`, `RET 0x10`: `allocator`, `index`, `source`, `count`):
 /// the splice (`00dba270`) with nothing deleted: `hkArray::insertAt` of `count` records.
 pub fn fn_00dba320(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u32, count: i32) {
-    fn_00dba270(e, this, allocator, index, 0, source, count);
+    e.call(
+        0x00db_a270,
+        &engine_core::args![this, allocator, index, 0i32, source, count],
+    );
 }
 
 // Translated from 00dba340 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map (`thiscall`, `RET 0xc`: `allocator`, `index`, `source`): inserts one
 /// record at `index` (`00dba320` with a count of 1).
 pub fn fn_00dba340(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u32) {
-    fn_00dba320(e, this, allocator, index, source, 1);
+    e.call(
+        0x00db_a320,
+        &engine_core::args![this, allocator, index, source, 1i32],
+    );
 }
 
 // Translated from 00dbe710 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1030,12 +1036,16 @@ pub fn hk_version_patch_manager_apply_patches(
 pub fn hk_version_patch_manager_apply_patches_debug(e: &mut Engine, this: Ptr, world: Ptr) -> u32 {
     let base = this.addr();
     if e.mem.u32(base + 0x1c) & 0x7fff_ffff == 0 && e.mem.u32(base + 0x10) != 0 {
-        let result = hk_version_patch_manager_recompute_patch_dependencies(e, this);
+        let result = e.call(0x00db_8670, &engine_core::args![this]).u32();
         if result == 1 {
             return 1;
         }
     }
-    apply_patches_finally(e, world, Ptr::new(base + 0xc))
+    e.call(
+        0x00db_8000,
+        &engine_core::args![world, Ptr::<()>::new(base + 0xc)],
+    )
+    .u32()
 }
 
 /// `UidFromClassVersion::get` on the cache object `cache`.

@@ -269,7 +269,7 @@ pub fn rag_doll_data_update_reference_from_data(
 /// Whether the two matrices differ: the negation of `004d9ae0` (`this`,
 /// the other; `RET 4`) as 0 or 1. The engine map gives it no name.
 pub fn fn_004d9ab0(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    !ni_matrix3_operator_eq(e, this, other)
+    !e.call(0x004d_9ae0, &engine_core::args![this, other]).bool()
 }
 
 // Translated from 004d9ae0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -283,11 +283,11 @@ pub fn hk_string_str_chr(e: &mut Engine, text: Ptr, character: i32) -> Ptr {
 /// allocator)`: allocates `strlen + 1` bytes with `hkMemoryRouter::easyAlloc(allocator,
 /// size)` (`00c85690`) and copies the string with `strCpy`. Returns the new block.
 pub fn fn_00cb1160(e: &mut Engine, text: Ptr, allocator: u32) -> Ptr {
-    let length = hk_string_str_len(e, text);
+    let length = e.call(0x00cb_10d0, &engine_core::args![text]).i32();
     let block = e
         .call(EASY_ALLOC, &args![allocator, length.wrapping_add(1)])
         .ptr::<()>();
-    hk_string_str_cpy(e, block, text);
+    e.call(0x00cb_1090, &engine_core::args![block, text]);
     block
 }
 

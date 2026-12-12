@@ -147,7 +147,7 @@ pub fn fn_00d5e750(e: &mut Engine, this: Ptr, source: u32, count: i32) -> Ptr {
     e.mem.set_u32(me + 0x48, 0);
     e.mem.set_u32(me + 0x4c, 0x8000_0000);
     e.mem.set_u32(me + 0x18, 1.0f32.to_bits());
-    fn_00d5e6e0(e, this, source, count);
+    e.call(0x00d5_e6e0, &engine_core::args![this, source, count]);
     e.call(0x00d5_e210, &args![this, 1u32]);
     this
 }

@@ -384,13 +384,9 @@ pub fn hkp_height_field_agent_linear_cast(
     cast_collector: u32,
     start_collector: u32,
 ) {
-    hkp_height_field_agent_static_linear_cast(
-        e,
-        body_a,
-        body_b,
-        input,
-        cast_collector,
-        start_collector,
+    e.call(
+        0x00d3_1d30,
+        &engine_core::args![body_a, body_b, input, cast_collector, start_collector],
     );
 }
 
@@ -455,7 +451,10 @@ pub fn hkp_height_field_agent_get_penetrations(
     input: Ptr,
     collector: Ptr,
 ) {
-    hkp_height_field_agent_static_get_penetrations(e, body_a, body_b, input, collector);
+    e.call(
+        0x00d3_17d0,
+        &engine_core::args![body_a, body_b, input, collector],
+    );
 }
 
 // Translated from 00d32170 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -469,7 +468,10 @@ pub fn hkp_height_field_agent_get_closest_points(
     input: Ptr,
     collector: Ptr,
 ) {
-    hkp_height_field_agent_static_get_closest_points(e, body_a, body_b, input, collector);
+    e.call(
+        0x00d3_19e0,
+        &engine_core::args![body_a, body_b, input, collector],
+    );
 }
 
 // Translated from 00d321e0 (decompiled, FalloutNV.exe 1.4.0.525)

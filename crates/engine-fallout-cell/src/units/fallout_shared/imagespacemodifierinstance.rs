@@ -1088,7 +1088,7 @@ pub fn image_space_modifier_instance_drb_scalar_deleting_destructor(
 /// depth-radial-blur instances (unnamed in the engine map): runs the
 /// `Temp` destructor.
 pub fn fn_0052a650(e: &mut Engine, this: Ptr<Temp>) {
-    fn_0052a040(e, this);
+    e.call(0x0052_a040, &engine_core::args![this]);
 }
 
 // Translated from 0052a670 (decompiled, FalloutNV.exe 1.4.0.525)

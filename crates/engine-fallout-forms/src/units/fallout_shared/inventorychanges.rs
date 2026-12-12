@@ -1816,7 +1816,7 @@ pub fn fn_004bdf90(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f32
 /// The armor's rating as a float: forwards to `004be080` (the game's
 /// wrapper).
 pub fn fn_004be060(e: &mut Engine, this: Ptr) -> f32 {
-    fn_004be080(e, this)
+    e.call(0x004b_e080, &engine_core::args![this]).f32()
 }
 
 // Translated from 004be080 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3290,7 +3290,8 @@ pub fn fn_004c0bd0(e: &mut Engine, this: Ptr) -> bool {
 /// A weapon whose type is in the `004c0c30` range but not in the `004c0c60`
 /// one.
 pub fn fn_004c0bf0(e: &mut Engine, this: Ptr) -> bool {
-    fn_004c0c30(e, this) && !fn_004c0c60(e, this)
+    e.call(0x004c_0c30, &engine_core::args![this]).bool()
+        && !e.call(0x004c_0c60, &engine_core::args![this]).bool()
 }
 
 // Translated from 004c0c30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -11780,7 +11781,7 @@ pub fn fn_004d4e40(e: &mut Engine, this: Ptr<NiTMap>, size: u32) -> Ptr<NiTMap> 
 /// `NiTMap<TESObject *, bool>::NiTMap` (the map has no name): the base
 /// constructor, then the derived vtable.
 pub fn fn_004d4de0(e: &mut Engine, this: Ptr<NiTMap>, size: u32) -> Ptr<NiTMap> {
-    fn_004d4e40(e, this, size);
+    e.call(0x004d_4e40, &engine_core::args![this, size]);
     e.mem.set_u32(this.addr(), NI_MAP_VTABLE);
     this
 }

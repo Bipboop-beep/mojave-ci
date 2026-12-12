@@ -1104,21 +1104,21 @@ pub fn fn_00992640(e: &mut Engine, this: Ptr, helper: Ptr, actor: Ptr) -> bool {
 /// Unnamed in the engine map (`thiscall`, `RET 8`): `TargetLocalActor` (`00992a50`) with the
 /// two words swapped (`second`, then `first`).
 pub fn fn_009926c0(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
-    combat_manager_target_localactor(e, this, second, first);
+    e.call(0x0099_2a50, &engine_core::args![this, second, first]);
 }
 
 // Translated from 009926e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map (`thiscall`, `RET 8`): `00992b00` with the two words swapped
 /// (`second`, then `first`).
 pub fn fn_009926e0(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
-    fn_00992b00(e, this, second, first);
+    e.call(0x0099_2b00, &engine_core::args![this, second, first]);
 }
 
 // Translated from 00992700 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map (`thiscall`, `RET 8`, the first word not read): `009929e0` with
 /// the second word.
 pub fn fn_00992700(e: &mut Engine, this: Ptr, _unused_1: u32, actor: Ptr) {
-    fn_009929e0(e, this, actor);
+    e.call(0x0099_29e0, &engine_core::args![this, actor]);
 }
 
 // Translated from 009929e0 (decompiled, FalloutNV.exe 1.4.0.525)

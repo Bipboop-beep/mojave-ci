@@ -235,7 +235,7 @@ pub fn tes_description_save_description_data(e: &mut Engine, description: Ptr, c
 // Translated from 00482cb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `TESDescription::Save` (Xbox PDB): `SaveDescriptionData(this, DESC)`.
 pub fn tes_description_save(e: &mut Engine, this: Ptr) {
-    tes_description_save_description_data(e, this, CHUNK_DESC);
+    e.call(0x0048_2cd0, &engine_core::args![this, CHUNK_DESC]);
 }
 
 // Translated from 00482d80 (decompiled, FalloutNV.exe 1.4.0.525)

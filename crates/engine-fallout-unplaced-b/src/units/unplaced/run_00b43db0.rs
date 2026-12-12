@@ -109,7 +109,11 @@ pub fn fn_00b43e70(e: &mut Engine, stream: u32, window_bits: i32, version: u32, 
 /// Unnamed in the engine map (`cdecl`, three words: the stream record, a
 /// version text and the record's size): `00b43e70` with 15 window bits.
 pub fn fn_00b43fe0(e: &mut Engine, stream: u32, version: u32, size: u32) -> i32 {
-    fn_00b43e70(e, stream, 0xf, version, size)
+    e.call(
+        0x00b4_3e70,
+        &engine_core::args![stream, 0xfi32, version, size],
+    )
+    .i32()
 }
 
 /// This unit's translated functions, by exe address.

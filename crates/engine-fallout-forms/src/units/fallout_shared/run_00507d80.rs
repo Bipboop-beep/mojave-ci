@@ -83,19 +83,22 @@ pub fn fn_00507da0(
     let second_span = e.call(0x0050_7e10, &engine_core::args![this]).f32();
     let decay_span = e.call(0x006c_a4e0, &args![this]).f32();
     let first_span = e.call(0x0051_b8e0, &args![this]).f32();
-    fn_005082b0(
-        e,
-        this,
-        x87_quiet(value),
-        x87_quiet(step),
-        x87_quiet(time),
-        active,
-        first_span,
-        decay_span,
-        second_span,
-        upper,
-        lower,
+    e.call(
+        0x0050_82b0,
+        &engine_core::args![
+            this,
+            x87_quiet(value),
+            x87_quiet(step),
+            x87_quiet(time),
+            active,
+            first_span,
+            decay_span,
+            second_span,
+            upper,
+            lower
+        ],
     )
+    .f32()
 }
 
 // Translated from 00507e10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -243,19 +246,22 @@ pub fn fn_00508090(
     let second_span = e.call(0x0050_8100, &engine_core::args![this]).f32();
     let decay_span = e.call(0x0050_8120, &engine_core::args![this]).f32();
     let first_span = e.call(0x0075_9450, &args![this]).f32();
-    fn_005082b0(
-        e,
-        this,
-        x87_quiet(value),
-        x87_quiet(step),
-        x87_quiet(time),
-        active,
-        first_span,
-        decay_span,
-        second_span,
-        upper,
-        lower,
+    e.call(
+        0x0050_82b0,
+        &engine_core::args![
+            this,
+            x87_quiet(value),
+            x87_quiet(step),
+            x87_quiet(time),
+            active,
+            first_span,
+            decay_span,
+            second_span,
+            upper,
+            lower
+        ],
     )
+    .f32()
 }
 
 // Translated from 00508100 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -287,19 +293,22 @@ pub fn fn_00508140(
     let second_span = e.call(0x0050_81b0, &engine_core::args![this]).f32();
     let decay_span = e.call(0x0063_9b20, &args![this]).f32();
     let first_span = e.call(0x009d_1b50, &args![this]).f32();
-    fn_005082b0(
-        e,
-        this,
-        x87_quiet(value),
-        x87_quiet(step),
-        x87_quiet(time),
-        active,
-        first_span,
-        decay_span,
-        second_span,
-        upper,
-        lower,
+    e.call(
+        0x0050_82b0,
+        &engine_core::args![
+            this,
+            x87_quiet(value),
+            x87_quiet(step),
+            x87_quiet(time),
+            active,
+            first_span,
+            decay_span,
+            second_span,
+            upper,
+            lower
+        ],
     )
+    .f32()
 }
 
 // Translated from 005081b0 (decompiled, FalloutNV.exe 1.4.0.525)

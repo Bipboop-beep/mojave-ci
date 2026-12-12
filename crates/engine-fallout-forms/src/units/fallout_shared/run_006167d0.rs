@@ -232,9 +232,9 @@ pub fn fn_00616890(e: &mut Engine, this: Ptr) -> u32 {
 /// (`00616a40`), in ST0 (`RET 4`).
 pub fn fn_00616a60(e: &mut Engine, this: Ptr, which: i32) -> f32 {
     if which == 1 {
-        fn_00616a20(e, this)
+        e.call(0x0061_6a20, &engine_core::args![this]).f32()
     } else {
-        fn_00616a40(e, this)
+        e.call(0x0061_6a40, &engine_core::args![this]).f32()
     }
 }
 

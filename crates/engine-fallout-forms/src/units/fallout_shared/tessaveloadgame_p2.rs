@@ -853,7 +853,7 @@ pub fn fn_008622a0(e: &mut Engine, this: Ptr<TESSaveLoadGame>) -> u32 {
 /// `m_iNextSaveNumber`, worked out first (`fn_008622a0`) when it is 0.
 pub fn fn_00862370(e: &mut Engine, this: Ptr<TESSaveLoadGame>) -> u32 {
     if e.get(this, TESSaveLoadGame::m_iNextSaveNumber) == 0 {
-        fn_008622a0(e, this);
+        e.call(0x0086_22a0, &engine_core::args![this]);
     }
     e.get(this, TESSaveLoadGame::m_iNextSaveNumber)
 }
@@ -1341,7 +1341,7 @@ pub fn fn_008632a0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) {
 /// `01081e30` is the one its destructor `00863480` names): the root
 /// constructor `008635d0`, then the vtable.
 pub fn fn_00863360(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_008635d0(e, this, hash_size);
+    e.call(0x0086_35d0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), CHANGES_MAP_BASE_VTABLE);
     this
 }
@@ -1350,7 +1350,7 @@ pub fn fn_00863360(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// The constructor of the map of `InteriorCellNewReferencesMap` (vtable
 /// `01081e50`): the root constructor `008636d0`, then the vtable.
 pub fn fn_00863390(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_008636d0(e, this, hash_size);
+    e.call(0x0086_36d0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), INTERIOR_MAP_BASE_VTABLE);
     this
 }
@@ -1359,7 +1359,7 @@ pub fn fn_00863390(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// The constructor of the map of `ExteriorCellNewReferencesMap` (vtable
 /// `01081e70`): the root constructor `008637d0`, then the vtable.
 pub fn fn_008633c0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_008637d0(e, this, hash_size);
+    e.call(0x0086_37d0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), EXTERIOR_MAP_BASE_VTABLE);
     this
 }
@@ -1368,7 +1368,7 @@ pub fn fn_008633c0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// The constructor of the map of `NumericIDBufferMap` (vtable `01081e90`):
 /// the root constructor `008638f0`, then the vtable.
 pub fn fn_008633f0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_008638f0(e, this, hash_size);
+    e.call(0x0086_38f0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), NUMERIC_ID_MAP_BASE_VTABLE);
     this
 }
@@ -1377,7 +1377,7 @@ pub fn fn_008633f0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// The constructor of `SaveStats`'s map (vtable `01081eb0`): the root
 /// constructor `008639f0`, then the vtable.
 pub fn fn_00863420(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_008639f0(e, this, hash_size);
+    e.call(0x0086_39f0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), STATS_MAP_BASE_VTABLE);
     this
 }
@@ -1487,7 +1487,7 @@ pub fn fn_00863570(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// A map constructor with two arguments (vtable `01081ef0`): the root
 /// constructor `00864160(this, first, second)`, then the vtable.
 pub fn fn_008635a0(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
-    fn_00864160(e, this, first, second);
+    e.call(0x0086_4160, &engine_core::args![this, first, second]);
     e.mem.set_u32(this.addr(), STATS_LIST_MAP_VTABLE);
     this
 }
@@ -1849,7 +1849,7 @@ pub fn fn_00863e00(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTLargePrimitiveArray> {
-    fn_008641d0(e, this, max_size, grow_by);
+    e.call(0x0086_41d0, &engine_core::args![this, max_size, grow_by]);
     e.mem.set_u32(this.addr(), FORM_ARRAY_DERIVED_VTABLE);
     this
 }

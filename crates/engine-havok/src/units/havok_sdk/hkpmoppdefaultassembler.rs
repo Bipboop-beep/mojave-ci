@@ -414,7 +414,7 @@ pub fn fn_00e06bc0(e: &mut Engine, this: Ptr, command_base: u32, value: i32) {
 /// the command `0x70` to the generator at `this` +0x10. Returns 5.
 pub fn fn_00e06c20(e: &mut Engine, this: Ptr, value: u32) -> u32 {
     let generator = Ptr::new(e.mem.u32(this.addr() + 0x10));
-    fn_00e069a0(e, generator, 0x70, value);
+    e.call(0x00e0_69a0, &engine_core::args![generator, 0x70u8, value]);
     5
 }
 
@@ -872,9 +872,9 @@ pub fn hkp_mopp_default_assembler_init_top_down(
     fourth: Ptr,
 ) {
     if e.mem.u8(first.addr() + 0x3a) == 1 {
-        fn_00e07070(e, second, third, fourth);
+        e.call(0x00e0_7070, &engine_core::args![second, third, fourth]);
     }
-    fn_00e06b50(e, this, first, second, third);
+    e.call(0x00e0_6b50, &engine_core::args![this, first, second, third]);
 }
 
 // Translated from 00e094a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1283,13 +1283,13 @@ pub fn hkp_mopp_default_assembler_assemble_cut_and_terminal_command(
     second: Ptr,
     third: Ptr,
 ) -> i32 {
-    fn_00e06b20(e, node);
+    e.call(0x00e0_6b20, &engine_core::args![node]);
     let generator = e.mem.u32(this.addr() + 0x10);
     let commands = e.mem.u32(this.addr() + 0x28).wrapping_add(1);
     e.mem.set_u32(this.addr() + 0x28, commands);
     let start = e.mem.u32(generator + 0xc);
-    hkp_mopp_default_assembler_add_terminals(e, this, node, second, third);
-    hkp_mopp_default_assembler_add_cut(e, this, node, third);
+    e.call(0x00e0_6e00, &engine_core::args![this, node, second, third]);
+    e.call(0x00e0_7550, &engine_core::args![this, node, third]);
     let generator = e.mem.u32(this.addr() + 0x10);
     let used = e.mem.u32(generator + 0xc);
     e.mem.set_u32(node.addr() + 0x5c, used);
