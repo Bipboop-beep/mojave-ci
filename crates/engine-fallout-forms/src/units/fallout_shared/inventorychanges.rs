@@ -13455,12 +13455,18 @@ mod tests {
         e
     }
 
+    fn use_armor_rating(e: &mut Engine) {
+        let (_, real) = funcs()
+            .into_iter()
+            .find(|(a, _)| *a == ARMOR_RATING_FLOAT)
+            .unwrap();
+        e.register(ARMOR_RATING_FLOAT, real);
+    }
+
     #[test]
     fn armor_rating_float_is_the_rating_over_one_hundred() {
         let mut e = more();
-        // The base fake engine stands in for `004be060`: use the translation.
-        let (_, real) = funcs().into_iter().find(|(a, _)| *a == 0x004be060).unwrap();
-        e.register(0x004be060, real);
+        use_armor_rating(&mut e);
         let armor = form(&mut e, 0x18, 0, 0);
         e.mem.set_u16(armor + ARMOR_RATING, 250);
         assert_eq!(e.call(0x004be080, &args![armor]).f32(), 2.5);
@@ -16255,6 +16261,7 @@ mod tests {
     #[test]
     fn best_armor_of_a_slot_scores_the_container_and_the_changes() {
         let mut e = tx4();
+        use_armor_rating(&mut e);
         let owner = object(&mut e);
         let this = inventory(&mut e, &[], owner);
         // 2.0 and 3.0 times the health 100.

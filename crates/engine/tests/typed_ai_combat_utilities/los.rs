@@ -46,6 +46,11 @@ const EXTERNAL_NATIVES: &[u32] = &[
     0x0059_ceb0,
     0x0059_cee0,
     0x0069_6c30,
+    0x004a_3a70,
+    0x004a_3bc0,
+    0x004b_5950,
+    0x004e_4470,
+    0x004e_44b0,
 ];
 
 /// Callee addresses used in `e.register(...)` stubs.

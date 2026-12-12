@@ -66,6 +66,7 @@ fn construct_with() {
         run_009b7a20::construct_with(Ptr, u32, u32, u32, u32, u32, u32, f32, f32) -> Ptr
     ))
     .with_projectile()
+    .goes_by_address(&[0x0055_a2f0])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         let this = projectile_world::subclass(e);
@@ -83,6 +84,7 @@ fn construct() {
     const SET_KIND: u32 = 0x004f_15a0;
     Diff::new(entry!(0x009b_7a50, run_009b7a20::construct(Ptr, u8) -> Ptr))
         .with_projectile()
+        .goes_by_address(&[0x0055_a2f0])
         .inputs(&[Input::Of(&[0, 1, 0x301])])
         .setup(|e, case| {
             let this = projectile_world::subclass(e);

@@ -1393,6 +1393,7 @@ fn save_and_load() {
         base_process::load_game(Ptr, u32, u32, u32)
     ))
     .in_world(&MOST, |w| w.process_and(3))
+    .goes_by_address(&[0x0085_79e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1626,6 +1627,7 @@ fn low_process_load_first_seeds() {
     .in_world(&ALL_FIRST, load_words)
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
+    .goes_by_address(&[0x0085_79e0])
     .run()
     .assert_same();
 }
@@ -1639,6 +1641,7 @@ fn low_process_load_last_seeds() {
     .in_world(&ALL_LAST, load_words)
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
+    .goes_by_address(&[0x0085_79e0])
     .run()
     .assert_same();
 }
@@ -1652,6 +1655,7 @@ fn middle_low_process_load_first_seeds() {
     .in_world(&ALL_FIRST, load_words)
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
+    .goes_by_address(&[0x0085_79e0])
     .run()
     .assert_same();
 }
@@ -1665,6 +1669,7 @@ fn middle_low_process_load_last_seeds() {
     .in_world(&ALL_LAST, load_words)
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
+    .goes_by_address(&[0x0085_79e0])
     .run()
     .assert_same();
 }
@@ -1793,6 +1798,7 @@ fn package_save_and_load() {
         .assert_same();
     Diff::new(entry!(0x008c_6320, actor_package::load_game(Ptr, u32, u32)))
         .in_world(&MOST, |w| w.package_and(2))
+        .goes_by_address(&[0x0085_79e0])
         .run()
         .assert_same();
     Diff::new(entry!(

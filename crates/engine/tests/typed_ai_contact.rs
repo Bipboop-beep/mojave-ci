@@ -110,6 +110,13 @@ fn reference_of_collidable() {
 
 const GET_NI_AV_OBJECT: u32 = 0x00c7_fa90;
 const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
+const CONTACT_CALLS: &[u32] = &[
+    SELF_GETTER,
+    HIT_COUNT,
+    0x009c_69e0,
+    0x004b_5950,
+    0x004b_5a80,
+];
 const SELF_GETTER: u32 = 0x0068_15c0;
 const MEMBER_AT_10: u32 = 0x0046_0140;
 const COLLIDABLE_OBJECT: u32 = 0x004b_5950;
@@ -251,7 +258,7 @@ fn contact_listener_reports_the_contact() {
         0x009c_6490,
         run_009c6490::contact_listener(Ptr, u32, u32)
     ))
-    .goes_by_address(&[SELF_GETTER, HIT_COUNT, 0x009c_69e0])
+    .goes_by_address(CONTACT_CALLS)
     .goes_by_address(&[0x0043_b4d0, 0x0043_b4f0, 0x0045_8620, 0x0046_0140])
     .setup(|e, _| {
         doubles(e);
@@ -268,7 +275,7 @@ fn contact_listener_flags_the_script_on_layer_0x17() {
         0x009c_6490,
         run_009c6490::contact_listener(Ptr, u32, u32)
     ))
-    .goes_by_address(&[SELF_GETTER, HIT_COUNT, 0x009c_69e0])
+    .goes_by_address(CONTACT_CALLS)
     .goes_by_address(&[
         0x0043_b4d0,
         0x0043_b4f0,
@@ -293,7 +300,7 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
         0x009c_6490,
         run_009c6490::contact_listener(Ptr, u32, u32)
     ))
-    .goes_by_address(&[SELF_GETTER, HIT_COUNT, 0x009c_69e0])
+    .goes_by_address(CONTACT_CALLS)
     .goes_by_address(&[
         0x0043_9e90,
         0x0043_b4d0,
@@ -309,7 +316,7 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
         0x009c_19e0,
         0x009c_5ba0,
     ])
-    .goes_by_address(&[0x004a_3fb0, 0x004a_46b0])
+    .goes_by_address(&[0x004a_3fb0, 0x004a_46b0, 0x004a_3a70, 0x004a_3bc0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         doubles(e);

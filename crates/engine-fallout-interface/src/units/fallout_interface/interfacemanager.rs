@@ -8546,10 +8546,14 @@ mod tests {
     /// An engine whose callees are all doubles, with the data pages the
     /// code reads mapped (and page 0, so a null object reads as zeros).
     fn world() -> Engine {
+        world_with(&[])
+    }
+
+    fn world_with(real: &[u32]) -> Engine {
         let mut e = Engine::new();
         e.map(0, 0x1000);
         e.map(0x0100_0000, 0x0030_0000);
-        for &address in EXTERNAL {
+        for &address in EXTERNAL.iter().filter(|a| !real.contains(a)) {
             e.register(address, |_, _| Ret::default());
         }
         // The empty member constructor returns its object.
@@ -11762,7 +11766,7 @@ mod tests {
     }
 
     fn tile_update_world() -> (Engine, Ptr<InterfaceManager>) {
-        let mut e = world();
+        let mut e = world_with(&[STATIC_OBJECT_SHUTDOWN_B]);
         let m = manager(&mut e);
         // The setting holder answers a pointer to an int.
         let setting = e.mem.alloc(4);
@@ -13474,7 +13478,7 @@ mod tests {
 
     #[test]
     fn the_screen_metrics_go_to_the_string_lists_and_the_root_tile() {
-        let mut e = world();
+        let mut e = world_with(&[GET_SCREEN_WIDTH, GET_SCREEN_HEIGHT]);
         screen_constants(&mut e);
         let m = manager(&mut e);
         e.set(m, InterfaceManager::pMenusRoot, 0x900);

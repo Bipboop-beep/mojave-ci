@@ -132,6 +132,15 @@ fn find_first_blast_node() {
     .assert_same();
 }
 
+fn zero_point(e: &mut Engine) {
+    const ZERO_POINT: u32 = 0x011f_426c;
+    const POINT_SIZE: u32 = 3 * 4;
+    e.map(ZERO_POINT, POINT_SIZE);
+    for (i, v) in [1.0f32, 2.0, 3.0].iter().enumerate() {
+        e.mem.set_f32(ZERO_POINT + 4 * i as u32, *v);
+    }
+}
+
 #[test]
 fn vats_command_construct() {
     const OPERATOR_NEW: u32 = 0x0040_1000;
@@ -139,6 +148,7 @@ fn vats_command_construct() {
         .family(&AI)
         .goes_by_address(&[0x0040_1000])
         .setup(|e, _| {
+            zero_point(e);
             e.register(OPERATOR_NEW, |e, a| ret(e.mem.alloc(a[0])));
             let this = e.mem.alloc(0x28);
             e.mem.write(this, &[0xcd; 0x28]);
@@ -156,6 +166,7 @@ fn vats_command_initialize() {
         .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[1, 0])])
         .setup(|e, case| {
+            zero_point(e);
             if case.word(0) != 0 {
                 e.register(OPERATOR_NEW, |e, a| ret(e.mem.alloc(a[0])));
             } else {
@@ -301,14 +312,10 @@ fn attack_melee_scalar_deleting_destructor() {
 
 #[test]
 fn attack_ranged_construct() {
-    const ZERO_POINT: u32 = 0x011f_426c;
     Diff::new(entry!(0x009d_0890, run_009d0890::construct(Ptr) -> Ptr))
         .family(&AI)
         .setup(|e, _| {
-            e.map(ZERO_POINT & !0xfff, 0x1000);
-            for (i, v) in [1.0f32, 2.0, 3.0].iter().enumerate() {
-                e.mem.set_f32(ZERO_POINT + 4 * i as u32, *v);
-            }
+            zero_point(e);
             let this = e.mem.alloc(0x48);
             e.mem.write(this, &[0xcd; 0x48]);
             vec![this]

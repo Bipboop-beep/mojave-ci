@@ -720,6 +720,7 @@ fn update_thread_stage() {
 fn update_thread_is_special() {
     Diff::new(entry!(0x008c_7aa0, actor_update::thread_is_special() -> bool))
         .on_world(&[], |_, _| vec![])
+        .goes_by_address(&[0x0087_a730])
         .run()
         .assert_same();
 }

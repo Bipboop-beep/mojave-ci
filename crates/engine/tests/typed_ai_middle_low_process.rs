@@ -1226,6 +1226,7 @@ fn update() {
         // The world again, with a form lookup that keeps no count: the typed side never asks it.
         .goes_by_address(&[0x004f_f7e0])
         .goes_by_address(&[0x007b_3fa0])
+        .goes_by_address(&[0x0046_f280])
         .setup(|e, case| {
             let mut w = World::new(e, case.word(0));
             let form = w.objects[7];

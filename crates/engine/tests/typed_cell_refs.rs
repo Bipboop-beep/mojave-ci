@@ -41,6 +41,8 @@
 //! its type bitmap, the thread's cache, the extra data lock and JIP's head site, the extra data's
 //! delete and the reference lists' destructors standing in; its constructors run on junk.
 
+#[path = "typed_ai/locks.rs"]
+mod locks;
 #[path = "typed_havok/serializable.rs"]
 mod serializable;
 use engine as _;
@@ -2840,30 +2842,6 @@ const OBJECT_QUEUE_LOCK: u32 = 0x011f_9ec0;
 const POOL_LINKS: u32 = CONTROL + 0x800;
 const POOL_ELEMENT: u32 = CONTROL + 0x804;
 
-/// What the queue meets: the interlocked imports and the current thread (plainly), the list node
-/// pool (`0043a010`: a fresh node with the world's words, as a pool node left with words in it
-/// would be) and the objects' delete.
-fn thread_doubles(e: &mut Engine) {
-    e.register(0x00fd_f1c0, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_add(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
-    e.register(0x00fd_f1c4, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_sub(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
-    e.register(0x00fd_f1bc, |e, a| {
-        let old = e.mem.u32(a[0]);
-        if old == a[2] {
-            e.mem.set_u32(a[0], a[1]);
-        }
-        ret(old)
-    });
-    e.register(0x00fd_f1d0, |_, _| ret(LOCK_THREAD));
-}
-
 fn form_globals(e: &mut Engine) {
     const FORM_COUNT: u32 = 0x011c_54bc;
     const FORM_TABLE_CHECKED: u32 = 0x011c_54b8;
@@ -2875,7 +2853,7 @@ fn form_globals(e: &mut Engine) {
 }
 
 fn lighting_stand_ins(e: &mut Engine) {
-    thread_doubles(e);
+    locks::install(e);
     e.register(0x0043_a010, |e, _| {
         let node = e.mem.alloc(0xc);
         let links = e.mem.u32(POOL_LINKS);

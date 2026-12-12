@@ -604,6 +604,7 @@ fn read_wide_runs_on_into_the_frame() {
 fn read() {
     Diff::new(entry!(0x00af_f7c0, files::read(Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
+        .goes_by_address(&[0x0040_4820])
         .inputs(READ_INPUTS)
         .setup(|e, c| reading(e, c, 1))
         .run()

@@ -5162,6 +5162,10 @@ mod tests {
     /// that returns zero, working menu flag accessors, a truncating
     /// `_ftol2_sse`, and the call log on.
     fn engine() -> Engine {
+        engine_with(&[])
+    }
+
+    fn engine_with(real: &[u32]) -> Engine {
         let mut e = Engine::new();
         e.map(0x00fd_f000, 0x1000);
         e.map(0x0100_0000, 0x0006_0000);
@@ -5169,7 +5173,7 @@ mod tests {
         e.map(0x011c_3000, 0x1000);
         e.map(0x011c_b000, 0x1000);
         e.map(0x011d_0000, 0x0012_0000);
-        for &addr in CALLEES {
+        for &addr in CALLEES.iter().filter(|a| !real.contains(a)) {
             e.register(addr, |_, _| Ret::default());
         }
         e.register(MENU_GET_FLAG, |e, a| {
@@ -8081,7 +8085,7 @@ mod tests {
     }
 
     fn check_deselect_all(deselect_all: fn(&mut Engine, Ptr<ListBoxLayout>, u8)) {
-        let mut e = engine();
+        let mut e = engine_with(&[SAVE_LOAD_LIST_SELECT_HIGHLIGHT]);
         let (list, _) = list_with_container(&mut e);
         let tiles: Vec<u32> = (40..43).map(tile).collect();
         let placed = fill_list(&mut e, list, &tiles);
@@ -8655,7 +8659,7 @@ mod tests {
 
     #[test]
     fn sorting_the_file_entry_list_synchronizes_its_tiles() {
-        let mut e = engine();
+        let mut e = engine_with(&[FILE_ENTRY_LIST_SYNCHRONIZE]);
         let (list, _) = list_with_container(&mut e);
         fill_list(&mut e, list, &[]);
         install_traits(&mut e, &[], &[]);

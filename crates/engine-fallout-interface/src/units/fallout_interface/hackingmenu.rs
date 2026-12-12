@@ -3914,6 +3914,7 @@ mod n054_tests {
             order(&e),
             vec![
                 0x0076_5810,
+                0x0076_b2a0,
                 OPERATOR_DELETE,
                 SIMPLE_LIST_REMOVE_HEAD,
                 SIMPLE_LIST_DESTRUCTOR

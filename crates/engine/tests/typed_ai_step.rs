@@ -23,6 +23,8 @@
 //! here sets up, are not reached. Every other callee is a stand-in that logs its words and answers
 //! the seed's word; the points' and transforms' maths run as the translations on both sides.
 
+#[path = "typed_ai/locks.rs"]
+mod locks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -172,6 +174,7 @@ const LIGHT_COUNT: u32 = 0xc1;
 
 /// The stand-ins (tags 0x01-0xbf answer their word; slots log 0x8000 | slot) and the exe's pages.
 fn stand_ins(e: &mut Engine) {
+    locks::install(e);
     e.map(LOG, 0x8000);
     e.map(0, 0x1000);
     for page in [
@@ -921,6 +924,10 @@ const BY_ADDRESS: &[u32] = &[
     0x0059_8040,
     0x005c_cb20,
     0x004a_ae30,
+    0x0052_4d10,
+    0x0052_5700,
+    0x0054_97a0,
+    0x0087_a730,
 ];
 
 /// The common part of every test here.

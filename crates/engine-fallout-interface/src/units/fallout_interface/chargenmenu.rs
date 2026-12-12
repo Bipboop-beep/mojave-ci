@@ -1917,7 +1917,17 @@ mod tests {
         stub(&mut e, &[LIST_BOX_VALUE_OF, TILE_IS_TRUE]);
         e.call_log = Some(vec![]);
         e.call(0x0075_3ea0, &args![this, 9i32, 0x500u32]);
-        assert_eq!(e.call_log.as_ref().unwrap().len(), 3);
+        let calls: Vec<_> = e
+            .call_log
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|(entry, _)| *entry)
+            .collect();
+        assert_eq!(
+            calls,
+            [0x0075_3ea0, LIST_BOX_VALUE_OF, 0x0075_4950, TILE_IS_TRUE]
+        );
         assert_eq!(e.get(this, CharGenMenu::iCurrPoints), 0);
     }
 

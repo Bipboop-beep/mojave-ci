@@ -663,6 +663,7 @@ fn aims_at_a_point() {
         projectile::projectile_aim_at_point(Ptr<Projectile>, u32, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x004b_13c0])
     .inputs(&[Input::F32, Input::F32, Input::F32])
     .setup(|e, case| {
         world(e);
@@ -1489,6 +1490,7 @@ fn fills_a_circle_of_points() {
         projectile::fn_009c3f90(u32, i32, f32, f32, f32, f32, f32, f32, f32, f32)
     ))
     .common()
+    .goes_by_address(&[0x004e_4470, 0x004e_44b0])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 1, 3]),

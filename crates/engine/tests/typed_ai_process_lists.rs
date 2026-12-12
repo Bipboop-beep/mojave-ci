@@ -1200,6 +1200,7 @@ fn process_lists_detection_pass() {
         .detection()
         .goes_by_address(&[0x005d_43c0])
         .goes_by_address(&[0x0047_81b0, 0x004f_8960])
+        .goes_by_address(&[0x0047_6b70])
         .inputs(&[Input::Of(&SEEDS)])
         .setup(|e, case| vec![detection_world(e, case.word(0))])
         .run()
@@ -1277,6 +1278,7 @@ fn detection_reads_the_players_acquire_record() {
         .detection()
         .goes_by_address(&[0x005d_43c0])
         .goes_by_address(&[0x0047_81b0, 0x004f_8960])
+        .goes_by_address(&[0x0047_6b70])
         .inputs(&[Input::Of(&DETECTION_CASES)])
         .setup(|e, case| vec![detection_record_world(e, case.word(0))])
         .run()
@@ -2128,6 +2130,7 @@ fn process_lists_destroy() {
         .inputs(&[])
         .setup(|e, _case| {
             log_ready(e);
+            locks::install(e);
             e.register(0x009e_b660, logged::<0x8a>);
             e.register(0x0063_f7b0, |e, a| {
                 log_words(e, 0x8b, a);
@@ -3239,6 +3242,7 @@ fn process_lists_p2_process_slots() {
         0x008d_6f30,
     ])
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x0046_10d0])
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -4412,6 +4416,7 @@ fn process_lists_p3_crime_save_and_load() {
         process_lists::processlists_save_game(Ptr)
     ))
     .common()
+    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Of(&SEEDS[..8])])
     .setup(|e, case| {
         save_callees(e);

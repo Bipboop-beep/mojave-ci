@@ -9667,6 +9667,7 @@ mod tests {
 
         let mut expected: Vec<(u32, Vec<u32>)> = vec![
             (INVENTORY_CHANGES_DELETE, vec![0xb0b, 1]),
+            (0x0045_dfa0, vec![this.addr()]),
             (0x0045_dfc0, vec![this.addr()]),
             (FILES_LIST_DESTROY, vec![this.addr() + 0x210]),
             (0x0045_df10, vec![0x0b1, 1]),
@@ -9706,11 +9707,12 @@ mod tests {
         let log = e.call_log.clone().unwrap()[1..].to_vec();
         // Only the unconditional calls remain: the files list, the delete of
         // the (null) region data manager, and the member destructors.
-        assert_eq!(log[0], (0x0045_dfc0, vec![this.addr()]));
-        assert_eq!(log[1], (FILES_LIST_DESTROY, vec![this.addr() + 0x210]));
-        assert_eq!(log[2], (OPERATOR_DELETE, vec![0]));
-        assert_eq!(log[3], (LIST_DESTRUCT, vec![this.addr() + 0x210]));
-        assert_eq!(log.len(), 67, "9 calls and the 58 list destructors");
+        assert_eq!(log[0], (0x0045_dfa0, vec![this.addr()]));
+        assert_eq!(log[1], (0x0045_dfc0, vec![this.addr()]));
+        assert_eq!(log[2], (FILES_LIST_DESTROY, vec![this.addr() + 0x210]));
+        assert_eq!(log[3], (OPERATOR_DELETE, vec![0]));
+        assert_eq!(log[4], (LIST_DESTRUCT, vec![this.addr() + 0x210]));
+        assert_eq!(log.len(), 68, "10 calls and the 58 list destructors");
         for skipped in [
             INVENTORY_CHANGES_DELETE,
             OBJECT_LIST_DESTRUCT,

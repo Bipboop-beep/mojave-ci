@@ -655,6 +655,7 @@ fn movement_location_looking_and_heading() {
         .ignore_calls(&[0x0087_eeb0])
         .on_actor(&ANGLES)
         .goes_by_address(&[0x0057_57a0])
+        .goes_by_address(&[0x0057_57d0])
         .run()
         .assert_same();
 }

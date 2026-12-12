@@ -3123,6 +3123,7 @@ fn animation_idle_and_skin_helpers() {
     .family(&animation::ANIMATION)
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_fad0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = block(e, 0x40, &[]);
@@ -3681,6 +3682,7 @@ fn animation_sequence_multiple_from_other() {
     .family(&animation::ANIMATION)
     .goes_by_address(&[0x0040_1000, 0x0040_f6e0])
     .goes_by_address(&[0x0071_8d90])
+    .goes_by_address(&[0x0055_97d0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x0400_0000, 0x1000);
@@ -3756,6 +3758,7 @@ fn animation_sequence_multiple_set_and_remove() {
     ))
     .family(&animation::ANIMATION)
     .goes_by_address(&[0x0040_f6e0])
+    .goes_by_address(&[0x0055_97d0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0040_f6e0, no_op);

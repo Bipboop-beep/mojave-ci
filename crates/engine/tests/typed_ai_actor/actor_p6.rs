@@ -395,7 +395,7 @@ struct World {
 /// A world of `seed`, for a Diff that leaves the AI family out when `apart`.
 fn world(e: &mut Engine, seed: u32, apart: bool) -> World {
     stand_ins(e, apart);
-    super::mobile_object::interlocked_counts(e);
+    crate::locks::install(e);
     const HIT_GATE: u32 = 0x011c_3ea8;
     e.map(HIT_GATE, 4);
     e.mem.set_u32(HIT_GATE, 1);

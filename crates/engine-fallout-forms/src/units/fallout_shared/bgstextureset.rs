@@ -776,6 +776,7 @@ mod texture_set_tests {
         assert_eq!(
             order,
             vec![
+                (0x0059_24d0, vec![set]),
                 (
                     VECTOR_DESTRUCTOR,
                     vec![set + 0x38, 0xc, 6, TEXTURE_DESTRUCTOR]

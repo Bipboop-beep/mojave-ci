@@ -613,7 +613,7 @@ const NOTHING: &[u32] = &[
 fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32) {
     let handler_vtable = e.mem.u32(w.handler);
     let request_vtable = e.mem.u32(w.request);
-    super::mobile_object::interlocked_counts(e);
+    crate::locks::install(e);
     const QUEUE_VTABLE: u32 = 0x0108_8158;
     const VIRTUAL_HANDLER_VTABLE: u32 = 0x0109_29fc;
     const RECEIVE: u32 = 0x10;

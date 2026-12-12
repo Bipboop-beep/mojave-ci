@@ -1012,6 +1012,7 @@ fn move_mobile_object() {
     .common()
     .goes_by_address(&[0x004f_f7e0, 0x005d_10f0])
     .goes_by_address(&[0x0043_7bd0, 0x0052_4c90])
+    .goes_by_address(&[0x0057_5700])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&TIMES),
@@ -1039,6 +1040,7 @@ fn move_actor() {
     .goes_by_address(&[0x0048_7f50])
     .goes_by_address(&[0x004f_f7e0, 0x005d_10f0])
     .goes_by_address(&[0x0043_7bd0, 0x0052_4c90, 0x0060_8d80])
+    .goes_by_address(&[0x0057_5700])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&TIMES[..2]),
@@ -1067,6 +1069,7 @@ fn move_step() {
             0x0056_1580,
             0x00c8_cce0,
         ])
+        .goes_by_address(&[0x0051_7630, 0x0057_5700, 0x0087_a730])
         .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
         .max_cases(768)
         .setup(|e, case| {
@@ -1619,6 +1622,7 @@ fn move_pass_with_the_step_in_its_slot() {
         0x0056_1580,
         0x00c8_cce0,
     ])
+    .goes_by_address(&[0x0051_7630, 0x0057_5700, 0x0087_a730])
     .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES[..2]), Input::Flag])
     .max_cases(512)
     .setup(|e, case| {

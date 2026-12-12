@@ -4,6 +4,8 @@
 //! each test compares several related addresses, under both x87 control words where floats are
 //! involved.
 
+#[path = "typed_ai/locks.rs"]
+mod locks;
 use engine as _;
 
 #[path = "typed_ai_actor/actor_core_life.rs"]

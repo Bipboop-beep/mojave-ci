@@ -645,6 +645,7 @@ fn grenade_impact() {
         0x009c_2c80,
     ])
     .goes_by_address(&[0x00c8_cce0])
+    .goes_by_address(&[0x0051_7630])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         constants(e);
@@ -785,6 +786,7 @@ fn contact_callback() {
     .family(&AI)
     .goes_by_address(&[ARRAY_COUNT, NODE_ITEM, NODE_NEXT])
     .goes_by_address(&[0x0043_9180, 0x0045_8620, 0x0046_0140, 0x0056_f930])
+    .goes_by_address(&[0x004b_59f0, 0x004b_5a20])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         constants(e);
@@ -909,6 +911,7 @@ fn ray_test() {
         ])
         .goes_by_address(&[0x0050_8070, 0x0097_9260])
         .goes_by_address(&[0x004a_39f0, 0x004a_3fb0, 0x005d_be10])
+        .goes_by_address(&[0x004a_3a70, 0x004a_3bc0, 0x004a_4240])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             constants(e);

@@ -1040,9 +1040,9 @@ mod ragdoll_tests {
 
     #[test]
     fn at_005ef1a0_and_005ef380_construct_empty_arrays() {
-        for (address, vtable) in [
-            (0x005e_f1a0u32, LOOK_IK_ARRAY_VTABLE),
-            (0x005e_f380, GRAB_IK_ARRAY_VTABLE),
+        for (address, vtable, init) in [
+            (0x005e_f1a0u32, LOOK_IK_ARRAY_VTABLE, 0x005e_fb30),
+            (0x005e_f380, GRAB_IK_ARRAY_VTABLE, 0x005e_fd40),
         ] {
             let mut e = Engine::new();
             quiet(&mut e);
@@ -1055,7 +1055,7 @@ mod ragdoll_tests {
             for offset in [4u32, 8, 0xc] {
                 assert_eq!(e.mem.u32(this + offset), 0);
             }
-            assert_eq!(log.len(), 1);
+            assert_eq!(log, vec![(address, vec![this]), (init, vec![this, 0, 0])]);
         }
     }
 

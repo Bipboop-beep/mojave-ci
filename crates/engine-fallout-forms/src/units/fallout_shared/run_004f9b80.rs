@@ -437,7 +437,11 @@ mod b028_tests {
         let log = e.call_log.take().unwrap();
         assert_eq!(
             log[2..],
-            [(0x0046_ffb0, vec![this + 0x1c]), (0x0048_3630, vec![this])]
+            [
+                (0x0082_56d0, vec![this + 0x1c]),
+                (0x0046_ffb0, vec![this + 0x1c]),
+                (0x0048_3630, vec![this])
+            ]
         );
     }
 }

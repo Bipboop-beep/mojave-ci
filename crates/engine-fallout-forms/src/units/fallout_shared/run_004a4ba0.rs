@@ -129,6 +129,7 @@ mod tests {
         assert_eq!(
             calls_except(&e, 0x004a_4bd0),
             vec![
+                (0x004a_4c50, vec![this]),
                 (NI_POINTER_ASSIGN, vec![this + 0x24, 0]),
                 (NI_POINTER_ASSIGN, vec![this + 0x28, 0]),
                 (NI_POINTER_ASSIGN, vec![this + 0x2c, 0]),

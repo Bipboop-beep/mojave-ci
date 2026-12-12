@@ -29,6 +29,8 @@
 //! [`the_seeds_reach_every_branch`] checks, on the translations, that the seeds take each deep
 //! branch.
 
+#[path = "typed_ai/locks.rs"]
+mod locks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -912,6 +914,7 @@ const BY_ADDRESS: &[u32] = &[
     0x004f_f7e0,
     0x005d_43c0,
     0x0073_b460,
+    0x0082_5c00,
 ];
 
 /// The callees the translations call and the typed code does in place (one load, store or test
@@ -1442,6 +1445,7 @@ impl World {
     }
 
     fn seed_globals(&mut self, e: &mut Engine) {
+        locks::install(e);
         for page in [
             0x011d_6000,
             0x011d_7000,
@@ -4670,6 +4674,7 @@ fn followers_locations_and_travels() {
         words.extend([package, second]);
         words
     })
+    .goes_by_address(&[0x0046_f280])
     .run()
     .assert_same();
     Diff::new(entry!(

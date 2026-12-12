@@ -783,7 +783,7 @@ mod tests {
         let f = furniture(&mut e, 0);
         stub(&mut e, FORM_FLAG_TEST_BIT_3, 0);
         stub(&mut e, DESTRUCTIBLE_INIT_ITEM, 0);
-        stub(&mut e, FORM_FLAG_TEST_BIT_14, 1);
+        stub(&mut e, 0x0050_9350, FORM_FLAG_TEST_BIT_14, 1);
         stub(&mut e, SET_FORM_FLAG_CHANGED, 0);
         e.call_log = Some(vec![]);
         e.call(0x0050_8f90, &args![f]);

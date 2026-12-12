@@ -525,8 +525,9 @@ mod tests {
         e.call(0x004d_e420, &args![setting]);
         let log = e.call_log.take().unwrap();
         assert_eq!(e.mem.u32(setting.addr()), SETTING_T_INI_PREF_VTABLE);
-        assert_eq!(log[1], (0x0070_0020, vec![collection, setting.addr()]));
-        assert_eq!(log[2], (SETTING_DESTRUCT, vec![setting.addr()]));
+        assert_eq!(log[1], (0x004d_e490, vec![]));
+        assert_eq!(log[2], (0x0070_0020, vec![collection, setting.addr()]));
+        assert_eq!(log[3], (SETTING_DESTRUCT, vec![setting.addr()]));
     }
 
     #[test]

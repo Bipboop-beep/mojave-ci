@@ -6090,7 +6090,10 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x0047_3d90, &args![file]);
         assert_eq!(e.global::<u32>(GLOBAL_FILE_MAP_USERS), 3);
-        assert_eq!(e.call_log.take().unwrap().len(), 1);
+        assert_eq!(
+            e.call_log.take().unwrap()[1..],
+            [(0x0047_3d70, vec![file.addr()])]
+        );
     }
 
     #[test]

@@ -861,7 +861,7 @@ const AREA_IDS: [u32; 4] = [0x10, u32::MAX, 0x0100_0001, 0x7fff_ffbf];
 /// the area's scale, the data handler's groups and the data and query slots. The groups'
 /// getters count the two query paths; the returned lists run the real searches.
 fn region_stand_ins(e: &mut Engine) {
-    super::thread_doubles(e);
+    crate::locks::install(e);
     e.register(REGION_DATA_PRIORITY, |e, a| {
         count(e, C_PRIORITY);
         ret(0x6b6b_6b00 | u32::from(e.mem.u8(a[0] + DATA_PRIORITY)))

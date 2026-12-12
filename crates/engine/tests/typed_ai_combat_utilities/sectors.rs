@@ -89,6 +89,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x00ec_62c0,
     0x0045_8e20,
     0x006a_78f0,
+    0x0052_7a00,
 ];
 
 fn ret_u(eax: u32) -> Ret {

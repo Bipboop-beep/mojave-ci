@@ -401,17 +401,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0043_7b90, answers::<T_DELETED>);
     e.register(0x00a5_bdd0, answers::<T_EXTRA>);
     e.register(0x00ec_43fb, cast);
-    // The imports the process lists' lock asks: `GetCurrentThreadId`,
-    // `InterlockedCompareExchange`, `InterlockedIncrement` and `InterlockedDecrement`.
-    e.register(0x00fd_f1d0, |_, _| ret(0x1234));
-    e.register(0x00fd_f1bc, |e, a| {
-        let old = e.mem.u32(a[0]);
-        if old == a[2] {
-            e.mem.set_u32(a[0], a[1]);
-        }
-        ret(old)
-    });
-    interlocked_counts(e);
+    crate::locks::install(e);
     e.register(0x00ad_7480, make_sound);
     e.register(0x00ad_73b0, make_sound);
     // The temporary change list's search: always there, so nothing is pushed.
@@ -1339,17 +1329,4 @@ fn mobile_object_sounds_and_3d_load() {
         .plain()
         .run()
         .assert_same();
-}
-
-pub(super) fn interlocked_counts(e: &mut Engine) {
-    e.register(0x00fd_f1c0, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_add(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
-    e.register(0x00fd_f1c4, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_sub(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
 }

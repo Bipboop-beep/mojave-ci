@@ -10354,6 +10354,7 @@ mod tests {
     #[test]
     fn confirm_continue_loads_the_first_save_entry() {
         let mut r = rig();
+        r.real(CHOOSE_BACK);
         let _ = r.menu();
         let manager = r.alloc(0x10);
         r.e.set_global(CALLBACK_OWNER, manager);
