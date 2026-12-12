@@ -94,6 +94,7 @@ pub mod bv_tree_agent;
 pub mod bv_tree_agent3;
 pub mod bv_tree_shape;
 pub mod caching_shape_phantom;
+pub mod callbacks;
 pub mod camera_caster;
 pub mod capsule_capsule_agent;
 pub mod capsule_shape;
@@ -204,7 +205,7 @@ pub static HAVOK: Family = Family {
 /// The family's functions, by exe address.
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut all = vec![
         entry!(0x00c9_d8c0, bv_shape::container_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c9_d8f0, bv_shape::calc_content_statistics(Ptr, u32, u32)),
         entry!(0x00c9_d920, bv_shape::get_container(Ptr) -> u32),
@@ -1570,5 +1571,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         (0x00cc_f810, get_supporting_vertex_entry as AbiFn),
         (0x00cc_f830, convert_vertex_ids_to_vertices_entry as AbiFn),
         (0x00cc_f850, get_first_vertex_entry as AbiFn),
-    ]
+    ];
+    all.extend(callbacks::funcs());
+    all
 }

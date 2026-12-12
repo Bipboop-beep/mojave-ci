@@ -33,6 +33,9 @@ use engine_typed::havok::{
 };
 use std::cell::Cell;
 
+#[path = "typed_havok/callbacks.rs"]
+mod callbacks;
+
 const VT_FN: u32 = 0x00ff_2000;
 
 const VT_SLOTS: u32 = 0x100;
