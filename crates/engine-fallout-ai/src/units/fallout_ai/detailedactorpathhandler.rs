@@ -3956,7 +3956,7 @@ pub fn fn_009e5690(
                 false,
             ) {
                 let hit = fld(e, value.addr());
-                let entry = e
+                let entry: Ptr = e
                     .call(0x009e_5ab0, &engine_core::args![pair, other, hit])
                     .ptr();
                 e.call(AVOID_ARRAY_ADD, &args![result, entry]);
@@ -3977,7 +3977,7 @@ pub fn fn_009e5690(
         ) {
             let hit = fld(e, value.addr());
             let player: u32 = e.global(PLAYER);
-            let entry = e
+            let entry: Ptr = e
                 .call(0x009e_5ab0, &engine_core::args![pair, player, hit])
                 .ptr();
             e.call(AVOID_ARRAY_ADD, &args![result, entry]);

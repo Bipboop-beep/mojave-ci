@@ -52,7 +52,7 @@ const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
 /// Constructs a `bhkStiffSpringConstraint` in `object`: the `bhkRefObject` constructor
 /// (`00c87c30`), the `bhkConstraint` vtable (count `01268188` up by one), `+0xC` cleared,
 /// then the class vtable (count `012685f4` up by one).
-fn construct(e: &mut Engine, object: u32) {
+fn construct_in_place(e: &mut Engine, object: u32) {
     e.call(REF_OBJECT_CONSTRUCT, &args![object]);
     e.mem.set_u32(object, VTABLE_CONSTRAINT);
     e.mem.set_u32(object + 0xc, 0);
@@ -83,7 +83,7 @@ pub fn fn_00cc5930(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(0x00e3_6b20, &engine_core::args![object]);
+    construct_in_place(e, object);
     object
 }
 
@@ -160,7 +160,7 @@ pub fn bhk_stiff_spring_constraint_create_clone(
     e.call(CLONE_CRIT_LOCK, &args![]);
     let block = e.call(ALLOCATE, &args![0x10u32]).u32();
     let clone = if block != 0 {
-        e.call(0x00e3_6b20, &engine_core::args![block]);
+        construct_in_place(e, block);
         block
     } else {
         0

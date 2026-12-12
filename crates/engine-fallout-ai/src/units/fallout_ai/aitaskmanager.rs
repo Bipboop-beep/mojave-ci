@@ -2262,7 +2262,7 @@ pub fn message_pool_allocate(e: &mut Engine, this: Ptr, out: Ptr, value: Ptr) ->
     if !message_pool_pop_free_node(e, this, out) {
         return false;
     }
-    let node = Ptr::new(e.mem.u32(out.addr()));
+    let node: Ptr = Ptr::new(e.mem.u32(out.addr()));
     e.call(0x008c_a9e0, &engine_core::args![node, value]);
     true
 }

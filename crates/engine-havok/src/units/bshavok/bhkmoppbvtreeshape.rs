@@ -135,7 +135,7 @@ const INFO_SIZE: u32 = 0x10;
 /// (`00c87c30`), the `bhkShape`, `bhkBvTreeShape` and `bhkMoppBvTreeShape` vtables in turn
 /// with their counters (`012680f8`, `012682cc`, `01268654`) up by one, `+0xC` and `+0x10`
 /// cleared.
-fn construct(e: &mut Engine, object: u32) {
+fn construct_in_place(e: &mut Engine, object: u32) {
     e.call(REF_OBJECT_CONSTRUCT, &args![object]);
     e.mem.set_u32(object, VTABLE_SHAPE);
     e.mem.set_u32(object + 0xc, 0);
@@ -258,7 +258,7 @@ pub fn fn_00cc9e60(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(0x00e3_6b20, &engine_core::args![object]);
+    construct_in_place(e, object);
     object
 }
 
@@ -403,7 +403,7 @@ pub fn bhk_mopp_bv_tree_shape_create_clone(e: &mut Engine, this: Ptr, process_in
     let clone = if block == 0 {
         0
     } else {
-        e.call(0x00e3_6b20, &engine_core::args![block]);
+        construct_in_place(e, block);
         block
     };
     e.vcall(this.addr(), 0xc4, &args![clone, process_info]);
@@ -498,7 +498,7 @@ pub fn bhk_mopp_bv_tree_shape_post_init(e: &mut Engine, this: Ptr, info: u32) {
 /// `bhkRefObject` constructor (`00c87c30`), the three vtables with their counters up by
 /// one, `+0xC` and `+0x10` cleared, then `00cca360` with `shape`. Returns `this`.
 pub fn bhk_mopp_bv_tree_shape_construct(e: &mut Engine, this: Ptr, shape: u32) -> Ptr {
-    e.call(0x00e3_6b20, &engine_core::args![this.addr()]);
+    construct_in_place(e, this.addr());
     e.call(0x00cc_a360, &args![this, shape]);
     this
 }

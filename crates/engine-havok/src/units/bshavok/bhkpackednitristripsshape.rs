@@ -142,7 +142,7 @@ fn store_splat(e: &mut Engine, address: u32, bits: u32) {
 
 /// What the inlined constructors of the three base classes do: the base constructor, the vtables
 /// and object counts, and the cleared `pInfo` / `eMaterial`.
-fn construct(e: &mut Engine, this: Ptr<BhkPackedNiTriStripsShape>) {
+fn construct_in_place(e: &mut Engine, this: Ptr<BhkPackedNiTriStripsShape>) {
     e.call(REF_OBJECT_CONSTRUCTOR, &args![this]);
     e.mem.set_u32(this.addr(), BASE_VTABLE_SERIALIZABLE);
     e.set(this, BhkPackedNiTriStripsShape::pInfo, Ptr::NULL);
@@ -278,7 +278,7 @@ pub fn fn_00ca53b0(e: &mut Engine) -> Ptr<BhkPackedNiTriStripsShape> {
     if block.is_null() {
         return Ptr::NULL;
     }
-    e.call(0x00e3_6b20, &engine_core::args![block]);
+    construct_in_place(e, block);
     block
 }
 

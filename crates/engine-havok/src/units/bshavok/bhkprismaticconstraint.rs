@@ -93,7 +93,7 @@ fn construct_cinfo(e: &mut Engine, block: u32) {
 /// What the inlined constructors of the two base classes do after the allocation: the base
 /// constructor, the vtables and object counts, and the cleared `pInfo` (the class's own vtable
 /// and count come last).
-fn construct(e: &mut Engine, this: u32) {
+fn construct_in_place(e: &mut Engine, this: u32) {
     e.call(REF_OBJECT_CONSTRUCTOR, &args![this]);
     e.mem.set_u32(this, BASE_VTABLE);
     e.mem.set_u32(this + 0xc, 0);
@@ -167,7 +167,7 @@ pub fn fn_00cc7500(e: &mut Engine) -> Ptr<BhkPrismaticConstraint> {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(0x00e3_6b20, &engine_core::args![block]);
+    construct_in_place(e, block);
     Ptr::new(block)
 }
 

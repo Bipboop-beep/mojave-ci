@@ -176,7 +176,7 @@ fn swap_transform(e: &mut Engine, cinfo: u32) {
 /// The constructor `00c8c090` and `00c8c4d0` both have inline: the base constructor, `+0xC`
 /// and `+0x10` cleared, then the `bhkShape` and `bhkTransformShape` vtables, each with its
 /// live-object count raised.
-fn construct(e: &mut Engine, block: u32) {
+fn construct_in_place(e: &mut Engine, block: u32) {
     e.call(BASE_CONSTRUCT, &args![block]);
     e.mem.set_u32(block, VTABLE_SHAPE);
     e.mem.set_u32(block + 0xc, 0);
@@ -246,7 +246,7 @@ pub fn fn_00c8c090(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(0x00e3_6b20, &engine_core::args![block]);
+    construct_in_place(e, block);
     Ptr::new(block)
 }
 
@@ -412,7 +412,7 @@ pub fn bhk_transform_shape_create_clone(e: &mut Engine, this: Ptr, process: u32)
     e.call(CLONE_LOCK, &args![]);
     let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
     if block != 0 {
-        e.call(0x00e3_6b20, &engine_core::args![block]);
+        construct_in_place(e, block);
     }
     e.vcall(this.addr(), 0xc4, &args![block, process]);
     e.call(CLONE_UNLOCK, &args![]);

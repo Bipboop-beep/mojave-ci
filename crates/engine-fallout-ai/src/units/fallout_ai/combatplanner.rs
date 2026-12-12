@@ -609,7 +609,7 @@ pub fn fn_00995ef0(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
             let data = e.mem.u32(holder.wrapping_add(8));
             e.vcall(object, 0x10, &args![name, 0x104u32, data]);
             let key = e.call(0x0041_3f40, &args![node]).u32();
-            let known_nodes = Ptr::new(e.mem.u32(me.wrapping_add(0x38)));
+            let known_nodes: Ptr = Ptr::new(e.mem.u32(me.wrapping_add(0x38)));
             let mark = if e
                 .call(0x0099_62f0, &engine_core::args![known_nodes, key])
                 .bool()

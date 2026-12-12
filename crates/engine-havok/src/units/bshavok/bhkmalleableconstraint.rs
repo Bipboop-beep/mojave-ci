@@ -180,12 +180,12 @@ pub fn fn_00ca99f0(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(0x00e3_6b20, &engine_core::args![object]);
+    construct_in_place(e, object);
     object
 }
 
 /// Constructs a `bhkMalleableConstraint` in `object` as `00ca99f0` does.
-fn construct(e: &mut Engine, object: u32) {
+fn construct_in_place(e: &mut Engine, object: u32) {
     e.call(REF_OBJECT_CONSTRUCT, &args![object]);
     e.mem.set_u32(object, VTABLE_CONSTRAINT);
     e.mem.set_u32(object + 0xc, 0);
@@ -360,7 +360,7 @@ pub fn bhk_malleable_constraint_create_clone(e: &mut Engine, this: Ptr, process_
     let clone = if block == 0 {
         0
     } else {
-        e.call(0x00e3_6b20, &engine_core::args![block]);
+        construct_in_place(e, block);
         block
     };
     e.call(CONSTRAINT_COPY_MEMBERS, &args![this, clone, process_info]);

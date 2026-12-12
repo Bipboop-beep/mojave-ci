@@ -129,7 +129,7 @@ fn havok_action(e: &Engine, this: Ptr) -> u32 {
 /// Constructs a `bhkMouseSpringAction` in `object`: the `bhkRefObject` constructor
 /// (`00c87c30`), then the `bhkAction`, `bhkUnaryAction` and `bhkMouseSpringAction` vtables
 /// in turn with their counters up by one, and `+0xC` cleared.
-fn construct(e: &mut Engine, object: u32) {
+fn construct_in_place(e: &mut Engine, object: u32) {
     e.call(REF_OBJECT_CONSTRUCT, &args![object]);
     e.mem.set_u32(object, VTABLE_ACTION);
     e.mem.set_u32(object + 0xc, 0);
@@ -150,7 +150,7 @@ pub fn fn_00c86de0(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(0x00e3_6b20, &engine_core::args![object]);
+    construct_in_place(e, object);
     object
 }
 
@@ -206,7 +206,7 @@ pub fn bhk_mouse_spring_action_create_clone(e: &mut Engine, this: Ptr, process_i
     e.call(CLONE_CRIT_LOCK, &args![]);
     let block = e.call(ALLOCATE, &args![0x10u32]).u32();
     let clone = if block != 0 {
-        e.call(0x00e3_6b20, &engine_core::args![block]);
+        construct_in_place(e, block);
         block
     } else {
         0

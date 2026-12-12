@@ -606,7 +606,7 @@ pub fn sand_box_actor_package_data_handle_deleted_reference(
     if e.mem.u32(base + CURRENT_TARGET_OBJECT) == reference {
         found = true;
     }
-    let targets = Ptr::new(base + POTENTIAL_TARGETS);
+    let targets: Ptr = Ptr::new(base + POTENTIAL_TARGETS);
     let mut count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, targets))
         .into_ret()
         .i32();
@@ -2082,7 +2082,7 @@ pub fn sand_box_actor_package_data_init_load_game(e: &mut Engine, this: Ptr, buf
         let target = e.mem.u32(base + PREV_TARGET_OBJECT);
         e.call(SET_TARGETED, &args![target, 1u32]);
     }
-    let targets = Ptr::new(base + POTENTIAL_TARGETS);
+    let targets: Ptr = Ptr::new(base + POTENTIAL_TARGETS);
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, targets));
     let mut index = 0u32;
     while index < count {

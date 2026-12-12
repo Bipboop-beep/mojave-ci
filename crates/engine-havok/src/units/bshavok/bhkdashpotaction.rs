@@ -98,7 +98,7 @@ fn swap_cinfo_words(e: &mut Engine, cinfo: u32) {
 /// base constructor (`00c87c30`), then the vtable of each class on the way down
 /// (`bhkAction`, `bhkBinaryAction`, `bhkDashpotAction`) with its live-object count raised,
 /// `+0xC` cleared after the first.
-fn construct(e: &mut Engine, block: u32) {
+fn construct_in_place(e: &mut Engine, block: u32) {
     e.call(BASE_CONSTRUCT, &args![block]);
     e.mem.set_u32(block, VTABLE_ACTION);
     e.mem.set_u32(block + 0xc, 0);
@@ -173,7 +173,7 @@ pub fn fn_00cc3b30(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(0x00e3_6b20, &engine_core::args![block]);
+    construct_in_place(e, block);
     Ptr::new(block)
 }
 

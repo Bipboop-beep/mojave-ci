@@ -172,7 +172,7 @@ fn part_material(e: &Engine, record: u32) -> u32 {
 /// What the inlined constructors of the three base classes do: the base constructor, the vtables
 /// and object counts, and the cleared `pInfo` / `eMaterial` (the exe stores the vtable of each
 /// class in turn; the last, the class's own, stays).
-fn construct(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>) {
+fn construct_in_place(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>) {
     e.call(REF_OBJECT_CONSTRUCTOR, &args![this]);
     e.mem.set_u32(this.addr(), BASE_VTABLE_SERIALIZABLE);
     e.set(this, BhkNiTriStripsShape::pInfo, Ptr::NULL);
@@ -317,7 +317,7 @@ pub fn fn_00ca6670(e: &mut Engine) -> Ptr<BhkNiTriStripsShape> {
     if block.is_null() {
         return Ptr::NULL;
     }
-    e.call(0x00e3_6b20, &engine_core::args![block]);
+    construct_in_place(e, block);
     block
 }
 

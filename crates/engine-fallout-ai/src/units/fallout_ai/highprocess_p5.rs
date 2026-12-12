@@ -608,7 +608,7 @@ pub fn high_process_start_new_package(
 ) {
     let process = this.addr();
     if !package.is_null() {
-        let script = e.call(0x0090_3bd0, &engine_core::args![package]).ptr();
+        let script: Ptr = e.call(0x0090_3bd0, &engine_core::args![package]).ptr();
         if !script.is_null() {
             run_package_script(e, script.addr(), actor);
         }
@@ -625,7 +625,7 @@ pub fn high_process_start_new_package(
                 }
             }
         }
-        let topic = e.call(0x0090_3bb0, &engine_core::args![package]).ptr();
+        let topic: Ptr = e.call(0x0090_3bb0, &engine_core::args![package]).ptr();
         if !topic.is_null() {
             e.vcall(process, 0x2a4, &args![actor, topic, 0u32, 0u32, 1u32, 1u32]);
         }
@@ -675,7 +675,7 @@ pub fn high_process_change_package(
 ) -> u32 {
     let process = this.addr();
     if !package.is_null() {
-        let script = e.call(0x0090_3cf0, &engine_core::args![package]).ptr();
+        let script: Ptr = e.call(0x0090_3cf0, &engine_core::args![package]).ptr();
         if !script.is_null() {
             let first = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, script));
             if first != 0 || e.call(0x0055_b980, &args![script]).u32() != 0 {
@@ -686,7 +686,7 @@ pub fn high_process_change_package(
         if idle != 0 {
             e.vcall(process, 0x44, &args![actor, idle, 2u32, 1u32, 0u32, 1u32]);
         }
-        let topic = e.call(0x0090_3cd0, &engine_core::args![package]).ptr();
+        let topic: Ptr = e.call(0x0090_3cd0, &engine_core::args![package]).ptr();
         if !topic.is_null() {
             e.vcall(process, 0x2a4, &args![actor, topic, 0u32, 0u32, 1u32, 1u32]);
         }
@@ -731,18 +731,18 @@ pub fn high_process_package_done(e: &mut Engine, this: Ptr<HighProcess>, actor: 
     if package.is_null() {
         return;
     }
-    let script = e.call(0x0090_3e20, &engine_core::args![package]).ptr();
+    let script: Ptr = e.call(0x0090_3e20, &engine_core::args![package]).ptr();
     if !script.is_null() {
         run_package_script(e, script.addr(), actor);
     }
-    let idle = e.call(0x0090_3de0, &engine_core::args![package]).ptr();
+    let idle: Ptr = e.call(0x0090_3de0, &engine_core::args![package]).ptr();
     if !idle.is_null() {
         e.vcall(process, 0x44, &args![actor, idle, 2u32, 1u32, 0u32, 1u32]);
         if e.call(0x0067_efd0, &args![package]).bool() {
             e.vcall(process, 0x590, &args![1u32]);
         }
     }
-    let topic = e.call(0x0090_3e00, &engine_core::args![package]).ptr();
+    let topic: Ptr = e.call(0x0090_3e00, &engine_core::args![package]).ptr();
     if !topic.is_null() {
         e.vcall(process, 0x2a4, &args![actor, topic, 0u32, 0u32, 1u32, 1u32]);
     }

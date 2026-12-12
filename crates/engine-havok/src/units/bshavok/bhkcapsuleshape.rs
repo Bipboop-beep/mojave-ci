@@ -218,7 +218,7 @@ fn end_point_source(e: &Engine, this: u32, offset: u32) -> u32 {
 /// The base constructors' steps, common to the two constructors: the base constructor
 /// (`00c87c30`), then each class's vtable stored and its object counter raised; `+0xc` and
 /// `+0x10` are cleared.
-fn construct(e: &mut Engine, this: u32) {
+fn construct_in_place(e: &mut Engine, this: u32) {
     e.call(OBJECT_CONSTRUCT, &args![this]);
     e.mem.set_u32(this + 0xc, 0);
     e.mem.set_u32(this + 0x10, 0);
@@ -257,7 +257,7 @@ pub fn fn_00caad60(e: &mut Engine, this: Ptr, vector: Ptr) {
 /// `bhkCapsuleShape::bhkCapsuleShape()` (Xbox PDB): constructs the shape in place through its
 /// base classes. Answers `this`.
 pub fn bhk_capsule_shape_constructor(e: &mut Engine, this: Ptr<BhkCapsuleShape>) -> Ptr {
-    e.call(0x00e3_6b20, &engine_core::args![this.addr()]);
+    construct_in_place(e, this.addr());
     this.cast()
 }
 
@@ -286,7 +286,7 @@ pub fn bhk_capsule_shape_create_object(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::new(0);
     }
-    e.call(0x00e3_6b20, &engine_core::args![block]);
+    construct_in_place(e, block);
     Ptr::new(block)
 }
 
@@ -573,7 +573,7 @@ pub fn bhk_capsule_shape_constructor_with_points(
     point_b: Ptr,
     radius: f32,
 ) -> Ptr {
-    e.call(0x00e3_6b20, &engine_core::args![this.addr()]);
+    construct_in_place(e, this.addr());
     let scale = load_quiet(e, HAVOK_SCALE);
     let scaled = |value: f32| (f64::from(x87_quiet(value)) * f64::from(scale)) as f32;
     let vertex_a: Vec4 = [

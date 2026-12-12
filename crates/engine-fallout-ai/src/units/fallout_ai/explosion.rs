@@ -554,7 +554,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
             } else {
                 None
             };
-            let modifier = match jip {
+            let modifier: Ptr = match jip {
                 Some(modifier) => Ptr::new(modifier),
                 None => e.call(0x009a_d630, &[]).ptr(),
             };
@@ -1514,7 +1514,7 @@ pub fn fn_009b0bd0(e: &mut Engine, this: Ptr) -> f32 {
 pub fn fn_009b0bf0(e: &mut Engine, this: Ptr, vector: Ptr) {
     e.with_stack(16, |e, converted| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, converted));
-        let result = e.call(0x004a_3e00, &args![converted, vector]).ptr();
+        let result: Ptr = e.call(0x004a_3e00, &args![converted, vector]).ptr();
         e.call(0x009b_0c50, &engine_core::args![this, result]);
     });
 }
@@ -2706,7 +2706,7 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
                         let entry = e.call(0x0062_6660, &args![collector, index]).ptr::<()>();
                         let collidable_slot = Ptr::<()>::new(entry.addr() + 4);
                         let collidable_source = Ptr::<()>::new(e.mem.u32(collidable_slot.addr()));
-                        let collidable = e
+                        let collidable: Ptr = e
                             .call(0x009b_2c90, &engine_core::args![collidable_source])
                             .ptr();
                         let av_object = e.call(0x004b_5820, &args![collidable]).ptr::<()>();
@@ -2763,7 +2763,7 @@ pub fn fn_009b2c90(e: &mut Engine, this: Ptr) -> Ptr {
 // Translation incomplete: 009b2cb0 - compiler SEH cleanup after aligned-storage allocation failure
 pub fn fn_009b2cb0(e: &mut Engine, this: Ptr, capacity: u32) -> Ptr {
     e.call(0x0062_99a0, &args![this]);
-    let storage = e
+    let storage: Ptr = e
         .call(0x009b_2e60, &engine_core::args![capacity, 0u32])
         .ptr();
     e.mem.set_u32(this.addr(), storage.addr());
@@ -2779,7 +2779,7 @@ pub fn fn_009b2cb0(e: &mut Engine, this: Ptr, capacity: u32) -> Ptr {
 // Translation incomplete: 009b2d30 - compiler SEH cleanup during array destruction
 pub fn fn_009b2d30(e: &mut Engine, this: Ptr) {
     e.with_stack(1, |e, result| {
-        let flag = e.call(0x009b_2dd0, &engine_core::args![this, result]).ptr();
+        let flag: Ptr = e.call(0x009b_2dd0, &engine_core::args![this, result]).ptr();
         if !e.call(0x0056_09f0, &args![flag]).bool() {
             e.call(0x0062_6870, &args![this]);
         }

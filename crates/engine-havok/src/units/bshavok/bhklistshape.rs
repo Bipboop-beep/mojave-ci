@@ -204,7 +204,7 @@ fn push_word(e: &mut Engine, array: u32, value: u32) {
 
 /// Builds a `bhkListShape` in the block: the `bhkRefObject` constructor, then the three
 /// vtables in turn with their counters raised, `+0xC` and `+0x10` cleared.
-fn construct(e: &mut Engine, object: u32) {
+fn construct_in_place(e: &mut Engine, object: u32) {
     e.call(REF_OBJECT_CONSTRUCT, &args![object]);
     e.mem.set_u32(object, VTABLE_SHAPE);
     e.mem.set_u32(object + 0xc, 0);
@@ -241,7 +241,7 @@ pub fn fn_00c8ae60(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(0x00e3_6b20, &engine_core::args![object]);
+    construct_in_place(e, object);
     object
 }
 
@@ -259,7 +259,7 @@ pub fn bhk_list_shape_create_clone(e: &mut Engine, this: Ptr, process_info: u32)
     let clone = if block == 0 {
         0
     } else {
-        e.call(0x00e3_6b20, &engine_core::args![block]);
+        construct_in_place(e, block);
         block
     };
     e.vcall(this.addr(), 0xc4, &args![clone, process_info]);

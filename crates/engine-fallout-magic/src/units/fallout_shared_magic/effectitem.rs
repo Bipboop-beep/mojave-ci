@@ -605,7 +605,7 @@ pub fn setting_t_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u3
 // Translation incomplete: 00404a00 - compiler SEH unwinding is not modeled.
 pub fn fn_00404a00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_2114);
-    let collection = e.call(0x0040_4a70, &[]).ptr();
+    let collection: Ptr = e.call(0x0040_4a70, &[]).ptr();
     e.vcall(collection.addr(), 8, &args![this]);
     fn_00404950(e, this);
 }
