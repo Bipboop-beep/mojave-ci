@@ -1604,7 +1604,7 @@ pub fn construct_00d2bc30(e: &mut Engine, this: Ptr, stream: u32, size: u32) -> 
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d2_bbd0,
-        crate::havok::methods::construct_buffer_00d2bbd0(
+        crate::havok::methods::construct_stream_buffer(
             e,
             crate::word_as(Ptr::<()>::new(t + FIELD_C)),
             crate::word_as(size)
@@ -1628,7 +1628,7 @@ pub fn destructor_00d2bc70(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d2_bc10,
-        crate::havok::methods::destruct_buffer_00d2bc10(
+        crate::havok::methods::destruct_stream_buffer(
             e,
             crate::word_as(Ptr::<()>::new(t + FIELD_C))
         )
@@ -2936,7 +2936,7 @@ pub fn construct_00da30a0(e: &mut Engine, this: Ptr, handle: u32) -> Ptr {
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00da_2de0,
-            crate::havok::methods::open_socket_00da2de0(e, crate::word_as(this))
+            crate::havok::methods::open_bsd_socket(e, crate::word_as(this))
         );
     }
     this
@@ -3642,7 +3642,7 @@ pub fn invoke_4(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u
 // Typed from 00df71b0
 pub fn deleting_destructor_00df71b0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const STEP: u32 = 0xc;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::deleting_destructor_00df71d0(e, crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))), crate::word_as(flags)); words Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::delete_four_interface_object(e, crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))), crate::word_as(flags)); words Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags))
     .ptr::<()>()
 }
 
@@ -3759,7 +3759,7 @@ pub fn hk_type_info_registry_release_3(e: &mut Engine, object: Ptr) {
 // Typed from 00dff460
 pub fn deleting_destructor_00dff460(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const STEP: u32 = 0x14;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))), crate::word_as(flags)); words Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))), crate::word_as(flags)); words Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags))
     .ptr::<()>()
 }
 
