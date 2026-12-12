@@ -126,10 +126,10 @@ fn stand_ins(e: &mut Engine) {
     }
 
     // KERNEL32 import slots.
-    e.register(0x00fdf_1d0, |_, _| ret(1)); // GetCurrentThreadId
+    e.register(0x00fd_f1d0, |_, _| ret(1)); // GetCurrentThreadId
                                             // InterlockedCompareExchange(dest, exchange, comparand): if *dest == comparand,
                                             // *dest = exchange; returns old value.
-    e.register(0x00fdf_1bc, |e, a| {
+    e.register(0x00fd_f1bc, |e, a| {
         let old = e.mem.u32(a[0]);
         if old == a[2] {
             e.mem.set_u32(a[0], a[1]);
@@ -137,10 +137,10 @@ fn stand_ins(e: &mut Engine) {
         ret(old)
     });
     // Additional KERNEL32 imports reached through the process-lists path.
-    e.register(0x00fdf_198, |_, _| ret(0));
-    e.register(0x00fdf_0ec, |_, _| ret(0)); // ExitProcess
+    e.register(0x00fd_f198, |_, _| ret(0));
+    e.register(0x00fd_f0ec, |_, _| ret(0)); // ExitProcess
                                             // InterlockedExchange(dest, exchange): *dest = exchange; returns old value.
-    e.register(0x00fdf_0e4, |e, a| {
+    e.register(0x00fd_f0e4, |e, a| {
         let old = e.mem.u32(a[0]);
         e.mem.set_u32(a[0], a[1]);
         ret(old)
@@ -521,7 +521,7 @@ fn stand_ins(e: &mut Engine) {
         ret(e.mem.u8(a[0].wrapping_add(R_FLAG_21C)) as u32)
     });
     // Node vtable slots (low slots used by NiNode vcalls).
-    e.register(VT_FN + 0x0, |_, _| ret(0)); // node owner
+    e.register(VT_FN, |_, _| ret(0)); // node owner
     e.register(VT_FN + 0x4, |_, _| ret(0));
     e.register(VT_FN + 0x8, |_, _| ret(0));
     e.register(VT_FN + 0xc, |_, _| ret(0)); // node name
