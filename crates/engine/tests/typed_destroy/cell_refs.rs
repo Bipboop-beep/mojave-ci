@@ -15,30 +15,26 @@ fn destroy_from_00439290() {
     Diff::new(
         entry!(0x0043_92f0, destroy::ni_alpha_property_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_9320)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0043_be30, destroy::queued_texture_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_bf80)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0043_c800, destroy::queued_model_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_c830)
     .run()
     .assert_same();
     Diff::new(entry!(0x0043_d150, destroy::bs_stream_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&CELL_REFS)
         .with_destroy(0x0043_d090)
         .run()
         .assert_same();
-    Diff::new(entry!(0x0043_d580, destroy::queued_tree_billboard_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0043_d5b0).run().assert_same();
+    Diff::new(entry!(0x0043_d580, destroy::queued_tree_billboard_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0043_d5b0).run().assert_same();
     Diff::new(
         entry!(0x0043_d640, destroy::modelloader_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
     )
@@ -49,28 +45,24 @@ fn destroy_from_00439290() {
     Diff::new(
         entry!(0x0043_d8c0, destroy::queued_tree_model_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_d8f0)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0043_e180, destroy::modelloader_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_e1b0)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0043_e600, destroy::queued_anim_idle_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_e630)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0043_e8f0, destroy::modelloader_scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_e920)
     .run()
     .assert_same();
@@ -100,32 +92,28 @@ fn destroy_from_00439290() {
     .with_destroy(0x0044_0640)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0044_0680, destroy::attach_distant_3d_task_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0044_06b0).run().assert_same();
+    Diff::new(entry!(0x0044_0680, destroy::attach_distant_3d_task_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0044_06b0).run().assert_same();
     Diff::new(
         entry!(0x0044_0e80, destroy::modelloader_scalar_deleting_destructor_6(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0044_0eb0)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0044_14c0, destroy::modelloader_scalar_deleting_destructor_7(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0044_14f0)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0044_1950, destroy::modelloader_scalar_deleting_destructor_8(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0044_1980)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0044_1b50, destroy::modelloader_scalar_deleting_destructor_9(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0044_1b80)
     .run()
     .assert_same();
@@ -135,12 +123,11 @@ fn destroy_from_00439290() {
     .with_destroy(0x0044_1d20)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0044_2010, destroy::queued_face_gen_file_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0044_2040).run().assert_same();
+    Diff::new(entry!(0x0044_2010, destroy::queued_face_gen_file_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0044_2040).run().assert_same();
     Diff::new(entry!(0x0044_2290, destroy::background_clone_thread_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0044_22c0).run().assert_same();
     Diff::new(
         entry!(0x0044_31f0, destroy::modelloader_scalar_deleting_destructor_10(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_ab70)
     .run()
     .assert_same();
@@ -151,7 +138,6 @@ fn destroy_from_00443240() {
     Diff::new(
         entry!(0x0044_3240, destroy::modelloader_scalar_deleting_destructor_11(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_b750)
     .run()
     .assert_same();
@@ -172,7 +158,7 @@ fn destroy_from_00443240() {
     .assert_same();
     Diff::new(entry!(0x0044_d740, destroy::lock_free_queue_queued_reference_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0044_d770).run().assert_same();
     Diff::new(entry!(0x0044_d810, destroy::lock_free_queue_attach_distant_3d_task_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0044_d840).run().assert_same();
-    Diff::new(entry!(0x0044_f4c0, destroy::setting_t_ini_setting_collection_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0044_f4f0).run().assert_same();
+    Diff::new(entry!(0x0044_f4c0, destroy::setting_t_ini_setting_collection_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0044_f4f0).run().assert_same();
     Diff::new(
         entry!(0x0044_f6d0, destroy::modelloader_scalar_deleting_destructor_14(Ptr, u32) -> Ptr),
     )
@@ -208,7 +194,6 @@ fn destroy_from_00443240() {
     Diff::new(entry!(0x0049_ed40, destroy::ni_stencil_property_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0049_ed70).run().assert_same();
     Diff::new(entry!(0x0049_f880, destroy::nested_point3_array_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0049_f670).run().assert_same();
     Diff::new(entry!(0x0049_ffc0, destroy::scalar_deleting_destructor_8(Ptr, u32) -> Ptr))
-        .family(&CELL_REFS)
         .with_destroy(0x0049_fe20)
         .run()
         .assert_same();
@@ -221,7 +206,6 @@ fn destroy_from_00443240() {
     Diff::new(
         entry!(0x004a_3b90, destroy::bgsdecalmanager_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x004a_3bc0)
     .run()
     .assert_same();
@@ -232,12 +216,11 @@ fn destroy_from_00443240() {
         .assert_same();
     Diff::new(entry!(0x004a_6110, destroy::bs_occlusion_plane_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x004a_7090).run().assert_same();
     Diff::new(entry!(0x004a_62d0, destroy::bs_portal_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&CELL_REFS)
         .with_destroy(0x004a_6310)
         .run()
         .assert_same();
-    Diff::new(entry!(0x004a_7060, destroy::bs_multi_bound_aabb_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x004a_7c20).run().assert_same();
-    Diff::new(entry!(0x004a_7100, destroy::bs_multi_bound_obb_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x004a_7130).run().assert_same();
+    Diff::new(entry!(0x004a_7060, destroy::bs_multi_bound_aabb_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004a_7c20).run().assert_same();
+    Diff::new(entry!(0x004a_7100, destroy::bs_multi_bound_obb_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004a_7130).run().assert_same();
 }
 
 #[test]
@@ -249,7 +232,7 @@ fn destroy_from_004a71f0() {
     .with_destroy(0x004a_7220)
     .run()
     .assert_same();
-    Diff::new(entry!(0x004a_7bf0, destroy::bs_multi_bound_sphere_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x004a_7c20).run().assert_same();
+    Diff::new(entry!(0x004a_7bf0, destroy::bs_multi_bound_sphere_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004a_7c20).run().assert_same();
     Diff::new(entry!(0x004a_fbc0, destroy::ni_t_pointer_map_object_object_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004a_ffa0).run().assert_same();
     Diff::new(entry!(0x004a_fbf0, destroy::ni_t_pointer_map_object_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004b_00a0).run().assert_same();
     Diff::new(entry!(0x004b_01c0, destroy::ni_t_map_base_object_object_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x004b_0000).run().assert_same();
@@ -267,7 +250,7 @@ fn destroy_from_004a71f0() {
         .with_destroy(0x004e_d3e0)
         .run()
         .assert_same();
-    Diff::new(entry!(0x004e_bb00, destroy::image_space_effect_param_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_ba90).run().assert_same();
+    Diff::new(entry!(0x004e_bb00, destroy::image_space_effect_param_scalar_deleting_destructor(u32, u32) -> u32)).with_destroy(0x004e_ba90).run().assert_same();
     Diff::new(entry!(0x004e_d830, destroy::ni_t_pointer_map_tes_object_refr_p_tes_object_refr_p_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_d9d0).run().assert_same();
     Diff::new(entry!(0x004e_d860, destroy::ni_t_pointer_map_tes_water_form_p_bool_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_dad0).run().assert_same();
     Diff::new(entry!(0x004e_d890, destroy::ni_t_pointer_map_tes_object_refr_p_wading_water_data_p_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_dbd0).run().assert_same();
@@ -277,9 +260,9 @@ fn destroy_from_004a71f0() {
     Diff::new(entry!(0x0052_7c40, destroy::exteriorcellloader_scalar_deleting_destructor_1(Ptr, u32) -> Ptr))
             .with_destroy(0x0052_7c70).run().assert_same();
     Diff::new(entry!(0x0052_7f90, destroy::exteriorcellloader_scalar_deleting_destructor_2(Ptr, u32) -> Ptr))
-            .family(&CELL_REFS).with_destroy(0x0052_7e50).run().assert_same();
+            .with_destroy(0x0052_7e50).run().assert_same();
     Diff::new(entry!(0x0053_9fd0, destroy::ni_binary_extra_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0053_a000).run().assert_same();
-    Diff::new(entry!(0x0054_07d0, destroy::ni_t_pointer_map_grass_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0054_09b0).run().assert_same();
+    Diff::new(entry!(0x0054_07d0, destroy::ni_t_pointer_map_grass_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0054_09b0).run().assert_same();
     Diff::new(entry!(0x0054_0a40, destroy::tesland_scalar_deleting_destructor(Ptr, u32) -> Ptr))
         .with_destroy(0x0054_0800)
         .run()

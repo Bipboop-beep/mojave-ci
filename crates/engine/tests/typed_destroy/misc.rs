@@ -5,12 +5,11 @@ use engine_typed::main_unit::{destroy, MAIN};
 
 #[test]
 fn destroy_from_00802b50() {
-    Diff::new(entry!(0x0080_2b50, destroy::ni_t_map_debug_text_page_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAIN).with_destroy(0x0080_2bf0).run().assert_same();
+    Diff::new(entry!(0x0080_2b50, destroy::ni_t_map_debug_text_page_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0080_2bf0).run().assert_same();
     Diff::new(entry!(0x0080_2c80, destroy::ni_t_map_base_debug_text_page_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0080_2c50).run().assert_same();
     Diff::new(
         entry!(0x0082_eeb0, destroy::falloutaudio_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
     )
-    .family(&MAIN)
     .with_destroy(0x0082_ef50)
     .run()
     .assert_same();
@@ -36,7 +35,6 @@ fn destroy_from_00802b50() {
     Diff::new(
         entry!(0x0083_b610, destroy::ni_t_pointer_map_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&MAIN)
     .with_destroy(0x0083_b6b0)
     .run()
     .assert_same();
@@ -46,7 +44,7 @@ fn destroy_from_00802b50() {
     .with_destroy(0x0083_b710)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0084_3440, destroy::bgs_reconstruct_forms_in_all_files_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAIN).with_destroy(0x0084_34d0).run().assert_same();
+    Diff::new(entry!(0x0084_3440, destroy::bgs_reconstruct_forms_in_all_files_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0084_34d0).run().assert_same();
     Diff::new(
         entry!(0x0086_7150, destroy::bgs_movie_player_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
