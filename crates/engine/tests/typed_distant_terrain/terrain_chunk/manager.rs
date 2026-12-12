@@ -11,8 +11,8 @@ use super::{storage, World};
 use crate::world::free_allocation;
 use crate::world::{MEMORY_MANAGER_ALLOCATE, MEMORY_MANAGER_FREE};
 use engine_typed::distant_terrain::calls::{
-    ARRAY_REMOVE_AT, ARRAY_SET_AT, ARRAY_SET_SIZE, BS_FILE_READ, CLEAR_NODE_EFFECTS,
-    DESTROY_ELEMENTS, FILE_FINDER_GET_FILE, INIT_DISTANT_TEXTURE_BLENDING, LOADED_GRID_WORLD_RECT,
+    ARRAY_SET_AT, ARRAY_SET_SIZE, BS_FILE_READ, CLEAR_NODE_EFFECTS, DESTROY_ELEMENTS,
+    FILE_FINDER_GET_FILE, INIT_DISTANT_TEXTURE_BLENDING, LOADED_GRID_WORLD_RECT,
     POINTER_ARRAY_CONSTRUCT, POINTER_ARRAY_DESTRUCT, SCENE_GRAPH_FINISH,
     SET_VIEWPORT_CENTER_AND_EXTENTS,
 };
@@ -109,16 +109,6 @@ fn install_array_services(e: &mut Engine) {
         let data = e.mem.u32(a[0] + 4);
         let word = e.mem.u32(a[2]);
         e.mem.set_u32(data + 4 * a[1], word);
-        Ret::default()
-    });
-    e.register(ARRAY_REMOVE_AT, |e, a| {
-        let count = e.mem.u32(a[0] + 8);
-        let data = e.mem.u32(a[0] + 4);
-        for i in a[1]..count - a[2] {
-            let from = e.mem.u32(data + 4 * (i + a[2]));
-            e.mem.set_u32(data + 4 * i, from);
-        }
-        e.mem.set_u32(a[0] + 8, count - a[2]);
         Ret::default()
     });
 }

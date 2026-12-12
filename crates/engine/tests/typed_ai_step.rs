@@ -961,6 +961,7 @@ fn block(e: &mut Engine, seed: u32) -> u32 {
 fn step_pending_actions() {
     Diff::new(entry!(0x008b_a600, actor_step::pending_actions(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x0044_6390, 0x005f_f160])
         .inputs(&[Input::Of(&SEEDS), Input::Flag])
         .max_cases(192)
         .setup(|e, case| {
@@ -1011,6 +1012,7 @@ fn step_update_3d_model() {
     ))
     .common()
     .goes_by_address(&[0x005d_43c0, 0x005d_9f90])
+    .goes_by_address(&[0x005b_9b00, 0x005d_d560, 0x0060_7370])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {
@@ -1084,6 +1086,7 @@ fn step_light_value() {
         actor_step::calculate_light_value(Ptr<_>, u32, u8)
     ))
     .common()
+    .goes_by_address(&[0x004e_6540])
     .inputs(&[Input::Of(&SEEDS), Input::Flag, Input::Flag])
     .max_cases(192)
     .setup(|e, case| {
@@ -1101,6 +1104,7 @@ fn step_reparent_weapon() {
         actor_step::update_reparent_weapon(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x0044_6390, 0x0049_3830])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {
@@ -1224,6 +1228,7 @@ fn step_fade_update() {
     ))
     .common()
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x005b_9b00])
     .inputs(&[Input::Of(&SEEDS)])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);

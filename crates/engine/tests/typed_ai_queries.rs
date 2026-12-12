@@ -341,6 +341,7 @@ fn is_fleeing() {
     Diff::new(entry!(0x008a_6650, queries::is_fleeing(u32, u8) -> bool))
         .family(&AI_QUERIES)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0098_1990])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0x16, 0xa, 0x13, 0x12, 0]),

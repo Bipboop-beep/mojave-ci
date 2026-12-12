@@ -761,7 +761,7 @@ pub fn init_action_list(e: &mut Engine, reference: u32, list: u32) {
 /// A reference class's slot 0x224 (`TESObjectREFR`'s, `thiscall(this)`): whether the reference's
 /// own form type (the byte at +4, `00401170`) is in `0x3d..=0x40` or is `0x69`.
 pub fn kind_3d_to_40_or_69(e: &mut Engine, this: u32) -> bool {
-    let kind = e.mem.u8(this.wrapping_add(4));
+    let kind = scene::form_type(e, this);
     (0x3d..=0x40).contains(&kind) || kind == 0x69
 }
 

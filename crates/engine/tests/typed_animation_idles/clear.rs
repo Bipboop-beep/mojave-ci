@@ -34,7 +34,6 @@ const RTTI_PALETTE_KIND: u32 = 0x011f_4a04;
 const MODEL_QUEUE_NOT_EMPTY: u32 = 0x0049_3830;
 const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
 const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
-const PALETTE_OBJECT_RESET: u32 = 0x00a6_e960;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const WEAPON_SELECTOR: u32 = 0x390;
@@ -116,10 +115,6 @@ fn world_for(e: &mut Engine) {
         } else {
             e.mem.set_u32(a[0], 0);
         }
-        ret(0)
-    });
-    e.register(PALETTE_OBJECT_RESET, |e, a| {
-        log_call(e, PALETTE_OBJECT_RESET, a);
         ret(0)
     });
     e.register(REMOVE_CONTROLLER, |e, a| {

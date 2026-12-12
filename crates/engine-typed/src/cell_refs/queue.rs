@@ -53,8 +53,6 @@ use engine_core::{args, typed_call, Engine};
 const GAME_LOADER_POINTER: u32 = 0x011d_df38;
 /// The base form type whose references are never queued.
 const FORM_TYPE_NOT_QUEUED: u8 = 0xd;
-/// The reference's word that `00444d00` tests, and the bit it tests here.
-const REFERENCE_FLAGS_C8: u32 = 0xc8;
 const REFERENCE_FLAG_2: u32 = 2;
 /// The loader's two maps: the queued references and the references to queue later.
 const QUEUED_MAP: u32 = 8;
@@ -327,7 +325,15 @@ pub fn queue_reference(e: &mut Engine, this: u32, reference: u32, priority: u32,
         return;
     }
     if kind_test(e, reference)
-        && e.mem.u32(reference.wrapping_add(REFERENCE_FLAGS_C8)) & REFERENCE_FLAG_2 != 0
+        && typed_call!(
+            FAMILY,
+            0x0044_4d00,
+            super::methods::modelloader_get_offset_2(
+                e,
+                engine_core::Ptr::new(reference),
+                REFERENCE_FLAG_2
+            )
+        )
     {
         return;
     }

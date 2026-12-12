@@ -13,8 +13,7 @@
 
 use super::{
     actor_at, animation_at, block, dirty, idle_at, idle_form_at, loaded_world, vtable, world_for,
-    Runtime, ANIM_ACTION, GATE_OBJECT, HELD_ANSWER, IDLE_FORM_BYTE_ANSWER, IDLE_SEQUENCE_ANSWER,
-    VTABLE_ANIM_IDLE,
+    Runtime, ANIM_ACTION, GATE_OBJECT, HELD_ANSWER, IDLE_SEQUENCE_ANSWER, VTABLE_ANIM_IDLE,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -440,7 +439,6 @@ fn loaded_type_3_starts_the_current_idle() {
         .setup(|e, _case| {
             world_for(e);
             e.mem.set_u32(ANIM_ACTION, 0);
-            e.mem.set_u32(IDLE_FORM_BYTE_ANSWER, 0);
             e.mem.set_u32(IDLE_SEQUENCE_ANSWER, 0);
             let animation = animation_at(e);
             let actor = actor_at(e, animation);

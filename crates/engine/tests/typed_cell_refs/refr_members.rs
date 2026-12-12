@@ -194,6 +194,8 @@ fn set_child(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    const SLOT_PROCESS: u32 = 0x154;
+    e.register(R_VT_FN + SLOT_PROCESS, answer_of::<A_BASE_TEST>);
     super::joined_nodes(e);
     e.register(0x0055_9a70, |e, a| {
         const NODE_ITEM: u32 = 8;
@@ -314,7 +316,9 @@ fn block(e: &mut Engine, n: u32) -> u32 {
 /// stand-in.
 fn vtable(e: &mut Engine, node: bool, actor_slot: u32) -> u32 {
     let vt = e.mem.alloc(0x200);
-    for slot in [0xc, 0x10, 0x48, 0x4c, 0xf8, 0x100, 0x160, 0x1d0, 0x1f4] {
+    for slot in [
+        0xc, 0x10, 0x48, 0x4c, 0xf8, 0x100, 0x154, 0x160, 0x1d0, 0x1f4,
+    ] {
         e.mem.set_u32(vt + slot, R_VT_FN + slot);
     }
     if node {
@@ -941,6 +945,7 @@ fn is_large_object() {
     Diff::new(entry!(0x0056_b250, refr_members::is_large_object(u32) -> bool))
         .on_reference()
         .goes_by_address(&[0x0056_4e60])
+        .goes_by_address(&[0x0089_1170])
         .run()
         .assert_same();
 }

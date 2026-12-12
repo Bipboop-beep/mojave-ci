@@ -1124,6 +1124,7 @@ fn bd_key_array_create_and_load() {
     // The rotation key's load: the base part, then three words from the stream.
     Diff::new(entry!(0x00a2_c300, run_00a2bde0::rot_key_load(u32, u32)))
         .common()
+        .goes_by_address(&[0x00a2_9640])
         .setup(|e, _| {
             e.register(0x00a2_9640, |_, _| Ret::default());
             let stream = bd_input_stream(e);

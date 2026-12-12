@@ -233,6 +233,10 @@ fn push_node(e: &mut Engine, list: u32, item: u32) {
 }
 
 fn stand_ins(e: &mut Engine) {
+    const EXTRA_DATA: u32 = 0x28;
+    e.register(0x0042_1820, |e, a| {
+        ret(e.mem.u32(a[0] - EXTRA_DATA + CELL_DETACH))
+    });
     for page in PAGES {
         e.map(page, 0x1000);
     }
@@ -248,6 +252,10 @@ fn stand_ins(e: &mut Engine) {
         };
         e.register(VT_FN + slot, answer);
     }
+    const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
+    const ANY_INVENTORY: u32 = 0x004d_0360;
+    e.register(GET_INVENTORY_CHANGES, at::<R_CHANGES>);
+    e.register(ANY_INVENTORY, |_, a| ret(u32::from(a[0] != 0)));
     e.register(VT_FN + 0x1f4, |_, a| ret(a[0] + R_POSITION));
     e.register(VT_FN + 0x208, count::<PERSISTENT>);
     e.register(VT_FN + 0xc4, count::<RESETS>);
@@ -1351,6 +1359,7 @@ fn reattach_references() {
         .goes_by_address(&[0x0052_6100, 0x0052_6120, 0x0052_62a0, 0x0063_f7b0])
         .goes_by_address(&[0x005d_43c0])
         .goes_by_address(&[0x0042_1820, 0x0046_10d0, 0x0046_1580])
+        .goes_by_address(&[0x0040_1170])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(JIP),

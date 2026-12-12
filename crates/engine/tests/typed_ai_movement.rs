@@ -646,6 +646,7 @@ fn movement_location_looking_and_heading() {
     Diff::new(entry!(0x0093_1d90, movement::set_looking(Ptr<_>, f32)))
         .common()
         .on_actor(&ANGLES)
+        .goes_by_address(&[0x0057_5770])
         .run()
         .assert_same();
     // The turret behaviour byte (`0087eeb0`) is read in place.
@@ -653,6 +654,7 @@ fn movement_location_looking_and_heading() {
         .common()
         .ignore_calls(&[0x0087_eeb0])
         .on_actor(&ANGLES)
+        .goes_by_address(&[0x0057_57a0])
         .run()
         .assert_same();
 }

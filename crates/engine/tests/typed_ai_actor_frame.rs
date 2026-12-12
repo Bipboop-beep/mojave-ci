@@ -248,7 +248,7 @@ fn stand_ins(e: &mut Engine) {
     generic_at!(
         0x400 => 0x0040_4ee0, 0x401 => 0x0086_7950, 0x402 => 0x0048_f7f0, 0x403 => 0x005f_2420,
         0x405 => 0x0081_8b10, 0x406 => 0x0082_3c40,
-        0x408 => 0x0057_9670, 0x40a => 0x0064_8b00,
+         0x40a => 0x0064_8b00,
         0x40c => 0x0064_8050, 0x40d => 0x0066_dda0, 0x40e => 0x005e_58f0,
         0x410 => 0x0059_f3a0, 0x411 => 0x005f_92d0, 0x412 => 0x0049_38e0,
         0x414 => 0x0041_a250, 0x415 => 0x0041_8980, 0x416 => 0x00ad_8930, 0x417 => 0x00ad_8ce0,
@@ -928,6 +928,7 @@ fn actor_frame_update() {
     Diff::new(entry!(0x0088_6360, actor_frame::update(Ptr<_>, f32)))
         .in_place()
         .ignore_calls(FORM_TYPE_CALL)
+        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
         .max_cases(1024)
         .setup(|e, case| {
@@ -1078,6 +1079,7 @@ fn actor_frame_tests_and_getters() {
     ))
     .in_place()
     .on_actor()
+    .goes_by_address(&[0x0046_1580])
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_4990, actor_frame::refresh_swimming(Ptr<_>)))
@@ -1627,6 +1629,7 @@ fn actor_frame_update_merchant_respawn() {
     Diff::new(entry!(0x0088_6360, actor_frame::update(Ptr<_>, f32)))
         .in_place()
         .ignore_calls(FORM_TYPE_CALL)
+        .goes_by_address(&[0x0046_1580])
         .inputs(&[
             Input::Of(&SEEDS[..32]),
             Input::Of(&RESPAWN_CASES),
@@ -1691,6 +1694,7 @@ fn actor_frame_update_due_hour() {
     Diff::new(entry!(0x0088_6360, actor_frame::update(Ptr<_>, f32)))
         .in_place()
         .ignore_calls(FORM_TYPE_CALL)
+        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Of(&SEEDS[..32]), Input::Of(&DUE_WAITS)])
         .setup(|e, case| {
             let w = world(e, case.word(0), false);

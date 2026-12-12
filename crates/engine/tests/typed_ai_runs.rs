@@ -707,6 +707,7 @@ fn stage_change_1_swaps_the_effect_and_messages_the_player() {
     ))
     .family(&AI)
     .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -735,6 +736,7 @@ fn stage_change_2_swaps_the_effect_and_messages_the_player() {
     ))
     .family(&AI)
     .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -763,6 +765,7 @@ fn stage_change_3_swaps_the_effect_and_messages_the_player() {
     ))
     .family(&AI)
     .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -792,6 +795,7 @@ fn radiation_stage_change_calls_the_player_step_and_messages() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -893,6 +897,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
     Diff::new(entry!(0x008c_7830, run_008c7790::delete_second(u32, u32) -> u32))
         .family(&AI)
         .goes_by_address(&[0x0040_1030, 0x0055_a2d0])
+        .goes_by_address(&[0x0052_d240])
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             for address in [0x0055_a2d0, 0x00aa_63c0, 0x0052_d240, 0x0040_1030] {
@@ -1529,6 +1534,7 @@ fn contact_hit_checks_the_owner_and_dispatches() {
         0x008c_71b0,
         0x00c7_fa90,
     ])
+    .goes_by_address(&[0x004a_3a20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| contact_world(e, case.word(0)))
     .max_cases(16)
@@ -1554,6 +1560,7 @@ fn arrow_contact_passes_a_flying_arrows_contact() {
             0x008c_71b0,
             0x00c7_fa90,
         ])
+        .goes_by_address(&[0x004a_3a20])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
             Input::Of(&[0, 1, 2]),
@@ -1718,6 +1725,7 @@ fn push_scales_the_speed_and_marks_the_arrow() {
         0x0062_7920,
         0x0081_f1e0,
     ])
+    .goes_by_address(&[0x004b_5400])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_cases(16)
     .setup(|e, case| {
@@ -1877,6 +1885,7 @@ fn copy_three_words_copies_the_source() {
 fn construct_base_runs_the_base_then_clears_two_words() {
     Diff::new(entry!(0x008c_aab0, run_008caa70::construct_base(Ptr) -> Ptr))
         .family(&AI)
+        .goes_by_address(&[0x0044_fae0])
         .inputs(&[Input::Of(&[0, 4, 8])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x50);
@@ -2019,6 +2028,7 @@ fn forward_two_words_hands_each_to_its_callee() {
 fn cached_layer_asks_once() {
     Diff::new(entry!(0x008c_ddb0, run_008caa70::cached_layer() -> u32))
         .family(&AI)
+        .goes_by_address(&[0x005d_be10])
         .inputs(&[Input::Of(&[0, 7, 0x42])])
         .setup(|e, case| {
             e.map(0x011d_f000, 0x1000);
@@ -2103,6 +2113,7 @@ fn arrow_constructor_builds_its_process_and_counts() {
         .family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0046_a010])
         .inputs(&[Input::Of(&[0, 4])])
         .setup(|e, case| {
             e.map(0x011a_0000, 0x60000);
@@ -2443,6 +2454,7 @@ fn hit_reference_sticks_into_a_reference() {
         0x0062_2290,
         0x006f_a820,
     ])
+    .goes_by_address(&[0x004a_39f0, 0x004a_3a20])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_arrow_data(e);
@@ -2520,6 +2532,7 @@ fn hit_ground_sets_the_filter() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0043_b4f0, 0x0044_0460, 0x0062_2290, 0x0081_0f90])
+    .goes_by_address(&[0x004a_39f0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         map_arrow_data(e);
@@ -2571,6 +2584,7 @@ fn apply_collision_dispatches_by_type() {
         0x006f_a820,
         0x0081_0f90,
     ])
+    .goes_by_address(&[0x004a_39f0])
     .inputs(&[Input::Of(&[0, 1, 2, 7])])
     .setup(|e, case| {
         map_arrow_data(e);
@@ -2742,6 +2756,7 @@ fn hit_fall_takes_the_actor_controller_group() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0062_0b80, 0x0062_2290])
+    .goes_by_address(&[0x0057_3ed0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_arrow_data(e);
@@ -2905,6 +2920,7 @@ fn place_controller_builds_or_places_the_controller() {
     ])
     .goes_by_address(&[0x0052_5420])
     .goes_by_address(&[0x0085_7230])
+    .goes_by_address(&[0x004a_3a20, 0x0057_b1d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1]), Input::F32])
     .setup(|e, case| {
         map_controller_data(e);
@@ -3588,6 +3604,7 @@ fn remove_arrows_drops_or_deletes_matching_arrows() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x005b_e5c0, 0x0096_8670, 0x00ec_43fb])
+    .goes_by_address(&[0x0085_f810])
     .inputs(&[
         Input::Of(&[0x1a00]),
         Input::Of(&[2, 1]),
@@ -3768,6 +3785,7 @@ fn load_3d_names_the_loaded_node() {
     Diff::new(entry!(0x008c_fa40, run_008ce180::load_3d(Ptr, u32) -> u32))
         .family(&AI)
         .goes_by_address(&[0x0056_b2d0])
+        .goes_by_address(&[0x0043_8170])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             let node_answers = case.word(0);
@@ -3851,6 +3869,7 @@ fn finish_init_load_game_defers_finishes_or_drops() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0043_fcd0, 0x00ec_43fb])
     .goes_by_address(&[0x004a_ae30])
+    .goes_by_address(&[0x0046_a010])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, // A record with both form flags and no 3D: the drop path.
         0x09,
@@ -3986,6 +4005,7 @@ fn save_game_writes_the_arrow() {
             0x0082_5c00,
             0x00a6_df40,
         ])
+        .goes_by_address(&[0x004a_8b00])
         .inputs(&[Input::Of(&VARIANTS), Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -4073,6 +4093,7 @@ fn load_game_reads_the_arrow_back() {
             0x0082_5c00,
         ])
         .goes_by_address(&[0x004f_d3c0])
+        .goes_by_address(&[0x0085_7bd0])
         .inputs(&[Input::Of(&VARIANTS), Input::Word, Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);

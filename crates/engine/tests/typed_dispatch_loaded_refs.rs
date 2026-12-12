@@ -551,6 +551,7 @@ fn loaded_refs_item_change_init() {
         0x0052_7270,
         dispatch::loaded_refs::item_change_init(u32) -> u32
     ))
+    .goes_by_address(&[0x0076_b630])
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         world(e);

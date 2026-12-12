@@ -322,6 +322,7 @@ fn write_mbtowc() {
 fn write_putwch_nolock() {
     Diff::new(entry!(0x00ee_46af, write::putwch_nolock(u32) -> u32))
         .writes()
+        .goes_by_address(&[0x00ee_626f])
         .inputs(&[
             Input::Of(&[0x1234_00e9, 0x0a, 0x20ac]),
             Input::Of(&[2, 1, 0]),

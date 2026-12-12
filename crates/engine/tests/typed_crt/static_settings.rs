@@ -78,6 +78,7 @@ impl SettingDiff for Diff {
 fn setting_from_00f40b10() {
     Diff::new(entry!(0x00f4_0b10, static_settings::renderer_setting_1()))
         .with_setting(0x011c_7740, Some(0x011c_744c + VALUE))
+        .goes_by_address(&[0x0040_e130])
         .run()
         .assert_same();
     Diff::new(entry!(0x00f4_0c10, static_settings::renderer_setting_2()))
@@ -282,6 +283,7 @@ fn setting_from_00fb7510() {
         .assert_same();
     Diff::new(entry!(0x00fb_9520, static_settings::float_setting_1()))
         .with_setting(0x011f_9158, Some(0x0101_8204))
+        .goes_by_address(&[0x0040_e130])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_ae00, static_settings::float_setting_2()))
@@ -358,6 +360,7 @@ fn setting_from_00fbc2c0() {
         .assert_same();
     Diff::new(entry!(0x00fb_cba0, static_settings::float_setting_3()))
         .with_setting(0x0126_7b10, Some(0x010c_42a8))
+        .goes_by_address(&[0x0040_e130])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_cc10, static_settings::float_setting_4()))
@@ -474,6 +477,7 @@ fn setting_from_00fbc2c0() {
 fn setting_from_00fbd300() {
     Diff::new(entry!(0x00fb_d300, static_settings::float_setting_31()))
         .with_setting(0x0126_7da4, Some(0x0101_6264))
+        .goes_by_address(&[0x0040_e130])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_d330, static_settings::float_setting_32()))

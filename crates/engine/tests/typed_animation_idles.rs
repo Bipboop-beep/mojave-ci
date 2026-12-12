@@ -149,7 +149,6 @@ pub const LOAD_IDLE_KF_ANSWER: u32 = CTRL + 0x24; // the idle path's
 pub const IDLE_SEQUENCE_ANSWER: u32 = CTRL + 0x30; // Animation::IdleSequence's
 pub const USES_BLOCKS_ANSWER: u32 = CTRL + 0x34; // the save's block test
 pub const FORM_ID_FOUND: u32 = CTRL + 0x38; // the load form id's found byte
-pub const IDLE_FORM_BYTE_ANSWER: u32 = CTRL + 0x4c;
 pub const HELD_ANSWER: u32 = CTRL + 0x58; // the process's held object
 /// The globals the idle runtime reads: the data handler, the model loader, the save and load
 /// game, the diagnostics setting, the player, the pipboy query, the vat's object, the time
@@ -448,10 +447,6 @@ pub fn runtime_stand_ins(e: &mut Engine) {
             log(e, (0x5b5e & 0xff00) | i, *w);
         }
         ret(0)
-    });
-    e.register(0x005f_f770, |e, a| {
-        log_call(e, 0x005f_f770, a);
-        ret(e.mem.u32(IDLE_FORM_BYTE_ANSWER))
     });
     // The `NiRefObject`'s destructor slot (the release's last vcall when the count reaches 0).
     e.register(REF_OBJECT_DESTRUCTOR, |e, a| {

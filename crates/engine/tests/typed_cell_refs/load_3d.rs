@@ -289,7 +289,6 @@ const INIT_ANIMATION_CALLEES: &[u32] = &[
     0x0056_1d90,
     0x0084_a6d0,
     0x0047_aec0,
-    0x0043_8170,
     0x0043_81b0,
     0x0047_a520,
     0x0048_fef0,
@@ -317,7 +316,6 @@ const INIT_ANIMATION_CALLEES: &[u32] = &[
     0x008a_16d0,
     0x004b_f220,
     0x004c_8c10,
-    0x0044_6390,
     0x0044_7330,
     0x0044_7300,
     0x0044_7850,
@@ -364,7 +362,18 @@ fn answer(e: &mut Engine, object: u32, slot: u32, value: u32) {
 
 /// The stand-ins: the answering callees, the virtual slots, and those that do what the load relies
 /// on.
+const ADDON_KEY: u32 = 0x0102_0304;
+const ADDON_NODE_NAME: u32 = 0x0120_2ddc;
+
 fn load_stand_ins(e: &mut Engine) {
+    e.map(ADDON_NODE_NAME, 4);
+    let name = e.mem.alloc(4);
+
+    e.mem.set_u32(ADDON_NODE_NAME, name);
+    e.map(0x0109_b220, 4);
+    e.register(0x00fd_f05c, |_, _| Ret::default());
+    e.register(0x00fd_f100, |_, _| Ret::default());
+    e.register(0x00a5_b690, |_, a| ret(a[0]));
     super::joined_nodes(e);
     for &(addr, float, _) in CALLEES {
         let at = answer_at(addr);
@@ -492,7 +501,21 @@ fn vtable(e: &mut Engine, own: &[(u32, u32)]) -> u32 {
 /// A node: its `IsNode` answers itself or 0, its `IsFadeNode` the seed's.
 fn node(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
     let n = object(e, vt);
-    answer(e, n, 0xc, if d.next(5) == 0 { 0 } else { n });
+    const EXTRA_DATA: u32 = 0x10;
+    const EXTRA_COUNT: u32 = 0x14;
+    const EXTRA_NAME: u32 = 8;
+    const FLAGS: u32 = 0xc;
+    const ADDONS: u32 = 0x10;
+    let entry = e.mem.alloc(FLAGS + 4);
+    let list = e.mem.alloc(4);
+    e.mem.set_u32(entry + EXTRA_NAME, ADDON_KEY);
+    e.mem
+        .set_u32(entry + FLAGS, if d.next(2) == 0 { 0 } else { ADDONS });
+    e.mem.set_u32(list, entry);
+    e.mem.set_u32(n + EXTRA_DATA, list);
+    e.mem.set_u16(n + EXTRA_COUNT, d.next(2) as u16);
+    let can_be_null = e.mem.u32(e.mem.u32(ADDON_NODE_NAME)) == 0;
+    answer(e, n, 0xc, if d.next(5) == 0 && can_be_null { 0 } else { n });
     answer(e, n, 0x10, if d.next(3) == 0 { 0 } else { n });
     n
 }
@@ -590,6 +613,9 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
     e.set_global(MINUS_ONE_FLOAT, -1.0f32);
     e.set_global(FLOAT_MAX, f32::MAX);
     load_stand_ins(e);
+    let name = e.mem.u32(ADDON_NODE_NAME);
+    e.mem
+        .set_u32(name, if seed & 1 == 1 { ADDON_KEY } else { 0 });
     let vt = vtable(e, &[]);
     let members = |after| MEMBERS.iter().filter(move |m| m.1 == after);
     let picks = CALLEES.iter().flat_map(|&(addr, _, picks)| {
@@ -602,6 +628,14 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
             Object => object(e, vt),
         };
         e.mem.set_u32(answer_at(addr), value);
+        const GET_TELEPORT: u32 = 0x0056_8e50;
+        const CELL: u32 = 0x40;
+        if addr == GET_TELEPORT && value != 0 {
+            let door = object(e, vt);
+            let cell = if d.next(2) == 0 { 0 } else { object(e, vt) };
+            e.mem.set_u32(door + CELL, cell);
+            e.mem.set_u32(value, door);
+        }
     }
     e.set_global(HEALTH_LEFT_ALONE, 0.0f64);
     e.set_global(RANDOM_DIVISOR, 100.0f64);
@@ -850,6 +884,7 @@ fn tes_object_refr_load_3d() {
         .goes_by_address(&[0x0052_7080])
         .goes_by_address(&[0x0050_8100, 0x0050_8d70, 0x005d_43c0, 0x0098_adb0])
         .goes_by_address(&[0x0040_ab30, 0x0044_7300, 0x0093_7090, 0x0094_4300])
+        .goes_by_address(&[0x0056_5090, 0x0070_58c0, 0x0070_5b10, 0x00a5_bdd0])
         .inputs(&[
             Input::Of(Box::leak(seeds.into_boxed_slice())),
             Input::Of(&[0, 1, 0x100]),

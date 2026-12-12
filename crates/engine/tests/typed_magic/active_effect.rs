@@ -1080,6 +1080,7 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
         Input::Of(&[0, 1]),
     ])
     .setup(|e, c| {
+        super::reference_counter(e);
         let version = [0x29u8, 0x2a, 0x41, 0x48][c.word(0) as usize];
         save_world(e, version, false);
         for k in 0..0x80u32 {
@@ -1453,6 +1454,7 @@ fn load_game_buffer_reads_the_effect_and_hit_effects() {
     .goes_by_address(&[0x0044_dee0, 0x0098_4f60])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
+        super::reference_counter(e);
         save_world(e, 0x2a, false);
         let this = effect(e);
         let game = e.mem.u32(SAVE_LOAD_GAME);

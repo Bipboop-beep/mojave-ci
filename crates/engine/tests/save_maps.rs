@@ -107,23 +107,40 @@ fn in_square(square: u32) -> f32 {
     (square as i32 as f32) * 4096.0 + 100.0
 }
 
-/// A form object: vtable with every slot at `SLOT_FNS + slot`, type at +4, id at +0xc, the detach
-/// time at +0x20, grid x and y at +0x24 and +0x28 (i32 bits), a place at +0x2c (floats in that grid
-/// square) and its worldspace at +0x30, and for a cell at +0xc0 too, where the cell references
-/// family's `TESObjectCELL::GetWorldSpace` (`0054ddd0`) reads it.
+const GRID_Y: u32 = 0x70;
+const PLACE: u32 = 0x74;
+const WORLD_SPACE: u32 = 0x78;
+const PARENT_CELL: u32 = 0x7c;
+const INTERIOR: u32 = 0x80;
+
 fn form(e: &mut Engine, vtable: u32, id: u32, f: Form, world: u32) -> u32 {
     let o = e.mem.alloc(FORM_SIZE);
     e.mem.set_u32(o, vtable);
     e.mem.set_u8(o + 4, f.kind);
     e.mem.set_u32(o + 0xc, id);
-    e.mem.set_u32(o + 0x20, f.detached);
+    const EXTRAS: u32 = 0x28;
+    const HEAD: u32 = 4;
+    const PRESENCE: u32 = 8;
+    const DETACH_TIME: u8 = 0x0b;
+    const KIND: u32 = 4;
+    const VALUE: u32 = 0xc;
+    if f.detached != 0 {
+        let extra = e.mem.alloc(VALUE + 4);
+        e.mem.set_u8(extra + KIND, DETACH_TIME);
+        e.mem.set_u32(extra + VALUE, f.detached);
+        e.mem.set_u32(o + EXTRAS + HEAD, extra);
+        e.mem.set_u8(
+            o + EXTRAS + PRESENCE + u32::from(DETACH_TIME / 8),
+            1 << (DETACH_TIME % 8),
+        );
+    }
     e.mem.set_u32(o + 0x24, f.x);
-    e.mem.set_u32(o + 0x28, f.y);
+    e.mem.set_u32(o + GRID_Y, f.y);
     let place = e.mem.alloc(12);
     e.mem.set_f32(place, in_square(f.x));
     e.mem.set_f32(place + 4, in_square(f.y));
-    e.mem.set_u32(o + 0x2c, place);
-    e.mem.set_u32(o + 0x30, world);
+    e.mem.set_u32(o + PLACE, place);
+    e.mem.set_u32(o + WORLD_SPACE, world);
     e.mem.set_u32(o + CELL_WORLD_SPACE, world);
     o
 }
@@ -406,18 +423,17 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
     e.register(0x0048_39c0, |_, a| {
         ret(FORMS.with(|f| *f.borrow().get(&a[0]).unwrap_or(&0)))
     });
-    // detach time
-    // An interior cell: the byte at +0x34 (the exe tests the cell's flags).
-    e.register(0x0042_5fd0, |e, a| ret(u32::from(e.mem.u8(a[0] + 0x34))));
+    e.register(0x0042_5fd0, |e, a| {
+        ret(u32::from(e.mem.u8(a[0] + INTERIOR)))
+    });
     e.register(0x0054_4c30, |e, a| ret(e.mem.u32(a[0] + 0x24)));
-    e.register(0x0054_4c60, |e, a| ret(e.mem.u32(a[0] + 0x28)));
-    // A reference's parent cell: the word at +0x38 (0: placed by its worldspace).
-    e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + 0x38)));
-    e.register(0x0057_5d70, |e, a| ret(e.mem.u32(a[0] + 0x30)));
+    e.register(0x0054_4c60, |e, a| ret(e.mem.u32(a[0] + GRID_Y)));
+    e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + PARENT_CELL)));
+    e.register(0x0057_5d70, |e, a| ret(e.mem.u32(a[0] + WORLD_SPACE)));
     e.register(SLOT_FNS + 0xf0, |e, a| {
         ret(u32::from(e.mem.u8(a[0] + 4) == 0x3a))
     });
-    e.register(SLOT_FNS + 0x1f4, |e, a| ret(e.mem.u32(a[0] + 0x2c)));
+    e.register(SLOT_FNS + 0x1f4, |e, a| ret(e.mem.u32(a[0] + PLACE)));
     // The changes map's removal, the flags' clear, the reference's move, the warning, the note.
     e.register(0x0056_1ef0, |_, _| Ret::default());
     e.register(0x0084_5cc0, |_, _| Ret::default());
@@ -534,7 +550,8 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
         // (the exe then tests the parent for being an interior).
         let interior = c >= w.buffered && c < w.buffered + w.interior;
         if r >= w.buffered && (interior || r % 2 == 1) {
-            e.mem.set_u32(reference + 0x38, cells_made[c as usize]);
+            e.mem
+                .set_u32(reference + PARENT_CELL, cells_made[c as usize]);
         }
         let change = add(e, id, flags);
         if r < w.buffered {
@@ -556,7 +573,7 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
                 y,
             };
             let reference = form(e, vtable, id, f, world);
-            e.mem.set_u32(reference + 0x38, parent);
+            e.mem.set_u32(reference + PARENT_CELL, parent);
             reference
         };
         // Cells of the next worldspace on the expired exterior cells' grid squares, not expired,
@@ -620,7 +637,7 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
             },
             worlds[0],
         );
-        e.mem.set_u8(inside + 0x34, 1);
+        e.mem.set_u8(inside + INTERIOR, 1);
         add(e, 0x0012_0000, 0x4000_0000);
         forms.insert(0x0012_0000, inside);
         for (k, flags) in [4u32, 0xc].into_iter().enumerate() {
@@ -1017,6 +1034,7 @@ fn cleanup_expired_data_diff() {
     ])
     // The expiry queue: its construction, inserts, finds, flush and destruction.
     .ignore_calls(&[0x0084_b8b0, IN_PLACE[0], IN_PLACE[1]])
+    .goes_by_address(&[0x0046_10d0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(400_000)
     .setup(move |e, case| {

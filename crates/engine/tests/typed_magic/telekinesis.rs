@@ -824,6 +824,7 @@ fn constructor_destructors_and_factory() {
             0x0082_5c00,
         ])
         .goes_by_address(&[super::SETTING_FLAG])
+        .goes_by_address(&[0x0058_6150])
         .inputs(&[
             Input::Word,
             Input::Of(&[super::BASE_SPELL]),
@@ -1124,6 +1125,7 @@ fn finish_lets_go_and_ends_the_hit_effect() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004a_e750, 0x0096_11e0])
+        .goes_by_address(&[0x0096_1280])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             world(e);

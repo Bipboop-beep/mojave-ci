@@ -176,7 +176,7 @@ pub fn has_container(e: &mut Engine, this: u32) -> u32 {
         return 0;
     }
     let base = base_form(e, this);
-    let kind = e.mem.u8(base.wrapping_add(4));
+    let kind = super::scene::form_type(e, base);
     let offset = match kind {
         FORM_TYPE_CONTAINER => CONTAINER_OF_CONTAINER,
         FORM_TYPE_NPC | FORM_TYPE_CREATURE => CONTAINER_OF_ACTOR_BASE,

@@ -2392,6 +2392,7 @@ fn animation_sequence_list_construct_and_delete() {
         anim_object::list_construct(Ptr<_>) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0071_8d90])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         sequence_stand_ins(e);
@@ -2992,6 +2993,7 @@ fn animation_clear_group() {
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_b220, 0x0070_2640, 0x0080_41a0])
+    .goes_by_address(&[0x0062_86d0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 0x14, 0x15]),
         Input::F32,
@@ -3678,6 +3680,7 @@ fn animation_sequence_multiple_from_other() {
     ))
     .family(&animation::ANIMATION)
     .goes_by_address(&[0x0040_1000, 0x0040_f6e0])
+    .goes_by_address(&[0x0071_8d90])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x0400_0000, 0x1000);
@@ -4051,6 +4054,7 @@ fn animation_update_queued_reload_only() {
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0084_d030])
+    .goes_by_address(&[0x0049_3830])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         animation_object_pages(e);

@@ -1749,6 +1749,7 @@ fn set_center_and_radius() {
 fn ensure_world_bound() {
     Diff::new(entry!(0x0054_67e0, update::ensure_world_bound(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x0054_6890])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let s = scene(e);
@@ -1768,6 +1769,7 @@ fn node_update_world_bound() {
     Diff::new(entry!(0x00a5_e2d0, update::node_update_world_bound(Ptr<_>)))
         .common()
         .other_threads()
+        .goes_by_address(&[0x0054_6890])
         .inputs(&[
             Input::Of(&[0x0008_0000, 0, 0x0008_2000]),
             Input::F32,

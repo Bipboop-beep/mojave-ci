@@ -3315,6 +3315,7 @@ fn acquire_lists_procedures_and_loads() {
     // place (the first part's functions call that leaf themselves, so it is not in `IN_PLACE`).
     .ignore_calls(&[0x0055_9450])
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x007b_3fa0])
     .run()
     .assert_same();
 }

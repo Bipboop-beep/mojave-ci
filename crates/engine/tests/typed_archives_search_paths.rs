@@ -212,6 +212,7 @@ fn byte_swaps() {
     .assert_same();
     Diff::new(entry!(0x00af_d9d0, search_paths::archive_swap_record(u32)))
         .family(&archives::ARCHIVES)
+        .goes_by_address(&[0x00ec_3bda])
         .inputs(&[Input::Of(SEEDS)])
         .setup(swap_setup)
         .goes_by_address(&[0x00ec_3bad])
@@ -272,6 +273,7 @@ fn list_construct() {
         search_paths::search_list_construct(Ptr, u32, u32, u8) -> Ptr
     ))
     .family(&archives::ARCHIVES)
+    .goes_by_address(&[0x00aa_1a70, 0x00af_e9f0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0x101, 0xff00, 0x7f, 0])])
     .setup(|e, case| {
         stand_ins(e, case.word(1));
@@ -290,6 +292,7 @@ fn list_construct() {
 fn list_destruct() {
     Diff::new(entry!(0x00af_dcf0, search_paths::search_list_destruct(Ptr)))
         .family(&archives::ARCHIVES)
+        .goes_by_address(&[0x00af_ea20])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, case| {
             stand_ins(e, case.word(0));

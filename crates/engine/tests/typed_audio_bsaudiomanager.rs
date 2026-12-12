@@ -1351,6 +1351,7 @@ fn bsaudiomanager_00ad9f30() {
         audio::bsaudiomanager::bs_audio_manager_start_audio_thread(Ptr<BSAudioManager>)
     ))
     .manager_world()
+    .goes_by_address(&[0x00ae_78e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
@@ -1381,6 +1382,7 @@ fn bsaudiomanager_00ada020() {
         audio::bsaudiomanager::bs_audio_manager_suspend_audio_thread(Ptr<BSAudioManager>)
     ))
     .manager_world()
+    .goes_by_address(&[0x00ae_78e0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1403,6 +1405,7 @@ fn bsaudiomanager_00ada0f0() {
         audio::bsaudiomanager::bs_audio_manager_stop_audio_thread(Ptr<BSAudioManager>)
     ))
     .manager_world()
+    .goes_by_address(&[0x00ae_78e0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);

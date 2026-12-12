@@ -42,8 +42,10 @@ const INTERIOR_PICTURE: u32 = 0x0054_f500;
 
 /// The control page: the stand-ins' answers, then their counts.
 const MAP: u32 = 0x0310_0000;
-const MAIN_PASS_ANSWER: u32 = MAP;
-const WATER_ANSWER: u32 = MAP + 4;
+const RENDERER: u32 = 0x011f_4748;
+const RENDER_PASS: u32 = 0x200;
+const TEXTURE_HOLDER: u32 = 0x011f_9508;
+const WATER_ROOT: u32 = 0x011c_7c28;
 const FIRST_ANSWER: u32 = MAP + 8;
 const SECOND_ANSWER: u32 = MAP + 0xc;
 const EFFECT_ANSWER: u32 = MAP + 0x10;
@@ -115,7 +117,8 @@ const DOUBLES: [(u32, f64); 8] = [
     (0x0101_2060, 0.0),
     (0x0101_2070, 1.0),
 ];
-const PAGES: [u32; 15] = [
+const PAGES: [u32; 16] = [
+    0x011c_7000,
     0x011f_4000,
     0x011f_9000,
     0x011a_9000,
@@ -672,7 +675,7 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     {
         e.mem.set_u32(holder + HOLDER_COLOR + 4 * i as u32, *w);
     }
-    e.mem.set_u32(MAP + 0x38, holder);
+    e.mem.set_u32(TEXTURE_HOLDER, holder);
 
     let scene_root = object(e, vtable, 1);
     e.mem
@@ -700,7 +703,7 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
         }
     };
     let water = node(e, p.water, 1);
-    e.mem.set_u32(WATER_ANSWER, water);
+    e.mem.set_u32(WATER_ROOT, water);
     let grass = node(e, p.grass, 0);
     e.mem.set_u32(GRASS_NODE, grass);
     let precipitation = node(e, p.precipitation, 1);
@@ -725,7 +728,10 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     });
     e.mem.set_u32(FIRST_ANSWER, first);
     e.mem.set_u32(SECOND_ANSWER, second);
-    e.mem.set_u32(MAIN_PASS_ANSWER, p.main_pass);
+    let renderer = e.mem.alloc(RENDER_PASS + 4);
+    e.mem.set_u32(RENDERER, renderer);
+    e.mem
+        .set_u32(renderer + RENDER_PASS, u32::from(p.main_pass & 0xff == 0));
     e.mem.set_u32(EFFECT_ANSWER, 0x0719_0000);
     e.mem.set_u32(LAND_ANSWER, 0x071a_0000);
     e.mem.set_u32(HEIGHTS_ELSEWHERE, u32::from(p.elsewhere));
@@ -847,6 +853,7 @@ fn exterior_local_map_texture() {
         local_map::exterior_local_map_texture(u32, u32)
     ))
     .whole_picture_case()
+    .goes_by_address(&[0x0052_4c90])
     .inputs(&[Input::Of(SEEDS)])
     .expect_stops(Picture::fails_exterior_draw)
     .setup(|e, case| picture_world(e, Picture::draw(case.word(0)), true).to_vec())
@@ -880,6 +887,7 @@ fn take_exterior_local_map_picture() {
         local_map::take_exterior_local_map_picture(u32, u32)
     ))
     .whole_picture_case()
+    .goes_by_address(&[0x0052_4c90])
     .inputs(&[Input::Of(SEEDS)])
     .expect_stops(Picture::fails_exterior_draw)
     .setup(|e, case| picture_world(e, Picture::draw(case.word(0)), true).to_vec())
@@ -1121,6 +1129,7 @@ fn far_plane_rounds_by_thread() {
             local_map::take_exterior_local_map_picture(u32, u32)
         ))
         .whole_picture_case()
+        .goes_by_address(&[0x0052_4c90])
         .control_words(&[control])
         .inputs(&[Input::Of(&[0])])
         .setup(move |e, _| picture_world(e, exterior, true).to_vec())

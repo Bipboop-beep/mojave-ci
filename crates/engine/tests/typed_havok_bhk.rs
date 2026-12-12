@@ -9,6 +9,10 @@
 //! under test reach through `typed_call!`) run natively on the direct run, and by address on the
 //! run before it.
 
+#[path = "typed_havok/members.rs"]
+mod members;
+#[path = "typed_havok/serializable.rs"]
+mod serializable;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -134,6 +138,8 @@ mod phantom_area {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const AABB_PHANTOM_TABLE: u32 = 0x0103_0864;
+            crate::serializable::install(e, AABB_PHANTOM_TABLE);
             counters(e);
             e.register(PHANTOM_DESTRUCTOR, nothing);
             vec![e.mem.alloc(0x18)]
@@ -554,6 +560,8 @@ mod actions_area {
             .hk()
             .inputs(&[Input::Word])
             .setup(|e, _| {
+                const ACTION_TABLE: u32 = 0x0102_016c;
+                crate::serializable::install(e, ACTION_TABLE);
                 e.map(COUNT_ACTION, 4);
                 e.set_global(COUNT_ACTION, 3u32);
                 e.register(SERIALIZABLE_DESTRUCTOR, nothing);
@@ -723,6 +731,8 @@ mod actions_area {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const BINARY_ACTION_TABLE: u32 = 0x010c_5ef4;
+            crate::serializable::install(e, BINARY_ACTION_TABLE);
             for counter in [COUNT_ACTION, COUNT_BINARY_ACTION] {
                 e.map(counter, 4);
                 e.set_global(counter, 5u32);
@@ -743,6 +753,7 @@ mod actions_area {
         .hk()
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
+            e.register(0x00ff_20ac, |_, _| Ret::default());
             let (this, _, cinfo) = binary_action(e, 0, 0);
             e.mem.set_u32(cinfo + 4, 7);
             e.mem.set_u32(cinfo + 8, 8);
@@ -894,6 +905,7 @@ mod actions_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
+            crate::members::reference_calls(e);
             let this = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x20) };
             if c.word(0) == 1 {
                 let block = e.mem.alloc(0x20);
@@ -912,6 +924,7 @@ mod actions_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
+            crate::members::reference_calls(e);
             let this = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x20) };
             if c.word(0) == 1 {
                 let block = e.mem.alloc(0x20);
@@ -1022,6 +1035,8 @@ mod actions_area {
             .hk()
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
+                crate::members::reference_calls(e);
+
                 e.register(WORLD_REMOVE_ACTION, |_, _| answer(0x102));
                 let hk_world = e.mem.alloc(0x400);
                 let this = object(e, 0x30, &[(0x94, 0x0900_0094), (0xa0, 0x0900_00a0)], &[]);
@@ -1119,6 +1134,8 @@ mod actions_area {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const DASHPOT_TABLE: u32 = 0x010c_97e4;
+            crate::serializable::install(e, DASHPOT_TABLE);
             dashpot_chain(e);
             vec![e.mem.alloc(0x20)]
         })
@@ -1136,6 +1153,8 @@ mod actions_area {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
+            const DASHPOT_TABLE: u32 = 0x010c_97e4;
+            crate::serializable::install(e, DASHPOT_TABLE);
             dashpot_chain(e);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(1)]
@@ -1234,6 +1253,7 @@ mod actions_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
+            e.register(0x00ff_20ac, |_, _| Ret::default());
             let cinfo = e.mem.alloc(0x30);
             e.register_double(0x0900_00b4, move |_, _| answer(cinfo));
             for lane in 0..6u32 {
@@ -1494,6 +1514,8 @@ mod constraints_area {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const BALL_SOCKET_TABLE: u32 = 0x010c_8b0c;
+            crate::serializable::install(e, BALL_SOCKET_TABLE);
             map_counters(e);
             e.register(SERIALIZABLE_DESTRUCT, nothing);
             vec![e.mem.alloc(0x18)]
@@ -1809,8 +1831,11 @@ mod constraints_area {
             constraints::bhk_ball_socket_constraint_chain_destructor(Ptr)
         ))
         .goes_by_address(&[0x00d5_3220])
+        .goes_by_address(&[0x00c8_76a0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const CHAIN_TABLE: u32 = 0x010c_a06c;
+            crate::serializable::install(e, CHAIN_TABLE);
             e.map(COUNT_CHAIN_CLASS, 4);
             e.set_global(COUNT_CHAIN_CLASS, 10u32);
             e.register(CHAIN_DESTRUCTOR, nothing);
@@ -1875,6 +1900,8 @@ mod constraints_area {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
+            const CHAIN_TABLE: u32 = 0x010c_a06c;
+            crate::serializable::install(e, CHAIN_TABLE);
             e.map(COUNT_CHAIN_CLASS, 4);
             e.set_global(COUNT_CHAIN_CLASS, 10u32);
             e.register(CHAIN_DESTRUCTOR, nothing);
@@ -1966,6 +1993,12 @@ mod constraints_area {
         .assert_same();
     }
 
+    fn chain_settings(e: &mut Engine) {
+        for (setting, value) in [(0x0101_8180, 0.1), (0x010d_0c80, 0.2), (0x0101_e2bc, 0.3)] {
+            e.map(setting, 4);
+            e.mem.set_f32(setting, value);
+        }
+    }
     #[test]
     fn chain_create_data() {
         Diff::new(entry!(
@@ -1975,6 +2008,8 @@ mod constraints_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
+            chain_settings(e);
+
             let word = e.tls() + SCOPE_WORD;
             e.mem.set_u32(word, 0x55);
             let block = e.mem.alloc(0x60);
@@ -2081,6 +2116,8 @@ mod constraints_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0x3f80_0000, 0x4040_0000])])
         .setup(|e, c| {
+            chain_settings(e);
+
             let word = e.tls() + SCOPE_WORD;
             e.mem.set_u32(word, 0x55);
             let source = e.mem.alloc(0x40);
@@ -4401,6 +4438,8 @@ mod blend_controller_area {
             .hk()
             .inputs(&[Input::Word])
             .setup(|e, _| {
+                const BOX_SHAPE_TABLE: u32 = 0x0103_093c;
+                crate::serializable::install(e, BOX_SHAPE_TABLE);
                 map_counters(e);
                 e.map(0x0126_8000, 0x1000);
                 e.register(0x00c8_77b0, |_, _| Ret::default());
@@ -4453,6 +4492,8 @@ mod blend_controller_area {
             .hk()
             .inputs(&[Input::Of(&[0x4020_0000, 0xc040_0000])])
             .setup(|e, c| {
+                crate::members::copy_members(e);
+
                 let cinfo = e.mem.alloc(0x30);
                 e.register_double(SLOT_B4, move |_, _| answer(cinfo));
                 for lane in 0..4u32 {
@@ -4461,7 +4502,8 @@ mod blend_controller_area {
                 let this = object(e, 0x40, &[(0xb4, SLOT_B4)], &[]);
                 let process = e.mem.alloc(0x20);
                 e.mem.set_f32(process + 0x10, f32::from_bits(c.word(0)));
-                vec![this, 0x5150, process]
+                let clone = crate::members::clone_receiver(e, this);
+                vec![this, clone, process]
             })
             .run()
             .assert_same();
@@ -4873,7 +4915,15 @@ mod blend_controller_area {
             ))
             .hk()
             .inputs(&[Input::Word, Input::Word])
-            .setup(|_e, _| vec![0x1000, 0x2000])
+            .setup(|e, _| {
+                const READ_CINFO: u32 = 0x00ff_20ac;
+                const LOAD: u32 = 0x00a5_d610;
+                e.register(READ_CINFO, |_, _| Ret::default());
+                e.register(LOAD, |_, _| Ret::default());
+                let this = crate::object(e, 0x20, &[], &[]);
+                let stream = e.mem.alloc(0x100);
+                vec![this, stream]
+            })
             .run()
             .assert_same();
         }
@@ -4887,6 +4937,8 @@ mod blend_controller_area {
             .hk()
             .inputs(&[Input::Word])
             .setup(|e, _| {
+                const BREAKABLE_TABLE: u32 = 0x010c_98bc;
+                crate::serializable::install(e, BREAKABLE_TABLE);
                 counters(e);
                 e.register(SERIALIZABLE_DESTRUCT, nothing);
                 vec![e.mem.alloc(0x10)]
@@ -4964,6 +5016,8 @@ mod blend_controller_area {
             .goes_by_address(&[0x00aa_1460])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
+                const BREAKABLE_TABLE: u32 = 0x010c_98bc;
+                crate::serializable::install(e, BREAKABLE_TABLE);
                 counters(e);
                 e.register(SERIALIZABLE_DESTRUCT, nothing);
                 e.register(0x00aa_1460, nothing);
@@ -5443,6 +5497,8 @@ mod blend_controller_area {
             .hk()
             .inputs(&[Input::Word])
             .setup(|e, _| {
+                const BV_TREE_TABLE: u32 = 0x0104_dbac;
+                crate::serializable::install(e, BV_TREE_TABLE);
                 e.map(BV_TREE_SHAPE_COUNT, 4);
                 e.set_global(BV_TREE_SHAPE_COUNT, 3u32);
                 e.map(0x0126_8000, 0x1000);
@@ -5484,6 +5540,8 @@ mod blend_controller_area {
             .hk()
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
+                crate::members::copy_members(e);
+
                 let can_share = c.word(0) & 1 != 0;
                 let clone_exists = c.word(0) & 2 != 0;
                 let tree = tree(e, &[(0xd0, 0x7000_00d0), (0x48, 0x7000_0048)]);
@@ -5496,7 +5554,8 @@ mod blend_controller_area {
                     0
                 };
                 e.register_double(0x7000_0048, move |_, _| answer(copy));
-                vec![tree.this, e.mem.alloc(0x10), 0x3000]
+                let clone = crate::members::clone_receiver(e, tree.this);
+                vec![tree.this, clone, 0x3000]
             })
             .run()
             .assert_same();
@@ -5786,6 +5845,8 @@ mod blend_controller_area {
             .hk()
             .inputs(&[Input::Word])
             .setup(|e, _| {
+                const CACHING_PHANTOM_TABLE: u32 = 0x010c_4694;
+                crate::serializable::install(e, CACHING_PHANTOM_TABLE);
                 map_counters(e);
                 e.map(0x0126_8000, 0x1000);
                 e.register(0x00c9_f3b0, nothing);
@@ -6360,6 +6421,7 @@ mod blend_controller_area {
                 bhk_constraint::bhk_constraint_link_object(Ptr, u32)
             ))
             .hk()
+            .goes_by_address(&[0x00a8_9af0])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let cinfo = e.mem.alloc(0x20);
@@ -6781,7 +6843,10 @@ mod blend_controller_area {
                     e.mem.set_u32(a[1] + 0x38, count);
                     Ret::default()
                 });
-                let this = e.mem.alloc(0x20);
+                const USE_SLOT: u32 = 0x90;
+                const STEP: u32 = 0x0900_0090;
+                let this = slot_object(e, &[(USE_SLOT, STEP)]);
+                quiet(e, &[STEP]);
                 if c.word(0) != 2 {
                     e.mem.set_u32(this + 8, current);
                 }
@@ -6802,6 +6867,10 @@ mod blend_controller_area {
             .inputs(&[Input::Of(&[0, 1])])
             .expect_stops(|c| c.word(0) == 1)
             .setup(|e, c| {
+                crate::members::reference_calls(e);
+
+                e.register(0x00fd_f05c, |_, _| Ret::default());
+                e.register(0x00fd_f060, |_, _| Ret::default());
                 reference_doubles(e);
                 route_allocation(e);
                 let this = slot_object(e, &[(0x8c, 0x0900_000d), (0xbc, 0x0900_000e)]);
@@ -7004,6 +7073,11 @@ mod blend_controller_area {
             .hk()
             .inputs(&[Input::Of(&[1, 2, 3, 4])])
             .setup(|e, c| {
+                for setting in [0x010c_b790, 0x0108_cb00, 0x0103_0ff0] {
+                    e.map(setting, 4);
+                    e.mem.set_f32(setting, 0.5);
+                }
+
                 reference_doubles(e);
                 let (stream, reader, _) = stream_fixture(e);
                 route_allocation(e);

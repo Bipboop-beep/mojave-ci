@@ -278,6 +278,8 @@ fn world(e: &mut Engine) {
     Rtti::name_types(e, &types);
     let mut rtti = Rtti::new(e, RECORDS, 0x700);
     let finds_nothing = rtti.class(e, &[], &[TYPE_FORM]);
+    const EFFECT_VTABLE: u32 = 0x0101_2834;
+    e.put_vtable(EFFECT_VTABLE, &slots);
     e.put_vtable(vtable(TYPE_OTHER), &slots);
     Rtti::give(e, vtable(TYPE_OTHER), finds_nothing);
     for (kind, descriptor) in CAST_TYPES {
@@ -395,6 +397,11 @@ fn world(e: &mut Engine) {
             ret(e.mem.alloc(a[1]))
         }
     });
+    for ctor in [0x0048_3370, 0x0048_8f50, 0x0048_2c50] {
+        e.register(ctor, |_, a| ret(a[0]));
+    }
+    e.register(0x0096_a2d0, |_, _| ret(0));
+    e.register(0x0040_3e20, |_, a| ret(a[0] + 4));
     e.register(0x0040_9060, |e, a| logged(e, 0x9060, a));
     e.register(0x0046_ffb0, |e, a| logged(e, 0xffb0, a));
     // The C runtime's thread data, as `__getptd_noexit` (the crt family's) finds it: the FLS getter

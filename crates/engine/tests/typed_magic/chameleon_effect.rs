@@ -115,6 +115,7 @@ fn copy_builds_a_chameleon_effect() {
         .goes_by_address(&[0x0040_1000])
         .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
         .goes_by_address(&[super::SETTING_FLAG])
+        .goes_by_address(&[0x0058_6150])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = make_effect(e);

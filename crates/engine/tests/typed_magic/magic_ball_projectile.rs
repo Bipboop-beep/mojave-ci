@@ -1028,6 +1028,7 @@ fn init_load_game_remakes_the_light() {
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
+        e.register(0x0048_39c0, |_, _| Ret::default());
         world(e);
         let word = case.word(0);
         let this = object(e, &[(0x1d0, 0x0300_01d0), (0x1f4, 0x0300_01f4)]);

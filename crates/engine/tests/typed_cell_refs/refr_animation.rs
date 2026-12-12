@@ -101,7 +101,6 @@ const BATCH_NATIVES: &[u32] = &[
 const NONE: &[Pick] = &[Word(0)];
 const MAYBE_OBJECT: &[Pick] = &[Word(0), Object, Object];
 const AN_OBJECT: &[Pick] = &[Object];
-const SMALL: &[Pick] = &[Word(0), Word(1), Word(2), Word(3)];
 const POINTER: &[Pick] = &[Word(0x0c00_1000), Word(0x0c00_2000)];
 /// `0.0` as +0 and -0, a denormal, a NaN and values either side of it.
 const VALUES: &[Pick] = &[
@@ -118,7 +117,6 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x004f_ede0, Bits),
     (0x0051_94d0, Bits),
     (0x0056_8e50, Fixed(&[Word(0), Word(0x100), Word(0x1234)])),
-    (0x0055_e200, Bits),
     (
         0x0048_4e60,
         Fixed(&[Word(0), Word(0x0f00_0001), Word(0x0f00_0002)]),
@@ -128,7 +126,6 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0047_1c20, Bits),
     (0x0042_5fd0, Bits),
     (0x0058_7ff0, Fixed(NONE)),
-    (0x0058_8030, Fixed(NONE)),
     (0x0040_5430, Bits),
     (0x00ec_43fb, Fixed(MAYBE_OBJECT)),
     (0x004b_f220, Fixed(&[Word(0), Object, Object, Object])),
@@ -190,7 +187,6 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0047_aa60, Fixed(NONE)),
     (0x0041_8200, Fixed(&[Word(0), Object, Object])),
     (0x0041_ae10, Fixed(NONE)),
-    (0x0044_6390, Fixed(SMALL)),
     (0x0044_7330, Fixed(&[Word(0x0b10_0000)])),
     (0x0044_7300, Fixed(&[Word(0x0b20_0000)])),
     (0x0044_7850, Fixed(NONE)),
@@ -266,6 +262,8 @@ fn write_buffer(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    e.register(0x00a5_b690, |_, a| ret(a[0]));
+    e.map(0x0109_b220, 4);
     for (i, &(addr, kind)) in (0u32..).zip(CALLEES) {
         let at = answer_at(addr);
         let count = COUNTS + 4 * i;
@@ -439,6 +437,12 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     ] {
         e.map(page, 0x1000);
     }
+    const WORLD_SPACE: u32 = 0x0d00_0000;
+    e.map(WORLD_SPACE, 0x100);
+    const EQUIPPED: u32 = 0x0b40_0000;
+    const WEAPON_SELECTOR: u32 = 0xf4;
+    e.map(EQUIPPED, WEAPON_SELECTOR + 1);
+    e.mem.set_u8(EQUIPPED + WEAPON_SELECTOR, (seed & 3) as u8);
     stand_ins(e);
     let vt = vtable(e, &[]);
     for &(addr, kind) in CALLEES {
@@ -532,7 +536,9 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         );
         let weapon = if d.next(3) == 0 { 0 } else { object(e, vt) };
         if weapon != 0 {
-            e.mem.set_u32(weapon + 8, d.next(4));
+            let equipped = object(e, vt);
+            e.mem.set_u8(equipped + WEAPON_SELECTOR, d.next(4) as u8);
+            e.mem.set_u32(weapon + 8, equipped);
         }
         answer(e, process, 0x148, weapon);
         answer(e, process, 0x474, u32::from(d.next(4) == 0));
@@ -629,6 +635,7 @@ fn must_ref_persist() {
     Diff::new(entry!(0x0056_5260, refr_animation::must_ref_persist(u32) -> bool))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x0046_1580, 0x0051_94d0])
         .run()
         .assert_same();
 }
@@ -731,6 +738,7 @@ fn init_animation() {
         ])
         .goes_by_address(&[0x005d_43c0, 0x0075_9450, 0x0098_adb0])
         .goes_by_address(&[0x0040_ab30, 0x0044_7300])
+        .goes_by_address(&[0x0047_fd90])
         .setup(|e, case| vec![animation_world(e, case.word(0))])
         .stack_bytes(0x400)
         .run()

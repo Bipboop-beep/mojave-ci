@@ -99,6 +99,7 @@ fn construct() {
         ni_mem_stream::construct(Ptr<NiMemStream>, u32, u32) -> Ptr<NiMemStream>
     ))
     .family(&CRT)
+    .goes_by_address(&[0x00aa_1d10])
     .inputs(&[Input::Of(&[0x1234, 0x0bad_0000]), Input::Of(&[0, 0x40])])
     .setup(|e, case| {
         world(e, 0);
@@ -123,6 +124,7 @@ fn destructors() {
         ni_mem_stream::scalar_deleting_destructor(Ptr<NiMemStream>, u8) -> Ptr<NiMemStream>
     ))
     .family(&CRT)
+    .goes_by_address(&[0x00aa_1d30])
     .inputs(&inputs)
     .setup(setup)
     .run()

@@ -1011,6 +1011,7 @@ fn move_mobile_object() {
     ))
     .common()
     .goes_by_address(&[0x004f_f7e0, 0x005d_10f0])
+    .goes_by_address(&[0x0043_7bd0, 0x0052_4c90])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&TIMES),
@@ -1037,6 +1038,7 @@ fn move_actor() {
     // The forms family's random number (`00487f50`), its double logged.
     .goes_by_address(&[0x0048_7f50])
     .goes_by_address(&[0x004f_f7e0, 0x005d_10f0])
+    .goes_by_address(&[0x0043_7bd0, 0x0052_4c90, 0x0060_8d80])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&TIMES[..2]),
@@ -1058,6 +1060,13 @@ fn move_step() {
     Diff::new(entry!(0x0088_6cb0, movement_step::step(Ptr<_>, f32, u32)))
         .common()
         .goes_by_address(&[0x0050_8100, 0x0052_5420, 0x0055_2490, 0x0064_4a50])
+        .goes_by_address(&[
+            0x0043_7bd0,
+            0x004a_3a20,
+            0x0052_4c90,
+            0x0056_1580,
+            0x00c8_cce0,
+        ])
         .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
         .max_cases(768)
         .setup(|e, case| {
@@ -1602,6 +1611,14 @@ fn move_pass_with_the_step_in_its_slot() {
     .goes_by_address(&[0x007d_f1f0, 0x005d_e0f0, 0x005b_e5c0, 0x0096_8670])
     .ignore_calls(&[0x0071_7e50])
     .goes_by_address(&[0x0050_8100, 0x0052_5420, 0x0055_2490, 0x0064_4a50])
+    .goes_by_address(&[
+        0x0043_7bd0,
+        0x0044_4d00,
+        0x004a_3a20,
+        0x0052_4c90,
+        0x0056_1580,
+        0x00c8_cce0,
+    ])
     .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES[..2]), Input::Flag])
     .max_cases(512)
     .setup(|e, case| {

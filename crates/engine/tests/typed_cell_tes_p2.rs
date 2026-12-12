@@ -1353,6 +1353,7 @@ fn tes_get_cell_priority_classes_a_cell() {
         0x0054_4c30,
         0x0054_4c60,
     ])
+    .goes_by_address(&[0x00ec_7d40])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word, Input::Word])
     .setup(|e, case| {
         map_common(e);
@@ -1987,6 +1988,7 @@ fn fn_0045b020_calls_the_setup_routines() {
     Diff::new(entry!(0x0045_b020, tes_p2::fn_0045b020()))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0064_9e40, 0x0066_2760])
+        .goes_by_address(&[0x004d_e580, 0x004f_92e0])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             silence(
@@ -2011,6 +2013,7 @@ fn fn_0045b050_calls_the_teardown_routines() {
     Diff::new(entry!(0x0045_b050, tes_p2::fn_0045b050()))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0064_9ec0, 0x0066_27e0])
+        .goes_by_address(&[0x004f_9360])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             silence(
@@ -2946,6 +2949,7 @@ fn tes_test_cell_logs_and_loads() {
         0x0096_d810,
         0x0096_eb40,
     ])
+    .goes_by_address(&[0x0040_8da0, 0x0055_9450])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);

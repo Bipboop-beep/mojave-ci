@@ -421,6 +421,7 @@ fn impact_handling() {
         0x009b_f470,
         0x00a5_9c60,
     ])
+    .goes_by_address(&[0x0044_4d00, 0x004a_39f0, 0x005d_e0a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let missing_target = case.word(0) == 1;

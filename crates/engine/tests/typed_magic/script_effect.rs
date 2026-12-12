@@ -45,6 +45,10 @@ fn world(e: &mut Engine, _locals: bool, version: u32) {
     e.mem.set_u32(SPELL_PTR, SPELL_VTABLE);
     e.mem.set_u32(SPELL_VTABLE + 0x18, SPELL_TYPE_FN);
     e.register_double(SPELL_TYPE_FN, |_, _| 6u32.into_ret());
+    const SETTING: u32 = 0x14;
+    const SCRIPT_FLAGS: u32 = 0x98;
+    let setting = e.mem.alloc(SCRIPT_FLAGS + 4);
+    e.mem.set_u32(EFFECT_PTR + SETTING, setting);
     e.mem.set_u32(EFFECT_PTR + 0x1c, EFFECT_LIST);
     e.register_double(0x0040_4390, |_, _| 25i32.into_ret());
     e.register_double(0x0040_44d0, |_, _| 3i32.into_ret());

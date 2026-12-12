@@ -140,6 +140,7 @@ fn magic_hit_effect_construct() {
     ))
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
+        super::reference_counter(e);
         e.mem.map(BLOCK, 0x1000);
         e.mem.map(0x0101_6000, 0x1000);
         e.mem.set_u32(
@@ -171,6 +172,7 @@ fn magic_model_hit_effect_construct() {
     .goes_by_address(&[0x0044_dee0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
+        super::reference_counter(e);
         e.mem.map(BLOCK, 0x1000);
         e.mem.map(0x0101_6000, 0x1000);
         e.mem.set_u32(LIFETIME, 2.5f32.to_bits());
@@ -197,6 +199,7 @@ fn magic_shader_hit_effect_construct() {
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
+        super::reference_counter(e);
         e.mem.map(BLOCK, 0x1000);
         e.mem.map(0x0101_6000, 0x1000);
         e.mem.set_u32(LIFETIME, 2.5f32.to_bits());

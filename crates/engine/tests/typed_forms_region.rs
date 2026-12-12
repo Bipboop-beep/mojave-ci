@@ -1894,7 +1894,13 @@ fn player_region_list_is_embedded_and_world_change_notifies_only_active_worlds()
             e.mem.set_u8(tes + TESTING, case.word(2) as u8);
             let region = dirty_region(e, 0x24);
             e.mem.set_u32(region + FLAGS, case.word(1) * ACTIVE);
-            vec![region, case.word(0)]
+            const WORLD_FLAGS: u32 = 0x4c;
+            let world = if case.word(0) == 0 {
+                0
+            } else {
+                dirty_region(e, WORLD_FLAGS + WORD_SIZE)
+            };
+            vec![region, world]
         })
         .run()
         .assert_same();
@@ -2638,6 +2644,7 @@ fn region_savers_keep_header_bytes_swap_order_and_optional_map_name() {
 fn landscape_accessors_cover_missing_empty_equal_and_different_names() {
     let check = |diff: Diff| {
         diff.record()
+            .goes_by_address(&[0x0040_8da0])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, case| {
                 install_record_resources(e, 0);
@@ -2664,7 +2671,6 @@ fn landscape_accessors_cover_missing_empty_equal_and_different_names() {
     };
     Diff::new(entry!(0x004f_2a70, region::get_canopy_texture(Ptr, Ptr) -> u32))
         .with(check)
-        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_2ab0, region::set_canopy_texture(Ptr, Ptr) -> bool))

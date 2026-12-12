@@ -501,6 +501,7 @@ fn command_line(e: &mut Engine, n: u32) -> u32 {
 fn wincmdln() {
     Diff::new(entry!(0x00ed_d655, misc6::wincmdln() -> u32))
         .by_address()
+        .goes_by_address(&[0x00ed_417e])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), Input::Flag])
         .setup(|e, case| {
             area(e);
@@ -578,6 +579,7 @@ fn bump_heap(e: &mut Engine, failing: u32) {
 fn setenvp() {
     Diff::new(entry!(0x00ed_d6b4, misc6::setenvp() -> i32))
         .by_address()
+        .goes_by_address(&[0x00ed_417e])
         .inputs(&[Input::Of(&[2, 0, 1, 3]), Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, case| {
             area(e);

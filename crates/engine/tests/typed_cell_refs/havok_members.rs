@@ -72,6 +72,11 @@ fn marks<const MARK: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 /// The world of a seed: the stand-ins, the counters (the last seed at `u32::MAX`, so they wrap) and
 /// the identity quaternion (the exe's words on seed 0, distinct ones on the others).
 fn world(e: &mut Engine, seed: u32) {
+    const WORLD_OBJECT: u32 = 0x0103_0394;
+    crate::serializable::install(e, WORLD_OBJECT);
+    const ENTITY: u32 = 0x0103_02bc;
+    crate::serializable::install(e, ENTITY);
+    e.register(0x00c9_05b0, nothing);
     e.map(0x0126_8000, 0x1000);
     e.map(0x010c_7000, 0x1000);
     e.map(ROUTER, 0x1000);
@@ -370,7 +375,16 @@ impl Deleted for Diff {
             .inputs(&[Input::Of(SEEDS), Input::Of(FLAGS)])
             .setup(|e, case| {
                 world(e, case.word(0));
-                vec![patterned(e, 0x1c), case.word(1)]
+                let this = patterned(e, 0x1c);
+                const OBJECT: u32 = 8;
+                const FRAME: u32 = 0x210;
+                let other = if case.word(0) & 1 == 0 {
+                    0
+                } else {
+                    patterned(e, FRAME + 4)
+                };
+                e.mem.set_u32(this + OBJECT, other);
+                vec![this, case.word(1)]
             })
     }
 }
@@ -396,6 +410,7 @@ fn havok_entity_delete() {
     ))
     .deleted()
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00c9_d620])
     .run()
     .assert_same();
 }

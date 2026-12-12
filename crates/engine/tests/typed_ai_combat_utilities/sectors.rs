@@ -261,6 +261,7 @@ fn compute_optimal_weapon_ranges() {
     ))
     .family(&AI)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
