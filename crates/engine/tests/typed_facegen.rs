@@ -210,6 +210,7 @@ fn facegen_differential_apply_morph() {
         morph::differential_apply(Ptr<_>, u32, u32, f32)
     ))
     .common()
+    .goes_by_address(&[0x0054_95f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&WEIGHTS),
@@ -241,6 +242,7 @@ fn facegen_statistical_apply_morph() {
         morph::statistical_apply(Ptr<_>, u32, u32, f32)
     ))
     .common()
+    .goes_by_address(&[0x0054_95f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&WEIGHTS),
@@ -287,6 +289,7 @@ fn facegen_statistical_apply_morph() {
 fn facegen_copy_base() {
     Diff::new(entry!(0x0065_3340, morph::copy_base(u32, u32)))
         .common()
+        .goes_by_address(&[0x0049_ec60, 0x0054_95f0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[12, 32]),

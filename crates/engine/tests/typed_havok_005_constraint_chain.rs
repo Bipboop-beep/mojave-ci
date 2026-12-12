@@ -145,6 +145,7 @@ mod constraint_chain {
             cc::bhk_constraint_chain_destructor(Ptr)
         ))
         .goes_by_address(&[CONSTRAINT_DESTRUCT])
+        .goes_by_address(&[0x00c8_76a0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             e.register(SERIALIZABLE_KILL, nothing);

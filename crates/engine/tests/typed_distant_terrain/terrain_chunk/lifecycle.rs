@@ -871,6 +871,7 @@ fn attaches_the_loaded_chunk_and_builds_two_distinct_water_bounds() {
     .family(&game_update::GAME_UPDATE)
     .family(&multibound::MULTIBOUND)
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x004a_ff00])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(move |e, case| {
         let w = World::new(e);

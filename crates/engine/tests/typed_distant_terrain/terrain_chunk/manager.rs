@@ -169,6 +169,7 @@ fn manager_loads_settings_and_creates_only_the_missing_roots() {
     .family(&scene::SCENE)
     .translation_calls_plainly(&[0x0040_19d0])
     .ignore_calls(&[0x00ec_6054])
+    .goes_by_address(&[0x004a_ff00])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = World::new(e);

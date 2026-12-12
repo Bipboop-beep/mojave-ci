@@ -29,6 +29,13 @@ const BATCH_NATIVES: &[u32] = &[
     0x0040_ab30,
     0x0043_b9d0,
     0x0043_c4b0,
+    0x0040_37b0,
+    0x0040_37d0,
+    0x0040_8da0,
+    0x004a_c110,
+    0x0054_95f0,
+    0x005d_d590,
+    0x0060_7310,
 ];
 
 /// The test's words: counters, what the doubles saw, the file found on which look-up, the age.

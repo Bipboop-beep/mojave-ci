@@ -401,7 +401,8 @@ fn world(e: &mut Engine) {
         e.register(ctor, |_, a| ret(a[0]));
     }
     e.register(0x0096_a2d0, |_, _| ret(0));
-    e.register(0x0040_3e20, |_, a| ret(a[0] + 4));
+    const EMPTY_VALUE: u32 = 0x0120_2800;
+    e.map(EMPTY_VALUE, 4);
     e.register(0x0040_9060, |e, a| logged(e, 0x9060, a));
     e.register(0x0046_ffb0, |e, a| logged(e, 0xffb0, a));
     // The C runtime's thread data, as `__getptd_noexit` (the crt family's) finds it: the FLS getter
@@ -475,6 +476,7 @@ impl Settings for Diff {
             .family(&leaf::LEAVES)
             .family(&dispatch::DISPATCH)
             .goes_by_address(FORMS_BY_ADDRESS)
+            .goes_by_address(&[0x0040_3e20])
             .max_calls(2_000)
     }
     fn counter(self, at: u32) -> Diff {

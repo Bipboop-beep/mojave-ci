@@ -175,6 +175,7 @@ mod character_proxy {
             cp::bhk_character_proxy_link_object(Ptr<cp::BhkCharacterProxy>, u32)
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x00a8_9af0])
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let info = e.mem.alloc(0x80);

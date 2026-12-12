@@ -165,6 +165,7 @@ fn garbage_simple_helpers() {
     Diff::new(entry!(0x00867f70, garbage::collector::fn_00867f70() -> bool))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0078_d200])
         .setup(|e, _| {
             world(e);
             Vec::new()
@@ -246,6 +247,7 @@ fn checks_the_inner_objects_destruction_flag() {
     Diff::new(entry!(0x0086_8250, garbage::collector::fn_00868250(Ptr) -> bool))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0078_d200])
         .inputs(&[Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {
             world(e);
@@ -274,6 +276,7 @@ fn garbage_array_helpers() {
     Diff::new(entry!(0x008691b0, garbage::collector::fn_008691b0(Ptr) -> bool))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0078_d200])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             world(e);

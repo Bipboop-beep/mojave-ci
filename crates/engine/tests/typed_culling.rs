@@ -1799,6 +1799,7 @@ fn node_update_world_bound() {
         .common()
         .main_thread(4)
         .float_abs(2f32.powi(-14))
+        .goes_by_address(&[0x0054_6890])
         .inputs(&[
             Input::Of(&[0x0008_0000, 0, 0x0008_2000]),
             Input::F32,

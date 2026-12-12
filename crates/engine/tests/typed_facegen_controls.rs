@@ -291,7 +291,8 @@ const MATRIX_VECTOR: &[u32] = &[
 
 impl Face for Diff {
     fn face(self) -> Diff {
-        self.family(&facegen::FACEGEN)
+        self.goes_by_address(&[0x0060_b3b0, 0x0060_b980])
+            .family(&facegen::FACEGEN)
             .family(&leaf::LEAVES)
             .family(&engine_typed::scripts::SCRIPTS)
             .goes_by_address(MATRIX_VECTOR)

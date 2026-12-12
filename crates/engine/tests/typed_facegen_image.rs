@@ -282,6 +282,7 @@ fn facegen_image_colour_vector() {
         .family(&leaf::LEAVES)
         .ignore_calls(&IGNORED)
         .goes_by_address(&[0x0044_dee0])
+        .goes_by_address(&[0x004b_70d0])
         .inputs(&[Input::Of(&[3, 0, 1, 2, 4, 5, 6])])
         .setup(|e, case: &Case| {
             stand_ins(e);

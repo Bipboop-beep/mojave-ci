@@ -541,6 +541,7 @@ fn steps_anim_action() {
         actor_steps::set_block(Ptr<_>, u8) -> bool
     ))
     .on_world_with_process(&[Input::Of(&BOOLS)], |w, case| vec![w.actor, case.word(1)])
+    .goes_by_address(&[0x0054_07b0])
     .run()
     .assert_same();
 }
@@ -640,6 +641,7 @@ fn steps_player() {
         actor_steps::would_talk_to_player(Ptr<_>, Ptr<_>) -> bool
     ))
     .on_world_with_process(&[], |w, _| vec![w.player, w.actor])
+    .goes_by_address(&[0x0043_7bf0])
     .run()
     .assert_same();
     Diff::new(entry!(

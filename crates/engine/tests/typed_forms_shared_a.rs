@@ -195,6 +195,9 @@ fn block(e: &mut Engine, size: u32) -> u32 {
 
 /// The world: knobs, globals, vtables and the doubles. `seed` picks the random numbers.
 fn world(e: &mut Engine, seed: u32) {
+    const GUARD: u32 = 0x011c_4b4c;
+    e.map(GUARD, 4);
+    e.mem.set_u32(GUARD, 1);
     e.map(KNOBS, WORLD_SIZE);
     e.map(GLOBALS, PAGE);
     e.mem.set_u32(SAVE_BUFFER, SAVE_AREA);
@@ -442,6 +445,7 @@ fn copy_full_name() {
         form_components::copy_full_name(u32, u32)
     ))
     .forms()
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e, 0);
@@ -458,6 +462,7 @@ fn copy_full_name() {
 fn full_name_differs() {
     Diff::new(entry!(0x0048_7140, form_components::full_name_differs(u32, u32) -> bool))
         .forms()
+        .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 3, 4]),

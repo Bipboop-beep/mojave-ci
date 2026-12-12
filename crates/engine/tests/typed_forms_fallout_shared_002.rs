@@ -164,6 +164,7 @@ fn ap_0066dce0_weapon_cost() {
     ))
     .goes_by_address(&[0x0040_3e20])
     .goes_by_address(&[0x0082_1660])
+    .goes_by_address(&[0x0044_6390])
     .cases()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
@@ -1302,6 +1303,7 @@ fn bp_005e45e0_queue_files() {
         0x005e_45e0,
         bgsbodypart::bgs_body_part_queue_files(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0040_48e0])
     .cases()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -2215,6 +2217,7 @@ fn ac_0066e390_save_game() {
 #[test]
 fn ac_0066e590_detection_record() {
     Diff::new(entry!(0x0066_e590, actorcause::fn_0066e590(Ptr) -> Ptr))
+        .goes_by_address(&[0x0043_5de0])
         .cases()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
@@ -2314,6 +2317,7 @@ fn ac_0066e440_load_game() {
         0x0086_4a60,
         0x0096_a2d0,
     ])
+    .goes_by_address(&[0x0043_5de0])
     .cases()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -2573,6 +2577,7 @@ fn cp_0058a450_destructor() {
             0x0068_08b0,
         ])
         .goes_by_address(&[0x008d_7dc0])
+        .goes_by_address(&[0x0058_b600, 0x0058_b630])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let w0 = case.word(0);

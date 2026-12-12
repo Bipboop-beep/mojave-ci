@@ -562,6 +562,7 @@ fn collision_ni_to_hk() {
     // pair of velocities, each test; floats.
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00c8_cce0])
         .inputs(&inputs(&[
             &[
                 Input::Flag,
@@ -593,6 +594,7 @@ fn collision_ni_to_hk() {
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
         .goes_by_address(&[0x00c8_d0f0])
+        .goes_by_address(&[0x00c8_cce0])
         .inputs(&inputs(&[
             &[
                 Input::Flag,

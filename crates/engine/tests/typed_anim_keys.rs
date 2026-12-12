@@ -1153,6 +1153,7 @@ fn bd_key_array_create_and_load() {
     ))
     .common()
     .goes_by_address(&[0x0040_1050])
+    .goes_by_address(&[0x00a2_9640])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_read_setup(0x00a2_9640))
     .run()
@@ -1222,6 +1223,7 @@ fn bd_key_array_create_and_load() {
     ))
     .common()
     .goes_by_address(&[0x0040_1050])
+    .goes_by_address(&[0x00a2_9640])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         bd_allocator(e);

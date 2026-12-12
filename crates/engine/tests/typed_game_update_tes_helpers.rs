@@ -61,7 +61,7 @@ const CELL_HAVOK_WORLD: u32 = 0x0041_b9a0;
 
 /// The callees that stand in, by index: stand-in `K` counts at `COUNTS + 4K` and answers
 /// `ANSWERS + 4K`.
-const STAND_INS: [u32; 12] = [
+const STAND_INS: [u32; 11] = [
     0x00fd_f05c, // EnterCriticalSection
     0x0082_f1f0, // the leave
     VT_SLOT_8,
@@ -70,15 +70,14 @@ const STAND_INS: [u32; 12] = [
     0x0055_4910,
     0x0055_49d0,
     0x00c6_7430,
-    0x004e_7ff0,
     0x0055_7990,
     CELL_HAVOK_WORLD,
     0x0054_97a0, // the cell's node
 ];
-const WATER_NODE: u32 = 8;
-const CELL_TOGGLE: u32 = 9;
-const HAVOK_WORLD: u32 = 10;
-const CELL_NODE: u32 = 11;
+const WATER_ROOT_SLOT: u32 = 0x011c_7c28;
+const CELL_TOGGLE: u32 = 8;
+const HAVOK_WORLD: u32 = 9;
+const CELL_NODE: u32 = 10;
 /// The `.hkx` suffix the save appends.
 const HKX_SUFFIX: u32 = 0x0101_7cec;
 /// The grid's slot 8, registered here.
@@ -145,7 +144,7 @@ fn world(e: &mut Engine, seed: u32) {
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    register!(0 1 2 3 4 5 6 7 8 9 10 11);
+    register!(0 1 2 3 4 5 6 7 8 9 10);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -210,6 +209,7 @@ fn scaled_frame_seconds() {
 fn tes_lock_step() {
     Diff::new(entry!(0x0045_3860, tes_helpers::lock_step(Ptr, u8)))
         .common()
+        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 0xffff_ffff, 0x101]),
             Input::Of(&[0, 1, 0x100, 0xff]),
@@ -248,6 +248,7 @@ fn tes_lock_wrappers() {
     .assert_same();
     Diff::new(entry!(0x0045_38c0, tes_helpers::leave_lock(Ptr)))
         .common()
+        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -452,6 +453,7 @@ fn tes_file_finder_exist() {
 fn tes_cell_or_grid() {
     Diff::new(entry!(0x0045_6a60, tes_helpers::cell_or_grid_query(Ptr) -> u32))
         .common()
+        .goes_by_address(&[0x0045_1010])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0, 0x0700_0000]),
@@ -674,7 +676,8 @@ fn show_world(e: &mut Engine, seed: u32, interior: u32) -> u32 {
     e.mem.set_u32(grid + 0x10, slots);
     e.mem.set_u32(tes + 8, grid);
     let water = patterned(e, 0x40);
-    answer(e, WATER_NODE, water);
+    e.map(WATER_ROOT_SLOT, 4);
+    e.mem.set_u32(WATER_ROOT_SLOT, water);
     e.mem.set_u32(KIND_FLAGS, 0x0f0f_0f0f ^ seed);
     tes
 }
@@ -688,6 +691,7 @@ fn tes_show_kind() {
     .common()
     .family(&dispatch::DISPATCH)
     .family(&scene::SCENE)
+    .goes_by_address(&[0x004e_7ff0])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(&[0, 1, 2]),

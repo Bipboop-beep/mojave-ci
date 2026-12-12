@@ -31,8 +31,6 @@ const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
 const RTTI_PALETTE_KIND: u32 = 0x011f_4a04;
 
 /// The callees that are not native, so each needs a stand-in.
-const MODEL_QUEUE_NOT_EMPTY: u32 = 0x0049_3830;
-const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
 const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
@@ -97,14 +95,6 @@ fn world_for(e: &mut Engine) {
     e.register(VT_FN + 0x3e8, |e, a| {
         log_call(e, VT_FN + 0x3e8, a);
         ret(e.mem.u32(HELD_ANSWER))
-    });
-    e.register(MODEL_QUEUE_NOT_EMPTY, |e, a| {
-        log_call(e, MODEL_QUEUE_NOT_EMPTY, a);
-        ret(u32::from(e.mem.u32(a[0] + 0x104) != 0))
-    });
-    e.register(KF_MODEL_RELEASE, |e, a| {
-        log_call(e, KF_MODEL_RELEASE, a);
-        ret(0)
     });
     e.register(SIMPLE_LIST_POP_FRONT, |e, a| {
         log_call(e, SIMPLE_LIST_POP_FRONT, a);
@@ -361,6 +351,8 @@ fn reload_targets_reaims_the_manager_sequences() {
                     const INVALID_BLEND_INDEX: u32 = 0x0109_6968;
                     e.map(0x0109_6000, 0x1000);
                     e.mem.set_u8(INVALID_BLEND_INDEX, u8::MAX);
+                    const BUCKETS: u32 = 0xc;
+                    e.mem.set_u32(palette + BUCKETS, 0);
                     const PALETTE_ITEM_COUNT: u32 = 0x14;
                     e.mem.set_u32(palette + PALETTE_ITEM_COUNT, 0);
                     let first = controller_at(e, RTTI_CONTROLLER_FIRST);

@@ -74,6 +74,9 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(FACTIONS + 4 * i, 0x6b6b_6b6b ^ i);
     }
     // Slots 0x0 to 0x0c of a component; slots 0x48 and 0x4c of a form.
+    for faction in [FACTION_A, FACTION_B, FACTION_C, FACTION_D] {
+        e.mem.set_u32(faction, FORM_VTABLE);
+    }
     let component_slots: Vec<u32> = (0..4).map(|i| STAND_INS + 0x10 * i).collect();
     e.put_vtable(COMPONENT_VTABLE, &component_slots);
     let mut form_slots = vec![0u32; 0x14];
@@ -103,7 +106,7 @@ fn fill(e: &mut Engine, size: u32) -> u32 {
 trait Base {
     fn b(self) -> Diff;
     fn flag_setter(self) -> Diff;
-    fn constructor(self, initialize: Option<u32>) -> Diff;
+    fn constructor(self) -> Diff;
     fn destructor(self) -> Diff;
 }
 
@@ -114,8 +117,8 @@ impl Base for Diff {
     fn flag_setter(self) -> Diff {
         faction_flag_setter(self)
     }
-    fn constructor(self, initialize: Option<u32>) -> Diff {
-        constructor(self, initialize)
+    fn constructor(self) -> Diff {
+        constructor(self)
     }
     fn destructor(self) -> Diff {
         destructor(self)
@@ -470,12 +473,14 @@ fn component(e: &mut Engine, size: u32) -> u32 {
     c
 }
 
-fn constructor(d: Diff, initialize: Option<u32>) -> Diff {
-    d.b().setup(move |e, _| {
+fn constructor(d: Diff) -> Diff {
+    d.b().setup(|e, _| {
         world(e);
-        if let Some(init) = initialize {
-            answered(e, init, 4);
-        }
+        const DESCRIPTION_OWNER: u32 = 0x011c_5490;
+        const DESCRIPTION_BYTES: u32 = 16;
+        const ASSIGN: u32 = 0x0040_37f0;
+        e.map(DESCRIPTION_OWNER, DESCRIPTION_BYTES);
+        e.register(ASSIGN, |_, _| Ret::default());
         vec![component(e, 0x10)]
     })
 }
@@ -490,7 +495,7 @@ fn destructor(d: Diff) -> Diff {
 #[test]
 fn members_construct_attack_damage() {
     Diff::new(entry!(0x0047_fdc0, component_members::construct_attack_damage(u32) -> u32))
-        .constructor(None)
+        .constructor()
         .run()
         .assert_same();
 }
@@ -498,7 +503,7 @@ fn members_construct_attack_damage() {
 #[test]
 fn members_construct_attributes() {
     Diff::new(entry!(0x0047_ff70, component_members::construct_attributes(u32) -> u32))
-        .constructor(None)
+        .constructor()
         .run()
         .assert_same();
 }
@@ -506,7 +511,7 @@ fn members_construct_attributes() {
 #[test]
 fn members_construct_description() {
     Diff::new(entry!(0x0048_2c50, component_members::construct_description(u32) -> u32))
-        .constructor(Some(0x0048_2c80))
+        .constructor()
         .run()
         .assert_same();
 }
@@ -514,7 +519,7 @@ fn members_construct_description() {
 #[test]
 fn members_construct_enchantable() {
     Diff::new(entry!(0x0048_30a0, component_members::construct_enchantable(u32) -> u32))
-        .constructor(Some(0x0048_30d0))
+        .constructor()
         .run()
         .assert_same();
 }
@@ -576,6 +581,7 @@ fn name_test(e: &mut Engine, case: &Case, at: usize) {
 fn members_icon_text() {
     Diff::new(entry!(0x0048_1230, component_members::icon_text(u32, u32) -> u32))
         .b()
+        .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
         .inputs(&[Input::Of(SEXES), Input::Of(&[0, 1, 0x0100, 0x0101])])
         .setup(|e, case| {
             world(e);
@@ -592,6 +598,7 @@ fn members_icon_text() {
 fn members_message_icon_text() {
     Diff::new(entry!(0x0048_1280, component_members::message_icon_text(u32, u32) -> u32))
         .b()
+        .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
         .inputs(&[Input::Of(SEXES), Input::Of(&[0, 1, 0x0100, 0x0101])])
         .setup(|e, case| {
             world(e);
@@ -608,6 +615,7 @@ fn members_message_icon_text() {
 fn members_message_icon_has_name() {
     Diff::new(entry!(0x0048_12d0, component_members::message_icon_has_name(u32) -> u32))
         .b()
+        .goes_by_address(&[0x0040_48e0])
         .inputs(&[Input::Of(&[0, 1, 0xff])])
         .setup(|e, case| {
             world(e);

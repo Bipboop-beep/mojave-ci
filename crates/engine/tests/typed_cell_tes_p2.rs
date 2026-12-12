@@ -156,6 +156,8 @@ fn zero_vector(_: &mut Engine, _: &[u32]) -> Ret {
 
 /// Maps every page these functions' globals and settings live in.
 fn map_common(e: &mut Engine) {
+    const EMPTY_TEXT: u32 = 0x0101_1584;
+    e.map(EMPTY_TEXT, 1);
     for page in [
         0x0101_7000,
         0x011a_d000,
@@ -637,6 +639,7 @@ fn tes_set_world_space_switches_the_world() {
     ])
     .goes_by_address(&[0x0052_6270, 0x0070_43c0])
     .goes_by_address(&[0x0052_d3b0])
+    .goes_by_address(&[0x0043_d4d0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1247,6 +1250,13 @@ fn tes_init_models_to_load_walks_the_grid() {
     ])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
+        const CELL: u32 = 0x4000;
+        const SECOND_CELL: u32 = 0x4100;
+        const EXTENT: u32 = 0x100;
+        for at in [CELL, SECOND_CELL] {
+            e.map(at, EXTENT);
+        }
+
         e.map(CONTROL, 0x1000);
         loading_world(e);
         let this = tes_object(e);
@@ -1259,8 +1269,8 @@ fn tes_init_models_to_load_walks_the_grid() {
         e.mem.set_u32(CONTROL + 32, slot);
         e.mem.set_u32(CONTROL + 8, 0x5000);
         e.mem
-            .set_u32(CONTROL + 12, if case.word(2) == 0 { 0x4000 } else { 0 });
-        e.mem.set_u32(CONTROL + 16, 0x4100);
+            .set_u32(CONTROL + 12, if case.word(2) == 0 { CELL } else { 0 });
+        e.mem.set_u32(CONTROL + 16, SECOND_CELL);
         e.mem.set_u32(CONTROL + 20, u32::from(case.word(2) == 2));
         e.mem.set_u32(CONTROL + 24, 0);
         e.mem.set_u32(CONTROL + 28, 0);
@@ -3011,6 +3021,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
     ])
     .goes_by_address(&[0x0045_7fe0, 0x0070_37e0])
     .goes_by_address(&[0x0095_26a0])
+    .goes_by_address(&[0x0044_a670, 0x0046_1960, 0x0055_9450])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);

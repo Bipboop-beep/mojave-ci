@@ -207,6 +207,7 @@ fn create_clone_builds_the_controller() {
     Diff::new(entry!(0x00a4_2e90, frustum_fov::create_clone(Ptr, Ptr) -> Ptr))
         .family(&ANIMATION)
         .goes_by_address(&[0x00a5_7620])
+        .goes_by_address(&[0x00a5_7640])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             if case.word(0) == 0 {
@@ -233,6 +234,7 @@ fn create_clone_builds_the_controller() {
 fn factory_builds_the_controller() {
     Diff::new(entry!(0x00a4_2ee0, frustum_fov::create() -> Ptr))
         .family(&ANIMATION)
+        .goes_by_address(&[0x00a5_7640])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             if case.word(0) == 0 {

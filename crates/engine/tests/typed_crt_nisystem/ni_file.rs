@@ -256,12 +256,14 @@ fn construct_and_destroy() {
         .assert_same();
     Diff::new(entry!(0x00aa_1690, ni_file::destruct(u32)))
         .family(&CRT)
+        .goes_by_address(&[0x00aa_1d30])
         .inputs(DESTROY_INPUTS)
         .setup(destroy_setup(false))
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_18c0, ni_file::scalar_deleting_destructor(u32, u32) -> u32))
         .family(&CRT)
+        .goes_by_address(&[0x00aa_1d30])
         .inputs(DESTROY_INPUTS)
         .setup(destroy_setup(true))
         .run()

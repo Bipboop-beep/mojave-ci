@@ -49,6 +49,20 @@ impl DeletionDiff for Diff {
                             const LISTENERS_END: u32 = 0x140;
                             let world = e.mem.alloc(LISTENERS_END);
                             e.mem.set_u32(this + WORLD, world);
+                            const ENTITY_LISTENERS: u32 = 0x128;
+                            const PHANTOM_LISTENERS: u32 = 0x134;
+                            const ENTITY_BASE: u32 = 0x14;
+                            const PHANTOM_BASE: u32 = 0x18;
+                            const WORD: u32 = 4;
+                            for (list, listener) in [
+                                (ENTITY_LISTENERS, ENTITY_BASE),
+                                (PHANTOM_LISTENERS, PHANTOM_BASE),
+                            ] {
+                                let slot = e.mem.alloc(WORD);
+                                e.mem.set_u32(slot, this + listener);
+                                e.mem.set_u32(world + list, slot);
+                                e.mem.set_u32(world + list + WORD, 1);
+                            }
                         }
                         for helper in [
                             0x00c9_05b0,

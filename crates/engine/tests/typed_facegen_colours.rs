@@ -50,6 +50,7 @@ const BATCH_NATIVES: &[u32] = &[
     0x0044_d670,
     0x0044_d6c0,
     0x0044_dee0,
+    0x0060_b980,
 ];
 
 /// The colour vector's constructor (`thiscall`) and its `_Buy` (`thiscall`: the element count).

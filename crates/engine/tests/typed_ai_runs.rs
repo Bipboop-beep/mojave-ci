@@ -469,16 +469,41 @@ fn node_fill_sets_only_the_missing_slots() {
 
 #[test]
 fn object_construct_and_forward_hand_this_on() {
+    const ALLOCATE: u32 = 0x0040_1000;
+    const FREE: u32 = 0x0040_1030;
+    const INIT: u32 = 0x008d_5590;
+    const WORD: u32 = 4;
     Diff::new(entry!(0x008d_4360, run_008d40e0::construct(Ptr) -> Ptr))
         .family(&AI)
-        .inputs(&[Input::Of(&[0x1000, 0x2000])])
-        .setup(|_e, case| vec![case.word(0)])
+        .goes_by_address(&[ALLOCATE])
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
+            let succeeds = case.word(0) != 0;
+            e.register_double(ALLOCATE, move |e, a| Ret {
+                eax: if succeeds { e.mem.alloc(a[0]) } else { 0 },
+                ..Ret::default()
+            });
+            e.register(INIT, |_, a| Ret {
+                eax: a[0],
+                ..Ret::default()
+            });
+            vec![e.mem.alloc(WORD)]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_4380, run_008d40e0::forward(Ptr)))
         .family(&AI)
-        .inputs(&[Input::Of(&[0x1000, 0x2000])])
-        .setup(|_e, case| vec![case.word(0)])
+        .goes_by_address(&[FREE])
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
+            let object = e.mem.alloc(WORD);
+            if case.word(0) != 0 {
+                let held = e.mem.alloc(WORD);
+                e.mem.set_u32(object, held);
+            }
+            e.register(FREE, |_, _| Ret::default());
+            vec![object]
+        })
         .run()
         .assert_same();
 }
@@ -910,6 +935,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
     Diff::new(entry!(0x008c_7860, run_008c7790::destroy_second(u32)))
         .family(&AI)
         .goes_by_address(&[0x0055_a2d0])
+        .goes_by_address(&[0x0052_d240])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             for address in [0x0055_a2d0, 0x00aa_63c0, 0x0052_d240] {

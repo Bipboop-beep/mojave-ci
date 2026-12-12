@@ -192,6 +192,7 @@ fn model_construct() {
     ))
     .one_component()
     .goes_by_address(&[0x0040_37b0])
+    .goes_by_address(&[0x0055_9450])
     .run()
     .assert_same();
 }
@@ -250,6 +251,7 @@ fn texture_swap_construct() {
     .one_component()
     .goes_by_address(&[0x0048_a470])
     .goes_by_address(&[0x0040_37b0])
+    .goes_by_address(&[0x0055_9450])
     .run()
     .assert_same();
 }
@@ -458,6 +460,7 @@ fn leveled_list_revert() {
     .family(&FORMS)
     .family(&EXTRA_DATA)
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(SEEDS), Input::Of(LEVELED_FLAGS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -473,12 +476,17 @@ fn leveled_list_revert() {
 /// leveled list at +4 holding every other one of them (the odd ones) and an entry of its own last.
 /// The head's removal and the removal by item are the exe's bodies ([`list_removals`]).
 fn script_added(e: &mut Engine, this: u32, seed: u32) {
+    const DELETE: u32 = 0x0040_1030;
+    e.register(DELETE, |_, _| Ret::default());
     let mut next = 0;
     let mut kept = patterned(e, 8);
     e.mem.set_u32(kept, 0x0d00_0000 + seed);
     e.mem.set_u32(kept + 4, 0);
     for i in 0..=seed {
-        let item = 0x0c00_0000 + 0x10 * seed + i;
+        const EXTRA: u32 = 8;
+        const ENTRY_BYTES: u32 = EXTRA + 4;
+        let item = e.mem.alloc(ENTRY_BYTES);
+        e.mem.set_u32(item, 0x0c00_0000 + 0x10 * seed + i);
         let node = patterned(e, 8);
         e.mem.set_u32(node, item);
         e.mem.set_u32(node + 4, next);
@@ -750,6 +758,7 @@ fn string_part(e: &mut Engine, length: u32) {
 fn string_part_save() {
     Diff::new(entry!(0x0048_cea0, component_parts::string_part_save(u32)))
         .chunks()
+        .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
         .inputs(&[Input::Of(SEEDS), Input::Of(LENGTHS)])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -768,6 +777,7 @@ fn string_part_length() {
         component_parts::string_part_length(u32) -> u32
     ))
     .components()
+    .goes_by_address(&[0x0040_48e0])
     .inputs(&[Input::Of(LENGTHS)])
     .setup(|e, case| {
         world(e, 0);
@@ -886,6 +896,7 @@ fn form_texture_path() {
         component_parts::form_texture_path(u32, u32) -> u32
     ))
     .components()
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Flag,

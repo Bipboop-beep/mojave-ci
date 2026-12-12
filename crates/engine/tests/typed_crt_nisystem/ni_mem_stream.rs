@@ -134,6 +134,7 @@ fn destructors() {
         ni_mem_stream::destructor(Ptr<NiMemStream>)
     ))
     .family(&CRT)
+    .goes_by_address(&[0x00aa_1d30])
     .inputs(&inputs)
     .setup(setup)
     .run()

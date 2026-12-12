@@ -26,7 +26,13 @@ use engine_typed::cell_refs::CELL_REFS;
 
 /// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
 /// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0046_ffb0, 0x0047_02f0, 0x0047_0470];
+const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x0040_1170,
+    0x0052_4c90,
+    0x0046_ffb0,
+    0x0047_02f0,
+    0x0047_0470,
+];
 
 const VT_FN: u32 = 0x00ff_4000;
 const VT_SLOTS: u32 = 0x800;
@@ -895,7 +901,6 @@ fn process_lists_update_high() {
     ))
     .level_0(&SEEDS, 256)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0040_1170, 0x0052_4c90])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1073,6 +1078,7 @@ fn process_lists_ragdoll_pass_and_skip_fade_in() {
     .assert_same();
     Diff::new(entry!(0x0096_cfa0, process_lists::skip_fade_in(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x005b_9b00])
         .inputs(&[Input::Of(&SEEDS[..64])])
         .setup(|e, case| {
             const PROCESS: u32 = 0x68;
@@ -1525,7 +1531,6 @@ fn process_lists_remove_excess_dead() {
     ))
     .common()
     .ignore_calls(EXCESS_DEAD_IN_PLACE)
-    .goes_by_address(&[0x0040_1170])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x3c88_8889, 0x7fc0_0000, 0xbf80_0000]),
@@ -4604,6 +4609,7 @@ fn process_lists_p3_dialog_projectiles_and_crimes() {
     .common()
     .ignore_calls(&[0x005d_43c0])
     .goes_by_address(&[0x0040_1170, 0x0046_9860, 0x00ec_43fb])
+    .goes_by_address(&[0x004f_d420])
     .inputs(&[Input::Of(&SEEDS[..8])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -4653,6 +4659,7 @@ fn process_lists_p3_dialog_projectiles_and_crimes() {
     // 00975300: the test KillAllProjectiles applies to a projectile's object.
     Diff::new(entry!(0x0097_5300, process_lists::fn_00975300(u32) -> bool))
         .common()
+        .goes_by_address(&[0x004f_d420])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.map(LOG, 0x4000);

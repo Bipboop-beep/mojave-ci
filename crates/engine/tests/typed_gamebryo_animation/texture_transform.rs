@@ -453,6 +453,7 @@ fn construct_finds_the_map_in_the_target() {
     .family(&ANIMATION)
     .goes_by_address(INTERNAL_MAP)
     .translation_calls_plainly(INTERNAL_MAP)
+    .goes_by_address(&[0x00a5_7640])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -548,6 +549,7 @@ fn create_clone_copies_the_members() {
     .goes_by_address(CONSTRUCT)
     .translation_calls_plainly(CONSTRUCT)
     .goes_by_address(&[0x00a5_7620])
+    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x55, 0xffff_ffff])])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {
@@ -594,6 +596,7 @@ fn create_object_builds_the_controller() {
     .family(&ANIMATION)
     .goes_by_address(CONSTRUCT)
     .translation_calls_plainly(CONSTRUCT)
+    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let allocated = case.word(0) != 0;

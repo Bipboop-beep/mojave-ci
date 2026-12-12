@@ -2670,6 +2670,7 @@ fn game_update_player() {
         .steps()
         .ignore_calls(&[0x0055_0200])
         .goes_by_address(&[0x0045_2580, 0x0045_7d70])
+        .goes_by_address(&[0x0045_0fb0, 0x0054_7590])
         .inputs(&[
             Input::Of(&[0x10, 0x11, 0x02, 0x06, 0x18, 0x08, 0x00, 0x16, 0x30, 0x38]),
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -3734,6 +3735,28 @@ fn game_update_player_update() {
             0x00ad_7c80,
             0x00ad_7ec0,
         ])
+        .goes_by_address(&[
+            0x0043_7bd0,
+            0x0043_7bf0,
+            0x0044_7950,
+            0x0048_1610,
+            0x004a_39f0,
+            0x004a_3a20,
+            0x0056_8680,
+            0x0057_9670,
+            0x0068_a7d0,
+            0x008d_51f0,
+            0x0093_a5d0,
+            0x0093_a640,
+            0x0093_e750,
+            0x0093_e840,
+            0x0094_4270,
+            0x0094_42e0,
+            0x0094_43c0,
+            0x0094_44a0,
+            0x009e_a360,
+            0x00ec_7d40,
+        ])
         .inputs(&[Input::Of(PW_SEEDS), Input::Of(PW_DELTAS)])
         .setup(|e, case| {
             let p = player_world(e, case.word(0));
@@ -3757,6 +3780,7 @@ fn game_update_auto_aim() {
             0x0096_5270,
             0x0096_7090,
         ])
+        .goes_by_address(&[0x004a_39f0, 0x004a_3a20])
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| {
             let p = player_world(e, case.word(0));
@@ -4032,6 +4056,7 @@ fn game_update_auto_aim_candidates() {
             0x0096_5270,
             0x0096_7090,
         ])
+        .goes_by_address(&[0x004a_39f0, 0x004a_3a20])
         .inputs(&[Input::Of(AIM_SEEDS), Input::Of(&AIM_CASES)])
         .setup(|e, case| {
             let p = aim_world(e, case.word(0), case.word(1));
@@ -4075,6 +4100,16 @@ fn game_update_player_update_aims() {
             0x0096_7ae0,
             0x0097_3de0,
             0x00ad_7c80,
+        ])
+        .goes_by_address(&[
+            0x0043_7bd0,
+            0x004a_39f0,
+            0x004a_3a20,
+            0x0056_8680,
+            0x008d_51f0,
+            0x0093_e750,
+            0x0094_43c0,
+            0x009e_a360,
         ])
         .inputs(&[Input::Of(AIM_SEEDS), Input::Of(AIM_UPDATE_CASES)])
         .setup(|e, case| {
@@ -4315,6 +4350,24 @@ fn game_update_player_update_activation() {
             0x0097_64a0,
             0x00ad_7c80,
         ])
+        .goes_by_address(&[
+            0x0043_7bd0,
+            0x0044_7950,
+            0x004a_39f0,
+            0x004a_3a20,
+            0x0056_8680,
+            0x0082_ec10,
+            0x008d_51f0,
+            0x0093_a5d0,
+            0x0093_a640,
+            0x0093_e750,
+            0x0094_42e0,
+            0x0094_4340,
+            0x0094_43c0,
+            0x0094_44a0,
+            0x0095_3c80,
+            0x009e_a360,
+        ])
         .inputs(&[
             Input::Of(PW_ACTIVATION_SEEDS),
             Input::Of(PW_ACTIVATION_STATES),
@@ -4478,6 +4531,24 @@ fn game_update_player_update_waits() {
             0x0097_64a0,
             0x00ad_7c80,
             0x00ca_c960,
+        ])
+        .goes_by_address(&[
+            0x0043_7bd0,
+            0x0044_7950,
+            0x004a_39f0,
+            0x004a_3a20,
+            0x0050_98e0,
+            0x0056_8680,
+            0x0082_ec10,
+            0x008d_51f0,
+            0x0093_e750,
+            0x0094_42e0,
+            0x0094_4340,
+            0x0094_4360,
+            0x0094_43c0,
+            0x0094_44a0,
+            0x0095_3c80,
+            0x009e_a360,
         ])
         .inputs(&[
             Input::Of(PW_ACTIVATION_SEEDS),
@@ -4649,6 +4720,26 @@ fn game_update_player_update_extenders() {
             0x0097_64a0,
             0x00ad_7c80,
         ])
+        .goes_by_address(&[
+            0x0043_7bd0,
+            0x0043_7bf0,
+            0x0044_7950,
+            0x004a_39f0,
+            0x004a_3a20,
+            0x0056_8680,
+            0x0057_9670,
+            0x0082_ec10,
+            0x008d_51f0,
+            0x0093_e750,
+            0x0093_e840,
+            0x0094_42e0,
+            0x0094_4340,
+            0x0094_43c0,
+            0x0094_44a0,
+            0x0095_3c80,
+            0x009e_a360,
+            0x00ec_7d40,
+        ])
         .inputs(&[Input::Of(PW_PRESSED_SEEDS), Input::Of(&PW_EXTENDER_CASES)])
         .setup(|e, case| {
             let p = pressed_world(e, case.word(0), case.word(1));
@@ -4699,6 +4790,25 @@ fn game_update_player_update_asks_the_jg_pre_update_seam() {
             0x0097_4af0,
             0x0097_64a0,
             0x00ad_7c80,
+        ])
+        .goes_by_address(&[
+            0x0043_7bd0,
+            0x0043_7bf0,
+            0x0044_7950,
+            0x004a_39f0,
+            0x004a_3a20,
+            0x0056_8680,
+            0x0057_9670,
+            0x0082_ec10,
+            0x008d_51f0,
+            0x0093_e750,
+            0x0093_e840,
+            0x0094_42e0,
+            0x0094_4340,
+            0x0094_43c0,
+            0x0094_44a0,
+            0x0095_3c80,
+            0x00ec_7d40,
         ])
         .inputs(&[Input::Of(PW_PRESSED_SEEDS), Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -4794,6 +4904,18 @@ fn game_update_player_update_through_its_slot() {
             0x0097_3de0,
             0x0097_4af0,
             0x00ad_7c80,
+        ])
+        .goes_by_address(&[
+            0x0043_7bd0,
+            0x0044_7950,
+            0x004a_39f0,
+            0x004a_3a20,
+            0x0056_8680,
+            0x008d_51f0,
+            0x0093_a5d0,
+            0x0093_e750,
+            0x0094_43c0,
+            0x009e_a360,
         ])
         .inputs(&[
             Input::Of(&[1, 2, 3, 4]),
@@ -4911,6 +5033,7 @@ fn game_update_controls() {
         .assert_same();
     Diff::new(entry!(0x00a2_4280, controls::set_control_held(u32, i32)))
         .players()
+        .goes_by_address(&[0x00ec_7d40])
         .inputs(&[
             Input::Of(&[0, 1, 2, 5, 9, 0xc, 0xd]),
             Input::Of(&[1, 2, 3, 4, 5, 6, 7, 8]),
@@ -5734,6 +5857,7 @@ fn game_update_steps_controller_bodies() {
         .assert_same();
     Diff::new(entry!(0x0096_78a0, player_steps::standing_on_furniture(u32) -> bool))
         .player_steps()
+        .goes_by_address(&[0x0056_8680])
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])
         .run()
@@ -5790,6 +5914,7 @@ fn game_update_steps_border_and_combat() {
         .assert_same();
     Diff::new(entry!(0x0095_4cc0, player_steps::below_value_2e(u32) -> bool))
         .player_steps()
+        .goes_by_address(&[0x0095_26b0])
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])
         .run()
@@ -5887,6 +6012,7 @@ fn game_update_steps_mover_and_movement() {
     ))
     .player_steps()
     .goes_by_address(&[0x0049_39d0, 0x0049_4390])
+    .goes_by_address(&[0x0043_7bd0, 0x0057_9670])
     .inputs(&[
         Input::Of(PW_SEEDS),
         Input::Of(&[0, UNI, UNI2]),
@@ -5913,6 +6039,7 @@ fn game_update_steps_movement_offset() {
     ))
     .player_steps()
     .goes_by_address(&[0x0049_39d0, 0x0049_4390])
+    .goes_by_address(&[0x0043_7bd0])
     .inputs(&[
         Input::Of(&[1, 2]),
         Input::Of(ST_Z),
@@ -8200,6 +8327,7 @@ fn grid_array_shift_moves_one_step_at_a_time() {
         grid_array::grid_array_shift(u32, i32, i32)
     ))
     .common()
+    .goes_by_address(&[0x00ec_7d40])
     .max_cases(GRID_SIDES.len() * GRID_MOVES.len() * GRID_MOVES.len())
     .inputs(&[
         Input::Of(GRID_SIDES),
@@ -8244,7 +8372,6 @@ fn grid_call<const ADDR: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 /// The singleton the two singleton passes ask for, and its flag byte.
-const GRID_SINGLETON: u32 = CONFIG + 0x40;
 
 /// The world of the grid cell array's members: the common world and grid vtable, the stand-ins of
 /// the functions they call, and the pages of the globals they touch.
@@ -8282,7 +8409,7 @@ fn grid_cell_world(e: &mut Engine) {
         fold(e, HASH, 0x54_6fb0, a);
         ret(e.mem.u32(a[0] + 0x30))
     });
-    e.register(0x0045_1010, |e, _| ret(e.mem.u32(GRID_SINGLETON)));
+    e.map(EXTERIOR_WORLD, 4);
     e.register(0x0042_26e0, |e, a| {
         ret(if a[0] == 0 {
             0
@@ -8616,12 +8743,13 @@ fn grid_cell_array_walks() {
     Diff::new(entry!(0x004b_ad40, grid_cell_array::fn_004bad40(u32)))
         .grid_common()
         .goes_by_address(&[0x004b_ae00])
+        .goes_by_address(&[0x0045_1010])
         .inputs(&[Input::Of(&[2, 3]), Input::Flag])
         .setup(|e, case| {
             grid_cell_world(e);
             let singleton = e.mem.alloc(0x20);
             e.mem.set_u32(
-                GRID_SINGLETON,
+                EXTERIOR_WORLD,
                 if case.word(1) != 0 { singleton } else { 0 },
             );
             e.mem.set_u8(singleton + 0x16, case.word(1) as u8);
@@ -8646,7 +8774,7 @@ fn grid_cell_array_walks() {
         .setup(|e, case| {
             grid_cell_world(e);
             e.mem.set_u32(
-                GRID_SINGLETON,
+                EXTERIOR_WORLD,
                 if case.word(2) != 0 { 0x0900_0000 } else { 0 },
             );
             vec![filled_grid(e, case.word(0)), case.word(1)]

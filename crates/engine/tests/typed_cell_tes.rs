@@ -1212,6 +1212,7 @@ fn fn_00452ff0_loads_the_grid_array() {
             0x0070_5e80,
             0x0087_27b0,
         ])
+        .goes_by_address(&[0x00c6_6300])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = grid_world(e);
@@ -1756,6 +1757,9 @@ fn tes_create_texture_image_makes_or_finds_a_texture() {
     ])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, case| {
+        const INTERN: u32 = 0x00a5_b690;
+        e.register(INTERN, |_, a| ret(a[0]));
+
         map_common(e);
         let this = tes_object(e);
         e.map(CONTROL, 0x1000);
@@ -1845,6 +1849,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         0x00b5_fd60,
     ])
     .goes_by_address(&[0x008d_7dc0])
+    .goes_by_address(&[0x00ec_7d40])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1917,8 +1922,13 @@ fn fn_00454450_leaves_the_interior() {
         ])
         .goes_by_address(&[0x004b_a7d0])
         .goes_by_address(&[0x0052_d3b0])
+        .goes_by_address(&[0x00c6_6300, 0x00ec_7d40])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
+            const SPACE: u32 = 0x7200_0000;
+            const EXTENT: u32 = 0x100;
+            e.map(SPACE, EXTENT);
+
             let this = grid_world(e);
             silence(e, GRID_DOUBLES);
             e.map(0x7000_0000, 0x1000);
@@ -1970,8 +1980,21 @@ fn tes_test_all_cells_starts_and_stops_the_run() {
         tes::tes_test_all_cells(Ptr<tes::TES>, i32)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0040_19a0])
     .inputs(&[Input::Of(&[0xffff_ffff, 0])])
     .setup(|e, case| {
+        const WARNINGS: u32 = 0x0120_2d6c;
+        const INCREMENT: u32 = 0x00fd_f1c0;
+        const DECREMENT: u32 = 0x00fd_f1c4;
+        e.map(WARNINGS, 4);
+        for (address, change) in [(INCREMENT, 1), (DECREMENT, u32::MAX)] {
+            e.register_double(address, move |e, a| {
+                let n = e.mem.u32(a[0]).wrapping_add(change);
+                e.mem.set_u32(a[0], n);
+                ret(n)
+            });
+        }
+
         let this = grid_world(e);
         e.mem.set_u8(this + 0x51, 0);
         vec![this, case.word(0)]

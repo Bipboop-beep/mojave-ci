@@ -198,6 +198,7 @@ impl Common for Diff {
             .family(&dispatch::DISPATCH)
             .family(&draw_f::DRAW_F)
             .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
             // The getter `operator delete` frees through, which the typed one does in place, and
             // the list step `0057cbe0`, which the dispatch family's find walks in place.
             .ignore_calls(&[MEMORY_MANAGER_GETTER, 0x0057_cbe0])
@@ -426,13 +427,13 @@ pub fn runtime_stand_ins(e: &mut Engine) {
     });
     // The two-byte strings: the constructor puts the text cell's address in the string, the
     // format names it after the object named, the destructor clears it.
-    e.register(0x0040_37b0, |e, a| {
-        log_call(e, 0x0040_37b0, a);
+    e.register(0x0040_3970, |e, a| {
+        log_call(e, 0x0040_3970, a);
         e.mem.set_u32(a[0], 0x0123_4700);
         ret(0)
     });
-    e.register(0x0040_37d0, |e, a| {
-        log_call(e, 0x0040_37d0, a);
+    e.register(0x0040_37f0, |e, a| {
+        log_call(e, 0x0040_37f0, a);
         e.mem.set_u32(a[0], 0);
         ret(0)
     });

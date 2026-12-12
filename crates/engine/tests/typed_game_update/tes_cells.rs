@@ -327,6 +327,7 @@ fn collision_listener() {
 fn location_names() {
     Diff::new(entry!(0x0045_43a0, cells::cell_location_name(u32) -> u32))
         .pass(location_names_setup)
+        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0045_4b50, cells::world_location_name(u32) -> u32))
