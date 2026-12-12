@@ -154,7 +154,6 @@ const MULTIBOUND_DATA_TEST: u32 = 0x0057_bd80;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
 const LOG: u32 = 0x005b_5e40;
-const FACE_OF: u32 = 0x0052_7080;
 const FACE_ID: u32 = 0x8f;
 const FACE_SET_NODE: u32 = 0x0043_7f90;
 const FINISH: u32 = 0x0055_d6d0;
@@ -311,7 +310,15 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
         {
             check_water_multibound(e, this, frame);
         }
-        let face = e.call(FACE_OF, &args![this, FACE_ID]).u32();
+        let face = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0052_7080,
+            crate::dispatch::loaded_refs::extra_data_lookup(
+                e,
+                crate::word_as(this),
+                crate::word_as(FACE_ID)
+            )
+        );
         if face != 0 {
             let node = held(e, slot);
             e.call(FACE_SET_NODE, &args![face, node]);

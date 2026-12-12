@@ -109,10 +109,6 @@ const SHADOW_SCENE_NODE_RTTI: u32 = 0x011f_9e80;
 /// drop (`00b6d130`).
 pub(super) const RENDERER: u32 = 0x011f_91a8;
 const RENDERER_MAPS_DROPPED: u32 = 0x00b6_d130;
-/// By address: `NiLight`'s constructor (`00a7d670`), the light
-/// update (`00b5d300`) and cull (`00b9ef30`), the lighting property's light walk (`00b70490`, its
-/// iterator a word the caller holds).
-const NI_LIGHT_CONSTRUCT: u32 = 0x00a7_d670;
 /// The size of the `NiLight` `00b5cd00` makes (its `PUSH 0xFC`; JIP's H03 answers its own size at
 /// the seam `00b5cd2a` inside that push).
 const NI_LIGHT_SIZE: u32 = 0xfc;
@@ -959,7 +955,12 @@ pub fn make_dynamic(e: &mut Engine, this: Ptr, light: u32) -> u32 {
         crate::crt::ni_file::allocate(e, size)
     );
     let ni_light = if memory != 0 {
-        e.call(NI_LIGHT_CONSTRUCT, &args![memory]).u32()
+        typed_call!(
+            crate::geometry::FAMILY,
+            0x00a7_d670,
+            crate::geometry::nimain_objects::point_light_construct(e, crate::word_as(memory))
+        )
+        .addr()
     } else {
         0
     };

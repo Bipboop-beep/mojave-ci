@@ -1657,8 +1657,6 @@ pub fn player_flag(e: &mut Engine, this: Ptr) -> u8 {
 const PROCESS_ARRAY_CONSTRUCT: u32 = 0x0096_a850;
 const PROCESS_ARRAY_DESTRUCT: u32 = 0x0096_a950;
 const ARRAY_ADD_ACTOR: u32 = 0x0096_a970;
-const EFFECT_LIST_CONSTRUCT: u32 = 0x004e_e810;
-const EFFECT_LIST_DESTRUCT: u32 = 0x004e_e840;
 const TASK_MANAGER_CONSTRUCT: u32 = 0x008c_9330;
 const TASK_MANAGER_DESTRUCT: u32 = 0x008c_9430;
 const LIP_MANAGER_CONSTRUCT: u32 = 0x0090_5e30;
@@ -1666,7 +1664,6 @@ const LIP_MANAGER_DESTRUCT: u32 = 0x0090_5e50;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
 const CRIME_DESTRUCT: u32 = 0x008f_25e0;
-const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 /// `ProcessLists` members by offset (Xbox PDB names in the translation's layout).
 const GLOBAL_TEMP_EFFECT_LIST: u32 = 0x58;
@@ -1765,7 +1762,14 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.call(PROCESS_ARRAY_CONSTRUCT, &args![base.wrapping_add(4)]);
     for list in [GLOBAL_TEMP_EFFECT_LIST, MAGIC_EFFECT_LIST] {
-        e.call(EFFECT_LIST_CONSTRUCT, &args![base.wrapping_add(list)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004e_e810,
+            crate::dispatch::decal_node::list_node_construct(
+                e,
+                crate::word_as(base.wrapping_add(list))
+            )
+        );
     }
     for list in [
         REFERENCE_MUZZLE_FLASH_LIST,
@@ -1881,7 +1885,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             if crime != 0 {
                 e.call(CRIME_DESTRUCT, &args![crime, 1u32]);
             }
-            e.call(LIST_POP_FRONT, &args![list]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(list))
+            );
         }
         list_delete(e, list);
     }
@@ -1958,7 +1966,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         )
     );
     for list in [MAGIC_EFFECT_LIST, GLOBAL_TEMP_EFFECT_LIST] {
-        e.call(EFFECT_LIST_DESTRUCT, &args![base.wrapping_add(list)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004e_e840,
+            crate::dispatch::decal_node::destroy_list(e, crate::word_as(base.wrapping_add(list)))
+        );
     }
     e.call(PROCESS_ARRAY_DESTRUCT, &args![base.wrapping_add(4)]);
 }
@@ -2108,7 +2120,11 @@ pub fn advance_fast_travel_actors(e: &mut Engine, _this: Ptr, list: u32) {
         {
             advance_actor_for_fast_travel(e, actor);
         }
-        e.call(LIST_POP_FRONT, &args![actors]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(actors))
+        );
     }
     typed_call!(
         crate::scene::FAMILY,
@@ -3937,8 +3953,6 @@ pub fn end_interrupt_for_reference(e: &mut Engine, this: Ptr, reference: u32) {
 const DELETING_DESTRUCTOR_SLOT: u32 = 0x10;
 const IN_DIALOG: u32 = 0x0057_4900;
 const TES: u32 = 0x011d_ea10;
-const TICK_COUNT: u32 = 0x0052_6100;
-const ZONE_TEST: u32 = 0x0052_6320;
 const MARK_DELETED: u32 = 0x0057_2270;
 
 /// What the temp change list does after handling one entry.
@@ -4204,7 +4218,11 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
             if death_time != 0.0 {
                 let process = process_of(e, high);
                 let death_time = e.vcall(process, 0x69c, &[]).f32();
-                let ticks = e.call(TICK_COUNT, &[]).u32();
+                let ticks = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_6100,
+                    crate::forms::bgs_encounter_zone::reset_time_setting(e)
+                );
                 let deadline = f64::from(ticks) + f64::from(death_time);
                 let now = typed_call!(
                     crate::dispatch::FAMILY,
@@ -4217,7 +4235,13 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
                         0x0056_7d20,
                         crate::cell_refs::refr_ownership::encounter_zone(e, crate::word_as(high))
                     );
-                    if zone != 0 && e.call(ZONE_TEST, &args![zone]).bool() {
+                    if zone != 0
+                        && typed_call!(
+                            crate::forms::FAMILY,
+                            0x0052_6320,
+                            crate::forms::bgs_encounter_zone::flag_bit_0(e, crate::word_as(zone))
+                        )
+                    {
                         return TempStep::Next;
                     }
                     delete_dead_actor(e, head, high);
@@ -4339,7 +4363,11 @@ fn delete_dead_actor(e: &mut Engine, head: u32, high: u32) {
             if !e.vcall(item, 0x160, &[]).bool() {
                 e.call(MARK_DELETED, &args![item]);
             }
-            e.call(LIST_POP_FRONT, &args![dropped]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(dropped))
+            );
         }
         let extra = high.wrapping_add(EXTRA_LIST);
         typed_call!(
@@ -5023,7 +5051,6 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
     e.call(TES_FINISH, &args![tes]);
 }
 
-const NI_POINTER_LIST_REMOVE_HEAD: u32 = 0x004e_e8a0;
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_8490;
 const SET_CURRENT_SPELL: u32 = 0x0041_fd00;
 
@@ -5071,7 +5098,11 @@ fn drop_effect_node(e: &mut Engine, node: u32, previous: u32, effect: u32) -> u3
         remove_effect_from_list(e, previous, effect);
         node_next(e, previous)
     } else {
-        e.call(NI_POINTER_LIST_REMOVE_HEAD, &args![node]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004e_e8a0,
+            crate::dispatch::decal_node::remove_head(e, crate::word_as(node))
+        );
         node
     }
 }
@@ -5188,7 +5219,13 @@ pub fn remove_caster_effects(e: &mut Engine, this: Ptr, owner: u32) {
                     0u32
                 )
             );
-            if caster != 0 && e.call(0x0070_0300, &args![caster]).u32() == owner {
+            if caster != 0
+                && typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_0300,
+                    crate::interface::interface_ranges::fn_00700300(e, crate::word_as(caster))
+                ) == owner
+            {
                 matched = true;
                 let helper = typed_call!(
                     crate::animation::FAMILY,
@@ -5677,7 +5714,7 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
                 if texture != 0 {
                     let texture = e.call(0x0059_bb30, &args![owner]).u32();
                     if e.vcall(texture, 4, &[]).u32() == kind
-                        && e.call(0x0070_43c0, &args![test]).bool()
+                        && typed_call!(crate::interface::FAMILY, 0x0070_43c0, crate::interface::interface_ranges::fn_007043c0(e); words test)
                     {
                         best = effect;
                         best_value = e.call(0x0062_1b00, &args![effect]).f32();
@@ -5869,7 +5906,11 @@ pub fn fn_00975320(e: &mut Engine, this: Ptr, reference: u32) {
                     list_remove_value(e, previous, item);
                     node = node_next(e, previous);
                 } else {
-                    e.call(LIST_POP_FRONT, &args![node]);
+                    typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_f7b0,
+                        crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                    );
                 }
                 if item != 0 {
                     e.call(CRIME_DESTRUCT, &args![item, 1u32]);
@@ -6166,7 +6207,11 @@ pub fn fn_00975b60(e: &mut Engine, this: Ptr, _unused_0: u32) {
             if crime != 0 {
                 e.call(CRIME_DESTRUCT, &args![crime, 1u32]);
             }
-            e.call(LIST_POP_FRONT, &args![list]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(list))
+            );
         }
         list_delete(e, list);
         e.mem.set_u32(slot, 0);
@@ -6185,7 +6230,11 @@ pub fn fn_00975c50(e: &mut Engine, this: Ptr, _unused_0: u32) {
         if effect != 0 {
             e.vcall(effect, 0x90, &[]);
         }
-        e.call(NI_POINTER_LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004e_e8a0,
+            crate::dispatch::decal_node::remove_head(e, crate::word_as(list))
+        );
     }
     let list = this.addr().wrapping_add(MAGIC_EFFECT_LIST);
     while !typed_call!(
@@ -6193,10 +6242,18 @@ pub fn fn_00975c50(e: &mut Engine, this: Ptr, _unused_0: u32) {
         0x004a_4460,
         crate::scene::frame::list_is_empty(e, crate::word_as(list))
     ) {
-        e.call(NI_POINTER_LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004e_e8a0,
+            crate::dispatch::decal_node::remove_head(e, crate::word_as(list))
+        );
     }
     typed_call!(FAMILY, 0x0097_5cf0, fn_00975cf0(e));
-    e.call(0x004e_e7d0, &[]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_e7d0,
+        crate::dispatch::decal_node::clear_all_nodes(e)
+    );
     e.call(0x0049_fef0, &[]);
     e.call(0x004a_42a0, &[]);
 }
@@ -6414,13 +6471,21 @@ pub fn processlists_flush_non_persistent_actors(e: &mut Engine, this: Ptr, mode:
                     }
                 }
             }
-            e.call(LIST_POP_FRONT, &args![current]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(current))
+            );
             destroy_under_lock(e, actor);
         }
     } else if mode == 0 {
         while far_list != 0 && node_value(e, far_list) != 0 {
             let actor = node_value(e, far_list);
-            e.call(LIST_POP_FRONT, &args![far_list]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(far_list))
+            );
             destroy_under_lock(e, actor);
         }
     }
@@ -7087,7 +7152,6 @@ pub fn fn_009785d0(e: &mut Engine, this: Ptr) {
     }
 }
 
-const MUZZLE_FLASH_CONSTRUCT: u32 = 0x009b_acb0;
 const MUZZLE_FLASH_DELETE: u32 = 0x008d_9f70;
 
 // Typed from 00978660
@@ -7180,11 +7244,17 @@ pub fn fn_00978740(e: &mut Engine, this: Ptr, description: u32, reference: u32) 
         )
         .addr();
         found = if memory != 0 {
-            e.call(
-                MUZZLE_FLASH_CONSTRUCT,
-                &args![memory, description, reference],
+            typed_call!(
+                FAMILY,
+                0x009b_acb0,
+                super::run_009ba550::muzzle_flash_construct(
+                    e,
+                    crate::word_as(memory),
+                    crate::word_as(description),
+                    crate::word_as(reference)
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };

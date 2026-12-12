@@ -18,10 +18,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// The `AbsorbEffect` vtable (`010792ac`, its first slot the scalar deleting destructor).
 const ABSORB_EFFECT_VTABLE: u32 = 0x0107_92ac;
-/// `0082ba60` (`thiscall`, `RET 0xC`): the `ValueModifierEffect` base constructor;
-/// `0080d930` (`thiscall`): the base destructor.
-const BASE_CONSTRUCT: u32 = 0x0082_ba60;
-const BASE_DESTRUCT: u32 = 0x0080_d930;
 /// `BoltShader::Stop` (`00bc1470`) and `BoltShader::Start` (`00bc18d0`), `cdecl` (node,
 /// shader / node, 1), engine map names.
 const BOLT_STOP: u32 = 0x00bc_1470;
@@ -193,7 +189,17 @@ fn release_node(e: &mut Engine, this: Ptr) {
 // Typed from 00802cb0
 pub fn fn_00802cb0(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u32) -> Ptr {
     let base = this.addr();
-    e.call(BASE_CONSTRUCT, &args![this, first, second, third]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_ba60,
+        crate::magic::value_modifier_effect::value_modifier_effect_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third)
+        )
+    );
     e.mem.set_u32(base, ABSORB_EFFECT_VTABLE);
     for offset in [0x4cu32, 0x50, 0x54, 0x58] {
         typed_call!(
@@ -255,7 +261,11 @@ pub fn absorb_effect_destructor(e: &mut Engine, this: Ptr) {
             crate::dispatch::refs::release_held(e, crate::word_as(base.wrapping_add(offset)))
         );
     }
-    e.call(BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_d930,
+        crate::magic::effect_classes::active_effect_destruct_forward(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00802f40

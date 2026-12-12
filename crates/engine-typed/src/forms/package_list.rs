@@ -50,7 +50,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 /// holds (`00905820`), its first node's removal (`0063f7b0`) and the removal after a node of the
 /// item a word holds (`00905330`), each with `ECX` = the list or node.
 const LIST_APPEND: u32 = 0x0090_5820;
-const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// `__RTDynamicCast` (cdecl: object, vftable delta, source type, target type, is-reference).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -88,8 +87,6 @@ const SLOT_PROCESS_PACKAGE_END: u32 = 0x59c;
 const SLOT_PROCESS_PACKAGE_START: u32 = 0x5a8;
 /// The reference's value a package's procedure type is calculated for (`00569b80`).
 const REFERENCE_PROCEDURE_VALUE: u32 = 0x0056_9b80;
-/// `TESCondition`'s test (`00680c30`: conditions, reference, target reference).
-const CONDITIONS_HOLD: u32 = 0x0068_0c30;
 /// `ExtraDataList::RemoveFollower` (`00422690`: list, reference).
 const REMOVE_FOLLOWER: u32 = 0x0042_2690;
 /// `Script::SetActionFlag` (cdecl: package, extra list, flag), which a fix may replace: called by
@@ -327,7 +324,11 @@ pub fn init_item(e: &mut Engine, this: u32, owner: u32) {
                 });
                 node = next_of(e, previous);
             } else {
-                e.call(LIST_POP_FRONT, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             }
             e.call(STRING_DESTRUCT, &args![name]);
         });
@@ -447,11 +448,16 @@ fn conditions_hold(e: &mut Engine, package: u32, reference: u32) -> bool {
     } else {
         0
     };
-    e.call(
-        CONDITIONS_HOLD,
-        &args![at(package, CONDITIONS), reference, target_reference],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0068_0c30,
+        crate::scripts::condition::condition_is_true(
+            e,
+            crate::word_as(at(package, CONDITIONS)),
+            crate::word_as(reference),
+            crate::word_as(target_reference)
+        )
     )
-    .bool()
 }
 
 // Typed from 0067e780

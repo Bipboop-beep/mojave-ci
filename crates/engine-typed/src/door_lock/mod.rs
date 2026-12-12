@@ -29,7 +29,7 @@ use layout::{ActorLockData, DoorLock, RefrLock};
 
 /// This family's bit: what each `typed_call!` of it names. Id 57: the next after the highest in
 /// use (56, misc).
-pub const FAMILY: FamilyId = FamilyId::new(62);
+pub const FAMILY: FamilyId = FamilyId::new(38);
 
 /// `NV_TYPED=door_lock`. A native conversion proved by its differential tests: on unless
 /// `NV_TYPED` says otherwise (`NV_TYPED=off` or `door_lock:off`).
@@ -42,24 +42,12 @@ pub static DOOR_LOCK: Family = Family {
     funcs,
 };
 
-/// A reference's parent cell (`008d6f30`).
-const PARENT_CELL: u32 = 0x008d_6f30;
 /// A reference's door teleport data (`00568e50`) and `DoorTeleportData::GetTeleportCell`
 /// (`0043a2b0`).
 const TELEPORT_DATA: u32 = 0x0056_8e50;
 const GET_TELEPORT_CELL: u32 = 0x0043_a2b0;
 /// `TESObjectREFR::GetLock` (`00569160`).
 const GET_LOCK: u32 = 0x0056_9160;
-/// The `MemoryManager` allocate and free wrappers (`00401000`, `00401030`).
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
-/// Zeroes a `REFR_LOCK` (`00411b00`).
-const LOCK_CONSTRUCT: u32 = 0x0041_1b00;
-/// `TESObjectREFR::GetOwner`, `GetOwnershipRank` and `GetOwnershipGlobal`
-/// (`00567790`, `005679f0`, `00567960`).
-const GET_OWNER: u32 = 0x0056_7790;
-const GET_OWNERSHIP_RANK: u32 = 0x0056_79f0;
-const GET_OWNERSHIP_GLOBAL: u32 = 0x0056_7960;
 /// The player pointer.
 const PLAYER: u32 = 0x011d_ea3c;
 /// `TESObjectCELL::GetOwner` (`00546a40`) and the cell's ownership tests for an actor and a base
@@ -69,14 +57,7 @@ const CELL_OWNED_BY_ACTOR: u32 = 0x0054_6ca0;
 const CELL_OWNED_BY_BASE: u32 = 0x0054_6ee0;
 /// A lock's `cFlags` bit 0 (`005021a0`) and `Actor::IsAlarmed` (`008a61b0`).
 const LOCK_FLAG_0: u32 = 0x0050_21a0;
-const IS_ALARMED: u32 = 0x008a_61b0;
-/// Bit 0 and bit 0x20 of a cell's flag byte at +0x24 (`00425fd0`, `00502180`).
-const CELL_FLAG_0: u32 = 0x0042_5fd0;
 const CELL_FLAG_20: u32 = 0x0050_2180;
-/// The form type byte of a form (`00401170`).
-const FORM_TYPE: u32 = 0x0040_1170;
-/// `BGSSaveFormBuffer::GetForm` (Xbox PDB name of `007af430`).
-const SAVE_FORM_BUFFER_GET_FORM: u32 = 0x007a_f430;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl, five words) and the RTTI type descriptors of
 /// `TESBoundObject` and `TESActorBase`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -90,8 +71,6 @@ const GLOBAL_VALUE: u32 = 0x0052_6ac0;
 const ZERO: u32 = 0x0101_2060;
 /// `InventoryChanges::ContainerHasObjects` (`004cffe0`, six words).
 const CONTAINER_HAS_OBJECTS: u32 = 0x004c_ffe0;
-/// `REFR_LOCK::GetLockLevel` (`004309e0`, `RET 4`).
-const GET_LOCK_LEVEL: u32 = 0x0043_09e0;
 /// The form `CanActorUnlockDoorLock` looks for in the inventory when the key is missing
 /// (`011ca268`).
 const UNLOCK_ITEM: u32 = 0x011c_a268;
@@ -104,7 +83,11 @@ fn read_door(
     door: Ptr,
     lock: impl FnOnce(&mut Engine, Ptr<DoorLock>, Ptr),
 ) {
-    let cell = e.call(PARENT_CELL, &args![door]).u32();
+    let cell = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(door))
+    );
     e.set(this, DoorLock::pDoorCell, cell);
     let teleport = e.call(TELEPORT_DATA, &args![door]).u32();
     let teleport_cell = if teleport != 0 {
@@ -115,21 +98,43 @@ fn read_door(
     e.set(this, DoorLock::pTeleportDoorCell, teleport_cell);
     let door_lock = e.call(GET_LOCK, &args![door]).ptr::<RefrLock>();
     lock(e, this, door_lock.cast());
-    let owner = e.call(GET_OWNER, &args![door]).u32();
+    let owner = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7790,
+        crate::cell_refs::refr_ownership::owner(e, crate::word_as(door))
+    );
     e.set(this, DoorLock::pOwnershipForm, owner);
-    let rank = e.call(GET_OWNERSHIP_RANK, &args![door]).i32();
+    let rank = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_79f0,
+        crate::cell_refs::refr_ownership::ownership_rank(e, crate::word_as(door))
+    );
     e.set(this, DoorLock::iOwnershipRank, rank);
-    let global = e.call(GET_OWNERSHIP_GLOBAL, &args![door]).u32();
+    let global = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7960,
+        crate::cell_refs::refr_ownership::ownership_global(e, crate::word_as(door))
+    );
     e.set(this, DoorLock::pOwnershipGlobal, global);
 }
 
 /// A new zeroed `REFR_LOCK` (`00401000` then `00411b00`), null when the allocation fails.
 fn new_lock(e: &mut Engine) -> Ptr<RefrLock> {
-    let memory = e.call(ALLOCATE, &args![0x14u32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x14u32)
+    )
+    .addr();
     if memory == 0 {
         Ptr::new(0)
     } else {
-        e.call(LOCK_CONSTRUCT, &args![memory]).ptr()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0041_1b00,
+            crate::cell_refs::extra_list::lock_data_new(e, crate::word_as(memory))
+        ))
+        .ptr()
     }
 }
 
@@ -162,7 +167,13 @@ fn global_refuses(e: &mut Engine, this: Ptr<DoorLock>) -> bool {
 /// The owner when it is of form type 8 (the faction case), else 0.
 fn owner_faction(e: &mut Engine, this: Ptr<DoorLock>) -> u32 {
     let owner = e.get(this, DoorLock::pOwnershipForm);
-    if owner != 0 && e.call(FORM_TYPE, &args![owner]).u32() == 8 {
+    if owner != 0
+        && u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(owner))
+        )) == 8
+    {
         e.get(this, DoorLock::pOwnershipForm)
     } else {
         0
@@ -192,19 +203,25 @@ pub fn door_lock_door_lock(e: &mut Engine, this: Ptr<DoorLock>, door: Ptr) -> Pt
 pub fn door_lock_destructor(e: &mut Engine, this: Ptr<DoorLock>) {
     let copy = e.get(this, DoorLock::pLockData);
     if !copy.is_null() {
-        e.call(FREE, &args![copy]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(copy))
+        );
     }
 }
 
 // Typed from 00501e80
-/// `DoorLock::SetFromDoorRef` (Xbox PDB): as the constructor, but the lock copy is kept: made only
-/// when missing and the door has a lock, freed (`00401030`) and cleared when the door has none.
 pub fn door_lock_set_from_door_ref(e: &mut Engine, this: Ptr<DoorLock>, door: Ptr) {
     read_door(e, this, door, |e, this, door_lock| {
         if door_lock.is_null() {
             let copy = e.get(this, DoorLock::pLockData);
             if !copy.is_null() {
-                e.call(FREE, &args![copy]);
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_1030,
+                    crate::draw_f::memory::operator_delete(e, crate::word_as(copy))
+                );
                 e.set(this, DoorLock::pLockData, Ptr::new(0));
             }
         } else {
@@ -245,10 +262,24 @@ pub fn door_lock_can_actor_ignore_door_lock(
         return true;
     }
     let player = e.global::<u32>(PLAYER);
-    if actor != player && e.call(PARENT_CELL, &args![actor]).u32() != 0 {
-        let cell = e.call(PARENT_CELL, &args![actor]).u32();
+    if actor != player
+        && typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
+        ) != 0
+    {
+        let cell = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
+        );
         if e.call(CELL_GET_OWNER, &args![cell]).u32() != 0 {
-            let cell = e.call(PARENT_CELL, &args![actor]).u32();
+            let cell = typed_call!(
+                crate::ai_queries::FAMILY,
+                0x008d_6f30,
+                crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
+            );
             if e.call(CELL_OWNED_BY_ACTOR, &args![cell, actor]).bool() {
                 let teleport_cell = e.get(this, DoorLock::pTeleportDoorCell);
                 return teleport_cell == 0
@@ -263,7 +294,13 @@ pub fn door_lock_can_actor_ignore_door_lock(
     {
         return true;
     }
-    if e.vcall(actor, 0x304, &args![]).bool() && e.call(IS_ALARMED, &args![actor]).bool() {
+    if e.vcall(actor, 0x304, &args![]).bool()
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x008a_61b0,
+            crate::ai::actor_alert::is_alarmed(e, crate::word_as(actor))
+        )
+    {
         return true;
     }
     if actor != e.global::<u32>(PLAYER) {
@@ -282,7 +319,11 @@ pub fn door_lock_can_actor_ignore_door_lock(
         return false;
     }
     let teleport_cell = e.get(this, DoorLock::pTeleportDoorCell);
-    if !e.call(CELL_FLAG_0, &args![teleport_cell]).bool() {
+    if !typed_call!(
+        crate::game_update::FAMILY,
+        0x0042_5fd0,
+        crate::game_update::frame::cell_is_interior(e, crate::word_as(teleport_cell))
+    ) {
         return true;
     }
     let teleport_cell = e.get(this, DoorLock::pTeleportDoorCell);
@@ -305,10 +346,18 @@ pub fn fn_005021c0(e: &mut Engine, this: Ptr<DoorLock>, actor: u32, use_faction:
     let mut answer = true;
     let mut base = e.vcall(actor, 0x1a4, &args![]).u32();
     if base == 0 {
-        base = e.call(SAVE_FORM_BUFFER_GET_FORM, &args![actor]).u32();
+        base = typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x007a_f430,
+            engine_core::typed::leaf::word_at_20(e, actor)
+        );
     }
     let mut actor_base = 0;
-    let kind = e.call(FORM_TYPE, &args![base]).i32();
+    let kind = i32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+    ));
     if (0x2a..=0x2b).contains(&kind) {
         actor_base = e
             .call(
@@ -380,12 +429,22 @@ pub fn fn_00502310(
         return true;
     }
     let base = e.get(data, ActorLockData::pActorBase);
-    if base == 0 || e.call(FORM_TYPE, &args![base]).u32() != 0x2a {
+    if base == 0
+        || u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+        )) != 0x2a
+    {
         return false;
     }
     let base = e.get(data, ActorLockData::pActorBase);
     let class = if base != 0 {
-        e.call(0x0050_2430, &args![base]).u32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0050_2430,
+            crate::ai::actor_step::fire_node(e, crate::word_as(base))
+        )
     } else {
         0
     };
@@ -435,7 +494,15 @@ pub fn door_lock_can_actor_unlock_door_lock(
             }
         }
         let lock = e.get(this, DoorLock::pLockData);
-        if e.call(GET_LOCK_LEVEL, &args![lock, level_argument]).i32() == 5
+        if typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_09e0,
+            crate::extra_data::objects::lock_level(
+                e,
+                crate::word_as(lock),
+                crate::word_as(level_argument)
+            )
+        ) == 5
             || e.get(data, ActorLockData::pInventory) == 0
         {
             return false;
@@ -491,8 +558,6 @@ pub fn fn_00502550(
 }
 
 // Typed from 00502630
-/// `ActorLockData`'s assignment: copies the base, the inventory and the alarmed byte from
-/// `source`; returns `this`.
 pub fn fn_00502630(
     e: &mut Engine,
     this: Ptr<ActorLockData>,
@@ -516,12 +581,24 @@ pub fn actor_lock_data_actor_lock_data(
     this: Ptr<ActorLockData>,
     actor: u32,
 ) -> Ptr<ActorLockData> {
-    let base = e.call(0x0041_81e0, &args![actor]).u32();
+    let base = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(actor))
+    );
     e.set(this, ActorLockData::pActorBase, base);
     let extra = e.call(0x005d_43c0, &args![actor]).u32();
-    let inventory = e.call(0x0041_8520, &args![extra]).u32();
+    let inventory = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_8520,
+        crate::extra_data::access::container_changes(e, crate::word_as(extra))
+    );
     e.set(this, ActorLockData::pInventory, inventory);
-    let alarmed = e.call(IS_ALARMED, &args![actor]).u8();
+    let alarmed = u8::from(typed_call!(
+        crate::ai::FAMILY,
+        0x008a_61b0,
+        crate::ai::actor_alert::is_alarmed(e, crate::word_as(actor))
+    ));
     e.set(this, ActorLockData::bIsAlarmed, alarmed);
     this
 }

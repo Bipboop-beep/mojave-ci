@@ -107,10 +107,6 @@ const CHANGE_QUEST_FLAGS: u32 = 2;
 /// the quest; the address of a list), `006815c0` (`thiscall`; the address of
 /// the head's item), `0063f7b0` (`thiscall`; removes the head).
 const QUEST_STAGES_LIST: u32 = 0x005d_43c0;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-/// `0060f260` (`thiscall`, no stack words): the stage's destructor body, and
-/// the free `00401030` (`cdecl`, one word).
-const STAGE_DESTRUCT: u32 = 0x0060_f260;
 
 /// `005f5760` (`thiscall` on the quest; the condition list's address),
 /// `00680fe0` (`thiscall` on that list; empties it) and `0041af70`
@@ -476,7 +472,11 @@ pub fn fn_0060c2e0(e: &mut Engine, destination: u32, count: u32, value: u32) {
 /// A scalar deleting destructor (`thiscall`, `RET 4`: the flags): the body `0060f260`, then the
 /// free `00401030` with bit 0. Answers `this`.
 pub fn fn_0060c840(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(STAGE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0060_f260,
+        crate::scripts::quest_records::stage_cleanup(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -500,7 +500,11 @@ pub fn fn_0060c7d0(e: &mut Engine, this: Ptr) {
             if item != 0 {
                 typed_call!(FAMILY, 0x0060_c840, fn_0060c840(e, Ptr::new(item), 1));
             }
-            e.call(LIST_REMOVE_HEAD, &args![list]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(list))
+            );
         }
     }
 }
@@ -522,7 +526,11 @@ pub fn fn_0060c870(e: &mut Engine, this: Ptr) {
             if item != 0 {
                 e.vcall(item, 0, &args![1u32]);
             }
-            e.call(LIST_REMOVE_HEAD, &args![list]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(list))
+            );
         }
     }
 }

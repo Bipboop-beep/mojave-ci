@@ -506,7 +506,7 @@ fn play_sounds_find_node(e: &mut Engine, actor: Ptr, name: u32, fixed: u32) -> u
         node
     } else {
         let object = e.vcall(actor.addr(), 0x1d0, &args![]).u32();
-        let fallback = fn_004ef990(e);
+        let fallback = e.call(0x004e_f990, &[]).u32();
         e.vcall(object, 0x9c, &args![fallback]).u32()
     }
 }
@@ -665,10 +665,13 @@ fn play_sounds_sound(e: &mut Engine, actor: Ptr, sound: u32, node: u32, at: &dyn
             node = e.vcall(actor.addr(), 0x1d0, &args![]).u32();
         }
         if node != 0 {
-            fn_004ef970(e, Ptr::new(node), 1);
+            e.call(0x004e_f970, &engine_core::args![Ptr::<()>::new(node), 1u32]);
         }
         let object = e.vcall(actor.addr(), 0x1d0, &args![]).u32();
-        fn_004ef970(e, Ptr::new(object), 1);
+        e.call(
+            0x004e_f970,
+            &engine_core::args![Ptr::<()>::new(object), 1u32],
+        );
         let source = if node != 0 {
             e.call(0x0045_bb80, &args![node]).u32()
         } else {
@@ -790,7 +793,7 @@ pub fn fn_004efaa0(e: &mut Engine) -> u16 {
 // Translated from 004efb10 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Forwards to `fn_004efaa0` (`this` unread) and passes its `AX` on.
 pub fn fn_004efb10(e: &mut Engine, _this: Ptr) -> u16 {
-    fn_004efaa0(e)
+    e.call(0x004e_faa0, &[]).u16()
 }
 
 // Translated from 004efb20 (decompiled, FalloutNV.exe 1.4.0.525)

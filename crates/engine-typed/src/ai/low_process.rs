@@ -1785,7 +1785,6 @@ const TYPE_REFERENCE: u32 = 0x0118_41cc;
 const TYPE_NPC: u32 = 0x0118_3a1c;
 const TYPE_CREATURE: u32 = 0x0118_3a00;
 
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_6540;
 const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const SANDBOX_START: u32 = 0x009f_3af0;
@@ -1851,7 +1850,11 @@ fn clear_locations_if(e: &mut Engine, process: u32, matches: impl Fn(&Engine, u3
             });
             node = e.mem.u32(previous.wrapping_add(4));
         } else {
-            e.call(LIST_REMOVE_HEAD, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
         }
     }
 }
@@ -2474,7 +2477,11 @@ pub fn init_load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
             e.call(LIST_REMOVE_ITEM, &args![previous, node]);
             node = e.mem.u32(previous.wrapping_add(4));
         } else {
-            e.call(LIST_REMOVE_HEAD, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
         }
     }
 }
@@ -5060,10 +5067,6 @@ const INVENTORY_CHANGES: u32 = 0x004b_f220;
 const BOOK_FORM_TYPE: u8 = 0x19;
 const LIGHT_FORM_TYPE: u8 = 0x1e;
 const VALUED_FORM_TYPE: u8 = 0x28;
-/// `TESCondition::IsTrue` (`00680c30`, two stack words; its `AL`),
-/// `TESObjectREFR::SetLocationOnReference` (`00575830`) and `SetAngleOnReference` (`00575770`, one
-/// `float`).
-const CONDITION_IS_TRUE: u32 = 0x0068_0c30;
 const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 const REFERENCE_SET_ANGLE: u32 = 0x0057_5770;
 /// The door search radius and `FLT_MAX` as a `float` (the angle a placed actor gets), the door
@@ -5325,12 +5328,20 @@ pub fn get_location_for_package(
         let temp = process.wrapping_add(TEMP_LOCATIONS_LIST);
         while e.mem.u32(temp) != 0 {
             e.call(LIST_ADD_ITEM, &args![locations, temp]);
-            e.call(LIST_REMOVE_HEAD, &args![temp]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(temp))
+            );
         }
     }
     if !list_empty(e, locations) {
         found = e.mem.u32(locations);
-        e.call(LIST_REMOVE_HEAD, &args![locations]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(locations))
+        );
     }
     found
 }
@@ -6488,9 +6499,16 @@ pub fn update_missed_packages(e: &mut Engine, this: Ptr, mobile: Ptr, flag: u8) 
                     0x0087_eaa0,
                     actor_core::address_40(e, Ptr::new(missed))
                 );
-                if e.call(CONDITION_IS_TRUE, &args![conditions, actor, target])
-                    .bool()
-                {
+                if typed_call!(
+                    crate::scripts::FAMILY,
+                    0x0068_0c30,
+                    crate::scripts::condition::condition_is_true(
+                        e,
+                        crate::word_as(conditions),
+                        crate::word_as(actor),
+                        crate::word_as(target)
+                    )
+                ) {
                     let extra = actor.wrapping_add(EXTRA_LIST);
                     if flag != 0 {
                         e.call(SET_ACTION_FLAG, &args![missed, extra, 0x200u32]);

@@ -86,7 +86,6 @@ const IS_FULL: u32 = 0x0043_8b90;
 const GROWN_SIZE: u32 = 0x009a_3910;
 const MOVE_INDICES: u32 = 0x005e_f6a0;
 const MOVE_SLOTS: u32 = 0x006f_9eb0;
-const CONSTRUCT_INDICES: u32 = 0x005e_f650;
 const ALLOCATE: u32 = 0x0040_1000;
 const FREE: u32 = 0x0040_1030;
 /// The triangle array's destructor body (`0069cd40`).
@@ -98,7 +97,6 @@ const WIN32_TASKLET_DATA_VTABLE: u32 = 0x0106_c800;
 const TASKLET_MEMBER_CTOR: u32 = 0x0044_dee0;
 /// The thread data (`00c85750`) and its heap's allocate (`005e0ad0`).
 const THREAD_DATA: u32 = 0x00c8_5750;
-const HEAP_ALLOCATE: u32 = 0x005e_0ad0;
 /// A cache object's vtable (`0106d4bc`) and its base constructor (`004968b0`).
 const CACHE_VTABLE: u32 = 0x0106_d4bc;
 /// The next capacity (`009a3910`) and the resize (`009f6540`) of `006f31f0`'s push.
@@ -474,7 +472,16 @@ pub fn init_nodes(e: &mut Engine, this: Ptr<SimpleArray>, capacity: u32, size: u
 /// The same for the index arrays, the elements made by `005ef650`.
 pub fn init_indices(e: &mut Engine, this: Ptr<SimpleArray>, capacity: u32, size: u32) {
     init_array(e, this, capacity, size, |e, data, size| {
-        e.call(CONSTRUCT_INDICES, &args![this, data, size]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_f650,
+            crate::forms::run_005e::construct_short_elements(
+                e,
+                crate::word_as(this),
+                crate::word_as(data),
+                crate::word_as(size)
+            )
+        );
     });
 }
 
@@ -527,7 +534,16 @@ pub fn push_index(e: &mut Engine, this: Ptr<SimpleArray>, value: Ptr) -> u32 {
     let slot = e
         .get(this, SimpleArray::data)
         .wrapping_add(i.wrapping_mul(2));
-    e.call(CONSTRUCT_INDICES, &args![this, slot, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_f650,
+        crate::forms::run_005e::construct_short_elements(
+            e,
+            crate::word_as(this),
+            crate::word_as(slot),
+            1u32
+        )
+    );
     let v = e.mem.u16(value.addr());
     let slot = e
         .get(this, SimpleArray::data)
@@ -1064,11 +1080,16 @@ pub fn win32_tasklet_data_new(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn thread_heap_alloc(e: &mut Engine, size: u32, extra: u32) -> u32 {
     let thread_data = e.call(THREAD_DATA, &[]).u32();
     let heap = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, thread_data));
-    e.call(
-        HEAP_ALLOCATE,
-        &args![heap, size.wrapping_add(0x7f) & 0xffff_ff80, extra],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_0ad0,
+        crate::forms::run_005e::store_value_plus_size(
+            e,
+            crate::word_as(heap),
+            crate::word_as(size.wrapping_add(0x7f) & 0xffff_ff80),
+            crate::word_as(extra)
+        )
     )
-    .u32()
 }
 
 // Typed from 006e7650
@@ -1085,7 +1106,11 @@ pub fn cache_new(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base, CACHE_VTABLE);
     e.call(0x006e_9050, &args![base + 8]);
     e.call(0x006e_9230, &args![base + 0x20]);
-    e.call(0x0043_8660, &args![base + 0x30]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8660,
+        crate::extra_data::object_templates::fn_00438660(e, crate::word_as(base + 0x30))
+    );
     e.mem.set_u8(base + 0x40, 0);
     this
 }

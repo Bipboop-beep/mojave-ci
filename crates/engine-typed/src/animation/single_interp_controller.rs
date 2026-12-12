@@ -54,7 +54,6 @@ const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
 const INTERP_CONTROLLER_RESET_TIME_EXTREMA: u32 = 0x00a2_f8f0;
 const INTERP_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a2_f8b0;
-const INTERP_CONTROLLER_SAVE_BINARY: u32 = 0x00c2_7120;
 const INTERP_CONTROLLER_IS_EQUAL: u32 = 0x00c2_83f0;
 const INTERP_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a2_f980;
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
@@ -244,9 +243,14 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 /// `NiSingleInterpController::SaveBinary` (Xbox PDB; the stream): `NiInterpController::
 /// SaveBinary`, then the stream's link ID of the interpolator (its `SaveLinkID`, slot +0x30).
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(
-        INTERP_CONTROLLER_SAVE_BINARY,
-        &args![this.addr(), stream.addr()],
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00c2_7120,
+        crate::particles::reset_on_loop::save_binary(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(stream.addr())
+        )
     );
     let interpolator = e.mem.u32(this.addr().wrapping_add(INTERPOLATOR));
     e.vcall(stream.addr(), SLOT_SAVE_LINK_ID, &args![interpolator]);

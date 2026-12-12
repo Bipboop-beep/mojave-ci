@@ -69,7 +69,6 @@ const VSLOT_PLAYER_PART_08: u32 = 0x08;
 const IDLE_MANAGER_GET_USED_ITEM: u32 = 0x0060_08f0;
 const GET_DESTRUCTION_STAGE: u32 = 0x0047_7430;
 const ACTOR_CALCULATE_COMBAT_STRENGTH: u32 = 0x008a_cbe0;
-const GET_EQUIP_TYPE: u32 = 0x0047_9430;
 const REF_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 const MAP_MARKER_GET_VISIBLE: u32 = 0x0043_8ed0;
 const MAP_MARKER_GET_TRAVEL_LOC: u32 = 0x0043_8ef0;
@@ -83,7 +82,6 @@ const FORM_PART_GET_NAME: u32 = 0x0040_8da0;
 const FORM_QUERY_6155C0: u32 = 0x0061_55c0;
 const FORM_QUERY_616A60: u32 = 0x0061_6a60;
 const FORM_QUERY_616A90: u32 = 0x0061_6a90;
-const CHALLENGE_GET_COMPLETED: u32 = 0x005a_6150;
 const REF_GET_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const REF_GET_NAME: u32 = 0x0055_d520;
 
@@ -667,7 +665,12 @@ pub fn script_get_is_used_item_equip_type_condition_function(
     set_result(e, result, 0.0);
     if e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32() != 0 {
         let item = e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32();
-        if e.call(GET_EQUIP_TYPE, &args![item]).u32() == param1 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0047_9430,
+            crate::forms::bgs_equip_type::get_equip_type(e, crate::word_as(item))
+        ) == param1
+        {
             set_result(e, result, 1.0);
         }
     }
@@ -1428,7 +1431,12 @@ pub fn script_get_challenge_completed_condition_function(
     result: Ptr,
 ) -> bool {
     if !param1.is_null() {
-        let value = e.call(CHALLENGE_GET_COMPLETED, &args![param1]).i32();
+        let value = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x005a_6150,
+            crate::forms::globals::flag_2(e, crate::word_as(param1))
+        ))
+        .i32();
         set_result(e, result, value as f64);
     }
     if trace_enabled(e) {

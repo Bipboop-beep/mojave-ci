@@ -125,9 +125,6 @@ const CELL_DETACH_TIME: u32 = 0x0054_6af0;
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 const DETACHED_FOREVER: u32 = u32::MAX;
 const CELL_ENCOUNTER_ZONE: u32 = 0x0054_6c20;
-const ZONE_DELAY: u32 = 0x0052_6100;
-const ZONE_TEST: u32 = 0x0052_62a0;
-const ZONE_TEST_CELL: u32 = 0x0052_6120;
 /// The reference's tests and steps there: the actor's time check (`(actor, now)`), `00577de0`, the
 /// destruction flag, its form and its apply (`(destruction, reference)`), the death test, the
 /// deletion, the position and rotation set, the lock and the data handler (a global). Its
@@ -141,7 +138,6 @@ const MARK_AS_DELETED: u32 = 0x0057_2270;
 const SET_LOCATION: u32 = 0x0057_5830;
 const SET_ROTATION: u32 = 0x0057_5700;
 const REFERENCE_LOCK: u32 = 0x0056_9250;
-const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 /// The form types the reattach check treats apart: containers, the actor bases' range, the type
 /// 0x1d forms that may be reset and the type 0x26 ones that are emptied.
@@ -860,7 +856,11 @@ fn clear_dropped_items(e: &mut Engine, actor: u32, list: u32) {
         if !e.vcall(item, SLOT_IS_DELETED, &args![]).bool() {
             e.call(MARK_AS_DELETED, &args![item]);
         }
-        e.call(LIST_POP_FRONT, &args![dropped]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(dropped))
+        );
     }
     typed_call!(
         extra_data::FAMILY,
@@ -1046,11 +1046,28 @@ pub fn reattach_references(e: &mut Engine, this: u32) -> u8 {
         }
     } else {
         let elapsed = now.wrapping_sub(detach_time);
-        let long_enough = elapsed > e.call(ZONE_DELAY, &args![]).u32();
+        let long_enough = elapsed
+            > typed_call!(
+                crate::forms::FAMILY,
+                0x0052_6100,
+                crate::forms::bgs_encounter_zone::reset_time_setting(e)
+            );
         let answer = if zone == 0 {
             u8::from(long_enough)
-        } else if e.call(ZONE_TEST, &args![zone]).bool() {
-            e.call(ZONE_TEST_CELL, &args![zone, this]).u8()
+        } else if typed_call!(
+            crate::forms::FAMILY,
+            0x0052_62a0,
+            crate::forms::bgs_encounter_zone::is_ready(e, crate::word_as(zone))
+        ) {
+            u8::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0052_6120,
+                crate::forms::bgs_encounter_zone::reset_due(
+                    e,
+                    crate::word_as(zone),
+                    crate::word_as(this)
+                )
+            ))
         } else {
             0
         };
@@ -1126,7 +1143,12 @@ fn reset_reference(e: &mut Engine, cell: u32, item: u32, now: u32, zone: u32, d:
         let skipped = if item_zone == zone {
             d.answer == 0
         } else {
-            item_zone != 0 && !e.call(ZONE_TEST, &args![item_zone]).bool()
+            item_zone != 0
+                && !typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_62a0,
+                    crate::forms::bgs_encounter_zone::is_ready(e, crate::word_as(item_zone))
+                )
         };
         if skipped {
             return false;

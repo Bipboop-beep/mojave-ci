@@ -152,7 +152,11 @@ pub fn slot_428_word(e: &mut Engine, this: Ptr) -> u32 {
     if object == 0 {
         0
     } else {
-        e.call(0x004f_b070, &args![object]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_b070,
+            crate::forms::bgs_explosion::word_at_80(e, crate::word_as(object))
+        )
     }
 }
 
@@ -1361,7 +1365,11 @@ pub fn pick_up_sound_name(e: &mut Engine, _this: Ptr, item: Ptr, up: u8, flag: u
         0x0040_1170,
         crate::dispatch::form_words::byte_at_4(e, crate::word_as(item))
     )) {
-        0x28 => match e.call(0x0047_9430, &args![item]).u32() {
+        0x28 => match typed_call!(
+            crate::forms::FAMILY,
+            0x0047_9430,
+            crate::forms::bgs_equip_type::get_equip_type(e, crate::word_as(item))
+        ) {
             0 => {
                 return if up != 0 {
                     SOUND_GUNS_BIG_UP

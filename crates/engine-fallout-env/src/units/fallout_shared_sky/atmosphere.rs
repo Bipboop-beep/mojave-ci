@@ -164,7 +164,7 @@ pub fn atmosphere_scalar_deleting_destructor(
     this: Ptr<Atmosphere>,
     flags: u32,
 ) -> Ptr<Atmosphere> {
-    atmosphere_destructor(e, this);
+    e.call(0x0063_3190, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -357,25 +357,41 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr<Atmosphere>, sky: u32, time: 
                     )
                     .u32();
                 let fog = pointer_get(e, base + 0xc);
-                fn_00633bf0(e, Ptr::new(fog), scaled);
+                e.call(
+                    0x0063_3bf0,
+                    &engine_core::args![Ptr::<()>::new(fog), scaled],
+                );
             });
         } else {
             let color = e.call(SKY_COLOR_1, &args![sky]).u32();
             let fog = pointer_get(e, base + 0xc);
-            fn_00633bf0(e, Ptr::new(fog), color);
+            e.call(0x0063_3bf0, &engine_core::args![Ptr::<()>::new(fog), color]);
         }
         // The first read is stored in a local nobody reads.
         e.call(SKY_FLOAT_E4, &args![sky]);
         let height = x87_store32(e.call(SKY_FLOAT_E4, &args![sky]).f64());
         let fog = pointer_get(e, base + 0xc);
-        fn_00633c40(e, Ptr::new(fog), f32::from_bits(height));
+        e.call(
+            0x0063_3c40,
+            &engine_core::args![Ptr::<()>::new(fog), f32::from_bits(height)],
+        );
         let start = pushed_float(e, distances + 8);
         let end = pushed_float(e, distances + 0xc);
         let fog = pointer_get(e, base + 0xc);
-        fn_00633c20(e, Ptr::new(fog), f32::from_bits(start), f32::from_bits(end));
+        e.call(
+            0x0063_3c20,
+            &engine_core::args![
+                Ptr::<()>::new(fog),
+                f32::from_bits(start),
+                f32::from_bits(end)
+            ],
+        );
         let water_color = e.call(SKY_WATER_FOG_COLOR, &args![sky]).u32();
         let fog = pointer_get(e, base + 0xc);
-        fn_00633c60(e, Ptr::new(fog), water_color);
+        e.call(
+            0x0063_3c60,
+            &engine_core::args![Ptr::<()>::new(fog), water_color],
+        );
     }
     if e.mem.u8(base + 0x18) == 0 {
         return;

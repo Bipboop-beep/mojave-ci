@@ -252,9 +252,6 @@ const POV_MAP_SET_AT: u32 = 0x0069_4c50;
 const POV_MAP_GET_NEXT: u32 = 0x0069_4d30;
 /// The vtable slot of a `BSSimpleArray`'s allocation.
 const SLOT_ALLOCATE: u32 = 0x4;
-/// The `SetSize` callees of `BSSimpleArray<unsigned short, 1024>`.
-const U16_REALLOCATE: u32 = 0x005e_f6a0;
-const U16_CONSTRUCT: u32 = 0x005e_f650;
 const U16_DESTRUCT: u32 = 0x0072_ba80;
 
 /// The word at `address`.
@@ -319,13 +316,31 @@ pub fn unsigned_short_set_size(e: &mut Engine, this: Ptr<SimpleArray>, count: u3
             e.set(this, SimpleArray::data, buffer);
         } else {
             let size = e.get(this, SimpleArray::size);
-            e.call(U16_REALLOCATE, &args![this, count, size]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005e_f6a0,
+                crate::forms::run_005e::resize_short_array(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(count),
+                    crate::word_as(size)
+                )
+            );
         }
         e.set(this, SimpleArray::capacity, count);
         let size = e.get(this, SimpleArray::size);
         let buffer = e.get(this, SimpleArray::data);
         let first = buffer.wrapping_add(size.wrapping_mul(STRIDE));
-        e.call(U16_CONSTRUCT, &args![this, first, count.wrapping_sub(size)]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_f650,
+            crate::forms::run_005e::construct_short_elements(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                crate::word_as(count.wrapping_sub(size))
+            )
+        );
         e.set(this, SimpleArray::size, count);
     } else if count < e.get(this, SimpleArray::size) {
         let size = e.get(this, SimpleArray::size);
@@ -334,14 +349,32 @@ pub fn unsigned_short_set_size(e: &mut Engine, this: Ptr<SimpleArray>, count: u3
         e.call(U16_DESTRUCT, &args![this, first, size.wrapping_sub(count)]);
         e.set(this, SimpleArray::size, count);
         if shrink && count <= e.get(this, SimpleArray::capacity) >> 2 {
-            e.call(U16_REALLOCATE, &args![this, count, count]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005e_f6a0,
+                crate::forms::run_005e::resize_short_array(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(count),
+                    crate::word_as(count)
+                )
+            );
             e.set(this, SimpleArray::capacity, count);
         }
     } else {
         let size = e.get(this, SimpleArray::size);
         let buffer = e.get(this, SimpleArray::data);
         let first = buffer.wrapping_add(size.wrapping_mul(STRIDE));
-        e.call(U16_CONSTRUCT, &args![this, first, count.wrapping_sub(size)]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_f650,
+            crate::forms::run_005e::construct_short_elements(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                crate::word_as(count.wrapping_sub(size))
+            )
+        );
         e.set(this, SimpleArray::size, count);
     }
 }

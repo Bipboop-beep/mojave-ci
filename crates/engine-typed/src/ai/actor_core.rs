@@ -165,7 +165,14 @@ pub fn construct(e: &mut Engine, this: Ptr, add_to_lists: u8) -> Ptr {
         mobile_object::constructor(e, Ptr::new(actor))
     );
     e.call(0x0081_5300, &args![actor.wrapping_add(0x88)]);
-    e.call(0x0082_2a40, &args![actor.wrapping_add(0x94)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2a40,
+        crate::magic::magic_target_base::magic_target_construct(
+            e,
+            crate::word_as(actor.wrapping_add(0x94))
+        )
+    );
     e.call(0x005f_78e0, &args![actor.wrapping_add(0xa4)]);
     typed_call!(
         FAMILY,
@@ -493,7 +500,14 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     );
     e.call(0x0093_7030, &args![actor.wrapping_add(0xe0)]);
     e.call(0x0093_7030, &args![actor.wrapping_add(0xd0)]);
-    e.call(0x0082_2a80, &args![actor.wrapping_add(0x94)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2a80,
+        crate::magic::magic_target_base::magic_target_destruct(
+            e,
+            crate::word_as(actor.wrapping_add(0x94))
+        )
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0081_53b0,
@@ -568,7 +582,11 @@ fn forget(e: &mut Engine, this: Ptr) {
             actor_magic::unload_permanent_magic(e, Ptr::new(actor))
         );
     }
-    e.call(0x008c_51f0, &args![actor]);
+    typed_call!(
+        FAMILY,
+        0x008c_51f0,
+        super::run_008c51f0::dispel_summon_effects(e, crate::word_as(actor))
+    );
 }
 
 // ---- The 3D --------------------------------------------------------------------------------------
@@ -846,7 +864,11 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, bit_set)) {
         let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bit_set));
         let current = e.mem.u32(at);
-        e.call(0x0063_f7b0, &args![bit_set]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(bit_set))
+        );
         if typed_call!(FAMILY, 0x0087_e920, node_flag_4(e, Ptr::new(current))) {
             let part = e.call(0x0063_d040, &args![current]).u32();
             e.mem.set_u32(array_word, part);

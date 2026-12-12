@@ -263,7 +263,6 @@ pub fn set_system_time_clock(e: &mut Engine, _this: Ptr, clock: f32) {
 
 /// The list `008d1560` empties (`011dfe14`) and its head's removal (`0063f7b0`).
 const QUEUED_LIST: u32 = 0x011d_fe14;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// The player's action list (`pListofActions`, +0x60c).
 const ACTION_LIST: u32 = 0x60c;
 
@@ -274,7 +273,11 @@ pub fn run_queued_list(e: &mut Engine) {
     while e.mem.u32(QUEUED_LIST.wrapping_add(4)) != 0 || e.mem.u32(QUEUED_LIST) != 0 {
         let item = e.mem.u32(QUEUED_LIST);
         e.vcall(item, 0x1c4, &[]);
-        e.call(LIST_REMOVE_HEAD, &args![QUEUED_LIST]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(QUEUED_LIST))
+        );
     }
 }
 
@@ -391,7 +394,11 @@ pub fn update_barks(e: &mut Engine) {
         }
         if remove {
             e.call(FREE, &args![entry]);
-            e.call(LIST_REMOVE_HEAD, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
         } else {
             node = e.mem.u32(node.wrapping_add(4));
         }

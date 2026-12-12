@@ -34,10 +34,6 @@ const INFO_LAST_UPDATE: u32 = 0x14;
 const VTABLE: u32 = 0x010b_e604;
 const RTTI: u32 = 0x0120_2688;
 const POINT_ZERO: u32 = 0x011f_426c;
-/// The Ni allocation (`00aa13e0`), the field modifier's constructor (`00c31ff0`), member copy
-/// (`00c32020`), `LoadBinary` (`00c32120`) and `GetViewerStrings` (`00c322b0`), and
-/// `NiColor::LoadBinary` (`00a59be0`).
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const FIELD_CONSTRUCTOR: u32 = 0x00c3_1ff0;
 const FIELD_COPY_MEMBERS: u32 = 0x00c3_2020;
 const FIELD_LOAD_BINARY: u32 = 0x00c3_2120;
@@ -49,11 +45,6 @@ const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 /// (`00439180`) and `NiPoint3::operator+=` (`0063c8a0`).
 const POINT_UNIT_CROSS: u32 = 0x0053_d1a0;
 const POINT_EQUALS: u32 = 0x0043_90c0;
-const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
-const POINT_UNITIZE: u32 = 0x004a_0c10;
-const POINT_LENGTH: u32 = 0x0045_7990;
-const POINT_SCALE: u32 = 0x0043_9180;
-const POINT_ADD: u32 = 0x0063_c8a0;
 /// The square-root helper (`00ec6040`) and `_CIpow` (`00ec9b00`).
 const SQRT: u32 = 0x00ec_6040;
 const CI_POW: u32 = 0x00ec_9b00;
@@ -72,7 +63,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 /// The `NiPSysVortexFieldModifier` creation function: 0x3c bytes from the Ni allocator (null when
 /// it fails), the field constructor, the vortex vtable and the direction `NiPoint3::ZERO`.
 pub fn factory(e: &mut Engine) -> Ptr {
-    let block = e.call(NI_ALLOCATE, &args![0x3cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x3cu32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -147,7 +142,11 @@ fn vortex_direction_in<R: Real>(e: &mut Engine, result: Ptr, center: Ptr, axis: 
 /// then used anyway as the exe does), the field members copied and the direction copied (by
 /// word). Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
-    let block = e.call(NI_ALLOCATE, &args![0x3cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x3cu32)
+    );
     if block != 0 {
         e.call(FIELD_CONSTRUCTOR, &args![block]);
         e.mem.set_u32(block, VTABLE);
@@ -252,7 +251,11 @@ fn update_with_max_distance_in<R: Real>(e: &mut Engine, this: Ptr, time: u32, da
             + R::load(e.mem.u32(y)) * R::load(e.mem.u32(f + 0x68));
         let third = third + R::load(e.mem.u32(z)) * R::load(e.mem.u32(f + 0x6c));
         e.mem.set_u32(f + 0x48, third.store());
-        e.call(POINT_UNITIZE, &args![f + 0x40]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_0c10,
+            crate::dispatch::math::normalize(e, crate::word_as(f + 0x40))
+        );
         let max = R::load(e.mem.u32(t + MAX_DISTANCE));
         e.mem.set_u32(f + 0x3c, (max * max).store());
         let d = data.addr();
@@ -333,7 +336,11 @@ fn update_no_attenuation_in<R: Real>(e: &mut Engine, this: Ptr, time: u32, data:
             + R::load(e.mem.u32(y)) * R::load(e.mem.u32(f + 0x60));
         let third = third + R::load(e.mem.u32(z)) * R::load(e.mem.u32(f + 0x64));
         e.mem.set_u32(f + 0x28, third.store());
-        e.call(POINT_UNITIZE, &args![f + 0x20]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_0c10,
+            crate::dispatch::math::normalize(e, crate::word_as(f + 0x20))
+        );
         let d = data.addr();
         let mut index = 0u16;
         while index < e.mem.u16(d + DATA_ACTIVE) {
@@ -411,11 +418,21 @@ fn update_attenuation<R: Real>(e: &mut Engine, this: Ptr, time: u32, data: Ptr) 
             let value = e.mem.u32(f + 0x88 + 4 * k);
             e.mem.set_u32(f + 0x40 + 4 * k, value);
         }
-        e.call(
-            MATRIX_TIMES_POINT,
-            &args![f + 0x64, f + 0x58, t + DIRECTION],
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004b_4500,
+            crate::dispatch::math::rotate(
+                e,
+                crate::word_as(f + 0x64),
+                crate::word_as(f + 0x58),
+                crate::word_as(t + DIRECTION)
+            )
         );
-        e.call(POINT_UNITIZE, &args![f + 0x58]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_0c10,
+            crate::dispatch::math::normalize(e, crate::word_as(f + 0x58))
+        );
         let mut index = 0u16;
         while index < e.mem.u16(d + DATA_ACTIVE) {
             let i = u32::from(index);
@@ -434,7 +451,11 @@ fn update_attenuation<R: Real>(e: &mut Engine, this: Ptr, time: u32, data: Ptr) 
                         R::load(e.mem.u32(f + 0x24 + 4 * k)) - R::load(e.mem.u32(f + 0x88 + 4 * k));
                     e.mem.set_u32(f + 0x34 + 4 * k, v.store());
                 }
-                let length = e.call(POINT_LENGTH, &args![f + 0x34]).f64();
+                let length = f64::from(typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0045_7990,
+                    crate::pathing::point::length(e, crate::word_as(f + 0x34))
+                ));
                 e.mem
                     .set_u32(f + 0x10, super::data::quiet(R::narrow(length).store()));
                 let distance = R::load(e.mem.u32(f + 0x10));
@@ -475,8 +496,24 @@ fn update_attenuation<R: Real>(e: &mut Engine, this: Ptr, time: u32, data: Ptr) 
                         e.mem.set_u32(f + 0x10, scaled.store());
                         e.mem.u32(f + 0x10)
                     };
-                    e.call(POINT_SCALE, &args![f + 0x4c, scale]);
-                    e.call(POINT_ADD, &args![info, f + 0x4c]);
+                    typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0043_9180,
+                        crate::pathing::point::scale_by(
+                            e,
+                            crate::word_as(f + 0x4c),
+                            crate::word_as(scale)
+                        )
+                    );
+                    typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0063_c8a0,
+                        crate::pathing::point::add_to(
+                            e,
+                            crate::word_as(info),
+                            crate::word_as(f + 0x4c)
+                        )
+                    );
                 }
             }
             index = index.wrapping_add(1);

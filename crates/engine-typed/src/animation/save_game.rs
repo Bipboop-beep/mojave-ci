@@ -53,10 +53,6 @@ const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 /// (`004efc90`), load from one (`004efd10`), destruct (`004eeb00`), begin time
 /// (`00759450`), end time (`00508100`) and the animation group's sequence (`0048f7f0`).
 const SEQUENCE_LOOKUP: u32 = 0x0047_a520;
-const SEQUENCE_SAVE_SIZE: u32 = 0x004e_fb10;
-const SEQUENCE_SAVE: u32 = 0x004e_fb20;
-const SEQUENCE_LOAD: u32 = 0x004e_fbc0;
-const SEQUENCE_SAVE_BASE_SIZE: u32 = 0x004e_faa0;
 const SEQUENCE_END_TIME: u32 = 0x0050_8100;
 /// The light fade of an object (`0081c470`), the float at +0x10 of an object (`00621b00`) and
 /// its setter (`00621b20`), and the double constant 0.75 (`0101de30`).
@@ -156,7 +152,14 @@ pub fn fn_004997f0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) -> u16 {
             }
             let sequence = e.mem.u32(current_sequence_at(this, index));
             if sequence != 0 {
-                let own = e.call(SEQUENCE_SAVE_SIZE, &args![sequence]).u16();
+                let own = typed_call!(
+                    crate::animation::FAMILY,
+                    0x004e_fb10,
+                    crate::animation::anim_group_sequence::save_size_this(
+                        e,
+                        crate::word_as(sequence)
+                    )
+                );
                 size = size.wrapping_add(own);
             }
         }
@@ -180,7 +183,11 @@ pub fn fn_004997f0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) -> u16 {
     }
     let (_, sequence) = saved_sequence(e, this, owner);
     if sequence != 0 {
-        let own = e.call(SEQUENCE_SAVE_SIZE, &args![sequence]).u16();
+        let own = typed_call!(
+            crate::animation::FAMILY,
+            0x004e_fb10,
+            crate::animation::anim_group_sequence::save_size_this(e, crate::word_as(sequence))
+        );
         size = size.wrapping_add(own).wrapping_add(4);
     }
     let diagnostics = setting_byte(e, SAVE_DIAGNOSTICS_OBJECT);
@@ -313,7 +320,15 @@ pub fn animation_save_game(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
             let sequence = e.mem.u32(current_sequence_at(this, index));
             if sequence != 0 {
                 let time = e.get(this, Animation::time);
-                e.call(SEQUENCE_SAVE, &args![sequence, time]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x004e_fb20,
+                    crate::animation::anim_group_sequence::save(
+                        e,
+                        crate::word_as(sequence),
+                        crate::word_as(time)
+                    )
+                );
             }
         }
         let owner = idle_owner(e, actor);
@@ -343,7 +358,15 @@ pub fn animation_save_game(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 e.call(SAVE_WRITE, &args![save, flag, 1u32]);
             }
             let time = e.get(this, Animation::time);
-            e.call(SEQUENCE_SAVE, &args![sequence, time]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x004e_fb20,
+                crate::animation::anim_group_sequence::save(
+                    e,
+                    crate::word_as(sequence),
+                    crate::word_as(time)
+                )
+            );
             let sub = owner.addr() + ACTOR_SUB_OBJECT;
             let object = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, sub));
             e.mem.set_f32(value, 0.0);
@@ -471,7 +494,11 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 );
                 let sequence = e.mem.u32(current_sequence_at(this, index));
                 if sequence == 0 {
-                    let skip = e.call(SEQUENCE_SAVE_BASE_SIZE, &args![]).u16() as u32;
+                    let skip = typed_call!(
+                        crate::animation::FAMILY,
+                        0x004e_faa0,
+                        crate::animation::anim_group_sequence::save_size(e)
+                    ) as u32;
                     e.call(SAVE_SKIP, &args![save, skip]);
                     typed_call!(
                         crate::animation::FAMILY,
@@ -485,7 +512,15 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                     );
                 } else {
                     let time = e.get(this, Animation::time);
-                    e.call(SEQUENCE_LOAD, &args![sequence, time]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x004e_fbc0,
+                        crate::animation::anim_group_sequence::load(
+                            e,
+                            crate::word_as(sequence),
+                            crate::word_as(time)
+                        )
+                    );
                 }
             }
         }
@@ -554,7 +589,15 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 );
                 manager_set_active(e, controller, 1);
                 let time = e.get(this, Animation::time);
-                e.call(SEQUENCE_LOAD, &args![sequence, time]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x004e_fbc0,
+                    crate::animation::anim_group_sequence::load(
+                        e,
+                        crate::word_as(sequence),
+                        crate::word_as(time)
+                    )
+                );
                 e.call(SAVE_READ, &args![save, value, 4u32]);
                 let sub = owner.addr() + ACTOR_SUB_OBJECT;
                 let object = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, sub));
@@ -568,7 +611,11 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 found = true;
             }
             if e.call(SAVE_BYTE_80, &args![save]).u8() >= 0x40 && !found {
-                let skip = e.call(SEQUENCE_SAVE_BASE_SIZE, &args![]).u16() as u32;
+                let skip = typed_call!(
+                    crate::animation::FAMILY,
+                    0x004e_faa0,
+                    crate::animation::anim_group_sequence::save_size(e)
+                ) as u32;
                 e.call(SAVE_SKIP, &args![save, skip + 4]);
             }
         }

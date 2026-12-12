@@ -24,10 +24,6 @@ const FIRST_UPDATE: u32 = 0x5d;
 /// `0082bbe0` (named `ValueModifierEffect::CopyData` in the engine map): the base body the
 /// wrapper forwards to; thiscall, `this` plus one stack word (`RET 4`).
 const VALUE_MODIFIER_COPY_DATA: u32 = 0x0082_bbe0;
-/// `004ae750` (thiscall; a folded body): an object of the effect, or null.
-const CHARACTER_PROXY: u32 = 0x004a_e750;
-/// `009611e0` (thiscall): the word at +0x18.
-const OBJECT_WORD_18: u32 = 0x0096_11e0;
 /// `004b5a80` (cdecl, one word).
 const OBJECT_REFERENCE: u32 = 0x004b_5a80;
 /// The player (`PlayerCharacter *`).
@@ -37,8 +33,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// A global object whose controls `Update` reads (`011dea0c`), its `00877720` (thiscall, no
 /// stack word) and the test `00a24660(control, word)` on what that returns.
 const CONTROLS_GLOBAL: u32 = 0x011d_ea0c;
-const CONTROLS_OBJECT: u32 = 0x0087_7720;
-const CONTROL_STATE: u32 = 0x00a2_4660;
 /// `ValueModifierEffect`'s constructor (`0082ba60`), `Start` (`0082c000`), `Update`
 /// (`0082c660`, seconds), `Finish` (`0082c810`), `GetSaveSize` (`00802d90`), `SaveGame`
 /// (`00802db0`), `LoadGame` (`00802dd0`), `FinishInitLoadGame` (`0082cd10`) and its destructor
@@ -47,34 +41,14 @@ const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
 const VALUE_MODIFIER_EFFECT_UPDATE: u32 = 0x0082_c660;
 const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 const VALUE_MODIFIER_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_2d90;
-const VALUE_MODIFIER_EFFECT_SAVE_GAME: u32 = 0x0080_2db0;
-const VALUE_MODIFIER_EFFECT_LOAD_GAME: u32 = 0x0080_2dd0;
 const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
-const VALUE_MODIFIER_EFFECT_DESTRUCT: u32 = 0x0080_d930;
 /// `TelekinesisEffect`'s vtable (`0107c48c`).
 const TELEKINESIS_EFFECT_VTABLE: u32 = 0x0107_c48c;
-/// The spring pointer's constructor (`00633c90`, the pointer, `RET 4`), assignment
-/// (`0066b0d0`, `RET 4`) and destructor (`0045cec0`).
-const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const POINTER_DESTRUCT: u32 = 0x0045_cec0;
-/// `operator new` (`00401000`) and free (`00401030`), cdecl.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
 /// `ActiveEffect`'s virtual slot +0x44 (`CopyData`, Xbox PDB order).
 const SLOT_COPY_DATA: u32 = 0x44;
-/// `ActiveEffect::Dispel` (engine map), thiscall (word), `RET 4`.
-const ACTIVE_EFFECT_DISPEL: u32 = 0x0080_4210;
-/// The effect's effect setting (`007df1d0`) and the setting's word `00407820`.
-const EFFECT_SETTING: u32 = 0x007d_f1d0;
-const SETTING_HIT_SHADER: u32 = 0x0040_7820;
-/// `Interface::GetTelekinesisREFR` (engine map), no arguments.
-const GET_TELEKINESIS_REFR: u32 = 0x0070_3390;
 /// The process lists (`011e0e80`), `ProcessLists::AddTempEffect` (`00973fd0`, effect, `RET 4`)
 /// and `ProcessLists::FinishMagicShaderHitEffect` (`00974a50`, reference, shader, `RET 8`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const PROCESS_LISTS_ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
-const PROCESS_LISTS_FINISH_SHADER_HIT_EFFECT: u32 = 0x0097_4a50;
 /// The save/load singleton's byte at +0x80 (`008df040`), its numeric-id save (`00857a10`) and
 /// load (`00857aa0`) (address, size), and its block write (`008579b0`) and read (`008579e0`),
 /// thiscall, `RET 8`.
@@ -83,14 +57,10 @@ const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
 const SAVE_LOAD_READ: u32 = 0x0085_79e0;
-/// A form's id (`0084e3a0`, the word at +0xc) and the form with an id (`004839c0`, cdecl).
-const LOOK_UP_FORM: u32 = 0x0048_39c0;
 /// `__RTDynamicCast` (CRT), cdecl, and the type descriptors of `TESForm` and `TESObjectREFR`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-/// Setting addresses (`00403e20` gives the address of the value).
-const SETTING_VALUE: u32 = 0x0040_3e20;
 const THROW_IMPULSE_SETTING: u32 = 0x011d_17e8;
 const MIN_VELOCITY_SETTING: u32 = 0x011d_1cf4;
 const VELOCITY_RATE_SETTING: u32 = 0x011d_1a3c;
@@ -106,7 +76,11 @@ const HIT_EFFECT_SCALE: u32 = 0x0101_2054;
 
 /// The address of a setting's value (`00403e20`).
 fn setting_address(e: &mut Engine, setting: u32) -> u32 {
-    e.call(SETTING_VALUE, &args![setting]).u32()
+    engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(setting))
+    )
 }
 
 /// The `float` value of a setting, as `FLD float` loads it.
@@ -117,7 +91,11 @@ fn setting_value(e: &mut Engine, setting: u32) -> f64 {
 
 /// `ActiveEffect::Dispel(0)`.
 fn dispel(e: &mut Engine, this: Ptr) {
-    e.call(ACTIVE_EFFECT_DISPEL, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4210,
+        crate::magic::active_effect::active_effect_dispel(e, crate::word_as(this), false)
+    );
 }
 
 /// A `TelekinesisEffect` member read as a `float` by `FLD float`.
@@ -143,14 +121,20 @@ pub fn tk_copy_data(e: &mut Engine, this: Ptr, target: Ptr) {
 }
 
 // Typed from 0082aee0
-/// Unnamed in the engine map (thiscall, plain `RET`): the word at +0x18 (`009611e0`) of the
-/// object `004ae750` returns for `this`, or null when there is none.
 pub fn tk_object_word_18(e: &mut Engine, this: Ptr) -> u32 {
-    let object = e.call(CHARACTER_PROXY, &args![this]).u32();
+    let object = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_e750,
+        crate::dispatch::scene::character_proxy(e, crate::word_as(this))
+    );
     if object == 0 {
         return 0;
     }
-    e.call(OBJECT_WORD_18, &args![object]).u32()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_11e0,
+        crate::ai::actor_frame::word_at_18(e, crate::word_as(object))
+    )
 }
 
 // Typed from 0082aeb0
@@ -162,11 +146,6 @@ pub fn tk_object_word_18_passed(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0082a460
-/// The `TelekinesisEffect` constructor (unnamed in the engine map; `thiscall`, `RET 0xc`): the
-/// `ValueModifierEffect` constructor with the caster, the spell and the effect item, the
-/// class's vtable (`0107c48c`), the spring pointer (+0x4c) constructed and set to null, hold
-/// distance and move velocity 0.0, no reference, `bThrow` and `bFirstUpdate` false. Returns
-/// `this`.
 pub fn tk_construct(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u32) -> Ptr {
     typed_call!(
         FAMILY,
@@ -174,8 +153,24 @@ pub fn tk_construct(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: 
         value_modifier_effect::value_modifier_effect_construct(e, this, caster, spell, effect)
     );
     e.mem.set_u32(this.addr(), TELEKINESIS_EFFECT_VTABLE);
-    e.call(POINTER_CONSTRUCT, &args![this.addr() + SPRING, 0u32]);
-    e.call(POINTER_ASSIGN, &args![this.addr() + SPRING, 0u32]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(this.addr() + SPRING),
+            engine_core::Ptr::new(0)
+        )
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(this.addr() + SPRING),
+            engine_core::Ptr::new(0)
+        )
+    );
     set_field(e, this, HOLD_DISTANCE, 0.0f32.to_bits());
     set_field(e, this, MOVE_VELOCITY, 0.0f32.to_bits());
     set_field(e, this, REFERENCE, 0);
@@ -185,31 +180,40 @@ pub fn tk_construct(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: 
 }
 
 // Typed from 0082a540
-/// The `TelekinesisEffect` destructor body (unnamed in the engine map): the spring pointer
-/// (+0x4c, `0045cec0`), then the `ValueModifierEffect` destructor body (`0080d930`).
 pub fn tk_destroy(e: &mut Engine, this: Ptr) {
-    e.call(POINTER_DESTRUCT, &args![this.addr() + SPRING]);
-    e.call(VALUE_MODIFIER_EFFECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this.addr() + SPRING))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_d930,
+        crate::magic::effect_classes::active_effect_destruct_forward(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0082a510
-/// `TelekinesisEffect`'s scalar deleting destructor (engine map; `thiscall`, `RET 4`): the
-/// destructor body (`0082a540`), then frees `this` (`00401030`) when bit 0 of `flags` is set.
-/// Returns `this`.
 pub fn tk_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0082_a540, tk_destroy(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 0082a5a0
-/// `TelekinesisEffect::Copy` (engine map; thiscall, plain `RET`): a new effect (0x60 bytes,
-/// `0082a460` with this effect's caster (+0x28), spell (+8) and effect item (+0xc); 0 when the
-/// allocation failed) that this effect's `CopyData` (virtual slot +0x44) fills. Returns it.
 pub fn tk_copy(e: &mut Engine, this: Ptr) -> u32 {
-    let memory = e.call(OPERATOR_NEW, &args![0x60u32]).u32();
+    let memory = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x60u32)
+    )
+    .addr();
     let tk_copy = if memory == 0 {
         0
     } else {
@@ -228,12 +232,13 @@ pub fn tk_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0082a670
-/// `TelekinesisEffect::Start` (engine map; thiscall, plain `RET`): `ValueModifierEffect::Start`,
-/// the reference from `Interface::GetTelekinesisREFR`, the spring (`CreateSpring`), then
-/// `bFirstUpdate` cleared.
 pub fn tk_start(e: &mut Engine, this: Ptr) {
     e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
-    let reference = e.call(GET_TELEKINESIS_REFR, &args![]).u32();
+    let reference = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3390,
+        crate::interface::interface_cpp::interface_get_telekinesis_refr(e)
+    );
     set_field(e, this, REFERENCE, reference);
     typed_call!(FAMILY, 0x0082_a6a0, tk_create_spring(e, this));
     e.mem.set_u8(this.addr() + FIRST_UPDATE, 0);
@@ -242,16 +247,39 @@ pub fn tk_start(e: &mut Engine, this: Ptr) {
 /// `CreateSpring`'s check of the reference's object: its model's `0043b4d0` (through
 /// `0043b4f0` with a stack word) is 4 or else 5.
 fn spring_object_kind_ok(e: &mut Engine, object: u32, frame: u32) -> bool {
-    let first = e
-        .call(0x0043_b4f0, &args![object, frame + 0x80 - 0x58])
-        .u32();
-    if e.call(0x0043_b4d0, &args![first]).u32() == 4 {
+    let first = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b4f0,
+        crate::dispatch::scene::loaded_3d(
+            e,
+            crate::word_as(object),
+            crate::word_as(frame + 0x80 - 0x58)
+        )
+    )
+    .addr();
+    if engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0043_b4d0,
+        crate::havok::filter::layer_of(e, crate::word_as(first))
+    ) == 4
+    {
         return true;
     }
-    let second = e
-        .call(0x0043_b4f0, &args![object, frame + 0x80 - 0x5c])
-        .u32();
-    e.call(0x0043_b4d0, &args![second]).u32() == 5
+    let second = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b4f0,
+        crate::dispatch::scene::loaded_3d(
+            e,
+            crate::word_as(object),
+            crate::word_as(frame + 0x80 - 0x5c)
+        )
+    )
+    .addr();
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0043_b4d0,
+        crate::havok::filter::layer_of(e, crate::word_as(second))
+    ) == 5
 }
 
 // Typed from 0082a6a0
@@ -277,7 +305,12 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
     }
     let reference = field(e, this, REFERENCE);
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    if e.call(0x0040_1170, &args![form]).u32() == 0x1b {
+    if u32::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    )) == 0x1b
+    {
         dispel(e, this);
         return;
     }
@@ -289,12 +322,16 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
         0
     };
     let object = if collision != 0 {
-        e.call(0x006f_a820, &args![collision]).u32()
+        engine_core::typed_call!(
+            crate::distant_terrain::FAMILY,
+            0x006f_a820,
+            crate::distant_terrain::runs::held_at_10(e, crate::word_as(collision))
+        )
     } else {
         0
     };
     if object != 0 {
-        e.call(0x0080_7ac0, &args![object]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0080_7ac0, crate::magic::bhk_telekinesis_listener::bhk_telekinesis_listener_remove_telekinesis_listeners(e, crate::word_as(object)));
     }
     e.with_stack(0x80, |e, frame| {
         let frame = frame.addr();
@@ -303,15 +340,47 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
             dispel(e, this);
             return;
         }
-        e.call(CHARACTER_PROXY, &args![object]);
-        let memory = e.call(OPERATOR_NEW, &args![0x1cu32]).u32();
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_e750,
+            crate::dispatch::scene::character_proxy(e, crate::word_as(object))
+        );
+        let memory = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x1cu32)
+        )
+        .addr();
         if memory != 0 {
-            let kind = e.call(0x0043_b4f0, &args![object, local(0x68)]).u32();
+            let kind = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4f0,
+                crate::dispatch::scene::loaded_3d(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(local(0x68))
+                )
+            )
+            .addr();
             let kind = e.mem.u32(kind);
             let reference = field(e, this, REFERENCE);
-            e.call(0x0080_7790, &args![memory, reference, object, kind]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0080_7790,
+                crate::magic::telekinesis::telekinesis_listener_construct(
+                    e,
+                    crate::word_as(memory),
+                    crate::word_as(reference),
+                    crate::word_as(object),
+                    crate::word_as(kind)
+                )
+            );
         }
-        let fade = e.call(0x0065_3270, &args![0x011f_9140u32, node]).u32();
+        let fade = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(e, 0x011f_9140u32, crate::word_as(node))
+        );
         if fade != 0 {
             e.call(0x00b4_dec0, &args![fade, 6u32]);
         }
@@ -321,7 +390,11 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
             e.call(0x0096_1280, &args![player]);
         }
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        if !e.call(0x0047_c850, &args![game]).bool() {
+        if !engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x0047_c850,
+            crate::draw::shapes::answers_false(e, crate::word_as(game))
+        ) {
             let distance = x87_quiet_bits(e.mem.u32(DEFAULT_HOLD_DISTANCE));
             set_field(e, this, HOLD_DISTANCE, distance);
         }
@@ -332,9 +405,23 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x28)));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x34)));
         let player = e.global::<u32>(PLAYER);
-        e.call(0x008a_ff80, &args![player, local(0x28), local(0x34), 1u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008a_ff80,
+            crate::ai::actor_melee::eye_vector(
+                e,
+                crate::word_as(player),
+                crate::word_as(local(0x28)),
+                crate::word_as(local(0x34)),
+                1u8
+            )
+        );
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        if !e.call(0x0047_c850, &args![game]).bool() {
+        if !engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x0047_c850,
+            crate::draw::shapes::answers_false(e, crate::word_as(game))
+        ) {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x50)));
             let player = e.global::<u32>(PLAYER);
             let grab = typed_call!(FAMILY, 0x0082_aa90, tk_player_slot_634(e, Ptr::new(player)));
@@ -343,7 +430,16 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
                 0x0082_aa50,
                 tk_offset_to_object(e, Ptr::new(grab), local(0x50))
             );
-            e.call(0x0043_9ef0, &args![local(0x50), local(0x44), local(0x28)]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9ef0,
+                crate::pathing::point::subtract(
+                    e,
+                    crate::word_as(local(0x50)),
+                    crate::word_as(local(0x44)),
+                    crate::word_as(local(0x28))
+                )
+            );
             let dot = typed_call!(
                 leaf::FAMILY,
                 0x004b_6190,
@@ -360,17 +456,46 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
                 tk_store_player_float(e, Ptr::new(player), f32::from_bits(distance))
             );
             let distance = x87_quiet_bits(field(e, this, HOLD_DISTANCE));
-            e.call(0x0043_9180, &args![local(0x34), distance]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9180,
+                crate::pathing::point::scale_by(
+                    e,
+                    crate::word_as(local(0x34)),
+                    crate::word_as(distance)
+                )
+            );
         }
-        let setting = e.call(EFFECT_SETTING, &args![this]).u32();
-        if e.call(SETTING_HIT_SHADER, &args![setting]).u32() == 0 {
+        let setting = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007d_f1d0,
+            crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+        );
+        if engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_7820,
+            crate::magic::effect_setting::effect_shader(e, crate::word_as(setting))
+        ) == 0
+        {
             return;
         }
-        let memory = e.call(0x00aa_13e0, &args![0x6cu32]).u32();
+        let memory = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x6cu32)
+        );
         let hit_effect = if memory != 0 {
             let scale = x87_quiet_bits(e.mem.u32(HIT_EFFECT_SCALE));
-            let setting = e.call(EFFECT_SETTING, &args![this]).u32();
-            let shader = e.call(SETTING_HIT_SHADER, &args![setting]).u32();
+            let setting = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007d_f1d0,
+                crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+            );
+            let shader = engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_7820,
+                crate::magic::effect_setting::effect_shader(e, crate::word_as(setting))
+            );
             let reference = field(e, this, REFERENCE);
             e.call(0x0081_f580, &args![memory, reference, shader, scale])
                 .u32()
@@ -378,9 +503,14 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
             0
         };
         if e.vcall(hit_effect, 0xc4, &args![]).bool() {
-            e.call(
-                PROCESS_LISTS_ADD_TEMP_EFFECT,
-                &args![PROCESS_LISTS, hit_effect],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_3fd0,
+                crate::ai::process_lists::add_temp_effect(
+                    e,
+                    crate::word_as(PROCESS_LISTS),
+                    crate::word_as(hit_effect)
+                )
             );
         } else if hit_effect != 0 {
             e.vcall(hit_effect, 0x0, &args![1u32]);
@@ -389,18 +519,26 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0082aa50
-/// Unnamed in the engine map (thiscall, `RET 4`): when `004ae750` gives an object for `this`,
-/// `00458620(position, object + 0x30)` (cdecl).
 pub fn tk_offset_to_object(e: &mut Engine, this: Ptr, position: u32) {
-    let object = e.call(CHARACTER_PROXY, &args![this]).u32();
+    let object = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_e750,
+        crate::dispatch::scene::character_proxy(e, crate::word_as(this))
+    );
     if object != 0 {
-        e.call(0x0045_8620, &args![position, object + 0x30]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(position),
+                crate::word_as(object + 0x30)
+            )
+        );
     }
 }
 
 // Typed from 0082aa90
-/// Unnamed in the engine map (thiscall, folded code): the word at +0x634 (`00559450` on
-/// `this + 0x634`; on the player, what `Update` grabs).
 pub fn tk_player_slot_634(e: &mut Engine, this: Ptr) -> u32 {
     typed_call!(
         leaf::FAMILY,
@@ -410,7 +548,6 @@ pub fn tk_player_slot_634(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0082aab0
-/// Unnamed in the engine map (thiscall, `RET 4`): stores the float at +0x644 (`FLD`/`FSTP`).
 pub fn tk_store_player_float(e: &mut Engine, this: Ptr, value: f32) {
     e.mem
         .set_u32(this.addr() + 0x644, x87_quiet_bits(value.to_bits()));
@@ -431,21 +568,44 @@ pub fn tk_float_644(e: &mut Engine, this: Ptr) -> f32 {
 /// `0089f4e0` on the player.
 fn player_held_word(e: &mut Engine) -> u32 {
     let player = e.global::<u32>(PLAYER);
-    e.call(0x0089_f4e0, &args![player]).u32()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0089_f4e0,
+        crate::ai::actor_p3::fn_0089f4e0(e, crate::word_as(player))
+    )
 }
 
 /// `008d6f30` on the player's `0089f4e0` word.
 fn player_process(e: &mut Engine) -> u32 {
     let word = player_held_word(e);
-    e.call(0x008d_6f30, &args![word]).u32()
+    engine_core::typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(word))
+    )
 }
 
 /// Whether control `control` is down (`00877720` on the object at `011dea0c`, then
 /// `00a24660(control, 0)` on what it returns).
 fn control_down(e: &mut Engine, control: u32) -> bool {
     let controls = e.global::<u32>(CONTROLS_GLOBAL);
-    let state = e.call(CONTROLS_OBJECT, &args![controls]).u32();
-    e.call(CONTROL_STATE, &args![state, control, 0u32]).u32() != 0
+    let state = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0087_7720,
+        crate::game_update::readers::controls(e, crate::word_as(controls))
+    );
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x00a2_4660,
+        crate::game_update::controls::control_state(
+            e,
+            crate::word_as(state),
+            crate::word_as(control),
+            0u32
+        )
+    ))
+    .u32()
+        != 0
 }
 
 // Typed from 0082aad0
@@ -478,14 +638,26 @@ pub fn tk_update(e: &mut Engine, this: Ptr, seconds: f32) {
     {
         let caster = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this));
         let actor = e.vcall(caster, 0x2c, &args![]).u32();
-        let process = e.call(0x008d_6f30, &args![actor]).u32();
-        e.call(0x0045_43c0, &args![process]).u32()
+        let process = engine_core::typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
+        );
+        engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_43c0,
+            crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(process))
+        )
     } else {
         0
     };
     let player_word = if player_held_word(e) != 0 && player_process(e) != 0 {
         let process = player_process(e);
-        e.call(0x0045_43c0, &args![process]).u32()
+        engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_43c0,
+            crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(process))
+        )
     } else {
         0
     };
@@ -560,7 +732,11 @@ pub fn tk_update(e: &mut Engine, this: Ptr, seconds: f32) {
     }
     let reach = |e: &mut Engine| {
         let mult = setting_address(e, MAGNITUDE_REACH_SETTING);
-        let magnitude = e.call(0x0049_5460, &args![this]).f64();
+        let magnitude = f64::from(engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x0049_5460,
+            crate::animation::transform::scale_of(e, crate::word_as(this))
+        ));
         let scaled = x87_mul(magnitude, x87_m32(e.mem.u32(mult)));
         let range = setting_value(e, MAX_REACH_SETTING);
         x87_mul(range, scaled)
@@ -585,31 +761,33 @@ pub fn tk_update(e: &mut Engine, this: Ptr, seconds: f32) {
 }
 
 // Typed from 0082af60
-/// `TelekinesisEffect::Finish` (engine map; thiscall, plain `RET`): lets go of the reference
-/// (`0082afa0`), ends the hit shader on it (`ProcessLists::FinishMagicShaderHitEffect` with the
-/// reference and the effect setting's shader, `00407820`), then `ValueModifierEffect::Finish`.
 pub fn tk_finish(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x0082_afa0, tk_let_go(e, this));
-    let setting = e.call(EFFECT_SETTING, &args![this]).u32();
-    let shader = e.call(SETTING_HIT_SHADER, &args![setting]).u32();
+    let setting = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f1d0,
+        crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+    );
+    let shader = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7820,
+        crate::magic::effect_setting::effect_shader(e, crate::word_as(setting))
+    );
     let reference = field(e, this, REFERENCE);
-    e.call(
-        PROCESS_LISTS_FINISH_SHADER_HIT_EFFECT,
-        &args![PROCESS_LISTS, reference, shader],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_4a50,
+        crate::ai::process_lists::processlists_finish_magic_shader_hit_effect(
+            e,
+            crate::word_as(PROCESS_LISTS),
+            crate::word_as(reference),
+            crate::word_as(shader)
+        )
     );
     e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
 }
 
 // Typed from 0082afa0
-/// Unnamed in the engine map (thiscall, plain `RET`): when the player holds something
-/// (`0082aa90`), the held object (`0082aee0`) is let go: the player's `00961280` runs, then,
-/// with an object and its reference (`004b5a80`): when throwing (`bThrow`), the impulse is the
-/// player's rotation (`00430830`, a matrix from its three angles through `00a59660`, column 1
-/// taken by `00439f50`) scaled (`0045bb20`) by `setting 011d17e8 + fMoveVelocity`, converted
-/// (`004a3e00`), multiplied (`00627920`) by a vector made (`005dbf20`) from the reference's
-/// `004b5400`, and applied to the reference's body (`hkpRigidBody::applyLinearImpulse`);
-/// otherwise `005615d0(011f426c)` runs on the reference. The vectors and the matrix are on the
-/// game's stack.
 pub fn tk_let_go(e: &mut Engine, this: Ptr) {
     let player = e.global::<u32>(PLAYER);
     if typed_call!(FAMILY, 0x0082_aa90, tk_player_slot_634(e, Ptr::new(player))) == 0 {
@@ -634,7 +812,11 @@ pub fn tk_let_go(e: &mut Engine, this: Ptr) {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x1c)));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x40)));
         let player = e.global::<u32>(PLAYER);
-        let angles = e.call(0x0043_0830, &args![player]).u32();
+        let angles = engine_core::typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_0830,
+            crate::extra_data::objects::angles_of(e, crate::word_as(player))
+        );
         for i in 0..3 {
             let word = e.mem.u32(angles + 4 * i);
             e.mem.set_u32(local(0x4c) + 4 * i, word);
@@ -648,22 +830,62 @@ pub fn tk_let_go(e: &mut Engine, this: Ptr) {
         let speed = x87_store32(x87_add(base, x87_m32(field(e, this, MOVE_VELOCITY))));
         e.mem.set_u32(local(0x50), speed);
         let speed = x87_quiet_bits(speed);
-        e.call(0x0045_bb20, &args![local(0x1c), local(0x5c), speed]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_bb20,
+            crate::dispatch::math::times(
+                e,
+                crate::word_as(local(0x1c)),
+                crate::word_as(local(0x5c)),
+                crate::word_as(speed)
+            )
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x70)));
-        e.call(0x004a_3e00, &args![local(0x70), local(0x5c)]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3e00,
+            crate::dispatch::math::havok_vector(
+                e,
+                crate::word_as(local(0x70)),
+                crate::word_as(local(0x5c))
+            )
+        );
         let mass = x87_store32(e.call(0x004b_5400, &args![reference]).f64());
         e.call(0x005d_bf20, &args![local(0x80), mass]);
-        e.call(0x0062_7920, &args![local(0x70), local(0x80)]);
-        let body = e.call(CHARACTER_PROXY, &args![reference]).u32();
-        e.call(0x0081_82d0, &args![body, local(0x70)]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_7920,
+            crate::havok::area_bound::scale_by(
+                e,
+                crate::word_as(local(0x70)),
+                crate::word_as(local(0x80))
+            )
+        );
+        let body = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_e750,
+            crate::dispatch::scene::character_proxy(e, crate::word_as(reference))
+        );
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_82d0,
+            crate::magic::magic_caster::hkp_rigid_body_apply_linear_impulse(
+                e,
+                crate::word_as(body),
+                crate::word_as(local(0x70))
+            )
+        );
     });
 }
 
 // Typed from 0082b110
-/// Unnamed in the engine map (cdecl, three words): a new `TelekinesisEffect` (0x60 bytes,
-/// `0082a460` with the caster, the spell and the effect item), or 0 when the allocation failed.
 pub fn tk_make(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
-    let memory = e.call(OPERATOR_NEW, &args![0x60u32]).u32();
+    let memory = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x60u32)
+    )
+    .addr();
     if memory == 0 {
         return 0;
     }
@@ -676,9 +898,6 @@ pub fn tk_make(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
 }
 
 // Typed from 0082b190
-/// `TelekinesisEffect::GetSaveSize` (engine map; thiscall, `RET 4`): `ValueModifierEffect::
-/// GetSaveSize` plus 4 (the reference's id), plus 8 more (hold distance and velocity) when the
-/// save/load singleton's byte at +0x80 (`008df040`) is at least 0x40; 16 bits.
 pub fn tk_get_save_size(e: &mut Engine, this: Ptr, word: u32) -> u16 {
     let base = e
         .call(VALUE_MODIFIER_EFFECT_GET_SAVE_SIZE, &args![this, word])
@@ -692,12 +911,16 @@ pub fn tk_get_save_size(e: &mut Engine, this: Ptr, word: u32) -> u16 {
 }
 
 // Typed from 0082b200
-/// `TelekinesisEffect::SaveGame` (engine map; thiscall, `RET 4`): `ValueModifierEffect::
-/// SaveGame`, the reference's form id (0 without one) through `TESSaveLoadGame::SaveNumericID`
-/// (from a stack word), then, for its byte at +0x80 (`008df040`) from 0x40 on, the hold distance
-/// and the velocity (4 bytes each, `008579b0`).
 pub fn tk_save_game(e: &mut Engine, this: Ptr, word: u32) {
-    e.call(VALUE_MODIFIER_EFFECT_SAVE_GAME, &args![this, word]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_2db0,
+        crate::magic::absorb_effect::value_modifier_effect_save_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    );
     e.with_stack(4, |e, id| {
         e.mem.set_u32(id.addr(), 0);
         let reference = field(e, this, REFERENCE);
@@ -724,12 +947,16 @@ pub fn tk_save_game(e: &mut Engine, this: Ptr, word: u32) {
 }
 
 // Typed from 0082b290
-/// `TelekinesisEffect::LoadGame` (engine map; thiscall, `RET 4`): `ValueModifierEffect::
-/// LoadGame`, the reference's id into `pRef` (`TESSaveLoadGame::LoadNumericID` into a stack
-/// word, resolved later by `FinishInitLoadGame`), then, for its byte at +0x80 from 0x40 on
-/// (`008df040`), the hold distance and the velocity (`008579e0`).
 pub fn tk_load_game(e: &mut Engine, this: Ptr, word: u32) {
-    e.call(VALUE_MODIFIER_EFFECT_LOAD_GAME, &args![this, word]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_2dd0,
+        crate::magic::absorb_effect::value_modifier_effect_load_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    );
     e.with_stack(4, |e, id| {
         let game = e.global::<u32>(SAVE_LOAD_GAME);
         e.call(LOAD_NUMERIC_ID, &args![game, id, 4u32]);
@@ -752,10 +979,6 @@ pub fn tk_load_game(e: &mut Engine, this: Ptr, word: u32) {
 }
 
 // Typed from 0082b300
-/// `TelekinesisEffect::FinishInitLoadGame` (engine map; thiscall, `RET 4`): `ValueModifierEffect::
-/// FinishInitLoadGame`; the loaded id in `pRef` becomes its form (`004839c0`) as a
-/// `TESObjectREFR` (`__RTDynamicCast`); with a reference the spring is made again
-/// (`CreateSpring`); then `bFirstUpdate` is set.
 pub fn tk_finish_init_load_game(e: &mut Engine, this: Ptr, word: u32) {
     e.call(
         VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME,
@@ -763,7 +986,11 @@ pub fn tk_finish_init_load_game(e: &mut Engine, this: Ptr, word: u32) {
     );
     let id = field(e, this, REFERENCE);
     if id != 0 {
-        let form = e.call(LOOK_UP_FORM, &args![id]).u32();
+        let form = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let reference = e
             .call(
                 RT_DYNAMIC_CAST,

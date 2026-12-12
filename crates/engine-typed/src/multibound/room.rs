@@ -42,21 +42,16 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 /// Members' callees.
 const LIGHT_ARRAY_CONSTRUCT: u32 = 0x00c3_a220;
-const PORTAL_LIST_REMOVE_ALL: u32 = 0x00b7_1300;
 const OCCLUDER_LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const JOINED_LIST_REMOVE_ALL: u32 = 0x00c3_a2e0;
 const COMPOUND_FRUSTUM_PRETHREAD: u32 = 0x00c4_9850;
-const NI_AV_OBJECT_CULL: u32 = 0x00a5_9e00;
 const OCCLUDER_NODE_ALLOCATE: u32 = 0x0043_a010;
 const OCCLUDER_NODE_INSERT: u32 = 0x0055_9a70;
 const NI_OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const VIEWER_STRINGS_ADD: u32 = 0x0096_a610;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE_SIZED: u32 = 0x00aa_4150;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-/// `NiBound::Merge` (`00a7f3f0`), the culling family's; `005467e0` beside it is called by address.
-const NI_BOUND_MERGE: u32 = 0x00a7_f3f0;
 /// The bound used for a child without one and the `double` radii compare with.
 const EMPTY_BOUND: u32 = 0x011f_4288;
 const RADIUS_ZERO: u32 = 0x0101_2060;
@@ -101,9 +96,10 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, MULTI_BOUND_ROOM_VTABLE);
-    e.call(
-        PORTAL_LIST_REMOVE_ALL,
-        &args![base.wrapping_add(PORTAL_LIST)],
+    typed_call!(
+        crate::draw::FAMILY,
+        0x00b7_1300,
+        crate::draw::own::remove_all(e, crate::word_as(base.wrapping_add(PORTAL_LIST)))
     );
     e.call(
         OCCLUDER_LIST_REMOVE_ALL,
@@ -119,7 +115,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         scene_node::lists::clear(e, Ptr::new(base.wrapping_add(LIGHTS)), 1)
     );
     if e.mem.u32(base.wrapping_add(COMPOUND_FRUSTUM)) != 0 {
-        e.call(0x0045_c520, &args![this]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_c520,
+            crate::cell_refs::tes_p2::fn_0045c520(e, crate::word_as(this))
+        );
     }
     typed_call!(
         FAMILY,
@@ -134,9 +134,10 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         OCCLUDER_LIST_REMOVE_ALL,
         &args![base.wrapping_add(OCCLUDER_LIST)],
     );
-    e.call(
-        PORTAL_LIST_REMOVE_ALL,
-        &args![base.wrapping_add(PORTAL_LIST)],
+    typed_call!(
+        crate::draw::FAMILY,
+        0x00b7_1300,
+        crate::draw::own::remove_all(e, crate::word_as(base.wrapping_add(PORTAL_LIST)))
     );
     typed_call!(FAMILY, 0x00c4_6af0, node::destruct(e, this));
 }
@@ -196,7 +197,11 @@ pub fn on_visible(e: &mut Engine, this: Ptr, culler: Ptr) {
                 .wrapping_add(4 * index),
         );
         if child != 0 {
-            e.call(NI_AV_OBJECT_CULL, &args![child, culler]);
+            typed_call!(
+                crate::culling::FAMILY,
+                0x00a5_9e00,
+                crate::culling::visible::cull(e, crate::word_as(child), crate::word_as(culler))
+            );
         }
         index += 1;
     }
@@ -320,7 +325,11 @@ pub fn update_world_bound(e: &mut Engine, this: Ptr) {
             .mem
             .u32(e.mem.u32(room.wrapping_add(MULTI_BOUND)).wrapping_add(0xc));
         if shape != 0 {
-            e.call(0x0054_67e0, &args![this]);
+            typed_call!(
+                crate::culling::FAMILY,
+                0x0054_67e0,
+                crate::culling::update::ensure_world_bound(e, crate::word_as(this))
+            );
             let world = e.mem.u32(room.wrapping_add(WORLD_BOUND));
             e.vcall(shape, 0xa4, &args![world]);
             if e.mem.u32(room.wrapping_add(JOINED_COUNT)) == 0 {
@@ -334,7 +343,15 @@ pub fn update_world_bound(e: &mut Engine, this: Ptr) {
                     let shape = e.mem.u32(joined.wrapping_add(0xc));
                     e.vcall(shape, 0xa4, &args![bound]);
                     let world = e.mem.u32(room.wrapping_add(WORLD_BOUND));
-                    e.call(NI_BOUND_MERGE, &args![world, bound]);
+                    typed_call!(
+                        crate::culling::FAMILY,
+                        0x00a7_f3f0,
+                        crate::culling::bound::merge(
+                            e,
+                            crate::word_as(world),
+                            crate::word_as(bound)
+                        )
+                    );
                 }
             });
             return;
@@ -362,7 +379,11 @@ pub fn update_world_bound(e: &mut Engine, this: Ptr) {
         );
         index += 1;
         if child != 0 && child_has_radius(e, child) {
-            e.call(0x0054_67e0, &args![this]);
+            typed_call!(
+                crate::culling::FAMILY,
+                0x0054_67e0,
+                crate::culling::update::ensure_world_bound(e, crate::word_as(this))
+            );
             let source = bound_of(e, child);
             let world = e.mem.u32(room.wrapping_add(WORLD_BOUND));
             let radius = x87_quiet_bits(e.mem.u32(source.wrapping_add(0xc)));
@@ -384,7 +405,11 @@ pub fn update_world_bound(e: &mut Engine, this: Ptr) {
         if child != 0 && child_has_radius(e, child) {
             let source = bound_of(e, child);
             let world = e.mem.u32(room.wrapping_add(WORLD_BOUND));
-            e.call(NI_BOUND_MERGE, &args![world, source]);
+            typed_call!(
+                crate::culling::FAMILY,
+                0x00a7_f3f0,
+                crate::culling::bound::merge(e, crate::word_as(world), crate::word_as(source))
+            );
         }
         index += 1;
     }
@@ -416,7 +441,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let text = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), text);
-        e.call(VIEWER_STRINGS_ADD, &args![strings, local]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a610,
+            crate::ai::playercharacter_p4::fn_0096a610(
+                e,
+                crate::word_as(strings),
+                crate::word_as(local)
+            )
+        );
     });
 }
 

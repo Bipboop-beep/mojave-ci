@@ -11,43 +11,16 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// `operator new` (`size`), `cdecl`.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// Copies an `NiPoint3` into `this + 0x58` (`thiscall`, `RET 4`).
-const SET_TRANSLATE: u32 = 0x0044_0460;
 /// Size of the stack buffer the editor ID commands parse their text into.
 const TEXT_BUFFER_SIZE: u32 = 0x200;
 /// `this + 0x44`: the extra data list of a reference.
 const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
-/// `thiscall` on a reference (`action`): whether the action is set.
-const HAS_ACTION: u32 = 0x0057_2d30;
-/// `thiscall` (unnamed): the byte at `+4` of a form, its form type.
-const FORM_GET_TYPE: u32 = 0x0040_1170;
 /// `PlayerCharacter::GetCurrentTargetList` (Xbox PDB), `thiscall` on the player.
 const PLAYER_GET_CURRENT_TARGET_LIST: u32 = 0x0095_2ba0;
-/// `TESQuestTarget::GetReference` (Xbox PDB), `thiscall` (`which`, 0 or 1).
-const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
-/// `*(this + 4)` of a string global: its text (`thiscall`).
-const BS_STRING_TEXT: u32 = 0x0040_3df0;
-/// `__mbsnbcpy` (`dest, source, count`), `cdecl`: returns `dest`.
-const MBS_NB_CPY: u32 = 0x00ec_a903;
-/// `memset` (`dest, value, count`), `cdecl`.
-const MEMSET: u32 = 0x0040_3d30;
-/// `thiscall` on a two-word list head (`modelloader`-style unnamed
-/// constructor): sets both words to 0.
-const LIST_HEAD_CONSTRUCT: u32 = 0x0096_a2d0;
-/// `thiscall` on a list head (unnamed): frees its nodes.
-const LIST_HEAD_DESTROY: u32 = 0x0046_ffb0;
 /// `cdecl` (unnamed; `list head, quest, flag, 0, 0`): fills the list head
 /// with the entries of the player's quest log; `quest` (0 for all quests)
 /// restricts them to one quest.
 const QUEST_LOG_FILL_LIST: u32 = 0x0060_d8f0;
-/// `thiscall` (unnamed): the dword at `+0x6c` of a quest log entry.
-const ENTRY_GET_FIELD_6C: u32 = 0x005e_3fa0;
-/// `TESQuestStageItem::GetLogEntry` (the engine map's name; `thiscall` on
-/// the log entry, `RET 4`, the dword at `+0x6c` as argument): the text of
-/// the entry.
-const ENTRY_GET_TEXT: u32 = 0x0060_fdb0;
 /// `thiscall` (unnamed): the word at `+2` of a date.
 const DATE_GET_WORD_2: u32 = 0x004b_1050;
 /// `thiscall` (unnamed): the first result of `004b1190` applied to the word
@@ -61,78 +34,19 @@ const DATE_GET_DAY: u32 = 0x004b_1070;
 /// name identical-code folding put on it): the text of a string object
 /// (`NiFixedString`-like, read through `NiPointer`) or the empty string.
 const STRING_TEXT_OR_EMPTY: u32 = 0x0040_8da0;
-/// `thiscall` on a `BSSimpleArray` of 0x10-byte elements (unnamed; `index`):
-/// the address of the element.
-const ARRAY_ELEMENT_ADDRESS: u32 = 0x0055_8dd0;
 
 /// `Script::SetActionFlag` (Xbox PDB), `cdecl` (`target, extra data list,
 /// flag`).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// `MobileObject::IsinDialogue` (Xbox PDB), `thiscall`.
-const IS_IN_DIALOGUE: u32 = 0x0093_36c0;
-/// `Actor::GetPackageSetAsPcurrent` (Xbox PDB), `thiscall`.
-const GET_PACKAGE_SET_AS_PCURRENT: u32 = 0x0088_1510;
-/// `TESPackage::GetIsCreated` (Xbox PDB), `thiscall`.
-const PACKAGE_GET_IS_CREATED: u32 = 0x0067_4d40;
-/// `ExtraDataList::GetPackageExtra` (Xbox PDB), `thiscall`.
-const GET_PACKAGE_EXTRA: u32 = 0x0041_cb10;
-/// `ExtraDataList::RemovePackageExtra` (Xbox PDB), `thiscall`.
-const REMOVE_PACKAGE_EXTRA: u32 = 0x0041_cc60;
-/// `thiscall` on a package (unnamed): the dword at `+0x18`, its procedure
-/// type (-1 when not yet calculated).
-const PACKAGE_GET_PROCEDURE_TYPE: u32 = 0x0096_11e0;
 /// `thiscall` on a reference (unnamed, the unit; `RET 0`): the
 /// value `TESPackage::CalculateProcedureType` is given.
 const REFERENCE_PROCEDURE_VALUE: u32 = 0x0056_9b80;
-/// `TESPackage::CalculateProcedureType` (Xbox PDB), `thiscall` on the
-/// package (`value`).
-const PACKAGE_CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
-/// `thiscall` on a package (unnamed, the unit; `flag`).
-const PACKAGE_SET_FLAG: u32 = 0x0067_4e00;
-/// `thiscall` on a reference (unnamed): the address of the dword at `+0x24`,
-/// the reference's rotation (three floats).
-const REFERENCE_ROTATION: u32 = 0x0043_0830;
-/// `thiscall` on a reference (unnamed): the dword at `+0x40`, its cell.
-const REFERENCE_PARENT_CELL: u32 = 0x008d_6f30;
 /// `TESObjectREFR::GetWorldSpace` (Xbox PDB), `thiscall`.
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
-/// `TESObjectREFR::SetPackageStartLocation` (Xbox PDB), `thiscall` (`world
-/// space, cell, position, angle`).
-const SET_PACKAGE_START_LOCATION: u32 = 0x0056_ae10;
-/// `Calendar::GetHour` (Xbox PDB), `thiscall` on [`CALENDAR`]: the hour in
-/// `ST0`.
-const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
-/// `thiscall` on a process (unnamed, `pathfinding`; `float`).
-const PROCESS_SET_HOUR: u32 = 0x0069_3d50;
-/// `ProcessLists::RemoveReference` (Xbox PDB), `thiscall` on
-/// [`PROCESS_LISTS`] (`reference, value`).
-const PROCESS_LISTS_REMOVE_REFERENCE: u32 = 0x0096_d470;
-/// `ProcessLists::AddReference` (Xbox PDB), `thiscall` on [`PROCESS_LISTS`]
-/// (`reference, value, 0, 0, 0`).
-const PROCESS_LISTS_ADD_REFERENCE: u32 = 0x0096_d450;
-/// `thiscall` on [`PROCESS_LISTS`] (unnamed, the unit; `actor,
-/// 0`).
-const PROCESS_LISTS_REMOVE_ACTOR: u32 = 0x0097_2840;
-/// `thiscall` on [`PROCESS_LISTS`] (unnamed, the unit; `v2, v1,
-/// actor, v0, 0, -1`): answers `AL`.
-const PROCESS_LISTS_QUERY: u32 = 0x0097_2600;
-/// `PlayerCharacter::GetAnimation` (Xbox PDB), `thiscall` (`first person`).
-const PLAYER_GET_ANIMATION: u32 = 0x0095_0a60;
-/// `Animation::SpecialIdleFree` (Xbox PDB), `thiscall` (`1, 0`).
-const SPECIAL_IDLE_FREE: u32 = 0x0049_8910;
-/// `Actor::GetOutofFurnitureQuick` (Xbox PDB), `thiscall`.
-const GET_OUT_OF_FURNITURE_QUICK: u32 = 0x0088_d640;
 /// `TESObjectREFR::AddAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
 const ADD_ADDON_NODES: u32 = 0x0057_7e20;
 /// `TESObjectREFR::RemoveAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
 const REMOVE_ADDON_NODES: u32 = 0x0057_8300;
-/// `NiAVObject::UpdateProperties` (Xbox PDB), `thiscall`.
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-/// `NiUpdateData` constructor (the unit, unnamed), `thiscall`
-/// (`time`, two bytes), `RET 0xc`.
-const NI_UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
-/// `NiAVObject::Update`-style call (unnamed), `thiscall` (`update data`).
-const NODE_UPDATE: u32 = 0x00a5_9c60;
 /// `thiscall` on an `NiAVObject` (unnamed, the unit): copies the
 /// `NiMatrix3` argument into it.
 const SET_ROTATE: u32 = 0x0043_fa80;
@@ -141,9 +55,6 @@ const SET_ROTATE: u32 = 0x0043_fa80;
 const GET_ORIENTATION: u32 = 0x0056_fa00;
 /// `bhkNiCollisionObject::ResetSim` (Xbox PDB), `cdecl` (`object, 1`).
 const RESET_SIM: u32 = 0x00c6_bd00;
-/// `TES::IsCellLoaded` (Xbox PDB), `thiscall` on the `TES` singleton
-/// (`cell, 0`).
-const IS_CELL_LOADED: u32 = 0x0045_11e0;
 /// `TESObjectREFR::SetLocationOnReference` (Xbox PDB), `thiscall` (the
 /// address of three floats).
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
@@ -157,31 +68,15 @@ const SET_FIELD_24: u32 = 0x0057_5770;
 /// `TESObjectREFR::MoveRefToNewSpace` (Xbox PDB), `cdecl` (`reference, cell,
 /// world space`).
 const MOVE_REF_TO_NEW_SPACE: u32 = 0x0057_3800;
-/// `MobileObject::GetCharController` (Xbox PDB), `thiscall`.
-const GET_CHAR_CONTROLLER: u32 = 0x0093_06d0;
 /// `bhkCharacterController::SetPosition` (Xbox PDB), `thiscall` (the address
 /// of three floats).
 const CHAR_CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
-/// `Actor::StopMoving` (Xbox PDB), `thiscall`.
-const ACTOR_STOP_MOVING: u32 = 0x008b_3ab0;
-/// `Actor::FadeIn` (Xbox PDB), `thiscall`.
-const ACTOR_FADE_IN: u32 = 0x008b_cd20;
-/// `Actor::UpdateAlpha` (Xbox PDB), `thiscall`.
-const ACTOR_UPDATE_ALPHA: u32 = 0x008c_4640;
 /// `PlayerCharacter::CheckForQuestTargetUpdate` (Xbox PDB), `thiscall`
 /// (`reference`).
 const CHECK_FOR_QUEST_TARGET_UPDATE: u32 = 0x0095_2c30;
 /// `PlayerCharacter::RequestPositionPlayer` (Xbox PDB), `thiscall`
 /// (`request`).
 const REQUEST_POSITION_PLAYER: u32 = 0x0093_be30;
-/// The constructor (unnamed) of the 0x34-byte position request, `thiscall`:
-/// returns `this`.
-const POSITION_REQUEST_CONSTRUCT: u32 = 0x0045_6540;
-/// `thiscall` on a cell (unnamed): whether the cell is an interior cell
-/// (the request then names the cell instead of a world space).
-const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
-/// `Interface::CloseConsole` (Xbox PDB), `cdecl`.
-const CLOSE_CONSOLE: u32 = 0x0070_3da0;
 /// The error report of the unit (`005b5e40`, `cdecl`,
 /// format first).
 const SCRIPT_ERROR: u32 = 0x005b_5e40;
@@ -193,10 +88,6 @@ const CAN_BE_MOVED: u32 = 0x0057_2c80;
 const DATA_HANDLER_HAS_FORM_ID: u32 = 0x0046_9860;
 /// The data handler singleton pointer.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-/// The task queue (`004537b0`, no arguments: the word at `011df1a8`) and its queueing of a
-/// command (`0087a8b0`, `cdecl`: queue, opcode, reference, target and the three offsets as
-/// `double`s).
-const TASK_QUEUE_INTERFACE: u32 = 0x0045_37b0;
 const QUEUE_COMMAND: u32 = 0x0087_a8b0;
 /// `thiscall` (unnamed, the unit; `ECX`): `ECX + 4`, or the address
 /// of a static zeroed dword when `ECX` is 0.
@@ -204,16 +95,12 @@ const GET_FIELD_4_ADDRESS: u32 = 0x0043_d4d0;
 /// `HighProcess::FadeOutAndMove` (Xbox PDB), `thiscall` on the process
 /// (`actor, target, x, y, z`).
 const FADE_OUT_AND_MOVE: u32 = 0x008f_e9e0;
-/// `MobileObject::GetCurrentProcessType` (Xbox PDB), `thiscall`.
-const GET_CURRENT_PROCESS_TYPE: u32 = 0x0093_1850;
 /// `BGSOpenCloseForm::SetOpenState` (Xbox PDB), `cdecl` (`reference, 0, 1`).
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
 /// `TESObjectREFR::GetLock` (Xbox PDB), `thiscall`.
 const GET_LOCK: u32 = 0x0056_9160;
 /// `TESObjectREFR::AddLock` (Xbox PDB), `thiscall`.
 const ADD_LOCK: u32 = 0x0056_90a0;
-/// `REFR_LOCK::SetLocked` (Xbox PDB), `thiscall` on the lock (`locked`).
-const LOCK_SET_LOCKED: u32 = 0x0043_0a90;
 /// `TESObjectREFR::AddLockChange` (Xbox PDB), `thiscall`.
 const ADD_LOCK_CHANGE: u32 = 0x0057_89b0;
 /// `thiscall` on a reference (unnamed, the unit): the door
@@ -234,13 +121,6 @@ const TERMINAL_LOCK_OUT_LEVEL: u32 = 0x0050_1b40;
 const TERMINAL_LOCK_OUT: u32 = 0x0050_1930;
 /// `thiscall` on a reference (unnamed, the unit): its full name.
 const REFERENCE_GET_NAME: u32 = 0x0055_d520;
-/// `GetCrimeConditionFunction`'s twin of `Script::GetCrimeFunction`
-/// (`Script::GetCrimeConditionFunction`, Xbox PDB), `cdecl` (`thisObj,
-/// crime, victim, result`).
-const GET_CRIME_CONDITION: u32 = 0x005a_0f90;
-/// `Script::GetIsCurrentPackageConditionFunction` (Xbox PDB), `cdecl`
-/// (`thisObj, package, 0, result`).
-const GET_IS_CURRENT_PACKAGE_CONDITION: u32 = 0x005a_1c90;
 /// `Script::IsGuardConditionFunction` (Xbox PDB), same arguments as
 /// [`GET_ALERT_CONDITION`].
 const IS_GUARD_CONDITION: u32 = 0x005a_10b0;
@@ -267,34 +147,15 @@ const CAN_HAVE_FLAMES_CONDITION: u32 = 0x005a_1ad0;
 const HAS_FLAMES_CONDITION: u32 = 0x005a_1b80;
 /// `Script::GetOpenStateConditionFunction` (Xbox PDB), same arguments.
 const GET_OPEN_STATE_CONDITION: u32 = 0x005a_1c30;
-/// `Script::GetDayOfWeekConditionFunction` (Xbox PDB), same arguments.
-const GET_DAY_OF_WEEK_CONDITION: u32 = 0x005a_1d80;
-/// `Script::IsPCSleepingConditionFunction` (Xbox PDB), same arguments.
-const IS_PC_SLEEPING_CONDITION: u32 = 0x005a_1de0;
-/// `Script::IsPCAMurdererConditionFunction` (Xbox PDB), same arguments.
-const IS_PC_A_MURDERER_CONDITION: u32 = 0x005a_1e70;
-/// `thiscall` on the player (unnamed): the byte at `+0x658`, set while the
-/// player sleeps or waits.
-const PLAYER_GET_SLEEP_FLAG: u32 = 0x005a_1e50;
 /// `thiscall` on the player (unnamed, the unit; `hours,
 /// 1`): stores `hours` at `+0x654` and the byte `1` at `+0x658`.
 const PLAYER_SET_SLEEP_HOURS: u32 = 0x005c_1a00;
-/// `Interface::CloseSleepMenu` (Xbox PDB), `cdecl`.
-const CLOSE_SLEEP_MENU: u32 = 0x0070_55c0;
 /// `PlayerCharacter::SetSelectedSpell` (Xbox PDB), `thiscall` (`magic item`
 /// or 0).
 const PLAYER_SET_SELECTED_SPELL: u32 = 0x0094_c8e0;
 /// `thiscall` on the player (unnamed, the unit; `book`):
 /// selects a book (the command passes a `TESObjectBOOK`).
 const PLAYER_SELECT_BOOK: u32 = 0x0094_c950;
-/// `TESActorBaseData::SetFlagBit` (Xbox PDB), `thiscall` (`bit, value,
-/// 1`).
-const SET_FLAG_BIT: u32 = 0x0047_dd50;
-/// `thiscall` on an actor (unnamed, the unit; `value`).
-const ACTOR_APPLY_VALUE: u32 = 0x008a_8010;
-/// `MiddleHighProcess::GetForceNextUpdate` (Xbox PDB), `thiscall` (the
-/// engine map's name; it is called on the actor here).
-const GET_FORCE_NEXT_UPDATE: u32 = 0x0056_6950;
 /// `TESCreature::InitDefaultWorn` (Xbox PDB), `thiscall` on the creature
 /// form (`actor, 1, 1, 1`).
 const INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
@@ -375,7 +236,11 @@ const POSITION_REQUEST_SIZE: u32 = 0x34;
 fn print_quest_log(e: &mut Engine, quest: u32, flag: u32) {
     e.with_stack(LOG_TEXT_BUFFER_SIZE, |e, buffer| {
         e.with_stack(LIST_HEAD_SIZE, |e, list| {
-            e.call(LIST_HEAD_CONSTRUCT, &args![list]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a2d0,
+                crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
+            );
             e.call(QUEST_LOG_FILL_LIST, &args![list, quest, flag, 0u32, 0u32]);
             let mut node = list.addr();
             while node != 0 {
@@ -385,25 +250,67 @@ fn print_quest_log(e: &mut Engine, quest: u32, flag: u32) {
                 }
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let entry = e.mem.u32(slot);
-                let field_6c = e.call(ENTRY_GET_FIELD_6C, &args![entry]).u32();
+                let field_6c = typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_3fa0,
+                    crate::forms::run_005e::explosion_id(e, crate::word_as(entry))
+                );
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-                e.call(MEMSET, &args![buffer, 0u32, LOG_TEXT_BUFFER_SIZE]);
-                let text = e.call(ENTRY_GET_TEXT, &args![entry, field_6c]).u32();
-                e.call(MBS_NB_CPY, &args![buffer, text, LOG_TEXT_LENGTH]);
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_3d30,
+                    crate::crt::mem::memset_wrapper(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(0u32),
+                        crate::word_as(LOG_TEXT_BUFFER_SIZE)
+                    )
+                );
+                let text = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x0060_fdb0,
+                    crate::scripts::quest_stages::stage_item_get_log_entry(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(field_6c)
+                    )
+                );
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_a903,
+                    crate::crt::misc2::mbsnbcpy(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(text),
+                        crate::word_as(LOG_TEXT_LENGTH)
+                    )
+                );
                 let date = saved_acquire_object(e, entry);
                 console_print(e, &[MSG_DASHES]);
                 let word_2 = e.call(DATE_GET_WORD_2, &args![date]).u16() as u32;
                 let month = e.call(DATE_GET_MONTH_INDEX, &args![date]).u32();
                 let month_string = e.mem.u32(MONTH_TABLE + 4 * month);
-                let month_name = e.call(BS_STRING_TEXT, &args![month_string]).u32();
+                let month_name = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0040_3df0,
+                    crate::game_update::readers::setting_string(e, crate::word_as(month_string))
+                );
                 let day = e.call(DATE_GET_DAY, &args![date]).u16() as u32;
                 console_print(e, &[FORMAT_DATE, day, month_name, word_2]);
-                let field_6c = e.call(ENTRY_GET_FIELD_6C, &args![entry]).u32();
+                let field_6c = typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_3fa0,
+                    crate::forms::run_005e::explosion_id(e, crate::word_as(entry))
+                );
                 let name = e.call(STRING_TEXT_OR_EMPTY, &args![field_6c + 0x30]).u32();
                 console_print(e, &[FORMAT_TEXT, name]);
                 console_print(e, &[FORMAT_TEXT, buffer.addr()]);
             }
-            e.call(LIST_HEAD_DESTROY, &args![list]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0046_ffb0,
+                crate::scene::containers::list_destruct(e, crate::word_as(list))
+            );
         });
     });
 }
@@ -469,7 +376,11 @@ fn send_move_message(e: &mut Engine, opcode: u32, a: ScriptArgs, target: u32, of
     let [x, y, z] = offsets.map(|word| f64::from(f32::from_bits(word)));
     // 005cd09c..005cd0a7 (and 005cd233..005cd23e): the words are pushed before the getter
     // 004537b0, which takes none; they and its answer go to 0087a8b0.
-    let queue = e.call(TASK_QUEUE_INTERFACE, &args![]).u32();
+    let queue = typed_call!(
+        crate::ai::FAMILY,
+        0x0045_37b0,
+        crate::ai::actor_update::current_object(e)
+    );
     e.call(
         QUEUE_COMMAND,
         &args![queue, opcode, a.this_obj, target, x, y, z],
@@ -477,20 +388,20 @@ fn send_move_message(e: &mut Engine, opcode: u32, a: ScriptArgs, target: u32, of
 }
 
 // Typed from 005cbb50
-/// `thiscall` on the player: the active quest, the dword at `+0x6b8`
-/// (`PlayerCharacter::pActiveQuest` at `+0x6c8` in the Xbox PDB).
 pub fn fn_005cbb50(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr() + 0x6b8)
 }
 
 // Typed from 005cbb70
-/// `thiscall` on a quest target: the reference of the first door of its
-/// teleport path (the `BSSimpleArray<TeleportLink>` at `+0x20`) when the path
-/// has doors, else the target's own reference (`m_pTargetRef`, `+0xc`).
 pub fn fn_005cbb70(e: &mut Engine, this: Ptr) -> u32 {
     let doors = this.addr() + 0x20;
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, doors)) != 0 {
-        let link = e.call(ARRAY_ELEMENT_ADDRESS, &args![doors, 0u32]).u32();
+        let link = typed_call!(
+            crate::pathing::FAMILY,
+            0x0055_8dd0,
+            crate::pathing::navmesh::triangle_at(e, crate::word_as(doors), 0u32)
+        )
+        .addr();
         e.mem.u32(link)
     } else {
         e.mem.u32(this.addr() + 0xc)
@@ -498,10 +409,6 @@ pub fn fn_005cbb70(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 005cbbb0
-/// A quest log command: parses one flag; prints the player's quest log
-/// entries selected by the flag (see [`print_quest_log`]). False only when
-/// the parameters do not parse. The compiler's exception frame and stack
-/// protector are not translated.
 pub fn fn_005cbbb0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([flag]) = parse_into(e, a, [0]) else {
         return false;
@@ -513,14 +420,19 @@ pub fn fn_005cbbb0(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005cbd90
 /// A wrapper of `__mbsnbcpy(dest, source, count)`; returns what it returns.
 pub fn fn_005cbd90(e: &mut Engine, dest: u32, source: u32, count: u32) -> u32 {
-    e.call(MBS_NB_CPY, &args![dest, source, count]).u32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_a903,
+        crate::crt::misc2::mbsnbcpy(
+            e,
+            crate::word_as(dest),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
+    )
 }
 
 // Typed from 005cbdb0
-/// A quest log command: parses one quest argument; prints the player's quest
-/// log entries of that quest (see [`print_quest_log`]). False only when the
-/// parameters do not parse. The compiler's exception frame and stack
-/// protector are not translated.
 pub fn fn_005cbdb0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([quest]) = parse_into(e, a, [0]) else {
         return false;
@@ -530,16 +442,6 @@ pub fn fn_005cbdb0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cbf80
-/// `Script::LockFunction` (Xbox PDB): false without `thisObj` or when the
-/// parameters (lock level, "connected cells" flag) do not parse. When
-/// [`HAS_ACTION`] says the reference has action 4, `BGSOpenCloseForm::
-/// SetOpenState(reference, 0, 1)` is called first. Without a lock, a
-/// reference whose form has type `0x17` is handed to the terminal functions
-/// (`BGSTerminal::SetHacked`) with the level clamped to `0..=5`; any other reference gets a new lock. With a lock, the level
-/// (when non-zero) is stored in its first byte, it is set locked, the change
-/// is recorded, the connected cells are made non-public when the flag is
-/// above 0, and virtual slot `0xc8` is called with `1`. With the echo flag it
-/// prints "Locked %s with lock level %d". Always true after the parse.
 pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return false;
@@ -548,13 +450,22 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([mut level, connected]) = parse_into(e, a, [0, 0]) else {
         return false;
     };
-    if e.call(HAS_ACTION, &args![this, 4u32]).bool() {
+    if typed_call!(
+        crate::game_update::FAMILY,
+        0x0057_2d30,
+        crate::game_update::script_blocks::has_action(e, crate::word_as(this), 4u32)
+    ) {
         e.call(SET_OPEN_STATE, &args![this, 0u32, 1u32]);
     }
     let mut lock = e.call(GET_LOCK, &args![this]).u32();
     if lock == 0 {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-        if e.call(FORM_GET_TYPE, &args![form]).u32() == 0x17 {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) == 0x17
+        {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
             let clamped = (level as i32).clamp(0, 5) as u32;
             e.call(TERMINAL_SET_LEVEL, &args![form, this, clamped]);
@@ -568,7 +479,11 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
         if level != 0 {
             e.mem.set_u8(lock, super::low_byte(level));
         }
-        e.call(LOCK_SET_LOCKED, &args![lock, 1u32]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_0a90,
+            crate::extra_data::objects::lock_set_locked(e, crate::word_as(lock), true)
+        );
         e.call(ADD_LOCK_CHANGE, &args![this]);
         if (connected as i32) > 0 {
             let teleport = e.call(GET_DOOR_TELEPORT_DATA, &args![this]).u32();
@@ -586,13 +501,6 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cc120
-/// `Script::UnlockFunction` (Xbox PDB): false without `thisObj` or when the
-/// parameter (the "connected cells" flag) does not parse. A reference with a
-/// lock gets it set unlocked, the change recorded, the connected cells made
-/// public when the flag is above 0, and virtual slot `0xc8` called with `1`;
-/// a reference without one whose form has type `0x17` is passed to the
-/// terminal's lock-out functions. With the echo flag it prints "Unlocked %s
-/// ". Always true after the parse.
 pub fn script_unlock_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return false;
@@ -603,7 +511,11 @@ pub fn script_unlock_function(e: &mut Engine, a: ScriptArgs) -> bool {
     };
     let lock = e.call(GET_LOCK, &args![this]).u32();
     if lock != 0 {
-        e.call(LOCK_SET_LOCKED, &args![lock, 0u32]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_0a90,
+            crate::extra_data::objects::lock_set_locked(e, crate::word_as(lock), false)
+        );
         e.call(ADD_LOCK_CHANGE, &args![this]);
         if (connected as i32) > 0 {
             let teleport = e.call(GET_DOOR_TELEPORT_DATA, &args![this]).u32();
@@ -614,7 +526,12 @@ pub fn script_unlock_function(e: &mut Engine, a: ScriptArgs) -> bool {
         e.vcall(this, 0xc8, &args![1u32]);
     } else {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-        if e.call(FORM_GET_TYPE, &args![form]).u32() == 0x17 {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) == 0x17
+        {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
             e.call(TERMINAL_LOCK_OUT_LEVEL, &args![form, this]);
             e.call(TERMINAL_LOCK_OUT, &args![this, 0u32]);
@@ -628,32 +545,32 @@ pub fn script_unlock_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cc240
-/// A command that zeroes the result, parses three arguments and answers
-/// 1.0 when the `ProcessLists` object's `00972600` says so for them and
-/// `thisObj` cast to an actor (`v2, v1, actor, v0, 0, -1`, with `v0..v2` the
-/// arguments in order). False only when the parameters do not parse.
 pub fn fn_005cc240(e: &mut Engine, a: ScriptArgs) -> bool {
     e.mem.set_f64(a.result.addr(), 0.0);
     let Some([v0, v1, v2]) = parse_into(e, a, [0, 0, 0]) else {
         return false;
     };
     let actor = cast_to_actor(e, a.this_obj);
-    if e.call(
-        PROCESS_LISTS_QUERY,
-        &args![PROCESS_LISTS, v2, v1, actor, v0, 0u32, 0xffff_ffffu32],
-    )
-    .bool()
-    {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x0097_2600,
+        crate::ai::process_lists::crime_matches(
+            e,
+            crate::word_as(PROCESS_LISTS),
+            crate::word_as(v2),
+            crate::word_as(v1),
+            crate::word_as(actor),
+            crate::word_as(v0),
+            0u32,
+            crate::word_as(0xffff_ffffu32)
+        )
+    ) {
         e.mem.set_f64(a.result.addr(), 1.0);
     }
     true
 }
 
 // Typed from 005cc2f0
-/// `Script::GetCrimeFunction` (Xbox PDB): zeroes the result and parses two
-/// arguments (the second preset to -1); true without `thisObj`, else
-/// `Script::GetCrimeConditionFunction(thisObj, first, second, result)`.
-/// False when the parameters do not parse.
 pub fn script_get_crime_function(e: &mut Engine, a: ScriptArgs) -> bool {
     e.mem.set_f64(a.result.addr(), 0.0);
     let Some([crime, victim]) = parse_into(e, a, [0, 0xffff_ffff]) else {
@@ -662,89 +579,72 @@ pub fn script_get_crime_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return true;
     }
-    e.call(
-        GET_CRIME_CONDITION,
-        &args![a.this_obj, crime, victim, a.result],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_0f90,
+        crate::scripts::conditions::script_get_crime_condition_function(
+            e,
+            crate::word_as(a.this_obj),
+            crate::word_as(crime),
+            crate::word_as(victim),
+            crate::word_as(a.result)
+        )
     )
-    .bool()
 }
 
 // Typed from 005cc370
-/// The command that is `Script::IsGuardConditionFunction(thisObj, 0, 0,
-/// result)`; false without a call when there is no `thisObj`.
 pub fn fn_005cc370(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition_or_false(e, a, IS_GUARD_CONDITION)
 }
 
 // Typed from 005cc3a0
-/// The command that is `Script::IsTalkingConditionFunction(thisObj, 0, 0,
-/// result)`; false without a call when there is no `thisObj`.
 pub fn fn_005cc3a0(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition_or_false(e, a, IS_TALKING_CONDITION)
 }
 
 // Typed from 005cc3d0
-/// The command that is `Script::GetWalkSpeedConditionFunction(thisObj, 0, 0,
-/// result)`; false without a call when there is no `thisObj`.
 pub fn fn_005cc3d0(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition_or_false(e, a, GET_WALK_SPEED_CONDITION)
 }
 
 // Typed from 005cc400
-/// The command that is the condition function `005a1210(thisObj, 0, 0,
-/// result)`; true without a call when there is no `thisObj`.
 pub fn fn_005cc400(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition(e, a, CONDITION_ONE)
 }
 
 // Typed from 005cc430
-/// The command that is the condition function `005a1770(thisObj, 0, 0,
-/// result)`; true without a call when there is no `thisObj`.
 pub fn fn_005cc430(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition(e, a, CONDITION_TWO)
 }
 
 // Typed from 005cc460
-/// The command that is `Script::IsTrespassingConditionFunction(thisObj, 0,
-/// 0, result)`; true without a call when there is no `thisObj`.
 pub fn fn_005cc460(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition(e, a, IS_TRESPASSING_CONDITION)
 }
 
 // Typed from 005cc490
-/// The command that is `Script::IsInMyOwnedCellConditionFunction(thisObj, 0,
-/// 0, result)`; true without a call when there is no `thisObj`.
 pub fn fn_005cc490(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition(e, a, IS_IN_MY_OWNED_CELL_CONDITION)
 }
 
 // Typed from 005cc4c0
-/// The command that is
-/// `Script::IsContinuingPackagePCNearConditionFunction(thisObj, 0, 0,
-/// result)`; true without a call when there is no `thisObj`.
 pub fn fn_005cc4c0(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition(e, a, IS_CONTINUING_PACKAGE_PC_NEAR_CONDITION)
 }
 
 // Typed from 005cc4f0
-/// A package command: parses a package; when `thisObj` is an actor (a
-/// dialogue in progress is first ended through slot `0x288`) with a process
-/// and the package is given, the actor's current package (process slot
-/// `0x22c`) gets the action flag `0x800` and is handed back to the process
-/// (slot `0x59c`), the process is told slot `0x5a8(0)`, the new package gets
-/// the action flag `0x200` and is given to the process (slot `0x598`), its
-/// procedure type is calculated when still -1, the package start location
-/// is set from the actor's position and angle, and the actor is evaluated
-/// (slot `0x2f4`). With a process holding a value at `+0x28` the process is
-/// told the hour minus 1 and, when that value is 1, the actor is removed
-/// from and added again to the process lists; without one, the player gets
-/// the flag byte at `+0x79b` set. Always true after the parse.
 pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([package]) = parse_into(e, a, [0]) else {
         return false;
     };
     let actor = cast_to_actor(e, a.this_obj);
-    if actor != 0 && e.call(IS_IN_DIALOGUE, &args![actor]).bool() {
+    if actor != 0
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x0093_36c0,
+            crate::ai::mobile_object::is_in_dialogue(e, crate::word_as(actor))
+        )
+    {
         e.vcall(actor, 0x288, &args![]);
     }
     if actor == 0 || package == 0 {
@@ -767,43 +667,101 @@ pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
     e.call(SET_ACTION_FLAG, &args![package, list, 0x200u32]);
     let process = saved_acquire_object(e, actor);
     e.vcall(process, 0x598, &args![actor, package]);
-    if e.call(PACKAGE_GET_PROCEDURE_TYPE, &args![package]).i32() == -1 {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0096_11e0,
+        crate::ai::actor_frame::word_at_18(e, crate::word_as(package))
+    ))
+    .i32()
+        == -1
+    {
         let value = e.call(REFERENCE_PROCEDURE_VALUE, &args![actor]).u32();
-        e.call(PACKAGE_CALCULATE_PROCEDURE_TYPE, &args![package, value]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_77b0,
+            crate::forms::package_place::calculate_procedure_type(
+                e,
+                crate::word_as(package),
+                crate::word_as(value)
+            )
+        );
     }
-    let rotation = e.call(REFERENCE_ROTATION, &args![actor]).u32();
+    let rotation = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_0830,
+        crate::extra_data::objects::angles_of(e, crate::word_as(actor))
+    );
     let angle = e.mem.u32(rotation + 8);
     let position = e.vcall(actor, 0x1f4, &args![]).u32();
-    let cell = e.call(REFERENCE_PARENT_CELL, &args![actor]).u32();
-    let world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
-    e.call(
-        SET_PACKAGE_START_LOCATION,
-        &args![actor, world_space, cell, position, angle],
+    let cell = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
     );
-    e.call(PACKAGE_SET_FLAG, &args![package, 1u32]);
+    let world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_ae10,
+        crate::cell_refs::refr_members::set_package_start_location(
+            e,
+            crate::word_as(actor),
+            crate::word_as(world_space),
+            crate::word_as(cell),
+            crate::word_as(position),
+            crate::word_as(angle)
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_4e00,
+        crate::forms::package::set_script_package(e, crate::word_as(package), 1u8)
+    );
     e.vcall(actor, 0x2f4, &args![package, 0u32, 0u32]);
     if saved_acquire_object(e, actor) != 0 {
         let process = saved_acquire_object(e, actor);
         if typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process)) != 0 {
-            let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f64();
+            let hour = f64::from(typed_call!(
+                crate::save::FAMILY,
+                0x0086_7da0,
+                crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+            ));
             let one: f64 = e.global(ONE);
             #[allow(clippy::cast_possible_truncation)] // The hour stored as a float.
             let value = (hour - one) as f32;
             let process = saved_acquire_object(e, actor);
-            e.call(PROCESS_SET_HOUR, &args![process, value]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0069_3d50,
+                crate::dispatch::refs::set_hour(e, crate::word_as(process), crate::word_as(value))
+            );
             let process = saved_acquire_object(e, actor);
             if typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process)) == 1 {
                 let process = saved_acquire_object(e, actor);
                 let state = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process));
-                e.call(
-                    PROCESS_LISTS_REMOVE_REFERENCE,
-                    &args![PROCESS_LISTS, actor, state],
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_d470,
+                    crate::ai::process_lists::remove_reference(
+                        e,
+                        crate::word_as(PROCESS_LISTS),
+                        crate::word_as(actor),
+                        crate::word_as(state)
+                    )
                 );
                 let process = saved_acquire_object(e, actor);
                 let state = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process));
-                e.call(
-                    PROCESS_LISTS_ADD_REFERENCE,
-                    &args![PROCESS_LISTS, actor, state, 0u32, 0u32, 0u32],
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_d450,
+                    crate::ai::process_lists::add_reference(
+                        e,
+                        crate::word_as(PROCESS_LISTS),
+                        crate::word_as(actor),
+                        crate::word_as(state),
+                        0u32,
+                        0u32,
+                        0u32
+                    )
                 );
             }
             return true;
@@ -817,35 +775,42 @@ pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cc7a0
-/// `thiscall` on the player: stores the byte at `+0x79b`
-/// (`bAiControlledPackage` at `+0x7ab` in the Xbox PDB).
 pub fn fn_005cc7a0(e: &mut Engine, this: Ptr, value: u8) {
     e.mem.set_u8(this.addr() + 0x79b, value);
 }
 
 // Typed from 005cc7c0
-/// A package command that reads no argument: when `thisObj` is an actor,
-/// virtual slot `0x434(0)` is called and its package set as current (if any)
-/// gets the action flag `0x400`: a created package leaves its package extra
-/// (flagged and removed from the extra data list), another is told to stop
-/// through its process (slots `0x234`, then `0x24(actor, 1)`). For the
-/// player the flag byte at `+0x79b` is cleared and the first and third
-/// person animations free their special idle. Always true.
 pub fn fn_005cc7c0(e: &mut Engine, a: ScriptArgs) -> bool {
     let actor = cast_to_actor(e, a.this_obj);
     if actor == 0 {
         return true;
     }
     e.vcall(actor, 0x434, &args![0u32]);
-    let package = e.call(GET_PACKAGE_SET_AS_PCURRENT, &args![actor]).u32();
+    let package = typed_call!(
+        crate::ai::FAMILY,
+        0x0088_1510,
+        crate::ai::actor_core_packages::package_set_as_current(e, crate::word_as(actor))
+    );
     if package != 0 {
-        if e.call(PACKAGE_GET_IS_CREATED, &args![package]).bool() {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0067_4d40,
+            crate::forms::package::is_created(e, crate::word_as(package))
+        ) {
             let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
-            let package_extra = e.call(GET_PACKAGE_EXTRA, &args![list]).u32();
+            let package_extra = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_cb10,
+                crate::extra_data::packages::package(e, crate::word_as(list))
+            );
             let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
             e.call(SET_ACTION_FLAG, &args![package_extra, list, 0x400u32]);
             let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
-            e.call(REMOVE_PACKAGE_EXTRA, &args![list]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_cc60,
+                crate::extra_data::packages::remove_package(e, crate::word_as(list))
+            );
         } else {
             let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
             e.call(SET_ACTION_FLAG, &args![package, list, 0x400u32]);
@@ -858,35 +823,41 @@ pub fn fn_005cc7c0(e: &mut Engine, a: ScriptArgs) -> bool {
     let player = e.mem.u32(0x011d_ea3c);
     if actor == player {
         typed_call!(FAMILY, 0x005c_c7a0, fn_005cc7a0(e, Ptr::new(player), 0));
-        let animation = e.call(PLAYER_GET_ANIMATION, &args![player, 1u32]).u32();
-        e.call(SPECIAL_IDLE_FREE, &args![animation, 1u32, 0u32]);
-        let animation = e.call(PLAYER_GET_ANIMATION, &args![player, 0u32]).u32();
-        e.call(SPECIAL_IDLE_FREE, &args![animation, 1u32, 0u32]);
+        let animation = typed_call!(
+            crate::game_update::FAMILY,
+            0x0095_0a60,
+            crate::game_update::player_steps::animation(e, crate::word_as(player), 1u8)
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_8910,
+            crate::animation::special::special_idle_free(e, crate::word_as(animation), 1u8, 0u8)
+        );
+        let animation = typed_call!(
+            crate::game_update::FAMILY,
+            0x0095_0a60,
+            crate::game_update::player_steps::animation(e, crate::word_as(player), 0u8)
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_8910,
+            crate::animation::special::special_idle_free(e, crate::word_as(animation), 1u8, 0u8)
+        );
     }
     true
 }
 
 // Typed from 005cc910
-/// The command that is `Script::CanHaveFlamesConditionFunction(thisObj, 0,
-/// 0, result)`; true without a call when there is no `thisObj`.
 pub fn fn_005cc910(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition(e, a, CAN_HAVE_FLAMES_CONDITION)
 }
 
 // Typed from 005cc940
-/// The command that is `Script::HasFlamesConditionFunction(thisObj, 0, 0,
-/// result)`; true without a call when there is no `thisObj`.
 pub fn fn_005cc940(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition(e, a, HAS_FLAMES_CONDITION)
 }
 
 // Typed from 005cc970
-/// `Script::AddFlamesFunction` (Xbox PDB): when `thisObj` has a 3D object
-/// (virtual slot `0x1d0`), asks its node (slot `0xc` of that object, if any)
-/// to get its addon nodes (`TESObjectREFR::AddAddonNodes`), stores the
-/// answer as the result and, when it is not 0, updates the node's
-/// properties and updates it. With the echo flag it prints "AddFlames >>
-/// %0.2f". Always true; the result stays untouched without a 3D object.
 pub fn script_add_flames_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return true;
@@ -903,13 +874,28 @@ pub fn script_add_flames_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let added = e.call(ADD_ADDON_NODES, &args![node]).u8();
     e.mem.set_f64(a.result.addr(), f64::from(added));
     if added != 0 {
-        e.call(UPDATE_PROPERTIES, &args![node]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_a040,
+            crate::scene::properties::update_properties(e, crate::word_as(node))
+        );
         e.with_stack(UPDATE_DATA_SIZE, |e, update_data| {
-            e.call(
-                NI_UPDATE_DATA_CONSTRUCT,
-                &args![update_data, 0.0f32, 1u32, 0u32],
+            typed_call!(
+                crate::game_update::FAMILY,
+                0x0043_d410,
+                crate::game_update::frame::update_data_new(
+                    e,
+                    crate::word_as(update_data),
+                    0.0f32,
+                    1u8,
+                    0u8
+                )
             );
-            e.call(NODE_UPDATE, &args![node, update_data]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_9c60,
+                crate::scene::walk::update(e, crate::word_as(node), crate::word_as(update_data))
+            );
         });
     }
     if echo_enabled(e) {
@@ -920,11 +906,6 @@ pub fn script_add_flames_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cca50
-/// `Script::RemoveFlamesFunction` (Xbox PDB): when `thisObj` has a 3D object
-/// (virtual slot `0x1d0`), asks its node (slot `0xc` of that object) to
-/// lose its addon nodes (`TESObjectREFR::RemoveAddonNodes`) and stores the
-/// answer as the result. With the echo flag it prints "RemoveFlames >>
-/// %0.2f" (the result as it stands). Always true.
 pub fn script_remove_flames_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return true;
@@ -947,33 +928,11 @@ pub fn script_remove_flames_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005ccaf0
-/// The command that is `Script::GetOpenStateConditionFunction(thisObj, 0, 0,
-/// result)`; true without a call when there is no `thisObj`.
 pub fn fn_005ccaf0(e: &mut Engine, a: ScriptArgs) -> bool {
     this_condition(e, a, GET_OPEN_STATE_CONDITION)
 }
 
 // Typed from 005ccb20
-/// `Script::MoveToFunctionBase` (Xbox PDB), `cdecl` (`reference, target,
-/// dx, dy, dz`): moves `reference` to the position of `target` plus the
-/// offsets. Does nothing when `reference` is the player and its virtual
-/// slot `0x22c(0)` answers true, or when either is missing. An actor
-/// (slot `0x100`) is first removed from the process lists (`00972840(actor,
-/// 0)`) and gotten out of furniture when its process says so (slot
-/// `0x4bc`). The target's rotation and cell/world space are read; the new
-/// position is the target's (slot `0x1f4`) plus the offsets. The player is
-/// moved by a `0x34`-byte position request (world space or interior cell,
-/// position, the target's X and Z rotation, the target) given to
-/// `PlayerCharacter::RequestPositionPlayer`, then the console is closed.
-/// Anything else is placed (`SetLocationOnReference`); when the target's
-/// cell is loaded its angle, 3D position and orientation are updated and
-/// its collision object is reset, else (for an actor) a far value is set;
-/// then the reference moves to the new space, a loaded cell is notified
-/// (slot `0x1c4`), the character controller is positioned and an actor's
-/// process is stopped, faded in and updated (with an error message when it
-/// has none). `PlayerCharacter::CheckForQuestTargetUpdate(reference)` ends
-/// every path that moved something. The compiler's exception frame is not
-/// translated.
 pub fn script_move_to_function_base(
     e: &mut Engine,
     reference: Ptr,
@@ -993,18 +952,36 @@ pub fn script_move_to_function_base(
     }
     let is_actor = e.vcall(reference, 0x100, &args![]).bool();
     if is_actor {
-        e.call(
-            PROCESS_LISTS_REMOVE_ACTOR,
-            &args![PROCESS_LISTS, reference, 0u32],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0097_2840,
+            crate::ai::process_lists::update_combat_targets(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(reference),
+                0u8
+            )
         );
         let process = saved_acquire_object(e, reference);
         if process != 0 && e.vcall(process, 0x4bc, &args![]).u32() != 0 {
-            e.call(GET_OUT_OF_FURNITURE_QUICK, &args![reference]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_d640,
+                crate::ai::actor_p2_equip::get_out_of_furniture_quick(e, crate::word_as(reference))
+            );
         }
     }
-    let cell = e.call(REFERENCE_PARENT_CELL, &args![target]).u32();
+    let cell = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(target))
+    );
     let world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![target]).u32();
-    let rotation_address = e.call(REFERENCE_ROTATION, &args![target]).u32();
+    let rotation_address = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_0830,
+        crate::extra_data::objects::angles_of(e, crate::word_as(target))
+    );
     let rotation = [
         e.mem.u32(rotation_address),
         e.mem.u32(rotation_address + 4),
@@ -1022,11 +999,20 @@ pub fn script_move_to_function_base(
         float_sum_bits(position[2], dz),
     ];
     if reference == player {
-        let request = e.call(OPERATOR_NEW, &args![POSITION_REQUEST_SIZE]).u32();
+        let request = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(POSITION_REQUEST_SIZE))
+        )
+        .addr();
         // The game constructs the request only when the allocation worked
         // and then writes into it without looking.
         let request = if request != 0 {
-            e.call(POSITION_REQUEST_CONSTRUCT, &args![request]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0045_6540,
+                crate::forms::unplaced_members::construct_record(e, crate::word_as(request))
+            )
         } else {
             0
         };
@@ -1038,12 +1024,22 @@ pub fn script_move_to_function_base(
         e.mem.set_u8(request + 0x20, 1);
         if world_space != 0 {
             e.mem.set_u32(request, world_space);
-        } else if cell != 0 && e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
+        } else if cell != 0
+            && typed_call!(
+                crate::game_update::FAMILY,
+                0x0042_5fd0,
+                crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
+            )
+        {
             e.mem.set_u32(request + 4, cell);
         }
         e.mem.set_u32(request + 0x2c, target);
         e.call(REQUEST_POSITION_PLAYER, &args![player, request]);
-        e.call(CLOSE_CONSOLE, &args![]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3da0,
+            crate::interface::interface_cpp::interface_close_console(e)
+        );
     } else {
         e.with_stack(12, |e, location| {
             let flag = e.vcall(reference, 0xfc, &args![]).bool();
@@ -1052,24 +1048,58 @@ pub fn script_move_to_function_base(
             }
             e.call(SET_LOCATION_ON_REFERENCE, &args![reference, location]);
             let tes = e.mem.u32(0x011d_ea10);
-            if cell != 0 && e.call(IS_CELL_LOADED, &args![tes, cell, 0u32]).bool() {
+            if cell != 0
+                && typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_11e0,
+                    crate::cell_refs::attach::is_cell_loaded(
+                        e,
+                        crate::word_as(tes),
+                        crate::word_as(cell),
+                        0u8
+                    )
+                )
+            {
                 e.call(SET_ANGLE_Z, &args![reference, rotation[2]]);
                 e.call(SET_FIELD_24, &args![reference, 0.0f32]);
                 let node = e.vcall(reference, 0x1d0, &args![]).u32();
                 if node != 0 {
                     let position = e.vcall(reference, 0x1f4, &args![]).u32();
-                    e.call(SET_TRANSLATE, &args![node, position]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0044_0460,
+                        crate::animation::bone::set_translate(
+                            e,
+                            crate::word_as(node),
+                            crate::word_as(position)
+                        )
+                    );
                     e.with_stack(MATRIX_SIZE, |e, matrix| {
                         let orientation = e.call(GET_ORIENTATION, &args![reference, matrix]).u32();
                         e.call(SET_ROTATE, &args![node, orientation]);
                     });
                     e.call(RESET_SIM, &args![node, 1u32]);
                     e.with_stack(UPDATE_DATA_SIZE, |e, update_data| {
-                        e.call(
-                            NI_UPDATE_DATA_CONSTRUCT,
-                            &args![update_data, 0.0f32, 0u32, 0u32],
+                        typed_call!(
+                            crate::game_update::FAMILY,
+                            0x0043_d410,
+                            crate::game_update::frame::update_data_new(
+                                e,
+                                crate::word_as(update_data),
+                                0.0f32,
+                                0u8,
+                                0u8
+                            )
                         );
-                        e.call(NODE_UPDATE, &args![node, update_data]);
+                        typed_call!(
+                            crate::scene::FAMILY,
+                            0x00a5_9c60,
+                            crate::scene::walk::update(
+                                e,
+                                crate::word_as(node),
+                                crate::word_as(update_data)
+                            )
+                        );
                     });
                 }
             } else if reference != e.mem.u32(0x011d_ea3c) && flag {
@@ -1077,15 +1107,37 @@ pub fn script_move_to_function_base(
                 e.call(SET_FIELD_24, &args![reference, far]);
             }
             e.call(MOVE_REF_TO_NEW_SPACE, &args![reference, cell, world_space]);
-            if e.call(REFERENCE_PARENT_CELL, &args![reference]).u32() != 0 {
-                let own_cell = e.call(REFERENCE_PARENT_CELL, &args![reference]).u32();
+            if typed_call!(
+                crate::ai_queries::FAMILY,
+                0x008d_6f30,
+                crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+            ) != 0
+            {
+                let own_cell = typed_call!(
+                    crate::ai_queries::FAMILY,
+                    0x008d_6f30,
+                    crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+                );
                 let tes = e.mem.u32(0x011d_ea10);
-                if e.call(IS_CELL_LOADED, &args![tes, own_cell, 0u32]).bool() {
+                if typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_11e0,
+                    crate::cell_refs::attach::is_cell_loaded(
+                        e,
+                        crate::word_as(tes),
+                        crate::word_as(own_cell),
+                        0u8
+                    )
+                ) {
                     e.vcall(reference, 0x1c4, &args![]);
                 }
             }
             if flag {
-                let controller = e.call(GET_CHAR_CONTROLLER, &args![reference]).u32();
+                let controller = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0093_06d0,
+                    crate::ai::mobile_object::char_controller(e, crate::word_as(reference))
+                );
                 if controller != 0 {
                     e.call(CHAR_CONTROLLER_SET_POSITION, &args![controller, location]);
                 }
@@ -1094,11 +1146,23 @@ pub fn script_move_to_function_base(
                 if saved_acquire_object(e, reference) != 0 {
                     let process = saved_acquire_object(e, reference);
                     e.vcall(process, 0x28, &args![]);
-                    e.call(ACTOR_STOP_MOVING, &args![reference]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x008b_3ab0,
+                        crate::ai::actor_pathing::stop_moving(e, crate::word_as(reference))
+                    );
                     let process = saved_acquire_object(e, reference);
                     e.vcall(process, 0x24, &args![reference, 1u32]);
-                    e.call(ACTOR_FADE_IN, &args![reference]);
-                    e.call(ACTOR_UPDATE_ALPHA, &args![reference]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x008b_cd20,
+                        crate::ai::actor_p6b::fade_in(e, crate::word_as(reference))
+                    );
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x008c_4640,
+                        crate::ai::actor_magic::update_alpha(e, crate::word_as(reference))
+                    );
                 } else {
                     e.call(SCRIPT_ERROR, &args![MSG_MOVED_ACTOR_HAS_NO_PROCESS]);
                 }
@@ -1109,11 +1173,6 @@ pub fn script_move_to_function_base(
 }
 
 // Typed from 005ccf50
-/// `Script::MoveToFunction` (Xbox PDB): parses a target reference and three
-/// offsets (see [`move_to_prologue`]; opcode `0x109e` for the message). With
-/// a target: when the object at `011c3ea4` says to send messages the move is
-/// sent as one, else `Script::MoveToFunctionBase(thisObj, target, offsets)`
-/// does it. Always true after the parse.
 pub fn script_move_to_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some((target, offsets)) = move_to_prologue(e, a) else {
         return false;
@@ -1134,11 +1193,6 @@ pub fn script_move_to_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cd0e0
-/// The `MoveTo` variant that fades an actor out: same parameters and
-/// messages as [`script_move_to_function`] (opcode `0x124f`), but when
-/// `thisObj` is an actor with a process whose current process type is 0, the
-/// process is asked to `HighProcess::FadeOutAndMove(actor, target,
-/// offsets)` instead of moving at once. Always true after the parse.
 pub fn fn_005cd0e0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some((target, offsets)) = move_to_prologue(e, a) else {
         return false;
@@ -1156,7 +1210,13 @@ pub fn fn_005cd0e0(e: &mut Engine, a: ScriptArgs) -> bool {
     // once.
     let fades = e.vcall(this, 0x100, &args![]).bool()
         && saved_acquire_object(e, this) != 0
-        && e.call(GET_CURRENT_PROCESS_TYPE, &args![this]).u32() == 0;
+        && engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0093_1850,
+            crate::ai::mobile_object::current_process_type(e, crate::word_as(this))
+        ))
+        .u32()
+            == 0;
     if fades {
         let process = saved_acquire_object(e, this);
         e.call(
@@ -1174,12 +1234,6 @@ pub fn fn_005cd0e0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cd330
-/// `Script::MoveToQuestTargetFunction` (Xbox PDB): parses an index (preset
-/// to 1). With an active quest, takes the second reference of the n-th
-/// current target of the player's target list (messages "No current
-/// targets" when the list is empty, "No active quest" without a quest) and
-/// moves the player to it with `Script::MoveToFunctionBase`. False only when
-/// the parameter does not parse.
 pub fn script_move_to_quest_target_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([count]) = parse_into(e, a, [1]) else {
         return false;
@@ -1200,7 +1254,16 @@ pub fn script_move_to_quest_target_function(e: &mut Engine, a: ScriptArgs) -> bo
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
             let item = e.mem.u32(slot);
             list = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, list));
-            target = e.call(QUEST_TARGET_GET_REFERENCE, &args![item, 1u32]).u32();
+            target = typed_call!(
+                crate::scripts::FAMILY,
+                0x0061_01b0,
+                crate::scripts::quest_records::quest_target_get_reference(
+                    e,
+                    crate::word_as(item),
+                    1u8
+                )
+            )
+            .addr();
             index += 1;
         }
     } else {
@@ -1217,10 +1280,6 @@ pub fn script_move_to_quest_target_function(e: &mut Engine, a: ScriptArgs) -> bo
 }
 
 // Typed from 005cd440
-/// `Script::GetIsCurrentPackageFunction` (Xbox PDB): parses a package; true
-/// without `thisObj` or without a package, else
-/// `Script::GetIsCurrentPackageConditionFunction(thisObj, package, 0,
-/// result)`. False when the parameter does not parse.
 pub fn script_get_is_current_package_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([package]) = parse_into(e, a, [0]) else {
         return false;
@@ -1228,18 +1287,20 @@ pub fn script_get_is_current_package_function(e: &mut Engine, a: ScriptArgs) -> 
     if a.this_obj.is_null() || package == 0 {
         return true;
     }
-    e.call(
-        GET_IS_CURRENT_PACKAGE_CONDITION,
-        &args![a.this_obj, package, 0u32, a.result],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_1c90,
+        crate::scripts::conditions::script_get_is_current_package_condition_function(
+            e,
+            crate::word_as(a.this_obj),
+            crate::word_as(package),
+            0u32,
+            crate::word_as(a.result)
+        )
     )
-    .bool()
 }
 
 // Typed from 005cd4b0
-/// A command that parses a text (a 512-byte stack buffer) and, when
-/// `thisObj` is set, hands it to the object returned by `thisObj`'s virtual
-/// slot `0x1b8(0)` through that object's slot `0x124(text)`. False only when
-/// the text does not parse. The stack protector cookie is not translated.
 pub fn fn_005cd4b0(e: &mut Engine, a: ScriptArgs) -> bool {
     e.with_stack(TEXT_BUFFER_SIZE, |e, buffer| {
         if !parse_text(e, a, buffer) {
@@ -1256,62 +1317,76 @@ pub fn fn_005cd4b0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cd570
-/// The command that is `Script::GetDayOfWeekConditionFunction(0, 0, 0,
-/// result)` and answers what it answers.
 pub fn fn_005cd570(e: &mut Engine, a: ScriptArgs) -> bool {
-    e.call(
-        GET_DAY_OF_WEEK_CONDITION,
-        &args![0u32, 0u32, 0u32, a.result],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_1d80,
+        crate::scripts::conditions::script_get_day_of_week_condition_function(
+            e,
+            0u32,
+            0u32,
+            0u32,
+            crate::word_as(a.result)
+        )
     )
-    .bool()
 }
 
 // Typed from 005cd590
-/// The command that is `Script::IsPCSleepingConditionFunction(0, 0, 0,
-/// result)` and answers what it answers.
 pub fn fn_005cd590(e: &mut Engine, a: ScriptArgs) -> bool {
-    e.call(IS_PC_SLEEPING_CONDITION, &args![0u32, 0u32, 0u32, a.result])
-        .bool()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_1de0,
+        crate::scripts::conditions::script_is_pc_sleeping_condition_function(
+            e,
+            0u32,
+            0u32,
+            0u32,
+            crate::word_as(a.result)
+        )
+    )
 }
 
 // Typed from 005cd5b0
-/// `Script::WakeUpPCFunction` (Xbox PDB): parses a number of hours. When the
-/// player's sleep flag (byte at `+0x658`) is set, the hours (negative ones
-/// as 0) are stored with the flag set again and, for 0, the sleep menu is
-/// closed. False only when the parameter does not parse.
 pub fn script_wake_up_pc_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([hours]) = parse_into(e, a, [0]) else {
         return false;
     };
     let player = e.mem.u32(0x011d_ea3c);
-    if e.call(PLAYER_GET_SLEEP_FLAG, &args![player]).bool() {
+    if (typed_call!(
+        crate::game_update::FAMILY,
+        0x005a_1e50,
+        crate::game_update::readers::byte_658(e, crate::word_as(player))
+    ) != 0)
+    {
         let hours = (hours as i32).max(0) as u32;
         e.call(PLAYER_SET_SLEEP_HOURS, &args![player, hours, 1u32]);
         if hours == 0 {
-            e.call(CLOSE_SLEEP_MENU, &args![]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0070_55c0,
+                crate::interface::interface_cpp::interface_close_sleep_menu(e)
+            );
         }
     }
     true
 }
 
 // Typed from 005cd630
-/// The command that is `Script::IsPCAMurdererConditionFunction(0, 0, 0,
-/// result)` and answers what it answers.
 pub fn fn_005cd630(e: &mut Engine, a: ScriptArgs) -> bool {
-    e.call(
-        IS_PC_A_MURDERER_CONDITION,
-        &args![0u32, 0u32, 0u32, a.result],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_1e70,
+        crate::scripts::conditions::script_is_pca_murderer_condition_function(
+            e,
+            0u32,
+            0u32,
+            0u32,
+            crate::word_as(a.result)
+        )
     )
-    .bool()
 }
 
 // Typed from 005cd650
-/// A command that parses one number and, when `thisObj` is an actor, passes
-/// it to `008a8010`; if the actor's `GetForceNextUpdate` says so, the
-/// actor's base form re-initialises its worn items: a creature (slot
-/// `0x21c`) through `TESCreature::InitDefaultWorn(actor, 1, 1, 1)`, any
-/// other through `00606540(actor, slot 0x1e8 result, 1)`. False only when
-/// the parameter does not parse.
 pub fn fn_005cd650(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([value]) = parse_into(e, a, [0]) else {
         return false;
@@ -1323,8 +1398,17 @@ pub fn fn_005cd650(e: &mut Engine, a: ScriptArgs) -> bool {
     if actor == 0 {
         return true;
     }
-    e.call(ACTOR_APPLY_VALUE, &args![actor, value]);
-    if !e.call(GET_FORCE_NEXT_UPDATE, &args![actor]).bool() {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008a_8010,
+        crate::ai::actor_ammo::set_combat_style(e, crate::word_as(actor), crate::word_as(value))
+    );
+    if !(typed_call!(
+        crate::ai::FAMILY,
+        0x0056_6950,
+        crate::ai::movement::force_next_update(e, crate::word_as(actor))
+    ) != 0)
+    {
         return true;
     }
     if e.vcall(actor, 0x21c, &args![]).bool() {
@@ -1347,12 +1431,6 @@ pub fn fn_005cd650(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cd750
-/// `Script::SelectPlayerSpellFunction` (Xbox PDB): parses a form. A
-/// `TESObjectBOOK` is selected through `PlayerCharacter` (`0094c950`); any
-/// other form is cast to `SpellItem` and the address of its magic item part
-/// (`+0x18`, or 0) becomes the player's selected spell. With the echo flag it
-/// prints "Player Spell set to %s" with the spell's name or "NONE". False
-/// only when the parameter does not parse.
 pub fn script_select_player_spell_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([form]) = parse_into(e, a, [0]) else {
         return false;
@@ -1381,10 +1459,6 @@ pub fn script_select_player_spell_function(e: &mut Engine, a: ScriptArgs) -> boo
 }
 
 // Typed from 005cd870
-/// A command that zeroes the result and parses an actor base and a number;
-/// with the base set, its flag bit 2 (`TESActorBaseData` at `+0x30`) is set
-/// when the number is above 0, else cleared (see [`fn_005cd8f0`]). False
-/// only when the parameters do not parse.
 pub fn fn_005cd870(e: &mut Engine, a: ScriptArgs) -> bool {
     e.mem.set_f64(a.result.addr(), 0.0);
     let Some([base, number]) = parse_into(e, a, [0, 0]) else {
@@ -1401,16 +1475,21 @@ pub fn fn_005cd870(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005cd8f0
-/// `thiscall` on a `TESActorBaseData`: `TESActorBaseData::SetFlagBit(2,
-/// value, 1)`.
 pub fn fn_005cd8f0(e: &mut Engine, this: Ptr, value: u8) {
-    e.call(SET_FLAG_BIT, &args![this, 2u32, value, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_dd50,
+        crate::forms::actor_base_data::set_flag_bit(
+            e,
+            crate::word_as(this),
+            2u32,
+            crate::word_as(value),
+            1u8
+        )
+    );
 }
 
 // Typed from 005cd910
-/// A command that zeroes the result and parses a form and a number; with the
-/// form set, calls its virtual slot `0xcc` with whether the number is above
-/// 0. False only when the parameters do not parse.
 pub fn fn_005cd910(e: &mut Engine, a: ScriptArgs) -> bool {
     e.mem.set_f64(a.result.addr(), 0.0);
     let Some([form, number]) = parse_into(e, a, [0, 0]) else {

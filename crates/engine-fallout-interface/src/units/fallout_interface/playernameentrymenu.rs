@@ -32,7 +32,7 @@ pub fn player_name_entry_menu_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_007ab7a0(e, this);
+    e.call(0x007a_b7a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00401030, &args![this]);
     }
@@ -56,7 +56,7 @@ pub fn player_name_entry_menu_do_idle(e: &mut Engine, this: Ptr) {
     }
     let name = e.call(ENTERED_NAME_007AB810, &args![]).u32();
     e.call(TAKE_NAME_007AB9A0, &args![this, name]);
-    fn_007ab7c0(e);
+    e.call(0x007a_b7c0, &[]);
 }
 
 /// This unit's translated functions, by exe address.

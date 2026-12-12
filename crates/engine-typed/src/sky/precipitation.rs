@@ -1,6 +1,7 @@
 //! `Precipitation` and the small functions of its unit: the roots' rotation and flushing, the
 //! table and random helpers, the geometry-data constructor and the array accessors.
 
+use super::pointer_get;
 use engine_core::typed::leaf;
 use engine_core::x87::{
     fistp_chop, x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits,
@@ -42,38 +43,20 @@ const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const MODEL_LOADER_FIND_MODEL: u32 = 0x0044_72a0;
-const MODEL_LOADER_AFTER_LOAD: u32 = 0x0045_a5e0;
-const POINTER_ASSIGN_POINTER: u32 = 0x006e_5cc0;
-/// The model test `0048cee0`, the string compare `00404dc0` and the snow model's path
-/// (`0104ed9c`).
-const MODEL_TEST: u32 = 0x0048_cee0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const SNOW_MODEL_PATH: u32 = 0x0104_ed9c;
-/// The 12-byte local's init (`0043d410`) and the local's destructor (`0040c110`).
-const LOCAL_INIT: u32 = 0x0043_d410;
 const LOCAL_DESTRUCT: u32 = 0x0040_c110;
 /// A model's virtual slot +0x14 (its path), the model's virtual slot +0xa4 (the local),
 /// a node's children (`00453470` count, `0043b4a0` child) and `UpdateProperties`.
 const SLOT_MODEL_PATH: u32 = 0x14;
 const SLOT_MODEL_SET: u32 = 0xa4;
-const CHILD_COUNT: u32 = 0x0045_3470;
-const CHILD_AT: u32 = 0x0043_b4a0;
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 /// A node's virtual slots: detach a child (+0xe8, one word) and attach one (+0xdc, two
 /// words: the child and 1); the child's object (`0045bc00`), the kind-of cast `00653270` to
 /// the record at `012024e0`, the parent's `00461130` and the child builder `00637890`.
 const SLOT_DETACH_CHILD: u32 = 0xe8;
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
-const CHILD_OBJECT_GET: u32 = 0x0045_bc00;
-const KIND_OF_CAST: u32 = 0x0065_3270;
 const PRECIPITATION_RTTI: u32 = 0x0120_24e0;
-const PARENT_NODE: u32 = 0x0046_1130;
 const BUILD_CHILD: u32 = 0x0063_7890;
-
-/// The `NiPointer` at `slot`'s value.
-fn pointer_get(e: &mut Engine, slot: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-}
 
 /// The parent's detach of the `NiPointer` at `this + offset` when it holds a node, then the
 /// pointer cleared (the inlined sequence of `00637800` and `00636ed0`).
@@ -400,7 +383,13 @@ pub fn precipitation_load(e: &mut Engine, this: Ptr<Precipitation>, model: Ptr) 
     if pointer_get(e, last) != 0 {
         return;
     }
-    if model.addr() != 0 && e.call(MODEL_TEST, &args![model]).u32() != 0 {
+    if model.addr() != 0
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cee0,
+            crate::forms::component_parts::string_part_length(e, crate::word_as(model))
+        ) != 0
+    {
         let path = e.vcall(model.addr(), SLOT_MODEL_PATH, &args![]).u32();
         let loader = e.global::<u32>(MODEL_LOADER);
         e.call(
@@ -437,7 +426,15 @@ pub fn precipitation_load_ov2(e: &mut Engine, this: Ptr<Precipitation>, path: Pt
         let node = pointer_get(e, current);
         let parent = e.get(this, Precipitation::pParent);
         e.vcall(parent, SLOT_DETACH_CHILD, &args![node]);
-        e.call(POINTER_ASSIGN_POINTER, &args![last, current]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006e_5cc0,
+            crate::ai::movement::ni_pointer_assign(
+                e,
+                crate::word_as(last),
+                crate::word_as(current)
+            )
+        );
         let node = pointer_get(e, last);
         let parent = e.get(this, Precipitation::pParent);
         e.vcall(parent, SLOT_ATTACH_CHILD, &args![node, 1u32]);
@@ -463,7 +460,11 @@ pub fn precipitation_load_ov2(e: &mut Engine, this: Ptr<Precipitation>, path: Pt
     }
     let snow = e.call(STRING_COMPARE, &args![path, SNOW_MODEL_PATH]).u32() == 0;
     e.with_stack(0xc, |e, local| {
-        e.call(LOCAL_INIT, &args![local.addr(), 0.0f32, 0u32, 0u32]);
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(e, local.addr(), 0.0f32, 0u8, 0u8)
+        );
         e.vcall(model, SLOT_MODEL_SET, &args![local.addr(), 0u32]);
     });
     let memory = typed_call!(crt::FAMILY, 0x00aa_13e0, crt::ni_file::allocate(e, 0xacu32));
@@ -488,19 +489,45 @@ pub fn precipitation_load_ov2(e: &mut Engine, this: Ptr<Precipitation>, path: Pt
         f32::from_bits(x87_store32(0.0)),
     );
     let mut index = 0u32;
-    while index < e.call(CHILD_COUNT, &args![model]).u32() {
-        let child = e.call(CHILD_AT, &args![model, index]).u32();
+    while index
+        < typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_3470,
+            crate::dispatch::scene::esize_of_children(e, crate::word_as(model))
+        )
+    {
+        let child = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(model), crate::word_as(index))
+        )
+        .addr();
         let object = e.vcall(child, 0xc, &args![]).u32();
         let cast = if object != 0 {
-            let inner = e.call(CHILD_OBJECT_GET, &args![object, 0u32]).u32();
-            e.call(KIND_OF_CAST, &args![PRECIPITATION_RTTI, inner])
-                .u32()
+            let inner = typed_call!(
+                crate::multibound::FAMILY,
+                0x0045_bc00,
+                crate::multibound::getters::node_child(e, crate::word_as(object), 0u32)
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0065_3270,
+                crate::dispatch::scene::cast_if(
+                    e,
+                    crate::word_as(PRECIPITATION_RTTI),
+                    crate::word_as(inner)
+                )
+            )
         } else {
             0
         };
         if cast != 0 {
             let parent = e.get(this, Precipitation::pParent);
-            let from_parent = e.call(PARENT_NODE, &args![parent]).u32();
+            let from_parent = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(parent))
+            );
             let built = e
                 .call(
                     BUILD_CHILD,
@@ -518,22 +545,43 @@ pub fn precipitation_load_ov2(e: &mut Engine, this: Ptr<Precipitation>, path: Pt
     let parent = e.get(this, Precipitation::pParent);
     e.vcall(parent, SLOT_ATTACH_CHILD, &args![root, 1u32]);
     let root = pointer_get(e, current);
-    e.call(UPDATE_PROPERTIES, &args![root]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_a040,
+        crate::scene::properties::update_properties(e, crate::word_as(root))
+    );
 }
 
 /// `fn_00636ed0`'s property lookup: type 3 when its kind (`00441110`) is 0x12, else 0.
 fn kind_0x12_property(e: &mut Engine, child: u32) -> u32 {
-    if e.call(0x00a5_9d30, &args![child, 3u32]).u32() == 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(e, crate::word_as(child), crate::word_as(3u32))
+    ) == 0
+    {
         return 0;
     }
-    let property = e.call(0x00a5_9d30, &args![child, 3u32]).u32();
+    let property = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(e, crate::word_as(child), crate::word_as(3u32))
+    );
     if typed_call!(
         pathing::FAMILY,
         0x0044_1110,
         pathing::location::world_space(e, Ptr::new(property))
     ) == 0x12
     {
-        e.call(0x00a5_9d30, &args![child, 3u32]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(child),
+                crate::word_as(3u32)
+            )
+        )
     } else {
         0
     }
@@ -544,7 +592,11 @@ fn kind_0x12_property(e: &mut Engine, child: u32) -> u32 {
 #[allow(clippy::cast_possible_truncation)] // The exe's 16-bit truncations.
 fn scale_child(e: &mut Engine, this: Ptr<Precipitation>, child: u32, property: u32, factor: u32) {
     let data = e.call(0x0054_95f0, &args![child]).u32();
-    let count = i32::from(e.call(0x0045_67e0, &args![data]).u16());
+    let count = i32::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_67e0,
+        crate::cell_refs::tes::fn_004567e0(e, crate::word_as(data))
+    ));
     let divisor = e.call(0x005f_5f80, &args![property]).i32();
     // `CDQ; IDIV`: a zero divisor faults in the exe as here.
     let per_unit = (count / divisor) as u16;
@@ -558,7 +610,11 @@ fn scale_child(e: &mut Engine, this: Ptr<Precipitation>, child: u32, property: u
         let full = u32::from(per_unit) * u32::from(scaled);
         e.vcall(data, 0xa4, &args![full]);
         if scaled != 0 {
-            let value = e.call(0x004a_8ae0, &args![data]).u16();
+            let value = typed_call!(
+                crate::forms::FAMILY,
+                0x004a_8ae0,
+                crate::forms::actor_base_data::fatigue(e, crate::word_as(data))
+            );
             e.vcall(data, 0x8c, &args![u32::from(value)]);
         } else {
             e.vcall(data, 0x8c, &args![0u32]);
@@ -580,7 +636,12 @@ fn scale_children(e: &mut Engine, this: Ptr<Precipitation>, offset: u32, factor:
     let mut index = 0u32;
     loop {
         let root = pointer_get(e, slot);
-        let child = e.call(0x0043_b4a0, &args![root, index]).u32();
+        let child = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(root), crate::word_as(index))
+        )
+        .addr();
         index = index.wrapping_add(1);
         if child == 0 {
             break;
@@ -700,8 +761,18 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
         let mut done = false;
         if model != 0 {
             let queued = e.get(this, Precipitation::pQueuedModel);
-            let queued_test = e.call(0x0048_cee0, &args![queued]).u32();
-            if queued_test == e.call(0x0048_cee0, &args![model]).u32() {
+            let queued_test = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_cee0,
+                crate::forms::component_parts::string_part_length(e, crate::word_as(queued))
+            );
+            if queued_test
+                == typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_cee0,
+                    crate::forms::component_parts::string_part_length(e, crate::word_as(model))
+                )
+            {
                 let model_path = e.vcall(model, SLOT_MODEL_PATH, &args![]).u32();
                 let queued = e.get(this, Precipitation::pQueuedModel);
                 let queued_path = e.vcall(queued, SLOT_MODEL_PATH, &args![]).u32();
@@ -727,7 +798,15 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
                                 precipitation_load_ov2(e, this, Ptr::new(path))
                             );
                             let loader = e.global::<u32>(MODEL_LOADER);
-                            e.call(MODEL_LOADER_AFTER_LOAD, &args![loader, path]);
+                            typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x0045_a5e0,
+                                crate::cell_refs::tes_p2::fn_0045a5e0(
+                                    e,
+                                    crate::word_as(loader),
+                                    crate::word_as(path)
+                                )
+                            );
                         }
                         e.call(LOCAL_DESTRUCT, &args![local.addr()]);
                     });
@@ -743,7 +822,15 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
                 precipitation_load(e, this, Ptr::new(model))
             );
         }
-    } else if e.call(0x0063_4870, &args![sky]).u8() != 0 && current != 0 {
+    } else if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::sky::FAMILY,
+        0x0063_4870,
+        crate::sky::clouds::sky_flags_set(e, crate::word_as(sky))
+    ))
+    .u8()
+        != 0
+        && current != 0
+    {
         let model = typed_call!(FAMILY, 0x0063_77e0, member_at_c8(e, Ptr::new(current)));
         typed_call!(FAMILY, 0x0063_6bd0, precipitation_load(e, this, model));
     }
@@ -760,7 +847,11 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
         f32::from_bits(x87_store32(0.0)),
     );
     if pointer_get(e, current_slot) != 0 || pointer_get(e, last_slot) != 0 {
-        e.call(0x0063_77c0, &args![x87_quiet(elapsed)]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_77c0,
+            crate::sky::precipitation::add_to_accumulator(e, crate::word_as(x87_quiet(elapsed)))
+        );
         let player = e.global::<u32>(0x011d_ea3c);
         if player != 0
             && typed_call!(
@@ -835,18 +926,9 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
 
 // ---- 00637890: the precipitation child builder ----
 
-/// The calls `00637890` makes (see the translation's comments for what each one does): the
-/// root's first controller and a controller's next, the kind-of test and cast with the RTTI
-/// records, the birth-rate interpolator, the transforms, the model's geometry and its
-/// accessors, the block allocations and the point helpers, the emitters' objects and getters,
-/// the bound, the properties, `PrepareObject` and the additional geometry data's setters.
-const CHILD_FIRST_CONTROLLER: u32 = 0x0043_b230;
-const CHILD_NEXT_CONTROLLER: u32 = 0x004a_8a90;
-const CHILD_KIND_OF: u32 = 0x0043_b300;
 const CHILD_RTTI_EMITTER_CONTROLLER: u32 = 0x0120_24e8;
 const CHILD_RTTI_EMITTER: u32 = 0x0120_2540;
 const CHILD_BIRTH_RATE_INTERPOLATOR: u32 = 0x0063_9b60;
-const CHILD_TRANSFORM_CONSTRUCT: u32 = 0x0047_6a80;
 const CHILD_FIRST_CHILD: u32 = 0x004d_7d70;
 const CHILD_RTTI_CHILD_WITH_MODEL: u32 = 0x0120_2530;
 const CHILD_RTTI_CHILD_WITH_EXTENT: u32 = 0x0120_2528;
@@ -856,34 +938,15 @@ const CHILD_FLOAT_50: u32 = 0x004a_7bd0;
 const CHILD_RTTI_TRI_STRIPS: u32 = 0x011f_4a20;
 const CHILD_MODEL_GEOMETRY: u32 = 0x0054_95f0;
 const CHILD_RTTI_TRI_SHAPE_DATA: u32 = 0x011f_4a88;
-const CHILD_VERTEX_COUNT: u32 = 0x004a_8ae0;
-const CHILD_TRIANGLE_COUNT: u32 = 0x0080_41a0;
-const CHILD_VERTICES: u32 = 0x007a_f430;
-const CHILD_TEXTURE_COORDINATES: u32 = 0x0055_b980;
-const CHILD_TRIANGLES: u32 = 0x00a7_b850;
-const CHILD_MIN: u32 = 0x0048_65f0;
-const CHILD_ALLOCATE: u32 = 0x0040_1000;
-const CHILD_VECTOR_CONSTRUCTOR: u32 = 0x0040_1050;
 const CHILD_POINT_CONSTRUCTOR: u32 = 0x0068_15c0;
 const CHILD_INDEX_ALLOCATE: u32 = 0x00aa_1070;
-const CHILD_OBJECT_NEW: u32 = 0x00aa_13e0;
 const CHILD_TRI_SHAPE_DYNAMIC_DATA: u32 = 0x00a8_16a0;
 const CHILD_TRI_SHAPE: u32 = 0x00a7_4480;
-const CHILD_POINT_SCALED: u32 = 0x004a_3760;
-const CHILD_TEXTURE_POINT: u32 = 0x0045_2dc0;
 const CHILD_POINT_TIMES: u32 = 0x0045_bb20;
 const CHILD_POINT_PLUS: u32 = 0x0043_9e90;
 const CHILD_TRANSFORM_POINT: u32 = 0x0052_4c40;
 const CHILD_TRANSFORM_ROTATE: u32 = 0x004b_4500;
-const CHILD_SINE_COSINE: u32 = 0x0041_69a0;
-const CHILD_TRANSFORM_INVERT: u32 = 0x004b_4880;
 const CHILD_TRANSFORM_PRODUCT: u32 = 0x0062_c250;
-const CHILD_EMITTER_OBJECT: u32 = 0x006a_1b60;
-const CHILD_EMITTER_OBJECT_2: u32 = 0x0044_edb0;
-const CHILD_WORLD_TRANSFORM: u32 = 0x0046_1130;
-const CHILD_BOUND: u32 = 0x0053_7b10;
-const CHILD_BOUND_RADIUS: u32 = 0x0084_d030;
-const CHILD_BOUND_SET_RADIUS: u32 = 0x0063_f790;
 const CHILD_SHAPE_SET_BOUND: u32 = 0x004a_5200;
 const CHILD_CLAMP_LOW: u32 = 0x0040_ebd0;
 const CHILD_CLAMP_HIGH: u32 = 0x0040_4010;
@@ -894,16 +957,11 @@ const CHILD_SET_DATA_BLOCK_COUNT: u32 = 0x00a7_2ca0;
 const CHILD_SET_DATA_BLOCK: u32 = 0x00a7_2bb0;
 const CHILD_SET_DATA_STREAM: u32 = 0x00a7_26a0;
 const CHILD_SHAPE_SET_DATA: u32 = 0x0053_9ef0;
-const CHILD_GET_PROPERTY: u32 = 0x00a5_9d30;
 const CHILD_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const CHILD_REMOVE_PROPERTY: u32 = 0x00a5_b230;
-const CHILD_PRECIPITATION_PROPERTY: u32 = 0x00bb_0d40;
 const CHILD_PROPERTY_SET: u32 = 0x005a_8060;
 const CHILD_PREPARE_OBJECT: u32 = 0x00b5_7e30;
-const CHILD_FREE: u32 = 0x0040_1030;
 const CHILD_QUAD_SIZE: u32 = 0x0079_2760;
-const CHILD_SPEED_RANGE: u32 = 0x0049_5460;
-const CHILD_DECLINATION: u32 = 0x007d_f1f0;
 const CHILD_DECLINATION_RANGE: u32 = 0x0052_6ac0;
 const CHILD_PLANE: u32 = 0x0052_6ae0;
 const CHILD_PLANE_RANGE: u32 = 0x0075_9450;
@@ -912,27 +970,42 @@ const CHILD_RTTI_BOX_EMITTER: u32 = 0x0120_2518;
 const CHILD_RTTI_SPHERE_EMITTER: u32 = 0x0120_2510;
 const CHILD_RTTI_CYLINDER_EMITTER: u32 = 0x0120_2508;
 const CHILD_RTTI_MESH_EMITTER: u32 = 0x0120_2500;
-const CHILD_ROOT_OBJECT: u32 = 0x0096_11e0;
-const CHILD_IS_KIND_OF_ROOT: u32 = 0x0045_bad0;
 const CHILD_RTTI_BILLBOARD_NODE: u32 = 0x011f_4aa0;
 const CHILD_TABLE_DIVISOR: u32 = 0x011c_cb34;
 
 /// The kind-of test (`0043b300`) of `object` against `record`.
 fn child_is_kind_of(e: &mut Engine, record: u32, object: u32) -> bool {
-    e.call(CHILD_KIND_OF, &args![record, object]).u32() & 0xff != 0
+    u32::from(typed_call!(
+        crate::draw_f::FAMILY,
+        0x0043_b300,
+        crate::draw_f::helpers::is_kind_of(e, crate::word_as(record), crate::word_as(object))
+    )) & 0xff
+        != 0
 }
 
 /// A block of `count` elements of `size` bytes (`00401000`; all ones as the size when it
 /// overflows), each built by `006815c0` (`00401050`); null when the allocation fails.
 fn child_new_elements(e: &mut Engine, count: u32, size: u32) -> u32 {
     let bytes = count.saturating_mul(size);
-    let block = e.call(CHILD_ALLOCATE, &args![bytes]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(bytes))
+    )
+    .addr();
     if block == 0 {
         return 0;
     }
-    e.call(
-        CHILD_VECTOR_CONSTRUCTOR,
-        &args![block, size, count, CHILD_POINT_CONSTRUCTOR],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1050,
+        crate::dispatch::math::construct_array(
+            e,
+            crate::word_as(block),
+            crate::word_as(size),
+            crate::word_as(count),
+            crate::word_as(CHILD_POINT_CONSTRUCTOR)
+        )
     );
     block
 }
@@ -955,11 +1028,19 @@ fn child_new_tri_shape(
     triangles: u32,
     indices: u32,
 ) -> u32 {
-    let block = e.call(CHILD_OBJECT_NEW, &args![0xc4u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xc4u32)
+    );
     if block == 0 {
         return 0;
     }
-    let data_block = e.call(CHILD_OBJECT_NEW, &args![0x5cu32]).u32();
+    let data_block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x5cu32)
+    );
     let data = if data_block != 0 {
         e.call(
             CHILD_TRI_SHAPE_DYNAMIC_DATA,
@@ -1019,12 +1100,32 @@ fn child_emitter_transform(
     rotated: u32,
 ) {
     let [first_copy, second_copy, inverse, product, rotation] = slots;
-    let world = e.call(CHILD_WORLD_TRANSFORM, &args![first]).u32();
+    let world = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1130,
+        crate::forms::unplaced_members::member_68(e, crate::word_as(first))
+    );
     child_copy_words(e, world, first_copy, 13);
-    let world = e.call(CHILD_WORLD_TRANSFORM, &args![second]).u32();
+    let world = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1130,
+        crate::forms::unplaced_members::member_68(e, crate::word_as(second))
+    );
     child_copy_words(e, world, second_copy, 13);
-    e.call(CHILD_TRANSFORM_CONSTRUCT, &args![inverse]);
-    e.call(CHILD_TRANSFORM_INVERT, &args![second_copy, inverse]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0047_6a80,
+        crate::dispatch::math::transform_new(e, crate::word_as(inverse))
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004b_4880,
+        crate::dispatch::math::invert_non_uniform(
+            e,
+            crate::word_as(second_copy),
+            crate::word_as(inverse)
+        )
+    );
     let result = e
         .call(
             CHILD_TRANSFORM_PRODUCT,
@@ -1053,13 +1154,37 @@ fn child_emitter_transform_split(
     rotated: u32,
 ) {
     let [first_copy, second_copy, inverse, product, rotation] = slots;
-    let world = e.call(CHILD_WORLD_TRANSFORM, &args![first]).u32();
+    let world = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1130,
+        crate::forms::unplaced_members::member_68(e, crate::word_as(first))
+    );
     child_copy_words(e, world, first_copy, 13);
-    let second = e.call(CHILD_EMITTER_OBJECT_2, &args![emitter]).u32();
-    let world = e.call(CHILD_WORLD_TRANSFORM, &args![second]).u32();
+    let second = typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(emitter))
+    );
+    let world = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1130,
+        crate::forms::unplaced_members::member_68(e, crate::word_as(second))
+    );
     child_copy_words(e, world, second_copy, 13);
-    e.call(CHILD_TRANSFORM_CONSTRUCT, &args![inverse]);
-    e.call(CHILD_TRANSFORM_INVERT, &args![second_copy, inverse]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0047_6a80,
+        crate::dispatch::math::transform_new(e, crate::word_as(inverse))
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004b_4880,
+        crate::dispatch::math::invert_non_uniform(
+            e,
+            crate::word_as(second_copy),
+            crate::word_as(inverse)
+        )
+    );
     let result = e
         .call(
             CHILD_TRANSFORM_PRODUCT,
@@ -1168,11 +1293,24 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
     let mut second_child = 0u32;
     let mut model = 0u32;
     let mut shape = 0u32;
-    let mut controller = e.call(CHILD_FIRST_CONTROLLER, &args![root]).u32();
+    let mut controller = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b230,
+        crate::dispatch::scene::first_controller(e, crate::word_as(root))
+    )
+    .addr();
     while controller != 0 {
         if child_is_kind_of(e, CHILD_RTTI_EMITTER_CONTROLLER, controller) {
             let word = typed_call!(FAMILY, 0x0063_9b40, word_at_3c(e, Ptr::new(controller)));
-            emitter = e.call(KIND_OF_CAST, &args![CHILD_RTTI_EMITTER, word]).u32();
+            emitter = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0065_3270,
+                crate::dispatch::scene::cast_if(
+                    e,
+                    crate::word_as(CHILD_RTTI_EMITTER),
+                    crate::word_as(word)
+                )
+            );
             let interpolator = e
                 .call(CHILD_BIRTH_RATE_INTERPOLATOR, &args![controller])
                 .u32();
@@ -1190,7 +1328,11 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
             e.mem.set_u32(birth_rate, x87_store32(value));
             break;
         }
-        controller = e.call(CHILD_NEXT_CONTROLLER, &args![controller]).u32();
+        controller = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_8a90,
+            crate::dispatch::scene::next_controller(e, crate::word_as(controller))
+        );
     }
     if emitter == 0 {
         return 0;
@@ -1198,9 +1340,21 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
     let mut vertices = 0u16;
     let mut count = fistp_chop(child_fld(e, birth_rate)) as u16;
     e.mem.set_u32(extent, 0.0f32.to_bits());
-    e.call(CHILD_TRANSFORM_CONSTRUCT, &args![transform]);
-    e.call(CHILD_POINT_CONSTRUCTOR, &args![low]);
-    e.call(CHILD_POINT_CONSTRUCTOR, &args![high]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0047_6a80,
+        crate::dispatch::math::transform_new(e, crate::word_as(transform))
+    );
+    typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, low)
+    );
+    typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, high)
+    );
     if child_is_kind_of(e, CHILD_RTTI_MODEL_NODE, root) {
         let mut index = 0u32;
         loop {
@@ -1224,31 +1378,81 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
             );
             let object = e.vcall(holder, 0xc, &[]).u32();
             if object != 0 {
-                let child = e.call(CHILD_OBJECT_GET, &args![object, 0u32]).u32();
-                model = e
-                    .call(KIND_OF_CAST, &args![CHILD_RTTI_GEOMETRY, child])
-                    .u32();
+                let child = typed_call!(
+                    crate::multibound::FAMILY,
+                    0x0045_bc00,
+                    crate::multibound::getters::node_child(e, crate::word_as(object), 0u32)
+                );
+                model = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0065_3270,
+                    crate::dispatch::scene::cast_if(
+                        e,
+                        crate::word_as(CHILD_RTTI_GEOMETRY),
+                        crate::word_as(child)
+                    )
+                );
             }
         }
         if second_child != 0 {
             let value = e.call(CHILD_FLOAT_50, &args![second_child]).f64();
             e.mem.set_u32(extent, x87_store32(value));
         }
-        if e.call(KIND_OF_CAST, &args![CHILD_RTTI_TRI_STRIPS, model])
-            .u32()
-            == 0
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(
+                e,
+                crate::word_as(CHILD_RTTI_TRI_STRIPS),
+                crate::word_as(model)
+            )
+        ) == 0
         {
             let geometry = e.call(CHILD_MODEL_GEOMETRY, &args![model]).u32();
-            let data = e
-                .call(KIND_OF_CAST, &args![CHILD_RTTI_TRI_SHAPE_DATA, geometry])
-                .u32();
-            vertices = e.call(CHILD_VERTEX_COUNT, &args![data]).u32() as u16;
-            let triangles = e.call(CHILD_TRIANGLE_COUNT, &args![data]).u32() as u16;
-            let source_positions = e.call(CHILD_VERTICES, &args![data]).u32();
-            let source_coordinates = e.call(CHILD_TEXTURE_COORDINATES, &args![data]).u32();
-            let source_indices = e.call(CHILD_TRIANGLES, &args![data]).u32();
+            let data = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0065_3270,
+                crate::dispatch::scene::cast_if(
+                    e,
+                    crate::word_as(CHILD_RTTI_TRI_SHAPE_DATA),
+                    crate::word_as(geometry)
+                )
+            );
+            vertices = u32::from(typed_call!(
+                crate::forms::FAMILY,
+                0x004a_8ae0,
+                crate::forms::actor_base_data::fatigue(e, crate::word_as(data))
+            )) as u16;
+            let triangles = typed_call!(
+                crate::ai::FAMILY,
+                0x0080_41a0,
+                crate::ai::actor_frame::generic_location(e, crate::word_as(data))
+            ) as u16;
+            let source_positions = typed_call!(
+                engine_core::typed::leaf::FAMILY,
+                0x007a_f430,
+                engine_core::typed::leaf::word_at_20(e, data)
+            );
+            let source_coordinates = typed_call!(
+                crate::ai_queries::FAMILY,
+                0x0055_b980,
+                crate::ai_queries::queries::word_at_2c(e, crate::word_as(data))
+            );
+            let source_indices = typed_call!(
+                crate::scene::FAMILY,
+                0x00a7_b850,
+                crate::scene::helpers::tri_list(e, crate::word_as(data))
+            );
             let most = 0xffff / u32::from(vertices);
-            count = e.call(CHILD_MIN, &args![u32::from(count), most]).u32() as u16;
+            count = u32::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0048_65f0,
+                crate::forms::tesform::smaller_half(
+                    e,
+                    crate::word_as(u32::from(count)),
+                    crate::word_as(most)
+                )
+            )) as u16;
             let total = u32::from(vertices) * u32::from(count);
             let positions = child_new_elements(e, total, 0xc);
             let total = u32::from(vertices) * u32::from(count);
@@ -1314,9 +1518,15 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
         }
         model = root;
         vertices = 4;
-        count = e
-            .call(CHILD_MIN, &args![u32::from(count), 0xffff / 4u32])
-            .u32() as u16;
+        count = u32::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0048_65f0,
+            crate::forms::tesform::smaller_half(
+                e,
+                crate::word_as(u32::from(count)),
+                crate::word_as(0xffff / 4u32)
+            )
+        )) as u16;
         let triangles = u32::from(count) << 1;
         let total = u32::from(count) << 2;
         let positions = child_new_elements(e, total, 0xc);
@@ -1341,9 +1551,17 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
                     0x0041_6870,
                     leaf::point3_new(e, temporary, x, y, z)
                 );
-                let scaled = e
-                    .call(CHILD_POINT_SCALED, &args![out, x87_quiet_bits(size), point])
-                    .u32();
+                let scaled = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x004a_3760,
+                    crate::pathing::point::scaled(
+                        e,
+                        crate::word_as(out),
+                        crate::word_as(x87_quiet_bits(size)),
+                        crate::word_as(point)
+                    )
+                )
+                .addr();
                 child_copy_words(
                     e,
                     scaled,
@@ -1358,7 +1576,17 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
                 (at(0x528), zero, zero),
             ];
             for (k, (temporary, u, v)) in (0u32..).zip(coordinate_values) {
-                let point = e.call(CHILD_TEXTURE_POINT, &args![temporary, u, v]).u32();
+                let point = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0045_2dc0,
+                    crate::dispatch::math::point2_new(
+                        e,
+                        crate::word_as(temporary),
+                        crate::word_as(u),
+                        crate::word_as(v)
+                    )
+                )
+                .addr();
                 child_copy_words(
                     e,
                     point,
@@ -1415,13 +1643,21 @@ fn build_child_particles(
     let rotated_z = rotated + 8;
     let scale = at(0xec);
     let base_speed = e.call(CHILD_FLOAT_50, &args![emitter]).f64();
-    let speed_range = e.call(CHILD_SPEED_RANGE, &args![emitter]).f64();
+    let speed_range = f64::from(typed_call!(
+        crate::animation::FAMILY,
+        0x0049_5460,
+        crate::animation::transform::scale_of(e, crate::word_as(emitter))
+    ));
     let random = f64::from(typed_call!(FAMILY, 0x0063_9780, random_fraction(e)));
     let speed = x87_store32(x87_add(
         x87_mul(x87_sub(random, child_dmem(e, CHILD_HALF)), speed_range),
         base_speed,
     ));
-    let base = e.call(CHILD_DECLINATION, &args![emitter]).f64();
+    let base = f64::from(typed_call!(
+        crate::process::FAMILY,
+        0x007d_f1f0,
+        crate::process::levels::hour_last_processed(e, crate::word_as(emitter))
+    ));
     let range = e.call(CHILD_DECLINATION_RANGE, &args![emitter]).f64();
     let random = f64::from(typed_call!(FAMILY, 0x0063_97c0, random_scaled(e)));
     let declination = x87_store32(x87_add(x87_mul(random, range), base));
@@ -1465,9 +1701,15 @@ fn build_child_particles(
         0x0041_6870,
         leaf::point3_new(e, direction, x87_quiet_bits(x), x87_quiet_bits(y), z)
     );
-    e.call(
-        CHILD_POINT_SCALED,
-        &args![velocity, x87_quiet_bits(speed), direction],
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x004a_3760,
+        crate::pathing::point::scaled(
+            e,
+            crate::word_as(velocity),
+            crate::word_as(x87_quiet_bits(speed)),
+            crate::word_as(direction)
+        )
     );
     let emitter_scale = x87_store32(f64::from(typed_call!(
         FAMILY,
@@ -1475,17 +1717,31 @@ fn build_child_particles(
         float_at_48(e, Ptr::new(emitter))
     )));
     e.mem.set_u32(scale, emitter_scale);
-    e.call(CHILD_POINT_CONSTRUCTOR, &args![rotated]);
+    typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, rotated)
+    );
     let mut box_emitter = 0u32;
     let mut cylinder = 0u32;
     let mut sphere = 0u32;
     let mut mesh = 0u32;
     let two = |e: &Engine| child_dmem(e, CHILD_TWO);
     if child_is_kind_of(e, CHILD_RTTI_BOX_EMITTER, emitter) {
-        box_emitter = e
-            .call(KIND_OF_CAST, &args![CHILD_RTTI_BOX_EMITTER, emitter])
-            .u32();
-        let first = e.call(CHILD_EMITTER_OBJECT, &args![box_emitter]).u32();
+        box_emitter = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(
+                e,
+                crate::word_as(CHILD_RTTI_BOX_EMITTER),
+                crate::word_as(emitter)
+            )
+        );
+        let first = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_1b60,
+            crate::pathing::navmesh::info_mesh(e, crate::word_as(box_emitter))
+        );
         child_emitter_transform_split(
             e,
             box_emitter,
@@ -1523,10 +1779,20 @@ fn build_child_particles(
         ));
         child_corner(e, at(0x590), high, x87_quiet_bits(x), x87_quiet_bits(y), z);
     } else if child_is_kind_of(e, CHILD_RTTI_SPHERE_EMITTER, emitter) {
-        sphere = e
-            .call(KIND_OF_CAST, &args![CHILD_RTTI_SPHERE_EMITTER, emitter])
-            .u32();
-        let first = e.call(CHILD_EMITTER_OBJECT, &args![sphere]).u32();
+        sphere = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(
+                e,
+                crate::word_as(CHILD_RTTI_SPHERE_EMITTER),
+                crate::word_as(emitter)
+            )
+        );
+        let first = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_1b60,
+            crate::pathing::navmesh::info_mesh(e, crate::word_as(sphere))
+        );
         child_emitter_transform_split(
             e,
             sphere,
@@ -1547,10 +1813,20 @@ fn build_child_particles(
             high,
         );
     } else if child_is_kind_of(e, CHILD_RTTI_CYLINDER_EMITTER, emitter) {
-        cylinder = e
-            .call(KIND_OF_CAST, &args![CHILD_RTTI_CYLINDER_EMITTER, emitter])
-            .u32();
-        let first = e.call(CHILD_EMITTER_OBJECT, &args![cylinder]).u32();
+        cylinder = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(
+                e,
+                crate::word_as(CHILD_RTTI_CYLINDER_EMITTER),
+                crate::word_as(emitter)
+            )
+        );
+        let first = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_1b60,
+            crate::pathing::navmesh::info_mesh(e, crate::word_as(cylinder))
+        );
         child_emitter_transform_split(
             e,
             cylinder,
@@ -1571,9 +1847,15 @@ fn build_child_particles(
             high,
         );
     } else if child_is_kind_of(e, CHILD_RTTI_MESH_EMITTER, emitter) {
-        mesh = e
-            .call(KIND_OF_CAST, &args![CHILD_RTTI_MESH_EMITTER, emitter])
-            .u32();
+        mesh = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(
+                e,
+                crate::word_as(CHILD_RTTI_MESH_EMITTER),
+                crate::word_as(emitter)
+            )
+        );
         let first = typed_call!(FAMILY, 0x0063_9ac0, element_at_54(e, Ptr::new(mesh), 0));
         child_emitter_transform(
             e,
@@ -1588,11 +1870,23 @@ fn build_child_particles(
         let center = at(0x3f0);
         let radius = at(0x3e4);
         let holder = typed_call!(FAMILY, 0x0063_9ac0, element_at_54(e, Ptr::new(mesh), 0));
-        let source = e.call(CHILD_BOUND, &args![holder]).u32();
+        let source = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_7b10,
+            crate::cell_refs::tesland::fn_00537b10(e, crate::word_as(holder))
+        );
         child_copy_words(e, source, bound, 4);
-        let source = e.call(CHILD_POINT_CONSTRUCTOR, &args![bound]).u32();
+        let source = typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0068_15c0,
+            engine_core::typed::leaf::same_word(e, bound)
+        );
         child_copy_words(e, source, center, 3);
-        let value = x87_store32(e.call(CHILD_BOUND_RADIUS, &args![bound]).f64());
+        let value = x87_store32(typed_call!(
+            crate::scripts::FAMILY,
+            0x0084_d030,
+            crate::scripts::run::float_at_c(e, crate::word_as(bound))
+        ));
         e.mem.set_u32(radius, value);
         let z = child_height_bound(e, CHILD_CLAMP_LOW, scale, rotated_z, translate_z);
         let y = x87_store32(x87_sub(child_fld(e, center + 4), child_fmem(e, radius)));
@@ -1612,14 +1906,28 @@ fn build_child_particles(
     let positions = child_new_elements(e, total, 0xc);
     let mesh_point = at(0x44);
     let scaled = at(0xac);
-    e.call(CHILD_POINT_CONSTRUCTOR, &args![mesh_point]);
-    e.call(
-        CHILD_POINT_SCALED,
-        &args![scaled, child_float_arg(e, scale), rotated],
+    typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, mesh_point)
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x004a_3760,
+        crate::pathing::point::scaled(
+            e,
+            crate::word_as(scaled),
+            crate::word_as(child_float_arg(e, scale)),
+            crate::word_as(rotated)
+        )
     );
     let point = at(0x434);
     for particle in 0..u32::from(count) {
-        e.call(CHILD_POINT_CONSTRUCTOR, &args![point]);
+        typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0068_15c0,
+            engine_core::typed::leaf::same_word(e, point)
+        );
         let temporaries = if box_emitter != 0 {
             let r = f64::from(typed_call!(
                 FAMILY,
@@ -1665,9 +1973,15 @@ fn build_child_particles(
                 child_fmem(e, CHILD_TABLE_DIVISOR),
             ));
             let (sine, cosine) = (at(0x43c), at(0x444));
-            e.call(
-                CHILD_SINE_COSINE,
-                &args![x87_quiet_bits(angle), sine, cosine],
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_69a0,
+                crate::extra_data::records::sincos(
+                    e,
+                    crate::word_as(x87_quiet_bits(angle)),
+                    crate::word_as(sine),
+                    crate::word_as(cosine)
+                )
             );
             let x = x87_store32(x87_mul(x87_load32(distance), child_fmem(e, cosine)));
             e.mem.set_u32(point, x);
@@ -1704,14 +2018,26 @@ fn build_child_particles(
                 child_fmem(e, CHILD_TABLE_DIVISOR),
             ));
             let (first_sine, first_cosine) = (at(0x44c), at(0x454));
-            e.call(
-                CHILD_SINE_COSINE,
-                &args![x87_quiet_bits(first_angle), first_sine, first_cosine],
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_69a0,
+                crate::extra_data::records::sincos(
+                    e,
+                    crate::word_as(x87_quiet_bits(first_angle)),
+                    crate::word_as(first_sine),
+                    crate::word_as(first_cosine)
+                )
             );
             let (second_sine, second_cosine) = (at(0x458), at(0x45c));
-            e.call(
-                CHILD_SINE_COSINE,
-                &args![x87_quiet_bits(second_angle), second_sine, second_cosine],
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_69a0,
+                crate::extra_data::records::sincos(
+                    e,
+                    crate::word_as(x87_quiet_bits(second_angle)),
+                    crate::word_as(second_sine),
+                    crate::word_as(second_cosine)
+                )
             );
             let x = x87_mul(
                 x87_mul(x87_load32(distance), child_fmem(e, second_sine)),
@@ -1756,7 +2082,11 @@ fn build_child_particles(
             child_copy_words(e, point, to, 3);
         }
     }
-    let block = e.call(CHILD_OBJECT_NEW, &args![0x2cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x2cu32)
+    );
     let additional = if block != 0 {
         typed_call!(
             FAMILY,
@@ -1772,7 +2102,11 @@ fn build_child_particles(
         CHILD_SET_DATA_BLOCK,
         &args![additional, 0u32, positions, total.wrapping_mul(0xc), 1u32],
     );
-    e.call(CHILD_FREE, &args![positions]);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(positions))
+    );
     e.call(
         CHILD_SET_DATA_STREAM,
         &args![
@@ -1788,13 +2122,25 @@ fn build_child_particles(
     );
     e.call(CHILD_SHAPE_SET_DATA, &args![shape, additional]);
     let bound = at(0x9c);
-    let source = e.call(CHILD_BOUND, &args![shape]).u32();
+    let source = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7b10,
+        crate::cell_refs::tesland::fn_00537b10(e, crate::word_as(shape))
+    );
     child_copy_words(e, source, bound, 4);
     let width = x87_store32(x87_div(
         x87_sub(child_fld(e, high), child_fmem(e, low)),
         child_dmem(e, CHILD_TWO),
     ));
-    e.call(CHILD_BOUND_SET_RADIUS, &args![bound, x87_quiet_bits(width)]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_f790,
+        crate::sky::runs::store_float_at_0c(
+            e,
+            crate::word_as(bound),
+            crate::word_as(x87_quiet_bits(width))
+        )
+    );
     typed_call!(
         FAMILY,
         0x0063_97f0,
@@ -1802,42 +2148,76 @@ fn build_child_particles(
     );
     e.call(CHILD_SHAPE_SET_BOUND, &args![shape, bound]);
     let mut kind = 1u32;
-    let object = e.call(CHILD_ROOT_OBJECT, &args![root]).u32();
-    if e.call(
-        CHILD_IS_KIND_OF_ROOT,
-        &args![CHILD_RTTI_BILLBOARD_NODE, object],
-    )
-    .u32()
-        & 0xff
+    let object = typed_call!(
+        crate::ai::FAMILY,
+        0x0096_11e0,
+        crate::ai::actor_frame::word_at_18(e, crate::word_as(root))
+    );
+    if u32::from(typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_bad0,
+        crate::multibound::getters::is_exactly(
+            e,
+            crate::word_as(CHILD_RTTI_BILLBOARD_NODE),
+            crate::word_as(object)
+        )
+    )) & 0xff
         != 0
     {
-        let object = e.call(CHILD_ROOT_OBJECT, &args![root]).u32();
+        let object = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_11e0,
+            crate::ai::actor_frame::word_at_18(e, crate::word_as(root))
+        );
         kind = typed_call!(FAMILY, 0x0063_9a10, low_three_bits(e, Ptr::new(object)));
     }
     for property in [5u32, 0] {
-        if e.call(CHILD_GET_PROPERTY, &args![model, property]).u32() != 0 {
-            let found = e.call(CHILD_GET_PROPERTY, &args![model, property]).u32();
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(model),
+                crate::word_as(property)
+            )
+        ) != 0
+        {
+            let found = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x00a5_9d30,
+                crate::cell_refs::scenegraph::get_property(
+                    e,
+                    crate::word_as(model),
+                    crate::word_as(property)
+                )
+            );
             e.call(CHILD_ATTACH_PROPERTY, &args![shape, found]);
         }
     }
     e.call(CHILD_REMOVE_PROPERTY, &args![shape, 3u32]);
     let snow = u32::from(snow & 0xff != 0);
-    let block = e.call(CHILD_OBJECT_NEW, &args![0xa0u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xa0u32)
+    );
     let property = if block != 0 {
-        e.call(
-            CHILD_PRECIPITATION_PROPERTY,
-            &args![
-                block,
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_0d40,
+            crate::shader::property::construct(
+                e,
+                crate::word_as(block),
                 u32::from(count),
-                child_float_arg(e, extent),
-                rotated,
-                low,
-                high,
-                snow,
-                kind
-            ],
+                crate::word_as(child_float_arg(e, extent)),
+                crate::word_as(rotated),
+                crate::word_as(low),
+                crate::word_as(high),
+                crate::word_as(snow),
+                crate::word_as(kind)
+            )
         )
-        .u32()
+        .addr()
     } else {
         0
     };

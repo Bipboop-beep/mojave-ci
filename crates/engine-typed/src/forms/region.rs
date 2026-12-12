@@ -57,7 +57,6 @@ const INCIDENTAL_SOUND_LIST: u32 = 0x10;
 const DATA_LIST_OWNS: u32 = 8;
 const DATA_LIST_SIZE: u32 = 0xc;
 const LIST_COUNT: u32 = 0x005a_e380;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const DATA_LIST_ADD: u32 = 0x005a_e3d0;
 const GRASS_LIST_ADD: u32 = 0x0090_5820;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
@@ -213,7 +212,6 @@ const PIXEL_DATA_SIZE: u32 = 0x74;
 const MASK_SIDE: u32 = 64;
 const MASK_CHANNELS: u32 = 4;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
-const PIXEL_CONSTRUCT: u32 = 0x00a7_c190;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const RANDOM_BYTE_MAX: u32 = 0x0102_3cd8;
 const MASK_PROPERTY_SIZE: u32 = 0x30;
@@ -1011,11 +1009,20 @@ pub fn default_full_mask(e: &mut Engine) -> Ptr {
     let pixels = if block == 0 {
         0
     } else {
-        e.call(
-            PIXEL_CONSTRUCT,
-            &args![block, MASK_SIDE, MASK_SIDE, PIXEL_FORMAT, 1u32, 1u32],
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_c190,
+            crate::nimain::pixel_data::sized_constructor(
+                e,
+                crate::word_as(block),
+                crate::word_as(MASK_SIDE),
+                crate::word_as(MASK_SIDE),
+                crate::word_as(PIXEL_FORMAT),
+                1u32,
+                1u32
+            )
         )
-        .u32()
+        .addr()
     };
     let bytes = typed_call!(
         crate::facegen::FAMILY,
@@ -2014,7 +2021,11 @@ pub fn init_imposter_data(e: &mut Engine, this: Ptr, file: Ptr) {
                 );
             }
             if e.mem.u32(cast_slot.addr()) == 0 {
-                e.call(LIST_REMOVE_HEAD, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
                 if node_item(e, node) == 0 {
                     return;
                 }
@@ -2038,7 +2049,11 @@ pub fn clear_region(e: &mut Engine, this: Ptr) {
     let mut item = node_item(e, lists);
     while item != 0 {
         let lists = e.mem.u32(this.addr().wrapping_add(REGION_POINTS));
-        e.call(LIST_REMOVE_HEAD, &args![lists]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(lists))
+        );
         e.call(DELETE_POINT_LIST, &args![item, DELETE_FLAG]);
         let lists = e.mem.u32(this.addr().wrapping_add(REGION_POINTS));
         item = node_item(e, lists);
@@ -2587,7 +2602,11 @@ pub fn clear_region_list(e: &mut Engine, this: Ptr) {
     let head = this.addr().wrapping_add(LIST_HEAD);
     let mut region = node_item(e, head);
     while region != 0 {
-        e.call(LIST_REMOVE_HEAD, &args![head]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(head))
+        );
         if e.mem.u8(this.addr().wrapping_add(OWNS_ITEMS)) != 0 {
             e.vcall(region, REGION_DELETE_SLOT, &args![DELETE_FLAG]);
         }
@@ -2981,7 +3000,11 @@ pub fn clear_sounds(e: &mut Engine, this: Ptr) {
         .wrapping_add(SOUND_LIST);
     while list != 0 && node_item(e, list) != 0 {
         let sound = node_item(e, list);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
         finish_delete(e, Ptr::new(sound), DELETE_FLAG);
     }
     typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list));
@@ -3156,7 +3179,11 @@ pub fn add_data(e: &mut Engine, this: Ptr, data: u32) -> bool {
 pub fn clear_data_list(e: &mut Engine, this: Ptr) {
     while e.call(LIST_COUNT, &args![this]).u32() != 0 {
         let item = node_item(e, this.addr());
-        e.call(LIST_REMOVE_HEAD, &args![this]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(this))
+        );
         if e.mem.u8(this.addr().wrapping_add(DATA_LIST_OWNS)) != 0 && item != 0 {
             e.vcall(item, 0, &args![DELETE_FLAG]);
         }
@@ -3244,7 +3271,11 @@ pub fn clear_grass_list(e: &mut Engine, this: Ptr) {
     let list = this.addr().wrapping_add(LIST_HEAD);
     let mut item = node_item(e, list);
     while item != 0 {
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
         if e.mem.u8(this.addr().wrapping_add(OWNS_ITEMS)) != 0 {
             e.vcall(item, GRASS_DELETE_SLOT, &args![DELETE_FLAG]);
         }

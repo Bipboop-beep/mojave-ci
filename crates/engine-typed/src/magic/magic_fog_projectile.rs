@@ -87,13 +87,11 @@ const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
-const CHARACTER_CONTROLLER_CONSTRUCTOR: u32 = 0x0080_6eb0;
 const CONTROLLER_FLAG_SOURCE: u32 = 0x0052_5420;
 const CONTROLLER_SET_FLOAT: u32 = 0x0057_b1d0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const WORLD_FLAG: u32 = 0x004b_ae00;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
 const WORLD_SET_MOTION: u32 = 0x00c6_a350;
 const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
@@ -114,7 +112,6 @@ const CONTROLLER_AT: u32 = 0x004d_7d70;
 const EMITTER_KIND: u32 = 0x0120_2550;
 const SPAWNER_KIND: u32 = 0x0120_2540;
 const EMITTER_RATE: u32 = 0x0075_9450;
-const SPAWNER_RATE: u32 = 0x0063_9aa0;
 const SPAWNER_SIZE: u32 = 0x004a_7bd0;
 const SPAWNER_SPREAD: u32 = 0x0079_2760;
 const SPAWNER_SET_RATE: u32 = 0x0098_adb0;
@@ -137,7 +134,6 @@ const SAVE_WORD: u32 = 0x0085_79b0;
 const LOAD_WORD: u32 = 0x0085_79e0;
 const EFFECT_ITEM_INDEX: u32 = 0x0040_6e70;
 const EFFECT_ITEM_AT: u32 = 0x0040_6ee0;
-const TARGET_RECORD_CONSTRUCT: u32 = 0x0081_aa80;
 /// `__RTDynamicCast` and the type descriptors `.?AVTESForm@@`, `.?AVTESObjectREFR@@` and
 /// `.?AVActor@@`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -438,7 +434,11 @@ pub fn fn_00819890(e: &mut Engine, this: Ptr, node: u32) {
                 )
             );
             if spawner != 0 {
-                let value = e.call(SPAWNER_RATE, &args![spawner]).f64();
+                let value = f64::from(typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_9aa0,
+                    crate::sky::precipitation::float_at_48(e, crate::word_as(spawner))
+                ));
                 let value = x87_store32(x87_mul(value, x87_m32(rate)));
                 e.call(SPAWNER_SET_RATE, &args![spawner, value]);
                 let value = e.call(SPAWNER_SIZE, &args![spawner]).f64();
@@ -642,7 +642,13 @@ pub fn fn_00819ca0(e: &mut Engine, this: Ptr) {
                 crate::word_as(node)
             )
         );
-        if world != 0 && e.call(WORLD_FLAG, &args![world]).bool() {
+        if world != 0
+            && (typed_call!(
+                crate::game_update::FAMILY,
+                0x004b_ae00,
+                crate::game_update::grid_cell_array::fn_004bae00(e, crate::word_as(world))
+            ) != 0)
+        {
             e.vcall(controller, 0xd0, &args![0u32]);
             let object = typed_call!(
                 crate::magic::FAMILY,
@@ -790,8 +796,17 @@ fn build_fog_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32
     );
     let block = e.call(ALLOCATE_CONTROLLER, &args![0x660u32]).u32();
     let made = if block != 0 {
-        e.call(CHARACTER_CONTROLLER_CONSTRUCTOR, &args![block, info, this])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_6eb0,
+            crate::magic::effect_classes::character_listener_spell_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(info),
+                crate::word_as(this)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -1343,8 +1358,18 @@ pub fn fn_0081afa0(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
                 let next = e.mem.u32(base.wrapping_add(0xc8));
                 let target = e.mem.u32(id);
                 let item = u32::from(e.mem.u8(index));
-                e.call(TARGET_RECORD_CONSTRUCT, &args![block, target, item, next])
-                    .u32()
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0081_aa80,
+                    crate::magic::fog_projectile::target_list_node_construct(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(target),
+                        crate::word_as(item),
+                        crate::word_as(next)
+                    )
+                )
+                .addr()
             } else {
                 0
             };

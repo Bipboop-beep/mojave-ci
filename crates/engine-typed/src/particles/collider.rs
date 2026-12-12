@@ -59,19 +59,9 @@ const COLLIDER_IS_EQUAL: u32 = 0x00c3_26b0;
 const COLLIDER_LOAD_BINARY: u32 = 0x00c3_2840;
 const COLLIDER_SAVE_BINARY: u32 = 0x00c3_2900;
 const COLLIDER_GET_VIEWER_STRINGS: u32 = 0x00c3_29c0;
-/// The Ni allocation (`00aa13e0`), the sized delete (`00aa1460`), the base destructor
-/// (`00a5d3d0`) and the imported interlocked decrement.
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
-const SIZED_DELETE: u32 = 0x00aa_1460;
 const OBJECT_DESTRUCTOR: u32 = 0x00a5_d3d0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-/// The square-root helper (`00ec6040`), `NiTransform`'s inequality (`00a86c30`), identity maker
-/// (`00a86bf0`), invert (`004b4880`) and product (`0062c250`).
-const SQRT: u32 = 0x00ec_6040;
 const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
-const TRANSFORM_MAKE_IDENTITY: u32 = 0x00a8_6bf0;
-const TRANSFORM_INVERT: u32 = 0x004b_4880;
-const TRANSFORM_TIMES_TRANSFORM: u32 = 0x0062_c250;
 /// The collider object's `IsEqual` slot (+0x5c), the next collider's `SetResolveConstants` slot
 /// (+0x94) and the stream's `SaveLinkID` slot (+0x30).
 const OBJECT_IS_EQUAL_SLOT: u32 = 0x5c;
@@ -202,12 +192,20 @@ fn resolve_in<R: Real>(
         let h = (R::load(e.mem.u32(t + RADIUS_SQUARED)) - R::load(closest)).store();
         let hit_time = if inside {
             let q = (R::load(h) / R::load(speed)).store();
-            let root = e.call(SQRT, &args![R::load(q).wide()]).f64();
+            let root = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6040,
+                crate::crt::math::ci_sqrt(e, R::load(q).wide())
+            );
             R::load((R::narrow(root)).store()) + R::load(k)
         } else {
             let k_double = kf;
             let q = (R::load(h) / R::load(speed)).store();
-            let root = e.call(SQRT, &args![R::load(q).wide()]).f64();
+            let root = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6040,
+                crate::crt::math::ci_sqrt(e, R::load(q).wide())
+            );
             k_double - R::load(R::narrow(root).store())
         };
         let r = hit_time.store();
@@ -345,14 +343,32 @@ fn set_resolve_constants_in<R: Real>(e: &mut Engine, this: Ptr) {
             if object != 0 {
                 copy_words(e, f + 0x48, object + WORLD, 13);
             } else {
-                e.call(TRANSFORM_MAKE_IDENTITY, &args![f + 0x48]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a8_6bf0,
+                    crate::dispatch::math::make_identity(e, crate::word_as(f + 0x48))
+                );
             }
             let system = e.mem.u32(e.mem.u32(t + MANAGER) + MANAGER_SYSTEM);
             copy_words(e, f + 0x7c, system + WORLD, 13);
-            e.call(TRANSFORM_INVERT, &args![f + 0x7c, f + 0xb0]);
-            e.call(
-                TRANSFORM_TIMES_TRANSFORM,
-                &args![f + 0xb0, f + 0x14, f + 0x48],
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004b_4880,
+                crate::dispatch::math::invert_non_uniform(
+                    e,
+                    crate::word_as(f + 0x7c),
+                    crate::word_as(f + 0xb0)
+                )
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0062_c250,
+                crate::dispatch::math::compose(
+                    e,
+                    crate::word_as(f + 0xb0),
+                    crate::word_as(f + 0x14),
+                    crate::word_as(f + 0x48)
+                )
             );
             let scaled = R::load(e.mem.u32(t + RADIUS)) * R::load(e.mem.u32(f + 0x44));
             copy_words(e, t + POSITION, f + 0x38, 3);
@@ -401,7 +417,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// The inlined default construction: 0xb0 bytes constructed with bounce and radius 1.0 and every
 /// other word 0 (0 when the allocation fails).
 fn new_default(e: &mut Engine) -> u32 {
-    let block = e.call(NI_ALLOCATE, &args![0xb0u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xb0u32)
+    );
     if block == 0 {
         return 0;
     }
@@ -476,7 +496,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     }
     e.call(OBJECT_DESTRUCTOR, &args![this]);
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0xb0u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0xb0u32)
+        );
     }
     this
 }

@@ -179,7 +179,7 @@ pub fn fn_00438390(e: &mut Engine, this: Ptr, arg: u32) -> Ptr {
 /// map calls `NiTMap<WaterZone *,int>`: builds the hash map base
 /// (`004386b0`, with the bucket count) and then stores the derived vtable.
 pub fn fn_004383b0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_004386b0(e, this, hash_size);
+    e.call(0x0043_86b0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), WATER_ZONE_MAP_VTABLE);
     this
 }
@@ -189,7 +189,7 @@ pub fn fn_004383b0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// map calls `BSMap<TESFaction *,bool>`: builds the base (`00438820`, with
 /// the bucket count) and then stores the derived vtable.
 pub fn fn_004383e0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_00438820(e, this, hash_size);
+    e.call(0x0043_8820, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), FACTION_MAP_VTABLE);
     this
 }
@@ -199,7 +199,7 @@ pub fn fn_004383e0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// folded body): runs the destructor (`00438720`) and frees the object when
 /// bit 0 of `flags` is set. Returns `this`.
 pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00438720(e, this.cast());
+    e.call(0x0043_8720, &engine_core::args![this.cast::<()>()]);
     delete_when_asked(e, this, flags);
     this
 }
@@ -209,7 +209,7 @@ pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32
 /// folded body): runs the destructor (`004388a0`) and frees the object when
 /// bit 0 of `flags` is set. Returns `this`.
 pub fn bs_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_004388a0(e, this.cast());
+    e.call(0x0043_88a0, &engine_core::args![this.cast::<()>()]);
     delete_when_asked(e, this, flags);
     this
 }
@@ -273,7 +273,7 @@ pub fn fn_004385a0(e: &mut Engine, this: Ptr) {
 /// vtable and builds an empty array (`00438a60(this, 0, 0)`).
 pub fn fn_004385c0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), COMBAT_TIME_STAMP_ARRAY_VTABLE);
-    fn_00438a60(e, this, 0, 0);
+    e.call(0x0043_8a60, &engine_core::args![this, 0u32, 0u32]);
     this
 }
 
@@ -344,7 +344,7 @@ pub fn fn_004386b0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 pub fn fn_00438720(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), WATER_ZONE_MAP_VTABLE);
     e.call(BUCKETS_RELEASE, &args![this]);
-    fn_00438780(e, this);
+    e.call(0x0043_8780, &engine_core::args![this]);
 }
 
 // Translated from 00438780 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -411,7 +411,7 @@ pub fn fn_00438820(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 pub fn fn_004388a0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), FACTION_MAP_VTABLE);
     e.call(BUCKETS_RELEASE, &args![this]);
-    fn_00438900(e, this);
+    e.call(0x0043_8900, &engine_core::args![this]);
 }
 
 // Translated from 00438900 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -442,7 +442,7 @@ pub fn bs_simple_array_dismembered_limb_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_004385a0(e, this);
+    e.call(0x0043_85a0, &engine_core::args![this]);
     delete_when_asked(e, this, flags);
     this
 }
@@ -456,7 +456,7 @@ pub fn bs_simple_array_combat_time_stamp_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_004385f0(e, this);
+    e.call(0x0043_85f0, &engine_core::args![this]);
     delete_when_asked(e, this, flags);
     this
 }
@@ -470,7 +470,7 @@ pub fn bs_simple_array_uint_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00438690(e, this);
+    e.call(0x0043_8690, &engine_core::args![this]);
     delete_when_asked(e, this, flags);
     this
 }
@@ -480,7 +480,7 @@ pub fn bs_simple_array_uint_scalar_deleting_destructor(
 /// body): runs the base destructor (`00438780`) and frees the object when
 /// bit 0 of `flags` is set. Returns `this`.
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00438780(e, this.cast());
+    e.call(0x0043_8780, &engine_core::args![this.cast::<()>()]);
     delete_when_asked(e, this, flags);
     this
 }
@@ -490,7 +490,7 @@ pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 /// the folded body): runs the base destructor (`00438900`) and frees the
 /// object when bit 0 of `flags` is set. Returns `this`.
 pub fn bs_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00438900(e, this.cast());
+    e.call(0x0043_8900, &engine_core::args![this.cast::<()>()]);
     delete_when_asked(e, this, flags);
     this
 }

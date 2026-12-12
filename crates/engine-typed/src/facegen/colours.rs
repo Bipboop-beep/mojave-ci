@@ -52,10 +52,6 @@ const VECTOR_END: u32 = 0x0065_f550;
 const VECTOR_BEGIN: u32 = 0x0044_a170;
 const MAKE_ITERATOR: u32 = 0x0065_ded0;
 const ITERATORS_DIFFER: u32 = 0x0065_dfd0;
-/// The iterator's proxy test (`005ca4f0`, `thiscall`; answers a byte), its owner (`0060b980`,
-/// `thiscall`: 0 without a proxy, else the vector) and its base constructor (`0044dee0`,
-/// `thiscall`).
-const ITERATOR_HAS_PROXY: u32 = 0x005c_a4f0;
 const ITERATOR_OWNER: u32 = 0x0060_b980;
 const ITERATOR_BASE_CONSTRUCT: u32 = 0x0044_dee0;
 /// `_invalid_parameter_noinfo` (no words; it reports and comes back).
@@ -334,7 +330,11 @@ pub fn erase(
 /// owner's (`0060b980`) last element (+0x10); each failure calls `_invalid_parameter_noinfo` and
 /// goes on.
 fn check_iterator(e: &mut Engine, this: Ptr) {
-    if !e.call(ITERATOR_HAS_PROXY, &args![this]).bool() {
+    if !typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_a4f0,
+        crate::scripts::commands::a::fn_005ca4f0(e, crate::word_as(this))
+    ) {
         e.call(INVALID_PARAMETER, &[]);
     }
     let owner = e.call(ITERATOR_OWNER, &args![this]).u32();

@@ -12,13 +12,6 @@
 
 use engine_core::prelude::*;
 
-/// The allocator `00401000` (`cdecl`, one word: the size) and the free `00401030`.
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
-/// The base constructors the effect classes share: `0082ba60` (three words), `0080b560` (the
-/// `CommandEffect` constructor, three words) and `0082ba60`'s sibling on `ActiveEffect`.
-const BASE_CONSTRUCT: u32 = 0x0082_ba60;
-
 /// A block of `size` bytes from `00401000`, constructed by `constructor` with the three words;
 /// null when the allocation fails.
 fn make_effect(
@@ -29,7 +22,12 @@ fn make_effect(
     spell: u32,
     effect: u32,
 ) -> u32 {
-    let block = e.call(ALLOCATE, &args![size]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .addr();
     if block == 0 {
         return 0;
     }
@@ -48,7 +46,12 @@ fn make_with_fourth(
     effect: u32,
     fourth: u32,
 ) -> u32 {
-    let block = e.call(ALLOCATE, &args![size]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .addr();
     if block == 0 {
         return 0;
     }
@@ -61,7 +64,11 @@ fn make_with_fourth(
 fn delete_with(e: &mut Engine, this: Ptr, flags: u32, body: u32) -> Ptr {
     e.call(body, &args![this]);
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -83,7 +90,11 @@ pub fn associated_item_effect_construct(
         super::active_effect_lifetime::construct(e, this.cast(), caster, spell, effect)
     );
     e.mem.set_u32(this.addr(), 0x0107_951c);
-    let setting = e.call(0x0082_5c00, &args![effect]).u32();
+    let setting = engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(effect))
+    );
     let item = e.call(0x005f_5f80, &args![setting]).u32();
     e.mem.set_u32(this.addr().wrapping_add(0x48), item);
     this
@@ -118,7 +129,17 @@ pub fn calm_effect_construct(
     spell: u32,
     effect: u32,
 ) -> Ptr {
-    e.call(BASE_CONSTRUCT, &args![this, caster, spell, effect]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_ba60,
+        crate::magic::value_modifier_effect::value_modifier_effect_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(effect)
+        )
+    );
     e.mem.set_u32(this.addr(), 0x0107_989c);
     this
 }
@@ -339,7 +360,15 @@ pub fn demoralize_effect_new(e: &mut Engine, caster: u32, spell: u32, effect: u3
 /// (`thiscall`, `RET 4`): `ActiveEffect::GetSaveSize` (`00804f80` with the same word) plus 1,
 /// as a 16-bit sum.
 pub fn get_save_size_plus_1(e: &mut Engine, this: Ptr, buffer: u32) -> u16 {
-    let base = e.call(0x0080_4f80, &args![this, buffer]).u16();
+    let base = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4f80,
+        crate::magic::active_effect::active_effect_get_save_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer)
+        )
+    );
     base.wrapping_add(1)
 }
 
@@ -353,7 +382,17 @@ pub fn detect_life_effect_construct(
     spell: u32,
     effect: u32,
 ) -> Ptr {
-    e.call(BASE_CONSTRUCT, &args![this, caster, spell, effect]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_ba60,
+        crate::magic::value_modifier_effect::value_modifier_effect_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(effect)
+        )
+    );
     e.mem.set_u32(this.addr(), 0x0107_9e7c);
     this
 }
@@ -467,7 +506,15 @@ pub fn dispel_effect_new(e: &mut Engine, caster: u32, spell: u32, effect: u32) -
 /// vtables (`thiscall`, `RET 4`): `ValueModifierEffect::GetSaveSize` (`00802d90` with the same
 /// word) plus 4, as a 16-bit sum.
 pub fn get_save_size_plus_4(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
-    let base = e.call(0x0080_2d90, &args![this, argument]).u16();
+    let base = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_2d90,
+        crate::magic::absorb_effect::value_modifier_effect_get_save_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
     base.wrapping_add(4)
 }
 

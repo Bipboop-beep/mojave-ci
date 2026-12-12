@@ -40,30 +40,15 @@ const LINES_COPY_MEMBERS: u32 = 0x00a8_0400;
 
 /// `NiParticleMeshes`'s vtable (`010a0a6c`, RTTI `.?AVNiParticleMeshes@@`).
 const NI_PARTICLE_MESHES_VTABLE: u32 = 0x010a_0a6c;
-/// The Ni allocator `operator new` (`00aa13e0`, `cdecl`) and the sized delete (`00aa1460`).
-const NI_NEW: u32 = 0x00aa_13e0;
-const SIZED_DELETE: u32 = 0x00aa_1460;
 /// `00a9b120` (`thiscall`, no stack words): the constructor body the creation functions run.
 const BASE_CONSTRUCT: u32 = 0x00a9_b120;
 /// The model data's object at +0x70.
 const MESH_DATA: u32 = 0x70;
 
-/// Base functions (`thiscall`): `NiAVObject::UpdateDownwardPass` (`00a59f90`), `00a59fd0`
-/// (the same unit), `NiAVObject::UpdateWorldData` (`00a68c60`), `NiAVObject::UpdateProperties`
-/// (`00a5a040`), `00a29680`, `NiGeometry`'s destructor (`00a80580`),
-/// `SetSelectiveUpdateFlags` (`00a808f0`), `UpdatePropertiesDownward` (`00a80820`) and
-/// `PurgeRendererData` (`00a809b0`), `NiParticles::GetViewerStrings` (`00a9b2e0`), and the
-/// model data's `00a98c90` (the meshes data unit, no stack words).
-const AV_UPDATE_DOWNWARD_PASS: u32 = 0x00a5_9f90;
-const AV_UPDATE_DOWNWARD_SELECTED: u32 = 0x00a5_9fd0;
-const AV_UPDATE_WORLD_DATA: u32 = 0x00a6_8c60;
-const AV_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-const GEOMETRY_DATA_WARNING_PRINT: u32 = 0x00a2_9680;
 const GEOMETRY_DESTRUCT: u32 = 0x00a8_0580;
 const GEOMETRY_SET_SELECTIVE_UPDATE_FLAGS: u32 = 0x00a8_08f0;
 const GEOMETRY_UPDATE_PROPERTIES_DOWNWARD: u32 = 0x00a8_0820;
 const GEOMETRY_PURGE_RENDERER_DATA: u32 = 0x00a8_09b0;
-const PARTICLE_MESHES_DATA_UPDATE: u32 = 0x00a9_8c90;
 /// The slots of the object at model data +0x70 the meshes call: +0xa0 (selective update flags),
 /// +0xa4 (world data), +0xb0 (properties downward), +0xd4 (on visible), +0xd8 (purge).
 const SLOT_SELECTIVE_UPDATE_FLAGS: u32 = 0xa0;
@@ -77,7 +62,6 @@ const VIEWER_NAME_RTTI: u32 = 0x011f_5f64;
 /// `SetAt` (`0096ae90`).
 const VIEWER_STRING_NAME: u32 = 0x00a7_d330;
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 /// The object the meshes forward to (model data +0xb8, then its +0x70).
 fn mesh_data(e: &Engine, this: Ptr<NiParticleMeshes>) -> u32 {
@@ -109,16 +93,21 @@ pub fn is_equal(e: &mut Engine, this: Ptr<NiParticleMeshes>, other: Ptr) -> bool
 }
 
 // Typed from 00a98e30
-/// `NiParticleMeshes::UpdateDownwardPass` (Xbox PDB; the update data): the data's time
-/// (through the x87 stack) and its byte +4 copied to +0xc4 and +0xc8, then a jump to
-/// `NiAVObject::UpdateDownwardPass` with the same data. The jump passes on both stack
-/// words (the callee's `RET 8`), the second as it came.
 pub fn update_downward_pass(e: &mut Engine, this: Ptr<NiParticleMeshes>, data: Ptr, word: u32) {
     let time = engine_core::x87::x87_quiet_bits(e.mem.u32(data.addr()));
     e.mem.set_u32(this.addr() + 0xc4, time);
     let flag = e.mem.u8(data.addr() + 4);
     e.mem.set_u8(this.addr() + 0xc8, flag);
-    e.call(AV_UPDATE_DOWNWARD_PASS, &args![this, data, word]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_9f90,
+        crate::scene::walk::object_update_downward(
+            e,
+            crate::word_as(this),
+            crate::word_as(data),
+            crate::word_as(word)
+        )
+    );
 }
 
 // Typed from 00a98e50
@@ -128,16 +117,25 @@ pub fn update_downward_pass(e: &mut Engine, this: Ptr<NiParticleMeshes>, data: P
 pub fn fn_00a98e50(e: &mut Engine, this: Ptr<NiParticleMeshes>, data: Ptr, word: u32) {
     let time = engine_core::x87::x87_quiet_bits(e.mem.u32(data.addr()));
     e.mem.set_u32(this.addr() + 0xc4, time);
-    e.call(AV_UPDATE_DOWNWARD_SELECTED, &args![this, data, word]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_9fd0,
+        crate::scene::passes::object_update_selected(
+            e,
+            crate::word_as(this),
+            crate::word_as(data),
+            crate::word_as(word)
+        )
+    );
 }
 
 // Typed from 00a98e70
-/// Unnamed in the engine map (a function Ghidra did not create; by its body the creation
-/// function of `NiParticleMeshes`): allocates 0xcc bytes (`00aa13e0`) and, when that
-/// succeeds, runs `00a9b120`, sets the vtable and the byte at +0xc8 to 1. Answers the
-/// object, or null.
 pub fn create(e: &mut Engine) -> Ptr<NiParticleMeshes> {
-    let object = e.call(NI_NEW, &args![0xccu32]).u32();
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xccu32)
+    );
     if object == 0 {
         return Ptr::NULL;
     }
@@ -148,9 +146,6 @@ pub fn create(e: &mut Engine) -> Ptr<NiParticleMeshes> {
 }
 
 // Typed from 00a98ed0
-/// `NiParticleMeshes::_scalar_deleting_destructor_` (Xbox PDB): `NiGeometry`'s destructor
-/// (`00a80580`), then the sized delete of 0xcc bytes when bit 0 of `flags` is set. Answers
-/// `this`.
 pub fn scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<NiParticleMeshes>,
@@ -158,21 +153,26 @@ pub fn scalar_deleting_destructor(
 ) -> Ptr<NiParticleMeshes> {
     e.call(GEOMETRY_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0xccu32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0xccu32)
+        );
     }
     this
 }
 
 // Typed from 00a98f00
-/// `NiParticleMeshes::CreateClone` (Xbox PDB): a new object as `00a98e70` makes it, then
-/// `CopyMembers` (`00a9b140`) from `this` into it; when the allocation failed `CopyMembers`
-/// still runs with a null clone. Answers the clone.
 pub fn create_clone(
     e: &mut Engine,
     this: Ptr<NiParticleMeshes>,
     cloning: Ptr,
 ) -> Ptr<NiParticleMeshes> {
-    let clone = e.call(NI_NEW, &args![0xccu32]).u32();
+    let clone = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xccu32)
+    );
     if clone != 0 {
         e.call(BASE_CONSTRUCT, &args![clone]);
         e.mem.set_u32(clone, NI_PARTICLE_MESHES_VTABLE);
@@ -187,18 +187,20 @@ pub fn create_clone(
 }
 
 // Typed from 00a98f60
-/// `NiParticleMeshes::UpdateWorldData` (Xbox PDB; the update data):
-/// `NiAVObject::UpdateWorldData`, the model data's `00a98c90`, then the world transform
-/// copied into the local transform of the object at model data +0x70 (rotation to +0x34,
-/// translation to +0x58, the scale's magnitude through a float to +0x64) and that object's
-/// slot +0xa4 with (data, 0); when the model data's byte +0x74 is set,
-/// `NiAVObject::UpdateProperties` and `00a29680` run and the byte is cleared.
 pub fn update_world_data(e: &mut Engine, this: Ptr<NiParticleMeshes>, data: Ptr) {
     let meshes = this.addr();
-    e.call(AV_UPDATE_WORLD_DATA, &args![this, data]);
+    typed_call!(
+        crate::culling::FAMILY,
+        0x00a6_8c60,
+        crate::culling::update::update_world_data(e, crate::word_as(this), crate::word_as(data))
+    );
     let model = e.mem.u32(meshes + 0xb8);
     let target = e.mem.u32(model + MESH_DATA);
-    e.call(PARTICLE_MESHES_DATA_UPDATE, &args![model]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_8c90,
+        crate::nimain::particle_meshes_data::meshes_update(e, crate::word_as(model))
+    );
     for word in 0..9 {
         let value = e.mem.u32(meshes + 0x68 + 4 * word);
         e.mem.set_u32(target + 0x34 + 4 * word, value);
@@ -214,17 +216,17 @@ pub fn update_world_data(e: &mut Engine, this: Ptr<NiParticleMeshes>, data: Ptr)
     );
     e.vcall(target, SLOT_UPDATE_WORLD_DATA, &args![data, 0u32]);
     if e.mem.u8(model + 0x74) != 0 {
-        e.call(AV_UPDATE_PROPERTIES, &args![this]);
-        e.call(GEOMETRY_DATA_WARNING_PRINT, &args![this]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_a040,
+            crate::scene::properties::update_properties(e, crate::word_as(this))
+        );
+        typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
         e.mem.set_u8(model + 0x74, 0);
     }
 }
 
 // Typed from 00a99000
-/// `NiParticleMeshes::SetSelectiveUpdateFlags` (Xbox PDB; (selective update, a second word
-/// it never reads, the rigid flag's address)): `NiGeometry::SetSelectiveUpdateFlags` and the
-/// slot +0xa0 of the object at model data +0x70, both with (the first word, 1, the address);
-/// then the flag byte is cleared and bit 4 of that object's flags (+0x30) too.
 pub fn set_selective_update_flags(
     e: &mut Engine,
     this: Ptr<NiParticleMeshes>,
@@ -248,9 +250,6 @@ pub fn set_selective_update_flags(
 }
 
 // Typed from 00a99040
-/// `NiParticleMeshes::UpdatePropertiesDownward` (Xbox PDB; the parent's property state):
-/// `NiGeometry::UpdatePropertiesDownward`, then slot +0xb0 of the object at model data
-/// +0x70, with this object's property state (+0x9c).
 pub fn update_properties_downward(e: &mut Engine, this: Ptr<NiParticleMeshes>, state: Ptr) {
     e.call(GEOMETRY_UPDATE_PROPERTIES_DOWNWARD, &args![this, state]);
     let target = mesh_data(e, this);
@@ -262,17 +261,12 @@ pub fn update_properties_downward(e: &mut Engine, this: Ptr<NiParticleMeshes>, s
 }
 
 // Typed from 00a99070
-/// `NiParticleMeshes::OnVisible` (Xbox PDB; the culling process): a jump to the mesh
-/// data's slot +0xd4 with the same argument.
 pub fn on_visible(e: &mut Engine, this: Ptr<NiParticleMeshes>, culler: Ptr) {
     let target = mesh_data(e, this);
     e.vcall(target, SLOT_ON_VISIBLE, &args![culler]);
 }
 
 // Typed from 00a99090
-/// `NiParticleMeshes::PurgeRendererData` (Xbox PDB; the renderer):
-/// `NiGeometry::PurgeRendererData`, then, when there is a model data with an object at
-/// +0x70, that object's slot +0xd8 with the renderer.
 pub fn purge_renderer_data(e: &mut Engine, this: Ptr<NiParticleMeshes>, renderer: Ptr) {
     e.call(GEOMETRY_PURGE_RENDERER_DATA, &args![this, renderer]);
     let model = e.mem.u32(this.addr() + 0xb8);
@@ -286,9 +280,6 @@ pub fn purge_renderer_data(e: &mut Engine, this: Ptr<NiParticleMeshes>, renderer
 }
 
 // Typed from 00a990c0
-/// `NiParticleMeshes::GetViewerStrings` (Xbox PDB): after `NiParticles::GetViewerStrings`,
-/// adds the class name of the RTTI record at `011f5f64` (grown first when full; `SetAt`
-/// at the old size).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticleMeshes>, strings: Ptr) {
     typed_call!(
         super::FAMILY,
@@ -305,12 +296,20 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticleMeshes>, strings: 
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
-        e.call(STRING_ARRAY_SET_AT, &args![strings, index, slot]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(index),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
 // Typed from 00a98ec0
-/// `NiParticleMeshes::GetRTTI` (Xbox PDB): the address of the class's `NiRTTI` record.
 pub fn get_rtti(_e: &mut Engine) -> Ptr {
     Ptr::new(NI_PARTICLE_MESHES_RTTI)
 }

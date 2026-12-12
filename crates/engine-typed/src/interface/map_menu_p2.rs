@@ -345,7 +345,7 @@ fn map_tile(e: &Engine, menu: u32, index: u32) -> u32 {
 
 /// `Tile::SetString` with the flag 1 (the dispatch family's).
 #[inline]
-fn set_text(e: &mut Engine, tile: u32, id: i32, text: u32) {
+pub(super) fn set_text(e: &mut Engine, tile: u32, id: i32, text: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x00a0_1350,

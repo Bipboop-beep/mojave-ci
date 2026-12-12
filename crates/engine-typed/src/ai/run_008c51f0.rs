@@ -10,14 +10,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_quiet, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// `00441110` (`thiscall`): the word at +0x1c of a stage record (its effect).
-const STAGE_EFFECT: u32 = 0x0044_1110;
-/// `MagicTarget::Dispel` (engine map), `00824400` (`RET 0xc`).
-const MAGIC_TARGET_DISPEL: u32 = 0x0082_4400;
-/// `MagicTarget::UpdateTarget` (engine map), `00823c40` (`RET 4`).
-const MAGIC_TARGET_UPDATE: u32 = 0x0082_3c40;
-/// `00403df0` (`thiscall`): a setting's string (+4; null for a null setting).
-const SETTING_STRING: u32 = 0x0040_3df0;
 /// `00408da0` (`thiscall`): the name the message shows for the stage's effect (+0x18 of it).
 const EFFECT_NAME: u32 = 0x0040_8da0;
 /// `sprintf` (engine map, `cdecl`, variadic), `00ec623a`.
@@ -41,8 +33,6 @@ const STAGE_PREFIX_SETTING: u32 = 0x011d_3ebc;
 
 /// `BGSRadiationStage::FindStageForRadLevel` (engine map, `00592220`; `cdecl`, one `float`).
 const RADIATION_STAGE_OF: u32 = 0x0059_2220;
-/// `00968730` (unnamed in the engine map; the player's radiation step, `thiscall` on the player).
-const PLAYER_RADIATION_STEP: u32 = 0x0096_8730;
 /// The settings whose strings the radiation handler shows: rise (`011d3384`), fall
 /// (`011d40a8`) and no stage (`011d29ac`).
 const RADIATION_RISE_SETTING: u32 = 0x011d_3384;
@@ -75,7 +65,11 @@ pub fn clear_4c(e: &mut Engine, this: Ptr) {
 /// Hands `this` to `004ae750`; when the object it gives back is not null, it gets `00cbb150`
 /// with `value`.
 pub fn forward_to_object(e: &mut Engine, this: Ptr, value: u32) {
-    let object = e.call(0x004a_e750, &args![this]).u32();
+    let object = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_e750,
+        crate::dispatch::scene::character_proxy(e, crate::word_as(this))
+    );
     if object != 0 {
         e.call(0x00cb_b150, &args![object, value]);
     }
@@ -87,7 +81,12 @@ pub fn forward_to_object(e: &mut Engine, this: Ptr, value: u32) {
 pub fn build_and_forward(e: &mut Engine, this: Ptr, value: u32) {
     e.with_stack(0x18, |e, local| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local));
-        let built = e.call(0x004a_3e00, &args![local, value]).u32();
+        let built = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3e00,
+            crate::dispatch::math::havok_vector(e, crate::word_as(local), crate::word_as(value))
+        )
+        .addr();
         typed_call!(FAMILY, 0x008c_5df0, forward_to_object(e, this, built));
     });
 }
@@ -118,7 +117,11 @@ pub fn dispel_summon_effects(e: &mut Engine, this: Ptr) -> bool {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let effect = e.mem.u32(slot);
         if effect != 0 {
-            let flags = e.call(0x007d_f1d0, &args![effect]).u32();
+            let flags = typed_call!(
+                crate::interface::FAMILY,
+                0x007d_f1d0,
+                crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(effect))
+            );
             if e.call(0x0040_3e60, &args![flags, 0x40000u32]).bool() {
                 let summon = e
                     .call(
@@ -133,7 +136,15 @@ pub fn dispel_summon_effects(e: &mut Engine, this: Ptr) -> bool {
                 };
                 if owner == this.addr() {
                     typed_call!(FAMILY, 0x008c_5330, clear_4c(e, Ptr::new(summon)));
-                    e.call(0x0080_4210, &args![effect, 1u32]);
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0080_4210,
+                        crate::magic::active_effect::active_effect_dispel(
+                            e,
+                            crate::word_as(effect),
+                            true
+                        )
+                    );
                     dispelled = true;
                 }
             }
@@ -192,15 +203,30 @@ fn stage_changed(
         return;
     }
     if old_stage != 0 {
-        let effect = e.call(STAGE_EFFECT, &args![old_stage]).u32();
+        let effect = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(old_stage))
+        );
         let target = if effect != 0 { effect + 0x18 } else { 0 };
-        e.call(
-            MAGIC_TARGET_DISPEL,
-            &args![actor + 0x94, target, 0u32, 0u32],
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_4400,
+            crate::magic::magic_target::dispel(
+                e,
+                crate::word_as(actor + 0x94),
+                crate::word_as(target),
+                0u32,
+                0u32
+            )
         );
     }
     if new_stage != 0 {
-        let effect = e.call(STAGE_EFFECT, &args![new_stage]).u32();
+        let effect = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(new_stage))
+        );
         e.vcall(actor + 0x88, 8, &args![effect, 0u32]);
     }
     if actor != e.mem.u32(PLAYER) {
@@ -214,26 +240,57 @@ fn stage_changed(
         // FCOMP 0.0; TEST AH,0x41; JNZ: below, equal or unordered fall.
         let zero = e.mem.f64(ZERO_DOUBLE);
         if x87_load32(delta.to_bits()) > zero {
-            let format = e.call(SETTING_STRING, &args![messages.rise]).u32();
+            let format = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, crate::word_as(messages.rise))
+            );
             e.call(SPRINTF, &args![text, format]);
             show(e, ICON_IN_PAIN);
         } else {
-            let format = e.call(SETTING_STRING, &args![messages.fall]).u32();
+            let format = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, crate::word_as(messages.fall))
+            );
             e.call(SPRINTF, &args![text, format]);
             show(e, ICON_VERY_HAPPY);
         }
         if new_stage != 0 {
-            let effect = e.call(STAGE_EFFECT, &args![new_stage]).u32();
+            let effect = typed_call!(
+                crate::pathing::FAMILY,
+                0x0044_1110,
+                crate::pathing::location::world_space(e, crate::word_as(new_stage))
+            );
             let name = e.call(EFFECT_NAME, &args![effect.wrapping_add(0x18)]).u32();
-            let prefix = e.call(SETTING_STRING, &args![STAGE_PREFIX_SETTING]).u32();
+            let prefix = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(
+                    e,
+                    crate::word_as(STAGE_PREFIX_SETTING)
+                )
+            );
             e.call(SPRINTF, &args![text, NAME_FORMAT, prefix, name]);
             show(e, ICON_IN_PAIN);
         } else {
-            let format = e.call(SETTING_STRING, &args![messages.no_stage]).u32();
+            let format = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, crate::word_as(messages.no_stage))
+            );
             e.call(SPRINTF, &args![text, format]);
             show(e, ICON_VERY_HAPPY);
         }
-        e.call(MAGIC_TARGET_UPDATE, &args![actor + 0x94, x87_store32(0.0)]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_3c40,
+            crate::magic::magic_target::update_target(
+                e,
+                crate::word_as(actor + 0x94),
+                crate::word_as(x87_store32(0.0))
+            )
+        );
     });
 }
 
@@ -299,7 +356,11 @@ pub fn radiation_stage_change(e: &mut Engine, owner: u32, actor_value: u32, old:
         // C3 xor C2: only "equal" jumps over the call (NaN compares not equal).
         if delta_value != zero {
             let player = e.mem.u32(PLAYER);
-            e.call(PLAYER_RADIATION_STEP, &args![player]);
+            typed_call!(
+                super::FAMILY,
+                0x0096_8730,
+                super::actor_steps::radiation_step(e, crate::word_as(player))
+            );
         }
     }
     let old_stage = e
@@ -312,15 +373,30 @@ pub fn radiation_stage_change(e: &mut Engine, owner: u32, actor_value: u32, old:
         return;
     }
     if old_stage != 0 {
-        let effect = e.call(STAGE_EFFECT, &args![old_stage]).u32();
+        let effect = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(old_stage))
+        );
         let target = if effect != 0 { effect + 0x18 } else { 0 };
-        e.call(
-            MAGIC_TARGET_DISPEL,
-            &args![actor + 0x94, target, 0u32, 0u32],
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_4400,
+            crate::magic::magic_target::dispel(
+                e,
+                crate::word_as(actor + 0x94),
+                crate::word_as(target),
+                0u32,
+                0u32
+            )
         );
     }
     if new_stage != 0 {
-        let effect = e.call(STAGE_EFFECT, &args![new_stage]).u32();
+        let effect = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(new_stage))
+        );
         e.vcall(actor + 0x88, 8, &args![effect, 0u32]);
     }
     if actor != e.mem.u32(PLAYER) {
@@ -334,27 +410,65 @@ pub fn radiation_stage_change(e: &mut Engine, owner: u32, actor_value: u32, old:
         // FCOMP 0.0; TEST AH,0x41; JNZ: below, equal or unordered fall.
         let zero = e.mem.f64(ZERO_DOUBLE);
         if x87_load32(delta.to_bits()) > zero {
-            let format = e.call(SETTING_STRING, &args![RADIATION_RISE_SETTING]).u32();
+            let format = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(
+                    e,
+                    crate::word_as(RADIATION_RISE_SETTING)
+                )
+            );
             e.call(SPRINTF, &args![text, format]);
             show(e, ICON_IN_PAIN);
         } else {
-            let format = e.call(SETTING_STRING, &args![RADIATION_FALL_SETTING]).u32();
+            let format = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(
+                    e,
+                    crate::word_as(RADIATION_FALL_SETTING)
+                )
+            );
             e.call(SPRINTF, &args![text, format]);
             show(e, ICON_VERY_HAPPY);
         }
         if new_stage != 0 {
-            let effect = e.call(STAGE_EFFECT, &args![new_stage]).u32();
+            let effect = typed_call!(
+                crate::pathing::FAMILY,
+                0x0044_1110,
+                crate::pathing::location::world_space(e, crate::word_as(new_stage))
+            );
             let name = e.call(EFFECT_NAME, &args![effect.wrapping_add(0x18)]).u32();
-            let prefix = e.call(SETTING_STRING, &args![STAGE_PREFIX_SETTING]).u32();
+            let prefix = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(
+                    e,
+                    crate::word_as(STAGE_PREFIX_SETTING)
+                )
+            );
             e.call(SPRINTF, &args![text, NAME_FORMAT, prefix, name]);
             show(e, ICON_IN_PAIN);
         } else {
-            let format = e
-                .call(SETTING_STRING, &args![RADIATION_NO_STAGE_SETTING])
-                .u32();
+            let format = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(
+                    e,
+                    crate::word_as(RADIATION_NO_STAGE_SETTING)
+                )
+            );
             e.call(SPRINTF, &args![text, format]);
             show(e, ICON_VERY_HAPPY);
         }
-        e.call(MAGIC_TARGET_UPDATE, &args![actor + 0x94, x87_store32(0.0)]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_3c40,
+            crate::magic::magic_target::update_target(
+                e,
+                crate::word_as(actor + 0x94),
+                crate::word_as(x87_store32(0.0))
+            )
+        );
     });
 }

@@ -702,7 +702,7 @@ pub fn hk_algorithm_quick_sort_recursive_order_by_uid(
             }
         }
         if low < j {
-            hk_algorithm_quick_sort_recursive_order_by_uid(e, array, low, j, comparator);
+            e.call(0x00d4_d250, &engine_core::args![array, low, j, comparator]);
         }
         if i < high {
             low = i;

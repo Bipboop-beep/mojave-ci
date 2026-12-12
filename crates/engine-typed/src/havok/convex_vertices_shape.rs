@@ -138,7 +138,7 @@ fn reserve_array(e: &mut Engine, array: u32, wanted: u32) {
 /// `FLD`/`FMUL`/`FSTP` of two floats through the x87 stack: both operands are quieted when
 /// loaded, a NaN operand wins (the larger significand, then the positive one, when both are
 /// NaN), otherwise the product rounded to a float.
-fn x87_mul_bits(first: u32, second: u32) -> u32 {
+pub(super) fn x87_mul_bits(first: u32, second: u32) -> u32 {
     x87_store32(x87_mul(x87_load32(first), x87_load32(second)))
 }
 

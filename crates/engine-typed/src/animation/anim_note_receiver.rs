@@ -23,12 +23,8 @@ const RECEIVER_VTABLE: u32 = 0x0101_fc74;
 const CALL_TYPES: u32 = 0x8;
 const OBJ_REFR: u32 = 0x4;
 const PAIR_SIZE: u32 = 8;
-/// The array's count (`00658930`), element (`00877a30`, the leaf family's), last element's
-/// removal (`004b07e0`), destructor (`004b07b0`) and append (`0096a610`).
-const ARRAY_COUNT: u32 = 0x0065_8930;
 const ARRAY_REMOVE_LAST: u32 = 0x004b_07e0;
 const ARRAY_DESTRUCT: u32 = 0x004b_07b0;
-const ARRAY_ADD: u32 = 0x0096_a610;
 /// `IBSAnimNoteReceiver`'s destructor (`004b0530`).
 const INTERFACE_DESTRUCT: u32 = 0x004b_0530;
 
@@ -43,7 +39,11 @@ fn at(this: u32, offset: u32) -> u32 {
 pub fn destructor(e: &mut Engine, this: u32) {
     let array = at(this, CALL_TYPES);
     e.mem.set_u32(this, RECEIVER_VTABLE);
-    let count = e.call(ARRAY_COUNT, &args![array]).u32();
+    let count = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_8930,
+        crate::dispatch::scene::array_size(e, crate::word_as(array))
+    ));
     for _ in 0..count {
         let entry = e.call(ARRAY_REMOVE_LAST, &args![array]).u32();
         typed_call!(
@@ -107,7 +107,13 @@ pub fn find_type(e: &mut Engine, this: u32, kind: u32, callback: u32) -> u32 {
     let array = at(this, CALL_TYPES);
     let mut found = u32::MAX;
     let mut index = 0u32;
-    while index < e.call(ARRAY_COUNT, &args![array]).u32() {
+    while index
+        < u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_8930,
+            crate::dispatch::scene::array_size(e, crate::word_as(array))
+        ))
+    {
         let slot = typed_call!(
             leaf::FAMILY,
             0x0087_7a30,
@@ -154,7 +160,15 @@ pub fn add_type(e: &mut Engine, this: u32, kind: u32, callback: u32) -> bool {
         };
         e.with_stack(4, |e, value| {
             e.mem.set_u32(value.addr(), entry);
-            e.call(ARRAY_ADD, &args![at(this, CALL_TYPES), value.addr()]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a610,
+                crate::ai::playercharacter_p4::fn_0096a610(
+                    e,
+                    crate::word_as(at(this, CALL_TYPES)),
+                    value.addr()
+                )
+            );
         });
     }
     false
@@ -166,7 +180,13 @@ pub fn add_type(e: &mut Engine, this: u32, kind: u32, callback: u32) -> bool {
 pub fn update(e: &mut Engine, this: u32, note: u32) {
     let array = at(this, CALL_TYPES);
     let mut index = 0u32;
-    while index < e.call(ARRAY_COUNT, &args![array]).u32() {
+    while index
+        < u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_8930,
+            crate::dispatch::scene::array_size(e, crate::word_as(array))
+        ))
+    {
         let slot = typed_call!(
             leaf::FAMILY,
             0x0087_7a30,

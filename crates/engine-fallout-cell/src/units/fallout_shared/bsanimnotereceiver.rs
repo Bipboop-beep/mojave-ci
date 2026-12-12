@@ -60,7 +60,7 @@ pub fn fn_004b0480(e: &mut Engine, this: Ptr<BSAnimNoteReceiver>) {
         let entry = e.call(ARRAY_REMOVE_LAST, &args![array]).u32();
         e.call(FREE, &args![entry]);
     }
-    fn_004b05b0(e, Ptr::new(array));
+    e.call(0x004b_05b0, &engine_core::args![Ptr::<()>::new(array)]);
     e.call(INTERFACE_DESTRUCT, &args![this]);
 }
 
@@ -89,7 +89,7 @@ pub fn bs_anim_note_receiver_scalar_deleting_destructor(
     this: Ptr<BSAnimNoteReceiver>,
     flags: u32,
 ) -> Ptr<BSAnimNoteReceiver> {
-    fn_004b0480(e, this);
+    e.call(0x004b_0480, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -115,12 +115,19 @@ pub fn fn_004b05d0(
     kind: u32,
     callback: u32,
 ) -> bool {
-    if fn_004b06b0(e, this, kind, callback) == u32::MAX {
+    if e.call(0x004b_06b0, &engine_core::args![this, kind, callback])
+        .u32()
+        == u32::MAX
+    {
         let block = e.call(ALLOCATE, &args![8u32]).u32();
         let entry = if block == 0 {
             0
         } else {
-            fn_004b0680(e, Ptr::new(block), kind, callback).addr()
+            e.call(
+                0x004b_0680,
+                &engine_core::args![Ptr::<()>::new(block), kind, callback],
+            )
+            .u32()
         };
         e.with_stack(4, |e, value| {
             e.mem.set_u32(value.addr(), entry);

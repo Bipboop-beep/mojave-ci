@@ -68,7 +68,6 @@ const PROCESS_SLOT_LEVEL_STATE: u32 = 0x610;
 /// unload and the two globals those take.
 const DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 const REFERENCE_DISABLE: u32 = 0x0057_4400;
-const DELETE_TEST: u32 = 0x008c_51f0;
 const MANAGER: u32 = 0x011d_e45c;
 const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 
@@ -201,12 +200,15 @@ pub fn change_process_level(e: &mut Engine, this: Ptr) -> bool {
     if !unload {
         return true;
     }
-    if !e.call(DELETE_TEST, &args![this]).bool()
-        && typed_call!(
-            ai_queries::FAMILY,
-            0x008d_6f30,
-            ai_queries::queries::word_at_40(e, actor)
-        ) != 0
+    if !typed_call!(
+        FAMILY,
+        0x008c_51f0,
+        super::run_008c51f0::dispel_summon_effects(e, crate::word_as(this))
+    ) && typed_call!(
+        ai_queries::FAMILY,
+        0x008d_6f30,
+        ai_queries::queries::word_at_40(e, actor)
+    ) != 0
     {
         typed_call!(
             FAMILY,

@@ -13,9 +13,6 @@ use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// The `LockEffect` constructor `0080f390` (`thiscall`, `RET 0xC`: caster, spell, effect
-/// item).
-const LOCK_EFFECT_CONSTRUCTOR: u32 = 0x0080_f390;
 /// `0059bb30` (`thiscall`): the effect's magic target.
 const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
 /// `__RTDynamicCast` and the RTTI type descriptors `.?AVMagicTarget@@` and
@@ -49,11 +46,18 @@ pub fn lock_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let caster = e.mem.u32(base + 0x28);
         let spell = e.mem.u32(base + 8);
         let effect = e.mem.u32(base + 0xc);
-        e.call(
-            LOCK_EFFECT_CONSTRUCTOR,
-            &args![block, caster, spell, effect],
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_f390,
+            crate::magic::effect_classes::lock_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(effect)
+            )
         )
-        .u32()
+        .addr()
     } else {
         0
     };

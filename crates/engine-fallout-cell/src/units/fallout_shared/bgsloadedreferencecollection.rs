@@ -186,7 +186,10 @@ layout! {
 /// `NiTMap` constructor with 37 buckets (`00527770`), the vtable `0102cf0c`,
 /// count and time stamp zero. Returns `this`.
 pub fn fn_00526b00(e: &mut Engine, this: Ptr<LoadedReferenceMap>) -> Ptr<LoadedReferenceMap> {
-    fn_00527770(e, this.cast(), LOADED_REFERENCE_MAP_BUCKETS);
+    e.call(
+        0x0052_7770,
+        &engine_core::args![this.cast::<()>(), LOADED_REFERENCE_MAP_BUCKETS],
+    );
     e.mem.set_u32(this.addr(), LOADED_REFERENCE_MAP_VTABLE);
     e.set(this, LoadedReferenceMap::iCount, 0);
     e.set(this, LoadedReferenceMap::iLastChangedTimeStamp, 0);
@@ -202,7 +205,7 @@ pub fn loaded_reference_map_scalar_deleting_destructor(
     this: Ptr<LoadedReferenceMap>,
     flags: u32,
 ) -> Ptr<LoadedReferenceMap> {
-    fn_00526b70(e, this);
+    e.call(0x0052_6b70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -217,7 +220,7 @@ pub fn loaded_reference_map_scalar_deleting_destructor(
 pub fn fn_00526b70(e: &mut Engine, this: Ptr<LoadedReferenceMap>) {
     e.mem.set_u32(this.addr(), LOADED_REFERENCE_MAP_VTABLE);
     e.call(MAP_CLEAR, &args![this]);
-    fn_00527840(e, this.cast());
+    e.call(0x0052_7840, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 00526bd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -269,7 +272,7 @@ pub fn fn_00526c90(
 ) -> Ptr<BGSLoadedReferenceCollection> {
     for index in 0..8 {
         let map = this.cast::<LoadedReferenceMap>().index(index, MAP_SIZE);
-        fn_00526b00(e, map);
+        e.call(0x0052_6b00, &engine_core::args![map]);
     }
     this
 }
@@ -281,7 +284,7 @@ pub fn fn_00526c90(
 pub fn fn_00526d50(e: &mut Engine, this: Ptr<BGSLoadedReferenceCollection>) {
     for index in (0..8).rev() {
         let map = this.cast::<LoadedReferenceMap>().index(index, MAP_SIZE);
-        fn_00526b70(e, map);
+        e.call(0x0052_6b70, &engine_core::args![map]);
     }
 }
 
@@ -298,10 +301,11 @@ pub fn fn_00526e10(e: &mut Engine) {
             &args![guard, 0x2cu32, true, SOURCE_FILE_NAME, 0x58u32],
         );
         let block = e.call(OPERATOR_NEW, &args![COLLECTION_SIZE]).ptr::<()>();
-        let collection = if block.is_null() {
+        let collection: Ptr = if block.is_null() {
             Ptr::NULL
         } else {
-            fn_00526c90(e, block.cast())
+            e.call(0x0052_6c90, &engine_core::args![block.cast::<()>()])
+                .ptr()
         };
         e.mem.set_u32(COLLECTION_INSTANCE, collection.addr());
         e.call(GUARD_DESTRUCT, &args![guard]);
@@ -315,7 +319,10 @@ pub fn fn_00526e10(e: &mut Engine) {
 pub fn fn_00526eb0(e: &mut Engine) {
     let collection = e.mem.u32(COLLECTION_INSTANCE);
     if collection != 0 {
-        fn_00526ef0(e, Ptr::new(collection), 1);
+        e.call(
+            0x0052_6ef0,
+            &engine_core::args![Ptr::<()>::new(collection), 1u32],
+        );
     }
     e.mem.set_u32(COLLECTION_INSTANCE, 0);
 }
@@ -329,7 +336,7 @@ pub fn fn_00526ef0(
     this: Ptr<BGSLoadedReferenceCollection>,
     flags: u32,
 ) -> Ptr<BGSLoadedReferenceCollection> {
-    fn_00526d50(e, this);
+    e.call(0x0052_6d50, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -359,43 +366,56 @@ pub fn fn_00526f20(e: &mut Engine, this: Ptr<BGSLoadedReferenceCollection>, refe
         if e.call(CONTAINER_CAN_HOLD_TYPE, &args![form_type & 0xff])
             .bool()
         {
-            fn_00526bd0(
-                e,
-                this.at(BGSLoadedReferenceCollection::ItemsMap),
-                reference,
+            e.call(
+                0x0052_6bd0,
+                &engine_core::args![this.at(BGSLoadedReferenceCollection::ItemsMap), reference],
             );
-            let map = fn_005271b0(e, this, form_type);
+            let map: Ptr = e
+                .call(0x0052_71b0, &engine_core::args![this, form_type])
+                .ptr();
             if !map.is_null() {
-                fn_00526bd0(e, map, reference);
+                e.call(0x0052_6bd0, &engine_core::args![map, reference]);
             }
         }
         if form_type == 0x1b {
-            fn_00526bd0(
-                e,
-                this.at(BGSLoadedReferenceCollection::ContainersMap),
-                reference,
+            e.call(
+                0x0052_6bd0,
+                &engine_core::args![
+                    this.at(BGSLoadedReferenceCollection::ContainersMap),
+                    reference
+                ],
             );
         }
         if form_type == 0x2a || form_type == 0x2b {
-            fn_00526bd0(
-                e,
-                this.at(BGSLoadedReferenceCollection::ActorsMap),
-                reference,
+            e.call(
+                0x0052_6bd0,
+                &engine_core::args![this.at(BGSLoadedReferenceCollection::ActorsMap), reference],
             );
         }
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
         if form == e.mem.u32(FORM_FOR_RADIATION_MAP) {
-            fn_00526bd0(
-                e,
-                this.at(BGSLoadedReferenceCollection::RadiationMap),
-                reference,
+            e.call(
+                0x0052_6bd0,
+                &engine_core::args![
+                    this.at(BGSLoadedReferenceCollection::RadiationMap),
+                    reference
+                ],
             );
         }
-        if form_type == 0x51 && fn_00527080(e, reference, EXTRA_TYPE_FOR_FORM_51) != 0 {
-            fn_00526bd0(
-                e,
-                this.at(BGSLoadedReferenceCollection::RadiationMap),
-                reference,
+        if form_type == 0x51
+            && e.call(
+                0x0052_7080,
+                &engine_core::args![reference, EXTRA_TYPE_FOR_FORM_51],
+            )
+            .u32()
+                != 0
+        {
+            e.call(
+                0x0052_6bd0,
+                &engine_core::args![
+                    this.at(BGSLoadedReferenceCollection::RadiationMap),
+                    reference
+                ],
             );
         }
         if form_type == 0x1c
@@ -403,10 +423,12 @@ pub fn fn_00526f20(e: &mut Engine, this: Ptr<BGSLoadedReferenceCollection>, refe
                 .u32()
                 != 0
         {
-            fn_00526bd0(
-                e,
-                this.at(BGSLoadedReferenceCollection::TeleportDoorMap),
-                reference,
+            e.call(
+                0x0052_6bd0,
+                &engine_core::args![
+                    this.at(BGSLoadedReferenceCollection::TeleportDoorMap),
+                    reference
+                ],
             );
         }
         e.call(GUARD_DESTRUCT, &args![guard]);
@@ -433,43 +455,49 @@ pub fn fn_005270b0(e: &mut Engine, this: Ptr<BGSLoadedReferenceCollection>, refe
     if e.call(CONTAINER_CAN_HOLD_TYPE, &args![form_type & 0xff])
         .bool()
     {
-        fn_00526c40(
-            e,
-            this.at(BGSLoadedReferenceCollection::ItemsMap),
-            reference,
+        e.call(
+            0x0052_6c40,
+            &engine_core::args![this.at(BGSLoadedReferenceCollection::ItemsMap), reference],
         );
-        let map = fn_005271b0(e, this, form_type);
+        let map: Ptr = e
+            .call(0x0052_71b0, &engine_core::args![this, form_type])
+            .ptr();
         if !map.is_null() {
-            fn_00526c40(e, map, reference);
+            e.call(0x0052_6c40, &engine_core::args![map, reference]);
         }
     }
     if form_type == 0x1b {
-        fn_00526c40(
-            e,
-            this.at(BGSLoadedReferenceCollection::ContainersMap),
-            reference,
+        e.call(
+            0x0052_6c40,
+            &engine_core::args![
+                this.at(BGSLoadedReferenceCollection::ContainersMap),
+                reference
+            ],
         );
     }
     if form_type == 0x2a || form_type == 0x2b {
-        fn_00526c40(
-            e,
-            this.at(BGSLoadedReferenceCollection::ActorsMap),
-            reference,
+        e.call(
+            0x0052_6c40,
+            &engine_core::args![this.at(BGSLoadedReferenceCollection::ActorsMap), reference],
         );
     }
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     if form == e.mem.u32(FORM_FOR_RADIATION_MAP) {
-        fn_00526c40(
-            e,
-            this.at(BGSLoadedReferenceCollection::RadiationMap),
-            reference,
+        e.call(
+            0x0052_6c40,
+            &engine_core::args![
+                this.at(BGSLoadedReferenceCollection::RadiationMap),
+                reference
+            ],
         );
     }
     if form_type == 0x51 {
-        fn_00526c40(
-            e,
-            this.at(BGSLoadedReferenceCollection::RadiationMap),
-            reference,
+        e.call(
+            0x0052_6c40,
+            &engine_core::args![
+                this.at(BGSLoadedReferenceCollection::RadiationMap),
+                reference
+            ],
         );
     }
     if form_type == 0x1c
@@ -477,10 +505,12 @@ pub fn fn_005270b0(e: &mut Engine, this: Ptr<BGSLoadedReferenceCollection>, refe
             .u32()
             != 0
     {
-        fn_00526c40(
-            e,
-            this.at(BGSLoadedReferenceCollection::TeleportDoorMap),
-            reference,
+        e.call(
+            0x0052_6c40,
+            &engine_core::args![
+                this.at(BGSLoadedReferenceCollection::TeleportDoorMap),
+                reference
+            ],
         );
     }
 }
@@ -520,8 +550,11 @@ pub fn fn_005271f0(
         LoadedReferenceIterator::activate_argument,
         activate_argument,
     );
-    fn_00527270(e, this.at(LoadedReferenceIterator::item_change));
-    fn_00527350(e, this);
+    e.call(
+        0x0052_7270,
+        &engine_core::args![this.at(LoadedReferenceIterator::item_change)],
+    );
+    e.call(0x0052_7350, &engine_core::args![this]);
     this
 }
 
@@ -565,8 +598,11 @@ pub fn fn_005272d0(
         LoadedReferenceIterator::activate_argument,
         activate_argument,
     );
-    fn_00527270(e, this.at(LoadedReferenceIterator::item_change));
-    fn_00527350(e, this);
+    e.call(
+        0x0052_7270,
+        &engine_core::args![this.at(LoadedReferenceIterator::item_change)],
+    );
+    e.call(0x0052_7350, &engine_core::args![this]);
     this
 }
 
@@ -581,7 +617,10 @@ pub fn fn_00527350(e: &mut Engine, this: Ptr<LoadedReferenceIterator>) {
     e.set(this, LoadedReferenceIterator::map_stage, 0);
     let collection = Ptr::<BGSLoadedReferenceCollection>::new(e.mem.u32(COLLECTION_INSTANCE));
     let form_type = e.get(this, LoadedReferenceIterator::form_type);
-    let mut map = fn_005271b0(e, collection, form_type).cast::<()>();
+    let mut map = e
+        .call(0x0052_71b0, &engine_core::args![collection, form_type])
+        .ptr::<()>()
+        .cast::<()>();
     e.set(this, LoadedReferenceIterator::current_map, map);
     if map.is_null() {
         map = e.call(OFFSET_0X18, &args![collection]).ptr();
@@ -661,7 +700,7 @@ fn next_loaded_reference(
                     )
                     .bool();
                 if !more {
-                    fn_00527740(e, item_change);
+                    e.call(0x0052_7740, &engine_core::args![item_change]);
                     e.set(iter, It::container_changes, Ptr::NULL);
                     e.set(iter, It::current_container, Ptr::NULL);
                     break;
@@ -810,7 +849,7 @@ pub fn fn_00527740(e: &mut Engine, this: Ptr) {
 /// engine map): the `NiTMapBase` constructor (`005277d0`) with `hash_size`
 /// buckets, then the vtable `0102cf80`. Returns `this`.
 pub fn fn_00527770(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
-    fn_005277d0(e, this, hash_size);
+    e.call(0x0052_77d0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), NI_T_MAP_VTABLE);
     this
 }
@@ -820,7 +859,7 @@ pub fn fn_00527770(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 /// (Xbox PDB name): the destructor body (`00527840`), then the free when bit
 /// 0 of `flags` is set. Returns `this`.
 pub fn ni_t_map_reference_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00527840(e, this);
+    e.call(0x0052_7840, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -854,7 +893,7 @@ pub fn fn_005277d0(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 pub fn fn_00527840(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_T_MAP_VTABLE);
     e.call(MAP_CLEAR, &args![this]);
-    fn_005278a0(e, this);
+    e.call(0x0052_78a0, &engine_core::args![this]);
 }
 
 // Translated from 005278a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -878,7 +917,7 @@ pub fn ni_t_map_base_reference_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_005278a0(e, this);
+    e.call(0x0052_78a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

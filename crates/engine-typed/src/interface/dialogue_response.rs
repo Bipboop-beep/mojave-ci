@@ -40,7 +40,6 @@ layout! {
 /// The `BSStringT<char>` `Set` from a C string `004037f0` (`thiscall`, two words), `Set` from a
 /// string `00438470` (`thiscall`, one word) and the destructor `004037d0`.
 const STRING_SET_TEXT: u32 = 0x0040_37f0;
-const STRING_SET: u32 = 0x0043_8470;
 const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
 /// `TESResponse::GetResponseText` (engine map, `00616de0`, `thiscall`).
 const GET_RESPONSE_TEXT: u32 = 0x0061_6de0;
@@ -259,7 +258,15 @@ pub fn dialogue_response_constructor(
         let response_text = e.call(GET_RESPONSE_TEXT, &args![record]).u32();
         e.call(STRING_SET_TEXT, &args![raw, response_text, 0u32]);
         let shown = e.call(DISPLAY_STRING, &args![raw, shown]).u32();
-        e.call(STRING_SET, &args![text, shown]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8470,
+            crate::extra_data::object_templates::bs_string_t_set(
+                e,
+                crate::word_as(text),
+                crate::word_as(shown)
+            )
+        );
         e.call(STRING_DESTRUCTOR, &args![locals]);
         let emotion = word_at_0(e, record);
         e.set(this, DialogueResponse::eEmotion, emotion);

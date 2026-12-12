@@ -13,7 +13,6 @@ const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 const FIRST_WORD_EQUALS: u32 = 0x0082_2510;
 const LIST_IS_EMPTY: u32 = 0x004a_4460;
 const LIST_NODE_DIFFERS: u32 = 0x0063_1820;
-const LIST_NODE_DELETE: u32 = 0x004e_e360;
 const MAP_FREE_ITEM: u32 = 0x0065_9080;
 
 /// The `NiTMapItem` field offsets: `m_pkNext`, `m_key`, `m_val`.
@@ -98,13 +97,21 @@ pub fn obstacle_list_remove(e: &mut Engine, this: Ptr, item: Ptr) {
             e.mem.set_u32(head + NODE_NEXT, after);
             e.call(NI_POINTER_ASSIGN, &args![this, next]);
             e.mem.set_u32(next + NODE_NEXT, 0);
-            e.call(LIST_NODE_DELETE, &args![next, 1u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x004e_e360,
+                crate::dispatch::decal_node::free_list(e, crate::word_as(next), 1u32)
+            );
         }
     } else {
         let after = e.mem.u32(node + NODE_NEXT);
         e.mem.set_u32(previous + NODE_NEXT, after);
         e.mem.set_u32(node + NODE_NEXT, 0);
-        e.call(LIST_NODE_DELETE, &args![node, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004e_e360,
+            crate::dispatch::decal_node::free_list(e, crate::word_as(node), 1u32)
+        );
     }
 }
 

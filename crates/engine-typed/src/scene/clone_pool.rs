@@ -86,7 +86,12 @@ pub fn make_clones(e: &mut Engine, this: Ptr, object: Ptr, count: u32) {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
         if e.mem.u32(found) == 0 {
-            let block = e.call(0x0040_1000, &args![POOL_SIZE]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, crate::word_as(POOL_SIZE))
+            )
+            .addr();
             let pool = if block != 0 {
                 typed_call!(FAMILY, 0x004b_0c80, construct(e, Ptr::new(block))).addr()
             } else {

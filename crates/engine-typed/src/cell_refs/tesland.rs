@@ -186,8 +186,6 @@ const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
 const OBJECT_SET_NAME: u32 = 0x00a5_b950;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
-const CELL_MOPP_CREATE: u32 = 0x0062_1f60;
-const CELL_MOPP_PREPARE: u32 = 0x0062_1e60;
 const RENDERER_QUEUE_SLOT: u32 = 0xec;
 const RENDERER_AFTER_QUEUE: u32 = 0x00e7_4120;
 const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
@@ -2731,16 +2729,27 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
             let _ = (lowest, highest);
             let cell = e.mem.u32(this.wrapping_add(TESObjectLAND::pParentCell.off));
             let cell_mopp = typed_call!(FAMILY, 0x0053_7b30, fn_00537b30(e, cell));
-            e.call(CELL_MOPP_PREPARE, &args![cell_mopp]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x0062_1e60,
+                crate::havok::cell_mopp::remove_bodies_and_clear(e, crate::word_as(cell_mopp))
+            );
             e.with_stack(0x10, |e, local| {
                 typed_call!(FAMILY, 0x0053_7b80, fn_00537b80(e, local.addr()));
             });
             let base_height = e
                 .mem
                 .f32(data.wrapping_add(LoadedLandData::fBaseHeight.off));
-            e.call(
-                CELL_MOPP_CREATE,
-                &args![cell_mopp, strips, QUADRANTS, base_height],
+            typed_call!(
+                crate::havok::FAMILY,
+                0x0062_1f60,
+                crate::havok::cell_mopp::cell_mopp_create(
+                    e,
+                    crate::word_as(cell_mopp),
+                    crate::word_as(strips),
+                    crate::word_as(QUADRANTS),
+                    crate::word_as(base_height)
+                )
             );
             for follow_up in LAND_BUILD_FOLLOW_UPS {
                 e.call(follow_up, &args![this]);

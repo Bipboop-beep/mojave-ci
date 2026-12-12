@@ -83,19 +83,22 @@ pub fn construct_array(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u16) -
     this
 }
 
-/// `00537e90` (`thiscall`, `this` plus one stack word): stores the word at `this+0`.
-const STORE_MEMBER: u32 = 0x0053_7e90;
-/// `00458b50` (`thiscall`; a word): the value of a member.
-const MEMBER_VALUE: u32 = 0x0045_8b50;
 const SECOND_MEMBER: u32 = 0x08;
-/// `00c85750`: the thread's Havok memory router.
-const THREAD_ROUTER: u32 = 0x00c8_5750;
 
 // Typed from 005e0b80
 /// Forwards `this` and one word to `00537e90`, which stores the word at `this+0` and leaves
 /// `this` in `EAX`; answers that.
 pub fn forward_to_store(e: &mut Engine, this: Ptr, data: Ptr) -> Ptr {
-    e.call(STORE_MEMBER, &args![this, data]).ptr()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::save::FAMILY,
+        0x0053_7e90,
+        crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+            e,
+            crate::word_as(this),
+            crate::word_as(data)
+        )
+    ))
+    .ptr()
 }
 
 // Typed from 005e0ad0
@@ -103,22 +106,40 @@ pub fn forward_to_store(e: &mut Engine, this: Ptr, data: Ptr) -> Ptr {
 /// through `00537e90`, and returns the value. The second argument word is not read.
 pub fn store_value_plus_size(e: &mut Engine, this: Ptr, size: u32, _unused_2: u32) -> u32 {
     typed_call!(FAMILY, 0x005e_0b10, member_difference(e, this));
-    let value = e.call(MEMBER_VALUE, &args![this]).u32();
+    let value = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8b50,
+        crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(this))
+    );
     let end = typed_call!(FAMILY, 0x005e_0b50, add(e, value, size));
-    e.call(STORE_MEMBER, &args![this, end]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0053_7e90,
+        crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+            e,
+            crate::word_as(this),
+            crate::word_as(end)
+        )
+    );
     value
 }
 
 // Typed from 005e0b10
 /// The difference of the member values at +0x08 and +0x00 (`005e0b40`); returned.
 pub fn member_difference(e: &mut Engine, this: Ptr) -> u32 {
-    let second = e
-        .call(
-            MEMBER_VALUE,
-            &args![this.addr().wrapping_add(SECOND_MEMBER)],
+    let second = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8b50,
+        crate::cell_refs::tes_p2::fn_00458b50(
+            e,
+            crate::word_as(this.addr().wrapping_add(SECOND_MEMBER))
         )
-        .u32();
-    let first = e.call(MEMBER_VALUE, &args![this]).u32();
+    );
+    let first = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8b50,
+        crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x005e_0b40, subtract(e, first, second))
 }
 
@@ -138,7 +159,11 @@ pub fn add(_e: &mut Engine, a: u32, b: u32) -> u32 {
 /// Hands `block` to the object of the thread's Havok memory router (`00c85750`, `006815c0`)
 /// through `005e0b80`. Returns what `005e0b80` returns.
 pub fn hand_block_to_router(e: &mut Engine, block: Ptr) -> Ptr {
-    let router = e.call(THREAD_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let object = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, router));
     typed_call!(
         FAMILY,
@@ -210,11 +235,6 @@ pub fn script_variable_differs(e: &mut Engine, this: Ptr, other: u32) -> bool {
         .bool()
 }
 
-/// The list's clear and its deleting destructor (`RET 4`: the flags).
-const LIST_CLEAR: u32 = 0x0047_0470;
-const LIST_DELETE: u32 = 0x0047_02f0;
-/// `operator delete`.
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// The file-lists flag.
 const USE_FILE_LISTS_FLAG: u32 = 0x011a_cdf9;
 /// The three words the body part's block copies to +0x2C and +0x38.
@@ -288,7 +308,11 @@ pub fn body_part_construct(e: &mut Engine, this: Ptr) -> Ptr {
     for offset in [0x4, 0xc, 0x14, 0x1c, 0x24] {
         e.call(0x0040_37b0, &args![base + offset]);
     }
-    e.call(0x0048_8f50, &args![base + 0x2c]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8f50,
+        crate::forms::component_parts::model_construct(e, crate::word_as(base + 0x2c))
+    );
     typed_call!(
         FAMILY,
         0x005e_3be0,
@@ -299,7 +323,16 @@ pub fn body_part_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x005e_3c00,
         forward_members(e, Ptr::new(base + 0x5c))
     );
-    e.call(0x0040_3d30, &args![base + 0x5c, 0u32, 0x54u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(base + 0x5c),
+            crate::word_as(0u32),
+            0x54u32
+        )
+    );
     typed_call!(
         FAMILY,
         0x005e_3a00,
@@ -312,7 +345,11 @@ pub fn body_part_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 005e3be0
 /// `TESModelPSA`'s constructor: the base constructor `00488f50`, then the vtable. Answers `this`.
 pub fn model_psa_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0048_8f50, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8f50,
+        crate::forms::component_parts::model_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), TES_MODEL_PSA_VTABLE);
     this
 }
@@ -337,9 +374,17 @@ pub fn forward_members(e: &mut Engine, this: Ptr) -> Ptr {
 /// `BGSBodyPart`'s scalar deleting destructor: the destructor body `0051b950`, then `operator
 /// delete` on bit 0 of `flags`. Answers `this`.
 pub fn body_part_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0051_b950, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0051_b950,
+        crate::forms::fallout_shared::destroy_member_30(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -361,10 +406,6 @@ pub fn members_slot_1(e: &mut Engine, this: Ptr) {
 /// `TESForm::GetFile` (`ECX` = the form, one stack word: the index) and `AddCompileIndex`
 /// (cdecl: the form id's address, the file).
 const TES_FORM_GET_FILE: u32 = 0x0048_4e60;
-const TES_FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// The form lookup by id, the cast, and the `TESForm` type descriptor.
-const FORM_LOOKUP: u32 = 0x0048_39c0;
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 /// `BGSExplosion`'s, `BGSDebris`'s and `BGSImpactDataSet`'s type descriptors.
 const TYPE_BGS_EXPLOSION: u32 = 0x0118_620c;
@@ -379,14 +420,33 @@ fn resolve_form_id(e: &mut Engine, file: Ptr, form_id: u32, target: u32) -> u32 
         let compile_file = e
             .call(TES_FORM_GET_FILE, &args![file, 0xffff_ffffu32])
             .u32();
-        e.call(TES_FORM_ADD_COMPILE_INDEX, &args![local, compile_file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5d50,
+            crate::forms::tesform::add_compile_index(
+                e,
+                crate::word_as(local),
+                crate::word_as(compile_file)
+            )
+        );
         let id = e.mem.u32(local.addr());
-        let found = e.call(FORM_LOOKUP, &args![id]).u32();
-        e.call(
-            RT_DYNAMIC_CAST,
-            &args![found, 0u32, TYPE_TES_FORM, target, 0u32],
+        let found = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(found),
+                0u32,
+                crate::word_as(TYPE_TES_FORM),
+                crate::word_as(target),
+                0u32
+            )
         )
-        .u32()
     })
 }
 
@@ -396,7 +456,13 @@ fn resolve_form_id(e: &mut Engine, file: Ptr, form_id: u32, target: u32) -> u32 
 /// `+0x7C`, `+0x90` passed to `00500a20`, `+0xA4` passed to `00994ef0`) is looked up and cast to
 /// its type, the first four stored back where they were read.
 pub fn resolve_loaded_ids(e: &mut Engine, this: Ptr, file: Ptr) {
-    if file.is_null() || e.call(0x0040_13e0, &args![file]).bool() {
+    if file.is_null()
+        || typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_13e0,
+            crate::dispatch::form_words::flag_8(e, crate::word_as(file))
+        )
+    {
         return;
     }
     let id = typed_call!(FAMILY, 0x005e_3fa0, explosion_id(e, this));
@@ -409,12 +475,20 @@ pub fn resolve_loaded_ids(e: &mut Engine, this: Ptr, file: Ptr) {
         let form = resolve_form_id(e, file, id, TYPE_BGS_DEBRIS);
         e.mem.set_u32(this.addr() + 0x68, form);
     }
-    let id = e.call(0x004f_b070, &args![this]).u32();
+    let id = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_b070,
+        crate::forms::bgs_explosion::word_at_80(e, crate::word_as(this))
+    );
     if id != 0 {
         let form = resolve_form_id(e, file, id, TYPE_BGS_EXPLOSION);
         e.mem.set_u32(this.addr() + 0x80, form);
     }
-    let id = e.call(0x0040_7840, &args![this]).u32();
+    let id = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7840,
+        crate::magic::effect_setting::enchant_effect(e, crate::word_as(this))
+    );
     if id != 0 {
         let form = resolve_form_id(e, file, id, TYPE_BGS_DEBRIS);
         e.mem.set_u32(this.addr() + 0x7c, form);
@@ -467,9 +541,28 @@ pub fn slot_b4_moved(e: &mut Engine, this: Ptr) -> u32 {
 pub fn show_body_part(e: &mut Engine, part: u32, object: u32) {
     let list = e.vcall(object, 0xc, &args![]).u32();
     let mut index = 0u32;
-    while list != 0 && index < e.call(0x0043_b480, &args![list]).u32() {
-        let entry = if e.call(0x0043_b4a0, &args![list, index]).u32() != 0 {
-            let entry = e.call(0x0043_b4a0, &args![list, index]).u32();
+    while list != 0
+        && index
+            < u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b480,
+                crate::dispatch::scene::child_count(e, crate::word_as(list))
+            ))
+    {
+        let entry = if typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(list), crate::word_as(index))
+        )
+        .addr()
+            != 0
+        {
+            let entry = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4a0,
+                crate::dispatch::scene::child(e, crate::word_as(list), crate::word_as(index))
+            )
+            .addr();
             e.vcall(entry, 0x18, &args![]).u32()
         } else {
             e.vcall(object, 0x18, &args![]).u32()
@@ -480,7 +573,11 @@ pub fn show_body_part(e: &mut Engine, part: u32, object: u32) {
         } else {
             0
         };
-        let skin = e.call(0x0065_3270, &args![0x011f_49d8u32, key]).u32();
+        let skin = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(e, 0x011f_49d8u32, crate::word_as(key))
+        );
         if skin == 0 {
             continue;
         }
@@ -499,22 +596,13 @@ pub fn show_body_part(e: &mut Engine, part: u32, object: u32) {
     }
 }
 
-/// `005e4b90`, the deleting destructor the thunk at `005e58e0` jumps into.
-const BASE_DELETING_DESTRUCTOR: u32 = 0x005e_4b90;
 /// `BGSHeadPart`'s vtable and the two components' (by their RTTI).
 const HEAD_PART_VTABLE: u32 = 0x0104_64b4;
 const HEAD_PART_BASE_VTABLE: u32 = 0x0104_64a0;
 const HEAD_PART_MODEL_VTABLE: u32 = 0x0104_647c;
-/// `TESForm`'s constructor and destructor (this family's).
-const TES_FORM_CONSTRUCT: u32 = 0x0048_3370;
-const TES_FORM_DESTRUCT: u32 = 0x0048_3630;
 /// The type-9 form's component constructors and destructors.
 const HEAD_PART_CONSTRUCT_18: u32 = 0x0040_2d00;
-const HEAD_PART_CONSTRUCT_24: u32 = 0x0048_a3d0;
-const HEAD_PART_CONSTRUCT_48: u32 = 0x0096_a2d0;
-const HEAD_PART_DESTRUCT_48: u32 = 0x0046_ffb0;
 const HEAD_PART_DESTRUCT_24: u32 = 0x0048_a490;
-const HEAD_PART_DESTRUCT_18: u32 = 0x0059_1300;
 /// Sets the form's type (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The list accessors the destructor empties through.
@@ -524,11 +612,16 @@ const LIST_OF_THE_FORM: u32 = 0x0062_4700;
 /// A thunk: the deleting destructor at `005e4b90` with `this` moved back by 0x18 and the flags
 /// passed on; its answer (the object pointer in EAX).
 pub fn deleting_destructor_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    e.call(
-        BASE_DELETING_DESTRUCTOR,
-        &args![this.addr().wrapping_sub(0x18), flags],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_4b90,
+        crate::forms::bgsbodypartdata::fn_005e4b90(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x18)),
+            crate::word_as(flags)
+        )
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 005e72c0
@@ -537,13 +630,25 @@ pub fn deleting_destructor_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 /// start fields, the form type 9 and the flag at +0x44 cleared. Answers `this`.
 pub fn head_part_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(TES_FORM_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3370,
+        crate::forms::tesform::construct(e, crate::word_as(this))
+    );
     e.call(HEAD_PART_CONSTRUCT_18, &args![base + 0x18]);
-    e.call(HEAD_PART_CONSTRUCT_24, &args![base + 0x24]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a3d0,
+        crate::forms::component_parts::texture_swap_construct(e, crate::word_as(base + 0x24))
+    );
     e.mem.set_u32(base, HEAD_PART_VTABLE);
     e.mem.set_u32(base + 0x18, HEAD_PART_BASE_VTABLE);
     e.mem.set_u32(base + 0x24, HEAD_PART_MODEL_VTABLE);
-    e.call(HEAD_PART_CONSTRUCT_48, &args![base + 0x48]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + 0x48))
+    );
     e.call(SET_FORM_TYPE, &args![this, 0x9]);
     typed_call!(FAMILY, 0x005e_7440, clear_part_flag(e, this));
     this
@@ -559,7 +664,11 @@ pub fn clear_part_flag(e: &mut Engine, this: Ptr) {
 /// Empties the list `00624700` gives for `this`.
 pub fn empty_its_list(e: &mut Engine, this: Ptr) {
     let list = e.call(LIST_OF_THE_FORM, &args![this]).u32();
-    e.call(LIST_CLEAR, &args![list]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(list))
+    );
 }
 
 // Typed from 005e73a0
@@ -571,10 +680,22 @@ pub fn head_part_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x18, HEAD_PART_BASE_VTABLE);
     e.mem.set_u32(base + 0x24, HEAD_PART_MODEL_VTABLE);
     typed_call!(FAMILY, 0x005e_7460, empty_its_list(e, this));
-    e.call(HEAD_PART_DESTRUCT_48, &args![base + 0x48]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(base + 0x48))
+    );
     e.call(HEAD_PART_DESTRUCT_24, &args![base + 0x24]);
-    e.call(HEAD_PART_DESTRUCT_18, &args![base + 0x18]);
-    e.call(TES_FORM_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(e, crate::word_as(base + 0x18))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3630,
+        crate::forms::tesform::destructor(e, crate::word_as(this))
+    );
 }
 
 /// `BGSIdleMarker`'s vtable and its idle collection's (by their RTTI).
@@ -583,13 +704,6 @@ const IDLE_MARKER_COLLECTION_VTABLE: u32 = 0x0104_6638;
 /// The idle collection's constructor, destructor and `InitItem`.
 const IDLE_COLLECTION_CONSTRUCT: u32 = 0x0047_9790;
 const IDLE_COLLECTION_DESTRUCT: u32 = 0x0047_97c0;
-const IDLE_COLLECTION_INIT_ITEM: u32 = 0x0047_9b00;
-/// The form base's destructor (`TESBoundObject`'s).
-const FORM_BASE_DESTRUCT: u32 = 0x0050_e9f0;
-/// A form's load, its flag set, and the bool that makes `InitItem` do nothing.
-const LOAD_FORM: u32 = 0x0048_5110;
-const FORM_SET_FLAG: u32 = 0x0048_4ab0;
-const FORM_SKIPS_INIT: u32 = 0x0040_13e0;
 /// `005e7370`, the deleting destructor the thunk at `005e7a80` jumps into.
 const THUNK_DESTRUCTOR: u32 = 0x005e_7370;
 /// The file's chunk readers: the current chunk's tag, the next chunk, the data and its sized
@@ -600,17 +714,6 @@ const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_FIXES_IDS: u32 = 0x0040_1680;
-/// Fixes up one form id (`cdecl`: its address, a byte).
-const FIX_UP_FORM_ID: u32 = 0x0040_1080;
-/// `operator new` (the free is `operator delete`).
-const ALLOCATE: u32 = 0x0040_1000;
-/// Fills memory (`cdecl`: address, byte, count).
-const FILL_MEMORY: u32 = 0x0040_3d30;
-/// The `PTDT` helpers: the 16-byte data fixed up, a second local built from it, and the finish on
-/// that local.
-const FIX_UP_TARGET_DATA: u32 = 0x0067_ff10;
-const BUILD_TARGET: u32 = 0x0067_ffa0;
-const TARGET_FINISH: u32 = 0x0048_3710;
 /// The form vtable slots the load calls: the editor id read and the bounds load.
 const SET_EDITOR_ID_SLOT: u32 = 0x134;
 const LOAD_BOUNDS_SLOT: u32 = 0xe0;
@@ -629,7 +732,11 @@ const CHUNK_PTDT: u32 = 0x5444_5450;
 /// form type 0x30. Answers `this`.
 pub fn idle_marker_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x0050_e820, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_e820,
+        crate::forms::object::bound_object_construct(e, crate::word_as(this))
+    );
     e.call(IDLE_COLLECTION_CONSTRUCT, &args![base + 0x30]);
     e.mem.set_u32(base, IDLE_MARKER_VTABLE);
     e.mem.set_u32(base + 0x30, IDLE_MARKER_COLLECTION_VTABLE);
@@ -654,7 +761,11 @@ pub fn idle_marker_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 pub fn idle_marker_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x005e_7b40, idle_marker_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -674,21 +785,38 @@ pub fn idle_marker_destruct(e: &mut Engine, this: Ptr) {
     e.mem
         .set_u32(base.wrapping_add(0x30), IDLE_MARKER_COLLECTION_VTABLE);
     e.call(IDLE_COLLECTION_DESTRUCT, &args![base.wrapping_add(0x30)]);
-    e.call(FORM_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_e9f0,
+        crate::forms::object::bound_object_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005e7bb0
 /// `BGSIdleMarker`'s `InitItem`: unless `004013e0` answers true, the idle collection at +0x30
 /// initialised with the marker, then `00484ab0` with 1.
 pub fn idle_marker_init_item(e: &mut Engine, this: Ptr) {
-    if e.call(FORM_SKIPS_INIT, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
-    e.call(
-        IDLE_COLLECTION_INIT_ITEM,
-        &args![this.addr().wrapping_add(0x30), this],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_9b00,
+        crate::forms::bgs_idle_collection::init_item(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x30)),
+            crate::word_as(this)
+        )
     );
-    e.call(FORM_SET_FLAG, &args![this, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
+    );
 }
 
 // Typed from 005e7bf0
@@ -701,8 +829,16 @@ pub fn idle_marker_init_item(e: &mut Engine, this: Ptr) {
 /// when asked, a second local built from them and finished). Answers true.
 pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
-    e.call(LOAD_FORM, &args![this, file]);
-    e.call(FORM_SET_FLAG, &args![this, 0u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), false)
+    );
     loop {
         let tag = e.call(GET_TES_CHUNK, &args![file]).u32();
         if tag == 0 {
@@ -742,17 +878,35 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 if e.mem.u8(base.wrapping_add(0x35)) != 0 {
                     let old = e.mem.u32(base.wrapping_add(0x38));
                     if old != 0 {
-                        e.call(OPERATOR_DELETE, &args![old]);
+                        typed_call!(
+                            crate::draw_f::FAMILY,
+                            0x0040_1030,
+                            crate::draw_f::memory::operator_delete(e, crate::word_as(old))
+                        );
                     }
                     let count = u32::from(e.mem.u8(base.wrapping_add(0x35)));
                     // The same as the translation's `checked_mul(4).unwrap_or(u32::MAX)`: a u32
                     // that overflows four times over answers its maximum either way.
                     let size = count.saturating_mul(4);
-                    let array = e.call(ALLOCATE, &args![size]).u32();
+                    let array = typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1000,
+                        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+                    )
+                    .addr();
                     e.mem.set_u32(base.wrapping_add(0x38), array);
                     let bytes = u32::from(e.mem.u8(base.wrapping_add(0x35))) << 2;
                     let array = e.mem.u32(base.wrapping_add(0x38));
-                    e.call(FILL_MEMORY, &args![array, 0u32, bytes]);
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_3d30,
+                        crate::crt::mem::memset_wrapper(
+                            e,
+                            crate::word_as(array),
+                            crate::word_as(0u32),
+                            crate::word_as(bytes)
+                        )
+                    );
                 }
             }
             CHUNK_IDLA => {
@@ -768,7 +922,15 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                                     .mem
                                     .u32(base.wrapping_add(0x38))
                                     .wrapping_add((index as u32).wrapping_mul(4));
-                                e.call(FIX_UP_FORM_ID, &args![slot, 0u32]);
+                                typed_call!(
+                                    crate::crt::FAMILY,
+                                    0x0040_1080,
+                                    crate::crt::game_wrappers::swap_word_in_place(
+                                        e,
+                                        crate::word_as(slot),
+                                        0u32
+                                    )
+                                );
                                 index = index.wrapping_add(1);
                             }
                         }
@@ -782,13 +944,38 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.with_stack(0x20, |e, locals| {
                     let target = locals.addr();
                     let data = target + 0x10;
-                    e.call(FILL_MEMORY, &args![data, 0u32, 0x10u32]);
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_3d30,
+                        crate::crt::mem::memset_wrapper(
+                            e,
+                            crate::word_as(data),
+                            crate::word_as(0u32),
+                            0x10u32
+                        )
+                    );
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, data, 0x10u32]);
                     if e.call(FILE_FIXES_IDS, &args![file]).bool() {
-                        e.call(FIX_UP_TARGET_DATA, &args![data]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0067_ff10,
+                            crate::forms::schedule::swap_three_words(e, crate::word_as(data))
+                        );
                     }
-                    e.call(BUILD_TARGET, &args![target, data]);
-                    e.call(TARGET_FINISH, &args![target]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0067_ffa0,
+                        crate::forms::package_target::assign(
+                            e,
+                            crate::word_as(target),
+                            crate::word_as(data)
+                        )
+                    );
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0048_3710,
+                        crate::dispatch::refs::nothing_1(e, crate::word_as(target))
+                    );
                 });
             }
             _ => {}
@@ -800,16 +987,8 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     true
 }
 
-/// The cast `005e78f0` and `005e79a0` do, its source type descriptor, and the target
-/// (`011863b8`, `.?AVBGSHeadPart@@`).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE: u32 = 0x0118_3028;
 const CAST_TARGET: u32 = 0x0118_63b8;
-/// `TESForm::CopyAllComponents` and `CompareAllComponents`.
-const COPY_ALL_COMPONENTS: u32 = 0x0048_51b0;
-const COMPARE_ALL_COMPONENTS: u32 = 0x0048_5270;
-/// Adds an item to a head part's list (`005e7790`) and whether a list holds an item (`005f65d0`).
-const ADD_TO_HEAD_PART_LIST: u32 = 0x005e_7790;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 
 // Typed from 005e78f0
@@ -818,26 +997,48 @@ const LIST_CONTAINS: u32 = 0x005f_65d0;
 /// each item of the source's list added (the next node taken before the add), up to an empty node.
 pub fn head_part_copy(e: &mut Engine, this: Ptr, source: u32) {
     let base = this.addr();
-    let other = e
-        .call(
-            DYNAMIC_CAST,
-            &args![source, 0u32, CAST_SOURCE, CAST_TARGET, 0u32],
+    let other = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(source),
+            0u32,
+            crate::word_as(CAST_SOURCE),
+            crate::word_as(CAST_TARGET),
+            0u32
         )
-        .u32();
+    );
     if other == 0 {
         return;
     }
-    e.call(COPY_ALL_COMPONENTS, &args![this, source]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_51b0,
+        crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(source))
+    );
     let byte = e.mem.u8(other + 0x44);
     e.mem.set_u8(base + 0x44, byte);
     let list = e.call(LIST_OF_THE_FORM, &args![this]).u32();
-    e.call(LIST_CLEAR, &args![list]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(list))
+    );
     let mut node = e.call(LIST_OF_THE_FORM, &args![other]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-        e.call(ADD_TO_HEAD_PART_LIST, &args![this, item]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_7790,
+            crate::forms::bgs_head_part::add_extra_part(
+                e,
+                crate::word_as(this),
+                crate::word_as(item)
+            )
+        );
     }
 }
 
@@ -848,16 +1049,31 @@ pub fn head_part_copy(e: &mut Engine, this: Ptr, source: u32) {
 /// address on the stack). False otherwise.
 pub fn head_part_compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
     let base = this.addr();
-    let other = e
-        .call(
-            DYNAMIC_CAST,
-            &args![form, 0u32, CAST_SOURCE, CAST_TARGET, 0u32],
+    let other = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(CAST_SOURCE),
+            crate::word_as(CAST_TARGET),
+            0u32
         )
-        .u32();
+    );
     if other == 0 {
         return true;
     }
-    if e.call(COMPARE_ALL_COMPONENTS, &args![this, other]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5270,
+        crate::forms::tesform::compare_all_components(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    ) != 0)
+    {
         return true;
     }
     if e.mem.i8(other + 0x44) != e.mem.i8(base + 0x44) {
@@ -887,14 +1103,28 @@ const IDLE_MARKER_TYPE: u32 = 0x0119_750c;
 /// `BGSIdleMarker`'s copy (the source form): the source cast, then `TESForm::CopyAllComponents`
 /// with the cast source when there is one.
 pub fn idle_marker_copy(e: &mut Engine, this: Ptr, source: u32) {
-    let other = e
-        .call(
-            DYNAMIC_CAST,
-            &args![source, 0u32, CAST_SOURCE, IDLE_MARKER_TYPE, 0u32],
+    let other = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(source),
+            0u32,
+            crate::word_as(CAST_SOURCE),
+            crate::word_as(IDLE_MARKER_TYPE),
+            0u32
         )
-        .u32();
+    );
     if other != 0 {
-        e.call(COPY_ALL_COMPONENTS, &args![this, other]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_51b0,
+            crate::forms::tesform::copy_all_components(
+                e,
+                crate::word_as(this),
+                crate::word_as(other)
+            )
+        );
     }
 }
 
@@ -902,16 +1132,30 @@ pub fn idle_marker_copy(e: &mut Engine, this: Ptr, source: u32) {
 /// `BGSIdleMarker`'s compare (the other form; true when they differ): true when the cast fails,
 /// otherwise `TESForm::CompareAllComponents`.
 pub fn idle_marker_compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
-    let other = e
-        .call(
-            DYNAMIC_CAST,
-            &args![form, 0u32, CAST_SOURCE, IDLE_MARKER_TYPE, 0u32],
+    let other = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(CAST_SOURCE),
+            crate::word_as(IDLE_MARKER_TYPE),
+            0u32
         )
-        .u32();
+    );
     if other == 0 {
         return true;
     }
-    e.call(COMPARE_ALL_COMPONENTS, &args![this, other]).bool()
+    (typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5270,
+        crate::forms::tesform::compare_all_components(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    ) != 0)
 }
 
 /// `BGSNote`'s fields on PC: the note data, the speaker, the owner quests' list, the type and the
@@ -927,17 +1171,9 @@ const NOTE_MODEL_VTABLE: u32 = 0x0104_6850;
 const NOTE_FULL_NAME_VTABLE: u32 = 0x0104_683c;
 const NOTE_ICON_VTABLE: u32 = 0x0104_681c;
 const NOTE_SOUNDS_VTABLE: u32 = 0x0104_6808;
-/// The bases' destructors: the list (+0x74), the sounds (+0x60), the icon (+0x54), the full
-/// name (+0x48) and the model (+0x30).
-const SIMPLE_LIST_DESTRUCT: u32 = 0x0046_ffb0;
 const SOUNDS_DESTRUCT: u32 = 0x0047_b520;
 const ICON_DESTRUCT: u32 = 0x0040_2c40;
-const FULL_NAME_DESTRUCT: u32 = 0x0059_1300;
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
-/// The deleting destructor of a type-2 note's data (`004f29c0`, `thiscall`).
-const NOTE_DATA_DELETE: u32 = 0x004f_29c0;
-/// The Ni heap's allocator, the fade node's constructor, and a fixed string's makers.
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
@@ -956,20 +1192,11 @@ const NOTE_SET_TOPIC: u32 = 0x005e_9270;
 const SET_SOUND_FILE: u32 = 0x0048_9100;
 /// The description's loader.
 const LOAD_DESCRIPTION: u32 = 0x0048_2d50;
-/// The note's record writer helpers: the form's start and close, the components' saves, the list
-/// of owner quests, the chunk writers and the description's save.
-const START_FORM: u32 = 0x0048_55a0;
-const CLOSE_FORM: u32 = 0x0048_5680;
 const SAVE_FULL_NAME: u32 = 0x0048_7010;
 const SAVE_MODEL: u32 = 0x0048_91d0;
 const SAVE_TEXTURE: u32 = 0x0048_e370;
 const SAVE_SOUNDS: u32 = 0x0047_b560;
-const OWNER_QUEST_LIST: u32 = 0x004f_adc0;
-const WRITE_BYTE_CHUNK: u32 = 0x0048_58f0;
-const WRITE_WORD_CHUNK: u32 = 0x0048_5910;
-const WRITE_ARRAY_CHUNK: u32 = 0x0048_56f0;
 const SAVE_DESCRIPTION: u32 = 0x0048_2cd0;
-const TEXT_LENGTH: u32 = 0x0048_cee0;
 const TEXT_OF: u32 = 0x0040_8da0;
 const NOTE_SOUND_DATA: u32 = 0x005e_9100;
 const NOTE_DESCRIPTION_DATA: u32 = 0x005e_91d0;
@@ -990,12 +1217,10 @@ const CHUNK_SNAM: u32 = 0x4d41_4e53;
 const CHUNK_TNAM: u32 = 0x4d41_4e54;
 /// The form's chunk readers the note's load uses.
 const GET_TES_FORM: u32 = 0x0047_2660;
-const LOAD_FULL_NAME: u32 = 0x0048_7050;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const IS_TEXTURE_CHUNK: u32 = 0x0048_e3b0;
 const SET_PICKUP_SOUND: u32 = 0x006e_cd40;
-const SET_PUTDOWN_SOUND: u32 = 0x0040_3550;
 const LIST_INSERT: u32 = 0x005a_e3d0;
 /// A dword chunk read into a cleared stack word.
 fn read_word(e: &mut Engine, file: Ptr) -> u32 {
@@ -1029,17 +1254,32 @@ pub fn note_clear(e: &mut Engine, this: Ptr) {
 /// deletes it (`004f29c0` with 1) when there is one; both clear it.
 pub fn note_release_data(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(LIST_CLEAR, &args![base.wrapping_add(NOTE_OWNER_QUESTS)]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(
+            e,
+            crate::word_as(base.wrapping_add(NOTE_OWNER_QUESTS))
+        )
+    );
     match e.mem.u8(base + NOTE_TYPE) {
         1 => {
             let data = e.mem.u32(base + NOTE_DATA);
-            e.call(OPERATOR_DELETE, &args![data]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(data))
+            );
             e.mem.set_u32(base + NOTE_DATA, 0);
         }
         2 => {
             let data = e.mem.u32(base + NOTE_DATA);
             if data != 0 {
-                e.call(NOTE_DATA_DELETE, &args![data, 1u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_29c0,
+                    crate::forms::region::delete_texture(e, crate::word_as(data), 1u32)
+                );
             }
             e.mem.set_u32(base + NOTE_DATA, 0);
         }
@@ -1060,12 +1300,27 @@ pub fn note_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base.wrapping_add(0x54), NOTE_ICON_VTABLE);
     e.mem.set_u32(base.wrapping_add(0x60), NOTE_SOUNDS_VTABLE);
     typed_call!(FAMILY, 0x005e_8270, note_release_data(e, this));
-    e.call(SIMPLE_LIST_DESTRUCT, &args![base.wrapping_add(0x74)]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(base.wrapping_add(0x74)))
+    );
     e.call(SOUNDS_DESTRUCT, &args![base.wrapping_add(0x60)]);
     e.call(ICON_DESTRUCT, &args![base.wrapping_add(0x54)]);
-    e.call(FULL_NAME_DESTRUCT, &args![base.wrapping_add(0x48)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(
+            e,
+            crate::word_as(base.wrapping_add(0x48))
+        )
+    );
     e.call(MODEL_DESTRUCT, &args![base.wrapping_add(0x30)]);
-    e.call(FORM_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_e9f0,
+        crate::forms::object::bound_object_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005e7f90
@@ -1073,7 +1328,11 @@ pub fn note_destruct(e: &mut Engine, this: Ptr) {
 /// failed) named after the note (vtable +0x130, through a stack `NiFixedString`, `00a5b950`).
 /// Answers the node. The second word is not read.
 pub fn note_make_fade_node(e: &mut Engine, this: Ptr, _unused_1: u32) -> u32 {
-    let block = e.call(NI_ALLOCATE, &args![0xe4u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xe4u32)
+    );
     let node = if block != 0 {
         e.call(FADE_NODE_CONSTRUCT, &args![block]).u32()
     } else {
@@ -1099,7 +1358,11 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         return false;
     }
     let base = this.addr();
-    e.call(LOAD_FORM, &args![this, file]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
     loop {
         let tag = e.call(GET_TES_CHUNK, &args![file]).u32();
         if tag == 0 {
@@ -1117,7 +1380,15 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.vcall(base, LOAD_BOUNDS_SLOT, &args![file]);
             }
             CHUNK_FULL => {
-                e.call(LOAD_FULL_NAME, &args![component(this, 0x48), file]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_7050,
+                    crate::forms::form_components::load_full_name(
+                        e,
+                        crate::word_as(component(this, 0x48)),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODL | CHUNK_MODT => {
                 e.call(LOAD_MODEL_CHUNK, &args![component(this, 0x30), file]);
@@ -1131,7 +1402,15 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_ZNAM => {
                 let sound = read_word(e, file);
-                e.call(SET_PUTDOWN_SOUND, &args![base.wrapping_add(0x60), sound]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0040_3550,
+                    crate::cell_refs::extra_list::set_next(
+                        e,
+                        crate::word_as(base.wrapping_add(0x60)),
+                        crate::word_as(sound)
+                    )
+                );
             }
             CHUNK_DATA => {
                 e.with_stack(4, |e, byte| {
@@ -1208,8 +1487,16 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// +0x74, the form type 0x31 and the note's fields cleared. Answers `this`.
 pub fn note_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x0050_e820, &args![this]);
-    e.call(0x0048_8f50, &args![base + 0x30]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_e820,
+        crate::forms::object::bound_object_construct(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8f50,
+        crate::forms::component_parts::model_construct(e, crate::word_as(base + 0x30))
+    );
     e.call(0x0040_2d00, &args![base + 0x48]);
     e.call(0x0040_2c20, &args![base + 0x54]);
     e.call(0x0047_b4f0, &args![base + 0x60]);
@@ -1218,7 +1505,11 @@ pub fn note_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x48, NOTE_FULL_NAME_VTABLE);
     e.mem.set_u32(base + 0x54, NOTE_ICON_VTABLE);
     e.mem.set_u32(base + 0x60, NOTE_SOUNDS_VTABLE);
-    e.call(0x0096_a2d0, &args![base + 0x74]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + 0x74))
+    );
     e.call(SET_FORM_TYPE, &args![this, 0x31]);
     typed_call!(FAMILY, 0x005e_8240, note_clear(e, this));
     this
@@ -1232,7 +1523,11 @@ pub fn note_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// and the speaker's ids as `TNAM` and `SNAM` (each when set); then the form closed.
 pub fn note_write(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(START_FORM, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_55a0,
+        crate::forms::tesform::start_form(e, crate::word_as(this))
+    );
     e.call(SAVE_FULL_NAME, &args![base + 0x48]);
     e.call(
         SAVE_MODEL,
@@ -1241,13 +1536,30 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
     e.call(SAVE_TEXTURE, &args![base + 0x54, 0x4e4f_4349u32]);
     e.call(SAVE_SOUNDS, &args![base + 0x60]);
     let kind = e.mem.u8(base + NOTE_TYPE);
-    e.call(WRITE_BYTE_CHUNK, &args![CHUNK_DATA, u32::from(kind)]);
-    let mut node = e.call(OWNER_QUEST_LIST, &args![this]).u32();
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_58f0,
+        crate::forms::tesform::add_chunk_byte(e, crate::word_as(CHUNK_DATA), u32::from(kind))
+    );
+    let mut node = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_adc0,
+        crate::forms::bgs_explosion::data_block(e, crate::word_as(this))
+    )
+    .addr();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let form = e.mem.u32(slot);
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
-        e.call(WRITE_WORD_CHUNK, &args![CHUNK_ONAM, id]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5910,
+            crate::forms::tesform::add_chunk_word(
+                e,
+                crate::word_as(CHUNK_ONAM),
+                crate::word_as(id)
+            )
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     match e.mem.i8(base + NOTE_TYPE) {
@@ -1255,7 +1567,15 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
             let sound = e.call(NOTE_SOUND_DATA, &args![this]).u32();
             if sound != 0 {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
-                e.call(WRITE_WORD_CHUNK, &args![CHUNK_SNAM, id]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_5910,
+                    crate::forms::tesform::add_chunk_word(
+                        e,
+                        crate::word_as(CHUNK_SNAM),
+                        crate::word_as(id)
+                    )
+                );
             }
         }
         1 => {
@@ -1267,11 +1587,21 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
         2 => {
             let file = e.call(NOTE_FILE_DATA, &args![this]).u32();
             if file != 0 {
-                let length = e.call(TEXT_LENGTH, &args![file]).u32();
+                let length = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_cee0,
+                    crate::forms::component_parts::string_part_length(e, crate::word_as(file))
+                );
                 let text = e.call(TEXT_OF, &args![file]).u32();
-                e.call(
-                    WRITE_ARRAY_CHUNK,
-                    &args![CHUNK_XNAM, text, length.wrapping_add(1)],
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_56f0,
+                    crate::forms::tesform::add_chunk_array(
+                        e,
+                        crate::word_as(CHUNK_XNAM),
+                        crate::word_as(text),
+                        crate::word_as(length.wrapping_add(1))
+                    )
                 );
             }
         }
@@ -1279,38 +1609,70 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
             let topic = e.call(NOTE_TOPIC_DATA, &args![this]).u32();
             if topic != 0 {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, topic));
-                e.call(WRITE_WORD_CHUNK, &args![CHUNK_TNAM, id]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_5910,
+                    crate::forms::tesform::add_chunk_word(
+                        e,
+                        crate::word_as(CHUNK_TNAM),
+                        crate::word_as(id)
+                    )
+                );
             }
             let speaker = e.call(NOTE_SPEAKER_DATA, &args![this]).u32();
             if speaker != 0 {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, speaker));
-                e.call(WRITE_WORD_CHUNK, &args![CHUNK_SNAM, id]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_5910,
+                    crate::forms::tesform::add_chunk_word(
+                        e,
+                        crate::word_as(CHUNK_SNAM),
+                        crate::word_as(id)
+                    )
+                );
             }
         }
         _ => {}
     }
-    e.call(CLOSE_FORM, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5680,
+        crate::forms::tesform::close_form(e, crate::word_as(this))
+    );
 }
 
-/// The object's flag getter and the flag test both read-flag setters run (the mask is the
-/// top bit).
-const OBJECT_FLAGS: u32 = 0x0042_8110;
-const OBJECT_FLAGS_OTHER: u32 = 0x0042_ce30;
-const FLAG_TEST: u32 = 0x0042_80f0;
 const FLAG_MASK: u32 = 0x8000_0000;
-/// The form's set and clear of the object (`00484da0` and `004534f0`).
-const SET_OBJECT: u32 = 0x0048_4da0;
-const CLEAR_OBJECT: u32 = 0x0045_34f0;
 
 // Typed from 005e9480
 /// Runs `00484da0(object)` on `this`, then sets the byte at +0x7D to 1 when the flag test
 /// (`004280f0(0x80000000)`) answers true on what `00428110` (on the object, given a stack local)
 /// returns.
 pub fn note_mark_read(e: &mut Engine, this: Ptr, object: u32) {
-    e.call(SET_OBJECT, &args![this, object]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4da0,
+        crate::forms::tesform::read_flags(e, crate::word_as(this), crate::word_as(object))
+    );
     let set = e.with_stack(4, |e, local| {
-        let flags = e.call(OBJECT_FLAGS, &args![object, local]).u32();
-        e.call(FLAG_TEST, &args![flags, FLAG_MASK]).bool()
+        let flags = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_8110,
+            crate::extra_data::classes::save_kind_to(
+                e,
+                crate::word_as(object),
+                crate::word_as(local)
+            )
+        );
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_80f0,
+            crate::extra_data::classes::has_any(
+                e,
+                crate::word_as(flags),
+                crate::word_as(FLAG_MASK)
+            )
+        )
     });
     if set {
         e.mem.set_u8(this.addr() + NOTE_READ, 1);
@@ -1322,10 +1684,30 @@ pub fn note_mark_read(e: &mut Engine, this: Ptr, object: u32) {
 /// (`004280f0(0x80000000)`) answers true on what `0042ce30` (on the object, given a stack local)
 /// returns.
 pub fn note_clear_read(e: &mut Engine, this: Ptr, object: u32) {
-    e.call(CLEAR_OBJECT, &args![this, object]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(this), crate::word_as(object))
+    );
     let set = e.with_stack(4, |e, local| {
-        let flags = e.call(OBJECT_FLAGS_OTHER, &args![object, local]).u32();
-        e.call(FLAG_TEST, &args![flags, FLAG_MASK]).bool()
+        let flags = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_ce30,
+            crate::extra_data::classes::buffer_flags_to(
+                e,
+                crate::word_as(object),
+                crate::word_as(local)
+            )
+        );
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_80f0,
+            crate::extra_data::classes::has_any(
+                e,
+                crate::word_as(flags),
+                crate::word_as(FLAG_MASK)
+            )
+        )
     });
     if set {
         e.mem.set_u8(this.addr() + NOTE_READ, 0);
@@ -1342,19 +1724,21 @@ pub fn note_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 
 /// `BGSPerkEntry`'s vtable (by its RTTI) and `00483710`, the base it runs.
 const PERK_ENTRY_VTABLE: u32 = 0x0104_6b48;
-const PERK_ENTRY_BASE: u32 = 0x0048_3710;
 
 // Typed from 005e9590
 /// `BGSPerkEntry`'s destructor: the vtable, then `00483710` on the object.
 pub fn perk_entry_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), PERK_ENTRY_VTABLE);
-    e.call(PERK_ENTRY_BASE, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this))
+    );
 }
 
 /// `BGSQuestObjective`'s vtable (by its RTTI), the string and list node constructors it runs
 /// and its field reset.
 const QUEST_OBJECTIVE_VTABLE: u32 = 0x0104_7088;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const OBJECTIVE_RESET: u32 = 0x005e_c1b0;
 
 // Typed from 005ec040
@@ -1378,7 +1762,11 @@ pub fn condition_item_operator(e: &mut Engine, this: Ptr) -> u32 {
 pub fn quest_objective_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), QUEST_OBJECTIVE_VTABLE);
     e.call(STRING_CONSTRUCT, &args![this.byte_add(8)]);
-    e.call(LIST_CONSTRUCT, &args![this.byte_add(0x14)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.byte_add(0x14)))
+    );
     e.call(OBJECTIVE_RESET, &args![this]);
     this
 }
@@ -1387,12 +1775,6 @@ pub fn quest_objective_construct(e: &mut Engine, this: Ptr) -> Ptr {
 const ARRAY_BUFFER: u32 = 4;
 const ARRAY_SIZE: u32 = 8;
 const ARRAY_CAPACITY: u32 = 0xc;
-/// Places one element of a size at an address (`006e6da0`, cdecl: size, address).
-const PLACE_ELEMENT: u32 = 0x006e_6da0;
-/// Frees an array's old buffer (`006a8500`, thiscall).
-const FREE_ARRAY_BUFFER: u32 = 0x006a_8500;
-/// The look IK entries' element mover (`006928a0`).
-const MOVE_LOOK_ENTRIES: u32 = 0x0069_28a0;
 
 fn array_buffer(e: &Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr() + ARRAY_BUFFER)
@@ -1433,7 +1815,11 @@ fn resize_with(
         let new = e.vcall(this.addr(), 4, &args![capacity]).u32();
         let old = array_buffer(e, this);
         mover(e, this, new, old, count);
-        e.call(FREE_ARRAY_BUFFER, &args![this]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_8500,
+            crate::pathing::search::free_data(e, crate::word_as(this))
+        );
         set_array_buffer(e, this, new);
     }
 }
@@ -1448,12 +1834,15 @@ fn place_each(
 ) {
     let mut i = 0u32;
     while i < count {
-        let place = e
-            .call(
-                PLACE_ELEMENT,
-                &args![size, i.wrapping_mul(size).wrapping_add(elements)],
+        let place = typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_6da0,
+            crate::pathing::placement_new::placement_new(
+                e,
+                crate::word_as(size),
+                crate::word_as(i.wrapping_mul(size).wrapping_add(elements))
             )
-            .u32();
+        );
         if place != 0 {
             make_element(e, Ptr::new(place));
         }
@@ -1462,14 +1851,17 @@ fn place_each(
 }
 
 // Typed from 005ef650
-/// Constructs `count` `unsigned short` elements from `elements` (`006e6da0(2, address)` for
-/// each; `this` is not read).
 pub fn construct_short_elements(e: &mut Engine, _this: Ptr, elements: u32, count: u32) {
     let mut i = 0u32;
     while i < count {
-        e.call(
-            PLACE_ELEMENT,
-            &args![2u32, elements.wrapping_add(i.wrapping_mul(2))],
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_6da0,
+            crate::pathing::placement_new::placement_new(
+                e,
+                2u32,
+                crate::word_as(elements.wrapping_add(i.wrapping_mul(2)))
+            )
         );
         i = i.wrapping_add(1);
     }
@@ -1579,7 +1971,17 @@ pub fn look_entry_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 /// The look array's mover.
 fn move_look(e: &mut Engine, this: Ptr, destination: u32, source: u32, count: u32) {
-    e.call(MOVE_LOOK_ENTRIES, &args![this, destination, source, count]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_28a0,
+        crate::pathing::search::move_elements_40(
+            e,
+            crate::word_as(this),
+            crate::word_as(destination),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
+    );
 }
 
 // Typed from 005efa80
@@ -1588,9 +1990,6 @@ fn move_look(e: &mut Engine, this: Ptr, destination: u32, source: u32, count: u3
 pub fn resize_look_array(e: &mut Engine, this: Ptr, capacity: u32, count: u32) {
     resize_with(e, this, capacity, count, move_look);
 }
-
-/// `memmove` (cdecl: destination, source, size).
-const MEMMOVE: u32 = 0x00ec_7230;
 
 /// Moves `count` elements of `size` bytes one at a time (`memmove` each): forwards when the
 /// destination is below the source, backwards when above, nothing when equal or `count` is 0.
@@ -1602,13 +2001,15 @@ fn move_elements(e: &mut Engine, destination: u32, source: u32, count: u32, size
         let mut index = 0u32;
         while index < count {
             let offset = index.wrapping_mul(size);
-            e.call(
-                MEMMOVE,
-                &args![
-                    destination.wrapping_add(offset),
-                    source.wrapping_add(offset),
-                    size
-                ],
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7230,
+                crate::crt::mem::memmove(
+                    e,
+                    crate::word_as(destination.wrapping_add(offset)),
+                    crate::word_as(source.wrapping_add(offset)),
+                    crate::word_as(size)
+                )
             );
             index = index.wrapping_add(1);
         }
@@ -1616,13 +2017,15 @@ fn move_elements(e: &mut Engine, destination: u32, source: u32, count: u32, size
         let mut index = count.wrapping_sub(1);
         while index as i32 >= 0 {
             let offset = index.wrapping_mul(size);
-            e.call(
-                MEMMOVE,
-                &args![
-                    destination.wrapping_add(offset),
-                    source.wrapping_add(offset),
-                    size
-                ],
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7230,
+                crate::crt::mem::memmove(
+                    e,
+                    crate::word_as(destination.wrapping_add(offset)),
+                    crate::word_as(source.wrapping_add(offset)),
+                    crate::word_as(size)
+                )
             );
             index = index.wrapping_sub(1);
         }
@@ -1701,26 +2104,24 @@ const CHALLENGE_DESCRIPTION_VTABLE: u32 = 0x0104_88f0;
 const CHALLENGE_MODEL_VTABLE: u32 = 0x0104_88dc;
 const CHALLENGE_ICON_VTABLE: u32 = 0x0104_88bc;
 const CHALLENGE_DATA_VTABLE: u32 = 0x0104_88a8;
-/// `005f2440` (an animation group's type from its number) and the form-type dispatcher.
-const ANIM_GROUP_TYPE: u32 = 0x005f_2440;
 /// The six component constructors and destructors of a challenge.
 const CHALLENGE_CONSTRUCT_TEXT: u32 = 0x0040_2d00;
-const CHALLENGE_CONSTRUCT_DESCRIPTION: u32 = 0x0048_2c50;
-const CHALLENGE_CONSTRUCT_MODEL: u32 = 0x0048_cc50;
 const CHALLENGE_CONSTRUCT_ICON: u32 = 0x0040_2c20;
 const CHALLENGE_CONSTRUCT_DATA: u32 = 0x0047_a130;
 const CHALLENGE_DESTRUCT_DATA: u32 = 0x0047_a1a0;
 const CHALLENGE_DESTRUCT_ICON: u32 = 0x0040_2c40;
-const CHALLENGE_DESTRUCT_TEXT: u32 = 0x0059_1300;
-/// The base destructor `005f4f10` runs before the components'.
-const BASE_DESTRUCT: u32 = 0x0048_3710;
 
 // Typed from 005f4d60
 /// Whether the animation group type of the `u16` at +0x10 (`005f2440`) is 0xE4 or 0xEC to 0xEF
 /// (signed compares).
 pub fn challenge_group_1(e: &mut Engine, this: Ptr) -> bool {
     let number = u32::from(e.mem.u16(this.addr() + 0x10));
-    let value = e.call(ANIM_GROUP_TYPE, &args![number]).i32();
+    let value = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::animation::FAMILY,
+        0x005f_2440,
+        crate::animation::anim_group::type_of(e, crate::word_as(number))
+    ))
+    .i32();
     value == 0xe4 || (value > 0xeb && value <= 0xef)
 }
 
@@ -1729,7 +2130,12 @@ pub fn challenge_group_1(e: &mut Engine, this: Ptr) -> bool {
 /// (signed compares).
 pub fn challenge_group_2(e: &mut Engine, this: Ptr) -> bool {
     let number = u32::from(e.mem.u16(this.addr() + 0x10));
-    let value = e.call(ANIM_GROUP_TYPE, &args![number]).i32();
+    let value = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::animation::FAMILY,
+        0x005f_2440,
+        crate::animation::anim_group::type_of(e, crate::word_as(number))
+    ))
+    .i32();
     value == 0xe5 || (value > 0xf0 && value <= 0xf4)
 }
 
@@ -1738,10 +2144,22 @@ pub fn challenge_group_2(e: &mut Engine, this: Ptr) -> bool {
 /// constructors, the six vtables, the data defaults and the form type 0x71. Answers `this`.
 pub fn challenge_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(TES_FORM_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3370,
+        crate::forms::tesform::construct(e, crate::word_as(this))
+    );
     e.call(CHALLENGE_CONSTRUCT_TEXT, &args![base + 0x18]);
-    e.call(CHALLENGE_CONSTRUCT_DESCRIPTION, &args![base + 0x24]);
-    e.call(CHALLENGE_CONSTRUCT_MODEL, &args![base + 0x2c]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2c50,
+        crate::forms::component_members::construct_description(e, crate::word_as(base + 0x24))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cc50,
+        crate::forms::component_parts::scriptable_form_construct(e, crate::word_as(base + 0x2c))
+    );
     e.call(CHALLENGE_CONSTRUCT_ICON, &args![base + 0x38]);
     e.call(CHALLENGE_CONSTRUCT_DATA, &args![base + 0x44]);
     e.mem.set_u32(base, CHALLENGE_VTABLE);
@@ -1761,7 +2179,11 @@ pub fn challenge_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn challenge_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x005f_4f10, challenge_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1781,11 +2203,23 @@ pub fn challenge_destruct(e: &mut Engine, this: Ptr) {
     ] {
         e.mem.set_u32(base + offset, vtable);
     }
-    e.call(BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this))
+    );
     e.call(CHALLENGE_DESTRUCT_DATA, &args![base + 0x44]);
     e.call(CHALLENGE_DESTRUCT_ICON, &args![base + 0x38]);
-    e.call(CHALLENGE_DESTRUCT_TEXT, &args![base + 0x18]);
-    e.call(TES_FORM_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(e, crate::word_as(base + 0x18))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3630,
+        crate::forms::tesform::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005f4fd0
@@ -1793,8 +2227,21 @@ pub fn challenge_destruct(e: &mut Engine, this: Ptr) {
 /// and +0x78 cleared, then flag bit 2 set (`005f5020`).
 pub fn challenge_defaults(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(FILL_MEMORY, &args![base + 0x54, 0u32, 0x18u32]);
-    e.call(FILL_MEMORY, &args![base + 0x6c, 0u32, 8u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(base + 0x54),
+            crate::word_as(0u32),
+            0x18u32
+        )
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, crate::word_as(base + 0x6c), crate::word_as(0u32), 8u32)
+    );
     e.mem.set_u32(base + 0x74, 0);
     e.mem.set_u32(base + 0x78, 0);
     typed_call!(FAMILY, 0x005f_5020, set_challenge_flag(e, this, 1));
@@ -1822,7 +2269,6 @@ const VOICE_TYPE_VTABLE: u32 = 0x0104_733c;
 const VOICE_TYPE_TYPE: u32 = 0x0118_6318;
 /// The file's form type and chunk readers, and the form's load.
 const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-const FORM_LOAD_FORM: u32 = 0x0048_5110;
 const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
@@ -1833,9 +2279,6 @@ const SIG_OBND: u32 = 0x444e_424f;
 const SIG_DNAM: u32 = 0x4d41_4e44;
 /// `00401500`: whether the file's words are swapped.
 const SWAPPED: u32 = 0x0040_1500;
-/// The record writer's helpers: the form's start and close, the chunk data and the word
-/// chunk.
-const ADD_CHUNK_DATA: u32 = 0x0048_5990;
 /// The chunk writer's tags.
 const CHUNK_CSDT: u32 = 0x5444_5343;
 const CHUNK_CSDI: u32 = 0x4944_5343;
@@ -1875,9 +2318,17 @@ pub fn voice_type_editor_id(e: &mut Engine, this: Ptr) -> u32 {
 /// destroyed and the `TESForm` base.
 pub fn voice_type_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VOICE_TYPE_VTABLE);
-    e.call(0x0048_3710, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this))
+    );
     e.call(STRING_DESTRUCT, &args![this.byte_add(VOICE_EDITOR_ID)]);
-    e.call(TES_FORM_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3630,
+        crate::forms::tesform::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005f00a0
@@ -1886,7 +2337,11 @@ pub fn voice_type_destruct(e: &mut Engine, this: Ptr) {
 pub fn voice_type_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x005f_00d0, voice_type_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1900,7 +2355,11 @@ pub fn voice_type_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if e.call(FILE_GET_FORM_TYPE, &args![file]).u32() != 0x5d {
         return false;
     }
-    e.call(FORM_LOAD_FORM, &args![this, file]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
     loop {
         let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
         if chunk == 0 {
@@ -1935,7 +2394,11 @@ pub fn voice_type_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 // Typed from 005f0360
 /// Clears 0x58 bytes at `this` (`00403d30`). Answers `this`.
 pub fn clear_0x58(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(FILL_MEMORY, &args![this, 0u32, 0x58u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, crate::word_as(this), crate::word_as(0u32), 0x58u32)
+    );
     this
 }
 
@@ -1944,52 +2407,101 @@ pub fn clear_0x58(e: &mut Engine, this: Ptr) -> Ptr {
 /// `00483710` run on it before and after when the file is swapped), then the form closed.
 pub fn voice_type_write(e: &mut Engine, this: Ptr) {
     let data = this.addr() + 0x18;
-    e.call(START_FORM, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_55a0,
+        crate::forms::tesform::start_form(e, crate::word_as(this))
+    );
     if e.call(SWAPPED, &args![]).bool() {
-        e.call(0x0048_3710, &args![data]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(data))
+        );
     }
-    e.call(ADD_CHUNK_DATA, &args![SIG_DNAM, data, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5990,
+        crate::forms::tesform::add_chunk_data(
+            e,
+            crate::word_as(SIG_DNAM),
+            crate::word_as(data),
+            1u32
+        )
+    );
     if e.call(SWAPPED, &args![]).bool() {
-        e.call(0x0048_3710, &args![data]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(data))
+        );
     }
-    e.call(CLOSE_FORM, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5680,
+        crate::forms::tesform::close_form(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005f02a0
 /// `BGSVoiceType`'s copy (the source form): nothing when the source cast fails; otherwise the
 /// byte at +0x18 and `TESForm::CopyAllComponents` with the uncast source.
 pub fn voice_type_copy(e: &mut Engine, this: Ptr, source: u32) {
-    let other = e
-        .call(
-            DYNAMIC_CAST,
-            &args![source, 0u32, CAST_SOURCE, VOICE_TYPE_TYPE, 0u32],
+    let other = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(source),
+            0u32,
+            crate::word_as(CAST_SOURCE),
+            crate::word_as(VOICE_TYPE_TYPE),
+            0u32
         )
-        .u32();
+    );
     if other == 0 {
         return;
     }
     let byte = e.mem.u8(other + 0x18);
     e.mem.set_u8(this.addr() + 0x18, byte);
-    e.call(COPY_ALL_COMPONENTS, &args![this, source]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_51b0,
+        crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(source))
+    );
 }
 
 // Typed from 005f02f0
 /// `BGSVoiceType`'s compare (the other form; true when they differ): true when the cast fails
 /// or the bytes at +0x18 differ, otherwise `TESForm::CompareAllComponents`.
 pub fn voice_type_compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
-    let other = e
-        .call(
-            DYNAMIC_CAST,
-            &args![form, 0u32, CAST_SOURCE, VOICE_TYPE_TYPE, 0u32],
+    let other = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(CAST_SOURCE),
+            crate::word_as(VOICE_TYPE_TYPE),
+            0u32
         )
-        .u32();
+    );
     if other == 0 {
         return true;
     }
     if e.mem.i8(this.addr() + 0x18) != e.mem.i8(other + 0x18) {
         return true;
     }
-    e.call(COMPARE_ALL_COMPONENTS, &args![this, other]).bool()
+    (typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5270,
+        crate::forms::tesform::compare_all_components(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    ) != 0)
 }
 
 // Typed from 005f03a0
@@ -2001,7 +2513,15 @@ pub fn creature_sounds_write(e: &mut Engine, this: Ptr<CreatureSounds>) {
     while kind < 0x16 {
         let mut node = typed_call!(FAMILY, 0x005f_0ac0, creature_sounds_list(e, this, kind));
         if node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-            e.call(WRITE_WORD_CHUNK, &args![CHUNK_CSDT, kind]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_5910,
+                crate::forms::tesform::add_chunk_word(
+                    e,
+                    crate::word_as(CHUNK_CSDT),
+                    crate::word_as(kind)
+                )
+            );
             while node != 0
                 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             {
@@ -2012,9 +2532,25 @@ pub fn creature_sounds_write(e: &mut Engine, this: Ptr<CreatureSounds>) {
                 if form != 0 {
                     id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
                 }
-                e.call(WRITE_WORD_CHUNK, &args![CHUNK_CSDI, id]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_5910,
+                    crate::forms::tesform::add_chunk_word(
+                        e,
+                        crate::word_as(CHUNK_CSDI),
+                        crate::word_as(id)
+                    )
+                );
                 let chance = e.mem.u8(sound + 4);
-                e.call(WRITE_BYTE_CHUNK, &args![CHUNK_CSDC, u32::from(chance)]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_58f0,
+                    crate::forms::tesform::add_chunk_byte(
+                        e,
+                        crate::word_as(CHUNK_CSDC),
+                        u32::from(chance)
+                    )
+                );
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }
         }
@@ -2038,17 +2574,9 @@ image! {
 
 /// Number of sound types (`CreatureSounds::pSoundListArray`, Xbox PDB).
 const SOUND_TYPE_COUNT: i32 = 0x16;
-/// `00401000` / `00401030`: allocate / free (`cdecl`).
-const ALLOCATE_BLOCK: u32 = 0x0040_1000;
-const FREE_BLOCK: u32 = 0x0040_1030;
-/// The list's calls: its constructor, the head's removal (`0063f7b0`) and its deleting
-/// destructor (`004702f0`, `RET 4`: the flags).
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// The insert before a node and the append after one (`RET 4`: the item's address).
 const LIST_INSERT_BEFORE: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x0090_5820;
-/// `00487f50`: a random number.
-const RANDOM: u32 = 0x0048_7f50;
 
 /// The address of sound type `kind`'s list pointer (no bounds check, as the exe indexes it).
 fn list_slot(this: Ptr<CreatureSounds>, kind: i32) -> u32 {
@@ -2075,13 +2603,25 @@ pub fn creature_sounds_clear_type(e: &mut Engine, this: Ptr<CreatureSounds>, kin
     while list != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let sound = e.mem.u32(item);
-        e.call(FREE_BLOCK, &args![sound]);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(sound))
+        );
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
     let slot = list_slot(this, kind);
     let owned = e.mem.u32(slot);
     if owned != 0 {
-        e.call(LIST_DELETE, &args![owned, 1u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_02f0,
+            crate::scene::containers::list_delete(e, crate::word_as(owned), 1u32)
+        );
     }
     e.mem.set_u32(slot, 0);
 }
@@ -2117,9 +2657,19 @@ pub fn creature_sounds_add(
         return;
     }
     if e.mem.u32(list_slot(this, kind)) == 0 {
-        let block = e.call(ALLOCATE_BLOCK, &args![8u32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 8u32)
+        )
+        .addr();
         let list = if block != 0 {
-            e.call(LIST_CONSTRUCT, &args![block]).u32()
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a2d0,
+                crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -2163,7 +2713,11 @@ pub fn creature_sounds_pick(e: &mut Engine, this: Ptr<CreatureSounds>, kind: i32
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let creature_sound = Ptr::<CreatureSound>::new(e.mem.u32(item));
         if e.get(creature_sound, CreatureSound::p_sound) != 0 {
-            let roll = e.call(RANDOM, &args![]).u32();
+            let roll = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_7f50,
+                crate::forms::leveled_list::random_number(e)
+            );
             if roll % 100 < u32::from(e.get(creature_sound, CreatureSound::i_chance)) {
                 picked = e.get(creature_sound, CreatureSound::p_sound);
             }
@@ -2193,7 +2747,12 @@ pub fn creature_sounds_copy(e: &mut Engine, this: Ptr<CreatureSounds>, other: u3
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let sound = e.mem.u32(item);
-            let block = e.call(ALLOCATE_BLOCK, &args![8u32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 8u32)
+            )
+            .addr();
             typed_call!(
                 FAMILY,
                 0x005f_07f0,

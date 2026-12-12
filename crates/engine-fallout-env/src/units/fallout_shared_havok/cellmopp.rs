@@ -116,7 +116,7 @@ const FIND_SHAPE_COLLECTION: u32 = 0x0057_7190;
 /// body and, when bit 0 of `flags` is set, frees the 0x18-byte object.
 /// Returns `this`.
 pub fn cell_mopp_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00621dc0(e, this);
+    e.call(0x0062_1dc0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this, 0x18u32]);
     }
@@ -132,8 +132,8 @@ pub fn fn_00621dc0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), CELL_MOPP_VTABLE);
     let count = e.mem.u32(CELL_MOPP_COUNT);
     e.mem.set_u32(CELL_MOPP_COUNT, count.wrapping_sub(1));
-    fn_00621e60(e, this);
-    fn_00621e40(e, this.byte_add(8));
+    e.call(0x0062_1e60, &engine_core::args![this]);
+    e.call(0x0062_1e40, &engine_core::args![this.byte_add(8)]);
     e.call(BASE_DESTRUCT, &args![this]);
 }
 
@@ -150,7 +150,7 @@ pub fn fn_00621e40(e: &mut Engine, this: Ptr) {
 /// at `+8` (`RemoveAll`, engine map `NiTArray<NiPointer<BSTempEffect>...>::RemoveAll`:
 /// the name is a folded-code match, the array element type is unconfirmed).
 pub fn fn_00621e60(e: &mut Engine, this: Ptr) {
-    fn_00621e80(e, this);
+    e.call(0x0062_1e80, &engine_core::args![this]);
     e.call(LIST_REMOVE_ALL, &args![this.byte_add(8)]);
 }
 
@@ -159,7 +159,7 @@ pub fn fn_00621e60(e: &mut Engine, this: Ptr) {
 /// and, when it is not null, hands it to the owner found by `fn_00621ef0`
 /// (`005380d0`). Does nothing when there is no owner.
 pub fn fn_00621e80(e: &mut Engine, this: Ptr) {
-    let owner = fn_00621ef0(e, this);
+    let owner = e.call(0x0062_1ef0, &engine_core::args![this]).u32();
     if owner == 0 {
         return;
     }
@@ -251,7 +251,10 @@ pub fn cell_mopp_create(
         let lookup = e.call(SETTING_VALUE_ADDRESS, &args![SETTING_OBJECT]).u32();
         let lookup_value = x87_quiet_bits(e.mem.u32(lookup));
         e.call(CINFO_SET_SECOND_FLOAT, &args![cinfo, lookup_value]);
-        fn_00622290(e, Ptr::new(color_word), 0x11, 1, 0);
+        e.call(
+            0x0062_2290,
+            &engine_core::args![Ptr::<()>::new(color_word), 0x11u32, 1u32, 0u32],
+        );
         let color = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, color_word));
         e.call(CINFO_SET_PACKED_WORD, &args![cinfo, color]);
 
@@ -277,27 +280,35 @@ pub fn cell_mopp_create(
             let shape = if shape_memory == 0 {
                 0
             } else {
-                bhk_tri_sampled_height_field_bv_tree_shape_bhk_tri_sampled_height_field_bv_tree_shape(
-                    e,
-                    Ptr::new(shape_memory),
-                    shape_cinfo,
+                e.call(
+                    0x0062_2310,
+                    &engine_core::args![Ptr::<()>::new(shape_memory), shape_cinfo],
                 )
+                .ptr::<()>()
                 .addr()
             };
             e.call(SMART_POINTER_SET, &args![shape_pointer, shape]);
-            let held_shape = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, shape_pointer));
+            let held_shape =
+                typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, shape_pointer));
             let shape_id = e.call(GET_SHAPE_WORD, &args![held_shape]).u32();
-            fn_006222f0(e, Ptr::new(cinfo), shape_id);
+            e.call(
+                0x0062_22f0,
+                &engine_core::args![Ptr::<()>::new(cinfo), shape_id],
+            );
 
             let body_memory = e.call(ALLOCATE, &args![0x1cu32]).u32();
             let body = if body_memory == 0 {
                 0
             } else {
-                e.call(RIGID_BODY_CONSTRUCT, &args![body_memory, cinfo]).u32()
+                e.call(RIGID_BODY_CONSTRUCT, &args![body_memory, cinfo])
+                    .u32()
             };
             e.call(SET_AV_OBJECT, &args![body, object, SET_AV_OBJECT_ARGUMENT]);
             e.call(SMART_POINTER_SET, &args![body_pointer, body]);
-            fn_006227b0(e, this.byte_add(8), body_pointer);
+            e.call(
+                0x0062_27b0,
+                &engine_core::args![this.byte_add(8), body_pointer],
+            );
             e.call(SMART_POINTER_RELEASE, &args![body_pointer]);
             e.call(SMART_POINTER_RELEASE, &args![shape_pointer]);
         }
@@ -311,7 +322,7 @@ pub fn cell_mopp_create(
 /// `fn_006222c0`) and returns `this`. The engine map's library name
 /// (`CStringT<>`) is a wrong match; the body is the three-argument packer.
 pub fn fn_00622290(e: &mut Engine, this: Ptr, low: u32, middle: u32, high: u32) -> Ptr {
-    fn_006222c0(e, this, low, middle, high);
+    e.call(0x0062_22c0, &engine_core::args![this, low, middle, high]);
     this
 }
 
@@ -342,7 +353,7 @@ pub fn bhk_tri_sampled_height_field_bv_tree_shape_bhk_tri_sampled_height_field_b
     this: Ptr,
     cinfo: u32,
 ) -> Ptr {
-    fn_00622390(e, this);
+    e.call(0x0062_2390, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), TRI_SAMPLED_SHAPE_VTABLE);
     e.call(TRI_SAMPLED_SHAPE_INIT, &args![this, cinfo]);
     let count = e.mem.u32(TRI_SAMPLED_SHAPE_COUNT);

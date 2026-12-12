@@ -10,18 +10,12 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_div, x87_m32, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// `0087f4c0` (thiscall): a word of the actor passed on to `00613a20`.
-const ACTOR_FORM_WORD: u32 = 0x0087_f4c0;
 /// `00613a20` (thiscall: word, index): the base form's part `index`, or null.
 const BASE_PART: u32 = 0x0061_3a20;
 /// `004b75a0` `BSstristr` (cdecl: haystack, needle).
 const BS_STRISTR: u32 = 0x004b_75a0;
 /// `"child"`.
 const CHILD_TEXT: u32 = 0x0108_6f50;
-/// `008853a0` `Actor::GetHeight` (ST0).
-const ACTOR_GET_HEIGHT: u32 = 0x0088_53a0;
-/// `00567400` `TESObjectREFR::GetScale` (ST0).
-const REFERENCE_GET_SCALE: u32 = 0x0056_7400;
 /// `110.0` (`double`).
 const CHILD_HEIGHT_LIMIT: u32 = 0x0106_ebc8;
 
@@ -47,7 +41,12 @@ pub fn is_child(e: &mut Engine, this: Ptr, skip_height: u8) -> bool {
             let mut found = false;
             let mut index = 0i32;
             while !found && index < 3 {
-                let word = e.call(ACTOR_FORM_WORD, &args![this]).u32();
+                let word = engine_core::abi::RetVal::into_ret(typed_call!(
+                    super::FAMILY,
+                    0x0087_f4c0,
+                    super::actor_core_values::base_sex(e, crate::word_as(this))
+                ))
+                .u32();
                 let part = e.call(BASE_PART, &args![base, word, index]).u32();
                 if part != 0 {
                     let name = e.vcall(part, 0x14, &[]).u32();
@@ -59,9 +58,19 @@ pub fn is_child(e: &mut Engine, this: Ptr, skip_height: u8) -> bool {
         }
     }
     if skip_height == 0 && !child && e.vcall(t, 0x1d0, &[]).u32() != 0 {
-        let height = e.call(ACTOR_GET_HEIGHT, &args![this]).st0;
+        let height = engine_core::abi::RetVal::into_ret(typed_call!(
+            super::FAMILY,
+            0x0088_53a0,
+            super::actor_update::height(e, crate::word_as(this))
+        ))
+        .st0;
         // FSTP double: the height is kept as a double (ST0 already is one here).
-        let scale = e.call(REFERENCE_GET_SCALE, &args![this]).st0;
+        let scale = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7400,
+            crate::cell_refs::refr_ownership::scale(e, crate::word_as(this))
+        ))
+        .st0;
         let ratio = x87_m32(x87_store32(x87_div(height, scale)));
         let limit: f64 = e.global(CHILD_HEIGHT_LIMIT);
         if ratio < limit {
@@ -72,14 +81,13 @@ pub fn is_child(e: &mut Engine, this: Ptr, skip_height: u8) -> bool {
 }
 
 // Typed from 008d4210
-/// After `008c1270`, slots 0x440 and 0x43C (their floats dropped) and, with 3D (slot 0x1D0) and a
-/// process, the process gets the three nodes it lacks: when its slot 0x790 / 0x798 answers 0 the
-/// node named by `008d3f70` / `008d3f80` (`004ade00` on the 3D) is looked up in `011d5bf8`
-/// (`00653270`) and handed to slot 0x794 / 0x79C; when slot 0x7A0 answers 0 the node of
-/// `008d3f90` goes straight to slot 0x7A4.
 pub fn fill_missing_nodes(e: &mut Engine, this: Ptr) {
     let at = this.addr();
-    e.call(0x008c_1270, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x008c_1270,
+        super::actor_p7::refresh_process_values(e, crate::word_as(this))
+    );
     e.vcall(at, 0x440, &[]);
     e.vcall(at, 0x43c, &[]);
     let node = e.vcall(at, 0x1d0, &[]).u32();
@@ -98,7 +106,11 @@ pub fn fill_missing_nodes(e: &mut Engine, this: Ptr) {
         let text = e.call(name, &[]).u32();
         let mut found = e.call(0x004a_de00, &args![node, text]).u32();
         if look_up {
-            found = e.call(0x0065_3270, &args![0x011d_5bf8u32, found]).u32();
+            found = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0065_3270,
+                crate::dispatch::scene::cast_if(e, 0x011d_5bf8u32, crate::word_as(found))
+            );
         }
         let process = e.mem.u32(at + 0x68);
         e.vcall(process, set, &args![found]);

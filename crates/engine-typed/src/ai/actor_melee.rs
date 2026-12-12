@@ -181,7 +181,11 @@ fn at_10(e: &mut Engine, at: u32) -> u32 {
 /// The hit caster's first hit (`00460140`, then `00807770` with 0).
 fn first_hit(e: &mut Engine, caster: u32) -> u32 {
     let first = at_10(e, caster);
-    e.call(0x0080_7770, &args![first, 0u32]).u32()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_7770,
+        crate::magic::telekinesis::element_at(e, crate::word_as(first), 0u32)
+    )
 }
 
 /// The reference a 3D node belongs to (`0056f930`).
@@ -689,7 +693,15 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             0x008a_ff80,
             eye_vector(e, this, Ptr::new(eye_position), Ptr::new(eye_direction), 0)
         );
-        e.call(0x0062_6d20, &args![hit_caster, physics_cell]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6d20,
+            crate::havok::hit_caster::hit_caster_add(
+                e,
+                crate::word_as(hit_caster),
+                crate::word_as(physics_cell)
+            )
+        );
         let controller = typed_call!(
             FAMILY,
             0x0093_1ed0,
@@ -959,7 +971,16 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             e.call(0x0055_33c0, &args![physics_cell]);
             let hit = first_hit(e, caster);
             let hit = same_word(e, hit);
-            e.call(0x0081_f1e0, &args![body_object, impulse, hit]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_f1e0,
+                crate::magic::projectiles::activate_and_slot(
+                    e,
+                    crate::word_as(body_object),
+                    crate::word_as(impulse),
+                    crate::word_as(hit)
+                )
+            );
             e.call(0x0055_33c0, &args![physics_cell]);
             let at = point_at(e, contact);
             typed_call!(
@@ -1039,9 +1060,26 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     havok_world(e, decal_cell)
                 };
                 if decal_world != 0 {
-                    e.call(0x0062_31a0, &args![decal, decal_world]);
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_31a0,
+                        crate::havok::decal_caster::decal_caster_add(
+                            e,
+                            crate::word_as(decal),
+                            crate::word_as(decal_world)
+                        )
+                    );
                     typed_call!(FAMILY, 0x008a_ff30, collector_new(e, Ptr::new(collector)));
-                    e.call(0x0062_3090, &args![decal, contact, collector]);
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_3090,
+                        crate::havok::decal_caster::pair_records(
+                            e,
+                            crate::word_as(decal),
+                            crate::word_as(contact),
+                            crate::word_as(collector)
+                        )
+                    );
                     let count = collected(e, collector);
                     let count = if count & 0x8000_0000 == 0 { count } else { 0 };
                     let random_angle = stored(e.call(0x004a_4240, &[]).f64());

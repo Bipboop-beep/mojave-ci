@@ -13,27 +13,19 @@ use engine_core::{args, typed_call, Engine};
 
 use super::{lifecycle, FAMILY};
 
-/// The game's `operator new` (`cdecl`, the size).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 /// `NiObject`'s constructor (`00a5d3a0`, thiscall).
 const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
 /// The palette's map bucket table allocator (`cdecl`, the size).
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
-/// `_memset` (`cdecl`, (destination, value, size)).
-const MEMSET: u32 = 0x00ec_61c0;
 /// The `NiDefaultAVObjectPalette` and its map's two vtables.
 const PALETTE_VTABLE: u32 = 0x0109_6284;
 const FIXED_STRING_MAP_BASE_VTABLE: u32 = 0x0109_6114;
 const FIXED_STRING_MAP_VTABLE: u32 = 0x0109_618c;
-/// `00a5a390` (the NiAVObject unit's base constructor): what `00a6fae0` jumps to.
-const AV_OBJECT_TAIL: u32 = 0x00a5_a390;
 /// The `NiTriStrips` vtable.
 const TRI_STRIPS_VTABLE: u32 = 0x0109_cd44;
 /// The `NiTriShape` vtable and its size.
 const TRI_SHAPE_VTABLE: u32 = 0x0109_d454;
 const TRI_SHAPE_SIZE: u32 = 0xc4;
-/// The jump target of `00a744c0` (`00a9b140`, `NiParticleMeshes::CopyMembers`' continuation).
-const COPY_MEMBERS_TARGET: u32 = 0x00a9_b140;
 /// The `NiTriStripsData` vtable and its fields (`Xbox PDB`, PC offsets).
 const TRI_STRIPS_DATA_VTABLE: u32 = 0x0109_d8ac;
 const STRIPS: u32 = 0x44;
@@ -73,7 +65,11 @@ const SCREEN_ELEMENT_VTABLE: u32 = 0x0109_f814;
 /// buckets at +0xC, count +0x14 zero, a 0x94-byte bucket table at +0x10 cleared to bucket
 /// count × 4 bytes, then the map vtable) and +0x18 zero. Answers the block.
 pub fn palette_create(e: &mut Engine) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x1cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x1cu32)
+    );
     if block == 0 {
         return 0;
     }
@@ -86,7 +82,16 @@ pub fn palette_create(e: &mut Engine) -> u32 {
     let table = e.call(TABLE_ALLOCATE, &args![0x94u32]).u32();
     let buckets = e.mem.u32(block.wrapping_add(0xc));
     e.mem.set_u32(block.wrapping_add(0x10), table);
-    e.call(MEMSET, &args![table, 0u32, buckets.wrapping_mul(4)]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(
+            e,
+            crate::word_as(table),
+            0u32,
+            crate::word_as(buckets.wrapping_mul(4))
+        )
+    );
     e.mem
         .set_u32(block.wrapping_add(8), FIXED_STRING_MAP_VTABLE);
     e.mem.set_u32(block.wrapping_add(0x18), 0);
@@ -98,7 +103,12 @@ pub fn palette_create(e: &mut Engine) -> u32 {
 /// continues in `00a5a390` with the same `this`, passing its answer on.
 pub fn av_object_construct(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u32(this.addr(), 0x0109_cb9c);
-    e.call(AV_OBJECT_TAIL, &args![this]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_a390,
+        crate::scene::node::object_drop(e, crate::word_as(this))
+    ))
+    .u32()
 }
 
 // Typed from 00a71ce0
@@ -106,7 +116,11 @@ pub fn av_object_construct(e: &mut Engine, this: Ptr) -> u32 {
 /// stores): a new 0xc4-byte block, null when that fails; otherwise the
 /// [`tri_based_geom_construct`] base and the `NiTriStrips` vtable. Answers the block.
 pub fn tri_strips_create(e: &mut Engine) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0xc4u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xc4u32)
+    );
     if block == 0 {
         return 0;
     }
@@ -132,7 +146,16 @@ pub fn tri_shape_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// Unnamed in the engine map (Ghidra names it `CopyMembers`): a jump to `00a9b140`,
 /// passing on `this`, the clone and the cloning process.
 pub fn tri_shape_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning_process: Ptr) {
-    e.call(COPY_MEMBERS_TARGET, &args![this, clone, cloning_process]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_b140,
+        crate::nimain::particle_meshes::copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(cloning_process)
+        )
+    );
 }
 
 // Typed from 00a744d0
@@ -140,7 +163,11 @@ pub fn tri_shape_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning_pro
 /// Gamebryo allocator with the [`tri_based_geom_construct`] constructor and the class's
 /// vtable; null when the allocation fails.
 pub fn tri_shape_create_object(e: &mut Engine) -> Ptr {
-    let object = e.call(OPERATOR_NEW, &args![TRI_SHAPE_SIZE]).u32();
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(TRI_SHAPE_SIZE))
+    );
     if object == 0 {
         return Ptr::NULL;
     }
@@ -207,7 +234,11 @@ pub fn tri_strips_data_default(e: &mut Engine, this: Ptr) -> Ptr {
 /// it): a new 0xc4-byte object, null when the allocation fails; otherwise the base
 /// constructor `00a744a0` and the `NiScreenElements` vtable.
 pub fn screen_elements_create(e: &mut Engine) -> Ptr {
-    let object = e.call(OPERATOR_NEW, &args![SCREEN_ELEMENTS_SIZE]).u32();
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(SCREEN_ELEMENTS_SIZE))
+    );
     if object == 0 {
         return Ptr::NULL;
     }
@@ -292,7 +323,11 @@ pub fn screen_element_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// constructor `00a7b2e0`, the four floats at +0x18, +0x14, +0x10 and +0x0c cleared and the
 /// `NiVectorExtraData` vtable.
 pub fn vector_extra_data_create(e: &mut Engine) -> Ptr {
-    let object = e.call(OPERATOR_NEW, &args![VECTOR_EXTRA_DATA_SIZE]).u32();
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(VECTOR_EXTRA_DATA_SIZE))
+    );
     if object == 0 {
         return Ptr::NULL;
     }
@@ -305,8 +340,6 @@ pub fn vector_extra_data_create(e: &mut Engine) -> Ptr {
 }
 
 // Typed from 00a80fa0
-/// The `NiCollisionObject` default constructor: runs the `NiObject` constructor, stores
-/// the class's vtable and clears the scene object. Returns `this`.
 pub fn collision_object_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(NI_OBJECT_CONSTRUCT, &args![this]);
     e.mem.set_u32(this.addr(), COLLISION_OBJECT_VTABLE);
@@ -315,8 +348,6 @@ pub fn collision_object_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00a80fc0
-/// The `NiCollisionObject` destructor body: stores the class's vtable and continues into
-/// the `NiObject` destructor body (a tail jump).
 pub fn collision_object_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), COLLISION_OBJECT_VTABLE);
     e.call(NI_OBJECT_DESTRUCT, &args![this]);
@@ -380,7 +411,11 @@ pub fn point_light_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// allocation fails.
 pub fn point_light_create(e: &mut Engine) -> Ptr {
     let size = point_light_size(e);
-    let block = e.call(OPERATOR_NEW, &args![size]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(size))
+    );
     if block == 0 {
         return Ptr::new(0);
     }
@@ -421,7 +456,11 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 /// it, counted, in `011f5ae8`, releasing the object held there before. A failed allocation
 /// stores null.
 pub fn shade_property_build(e: &mut Engine) {
-    let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x20u32)
+    );
     let object = if block == 0 {
         0
     } else {
@@ -466,7 +505,11 @@ pub fn shade_property_release(e: &mut Engine) {
 /// +0x18 set to 1, the vtable, the word at +0x1c set to -1), or null when the allocation
 /// fails.
 pub fn shade_property_create(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x20u32)
+    );
     if block == 0 {
         return Ptr::new(0);
     }
@@ -496,8 +539,6 @@ pub fn partition_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00a81bd0
-/// The `NiSkinPartition::Partition` destructor body: the vtable, then the six arrays (+4 to
-/// +0x18) freed with `NiFree`.
 pub fn partition_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let first = e.mem.u32(base + 4);
@@ -573,15 +614,18 @@ pub fn transform_save(e: &mut Engine, this: Ptr, stream: Ptr) {
     });
 }
 
-/// `NiFrustumPlanes::Set` (`00a74e10`).
-const FRUSTUM_PLANES_SET: u32 = 0x00a7_4e10;
-
 // Typed from 00a755d0
 /// `NiFrustumPlanes::Set` on `this` with the object's +0xDC and +0x68.
 pub fn frustum_planes_set(e: &mut Engine, this: Ptr, object: Ptr) {
     let object = object.addr();
-    e.call(
-        FRUSTUM_PLANES_SET,
-        &args![this, object.wrapping_add(0xdc), object.wrapping_add(0x68)],
+    typed_call!(
+        crate::culling::FAMILY,
+        0x00a7_4e10,
+        crate::culling::planes::frustum_planes_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(object.wrapping_add(0xdc)),
+            crate::word_as(object.wrapping_add(0x68))
+        )
     );
 }

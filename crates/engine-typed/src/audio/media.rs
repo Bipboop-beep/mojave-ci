@@ -733,11 +733,17 @@ pub fn fn_0082fb70(e: &mut Engine) {
         if media_object == 0 {
             return;
         }
-        if e.call(
+        if (typed_call!(
+            crate::forms::FAMILY,
             0x0059_7990,
-            &args![media_object, now, in_combat as u32, 0u32],
-        )
-        .bool()
+            crate::forms::media::run_media_set(
+                e,
+                crate::word_as(media_object),
+                crate::word_as(now),
+                crate::word_as(in_combat as u32),
+                0u32
+            )
+        ) != 0)
         {
             return;
         }
@@ -761,7 +767,16 @@ pub fn fn_0082fb70(e: &mut Engine) {
                 0x0096_98a0,
                 crate::ai::playercharacter_p4::fn_009698a0(e, crate::word_as(player))
             );
-            if e.call(0x0059_5600, &args![second, in_combat as u32]).bool() {
+            if (typed_call!(
+                crate::forms::FAMILY,
+                0x0059_5600,
+                crate::forms::media::controller_update(
+                    e,
+                    crate::word_as(second),
+                    crate::word_as(in_combat as u32)
+                )
+            ) != 0)
+            {
                 player_branch = true;
             }
         }
@@ -822,7 +837,11 @@ pub fn fn_0082fb70(e: &mut Engine) {
             e.set_global(CURRENT_MEDIA_OBJECT, object);
             if e.global::<u32>(CURRENT_MEDIA_OBJECT) != 0 {
                 let object: u32 = e.global(CURRENT_MEDIA_OBJECT);
-                e.call(0x0059_5cb0, &args![object]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0059_5cb0,
+                    crate::forms::media::clear_entry(e, crate::word_as(object))
+                );
             }
         }
         if e.global::<u32>(CURRENT_MEDIA_OBJECT) != 0 {
@@ -830,8 +849,17 @@ pub fn fn_0082fb70(e: &mut Engine) {
             if object == 0 {
                 return;
             }
-            if e.call(0x0059_7990, &args![object, now, in_combat as u32, 0u32])
-                .bool()
+            if (typed_call!(
+                crate::forms::FAMILY,
+                0x0059_7990,
+                crate::forms::media::run_media_set(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(now),
+                    crate::word_as(in_combat as u32),
+                    0u32
+                )
+            ) != 0)
             {
                 return;
             }
@@ -839,7 +867,17 @@ pub fn fn_0082fb70(e: &mut Engine) {
         e.set_global(CURRENT_MEDIA_OBJECT, 0u32);
         if e.vcall(region, 0x30, &[]).u32() != 0 && current_kind == 0 {
             let object = e.vcall(region, 0x30, &[]).u32();
-            e.call(0x0059_7990, &args![object, now, 0u32, 0u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0059_7990,
+                crate::forms::media::run_media_set(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(now),
+                    0u8,
+                    0u32
+                )
+            );
         }
         return;
     }

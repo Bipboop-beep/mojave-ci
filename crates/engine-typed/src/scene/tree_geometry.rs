@@ -29,8 +29,6 @@ const POINT_CONSTRUCT: u32 = 0x0068_15c0;
 const WORDS_CONSTRUCT: u32 = 0x0047_4790;
 const WORDS_DESTRUCT: u32 = 0x0047_3f00;
 
-/// `NiTriStripsData`'s, `NiTriShapeData`'s and `NiTriShape`'s constructors.
-const STRIPS_DATA_CONSTRUCT: u32 = 0x00a7_5dc0;
 const SHAPE_DATA_CONSTRUCT: u32 = 0x00a7_b630;
 pub(super) const SHAPE_CONSTRUCT: u32 = 0x00a7_4480;
 /// `NiGeometryData`'s setters: the consistency and the additional
@@ -48,12 +46,9 @@ const WIND_VERTICES_CONSTRUCT: u32 = 0x00bb_33c0;
 const BRANCH_PROPERTY_CONSTRUCT: u32 = 0x00bb_3070;
 const LEAF_PROPERTY_CONSTRUCT: u32 = 0x00bb_3ba0;
 const LEAF_DATA_CONSTRUCT: u32 = 0x00bb_3950;
-const SET_CURVE_SCALAR: u32 = 0x0063_f790;
 const SET_ROCK_SCALE: u32 = 0x0062_1b20;
 const SET_ROCK_SPEED: u32 = 0x0081_9a50;
 const SET_RUSTLE_SPEED: u32 = 0x0080_4cb0;
-/// The wind engine's two speed scales.
-const WIND_ROCK_SCALE: u32 = 0x0059_8040;
 const WIND_RUSTLE_SCALE: u32 = 0x0079_2760;
 /// The `TESObjectTREE` slots of the rock and rustle speeds, and the leaf property's slots that set its
 /// texture and make the additional data of its vertices.
@@ -636,24 +631,26 @@ fn branch_level(e: &mut Engine, this: Ptr<BSTreeModel>, level: u16, locals: Bran
         let triangles = u32::from(e.mem.u16(lengths)).wrapping_sub(2);
         let method = if tangents { NORMALS_WITH_TANGENTS } else { 0 };
         let count = used_count(e, used);
-        e.call(
-            STRIPS_DATA_CONSTRUCT,
-            &args![
-                block,
+        typed_call!(
+            crate::geometry::FAMILY,
+            0x00a7_5dc0,
+            crate::geometry::nimain_objects::tri_strips_data_construct(
+                e,
+                crate::word_as(block),
                 u32::from(count),
-                positions,
-                normals,
+                crate::word_as(positions),
+                crate::word_as(normals),
                 0u32,
-                coordinates,
+                crate::word_as(coordinates),
                 1u32,
-                method,
-                triangles,
+                crate::word_as(method),
+                crate::word_as(triangles),
                 1u32,
-                length,
-                indices
-            ],
+                crate::word_as(length),
+                crate::word_as(indices)
+            )
         )
-        .u32()
+        .addr()
     });
     let slot = level_slot(e, this, BSTreeModel::pspBranchData, level);
     assign(e, slot, data);
@@ -855,12 +852,20 @@ fn new_leaf_shader_data(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
     assign(e, held, made);
     let curve = x87_quiet(e.get(this, BSTreeModel::fCurveScalar));
     let data = pointer(e, held);
-    e.call(SET_CURVE_SCALAR, &args![data, curve]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_f790,
+        crate::sky::runs::store_float_at_0c(e, crate::word_as(data), crate::word_as(curve))
+    );
     if e.get(this, BSTreeModel::pSpeedTree).is_null() || wind_engine(e, this) == 0 {
         return;
     }
     let wind = wind_engine(e, this);
-    let scale = x87_store32(e.call(WIND_ROCK_SCALE, &args![wind]).f64());
+    let scale = x87_store32(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0059_8040,
+        crate::forms::media::level_float(e, crate::word_as(wind))
+    )));
     let data = pointer(e, held);
     e.call(SET_ROCK_SCALE, &args![data, scale]);
     let wind = wind_engine(e, this);

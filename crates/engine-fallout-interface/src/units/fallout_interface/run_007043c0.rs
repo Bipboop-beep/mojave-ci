@@ -33,7 +33,7 @@ fn manager_ready(e: &mut Engine) -> bool {
 /// otherwise false.
 pub fn fn_007043d0(e: &mut Engine) -> u8 {
     if manager_ready(e) {
-        fn_00704400(e)
+        e.call(0x0070_4400, &[]).u8()
     } else {
         0
     }
@@ -54,7 +54,7 @@ pub fn fn_00704400(e: &mut Engine) -> u8 {
 /// Unnamed (cdecl, a `bool`): with the interface manager ready, `00704450(value)`.
 pub fn fn_00704420(e: &mut Engine, value: u8) {
     if manager_ready(e) {
-        fn_00704450(e, value);
+        e.call(0x0070_4450, &engine_core::args![value]);
     }
 }
 

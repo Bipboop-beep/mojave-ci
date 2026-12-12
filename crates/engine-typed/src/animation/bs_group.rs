@@ -25,11 +25,9 @@ const ANIM_GROUP_SEQUENCE_SIZE: u32 = 0x78;
 /// The `NiControllerSequence` base constructor (`00a316a0`), the sequence destruct
 /// (`004eeb00`) and the counted pointer init (`00633c90`).
 const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
-const SEQUENCE_DESTRUCT: u32 = 0x004e_eb00;
 /// The node's world translation get (`0043c490`), the bip node's
 /// `UpdateBipOnly` (`004efe80`) and the zero vector (`011f426c`).
 const NODE_WORLD_TRANSLATION: u32 = 0x0043_c490;
-const BIP_NODE_UPDATE_BIP_ONLY: u32 = 0x004e_fe80;
 const ZERO_VECTOR: u32 = 0x011f_426c;
 /// The sequence's begin time (`00759450`), end time (`00508100`) and state (`008041a0`), the
 /// animation group play (`00494740`) and clear (`00496080`).
@@ -83,7 +81,11 @@ pub fn bs_anim_group_sequence_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(SEQUENCE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x004e_eb00,
+        crate::animation::anim_group_sequence::destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -150,7 +152,16 @@ pub fn animation_update_bip_only(
     }
     let accum_root = e.get(this, Animation::pAccumRoot).addr();
     let root = super::helpers::pointer_get(e, a + Animation::pAnimRoot.off);
-    e.call(BIP_NODE_UPDATE_BIP_ONLY, &args![root, time, accum_root]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x004e_fe80,
+        crate::animation::bip::update_bip_only(
+            e,
+            crate::word_as(root),
+            crate::word_as(time),
+            crate::word_as(accum_root)
+        )
+    );
     let accum_root = e.get(this, Animation::pAccumRoot).addr();
     if accum_root != 0 {
         if !out.is_null() {

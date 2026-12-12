@@ -115,8 +115,6 @@ const STRING_SET: u32 = 0x0040_37f0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const POINTER_CONSTRUCT_DEFAULT: u32 = 0x0066_94e0;
-/// The VATS menu's command and destructor.
-const VATS_COMMAND_CONSTRUCT: u32 = 0x009c_a4a0;
 const VATS_MENU_DESTRUCT: u32 = 0x007e_9130;
 
 /// `Tile::GetMenu` (Xbox PDB).
@@ -888,7 +886,11 @@ pub fn fn_00720040(e: &mut Engine, this: Ptr) -> Ptr {
         0x0072_3750,
         fn_00723750(e, Ptr::new(base.wrapping_add(0xb0)))
     );
-    e.call(VATS_COMMAND_CONSTRUCT, &args![base.wrapping_add(0x11c)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009c_a4a0,
+        crate::ai::run_009ca4a0::construct(e, crate::word_as(base.wrapping_add(0x11c)))
+    );
     zero_words(e, base.wrapping_add(0x28), 0x80);
     e.mem.set_u8(base.wrapping_add(0xf8), 0);
     e.mem.set_u8(base.wrapping_add(0x104), 0);

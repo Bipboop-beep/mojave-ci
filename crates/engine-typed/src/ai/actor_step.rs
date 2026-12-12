@@ -961,7 +961,6 @@ const RELOAD_GUARD: u32 = 0x011c_5cb4;
 const SAVE_FORM_UPDATE: u32 = 0x0060_56f0;
 const REFRACTION_ON: u32 = 0x005b_9b00;
 const FIRST_PERSON: u32 = 0x004e_af60;
-const SCALE_VALUE: u32 = 0x0059_8040;
 const SET_SCALE_VALUE: u32 = 0x0056_7490;
 
 /// The process's 3D update flags (slot 0x478): the byte at +0x18c for `008d87e0`, false for
@@ -1025,7 +1024,11 @@ pub fn update_3d_model(e: &mut Engine, this: Ptr, actor: Ptr) {
         }
     }
     if flags & 0x10 != 0 {
-        let value = e.call(SCALE_VALUE, &args![actor]).f32();
+        let value = typed_call!(
+            crate::forms::FAMILY,
+            0x0059_8040,
+            crate::forms::media::level_float(e, crate::word_as(actor))
+        );
         e.call(SET_SCALE_VALUE, &args![actor, value]);
     }
     clear_update_flags_slot(e, process);
@@ -1303,7 +1306,6 @@ const NEXT_LIGHT: u32 = 0x00e9_3000;
 const EXTRA_LIGHT_DATA: u32 = 0x0057_25f0;
 const SCENE_NODE_OF: u32 = 0x009b_0900;
 const NODE_PAIR: u32 = 0x004e_6540;
-const PAIR_POINT: u32 = 0x0063_77e0;
 
 /// A double constant of the exe.
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -1532,7 +1534,12 @@ fn lit_scene(
         }
         if node != 0 {
             let pair = e.call(NODE_PAIR, &args![node]).u32();
-            let point = e.call(PAIR_POINT, &args![pair]).u32();
+            let point = typed_call!(
+                crate::sky::FAMILY,
+                0x0063_77e0,
+                crate::sky::precipitation::member_at_c8(e, crate::word_as(pair))
+            )
+            .addr();
             let first_length = point_length(e, point);
             let pair = e.call(NODE_PAIR, &args![node]).u32();
             let point = typed_call!(FAMILY, 0x0092_3000, member_at_d4(e, pair));
@@ -2192,7 +2199,6 @@ const FADE_REFERENCE: u32 = 0x3f0;
 const FADE_MOVE: u32 = 0x3f4;
 const FADE_PLAYER_SETTING: u32 = 0x011c_d7c8;
 const FADE_ACTOR_SETTING: u32 = 0x011c_dab8;
-const SCRIPT_MOVE_TO: u32 = 0x005c_cb20;
 const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
 const DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 const FADE_IN: u32 = 0x008f_e8f0;
@@ -2303,7 +2309,18 @@ pub fn fade_update(e: &mut Engine, this: Ptr, actor: u32) -> bool {
                         let [cell, x, y, z] =
                             [0u32, 4, 8, 12].map(|at| e.mem.u32(block.wrapping_add(at)));
                         let [x, y, z] = [x, y, z].map(x87_quiet_bits);
-                        e.call(SCRIPT_MOVE_TO, &args![actor, cell, x, y, z]);
+                        typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005c_cb20,
+                            crate::scripts::commands::c::script_move_to_function_base(
+                                e,
+                                crate::word_as(actor),
+                                crate::word_as(cell),
+                                crate::word_as(x),
+                                crate::word_as(y),
+                                crate::word_as(z)
+                            )
+                        );
                         let block = e.mem.u32(process.wrapping_add(FADE_MOVE));
                         e.call(OPERATOR_DELETE, &args![block]);
                     }

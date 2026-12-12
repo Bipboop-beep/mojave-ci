@@ -13,19 +13,12 @@ use crate::{ai, animation, dispatch, draw, draw_f, game_update, multibound, path
 
 /// `Moon`'s vtable (`0104ed28`).
 const MOON_VTABLE: u32 = 0x0104_ed28;
-/// `operator new` (`00401000`) and `vector constructor iterator` (`00401050`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const VECTOR_CONSTRUCTOR: u32 = 0x0040_1050;
 /// `BSStringT<char>`: constructor (`004037b0`), destructor (`004037d0`) and the formatted
 /// write (`00406f60`, `cdecl`); the `eh vector` iterators (`00ec782f`, `00ec5fce`).
 const BS_STRING_CONSTRUCTOR: u32 = 0x0040_37b0;
 const BS_STRING_DESTRUCTOR: u32 = 0x0040_37d0;
 const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
-const VECTOR_DESTRUCTOR_ITERATOR: u32 = 0x00ec_5fce;
-/// The allocation scope `00404eb0`/`00404ee0`.
-const SCOPE_OPEN: u32 = 0x0040_4eb0;
-const SCOPE_CLOSE: u32 = 0x0040_4ee0;
 /// The source file name the allocation scope opens with (`0104ece4`).
 const SOURCE_FILE: u32 = 0x0104_ece4;
 /// The format of the phase texture names (`0104eccc`).
@@ -53,15 +46,10 @@ const POINT2_CONSTRUCTOR: u32 = 0x0045_2dc0;
 const COLOR_A_CONSTRUCTOR: u32 = 0x0041_4430;
 /// `-1.0` (`double`, `0101a6b0`).
 const MINUS_ONE: u32 = 0x0101_a6b0;
-/// Gamebryo's allocations (`00aa13e0` objects, `00aa1070` buffers).
-const NI_NEW: u32 = 0x00aa_13e0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 /// `NiTriShape::NiTriShape` (`00a74410`, nine words) and the `NiNode` constructor
 /// (`00a5ecb0`).
 const NI_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00a7_4410;
-const NI_NODE_CONSTRUCTOR: u32 = 0x00a5_ecb0;
-/// The node call the meshes and nodes are given 1 with (`004902f0`).
-const NODE_SET_FLAG: u32 = 0x0049_02f0;
 /// The alpha property: its constructor (`004391c0`, 0x1C bytes) and setters
 /// (`0049ed90` with 1, `00439340` with 6, `00439390` with 0).
 const ALPHA_PROPERTY_CONSTRUCTOR: u32 = 0x0043_91c0;
@@ -70,7 +58,6 @@ const ALPHA_SET_BLEND: u32 = 0x0043_9340;
 const ALPHA_SET_TEST: u32 = 0x0043_9390;
 /// `NiAVObject::AttachProperty` (`00439410`) and `GetProperty` (`00a59d30`).
 const ATTACH_PROPERTY: u32 = 0x0043_9410;
-const GET_PROPERTY: u32 = 0x00a5_9d30;
 /// `BSShaderData::BSShaderData` (`00baf3c0`) and `BSShaderData::Convert`
 /// (`00bb0180`, two words); the block is 0xB8 bytes.
 const SHADER_DATA_CONSTRUCTOR: u32 = 0x00ba_f3c0;
@@ -114,10 +101,7 @@ const ZERO: u32 = 0x0101_2060;
 /// sky's colour (`005a8080`); the moon phase index (`011cca80`).
 const DAYS_CHANGED_OWNER: u32 = 0x011d_e45c;
 const CALENDAR: u32 = 0x011d_e7b8;
-const DAYS_PASSED: u32 = 0x0086_7de0;
-const SKY_HOUR: u32 = 0x0096_6a20;
 const SKY_OBJECT: u32 = 0x0059_bb30;
-const SKY_OBJECT_VALUE: u32 = 0x0084_d030;
 const PHASE_INDEX: u32 = 0x011c_ca80;
 
 // Typed from 00634a70
@@ -139,7 +123,11 @@ pub fn moon_constructor(
     size: u32,
 ) -> Ptr {
     let t = this.addr();
-    e.call(0x0063_f830, &args![this]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_f830,
+        crate::sky::skyobject::sky_object_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(t, MOON_VTABLE);
     for offset in [0x08u32, 0x0c, 0x10, 0x14] {
         typed_call!(
@@ -159,9 +147,17 @@ pub fn moon_constructor(
         ],
     );
     e.with_stack(0x10, |e, scope| {
-        e.call(
-            SCOPE_OPEN,
-            &args![scope, 0x21u32, 1u32, SOURCE_FILE, 0x32u32],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(scope),
+                0x21u32,
+                1u8,
+                crate::word_as(SOURCE_FILE),
+                0x32u32
+            )
         );
         // Seam (JIP LN NVSE's SetMoonTexture): an answer means JIP set the eight texture
         // names itself, in place of the seven formatted ones.
@@ -205,7 +201,11 @@ pub fn moon_constructor(
             pointer_set(e, t + offset, 0);
         }
         e.set(this_typed, Moon::eUpdateMoonTexture, 0);
-        e.call(SCOPE_CLOSE, &args![scope]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(scope))
+        );
     });
     this
 }
@@ -252,9 +252,16 @@ pub fn moon_destructor(e: &mut Engine, this: Ptr) {
         e.vcall(parent, DETACH_CHILD_SLOT, &args![root]);
     }
     pointer_set(e, t + 4, 0);
-    e.call(
-        VECTOR_DESTRUCTOR_ITERATOR,
-        &args![t + 0x18, 8u32, 8u32, BS_STRING_DESTRUCTOR],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(t + 0x18),
+            8u32,
+            crate::word_as(8u32),
+            crate::word_as(BS_STRING_DESTRUCTOR)
+        )
     );
     for offset in [0x14u32, 0x10, 0x0c, 0x08] {
         typed_call!(
@@ -273,11 +280,26 @@ pub fn moon_destructor(e: &mut Engine, this: Ptr) {
 /// `new T[count]` of `size`-byte elements constructed by `constructor` (null when the
 /// allocation fails).
 fn new_array(e: &mut Engine, size: u32, count: u32, constructor: u32) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![size * count]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size * count))
+    )
+    .addr();
     if block == 0 {
         return 0;
     }
-    e.call(VECTOR_CONSTRUCTOR, &args![block, size, count, constructor]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1050,
+        crate::dispatch::math::construct_array(
+            e,
+            crate::word_as(block),
+            crate::word_as(size),
+            crate::word_as(count),
+            crate::word_as(constructor)
+        )
+    );
     block
 }
 
@@ -344,7 +366,11 @@ fn new_quad_shape(
     uvs: u32,
     triangles: u32,
 ) -> u32 {
-    let block = e.call(NI_NEW, &args![0xc4u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xc4u32)
+    );
     if block == 0 {
         return 0;
     }
@@ -357,11 +383,20 @@ fn new_quad_shape(
 
 /// A new `NiNode` (0xAC bytes, null when the allocation fails).
 fn new_node(e: &mut Engine) -> u32 {
-    let block = e.call(NI_NEW, &args![0xacu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xacu32)
+    );
     if block == 0 {
         0
     } else {
-        e.call(NI_NODE_CONSTRUCTOR, &args![block, 0u32]).u32()
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_ecb0,
+            crate::scene::node::node_new(e, crate::word_as(block), 0u32)
+        )
+        .addr()
     }
 }
 
@@ -377,7 +412,11 @@ enum TextureName {
 /// update state.
 fn load_texture(e: &mut Engine, this: Ptr, mesh_slot: u32, name: TextureName, status: u32) {
     let mesh = pointer_get(e, this.addr() + mesh_slot);
-    let property = e.call(GET_PROPERTY, &args![mesh, 3u32]).u32();
+    let property = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(e, crate::word_as(mesh), crate::word_as(3u32))
+    );
     e.with_stack(4, |e, texture| {
         typed_call!(
             animation::FAMILY,
@@ -427,9 +466,17 @@ fn load_texture(e: &mut Engine, this: Ptr, mesh_slot: u32, name: TextureName, st
 pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
     let t = this.addr();
     e.with_stack(0x10, |e, scope| {
-        e.call(
-            SCOPE_OPEN,
-            &args![scope, 0x21u32, 1u32, SOURCE_FILE, 0x66u32],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(scope),
+                0x21u32,
+                1u8,
+                crate::word_as(SOURCE_FILE),
+                0x66u32
+            )
         );
         typed_call!(
             FAMILY,
@@ -450,9 +497,17 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
         let shadow_colors = new_array(e, 0x10, 4, COLOR_ELEMENT_CONSTRUCTOR);
         let one = 1.0f32.to_bits();
         let red = e.with_stack(0x10, |e, color| {
-            e.call(
-                COLOR_A_CONSTRUCTOR,
-                &args![color.addr(), one, 0u32, 0u32, one],
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_4430,
+                crate::extra_data::records::color_new(
+                    e,
+                    color.addr(),
+                    crate::word_as(one),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(one)
+                )
             );
             (0..4)
                 .map(|i| e.mem.u32(color.addr() + 4 * i))
@@ -474,7 +529,11 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
         let shape = new_quad_shape(e, vertices, normals, colors, uvs, triangles);
         pointer_set(e, t + 0x10, shape);
         let mesh = pointer_get(e, t + 0x10);
-        e.call(NODE_SET_FLAG, &args![mesh, 1u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_02f0,
+            crate::animation::anim_object::node_set_flag(e, crate::word_as(mesh), 1u8)
+        );
         let shape = new_quad_shape(
             e,
             shadow_vertices,
@@ -485,10 +544,18 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
         );
         pointer_set(e, t + 0x14, shape);
         let mesh = pointer_get(e, t + 0x14);
-        e.call(NODE_SET_FLAG, &args![mesh, 1u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_02f0,
+            crate::animation::anim_object::node_set_flag(e, crate::word_as(mesh), 1u8)
+        );
 
         // The moon mesh's alpha property, held in a local `NiPointer`.
-        let block = e.call(NI_NEW, &args![0x1cu32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x1cu32)
+        );
         let alpha = if block == 0 {
             0
         } else {
@@ -566,7 +633,11 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
         pointer_set(e, t + 0x0c, node);
         for slot in [8u32, 0x0c] {
             let node = pointer_get(e, t + slot);
-            e.call(NODE_SET_FLAG, &args![node, 1u32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_02f0,
+                crate::animation::anim_object::node_set_flag(e, crate::word_as(node), 1u8)
+            );
         }
         for (parent, child) in [(8u32, 0x10u32), (0x0c, 0x14), (4, 0x0c), (4, 8)] {
             let parent = pointer_get(e, t + parent);
@@ -591,7 +662,11 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
         });
         let root = pointer_get(e, t + 4);
         e.call(PREPARE_OBJECT, &args![root, 0u32, 0u32]);
-        e.call(SCOPE_CLOSE, &args![scope]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(scope))
+        );
     });
 }
 
@@ -628,11 +703,24 @@ fn hide(e: &mut Engine, this: Ptr, slot: u32, hidden: bool) {
 /// The material property (type 3, of type `0xD`) of the mesh at `slot`, or null.
 fn material(e: &mut Engine, this: Ptr, slot: u32) -> u32 {
     let mesh = pointer_get(e, this.addr() + slot);
-    let has = if e.call(GET_PROPERTY, &args![mesh, 3u32]).u32() == 0 {
+    let has = if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(e, crate::word_as(mesh), crate::word_as(3u32))
+    ) == 0
+    {
         false
     } else {
         let mesh = pointer_get(e, this.addr() + slot);
-        let property = e.call(GET_PROPERTY, &args![mesh, 3u32]).u32();
+        let property = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(mesh),
+                crate::word_as(3u32)
+            )
+        );
         typed_call!(
             pathing::FAMILY,
             0x0044_1110,
@@ -641,7 +729,15 @@ fn material(e: &mut Engine, this: Ptr, slot: u32) -> u32 {
     };
     if has {
         let mesh = pointer_get(e, this.addr() + slot);
-        e.call(GET_PROPERTY, &args![mesh, 3u32]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(mesh),
+                crate::word_as(3u32)
+            )
+        )
     } else {
         0
     }
@@ -666,13 +762,27 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
         let rotation = scope + 0x10;
         let second = rotation + 0x24;
         let product = second + 0x24;
-        e.call(
-            SCOPE_OPEN,
-            &args![scope, 0x21u32, 1u32, SOURCE_FILE, 0x124u32],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(scope),
+                0x21u32,
+                1u8,
+                crate::word_as(SOURCE_FILE),
+                0x124u32
+            )
         );
-        e.call(
+        typed_call!(
+            crate::ai::FAMILY,
             0x008d_0600,
-            &args![t, sky.addr(), x87_quiet_bits(time.to_bits())],
+            crate::ai::process_lists::print_lists(
+                e,
+                crate::word_as(t),
+                sky.addr(),
+                crate::word_as(x87_quiet_bits(time.to_bits()))
+            )
         );
         let this_typed = this.cast::<Moon>();
         if x87_load32(e.get(this_typed, Moon::fLastPosUpdate)) == e.global::<f64>(NO_UPDATE_DOUBLE)
@@ -687,7 +797,11 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
             0x0047_c850,
             draw::shapes::answers_false(e, owner)
         ) {
-            let days = e.call(DAYS_PASSED, &args![CALENDAR]).u32();
+            let days = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0086_7de0,
+                crate::dispatch::misc_018::fn_00867de0(e, crate::word_as(CALENDAR))
+            );
             // `FILD qword` of the 32-bit `days - 1` with a zero high word.
             let elapsed = f64::from(days.wrapping_sub(1));
             let hours = x87_mul(elapsed, e.global::<f64>(HOURS_PER_DAY));
@@ -695,7 +809,11 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
             let position = x87_quiet_bits(e.global::<u32>(START_POSITION));
             e.set(this_typed, Moon::fPos, position);
         }
-        let hour = e.call(SKY_HOUR, &args![sky.addr()]).f64();
+        let hour = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0096_6a20,
+            crate::ai::playercharacter_p3::fn_00966a20(e, crate::word_as(sky.addr()))
+        ));
         let last = e.get(this_typed, Moon::fLastPosUpdate);
         let mut passed = x87_store32(x87_sub(hour, x87_m32(last)));
         if x87_load32(passed) < e.global::<f64>(ZERO) {
@@ -723,7 +841,11 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
             let turned = x87_sub(position, e.global::<f64>(FULL_TURN));
             e.set(this_typed, Moon::fPos, x87_store32(turned));
         }
-        let hour = e.call(SKY_HOUR, &args![sky.addr()]).f64();
+        let hour = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0096_6a20,
+            crate::ai::playercharacter_p3::fn_00966a20(e, crate::word_as(sky.addr()))
+        ));
         e.set(this_typed, Moon::fLastPosUpdate, x87_store32(hour));
         let moon_fade = x87_store32(f64::from(typed_call!(
             FAMILY,
@@ -736,7 +858,11 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
             shadow_fade(e, Ptr::new(t))
         )));
         let object = e.call(SKY_OBJECT, &args![sky.addr()]).u32();
-        let value = x87_store32(e.call(SKY_OBJECT_VALUE, &args![object]).f64());
+        let value = x87_store32(typed_call!(
+            crate::scripts::FAMILY,
+            0x0084_d030,
+            crate::scripts::run::float_at_c(e, crate::word_as(object))
+        ));
         let shadow = f32::from_bits(x87_quiet_bits(shadow_fade));
         let sky_value = f32::from_bits(x87_quiet_bits(value));
         let shadow_fade = x87_store32(f64::from(typed_call!(
@@ -773,7 +899,11 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
             ) == 0
             {
                 hide(e, this, 4, true);
-                e.call(SCOPE_CLOSE, &args![scope]);
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0040_4ee0,
+                    crate::scene::helpers::scope_leave(e, crate::word_as(scope))
+                );
                 return;
             }
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
@@ -852,7 +982,11 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
                 }
             }
         }
-        e.call(SCOPE_CLOSE, &args![scope]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(scope))
+        );
     });
 }
 

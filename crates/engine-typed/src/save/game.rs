@@ -75,8 +75,6 @@ const HISTORY_DESTRUCT: u32 = 0x0084_df30;
 const GAME_SET_FLAG_ONE: u32 = 0x007d_6bd0;
 const LOAD_FORM_BUFFER_CONSTRUCT: u32 = 0x0086_43b0;
 const LOAD_FORM_BUFFER_LOAD_DATA: u32 = 0x0086_4540;
-const LOAD_FORM_BUFFER_DELETE: u32 = 0x0081_db60;
-const LOAD_FORM_BUFFER_DESTRUCT: u32 = 0x0081_db90;
 const UNLOADED_FORM_BUFFER_CONSTRUCT: u32 = 0x0044_dee0;
 const UNLOADED_FORM_BUFFER_CREATE_LOAD_BUFFER: u32 = 0x0086_6480;
 const UNLOADED_FORM_BUFFER_ADVANCED: u32 = 0x0086_6390;
@@ -300,7 +298,11 @@ fn warn_type_mismatch(e: &mut Engine, format: u32, form: u32, form_id: u32, save
 /// its slot in the form buffer array.
 fn drop_form_buffer(e: &mut Engine, array: Ptr, index: u32, buffer: Ptr, zero_slot: u32) {
     if !buffer.is_null() {
-        e.call(LOAD_FORM_BUFFER_DELETE, &args![buffer, 1u32]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_db60,
+            crate::magic::projectiles::load_game_buffer_delete(e, crate::word_as(buffer), 1u32)
+        );
     }
     e.mem.set_u32(zero_slot, 0);
     e.call(ARRAY_SET_AT, &args![array, index, zero_slot]);
@@ -2108,7 +2110,14 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr, changes_map: Ptr, form_id_map: Ptr
                     )
                 );
             }
-            e.call(LOAD_FORM_BUFFER_DESTRUCT, &args![buffer]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_db90,
+                crate::magic::projectiles::load_game_buffer_destruct_entry(
+                    e,
+                    crate::word_as(buffer)
+                )
+            );
         } else if !form_id_map.is_null() {
             let stored_buffer = e.mem.u32(value.wrapping_add(4));
             e.mem.set_u32(entry_word_slot, stored_buffer);

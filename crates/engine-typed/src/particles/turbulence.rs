@@ -38,10 +38,6 @@ const INFO_SIZE: u32 = 0x1c;
 /// The class's vtable and its `NiRTTI` record.
 const VTABLE: u32 = 0x010b_e774;
 const RTTI: u32 = 0x0120_2698;
-/// The Ni allocation (`00aa13e0`), the field modifier's constructor (`00c31ff0`), member copy
-/// (`00c32020`), `IsEqual` (`00c32060`), `LoadBinary` (`00c32120`) and `GetViewerStrings`
-/// (`00c322b0`).
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const FIELD_CONSTRUCTOR: u32 = 0x00c3_1ff0;
 const FIELD_COPY_MEMBERS: u32 = 0x00c3_2020;
 const FIELD_IS_EQUAL: u32 = 0x00c3_2060;
@@ -54,8 +50,6 @@ const LONG_UPDATE_TIME: u32 = 0x0102_2958;
 const MIN_FREQUENCY: u32 = 0x0103_2980;
 const RAND_MAX: u32 = 0x0102_9790;
 const ONE_DOUBLE: u32 = 0x0101_2070;
-/// `_rand` (`00ecadb8`) and the square-root helper (`00ec6040`).
-const RAND: u32 = 0x00ec_adb8;
 const SQRT: u32 = 0x00ec_6040;
 /// `NiGetViewerString` (`00a7d330`) and its float overload (`00a7d550`), and "Frequency".
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -64,7 +58,11 @@ const FREQUENCY_NAME: u32 = 0x010b_e818;
 
 /// `2 * rand() / 32767.0 - 1.0` stored as a float, in `R`.
 fn random_signed<R: Real>(e: &mut Engine) -> u32 {
-    let r = R::narrow(f64::from(e.call(RAND, &args![]).i32()));
+    let r = R::narrow(f64::from(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_adb8,
+        crate::crt::math::rand(e)
+    )));
     let rand_max = R::narrow(e.global::<f64>(RAND_MAX));
     let one = R::narrow(e.global::<f64>(ONE_DOUBLE));
     ((r + r) / rand_max - one).store()
@@ -116,7 +114,11 @@ fn squared_offset<R: Real>(e: &mut Engine, vertex: u32, translate: u32, offset: 
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(0x00c3_1750, &args![this]);
     if flags & 1 != 0 {
-        e.call(0x00aa_1460, &args![this, 0x3cu32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x3cu32)
+        );
     }
     this
 }
@@ -218,7 +220,11 @@ fn upate_no_attenuation_in<R: Real>(e: &mut Engine, this: Ptr, data: Ptr) {
 /// copied, the frequency copied (quieted) and the interval set from it (`1 / frequency`, or
 /// 10000.0 below 0.0001). Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
-    let block = e.call(NI_ALLOCATE, &args![0x3cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x3cu32)
+    );
     if block != 0 {
         e.call(FIELD_CONSTRUCTOR, &args![block]);
         e.mem.set_u32(block + FREQUENCY, 0.0f32.to_bits());
@@ -334,7 +340,11 @@ fn update_in<R: Real>(e: &mut Engine, this: Ptr, time: u32, data: Ptr) {
                 let x = random_signed::<R>(e);
                 let y = random_signed::<R>(e);
                 // The third value subtracts 1.0 (an `FLD1`) instead of the double at `01012070`.
-                let r = R::narrow(f64::from(e.call(RAND, &args![]).i32()));
+                let r = R::narrow(f64::from(typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_adb8,
+                    crate::crt::math::rand(e)
+                )));
                 let rand_max = R::narrow(e.global::<f64>(RAND_MAX));
                 let z = ((r + r) / rand_max - R::ONE).store();
                 let denominator =

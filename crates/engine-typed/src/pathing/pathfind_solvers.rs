@@ -144,8 +144,6 @@ const LOS_MAP_FIND_TRIANGLE: u32 = 0x006e_1770;
 const MAX_COST_SEARCH_BUILD_NODE_PATH: u32 = 0x006a_b4a0;
 /// `cdecl (navmesh list)`: fills the list.
 const NAVMESH_LIST_FILL: u32 = 0x006d_91d0;
-/// `ECX` = covered-move request: the address of its `CoverLocation` (this + 0xC8).
-const COVERED_MOVE_COVER_POINT: u32 = 0x0063_77e0;
 /// `cdecl (request, distance, flag)`: whether a covered move for the request's destination is
 /// possible.
 const COVERED_MOVE_CHECK: u32 = 0x0099_d480;
@@ -2328,7 +2326,12 @@ pub fn fn_006d2c80(
             if e.call(COVERED_MOVE_CHECK, &args![copy, distance, 1u32])
                 .bool()
             {
-                let cover_point = e.call(COVERED_MOVE_COVER_POINT, &args![copy]).u32();
+                let cover_point = typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_77e0,
+                    crate::sky::precipitation::member_at_c8(e, crate::word_as(copy))
+                )
+                .addr();
                 let cover_target = at(-0x1fc);
                 e.call(
                     LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
@@ -2359,7 +2362,12 @@ pub fn fn_006d2c80(
                     )
                 );
                 if solved {
-                    let cover_point = e.call(COVERED_MOVE_COVER_POINT, &args![copy]).u32();
+                    let cover_point = typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_77e0,
+                        crate::sky::precipitation::member_at_c8(e, crate::word_as(copy))
+                    )
+                    .addr();
                     typed_call!(
                         FAMILY,
                         0x006d_30b0,

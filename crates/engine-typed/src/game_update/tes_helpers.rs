@@ -48,9 +48,7 @@ const FILE_FINDER: u32 = 0x011f_81dc;
 const FILE_FINDER_EXIST: u32 = 0x00af_e0d0;
 /// The interior cell's and the grid's members `00456a60` and `00456aa0` dispatch to.
 const CELL_QUERY: u32 = 0x0055_4910;
-const GRID_QUERY: u32 = 0x004b_ad40;
 const CELL_TOGGLE_SETTING: u32 = 0x0055_49d0;
-const GRID_TOGGLE_SETTING: u32 = 0x004b_ae20;
 /// The byte settings `00456aa0` toggles and `00456c90` stores; a byte setting's value is at +4
 /// (`00408d60`).
 const TOGGLE_SETTING: u32 = 0x011c_a2dc;
@@ -68,7 +66,6 @@ const WORLD_SAVE: u32 = 0x00c6_7430;
 const WORLD_FLAG: u32 = 0x011c_3c0d;
 /// `TES`'s byte at +0x60 and the grid's member `00456cb0` hands it to.
 const TES_BYTE_60: u32 = 0x60;
-const GRID_SET_BYTE_60: u32 = 0x004b_aca0;
 /// The node kinds' hidden bits (`00457000`).
 const KIND_FLAGS: u32 = 0x011c_a08c;
 /// `00456d00`: the water kind, the last kind the cells take, the kind the grid's cells leave out
@@ -263,7 +260,12 @@ pub fn cell_or_grid_query(e: &mut Engine, this: Ptr) -> u32 {
         e.call(CELL_QUERY, &args![cell]).u32()
     } else {
         let grid = tes_grid(e, this.addr());
-        e.call(GRID_QUERY, &args![grid]).u32()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_ad40,
+            crate::game_update::grid_cell_array::fn_004bad40(e, crate::word_as(grid))
+        ))
+        .u32()
     }
 }
 
@@ -280,7 +282,16 @@ pub fn toggle_cell_setting(e: &mut Engine, this: Ptr) -> u32 {
         e.call(CELL_TOGGLE_SETTING, &args![cell, value]).u32()
     } else {
         let grid = tes_grid(e, this.addr());
-        e.call(GRID_TOGGLE_SETTING, &args![grid, value]).u32()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_ae20,
+            crate::game_update::grid_cell_array::fn_004bae20(
+                e,
+                crate::word_as(grid),
+                crate::word_as(value)
+            )
+        ))
+        .u32()
     }
 }
 
@@ -367,7 +378,15 @@ pub fn set_byte_60(e: &mut Engine, this: Ptr, value: u8) {
         return;
     }
     let grid = tes_grid(e, this.addr());
-    e.call(GRID_SET_BYTE_60, &args![grid, u32::from(value)]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_aca0,
+        crate::game_update::grid_cell_array::fn_004baca0(
+            e,
+            crate::word_as(grid),
+            crate::word_as(u32::from(value))
+        )
+    );
 }
 
 /// A cell's node of `kind` (`00456fc0`) hidden or shown.

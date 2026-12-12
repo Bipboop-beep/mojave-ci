@@ -59,9 +59,6 @@ const NI_ALLOCATE_CHARS: u32 = 0x00aa_1070;
 /// The memory manager and its allocate (`thiscall`, size).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-/// The `NiTextureTransform` constructor (`thiscall`, `RET 0x14`: translate pointer, rotation
-/// float, scale pointer, centre pointer, method).
-const TEXTURE_TRANSFORM_CONSTRUCTOR: u32 = 0x00a8_8eb0;
 /// The float a new transform's centre gets in both coordinates.
 const TRANSFORM_CENTRE: u32 = 0x0101_6248;
 /// The float stored as the scaled time while flag bit 5 is set.
@@ -349,18 +346,20 @@ pub fn update(e: &mut Engine, this: Ptr, update_data: u32) {
                         e.mem.set_u32(points.wrapping_add(offset), word);
                         offset = offset.wrapping_add(4);
                     }
-                    e.call(
-                        TEXTURE_TRANSFORM_CONSTRUCTOR,
-                        &args![
-                            block,
-                            points,
-                            zero,
-                            points.wrapping_add(8),
-                            points.wrapping_add(0x10),
+                    typed_call!(
+                        crate::geometry::FAMILY,
+                        0x00a8_8eb0,
+                        crate::geometry::nimain_transform::transform_construct(
+                            e,
+                            crate::word_as(block),
+                            crate::word_as(points),
+                            crate::word_as(zero),
+                            crate::word_as(points.wrapping_add(8)),
+                            crate::word_as(points.wrapping_add(0x10)),
                             2u32
-                        ],
+                        )
                     )
-                    .u32()
+                    .addr()
                 })
             };
             let map = e.mem.u32(at.wrapping_add(MAP));

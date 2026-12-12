@@ -60,8 +60,6 @@ const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `NiPosData::GuaranteeKeysAtStartAndEnd` (`00a48f70`) and `GetSequenceData` (`00a49140`).
 const POS_DATA_GUARANTEE_KEYS: u32 = 0x00a4_8f70;
 const POS_DATA_GET_SEQUENCE_DATA: u32 = 0x00a4_9140;
-/// `NiObject::IsEqual` (`00c85800`) and `NiInterpolator::GetSequenceInterpolator` (`00a57050`).
-const OBJECT_IS_EQUAL: u32 = 0x00c8_5800;
 const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 /// `00439090` (`thiscall` on a point, the other's address): nonzero when the two differ.
 const POINT_DIFFERS: u32 = 0x0043_9090;
@@ -402,7 +400,12 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// `IsEqual` (`00c85800`), the values not differing (`00439090`), and the data in both or neither,
 /// with both equal by the data's own `IsEqual` (slot +0x5c).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5800,
+        crate::havok::world_object::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) != 0)
+    {
         return false;
     }
     if e.call(

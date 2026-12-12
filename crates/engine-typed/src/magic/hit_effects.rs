@@ -18,9 +18,6 @@ const HIT_FLAG: u32 = 0x011d_c034;
 const HIT_SHADER: u32 = 0x011c_3588;
 /// The player (`PlayerCharacter*` global at `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `00403e20` (`thiscall`): the address of a setting's value (+4), or of a zeroed float at
-/// `01202800` for a null setting.
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// The setting at `011d15e0` whose float value scales the range.
 const RANGE_SETTING: u32 = 0x011d_15e0;
 /// The reference vtable slot +0x1F4: the address of its position (three floats), and +0x22C:
@@ -31,11 +28,8 @@ const SLOT_22C: u32 = 0x22c;
 /// written to the out point, whose address it returns; `004a7290` (`thiscall` on a point): its
 /// length in `ST0`.
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
-const POINT_LENGTH: u32 = 0x004a_7290;
 /// `00477ba0` (`thiscall`): bit 0x800000 of the form flags (+8) of the reference.
 const FORM_FLAG_800000: u32 = 0x0047_7ba0;
-/// The allocator `00aa13e0` (`cdecl`, one word: the size).
-const ALLOCATE: u32 = 0x00aa_13e0;
 /// The `MagicShaderHitEffect` constructor `0081f580` (`thiscall`, three words: target,
 /// shader word, float).
 const SHADER_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_f580;
@@ -46,8 +40,6 @@ const SLOT_C4: u32 = 0xc4;
 /// The process lists (`011e0e80`), `AddTempEffect` (`00973fd0`, one word) and
 /// `FinishMagicShaderHitEffect` (`00974a50`, two words: reference, shader word).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
-const FINISH_MAGIC_SHADER_HIT_EFFECT: u32 = 0x0097_4a50;
 
 // Typed from 0080cec0
 /// Unnamed in the engine map (no arguments): clears the byte at `011dc034`.
@@ -89,7 +81,11 @@ pub fn shader_hit_distance_test(e: &mut Engine, reference: u32, flag: u8) -> boo
         return false;
     }
     let zero = x87_store32(0.0);
-    let value = e.call(SETTING_VALUE, &args![RANGE_SETTING]).u32();
+    let value = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(RANGE_SETTING))
+    );
     let range = x87_store32(x87_mul(x87_load32(zero), x87_m32(e.mem.u32(value))));
     let square = x87_store32(x87_mul(x87_load32(range), x87_m32(range)));
     let distance = e.with_stack(0x20, |e, frame| {
@@ -105,7 +101,11 @@ pub fn shader_hit_distance_test(e: &mut Engine, reference: u32, flag: u8) -> boo
         let point = e
             .call(POINT_DIFFERENCE, &args![player_position, difference, other])
             .u32();
-        e.call(POINT_LENGTH, &args![point]).f64()
+        f64::from(engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x004a_7290,
+            crate::pathing::point::length_squared(e, crate::word_as(point))
+        ))
     });
     let close_enough = x87_load32(square) > distance;
     if close_enough
@@ -117,7 +117,11 @@ pub fn shader_hit_distance_test(e: &mut Engine, reference: u32, flag: u8) -> boo
         && !e.call(FORM_FLAG_800000, &args![reference]).bool()
     {
         if flag == 0 {
-            let block = e.call(ALLOCATE, &args![0x6cu32]).u32();
+            let block = engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, 0x6cu32)
+            );
             let effect = if block == 0 {
                 0
             } else {
@@ -129,7 +133,15 @@ pub fn shader_hit_distance_test(e: &mut Engine, reference: u32, flag: u8) -> boo
                 .u32()
             };
             if e.vcall(effect, SLOT_C4, &args![]).bool() {
-                e.call(ADD_TEMP_EFFECT, &args![PROCESS_LISTS, effect]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0097_3fd0,
+                    crate::ai::process_lists::add_temp_effect(
+                        e,
+                        crate::word_as(PROCESS_LISTS),
+                        crate::word_as(effect)
+                    )
+                );
             } else if effect != 0 {
                 e.vcall(effect, 0, &args![1u32]);
             }
@@ -137,9 +149,15 @@ pub fn shader_hit_distance_test(e: &mut Engine, reference: u32, flag: u8) -> boo
         return true;
     }
     if flag != 0 {
-        e.call(
-            FINISH_MAGIC_SHADER_HIT_EFFECT,
-            &args![PROCESS_LISTS, reference, shader],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_4a50,
+            crate::ai::process_lists::processlists_finish_magic_shader_hit_effect(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(reference),
+                crate::word_as(shader)
+            )
         );
     }
     false
@@ -168,10 +186,6 @@ pub fn magic_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-/// `00633c90` (`thiscall`, one word): constructs a reference-counted pointer from the word.
-const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-/// `0066b0d0` (`thiscall`, one word): assigns the word to a reference-counted pointer.
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// `0044dee0` (`thiscall`, no stack words): constructs the member at +0x38
 /// (`LoadedDataSubBuffer`, Xbox PDB).
 const SUB_BUFFER_CONSTRUCT: u32 = 0x0044_dee0;
@@ -190,11 +204,43 @@ pub fn magic_model_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
         magic_hit_effect_construct(e, this)
     );
     e.mem.set_u32(base, 0x0107_b24c);
-    e.call(POINTER_CONSTRUCT, &args![base + 0x30, 0u32]);
-    e.call(POINTER_CONSTRUCT, &args![base + 0x34, 0u32]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base + 0x30),
+            engine_core::Ptr::new(0)
+        )
+    );
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base + 0x34),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.call(SUB_BUFFER_CONSTRUCT, &args![base + 0x38]);
-    e.call(POINTER_ASSIGN, &args![base + 0x30, 0u32]);
-    e.call(POINTER_ASSIGN, &args![base + 0x34, 0u32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x30),
+            engine_core::Ptr::new(0)
+        )
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x34),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u8(base + 0x29, 0);
     e.mem.set_u32(base + 0x2c, 0);
     e.mem.set_u8(base + 0x28, 0);
@@ -222,13 +268,45 @@ pub fn magic_shader_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
     );
     e.mem.set_u32(base, 0x0107_b70c);
     e.call(ARRAY_38_CONSTRUCT, &args![base + 0x38]);
-    e.call(POINTER_CONSTRUCT, &args![base + 0x48, 0u32]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base + 0x48),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.call(ARRAY_50_CONSTRUCT, &args![base + 0x50]);
-    e.call(POINTER_CONSTRUCT, &args![base + 0x68, 0u32]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(base + 0x68),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u32(base + 0x30, 0);
-    e.call(POINTER_ASSIGN, &args![base + 0x68, 0u32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x68),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_f32(base + 0x34, 0.0);
-    e.call(POINTER_ASSIGN, &args![base + 0x48, 0u32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + 0x48),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u8(base + 0x28, 0);
     e.mem.set_u32(base + 0x2c, 0);
     e.mem.set_u8(base + 0x4c, 0);

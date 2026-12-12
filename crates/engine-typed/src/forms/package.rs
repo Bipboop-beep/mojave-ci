@@ -107,8 +107,6 @@ const PACKAGE_SOURCE_FILE: u32 = 0x0106_85dc;
 /// source, 0) and comparison (other).
 const SCHEDULE_SIZE: u32 = 8;
 const CONDITIONS_SIZE: u32 = 8;
-const CONDITIONS_COPY: u32 = 0x0068_0a70;
-const CONDITIONS_COMPARE: u32 = 0x0068_0b70;
 /// The idle collection: its size, constructor, deleting destructor (flags), and its slots copying
 /// another (`CopyComponent`) and comparing with one.
 const IDLE_COLLECTION_SIZE: u32 = 0x10;
@@ -166,8 +164,6 @@ const ZERO: f64 = 0.0;
 /// action's `InitItem` (the package), the location's type setter.
 const WARNING_COUNT: u32 = 0x0046_e8a0;
 const LOCATION_INIT_ITEM: u32 = 0x0067_f760;
-const CONDITIONS_INIT_ITEM: u32 = 0x0068_0a20;
-const IDLE_COLLECTION_INIT_ITEM: u32 = 0x0047_9b00;
 const SLOT_DATA_INIT_ITEM: u32 = 0x10;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -898,13 +894,31 @@ pub fn set_schedule(e: &mut Engine, this: u32, source: u32) {
 pub fn set_conditions(e: &mut Engine, this: u32, source: u32) {
     let list = at(this, CONDITIONS);
     if source != 0 {
-        e.call(CONDITIONS_COPY, &args![list, source, 0u32]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0a70,
+            crate::scripts::condition::condition_list_copy(
+                e,
+                crate::word_as(list),
+                crate::word_as(source),
+                0u32
+            )
+        );
         return;
     }
     e.with_stack(CONDITIONS_SIZE, |e, empty| {
         let empty = empty.addr();
         typed_call!(FAMILY, 0x0068_0890, conditions::construct(e, empty));
-        e.call(CONDITIONS_COPY, &args![list, empty, 0u32]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0a70,
+            crate::scripts::condition::condition_list_copy(
+                e,
+                crate::word_as(list),
+                crate::word_as(empty),
+                0u32
+            )
+        );
         typed_call!(FAMILY, 0x0068_08b0, conditions::destruct(e, empty));
     });
 }
@@ -1069,7 +1083,17 @@ pub fn compare(e: &mut Engine, this: u32, form: u32) -> bool {
         e,
         at(this, CONDITIONS),
         at(other, CONDITIONS),
-        |e, mine, theirs| e.call(CONDITIONS_COMPARE, &args![mine, theirs]).u8() != 0,
+        |e, mine, theirs| {
+            u8::from(typed_call!(
+                crate::scripts::FAMILY,
+                0x0068_0b70,
+                crate::scripts::condition::condition_lists_differ(
+                    e,
+                    crate::word_as(mine),
+                    crate::word_as(theirs)
+                )
+            )) != 0
+        },
     ) {
         return true;
     }
@@ -1156,11 +1180,27 @@ pub fn init_item(e: &mut Engine, this: u32) {
     }
     let conditions = at(this, CONDITIONS);
     if conditions != 0 {
-        e.call(CONDITIONS_INIT_ITEM, &args![conditions, this]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0a20,
+            crate::scripts::condition::condition_init_item(
+                e,
+                crate::word_as(conditions),
+                crate::word_as(this)
+            )
+        );
     }
     let idles = e.mem.u32(at(this, IDLE_COLLECTION));
     if idles != 0 {
-        e.call(IDLE_COLLECTION_INIT_ITEM, &args![idles, this]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_9b00,
+            crate::forms::bgs_idle_collection::init_item(
+                e,
+                crate::word_as(idles),
+                crate::word_as(this)
+            )
+        );
     }
     let data = e.mem.u32(at(this, DATA));
     if data != 0 {

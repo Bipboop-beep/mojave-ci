@@ -19,8 +19,6 @@ const BASE_CONSTRUCT: u32 = 0x009c_a680;
 const BASE_DESTRUCT: u32 = 0x009c_a6c0;
 /// The `CombatProcedureAttackLow` vtable (`01090aec`, RTTI `.?AVCombatProcedureAttackLow@@`).
 const VTABLE: u32 = 0x0109_0aec;
-/// `operator delete` (`00401030`, `cdecl`, one word).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 // Typed from 009cbb50
 /// Unnamed in the engine map (`thiscall`, no stack word): stores the vtable at +0 of `this`,
@@ -57,7 +55,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x009c_bb50, destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

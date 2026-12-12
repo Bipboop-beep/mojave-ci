@@ -13,8 +13,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 /// The player reference (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// The actor test that makes the player's perks apply (`00566950`).
-const ACTOR_TEST: u32 = 0x0056_6950;
 /// The entry point table: 16 bytes per entry point, its name (+0), the filter argument count
 /// (byte +4) and the function type (byte +0xC).
 const ENTRY_POINT_TABLE: u32 = 0x0119_6ee0;
@@ -81,7 +79,13 @@ pub fn handle_entry_point(e: &mut Engine, entry_point: u32, actor: Ptr, extra: &
     let original = actor.addr();
     let mut owner = actor.addr();
     let mut forced = false;
-    if owner != e.global::<u32>(PLAYER) && e.call(ACTOR_TEST, &args![owner]).bool() {
+    if owner != e.global::<u32>(PLAYER)
+        && (typed_call!(
+            crate::ai::FAMILY,
+            0x0056_6950,
+            crate::ai::movement::force_next_update(e, crate::word_as(owner))
+        ) != 0)
+    {
         forced = true;
         // JIP LN's O18 (`uNPCPerks`): an answer keeps the actor as the owner.
         let jip_keeps = e.jip_patches() & engine_core::extend::jip_patches::NPC_PERKS != 0

@@ -13,15 +13,11 @@ const VIEWER_FORMAT: u32 = 0x0109_c380;
 
 /// `FLD dword` as a value: the float widened to a double, a signalling NaN quieted.
 #[inline]
-fn widen(bits: u32) -> f64 {
+pub(super) fn widen(bits: u32) -> f64 {
     f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(bits)))
 }
 
 // Typed from 00a69a60
-/// `NiPlane::GetViewerString` (engine map; thiscall, one word): a new block of
-/// `strlen(prefix) + 0x38` bytes (`00aa1070`) holding the normal and the constant as
-/// `"(%g,%g,%g), %g"` (`NiSprintf`, each float widened to a `double`); the prefix itself is
-/// not printed. Answers the block.
 pub fn get_viewer_string(e: &mut Engine, this: Ptr<NiPlane>, prefix: u32) -> u32 {
     let mut at = prefix;
     while e.mem.u8(at) != 0 {

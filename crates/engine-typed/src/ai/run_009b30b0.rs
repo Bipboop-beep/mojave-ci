@@ -23,13 +23,6 @@ use engine_core::{args, typed_call, Engine};
 const FLOAT_SLOT_GETTER: u32 = 0x0056_0d30;
 /// `00622570`: called with the result object and a `bool` (one stack word).
 const RESULT_FROM_BOOL: u32 = 0x0062_2570;
-/// `00401030`: the memory release the scalar deleting destructors call (cdecl, one word).
-const RELEASE: u32 = 0x0040_1030;
-/// `Projectile::Projectile` (`009bbc70`, Xbox PDB): `thiscall`, one word (`RET 4`).
-const PROJECTILE_CONSTRUCT: u32 = 0x009b_bc70;
-/// `009bbef0` (unnamed, `projectile`): the other `Projectile` constructor
-/// (`thiscall`, eight words, `RET 0x20`).
-const PROJECTILE_CONSTRUCT_WITH: u32 = 0x009b_bef0;
 /// The `FlameProjectile` vtables (RTTI `.?AVFlameProjectile@@`): at `+0` and at `+0x18`.
 const FLAME_VTABLE: u32 = 0x0108_f2f4;
 const FLAME_SECOND_VTABLE: u32 = 0x0108_f2e8;
@@ -38,28 +31,13 @@ const SET_KIND: u32 = 0x004f_15a0;
 /// `005de0a0` (unnamed, `tesscriptfunctions` per the engine map): `thiscall`, two words
 /// (`RET 8`): a flag mask and whether to set it.
 const SET_FLAG: u32 = 0x005d_e0a0;
-/// `009bda10` (unnamed, `projectile`): `thiscall`, no stack words.
-const PROJECTILE_INITIALIZE: u32 = 0x009b_da10;
-/// `00874480` (unnamed, `main` per the engine map): `thiscall`; the source object.
-const SOURCE_OBJECT: u32 = 0x0087_4480;
-/// `0043d410` (unnamed, `modelloader`): `thiscall`, three words (`RET 0xc`);
-/// constructs a point.
-const POINT_CONSTRUCT: u32 = 0x0043_d410;
-/// `00461130` (unnamed): `thiscall`, returns `this + 0x68` (the node's world rotation).
-const WORLD_ROTATE: u32 = 0x0046_1130;
 /// `NiMatrix3::Inverse` (`004b45b0`, Xbox PDB): `thiscall`, one word (`RET 4`).
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
 /// `NiMatrix3::operator*` (`0043f8d0`, engine map `NiMatrix3::operatorP`): `thiscall`,
 /// two words (`RET 8`).
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-/// `009b3da0` (unnamed, `run_009b36f0`): `cdecl`, one word; a float in `ST0`.
-const NODE_EXTENT: u32 = 0x009b_3da0;
 /// The `double` the extent is scaled by (`0x0106b9e8`, the float 0.9 widened).
 const EXTENT_SCALE: u32 = 0x0106_b9e8;
-/// `0063f7b0` (unnamed): `thiscall`; removes the list's first node.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-/// `009c2ff0` (unnamed, `projectile`): `thiscall`, no stack words.
-const PROJECTILE_CLEAR_IMPACTS: u32 = 0x009c_2ff0;
 
 // Typed from 009b30b0
 /// Compares the values [`slot_3`] reads from `this` and from `other`: sets up `result` through
@@ -74,8 +52,6 @@ pub fn compare_slot_3(e: &mut Engine, this: Ptr, result: Ptr, other: Ptr) -> Ptr
 }
 
 // Typed from 009b3100
-/// The `float` at the address `00560d30` gives for the member at `this + 0x10` and index 3,
-/// loaded into `ST0`.
 pub fn slot_3(e: &mut Engine, this: Ptr) -> f32 {
     let slot = e
         .call(FLOAT_SLOT_GETTER, &args![this.byte_add(0x10), 3u32])
@@ -90,23 +66,27 @@ pub fn constant_two(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 009b3130
-/// Scalar deleting destructor: runs the destructor `009b3f80`, then releases the object
-/// (`00401030`) when bit 0 of `flags` is set. Returns `this`.
 pub fn flame_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x009b_3f80, run_009b36f0::base_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(RELEASE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 009b3490
-/// Scalar deleting destructor: runs the destructor `009bb940`, then releases the object
-/// (`00401030`) when bit 0 of `flags` is set. Returns `this`.
 pub fn havok_object_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x009b_b940, run_009bb940::release_object(e, this));
     if flags & 1 != 0 {
-        e.call(RELEASE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -127,7 +107,11 @@ fn finish_construct(e: &mut Engine, this: Ptr) {
 /// `Projectile::Projectile` (`009bbc70`) with the byte `flag`, then its vtables and fields
 /// ([`finish_construct`]). Returns `this`.
 pub fn flame_construct(e: &mut Engine, this: Ptr, flag: u8) -> Ptr {
-    e.call(PROJECTILE_CONSTRUCT, &args![this, u32::from(flag)]);
+    typed_call!(
+        FAMILY,
+        0x009b_bc70,
+        super::projectile::projectile_ctor(e, crate::word_as(this), u32::from(flag))
+    );
     finish_construct(e, this);
     this
 }
@@ -150,28 +134,27 @@ pub fn flame_construct_with(
     float_a: f32,
     float_b: f32,
 ) -> Ptr {
-    e.call(
-        PROJECTILE_CONSTRUCT_WITH,
-        &args![
-            this,
-            first,
-            second,
-            third,
-            point_x,
-            point_y,
-            point_z,
-            x87_quiet_bits(float_a.to_bits()),
-            x87_quiet_bits(float_b.to_bits())
-        ],
+    typed_call!(
+        FAMILY,
+        0x009b_bef0,
+        super::projectile::fn_009bbef0(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third),
+            crate::word_as(point_x),
+            crate::word_as(point_y),
+            crate::word_as(point_z),
+            crate::word_as(x87_quiet_bits(float_a.to_bits())),
+            crate::word_as(x87_quiet_bits(float_b.to_bits()))
+        )
     );
     finish_construct(e, this);
     this
 }
 
 // Typed from 009b32b0
-/// Unnamed in the engine map (`ECX` only; a `FlameProjectile` function): sets its flags
-/// (`005de0a0`: 0x10, 1, 2 and 0x20 cleared, 8, 0x80 and 0x100 set, in that order), then
-/// `009bda10`.
 pub fn flame_set_flags(e: &mut Engine, this: Ptr) {
     for (mask, set) in [
         (0x10u32, 0u32),
@@ -184,37 +167,57 @@ pub fn flame_set_flags(e: &mut Engine, this: Ptr) {
     ] {
         e.call(SET_FLAG, &args![this, mask, set]);
     }
-    e.call(PROJECTILE_INITIALIZE, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x009b_da10,
+        super::projectile::fn_009bda10(e, crate::word_as(this))
+    );
 }
 
 // Typed from 009b3320
-/// Unnamed in the engine map (`ECX` only; a `FlameProjectile` function): with a node (slot
-/// `+0x1d0`), when the source object (`00874480`, no null test) gives one through its slot
-/// `+0x20c`, passes a zero point (`0043d410`) to the node's slot `+0xb8` and stores at
-/// `+0x94` the node's world rotation (`00461130` of slot `+0x1d0` again) times the inverse
-/// of the source's (`004b45b0`, `0043f8d0`; nine words copied); then the float at `+0x154`
-/// becomes the node's extent (`009b3da0`) times the `double` at `0x0106b9e8`.
 pub fn flame_update_rotation(e: &mut Engine, this: Ptr) {
     let p = this.addr();
     let node = e.vcall(p, 0x1d0, &[]).u32();
     if node == 0 {
         return;
     }
-    let object = e.call(SOURCE_OBJECT, &args![this]).u32();
+    let object = typed_call!(
+        crate::setup::FAMILY,
+        0x0087_4480,
+        crate::setup::pass::word_fc(e, crate::word_as(this))
+    );
     let source = e.vcall(object, 0x20c, &[]).u32();
     if source != 0 {
         e.with_stack(0x60, |e, frame| {
             let point = frame.addr();
             let inverse_out = frame.addr().wrapping_add(0xc);
             let product_out = frame.addr().wrapping_add(0x30);
-            e.call(POINT_CONSTRUCT, &args![point, 0.0f32.to_bits(), 0u32, 0u32]);
+            typed_call!(
+                crate::game_update::FAMILY,
+                0x0043_d410,
+                crate::game_update::frame::update_data_new(
+                    e,
+                    crate::word_as(point),
+                    crate::word_as(0.0f32.to_bits()),
+                    0u8,
+                    0u8
+                )
+            );
             e.vcall(node, 0xb8, &args![point]);
-            let source_rotate = e.call(WORLD_ROTATE, &args![source]).u32();
+            let source_rotate = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(source))
+            );
             let inverse = e
                 .call(MATRIX_INVERSE, &args![source_rotate, inverse_out])
                 .u32();
             let own = e.vcall(p, 0x1d0, &[]).u32();
-            let own_rotate = e.call(WORLD_ROTATE, &args![own]).u32();
+            let own_rotate = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1130,
+                crate::forms::unplaced_members::member_68(e, crate::word_as(own))
+            );
             let product = e
                 .call(MATRIX_MULTIPLY, &args![own_rotate, product_out, inverse])
                 .u32();
@@ -222,7 +225,11 @@ pub fn flame_update_rotation(e: &mut Engine, this: Ptr) {
             e.mem.write(p.wrapping_add(0x94), &words);
         });
     }
-    let extent = e.call(NODE_EXTENT, &args![node]).f64();
+    let extent = f64::from(typed_call!(
+        FAMILY,
+        0x009b_3da0,
+        super::run_009b36f0::particle_size(e, crate::word_as(node))
+    ));
     let scale = f64::from_bits(e.mem.u64(EXTENT_SCALE));
     e.mem
         .set_u32(p.wrapping_add(0x154), x87_store32(x87_mul(extent, scale)));
@@ -253,8 +260,16 @@ pub fn flame_clear_impacts(e: &mut Engine, this: Ptr) {
                 havok_object_scalar_deleting_destructor(e, Ptr::new(item), 1)
             );
         }
-        e.call(LIST_REMOVE_HEAD, &args![p.wrapping_add(0x88)]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(p.wrapping_add(0x88)))
+        );
     }
-    e.call(PROJECTILE_CLEAR_IMPACTS, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x009c_2ff0,
+        super::projectile::fn_009c2ff0(e, crate::word_as(this))
+    );
     e.mem.set_u8(p.wrapping_add(0x90), 0);
 }

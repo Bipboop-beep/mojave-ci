@@ -59,15 +59,15 @@ pub fn fn_006368f0(e: &mut Engine, sky: u32) -> bool {
         return false;
     }
     let climate = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sky));
-    if fn_00636980(e, climate) == 0 {
+    if e.call(0x0063_6980, &engine_core::args![climate]).u32() == 0 {
         return false;
     }
     let days = e.call(CALENDAR_GET_DAYS, &args![CALENDAR]).u32();
     let climate = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sky));
-    let cycle = fn_00636980(e, climate) << 3;
+    let cycle = e.call(0x0063_6980, &engine_core::args![climate]).u32() << 3;
     let rest = days % cycle;
     let climate = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sky));
-    let phase = rest / fn_00636980(e, climate);
+    let phase = rest / e.call(0x0063_6980, &engine_core::args![climate]).u32();
     if phase == e.global::<u32>(LAST_MOON_PHASE) {
         return false;
     }

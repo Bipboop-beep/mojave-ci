@@ -16141,7 +16141,6 @@ fn container_item_extra_save() {
 fn container_item_extra_save_entry() {
     Diff::new(entry!(0x0048_1310, container_item_extra::save_entry(u32)))
         .forms()
-        .translation_calls_plainly(&[0x0040_e6c0])
         .goes_by_address(&[0x0048_5990])
         .local_at(0x0048_5990, 1, 8)
         .local_at(0x0046_2230, 0, 8)

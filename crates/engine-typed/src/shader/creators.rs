@@ -12,7 +12,6 @@ use engine_core::{args, Engine};
 /// stream count), the Ni allocation (`00aa13e0`) and shader 0x18's constructor (`00ba53f0`).
 const RENDERER: u32 = 0x011f_9508;
 const DECLARATION_CREATE: u32 = 0x00e7_6700;
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const SHADER_CONSTRUCT: u32 = 0x00ba_53f0;
 /// `BSShaderTextureSet`'s constructor (`0051d0d0`), the base `LinkObject` (`00a950c0`) and the base
 /// `RegisterStreamables` (`00a99e40`).
@@ -25,7 +24,11 @@ const REGISTER_STREAMABLES: u32 = 0x00a9_9e40;
 /// a `BSShaderTextureSet` in them, answering what the constructor answers; 0 when the allocation
 /// fails.
 pub fn texture_set_create_object(e: &mut Engine) -> u32 {
-    let block = e.call(NI_ALLOCATE, &args![0x38u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x38u32)
+    );
     if block == 0 {
         return 0;
     }
@@ -93,7 +96,11 @@ pub fn make_shader_18(e: &mut Engine) -> Ptr {
         &args![0u32, 4u32, 6u32, 0x8000_0000u32, 0u32, 0xau32, 1u32, 0u32],
     );
     e.vcall(declaration, 0xb4, &args![]);
-    let block = e.call(NI_ALLOCATE, &args![0x12cu32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x12cu32)
+    );
     let shader = if block != 0 {
         e.call(SHADER_CONSTRUCT, &args![block, declaration]).u32()
     } else {

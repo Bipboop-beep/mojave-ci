@@ -2163,12 +2163,10 @@ const RTTI_CONTROLLER_KIND: u32 = 0x011f_3714;
 const RTTI_CONTROLLER_TARGET_KIND: u32 = 0x011f_371c;
 const SLOT_CONTROLLER_TARGET: u32 = 0xc4;
 const QUATERNION_IDENTITY: u32 = 0x011a_9ea4;
-const SEQUENCE_TEXT_KEYS: u32 = 0x0070_0300;
 const TEXT_KEY_TEXT: u32 = 0x0071_7e50;
 const TEXT_KEY_PREFIX_A: u32 = 0x0101_dcc0;
 const SEQUENCE_PRIORITY: u32 = 0x004e_f9a0;
 const GROUP_BONE_PRIORITY: u32 = 0x0050_8d90;
-const SEQUENCE_FLOAT_3C: u32 = 0x0059_8040;
 const SHADER_ACCUMULATOR_TEST: u32 = 0x00b6_3680;
 const NODE_WORLD_TRANSLATION: u32 = 0x0043_c490;
 const DOUBLE_MICRO: u32 = 0x0101_dae8;
@@ -2354,7 +2352,11 @@ pub fn sync_sequences(e: &mut Engine, this: Ptr, sequence: Ptr, group: u16) -> P
 
 /// The text keys of `sequence` as (entry array, count): `00700300` then [`text_key_entries`].
 fn text_keys_of(e: &mut Engine, sequence: u32) -> (u32, u32) {
-    let keys = e.call(SEQUENCE_TEXT_KEYS, &args![sequence]).u32();
+    let keys = typed_call!(
+        crate::interface::FAMILY,
+        0x0070_0300,
+        crate::interface::interface_ranges::fn_00700300(e, crate::word_as(sequence))
+    );
     e.with_stack(4, |e, count| {
         let entries = typed_call!(
             FAMILY,
@@ -2448,7 +2450,11 @@ pub fn text_key_after(e: &mut Engine, this: Ptr, slot: i32, prefix: Ptr, time: P
     if sequence == 0 || prefix.is_null() {
         return 0;
     }
-    let limit = e.call(SEQUENCE_FLOAT_3C, &args![sequence]).f32();
+    let limit = typed_call!(
+        crate::forms::FAMILY,
+        0x0059_8040,
+        crate::forms::media::level_float(e, crate::word_as(sequence))
+    );
     let (entries, count) = text_keys_of(e, sequence);
     let length = typed_call!(
         crate::forms::FAMILY,
@@ -2604,7 +2610,6 @@ pub fn reset_accum_root(e: &mut Engine, this: Ptr) {
 const NODE_SKIN: u32 = 0x0043_fad0;
 const KF_MODEL_ADD_REF: u32 = 0x0043_be10;
 const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
-const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const MODEL_LOADER_LOAD_KF: u32 = 0x0044_71c0;
 const SOURCE_FILE: u32 = 0x0101_d930;
 const SPRINTF_S: u32 = 0x0040_6d00;
@@ -3025,7 +3030,11 @@ pub fn add_animations_from_list(e: &mut Engine, this: Ptr, list: Ptr) {
                 0x0040_1030,
                 crate::draw_f::memory::operator_delete(e, crate::word_as(name))
             );
-            e.call(SIMPLE_LIST_POP_FRONT, &args![list]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(list))
+            );
         }
         if !list.is_null() {
             typed_call!(
@@ -3896,7 +3905,11 @@ pub fn animation_setup(
                     0x0040_1030,
                     crate::draw_f::memory::operator_delete(e, crate::word_as(name))
                 );
-                e.call(SIMPLE_LIST_POP_FRONT, &args![list]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(list))
+                );
             }
             if ni_pointer_get(e, a + Animation::p_accum_root.off) != 0 {
                 let accum_root = ni_pointer_get(e, a + Animation::p_accum_root.off);
@@ -4406,7 +4419,6 @@ const MODEL_QUEUE_NOT_EMPTY: u32 = 0x0049_3830;
 const QUEUED_MODEL_COUNTER: u32 = 0x011c_56e8;
 const SEQUENCE_SCALED_TIME: u32 = 0x004e_ec60;
 const SEQUENCE_STEP_FLAG: u32 = 0x011e_0783;
-const GROUP_IS_SPECIAL_TYPE: u32 = 0x005f_4d60;
 const GROUP_PLAY_NOTES: u32 = 0x005f_2b60;
 const ACTOR_GET_ANIM_GROUP: u32 = 0x0089_7910;
 const VATS_CURRENT_ACTION: u32 = 0x009c_71c0;
@@ -4797,7 +4809,11 @@ pub fn update(e: &mut Engine, this: Ptr, actor: Ptr, delta_time: f32, time_overr
             let model = e.mem.u32(cell);
             typed_call!(FAMILY, 0x0049_0500, add_animation(e, this, model, false));
             e.call(KF_MODEL_RELEASE, &args![model]);
-            e.call(SIMPLE_LIST_POP_FRONT, &args![queue]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(queue))
+            );
             if !e.call(MODEL_QUEUE_NOT_EMPTY, &args![this]).bool() {
                 break;
             }
@@ -5432,7 +5448,11 @@ fn update_movement_and_notes(
             let first = e.mem.u32(current_sequence_at(this, 1));
             if first != 0 && mask & 0xf != 0 {
                 let group = typed_call!(FAMILY, 0x0048_f7f0, sequence_group(e, Ptr::new(first)));
-                if e.call(GROUP_IS_SPECIAL_TYPE, &args![group]).bool() {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_4d60,
+                    crate::forms::run_005e::challenge_group_1(e, crate::word_as(group))
+                ) {
                     use_override = true;
                 }
                 let first = e.mem.u32(current_sequence_at(this, 1));

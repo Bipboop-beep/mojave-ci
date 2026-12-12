@@ -150,7 +150,7 @@ pub fn grid_cell_array_scalar_deleting_destructor(
     this: Ptr<GridCellArray>,
     flags: u32,
 ) -> Ptr<GridCellArray> {
-    fn_004ba400(e, this);
+    e.call(0x004b_a400, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -165,8 +165,8 @@ pub fn grid_cell_array_scalar_deleting_destructor(
 /// runs the `GridArray` destructor body.
 pub fn fn_004ba400(e: &mut Engine, this: Ptr<GridCellArray>) {
     e.set(this, GridCellArray::vfptr, GRID_CELL_ARRAY_VTABLE);
-    grid_cell_array_kill_all(e, this);
-    grid_cell_array_clear_canopy_shadow_mask_texture(e, this);
+    e.call(0x004b_a600, &engine_core::args![this]);
+    e.call(0x004b_aec0, &engine_core::args![this]);
     let slots = e.get(this, GridCellArray::pGridCellA);
     e.call(MEMORY_FREE, &args![slots]);
     e.call(SMART_POINTER_DESTRUCTOR, &args![this.byte_add(0x24)]);
@@ -324,7 +324,7 @@ pub fn grid_cell_array_move_item(
     to_y: u32,
 ) {
     let source = grid_cell_array_get(e, this, from_x, from_y);
-    fn_004ba4e0(e, this, to_x, to_y, source);
+    e.call(0x004b_a4e0, &engine_core::args![this, to_x, to_y, source]);
 }
 
 // Translated from 004ba770 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -341,10 +341,10 @@ pub fn grid_cell_array_swap_item(
     let first = grid_cell_array_get(e, this, x1, y1);
     let saved = e.mem.u32(first.addr());
     let second = grid_cell_array_get(e, this, x2, y2);
-    fn_004ba4e0(e, this, x1, y1, second);
+    e.call(0x004b_a4e0, &engine_core::args![this, x1, y1, second]);
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), saved);
-        fn_004ba4e0(e, this, x2, y2, local);
+        e.call(0x004b_a4e0, &engine_core::args![this, x2, y2, local]);
     });
 }
 
@@ -562,7 +562,9 @@ pub fn fn_004bad40(e: &mut Engine, this: Ptr<GridCellArray>) {
     if object == 0 {
         return;
     }
-    let flag = fn_004bae00(e, Ptr::new(object));
+    let flag = e
+        .call(0x004b_ae00, &engine_core::args![Ptr::<()>::new(object)])
+        .u8();
     let argument = u32::from(flag == 0);
     let mut x = 0;
     while x < dimension(e, this) {

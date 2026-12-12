@@ -33,25 +33,13 @@ const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
 const CLEAR_ACOUSTIC_SPACE: u32 = 0x0082_eb70;
 /// Unnamed one-word callee taken on the add path (`0082eae0`).
 const ADD_PATH_CALLEE: u32 = 0x0082_eae0;
-/// Map `SetAt(key, value)` (`00844700`, a folded `NiTMapBase<..>::SetAt` body).
-const MAP_SET_AT: u32 = 0x0084_4700;
-/// Map `RemoveAt(key)` (`00405430`, a folded `NiTMapBase<..>::RemoveAt` body).
-const MAP_REMOVE_AT: u32 = 0x0040_5430;
-/// Map first-position getter (`004b9ba0`).
-const MAP_GET_FIRST_POS: u32 = 0x004b_9ba0;
-/// Map `GetNext(&pos, &key, &value)` (`006b7f20`).
-const MAP_GET_NEXT: u32 = 0x006b_7f20;
 /// Map `RemoveAll` (`00438af0`).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `operator delete` (`00401030`), cdecl, one pointer word.
-const FREE: u32 = 0x0040_1030;
 /// `005545f0`: the listener's base destructor.
 const BASE_DESTRUCTOR: u32 = 0x0055_45f0;
 /// `00aa1070` / `00aa10f0`: the game's allocate and free of a block.
 const ALLOCATE: u32 = 0x00aa_1070;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
-/// `00403d30`: fills a block with a byte.
-const FILL: u32 = 0x0040_3d30;
 
 // Typed from 0061f5a0
 /// `BGSAcousticSpaceListener::_scalar_deleting_destructor_` (Xbox PDB): the destructor body and,
@@ -59,7 +47,11 @@ const FILL: u32 = 0x0040_3d30;
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0061_f5d0, destructor_body(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -78,23 +70,40 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0061f630
-/// `BGSAcousticSpaceListener::entityRemovedCallback` (Xbox PDB): clears the acoustic space when
-/// the removed entity belongs to the reference in the global at `011dea3c`.
 pub fn entity_removed_callback(e: &mut Engine, _this: Ptr, entity: Ptr) {
     let reference: u32 = e.global(PLAYER_CHARACTER);
     if reference == 0 {
         return;
     }
-    if e.call(0x004e_af60, &args![reference]).bool() {
-        let removed = e.call(0x0046_0140, &args![entity]).u32();
+    if (typed_call!(
+        crate::game_update::FAMILY,
+        0x004e_af60,
+        crate::game_update::readers::third_person(e, crate::word_as(reference))
+    ) != 0)
+    {
+        let removed = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0046_0140,
+            crate::dispatch::refs::at_10(e, crate::word_as(entity))
+        )
+        .addr();
         let reference: u32 = e.global(PLAYER_CHARACTER);
         let holder = typed_call!(FAMILY, 0x0061_f6c0, holder_getter(e, Ptr::new(reference)));
-        let own = e.call(0x0043_b560, &args![holder]).u32();
+        let own = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b560,
+            crate::dispatch::scene::loaded_handle(e, crate::word_as(holder))
+        );
         if removed == own {
             e.call(CLEAR_ACOUSTIC_SPACE, &args![0u32]);
         }
     } else {
-        let collidable = e.call(0x0046_0140, &args![entity]).u32();
+        let collidable = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0046_0140,
+            crate::dispatch::refs::at_10(e, crate::word_as(entity))
+        )
+        .addr();
         let found = e.call(FIND_COLLIDABLE_REF, &args![collidable]).u32();
         if found == e.global::<u32>(PLAYER_CHARACTER) {
             e.call(CLEAR_ACOUSTIC_SPACE, &args![0u32]);
@@ -117,10 +126,19 @@ pub fn holder_getter(e: &mut Engine, this: Ptr) -> u32 {
 fn contact_partner(e: &mut Engine, event: Ptr) -> u32 {
     let reference: u32 = e.global(PLAYER_CHARACTER);
     let mut partner = 0;
-    if e.call(0x004e_af60, &args![reference]).bool() {
+    if (typed_call!(
+        crate::game_update::FAMILY,
+        0x004e_af60,
+        crate::game_update::readers::third_person(e, crate::word_as(reference))
+    ) != 0)
+    {
         let reference: u32 = e.global(PLAYER_CHARACTER);
         let holder = typed_call!(FAMILY, 0x0061_f6c0, holder_getter(e, Ptr::new(reference)));
-        let own = e.call(0x0043_b560, &args![holder]).u32();
+        let own = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b560,
+            crate::dispatch::scene::loaded_handle(e, crate::word_as(holder))
+        );
         if e.mem.u32(event.addr().wrapping_add(0x48)) == own {
             let other = e.mem.u32(event.addr().wrapping_add(0x20));
             partner = e.call(FIND_COLLIDABLE_REF, &args![other]).u32();
@@ -137,9 +155,6 @@ fn contact_partner(e: &mut Engine, event: Ptr) -> u32 {
 }
 
 // Typed from 0061f6e0
-/// `BGSAcousticSpaceListener::contactPointAddedCallback` (Xbox PDB): finds the reference
-/// touching the global reference (event words +0x48 and +0x20); unless a buffered removal of it
-/// was cancelled, passes its key to `0082eae0`. True when such a reference was found.
 pub fn contact_point_added_callback(e: &mut Engine, this: Ptr, event: Ptr) -> bool {
     let partner = contact_partner(e, event);
     if partner == 0 {
@@ -158,10 +173,6 @@ pub fn contact_point_added_callback(e: &mut Engine, this: Ptr, event: Ptr) -> bo
 }
 
 // Typed from 0061f7b0
-/// `BGSAcousticSpaceListener::contactPointRemovedCallback` (Xbox PDB): for the reference
-/// touching the global reference, queues its removal when removals are buffered, else clears its
-/// acoustic space at once. Returns false (`AL` = 0; the upper bytes of `EAX` are left from the
-/// last call).
 pub fn contact_point_removed_callback(e: &mut Engine, this: Ptr, event: Ptr) -> bool {
     let partner = contact_partner(e, event);
     if partner != 0 {
@@ -185,22 +196,29 @@ pub fn contact_point_removed_callback(e: &mut Engine, this: Ptr, event: Ptr) -> 
 // Typed from 0061f870
 /// Queues a reference in the removal map with a count of 5.
 pub fn queue_removal(e: &mut Engine, this: Ptr, reference: Ptr) {
-    e.call(
-        MAP_SET_AT,
-        &args![this.addr().wrapping_add(REMOVAL_QUEUE_MAP), reference, 5u32],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_4700,
+        crate::save::refs::set_at(
+            e,
+            crate::word_as(this.addr().wrapping_add(REMOVAL_QUEUE_MAP)),
+            crate::word_as(reference),
+            5u32
+        )
     );
 }
 
 // Typed from 0061f890
-/// Removes a reference from the removal map; when it was there and `clear` is set, clears its
-/// acoustic space. Returns whether it was removed.
 pub fn cancel_removal(e: &mut Engine, this: Ptr, reference: Ptr, clear: bool) -> u8 {
-    let removed = e
-        .call(
-            MAP_REMOVE_AT,
-            &args![this.addr().wrapping_add(REMOVAL_QUEUE_MAP), reference],
+    let removed = u8::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0040_5430,
+        crate::ai::combat_threat_map::remove_at(
+            e,
+            crate::word_as(this.addr().wrapping_add(REMOVAL_QUEUE_MAP)),
+            crate::word_as(reference)
         )
-        .u8();
+    ));
     if removed != 0 && clear {
         let key = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
         e.call(CLEAR_ACOUSTIC_SPACE, &args![key]);
@@ -209,18 +227,30 @@ pub fn cancel_removal(e: &mut Engine, this: Ptr, reference: Ptr, clear: bool) ->
 }
 
 // Typed from 0061f8e0
-/// Clears the acoustic space of every queued reference, then empties the removal map. The stack
-/// word it takes (`RET 4`) is never read.
 pub fn flush_removals(e: &mut Engine, this: Ptr, _unused: u32) {
     let map = this.addr().wrapping_add(REMOVAL_QUEUE_MAP);
     e.with_stack(12, |e, locals| {
         let position = locals.addr();
         let key = position.wrapping_add(4);
         let value = position.wrapping_add(8);
-        let first = e.call(MAP_GET_FIRST_POS, &args![map]).u32();
+        let first = typed_call!(
+            crate::scene::FAMILY,
+            0x004b_9ba0,
+            crate::scene::maths::map_first(e, crate::word_as(map))
+        );
         e.mem.set_u32(position, first);
         while e.mem.u32(position) != 0 {
-            e.call(MAP_GET_NEXT, &args![map, position, key, value]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006b_7f20,
+                crate::pathing::navmesh_info_map::map_step(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(position),
+                    crate::word_as(key),
+                    crate::word_as(value)
+                )
+            );
             let audio_key = typed_call!(
                 leaf::FAMILY,
                 0x007a_f430,
@@ -233,22 +263,42 @@ pub fn flush_removals(e: &mut Engine, this: Ptr, _unused: u32) {
 }
 
 // Typed from 0061f940
-/// `BGSAcousticSpaceListener::Update` (Xbox PDB): counts every queued removal down by one, then
-/// repeatedly removes the first entry whose count is 0 and clears its acoustic space,
-/// restarting the scan after each. The stack word it takes (`RET 4`) is never read.
 pub fn update(e: &mut Engine, this: Ptr, _unused: u32) {
     let map = this.addr().wrapping_add(REMOVAL_QUEUE_MAP);
     e.with_stack(24, |e, locals| {
         let position = locals.addr();
         let key = position.wrapping_add(4);
         let value = position.wrapping_add(8);
-        let first = e.call(MAP_GET_FIRST_POS, &args![map]).u32();
+        let first = typed_call!(
+            crate::scene::FAMILY,
+            0x004b_9ba0,
+            crate::scene::maths::map_first(e, crate::word_as(map))
+        );
         e.mem.set_u32(position, first);
         while e.mem.u32(position) != 0 {
-            e.call(MAP_GET_NEXT, &args![map, position, key, value]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006b_7f20,
+                crate::pathing::navmesh_info_map::map_step(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(position),
+                    crate::word_as(key),
+                    crate::word_as(value)
+                )
+            );
             let count = e.mem.u32(value).wrapping_sub(1);
             e.mem.set_u32(value, count);
-            e.call(MAP_SET_AT, &args![map, e.mem.u32(key), count]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_4700,
+                crate::save::refs::set_at(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(e.mem.u32(key)),
+                    crate::word_as(count)
+                )
+            );
         }
         let scan = position.wrapping_add(12);
         let scan_key = position.wrapping_add(16);
@@ -256,13 +306,35 @@ pub fn update(e: &mut Engine, this: Ptr, _unused: u32) {
         let mut again = true;
         while again {
             again = false;
-            let first = e.call(MAP_GET_FIRST_POS, &args![map]).u32();
+            let first = typed_call!(
+                crate::scene::FAMILY,
+                0x004b_9ba0,
+                crate::scene::maths::map_first(e, crate::word_as(map))
+            );
             e.mem.set_u32(scan, first);
             while e.mem.u32(scan) != 0 {
-                e.call(MAP_GET_NEXT, &args![map, scan, scan_key, scan_value]);
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_7f20,
+                    crate::pathing::navmesh_info_map::map_step(
+                        e,
+                        crate::word_as(map),
+                        crate::word_as(scan),
+                        crate::word_as(scan_key),
+                        crate::word_as(scan_value)
+                    )
+                );
                 if e.mem.u32(scan_value) == 0 {
                     let reference = e.mem.u32(scan_key);
-                    e.call(MAP_REMOVE_AT, &args![map, reference]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0040_5430,
+                        crate::ai::combat_threat_map::remove_at(
+                            e,
+                            crate::word_as(map),
+                            crate::word_as(reference)
+                        )
+                    );
                     let reference = e.mem.u32(scan_key);
                     let audio_key =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
@@ -276,8 +348,6 @@ pub fn update(e: &mut Engine, this: Ptr, _unused: u32) {
 }
 
 // Typed from 0061fa10
-/// `NiTMap<TESObjectREFR *,int>` constructor: base map with `hash_size` buckets, then the
-/// `NiTMap` vtable.
 pub fn map_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     typed_call!(FAMILY, 0x0061_fa70, map_base_construct(e, this, hash_size));
     e.mem.set_u32(this.addr(), REF_MAP_VTABLE);
@@ -290,14 +360,16 @@ pub fn map_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 pub fn map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0061_fae0, map_destructor_body(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 0061fa70
-/// `NiTMapBase<..TESObjectREFR *,int>` constructor: stores the hash size, zero count, allocates
-/// the bucket table and clears it.
 pub fn map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     e.mem.set_u32(this.addr(), REF_MAP_BASE_VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(4), hash_size);
@@ -308,7 +380,16 @@ pub fn map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     // The size and the table are both reloaded after the allocation.
     let clear_bytes = e.mem.u32(this.addr().wrapping_add(4)) << 2;
     let table = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(FILL, &args![table, 0u32, clear_bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(table),
+            crate::word_as(0u32),
+            crate::word_as(clear_bytes)
+        )
+    );
     this
 }
 
@@ -322,7 +403,6 @@ pub fn map_destructor_body(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0061fb40
-/// `NiTMapBase<..TESObjectREFR *,int>` destructor body: `RemoveAll`, then frees the bucket table.
 pub fn map_base_destructor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), REF_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
@@ -336,7 +416,11 @@ pub fn map_base_destructor_body(e: &mut Engine, this: Ptr) {
 pub fn map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0061_fb40, map_base_destructor_body(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

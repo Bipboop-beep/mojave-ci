@@ -248,7 +248,11 @@ fn set_location(e: &mut Engine, object: u32, location: u32) {
 /// ([`movement::heading`] as a typed call).
 fn heading_of(e: &mut Engine, object: u32) -> f32 {
     if object == e.mem.u32(PLAYER) {
-        e.call(0x0080_f790, &args![object, 0u32]).f32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_f790,
+            crate::magic::projectiles::record_float_at_8(e, crate::word_as(object), 0u32)
+        )
     } else if slot_target(e, object, 0x2bc) == HEADING {
         typed_call!(
             FAMILY,
@@ -1461,7 +1465,11 @@ pub fn drop_to_temp_change_list(e: &mut Engine, this: Ptr, _unused: u32) {
     if e.call(0x0057_4900, &args![object]).bool()
         && !typed_call!(FAMILY, 0x0093_36c0, is_in_dialogue(e, this))
     {
-        let value = e.call(0x005e_3fa0, &args![object]).u32();
+        let value = typed_call!(
+            crate::forms::FAMILY,
+            0x005e_3fa0,
+            crate::forms::run_005e::explosion_id(e, crate::word_as(object))
+        );
         if value != 0 {
             let next = e.call(0x005d_43c0, &args![value]).u32();
             typed_call!(

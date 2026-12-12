@@ -15,7 +15,6 @@ use super::blend_controller::enter_scope;
 use super::blend_controller::leave_scope;
 use super::breakable_constraint::store_text;
 use engine_core::ptr::Ptr;
-use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, layout, typed_call, Engine};
 
 use super::FAMILY;

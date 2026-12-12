@@ -49,11 +49,6 @@ const BOUND_ITEM_EFFECT_FILE: u32 = 0x0107_9810;
 /// `BoundItemEffect`'s vtable (stored by the constructor and the destructor).
 const BOUND_ITEM_EFFECT_VTABLE: u32 = 0x0107_979c;
 
-/// `00806c20` (thiscall: caster, spell, effect item; unnamed): the `AssociatedItemEffect`
-/// constructor.
-const ASSOCIATED_ITEM_EFFECT_CONSTRUCTOR: u32 = 0x0080_6c20;
-/// `0080d930` (thiscall; unnamed): the base part's destructor.
-const BASE_DESTRUCTOR: u32 = 0x0080_d930;
 /// `00806da0` (thiscall: one word; the base save size here).
 const BASE_SAVE_SIZE: u32 = 0x0080_6da0;
 /// `TESForm`'s RTTI type descriptor (`.?AVTESForm@@`).
@@ -319,9 +314,16 @@ pub fn fn_00807e10(
     spell: u32,
     item: u32,
 ) -> u32 {
-    e.call(
-        ASSOCIATED_ITEM_EFFECT_CONSTRUCTOR,
-        &args![this, caster, spell, item],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_6c20,
+        crate::magic::effect_classes::associated_item_effect_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(item)
+        )
     );
     e.mem.set_u32(this.addr(), BOUND_ITEM_EFFECT_VTABLE);
     e.set(this, BoundItemEffect::pDisplacedWeapon, 0);
@@ -440,7 +442,11 @@ pub fn fn_00807ee0(e: &mut Engine, this: Ptr<BoundItemEffect>) {
         }
         e.set(this, BoundItemEffect::bSpellModelCached, 0);
     }
-    e.call(BASE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_d930,
+        crate::magic::effect_classes::active_effect_destruct_forward(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008082c0

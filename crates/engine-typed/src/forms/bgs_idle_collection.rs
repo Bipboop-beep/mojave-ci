@@ -53,8 +53,6 @@ const CHUNK_IDLB: u32 = 0x424c_4449;
 const CHUNK_IDLC: u32 = 0x434c_4449;
 const CHUNK_IDLN: u32 = 0x4e4c_4449;
 const CHUNK_IDLT: u32 = 0x544c_4449;
-/// `008b2010` (`Actor::CanUseIdle`) and `005ff430` (the idle's conditions, with 1).
-const ACTOR_CAN_USE_IDLE: u32 = 0x008b_2010;
 const IDLE_CONDITIONS_PASS: u32 = 0x005f_f430;
 /// `0047a110` (the array's set-at) and `007cb2e0` (its add).
 const ARRAY_SET_AT: u32 = 0x0047_a110;
@@ -91,9 +89,13 @@ fn cast_to_idle_collection(e: &mut Engine, other: u32) -> u32 {
 
 /// Whether the actor can use the idle and its conditions pass for the target.
 fn idle_usable(e: &mut Engine, idle: u32, actor: u32, target: u32) -> bool {
-    e.call(ACTOR_CAN_USE_IDLE, &args![actor, idle]).bool()
-        && e.call(IDLE_CONDITIONS_PASS, &args![idle, actor, target, 1u32])
-            .bool()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008b_2010,
+        crate::ai::actor_update::can_use_idle(e, crate::word_as(actor), crate::word_as(idle))
+    ) && e
+        .call(IDLE_CONDITIONS_PASS, &args![idle, actor, target, 1u32])
+        .bool()
 }
 
 // Typed from 004797e0

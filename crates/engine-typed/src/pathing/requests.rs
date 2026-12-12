@@ -762,7 +762,6 @@ const LOCATION_CONSTRUCT_FROM_ACTOR: u32 = 0x006d_cd70;
 /// (`00502630`).
 const LOCK_DATA_CONSTRUCT: u32 = 0x0054_0720;
 const LOCK_DATA_CONSTRUCT_FROM_ACTOR: u32 = 0x0050_2670;
-const LOCK_DATA_ASSIGN: u32 = 0x0050_2630;
 /// The `BSSimpleArray` release (`008454f0(this, word)`).
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
 /// An avoid node's save (`006dc890`) and load (`006dc910`).
@@ -1113,7 +1112,15 @@ pub fn set_center(e: &mut Engine, this: Ptr, center: u32, radius: f32) {
 // Typed from 006e29b0
 /// Copies `lock_data` into `LockData` (+0x5C) with `00502630` (`thiscall(this, lock_data)`).
 pub fn set_lock_data(e: &mut Engine, this: Ptr, lock_data: u32) {
-    e.call(LOCK_DATA_ASSIGN, &args![this.addr() + 0x5c, lock_data]);
+    typed_call!(
+        crate::door_lock::FAMILY,
+        0x0050_2630,
+        crate::door_lock::fn_00502630(
+            e,
+            crate::word_as(this.addr() + 0x5c),
+            crate::word_as(lock_data)
+        )
+    );
 }
 
 // Typed from 006e29d0
@@ -1184,7 +1191,15 @@ pub fn set_lock_data_from_actor(e: &mut Engine, this: Ptr, actor: u32) {
         let lock_data = e
             .call(LOCK_DATA_CONSTRUCT_FROM_ACTOR, &args![local, actor])
             .u32();
-        e.call(LOCK_DATA_ASSIGN, &args![this.addr() + 0x5c, lock_data]);
+        typed_call!(
+            crate::door_lock::FAMILY,
+            0x0050_2630,
+            crate::door_lock::fn_00502630(
+                e,
+                crate::word_as(this.addr() + 0x5c),
+                crate::word_as(lock_data)
+            )
+        );
     });
 }
 

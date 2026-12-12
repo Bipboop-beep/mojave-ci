@@ -54,8 +54,6 @@ const LINK_SCRAP_ARRAY_DTOR: u32 = 0x006a_bde0;
 const COPY: u32 = 0x0040_1460;
 const RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 const CLOSED_DOOR_INFO: u32 = 0x0069_9af0;
-const DOOR_LOCK_CTOR: u32 = 0x0050_1d20;
-const DOOR_LOCK_DTOR: u32 = 0x0050_1e50;
 const CAN_UNLOCK: u32 = 0x0050_2450;
 const IS_MINIMAL_USE: u32 = 0x0051_8000;
 const ARRAY_PUSH: u32 = 0x007c_b2e0;
@@ -655,7 +653,15 @@ fn max_cost_connection(
         e.mem.set_u32(ebp - 0x38, lock);
         if lock != 0 {
             let temp_lock = ebp - 0x5c;
-            e.call(DOOR_LOCK_CTOR, &args![temp_lock, lock]);
+            typed_call!(
+                crate::door_lock::FAMILY,
+                0x0050_1d20,
+                crate::door_lock::door_lock_door_lock(
+                    e,
+                    crate::word_as(temp_lock),
+                    crate::word_as(lock)
+                )
+            );
             let request = e.mem.u32(this + CURRENT_REQUEST);
             let actor = typed_call!(FAMILY, 0x006c_9900, super::search::at_5c(e, request));
             e.mem.set_u32(ebp - 0x40, actor);
@@ -663,15 +669,27 @@ fn max_cost_connection(
                 .call(CAN_UNLOCK, &args![temp_lock, actor, lock, ebp - 0x41])
                 .u8();
             if can == 0 {
-                e.call(DOOR_LOCK_DTOR, &args![temp_lock]);
+                typed_call!(
+                    crate::door_lock::FAMILY,
+                    0x0050_1e50,
+                    crate::door_lock::door_lock_destructor(e, crate::word_as(temp_lock))
+                );
                 return;
             }
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, lock));
             if e.call(IS_MINIMAL_USE, &args![form]).u8() != 0 {
-                e.call(DOOR_LOCK_DTOR, &args![temp_lock]);
+                typed_call!(
+                    crate::door_lock::FAMILY,
+                    0x0050_1e50,
+                    crate::door_lock::door_lock_destructor(e, crate::word_as(temp_lock))
+                );
                 return;
             }
-            e.call(DOOR_LOCK_DTOR, &args![temp_lock]);
+            typed_call!(
+                crate::door_lock::FAMILY,
+                0x0050_1e50,
+                crate::door_lock::door_lock_destructor(e, crate::word_as(temp_lock))
+            );
         }
     }
     let cost = x87_quiet_bits(e.mem.u32(ebp - 0x30));

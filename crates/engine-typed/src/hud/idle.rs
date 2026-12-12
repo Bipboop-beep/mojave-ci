@@ -97,7 +97,6 @@ const HOTKEYS_UPDATE: u32 = 0x0077_c4e0;
 const RADIATION_UPDATE: u32 = 0x0077_4090;
 const STATUS_MODE: u32 = 0x004d_1360;
 const STATUS_MODE_UI: u32 = 0x0077_39f0;
-const VATS_TARGETS: u32 = 0x0059_5d10;
 const HEADING_BETWEEN: u32 = 0x0077_2840;
 const SET_ENEMY_ACTOR: u32 = 0x0077_3190;
 const IS_DEAD: u32 = 0x0047_7ba0;
@@ -105,7 +104,6 @@ const SET_INFO_FOR_REF: u32 = 0x0077_5a00;
 const SHOWS_HEALTH: u32 = 0x0049_3bb0;
 const UPDATE_ENEMY_HEALTH: u32 = 0x0077_01e0;
 const OBJECT_STATE: u32 = 0x0057_9690;
-const ACTIVE_QUEST: u32 = 0x005c_bb50;
 const QUEST_REMINDER: u32 = 0x0077_36d0;
 const OBJECTIVES_DONE: u32 = 0x0077_f500;
 const KILL_OBJECTIVES: u32 = 0x0077_f5e0;
@@ -404,7 +402,11 @@ fn target(e: &mut Engine, this: u32) {
     e.mem.set_u8(ENEMY_IN_VATS, 0);
     if e.mem.u32(this + 0x21c) != 0 {
         let me = player(e);
-        let mut entry = e.call(VATS_TARGETS, &args![me]).u32();
+        let mut entry = typed_call!(
+            crate::forms::FAMILY,
+            0x0059_5d10,
+            crate::forms::media::media_list(e, crate::word_as(me))
+        );
         while entry != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, entry))
         {
             let first = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, entry));
@@ -591,7 +593,11 @@ fn quests(e: &mut Engine, this: u32) {
         let now = ticks(e, TIMER);
         e.mem.set_u32(this + 0x248, now);
         let me = player(e);
-        let quest = e.call(ACTIVE_QUEST, &args![me]).u32();
+        let quest = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_bb50,
+            crate::scripts::commands::c::fn_005cbb50(e, crate::word_as(me))
+        );
         e.call(QUEST_REMINDER, &args![quest]);
     } else if e.mem.u32(this + 0x248) == 0
         && typed_call!(
@@ -603,7 +609,11 @@ fn quests(e: &mut Engine, this: u32) {
         let now = ticks(e, TIMER);
         e.mem.set_u32(this + 0x248, now);
         let me = player(e);
-        let quest = e.call(ACTIVE_QUEST, &args![me]).u32();
+        let quest = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_bb50,
+            crate::scripts::commands::c::fn_005cbb50(e, crate::word_as(me))
+        );
         e.call(QUEST_REMINDER, &args![quest]);
         e.mem.set_u8(this + 0x254, 0);
     }

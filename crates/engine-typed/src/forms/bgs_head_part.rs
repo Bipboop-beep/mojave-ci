@@ -19,14 +19,10 @@ const NEXT_CHUNK: u32 = 0x0047_26f0;
 const CHUNK_SIZE: u32 = 0x0040_1660;
 const GET_CHUNK_DATA: u32 = 0x0047_2890;
 const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-/// A 16-bit value of the file, passed to the texture-swap unpacker.
-const FILE_WORD: u32 = 0x0040_3570;
 /// `TESModel::LoadModelChunk`.
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
-/// The full-name reader.
-const LOAD_FULL_NAME: u32 = 0x0048_7050;
 /// Adds the word at the pointer argument to a list. `RET 4`.
 const LIST_ADD: u32 = 0x005a_e3d0;
 /// The form type of a head part record.
@@ -98,7 +94,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_FULL => {
                 let name = if part == 0 { 0 } else { part + 0x18 };
-                e.call(LOAD_FULL_NAME, &args![name, file]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_7050,
+                    crate::forms::form_components::load_full_name(
+                        e,
+                        crate::word_as(name),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODL | CHUNK_MODD | CHUNK_MOSD | CHUNK_MODT => {
                 let model = if part == 0 { 0 } else { part + 0x24 };
@@ -109,7 +113,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 let reserved = size.wrapping_add(15) & !15;
                 e.with_stack(reserved, |e, buffer| {
                     e.call(GET_CHUNK_DATA, &args![file, buffer, size]);
-                    let word = e.call(FILE_WORD, &args![file]).u16();
+                    let word = typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_3570,
+                        crate::magic::alchemy_item::form_version(e, crate::word_as(file))
+                    );
                     e.call(
                         UNPACK_TEXTURE_SWAP,
                         &args![part + 0x24, buffer, size, u32::from(word)],
@@ -144,7 +152,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// stays the current node). Then `00484ab0(1)`.
 pub fn init_item(e: &mut Engine, this: Ptr) {
     let part = this.addr();
-    if e.call(0x0040_13e0, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     e.call(0x0048_aa80, &args![part + 0x24, this]);
@@ -182,12 +194,24 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
                 });
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
             } else {
-                e.call(0x0063_f7b0, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             }
         } else {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), found);
-                e.call(0x0072_6c60, &args![node, slot]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6c60,
+                    crate::interface::small_units::fn_00726c60(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(slot)
+                    )
+                );
             });
             previous = node;
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));

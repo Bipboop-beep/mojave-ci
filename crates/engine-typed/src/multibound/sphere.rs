@@ -7,6 +7,8 @@
 //! [`engine_core::x87`] in the exe's order, and a float the exe copies with `FLD`/`FSTP` is quieted
 //! as the x87 load does.
 
+use super::obb::add_viewer_string;
+use super::obb::copy_words;
 use super::{shape, FAMILY};
 use crate::dispatch;
 use crate::pathing;
@@ -34,34 +36,15 @@ const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const TYPE_NAME_WORD: u32 = 0x0120_3108;
 const FLOAT_VIEWER_STRING: u32 = 0x00a7_d550;
 const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
-const ADD_VIEWER_STRING: u32 = 0x0096_a610;
 /// The labels `"Center"` and `"Radius"`.
 const CENTER_LABEL: u32 = 0x010c_1040;
 const RADIUS_LABEL: u32 = 0x0101_5a9c;
-/// `BSMultiBoundOBB::GetVertices` (`00c37a00`) and `NiBound::WhichSide` (`004b6100`).
-const OBB_GET_VERTICES: u32 = 0x00c3_7a00;
 const BOUND_WHICH_SIDE: u32 = 0x004b_6100;
 /// The `double` 0.0 (`01012060`).
 const ZERO: u32 = 0x0101_2060;
 /// Vtable slots: `QType` and `SetCenter`.
 const SLOT_TYPE: u32 = 0x8c;
 const SLOT_SET_CENTER: u32 = 0xb8;
-
-/// Copies `count` words (`MOV` copies: no quieting).
-fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
-    for word in 0..count {
-        let value = e.mem.u32(from.wrapping_add(4 * word));
-        e.mem.set_u32(to.wrapping_add(4 * word), value);
-    }
-}
-
-/// Adds `string` to `strings` through a local word holding it, as the exe does.
-fn add_viewer_string(e: &mut Engine, strings: Ptr, string: u32) {
-    e.with_stack(4, |e, local| {
-        e.mem.set_u32(local.addr(), string);
-        e.call(ADD_VIEWER_STRING, &args![strings, local]);
-    });
-}
 
 // Typed from 00c38000
 /// Forwards `this` and the stream to the shared `LinkObject` body (`00c4fa10`).
@@ -347,7 +330,15 @@ pub fn check_bound_other(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
                         dispatch::math::box_corners(e, Ptr::new(shape), vertices)
                     );
                 } else {
-                    e.call(OBB_GET_VERTICES, &args![shape, vertices]);
+                    typed_call!(
+                        crate::multibound::FAMILY,
+                        0x00c3_7a00,
+                        crate::multibound::obb::get_vertices(
+                            e,
+                            crate::word_as(shape),
+                            crate::word_as(vertices)
+                        )
+                    );
                 }
                 vertices_within(e, this, vertices.addr())
             })

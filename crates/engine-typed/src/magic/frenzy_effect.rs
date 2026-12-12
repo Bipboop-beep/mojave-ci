@@ -16,8 +16,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_store32;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0082ba60` (thiscall: three words; unnamed): the `ValueModifierEffect` constructor.
-const VALUE_MODIFIER_EFFECT_CONSTRUCTOR: u32 = 0x0082_ba60;
 /// `FrenzyEffect`'s vtable (stored by its constructor).
 const FRENZY_EFFECT_VTABLE: u32 = 0x0107_a16c;
 /// The byte at +0x4c: set by `Start` when the target turned on the caster.
@@ -47,9 +45,16 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// `ValueModifierEffect` part (`0082ba60` with the three words), its vtable and the byte at
 /// +0x4c clear; returns `this`.
 pub fn fn_0080dbb0(e: &mut Engine, this: Ptr, caster: u32, spell: u32, item: u32) -> u32 {
-    e.call(
-        VALUE_MODIFIER_EFFECT_CONSTRUCTOR,
-        &args![this, caster, spell, item],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_ba60,
+        crate::magic::value_modifier_effect::value_modifier_effect_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(item)
+        )
     );
     e.mem.set_u32(this.addr(), FRENZY_EFFECT_VTABLE);
     e.mem.set_u8(this.addr() + STARTED, 0);

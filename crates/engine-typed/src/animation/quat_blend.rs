@@ -120,9 +120,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// (`00a6e4a0`) on the quaternion value.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(0x00a3_7ec0, &args![this, stream]);
-    e.call(
+    typed_call!(
+        crate::nimain::FAMILY,
         0x00a6_e4a0,
-        &args![this.addr().wrapping_add(QUATERNION_VALUE), stream],
+        crate::nimain::quaternion::save_binary(
+            e,
+            crate::word_as(this.addr().wrapping_add(QUATERNION_VALUE)),
+            crate::word_as(stream)
+        )
     );
 }
 

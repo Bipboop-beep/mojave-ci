@@ -54,7 +54,7 @@ pub fn bgs_acoustic_space_listener_scalar_deleting_destructor(
     this: Ptr<BGSAcousticSpaceListener>,
     flags: u32,
 ) -> Ptr<BGSAcousticSpaceListener> {
-    fn_0061f5d0(e, this);
+    e.call(0x0061_f5d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -68,7 +68,10 @@ pub fn bgs_acoustic_space_listener_scalar_deleting_destructor(
 /// open: the exception frame's unwind state is not modelled.
 pub fn fn_0061f5d0(e: &mut Engine, this: Ptr<BGSAcousticSpaceListener>) {
     e.mem.set_u32(this.addr(), LISTENER_VTABLE);
-    fn_0061fae0(e, Ptr::new(this.addr() + REMOVAL_QUEUE_MAP));
+    e.call(
+        0x0061_fae0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + REMOVAL_QUEUE_MAP)],
+    );
     e.call(0x0055_45f0, &args![this]);
 }
 
@@ -88,7 +91,9 @@ pub fn bgs_acoustic_space_listener_entity_removed_callback(
     if e.call(0x004e_af60, &args![reference]).bool() {
         let removed = e.call(0x0046_0140, &args![entity]).u32();
         let reference: u32 = e.global(REFERENCE_GLOBAL_011DEA3C);
-        let holder = fn_0061f6c0(e, Ptr::new(reference));
+        let holder = e
+            .call(0x0061_f6c0, &engine_core::args![Ptr::<()>::new(reference)])
+            .u32();
         let own = e.call(0x0043_b560, &args![holder]).u32();
         if removed == own {
             e.call(CLEAR_ACOUSTIC_SPACE, &args![0u32]);
@@ -119,7 +124,9 @@ fn contact_partner(e: &mut Engine, event: Ptr) -> u32 {
     let mut partner = 0;
     if e.call(0x004e_af60, &args![reference]).bool() {
         let reference: u32 = e.global(REFERENCE_GLOBAL_011DEA3C);
-        let holder = fn_0061f6c0(e, Ptr::new(reference));
+        let holder = e
+            .call(0x0061_f6c0, &engine_core::args![Ptr::<()>::new(reference)])
+            .u32();
         let own = e.call(0x0043_b560, &args![holder]).u32();
         if e.mem.u32(event.addr() + 0x48) == own {
             let other = e.mem.u32(event.addr() + 0x20);
@@ -151,7 +158,12 @@ pub fn bgs_acoustic_space_listener_contact_point_added_callback(
         return false;
     }
     let cancelled = e.get(this, BGSAcousticSpaceListener::bBufferRemovalOperations)
-        && fn_0061f890(e, this, Ptr::new(partner), false) != 0;
+        && e.call(
+            0x0061_f890,
+            &engine_core::args![this, Ptr::<()>::new(partner), false],
+        )
+        .u8()
+            != 0;
     if !cancelled {
         let key = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, partner));
         e.call(ADD_PATH_CALLEE, &args![key]);
@@ -172,7 +184,10 @@ pub fn bgs_acoustic_space_listener_contact_point_removed_callback(
     let partner = contact_partner(e, event);
     if partner != 0 {
         if e.get(this, BGSAcousticSpaceListener::bBufferRemovalOperations) {
-            fn_0061f870(e, this, Ptr::new(partner));
+            e.call(
+                0x0061_f870,
+                &engine_core::args![this, Ptr::<()>::new(partner)],
+            );
         } else {
             let key = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, partner));
             e.call(CLEAR_ACOUSTIC_SPACE, &args![key]);
@@ -288,7 +303,7 @@ pub fn bgs_acoustic_space_listener_update(
 /// `NiTMap<TESObjectREFR *,int>` constructor: base map with `hash_size`
 /// buckets, then the `NiTMap` vtable.
 pub fn fn_0061fa10(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
-    fn_0061fa70(e, this, hash_size);
+    e.call(0x0061_fa70, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), REF_MAP_VTABLE);
     this
 }
@@ -296,7 +311,7 @@ pub fn fn_0061fa10(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 // Translated from 0061fa40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `NiTMap<TESObjectREFR *,int>::_scalar_deleting_destructor_` (Xbox PDB).
 pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0061fae0(e, this);
+    e.call(0x0061_fae0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -327,7 +342,7 @@ pub fn fn_0061fa70(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 pub fn fn_0061fae0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), REF_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_0061fb40(e, this);
+    e.call(0x0061_fb40, &engine_core::args![this]);
 }
 
 // Translated from 0061fb40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -343,7 +358,7 @@ pub fn fn_0061fb40(e: &mut Engine, this: Ptr) {
 /// `NiTMapBase<DFALL<NiTMapItem<TESObjectREFR *,int>>,TESObjectREFR *,int>::_scalar_deleting_destructor_`
 /// (Xbox PDB).
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0061fb40(e, this);
+    e.call(0x0061_fb40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

@@ -8,6 +8,7 @@
 //!
 //! No floats in the code: `Clone3D` passes the scale 1.0 as its bits.
 
+use super::bgsbodypartdata::component;
 use super::{tesform, FAMILY};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
@@ -69,12 +70,8 @@ const TYPE_BGS_IMPACT_DATA_SET: u32 = 0x0118_62dc;
 const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_BGS_EXPLOSION: u32 = 0x0118_620c;
 
-/// The release the deleting destructor calls.
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// Destructor bodies of the model, the full name and the bound object.
 const MODEL_DESTRUCTOR: u32 = 0x0048_9070;
-const FULL_NAME_DESTRUCTOR: u32 = 0x0059_1300;
-const BOUND_OBJECT_DESTRUCTOR: u32 = 0x0050_e9f0;
 /// Writes the data block's defaults and swaps its byte order.
 const DATA_DEFAULTS: u32 = 0x004f_aa20;
 const DATA_ENDIAN: u32 = 0x004f_aaa0;
@@ -84,13 +81,8 @@ const GET_SOUND1: u32 = 0x004f_d3c0;
 const GET_SOUND2: u32 = 0x0091_85e0;
 const GET_IMPACT_DATA_SET: u32 = 0x0051_6bf0;
 const GET_IMPACT_PLACED_OBJECT: u32 = 0x004f_d380;
-const SET_LIGHT: u32 = 0x008a_c890;
 const SET_SOUND2: u32 = 0x004f_ebf0;
 const SET_IMPACT_PLACED_OBJECT: u32 = 0x0057_bd60;
-/// The form flag 8's test and setter.
-const FORM_FLAG_8_TEST: u32 = 0x0040_13e0;
-/// `__RTDynamicCast`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The message function.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The image space modifiable and enchantable components' `InitItem`.
@@ -100,18 +92,12 @@ const ENCHANTABLE_INIT_ITEM: u32 = 0x0048_3210;
 const SET_WORD_4: u32 = 0x006e_cd40;
 /// Stores a 16-bit value at +8 of the enchantable form.
 const ENCHANTABLE_SET_AMOUNT: u32 = 0x0048_3170;
-/// `TESForm::LoadData` and `__SaveData`.
-const FORM_LOAD_DATA: u32 = 0x0048_61f0;
-const FORM_SAVE_DATA: u32 = 0x0048_5e20;
 /// The save-side byte-swap switch.
 const SWAP_ON_SAVE: u32 = 0x0040_1500;
 /// The components' savers.
 const FULL_NAME_SAVE: u32 = 0x0048_7010;
 const MODEL_SAVE: u32 = 0x0048_91d0;
 const ENCHANTABLE_SAVE: u32 = 0x0047_bd70;
-const IMAGE_SPACE_MODIFIABLE_SAVE: u32 = 0x0048_7450;
-/// The full name loader.
-const FULL_NAME_LOAD: u32 = 0x0048_7050;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// The file's form type, chunk, next chunk, chunk bytes, chunk word, chunk short, chunk size
@@ -124,16 +110,6 @@ const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
 const FILE_GET_CHUNK_SHORT: u32 = 0x0047_2840;
 const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_SWAPS: u32 = 0x0040_1680;
-/// `TESForm::CopyAllComponents` and `CompareAllComponents`.
-const FORM_COPY_ALL_COMPONENTS: u32 = 0x0048_51b0;
-const FORM_COMPARE_ALL_COMPONENTS: u32 = 0x0048_5270;
-/// `memcpy` and `memcmp`.
-const MEMCPY: u32 = 0x0040_1460;
-const MEMCMP: u32 = 0x00ec_4835;
-/// The length of a model's path.
-const MODEL_PATH_LENGTH: u32 = 0x0048_cee0;
-/// `TES::GetLODMult`.
-const FORM_LOD_MULT: u32 = 0x0045_c6b0;
 /// Queues a model for loading.
 const QUEUE_MODEL: u32 = 0x0044_3d30;
 /// `ModelLoader::LoadFile`.
@@ -141,8 +117,6 @@ const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 /// The impact data set's material index and its entry.
 const IMPACT_INDEX_FOR_MATERIAL: u32 = 0x0058_e8f0;
 const IMPACT_DATA_SET_GET: u32 = 0x0058_e9d0;
-/// Returns the setting's value address.
-const SETTING_VALUE: u32 = 0x0043_d4d0;
 /// The byte at +0xD9 of a reference.
 const REFERENCE_BYTE_D9: u32 = 0x004f_b970;
 /// `TESBoundObject::Clone3D`.
@@ -163,15 +137,6 @@ const FORM_SET_EDITOR_ID_SLOT: u32 = 0x134;
 const MODEL_GET_PATH_SLOT: u32 = 0x14;
 /// Slot 0x10 of a `BGSPreloadable` component.
 const PRELOADABLE_QUEUE_FILES_SLOT: u32 = 0x10;
-
-/// A component pointer, or null when the object itself is null.
-fn component(object: u32, offset: u32) -> u32 {
-    if object == 0 {
-        0
-    } else {
-        object + offset
-    }
-}
 
 /// The editor id and form id of the form, as the messages print them.
 fn name_and_id(e: &mut Engine, this: u32) -> (u32, u32) {
@@ -194,12 +159,18 @@ fn resolve_form(e: &mut Engine, this: u32, id: u32, target: u32) -> (u32, u32) {
         e.mem.u32(slot.addr())
     });
     let form = typed_call!(FAMILY, 0x0048_39c0, tesform::form_by_id(e, id));
-    let cast = e
-        .call(
-            RT_DYNAMIC_CAST,
-            &args![form, 0u32, TYPE_TES_FORM, target, 0u32],
+    let cast = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(TYPE_TES_FORM),
+            crate::word_as(target),
+            0u32
         )
-        .u32();
+    );
     (id, cast)
 }
 
@@ -231,20 +202,16 @@ pub fn data_block(_e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 004fb070
-/// The word at +0x80 (`Data.pLight` of an explosion; other classes share the code).
 pub fn word_at_80(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr() + 0x80)
 }
 
 // Typed from 004fb090
-/// Stores `value` at +0x84 (`Data.pSound1` of an explosion; other classes share the code).
 pub fn set_word_84(e: &mut Engine, this: Ptr, value: u32) {
     e.mem.set_u32(this.addr() + 0x84, value);
 }
 
 // Typed from 004fb0b0
-/// Stores `value` at +0x90 (`Data.pImpactDataSet` of an explosion; other classes share the
-/// code).
 pub fn set_word_90(e: &mut Engine, this: Ptr, value: u32) {
     e.mem.set_u32(this.addr() + 0x90, value);
 }
@@ -259,7 +226,11 @@ pub fn get_sound_level_value(e: &mut Engine, this: Ptr) -> u32 {
         2 => SOUND_LEVEL_2_SETTING,
         _ => return 0,
     };
-    let value = e.call(SETTING_VALUE, &args![setting]).u32();
+    let value = typed_call!(
+        crate::multibound::FAMILY,
+        0x0043_d4d0,
+        crate::multibound::getters::setting_value(e, crate::word_as(setting))
+    );
     e.mem.u32(value)
 }
 
@@ -292,12 +263,34 @@ pub fn impact_entry_of_explosion(e: &mut Engine, this: Ptr, material: u32) -> u3
 /// The exe's exception-unwinding frame is not part of the body.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x0050_e820, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_e820,
+        crate::forms::object::bound_object_construct(e, crate::word_as(this))
+    );
     e.call(0x0040_2d00, &args![base + FULL_NAME]);
-    e.call(0x0048_8f50, &args![base + MODEL]);
-    e.call(0x0048_30a0, &args![base + ENCHANTABLE]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8f50,
+        crate::forms::component_parts::model_construct(e, crate::word_as(base + MODEL))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_30a0,
+        crate::forms::component_members::construct_enchantable(
+            e,
+            crate::word_as(base + ENCHANTABLE)
+        )
+    );
     e.call(0x004f_9d90, &args![base + PRELOADABLE]);
-    e.call(0x0048_7420, &args![base + IMAGE_SPACE_MODIFIABLE]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7420,
+        crate::forms::form_components::construct_image_space_form(
+            e,
+            crate::word_as(base + IMAGE_SPACE_MODIFIABLE)
+        )
+    );
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + FULL_NAME, FULL_NAME_VTABLE);
     e.mem.set_u32(base + MODEL, MODEL_VTABLE);
@@ -318,7 +311,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x004f_ad20, destructor_body(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -340,8 +337,19 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
         IMAGE_SPACE_MODIFIABLE_VTABLE,
     );
     e.call(MODEL_DESTRUCTOR, &args![object + MODEL]);
-    e.call(FULL_NAME_DESTRUCTOR, &args![object + FULL_NAME]);
-    e.call(BOUND_OBJECT_DESTRUCTOR, &args![object]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(
+            e,
+            crate::word_as(object + FULL_NAME)
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_e9f0,
+        crate::forms::object::bound_object_destruct(e, crate::word_as(object))
+    );
 }
 
 // Typed from 004fade0
@@ -360,13 +368,21 @@ pub fn initialize_data(e: &mut Engine, this: Ptr) {
 /// placed object (a miss is logged). Zero ids are left alone. Then initializes the image space
 /// modifiable and enchantable components and marks the form initialized.
 pub fn init_item(e: &mut Engine, this: Ptr) {
-    if e.call(FORM_FLAG_8_TEST, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     let light = typed_call!(FAMILY, 0x004f_b070, word_at_80(e, this));
     if light != 0 {
         let (_, form) = resolve_form(e, this.addr(), light, TYPE_TES_OBJECT_LIGH);
-        e.call(SET_LIGHT, &args![this, form]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008a_c890,
+            crate::ai::actor_life_state::set_word_80(e, crate::word_as(this), crate::word_as(form))
+        );
     }
     let sound = e.call(GET_SOUND1, &args![this]).u32();
     if sound != 0 {
@@ -463,7 +479,17 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.call(MODEL_LOAD_MODEL_CHUNK, &args![model, file]);
             }
             CHUNK_DATA => {
-                e.call(FORM_LOAD_DATA, &args![this, file, object + DATA, DATA_SIZE]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_61f0,
+                    crate::forms::tesform::load_data(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(file),
+                        crate::word_as(object + DATA),
+                        crate::word_as(DATA_SIZE)
+                    )
+                );
             }
             CHUNK_EDID => {
                 // The game takes a stack buffer as large as the chunk and reads at most 0x200
@@ -479,7 +505,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_FULL => {
                 let name = component(object, FULL_NAME);
-                e.call(FULL_NAME_LOAD, &args![name, file]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_7050,
+                    crate::forms::form_components::load_full_name(
+                        e,
+                        crate::word_as(name),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_ANAM | CHUNK_EAMT => {
                 let amount = e.with_stack(4, |e, slot| {
@@ -521,9 +555,13 @@ pub fn save(e: &mut Engine, this: Ptr) {
     e.call(FULL_NAME_SAVE, &args![object + FULL_NAME]);
     e.call(MODEL_SAVE, &args![object + MODEL, CHUNK_MODL, CHUNK_MODT]);
     e.call(ENCHANTABLE_SAVE, &args![object + ENCHANTABLE]);
-    e.call(
-        IMAGE_SPACE_MODIFIABLE_SAVE,
-        &args![object + IMAGE_SPACE_MODIFIABLE],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7450,
+        crate::forms::form_components::save_image_space_form(
+            e,
+            crate::word_as(object + IMAGE_SPACE_MODIFIABLE)
+        )
     );
 
     let light = typed_call!(FAMILY, 0x004f_b070, word_at_80(e, this));
@@ -533,7 +571,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
     } else {
         0
     };
-    e.call(SET_LIGHT, &args![this, light_id]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008a_c890,
+        crate::ai::actor_life_state::set_word_80(e, crate::word_as(this), crate::word_as(light_id))
+    );
     let sound1 = e.call(GET_SOUND1, &args![this]).u32();
     let id = id_of(e, this.addr(), GET_SOUND1);
     typed_call!(FAMILY, 0x004f_b090, set_word_84(e, this, id));
@@ -547,12 +589,25 @@ pub fn save(e: &mut Engine, this: Ptr) {
     if e.call(SWAP_ON_SAVE, &args![]).bool() {
         e.call(DATA_ENDIAN, &args![object + DATA]);
     }
-    e.call(FORM_SAVE_DATA, &args![this, object + DATA, DATA_SIZE]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5e20,
+        crate::forms::tesform::save_data_chunk(
+            e,
+            crate::word_as(this),
+            crate::word_as(object + DATA),
+            crate::word_as(DATA_SIZE)
+        )
+    );
     if e.call(SWAP_ON_SAVE, &args![]).bool() {
         e.call(DATA_ENDIAN, &args![object + DATA]);
     }
 
-    e.call(SET_LIGHT, &args![this, light]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008a_c890,
+        crate::ai::actor_life_state::set_word_80(e, crate::word_as(this), crate::word_as(light))
+    );
     typed_call!(FAMILY, 0x004f_b090, set_word_84(e, this, sound1));
     e.call(SET_SOUND2, &args![this, sound2]);
     typed_call!(FAMILY, 0x004f_b0b0, set_word_90(e, this, impact));
@@ -571,10 +626,18 @@ pub fn save(e: &mut Engine, this: Ptr) {
 
 /// `__RTDynamicCast` of `other` to `BGSExplosion`.
 fn cast_to_explosion(e: &mut Engine, other: u32) -> Ptr {
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![other, 0u32, TYPE_TES_FORM, TYPE_BGS_EXPLOSION, 0u32],
-    )
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
+            0u32,
+            crate::word_as(TYPE_TES_FORM),
+            crate::word_as(TYPE_BGS_EXPLOSION),
+            0u32
+        )
+    ))
     .ptr()
 }
 
@@ -586,10 +649,23 @@ pub fn copy(e: &mut Engine, this: Ptr, other: u32) {
     if source.is_null() {
         return;
     }
-    e.call(FORM_COPY_ALL_COMPONENTS, &args![this, source]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_51b0,
+        crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(source))
+    );
     let source_data = typed_call!(FAMILY, 0x004f_adc0, data_block(e, source));
     let data = typed_call!(FAMILY, 0x004f_adc0, data_block(e, this));
-    e.call(MEMCPY, &args![data, source_data, DATA_SIZE]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(data),
+            crate::word_as(source_data),
+            crate::word_as(DATA_SIZE)
+        )
+    );
     let placed = e.call(GET_IMPACT_PLACED_OBJECT, &args![source]).u32();
     e.call(SET_IMPACT_PLACED_OBJECT, &args![this, placed]);
 }
@@ -602,15 +678,29 @@ pub fn compare(e: &mut Engine, this: Ptr, other: u32) -> bool {
     if target.is_null() {
         return true;
     }
-    if e.call(FORM_COMPARE_ALL_COMPONENTS, &args![this, target])
-        .bool()
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5270,
+        crate::forms::tesform::compare_all_components(
+            e,
+            crate::word_as(this),
+            crate::word_as(target)
+        )
+    ) != 0)
     {
         return true;
     }
     let target_data = typed_call!(FAMILY, 0x004f_adc0, data_block(e, target));
-    if e.call(MEMCMP, &args![this.addr() + DATA, target_data, DATA_SIZE])
-        .i32()
-        != 0
+    if typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_4835,
+        crate::crt::mem::memcmp(
+            e,
+            crate::word_as(this.addr() + DATA),
+            crate::word_as(target_data),
+            crate::word_as(DATA_SIZE)
+        )
+    ) != 0
     {
         return true;
     }
@@ -627,9 +717,18 @@ pub fn compare(e: &mut Engine, this: Ptr, other: u32) -> bool {
 pub fn queue_files(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     let explosion = this.addr().wrapping_sub(PRELOADABLE);
     let model = this.addr().wrapping_sub(PRELOADABLE - MODEL);
-    if e.call(MODEL_PATH_LENGTH, &args![model]).u32() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cee0,
+        crate::forms::component_parts::string_part_length(e, crate::word_as(model))
+    ) != 0
+    {
         let model = if explosion == 0 { 0 } else { model };
-        let multiplier = e.call(FORM_LOD_MULT, &args![explosion]).u32();
+        let multiplier = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_c6b0,
+            crate::cell_refs::tes_p2::fn_0045c6b0(e, crate::word_as(explosion))
+        );
         let loader = e.global::<u32>(MODEL_LOADER);
         e.call(
             QUEUE_MODEL,
@@ -647,10 +746,19 @@ pub fn queue_files(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     }
     if e.global::<u32>(SHARED_MODEL_FORM) != 0 {
         let shared = e.global::<u32>(SHARED_MODEL_FORM);
-        if e.call(MODEL_PATH_LENGTH, &args![shared + MODEL]).u32() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cee0,
+            crate::forms::component_parts::string_part_length(e, crate::word_as(shared + MODEL))
+        ) != 0
+        {
             let shared = e.global::<u32>(SHARED_MODEL_FORM);
             let shared_model = component(shared, MODEL);
-            let multiplier = e.call(FORM_LOD_MULT, &args![explosion]).u32();
+            let multiplier = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_c6b0,
+                crate::cell_refs::tes_p2::fn_0045c6b0(e, crate::word_as(explosion))
+            );
             let loader = e.global::<u32>(MODEL_LOADER);
             e.call(
                 QUEUE_MODEL,

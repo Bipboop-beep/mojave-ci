@@ -36,7 +36,6 @@ const READ_FOUR_FLOATS: u32 = 0x00a6_9800;
 /// `NiColor::SaveBinary` and `NiQuaternion::SaveBinary` (`thiscall`, the stream): three and four
 /// floats written in place, here the translation and the rotation.
 const WRITE_THREE_FLOATS: u32 = 0x00a6_9780;
-const WRITE_FOUR_FLOATS: u32 = 0x00a6_e4a0;
 /// `NiGetViewerString` (`cdecl`, the text), its float overload (`cdecl`, (name, float)), and the
 /// point's and the quaternion's `GetViewerString` (`thiscall` on the value, the name): each answers
 /// a new string.
@@ -111,7 +110,15 @@ fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let t = this.addr();
     e.call(WRITE_THREE_FLOATS, &args![this, stream]);
-    e.call(WRITE_FOUR_FLOATS, &args![t.wrapping_add(ROTATE), stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_e4a0,
+        crate::nimain::quaternion::save_binary(
+            e,
+            crate::word_as(t.wrapping_add(ROTATE)),
+            crate::word_as(stream)
+        )
+    );
     e.with_stack(4, |e, slot| {
         write_bytes(e, stream.addr(), t.wrapping_add(SCALE), 4, slot.addr());
     });

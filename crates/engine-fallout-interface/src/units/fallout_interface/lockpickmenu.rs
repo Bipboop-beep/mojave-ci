@@ -660,7 +660,7 @@ pub fn lock_pick_menu_create(e: &mut Engine, target: u32, level: u32, flag: u32)
     e.set_global(LOCK_PICK_MENU_ME, menu);
     if menu != 0 {
         let class = e.vcall(menu, 0x34, &args![]).u32();
-        if class == fn_0078e080(e) {
+        if class == e.call(0x0078_e080, &[]).u32() {
             return create_contents(e, root, target, level, flag);
         }
     }
@@ -763,9 +763,9 @@ fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32
         e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, text, 1u32]);
     }
     let menu = me(e);
-    lock_pick_menu_prepare_3d_elements(e, Ptr::new(menu));
+    e.call(0x0078_e1c0, &engine_core::args![Ptr::<()>::new(menu)]);
     let menu = me(e);
-    lock_pick_menu_create_sweet_spot(e, Ptr::new(menu));
+    e.call(0x0079_1000, &engine_core::args![Ptr::<()>::new(menu)]);
     let menu = me(e);
     e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
     root
@@ -960,7 +960,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
         }
         e.call(START_ANIMATIONS, &args![pick]);
     }
-    let camera = lock_pick_menu_create_3d_camera(e, this);
+    let camera = e.call(0x0078_e900, &engine_core::args![this]).u32();
     e.call(POINTER_ASSIGN, &args![CAMERA, camera]);
     let root = e.call(SCENE_ROOT, &args![1u32]).u32();
     let node = lock_model(e);
@@ -1400,7 +1400,7 @@ fn click_sounds(e: &mut Engine, before: u32, after: u32, rising: bool) {
 fn idle_ready(e: &mut Engine, idle: &Idle) {
     let base = idle.base;
     if e.call(TUTORIAL_FLAG_5D4A40, &args![]).bool() && !tutorial_seen(e) {
-        let class = fn_0078e080(e);
+        let class = e.call(0x0078_e080, &[]).u32();
         let message = e.call(0x00790290, &args![]).u32();
         let interface = e.call(INTERFACE_OBJECT, &args![]).u32();
         let shown = e
@@ -1434,7 +1434,7 @@ fn idle_ready(e: &mut Engine, idle: &Idle) {
             play_sound(e, START_SOUND, 0x121);
             e.mem.set_u32(base + LOCK_STATE, 3);
         }
-        lock_pick_menu_rotate_lockpick(e, Ptr::new(base));
+        e.call(0x0079_08f0, &engine_core::args![Ptr::<()>::new(base)]);
     }
     if !(x87_load32(e.mem.u32(base + LOCK_ANGLE)) > zero) {
         return;
@@ -1447,7 +1447,10 @@ fn idle_ready(e: &mut Engine, idle: &Idle) {
     let angle = quiet_field(e, base + LOCK_ANGLE);
     let angle = e.call(FLOAT_MAX, &args![angle, 0.0f32.to_bits()]).f64();
     e.mem.set_u32(base + LOCK_ANGLE, x87_store32(angle));
-    lock_pick_menu_rotate_lock(e, Ptr::new(base), 0.0f32.to_bits());
+    e.call(
+        0x0079_0f40,
+        &engine_core::args![Ptr::<()>::new(base), 0.0f32.to_bits()],
+    );
     let after = e.mem.u32(base + LOCK_ANGLE);
     click_sounds(e, before, after, false);
 }
@@ -1498,7 +1501,10 @@ fn idle_turning(e: &mut Engine, idle: &mut Idle) {
         let angle = e.call(FLOAT_MIN, &args![angle, limit]).f64();
         e.mem.set_u32(base + LOCK_ANGLE, x87_store32(angle));
     }
-    lock_pick_menu_rotate_lock(e, Ptr::new(base), 0.0f32.to_bits());
+    e.call(
+        0x0079_0f40,
+        &engine_core::args![Ptr::<()>::new(base), 0.0f32.to_bits()],
+    );
     if e.call(USING_GAMEPAD, &args![]).bool() {
         let strength = quiet_global(e, RUMBLE_STRENGTH);
         let device = controls_device(e);
@@ -1673,7 +1679,10 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
         let sign = f64::from(e.global::<i32>(SHAKE_SIGN));
         let factor: f64 = e.global(SHAKE_ANGLE);
         let shake = x87_store32(x87_mul(sign, factor));
-        lock_pick_menu_rotate_lock(e, Ptr::new(base), x87_quiet_bits(shake));
+        e.call(
+            0x0079_0f40,
+            &engine_core::args![Ptr::<()>::new(base), x87_quiet_bits(shake)],
+        );
         if e.call(USING_GAMEPAD, &args![]).bool() {
             let strength = quiet_global(e, BEND_RUMBLE);
             let device = controls_device(e);
@@ -1712,7 +1721,10 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
     let factor: f64 = e.global(SHAKE_TURN);
     let turn = x87_mul(f64::from(e.global::<i32>(SHAKE_SIGN)), factor);
     let angle = x87_store32(x87_add(x, turn));
-    lock_pick_menu_rotate_lockpick_model(e, Ptr::new(base), x87_quiet_bits(angle));
+    e.call(
+        0x0079_0df0,
+        &engine_core::args![Ptr::<()>::new(base), x87_quiet_bits(angle)],
+    );
     let sign = e.global::<i32>(SHAKE_SIGN).wrapping_neg();
     e.set_global(SHAKE_SIGN, sign);
     let factor: f64 = e.global(HEALTH_PERCENT);
@@ -1831,7 +1843,10 @@ fn idle_new_pick(e: &mut Engine, idle: &Idle) {
     );
     e.mem.set_u32(base + PICK_HEALTH, x87_store32(health));
     e.mem.set_u32(base + LOCK_ANGLE, 0.0f32.to_bits());
-    lock_pick_menu_rotate_lock(e, Ptr::new(base), 0.0f32.to_bits());
+    e.call(
+        0x0079_0f40,
+        &engine_core::args![Ptr::<()>::new(base), 0.0f32.to_bits()],
+    );
     let tile = tile_at(e, base, 14);
     let width = tile_value(e, tile, 0xfb1);
     let scale: f64 = e.global(SPOT_SCALE);
@@ -1852,7 +1867,7 @@ fn idle_new_pick(e: &mut Engine, idle: &Idle) {
     let intro = e.mem.u32(base + PICK_INTRO_ANIM);
     activate_sequence(e, manager, intro);
     if e.global::<u8>(PICK_BROKE) != 0 {
-        lock_pick_menu_create_sweet_spot(e, Ptr::new(base));
+        e.call(0x0079_1000, &engine_core::args![Ptr::<()>::new(base)]);
         e.set_global(PICK_BROKE, 0u8);
     }
     let zero: f64 = e.global(ZERO);
@@ -1997,7 +2012,10 @@ pub fn lock_pick_menu_rotate_lockpick(e: &mut Engine, this: Ptr) {
         &args![pick_tile, x_trait, x87_quiet_bits(position), 1u32],
     );
     e.set_global(LAST_TURN, x87_quiet_bits(turn));
-    lock_pick_menu_rotate_lockpick_model(e, this, x87_quiet_bits(position));
+    e.call(
+        0x0079_0df0,
+        &engine_core::args![this, x87_quiet_bits(position)],
+    );
     let offset = x87_store32(x87_sub(
         x87_load32(position),
         x87_m32(e.mem.u32(base + SWEET_SPOT)),

@@ -46,12 +46,6 @@ const LOG_LOAD_LONG_FORM: u32 = 0x0101_5588;
 const LOG_LOAD_SHORT_FORM: u32 = 0x0101_5500;
 const LOG_LOAD_LONG: u32 = 0x0101_54a0;
 const LOG_LOAD_SHORT: u32 = 0x0101_5440;
-/// The sequence's save size, save, load and base save size (`004efb10`, `004efb20`,
-/// `004efbc0`, `004efaa0`), its state (`008041a0`) and the animation's `cSkipNextBlend` set.
-const SEQUENCE_SAVE_SIZE: u32 = 0x004e_fb10;
-const SEQUENCE_SAVE: u32 = 0x004e_fb20;
-const SEQUENCE_LOAD: u32 = 0x004e_fbc0;
-const SEQUENCE_SAVE_BASE_SIZE: u32 = 0x004e_faa0;
 const ANIMATION_START_GROUP_OV2: u32 = 0x0049_49a0;
 
 // Typed from 00497100
@@ -65,7 +59,11 @@ pub fn idle_save_size(e: &mut Engine, this: Ptr<AnimIdle>) -> u16 {
     }
     if pointer_get(e, a + AnimIdle::pSeq.off) != 0 {
         let sequence = pointer_get(e, a + AnimIdle::pSeq.off);
-        let own = e.call(SEQUENCE_SAVE_SIZE, &args![sequence]).u16();
+        let own = typed_call!(
+            crate::animation::FAMILY,
+            0x004e_fb10,
+            crate::animation::anim_group_sequence::save_size_this(e, crate::word_as(sequence))
+        );
         size = size.wrapping_add(own).wrapping_add(1);
     }
     size
@@ -130,7 +128,15 @@ pub fn idle_save_state(e: &mut Engine, this: Ptr<AnimIdle>, time: f32, animation
             }
             e.call(SAVE_WRITE, &args![save, selector, 1u32]);
             let sequence = pointer_get(e, a + AnimIdle::pSeq.off);
-            e.call(SEQUENCE_SAVE, &args![sequence, time]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x004e_fb20,
+                crate::animation::anim_group_sequence::save(
+                    e,
+                    crate::word_as(sequence),
+                    crate::word_as(time)
+                )
+            );
         }
     });
 }
@@ -218,9 +224,21 @@ pub fn idle_load_state(e: &mut Engine, this: Ptr<AnimIdle>, time: f32, animation
         }
         if pointer_get(e, a + AnimIdle::pSeq.off) != 0 {
             let sequence = pointer_get(e, a + AnimIdle::pSeq.off);
-            e.call(SEQUENCE_LOAD, &args![sequence, time]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x004e_fbc0,
+                crate::animation::anim_group_sequence::load(
+                    e,
+                    crate::word_as(sequence),
+                    crate::word_as(time)
+                )
+            );
         }
-        let skip = e.call(SEQUENCE_SAVE_BASE_SIZE, &args![]).u16();
+        let skip = typed_call!(
+            crate::animation::FAMILY,
+            0x004e_faa0,
+            crate::animation::anim_group_sequence::save_size(e)
+        );
         e.call(SAVE_SKIP, &args![save, skip as u32]);
     });
 }

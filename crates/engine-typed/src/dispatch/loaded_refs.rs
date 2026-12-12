@@ -61,32 +61,15 @@ const EXTRA_TYPE_FOR_FORM_51: u8 = 0x5d;
 const REFERENCE_SLOT_160: u32 = 0x160;
 const FORM_SLOT_94: u32 = 0x94;
 const REFERENCE_SLOT_22C: u32 = 0x22c;
-/// Callees with no native body: allocators, the map clear, the guards, the map operations, the
-/// extra data getters, the inventory walk and the container activate.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const TABLE_FREE: u32 = 0x00aa_10f0;
-const MEMSET: u32 = 0x0040_3d30;
-const GUARD_CONSTRUCT: u32 = 0x0040_4eb0;
-const GUARD_DESTRUCT: u32 = 0x0040_4ee0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
-const MAP_SET_AT: u32 = 0x0084_4700;
-const MAP_REMOVE_AT: u32 = 0x0040_5430;
-const GET_TIME_STAMP: u32 = 0x0082_5c00;
-const GET_FORM_TYPE: u32 = 0x0040_1170;
 const CONTAINER_CAN_HOLD_TYPE: u32 = 0x0048_1f30;
 const GET_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
-const GET_EXTRA_DATA: u32 = 0x0041_0220;
-const GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 const TELEPORT_DOOR_PREDICATE: u32 = 0x0056_8e50;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x0076_b630;
 const ITEM_CHANGE_RELEASE: u32 = 0x004b_c5f0;
 const NEXT_INVENTORY_ITEM: u32 = 0x004d_4830;
-const OFFSET_0X18: u32 = 0x0050_0940;
-const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
-const MAP_NEXT_ITEM: u32 = 0x006b_7f20;
-const REFERENCE_FLAG_2000000: u32 = 0x0040_1210;
 const CONTAINER_CAN_ACTIVATE: u32 = 0x0051_6cd0;
 
 fn at(this: u32, offset: u32) -> u32 {
@@ -114,14 +97,37 @@ fn add_reference(e: &mut Engine, map: u32, reference: u32) -> bool {
         let found = found.addr();
         e.mem.set_u32(found, 0);
         let key = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
-        if e.call(0x0085_3130, &args![map, key, found]).bool() {
+        if (typed_call!(
+            crate::dispatch::FAMILY,
+            0x0085_3130,
+            crate::dispatch::refs::map_lookup(
+                e,
+                crate::word_as(map),
+                crate::word_as(key),
+                crate::word_as(found)
+            )
+        ) != 0)
+        {
             return false;
         }
         let key = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
-        e.call(MAP_SET_AT, &args![map, key, reference]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_4700,
+            crate::save::refs::set_at(
+                e,
+                crate::word_as(map),
+                crate::word_as(key),
+                crate::word_as(reference)
+            )
+        );
         let count = e.mem.u32(at(map, MAP_COUNT));
         e.mem.set_u32(at(map, MAP_COUNT), count.wrapping_add(1));
-        let stamp = e.call(GET_TIME_STAMP, &args![TIME_STAMP_SOURCE]).u32();
+        let stamp = typed_call!(
+            crate::scene::FAMILY,
+            0x0082_5c00,
+            crate::scene::frame::word_at_14(e, crate::word_as(TIME_STAMP_SOURCE))
+        );
         e.mem.set_u32(at(map, MAP_TIME_STAMP), stamp);
         true
     })
@@ -131,12 +137,20 @@ fn add_reference(e: &mut Engine, map: u32, reference: u32) -> bool {
 /// the time stamp is renewed. Answers whether it was removed.
 fn remove_reference(e: &mut Engine, map: u32, reference: u32) -> bool {
     let key = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
-    if !e.call(MAP_REMOVE_AT, &args![map, key]).bool() {
+    if !typed_call!(
+        crate::ai::FAMILY,
+        0x0040_5430,
+        crate::ai::combat_threat_map::remove_at(e, crate::word_as(map), crate::word_as(key))
+    ) {
         return false;
     }
     let count = e.mem.u32(at(map, MAP_COUNT));
     e.mem.set_u32(at(map, MAP_COUNT), count.wrapping_sub(1));
-    let stamp = e.call(GET_TIME_STAMP, &args![TIME_STAMP_SOURCE]).u32();
+    let stamp = typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(TIME_STAMP_SOURCE))
+    );
     e.mem.set_u32(at(map, MAP_TIME_STAMP), stamp);
     true
 }
@@ -144,8 +158,16 @@ fn remove_reference(e: &mut Engine, map: u32, reference: u32) -> bool {
 /// The extra data of the given type on a reference: its list, then the entry looked up.
 fn extra_data_of(e: &mut Engine, reference: u32, extra_type: u8) -> u32 {
     let list = e.call(GET_EXTRA_DATA_LIST, &args![reference]).u32();
-    e.call(GET_EXTRA_DATA, &args![list, u32::from(extra_type)])
-        .u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0041_0220,
+        crate::dispatch::extra::get_extra_data(
+            e,
+            crate::word_as(list),
+            crate::word_as(u32::from(extra_type))
+        )
+    )
+    .addr()
 }
 
 /// The embedded `ItemChange`'s words at +0xc and +0x10 and byte at +0x14 cleared.
@@ -176,7 +198,11 @@ pub fn map_construct(e: &mut Engine, this: u32) -> u32 {
 pub fn map_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0052_6b70, map_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -239,18 +265,35 @@ pub fn collection_destruct(e: &mut Engine, this: u32) {
 pub fn collection_new(e: &mut Engine) {
     e.with_stack(4, |e, guard| {
         let guard = guard.addr();
-        e.call(
-            GUARD_CONSTRUCT,
-            &args![guard, 0x2cu32, 1u32, SOURCE_FILE_NAME, 0x58u32],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(guard),
+                0x2cu32,
+                1u8,
+                crate::word_as(SOURCE_FILE_NAME),
+                0x58u32
+            )
         );
-        let block = e.call(OPERATOR_NEW, &args![COLLECTION_SIZE]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(COLLECTION_SIZE))
+        )
+        .addr();
         let collection = if block == 0 {
             0
         } else {
             typed_call!(FAMILY, 0x0052_6c90, collection_construct(e, block))
         };
         e.mem.set_u32(COLLECTION_INSTANCE, collection);
-        e.call(GUARD_DESTRUCT, &args![guard]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(guard))
+        );
     });
 }
 
@@ -275,7 +318,11 @@ pub fn collection_delete(e: &mut Engine) {
 pub fn collection_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0052_6d50, collection_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -289,12 +336,24 @@ pub fn collection_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u
 pub fn collection_add(e: &mut Engine, this: u32, reference: u32) {
     e.with_stack(4, |e, guard| {
         let guard = guard.addr();
-        e.call(
-            GUARD_CONSTRUCT,
-            &args![guard, 0x2cu32, 1u32, SOURCE_FILE_NAME, 0x68u32],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(guard),
+                0x2cu32,
+                1u8,
+                crate::word_as(SOURCE_FILE_NAME),
+                0x68u32
+            )
         );
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-        let form_type = e.call(GET_FORM_TYPE, &args![form]).u32();
+        let form_type = u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        ));
         if e.call(CONTAINER_CAN_HOLD_TYPE, &args![form_type & 0xff])
             .bool()
         {
@@ -350,7 +409,11 @@ pub fn collection_add(e: &mut Engine, this: u32, reference: u32) {
                 map_add(e, map_of(this, TELEPORT_DOOR_MAP), reference)
             );
         }
-        e.call(GUARD_DESTRUCT, &args![guard]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(guard))
+        );
     });
 }
 
@@ -367,7 +430,11 @@ pub fn extra_data_lookup(e: &mut Engine, this: u32, extra_type: u8) -> u32 {
 /// for the extra data.
 pub fn collection_remove(e: &mut Engine, this: u32, reference: u32) {
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    let form_type = e.call(GET_FORM_TYPE, &args![form]).u32();
+    let form_type = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ));
     if e.call(CONTAINER_CAN_HOLD_TYPE, &args![form_type & 0xff])
         .bool()
     {
@@ -470,7 +537,11 @@ pub fn iterator_new_for_form(
     base_form: u32,
     activate_argument: u32,
 ) -> u32 {
-    let form_type = e.call(GET_FORM_TYPE, &args![base_form]).u32();
+    let form_type = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(base_form))
+    ));
     e.mem.set_u32(at(this, ITER_FORM_TYPE), form_type);
     e.mem.set_u32(at(this, ITER_BASE_FORM), base_form);
     e.mem
@@ -497,10 +568,18 @@ pub fn iterator_reset(e: &mut Engine, this: u32) {
     let mut map = map_for_type(collection, form_type);
     e.mem.set_u32(at(this, ITER_CURRENT_MAP), map);
     if map == 0 {
-        map = e.call(OFFSET_0X18, &args![collection]).u32();
+        map = typed_call!(
+            crate::scripts::FAMILY,
+            0x0050_0940,
+            crate::scripts::run::plus_18(e, crate::word_as(collection))
+        );
         e.mem.set_u32(at(this, ITER_CURRENT_MAP), map);
     }
-    let position = e.call(MAP_FIRST_POSITION, &args![map]).u32();
+    let position = typed_call!(
+        crate::scene::FAMILY,
+        0x004b_9ba0,
+        crate::scene::maths::map_first(e, crate::word_as(map))
+    );
     e.mem.set_u32(at(this, ITER_POSITION), position);
 }
 
@@ -572,7 +651,11 @@ fn next_loaded_reference(
                     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry)) == base_form
                 } else {
                     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-                    e.call(GET_FORM_TYPE, &args![form]).u32() == e.mem.u32(at(iter, ITER_FORM_TYPE))
+                    u32::from(typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_1170,
+                        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                    )) == e.mem.u32(at(iter, ITER_FORM_TYPE))
                 };
                 if matches && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry)) != 0
                 {
@@ -606,7 +689,11 @@ fn next_loaded_reference(
                 .set_u8(at(iter, ITER_MAP_STAGE), stage.wrapping_add(1));
             let map = e.mem.u32(at(iter, ITER_CURRENT_MAP));
             if map != 0 {
-                let position = e.call(MAP_FIRST_POSITION, &args![map]).u32();
+                let position = typed_call!(
+                    crate::scene::FAMILY,
+                    0x004b_9ba0,
+                    crate::scene::maths::map_first(e, crate::word_as(map))
+                );
                 e.mem.set_u32(at(iter, ITER_POSITION), position);
             }
         }
@@ -620,9 +707,16 @@ fn next_loaded_reference(
             e.mem.set_u32(key_slot, 0);
             e.mem.set_u32(value_slot, 0);
             let map = e.mem.u32(at(iter, ITER_CURRENT_MAP));
-            e.call(
-                MAP_NEXT_ITEM,
-                &args![map, at(iter, ITER_POSITION), key_slot, value_slot],
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006b_7f20,
+                crate::pathing::navmesh_info_map::map_step(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(at(iter, ITER_POSITION)),
+                    crate::word_as(key_slot),
+                    crate::word_as(value_slot)
+                )
             );
             let reference = e.mem.u32(value_slot);
             if typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, reference))
@@ -635,7 +729,12 @@ fn next_loaded_reference(
             if e.vcall(form, FORM_SLOT_94, &args![]).bool() {
                 continue;
             }
-            if e.call(REFERENCE_FLAG_2000000, &args![reference]).bool() && flags & 8 == 0 {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1210,
+                crate::dispatch::form_words::flag_2000000(e, crate::word_as(reference))
+            ) && flags & 8 == 0
+            {
                 continue;
             }
             if !past_first_stage {
@@ -649,7 +748,11 @@ fn next_loaded_reference(
                 } else if !not_items_map {
                     let form =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                    let form_type = e.call(GET_FORM_TYPE, &args![form]).u32();
+                    let form_type = u32::from(typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_1170,
+                        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                    ));
                     if e.mem.u32(at(iter, ITER_FORM_TYPE)) != form_type {
                         continue;
                     }
@@ -669,7 +772,11 @@ fn next_loaded_reference(
                 }
             } else {
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                let form_type = e.call(GET_FORM_TYPE, &args![form]).u32();
+                let form_type = u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                ));
                 if form_type == 0x1b {
                     let form =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
@@ -686,7 +793,11 @@ fn next_loaded_reference(
                 }
             }
             let list = e.call(GET_EXTRA_DATA_LIST, &args![reference]).u32();
-            let changes = e.call(GET_CONTAINER_CHANGES, &args![list]).u32();
+            let changes = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_8520,
+                crate::extra_data::access::container_changes(e, crate::word_as(list))
+            );
             e.mem.set_u32(at(iter, ITER_CONTAINER_CHANGES), changes);
             if changes != 0 {
                 e.mem.set_u32(at(iter, ITER_CURRENT_CONTAINER), reference);
@@ -721,7 +832,11 @@ pub fn ni_t_map_construct(e: &mut Engine, this: u32, hash_size: u32) -> u32 {
 pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0052_7840, ni_t_map_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -739,7 +854,16 @@ pub fn ni_t_map_base_construct(e: &mut Engine, this: u32, hash_size: u32) -> u32
         .u32();
     e.mem.set_u32(at(this, MAP_TABLE), table);
     let buckets = e.mem.u32(at(this, MAP_HASH_SIZE));
-    e.call(MEMSET, &args![table, 0u32, buckets.wrapping_shl(2)]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(table),
+            crate::word_as(0u32),
+            crate::word_as(buckets.wrapping_shl(2))
+        )
+    );
     this
 }
 
@@ -768,7 +892,11 @@ pub fn ni_t_map_base_destruct(e: &mut Engine, this: u32) {
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0052_78a0, ni_t_map_base_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

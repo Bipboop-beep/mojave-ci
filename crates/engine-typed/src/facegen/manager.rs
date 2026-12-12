@@ -134,7 +134,6 @@ const OBJECT_CONSTRUCT: u32 = 0x0043_91c0;
 const OBJECT_SET_93C0: u32 = 0x0043_93c0;
 const OBJECT_SET_93E0: u32 = 0x0043_93e0;
 const OBJECT_SET_DB80: u32 = 0x0094_db80;
-const PIXEL_DATA_CONSTRUCT: u32 = 0x00a7_c190;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
 const FILL: u32 = 0x0040_3d30;
@@ -652,11 +651,20 @@ fn read_ctl_file(e: &mut Engine, base: u32) -> bool {
 fn new_pixel_data(e: &mut Engine) -> (u32, u32) {
     let block = e.call(ALLOCATE, &args![0x74u32]).u32();
     let data = if block != 0 {
-        e.call(
-            PIXEL_DATA_CONSTRUCT,
-            &args![block, 0x20u32, 0x20u32, PIXEL_FORMAT, 1u32, 1u32],
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_c190,
+            crate::nimain::pixel_data::sized_constructor(
+                e,
+                crate::word_as(block),
+                0x20u32,
+                0x20u32,
+                crate::word_as(PIXEL_FORMAT),
+                1u32,
+                1u32
+            )
         )
-        .u32()
+        .addr()
     } else {
         0
     };

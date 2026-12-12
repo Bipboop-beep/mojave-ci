@@ -11,6 +11,8 @@
 //! run at the running thread's precision (`at_precision!`); the x87 copies are moves that only
 //! quiet a signalling NaN (`x87_quiet`).
 
+use super::agents::copy_float as quiet_copy;
+use super::world::router_alloc as allocate_block;
 use super::{agents, world, FAMILY};
 use crate::native::Real;
 use engine_core::ptr::Ptr;
@@ -34,9 +36,6 @@ const ADD_ENTITY_BROAD_PHASE: u32 = 0x00cb_59f0;
 const ENTITY_SET_CACHED_SHAPE_DATA: u32 = 0x00c9_c040;
 const WORLD_FIRE_SHAPE_SET: u32 = 0x00d0_0640;
 const ENTITY_FIRE_SHAPE_SET: u32 = 0x00cf_fcf0;
-/// The motion calls the body wraps: `00c90ed0` (`this` = the motion, three bytes of the
-/// world), `00c86420` (`this` = the motion, a class number) and `00c86430` (the mass, in ST0).
-const MOTION_SET_DEACTIVATION_FLAGS: u32 = 0x00c9_0ed0;
 const MOTION_SET_DEACTIVATION_CLASS: u32 = 0x00c8_6420;
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
@@ -51,12 +50,8 @@ const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The assertion text and the file name the constructor reports with line 0x149.
 const ASSERT_MESSAGE: u32 = 0x010c_78d0;
 const ASSERT_FILE: u32 = 0x010c_78b0;
-/// The cinfo constructor `00cf5ea0` (`this` = the cinfo).
-const CINFO_CONSTRUCT: u32 = 0x00cf_5ea0;
 /// `hkStringPtr::operator=` (`00cb0c10`, `this`, `(string)`).
 const STRING_ASSIGN: u32 = 0x00cb_0c10;
-/// The CRT square root (`00ec6040`): the operand in ST0, the result in ST0.
-const X87_SQRT: u32 = 0x00ec_6040;
 /// The constant address `getAabb` (shape slot 0x1C) takes as its first argument.
 const SHAPE_TRANSFORM: u32 = 0x0126_8370;
 /// Floats and doubles of the exe's data read below.
@@ -76,8 +71,6 @@ const CHARACTER_MOTION_VTABLE: u32 = 0x010c_6ea4;
 const SPHERE_MOTION_VTABLE: u32 = 0x010c_6d54;
 /// The motion base constructor (`00c86530`, `this`, `(position, rotation, 0)`).
 const MOTION_CONSTRUCT: u32 = 0x00c8_6530;
-/// The world's operation queue (`00c91160`, `this` = the world, `(operation)`).
-const WORLD_QUEUE_OPERATION: u32 = 0x00c9_1160;
 /// `hkpEntity::isActive` (`00c9bff0`, `this` = the entity, `(out)`).
 const ENTITY_IS_ACTIVE: u32 = 0x00c9_bff0;
 /// `hkpWorldCallbackUtil::fireInactiveEntityMoved` (`00d017b0`, cdecl `(world, entity)`).
@@ -85,9 +78,6 @@ const FIRE_INACTIVE_ENTITY_MOVED: u32 = 0x00d0_17b0;
 /// `hkpSimulation::collideEntitiesBroadPhaseDiscrete` (`00cf9c60`, cdecl
 /// `(entities, count, world)`).
 const COLLIDE_ENTITIES_BROAD_PHASE: u32 = 0x00cf_9c60;
-/// Two world calls that finish a critical section (`00c91120`, `00c91140`).
-const WORLD_FLUSH_FIRST: u32 = 0x00c9_1120;
-const WORLD_FLUSH_SECOND: u32 = 0x00c9_1140;
 /// `hkpWorldOperationUtil::setRigidBodyMotionType` (`00cb6f70`, cdecl `(body, a, b, c)`).
 const SET_RIGID_BODY_MOTION_TYPE: u32 = 0x00cb_6f70;
 /// `hkpWorldCallbackUtil::fireEntitySetMotionType` (`00d006e0`) and
@@ -134,23 +124,10 @@ fn load_double<R: Real>(e: &Engine, at: u32) -> R {
     R::narrow(e.global::<f64>(at))
 }
 
-/// Allocates `size` bytes through the memory router's allocator (slot 4).
-fn allocate_block(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, agents::memory_router(e));
-    let allocator = e.mem.u32(router.wrapping_add(0x10));
-    e.vcall(allocator, 4, &args![size]).u32()
-}
-
 /// Copies `len` bytes (the exe's `MOVAPS` or dword copies).
 fn copy_bytes(e: &mut Engine, from: u32, to: u32, len: u32) {
     let data = e.mem.bytes(from, len);
     e.mem.write(to, &data);
-}
-
-/// An `FLD dword` / `FSTP dword` copy: a signalling NaN comes out quiet.
-fn quiet_copy(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
 }
 
 /// The world of `body` (+8) when it is non-null and its lock count (+0x94) is non-zero.
@@ -170,24 +147,29 @@ fn unlock_world(e: &mut Engine, world: u32) {
     e.mem.set_u32(world.wrapping_add(0x94), count);
     if count == 0 && e.mem.u8(world.wrapping_add(0x9c)) == 0 {
         if e.mem.u32(world.wrapping_add(0x8c)) != 0 {
-            e.call(WORLD_FLUSH_FIRST, &args![world]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_1120,
+                crate::havok::hkpworld_c::flush_pending_operations(e, crate::word_as(world))
+            );
         }
         if e.mem.u32(world.wrapping_add(0xa4)) == 1 && e.mem.u32(world.wrapping_add(0x90)) != 0 {
-            e.call(WORLD_FLUSH_SECOND, &args![world]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_1140,
+                crate::havok::hkpworld_c::flush_body_operations(e, crate::word_as(world))
+            );
         }
     }
 }
 
 // Typed from 00ca80a0
-/// Destructor body: stores the rigid body vtable and continues into the base destructor
-/// (`00c9cf60`, a jump, so its result is not known).
 pub fn rigid_body_destructor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), RIGID_BODY_VTABLE);
     e.call(ENTITY_BASE_DESTRUCT, &args![this]);
 }
 
 // Typed from 00ca80b0
-/// `hkpRigidBody::getMotionState` (Xbox PDB): the address of the motion state at +0xF0.
 pub fn rigid_body_get_motion_state(_e: &mut Engine, this: Ptr) -> Ptr {
     Ptr::new(this.addr().wrapping_add(0xf0))
 }
@@ -199,11 +181,6 @@ pub fn rigid_body_has_deactivation(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 00ca80d0
-/// Register-convention helper (`ECX` = `vector`, `EDX` = `target`, plain `RET`): finds the
-/// smallest of the vector's three floats (each comparison keeps the second operand unless the
-/// second is greater, so an unordered compare keeps the second) and, when it is below 0.5,
-/// stores `smallest * 0.2` (a double multiply rounded to float) at `target + 0x4C`; otherwise
-/// the float constant at `0101e2bc`.
 pub fn rigid_body_set_extent(e: &mut Engine, vector: Ptr, target: Ptr) {
     let v = vector.addr();
     let first = x87_quiet(e.mem.f32(v));
@@ -224,12 +201,6 @@ pub fn rigid_body_set_extent(e: &mut Engine, vector: Ptr, target: Ptr) {
 }
 
 // Typed from 00ca8150
-/// `hkpRigidBody::updateCachedShapeInfo` (Xbox PDB): asks the shape (slot 0x1C, with the
-/// constant transform address, a tolerance of 0.0 and a 32-byte local for the minimum and
-/// maximum) for its box; `out` gets `maximum - minimum` (four float lanes). The float at
-/// +0x190 becomes the square root of the larger of the two sums of squared distances from the
-/// centre at +0x170 (summed as `z + (y + x)`, one for the maximum and one for the
-/// minimum; the minimum's is taken unless it is strictly smaller).
 pub fn rigid_body_update_cached_shape_info(e: &mut Engine, this: Ptr, shape: Ptr, out: Ptr) {
     let t = this.addr();
     let distance = e.with_stack(0x20, |e, bounds| {
@@ -253,23 +224,17 @@ pub fn rigid_body_update_cached_shape_info(e: &mut Engine, this: Ptr, shape: Ptr
             from_min
         }
     });
-    let root = e.call(X87_SQRT, &args![f64::from(distance)]).f64();
+    let root = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6040,
+        crate::crt::math::ci_sqrt(e, f64::from(distance))
+    );
     let stored = at_precision!(R::narrow(root).store());
     e.mem
         .set_f32(t.wrapping_add(0x190), x87_quiet(f32::from_bits(stored)));
 }
 
 // Typed from 00ca84b0
-/// `hkpRigidBody::setShape` (Xbox PDB): with the body's world (+8) locked (+0x94 non-zero)
-/// the change is queued (record type 5, the body at +4, the shape at +8) and `false` is
-/// returned. Otherwise the world's lock count is raised and the entity leaves the broad phase
-/// (`00cb5c10`), the shape at +0x10 is replaced (added reference on the new one, removed on
-/// the old), the cached info is updated, and, when there was an old shape and the float at
-/// +0x5C is not the double `3.4028...e38`, +0x5C becomes -1.0. When +0x5C is not above 0.0
-/// (or is ordered and equal) `00ca80d0` recomputes it from the box extents. The world gets
-/// `00c9c040` and `00d00640`, the entity `00cffcf0`, the entity returns to the broad phase
-/// (`00cb59f0`), the lock count drops and, at 0 with no pending flag (+0x9C), the two world
-/// flushes run. Returns `true`.
 pub fn rigid_body_set_shape(e: &mut Engine, this: Ptr, shape: Ptr) -> bool {
     let t = this.addr();
     let world = e.mem.u32(t.wrapping_add(8));
@@ -279,7 +244,15 @@ pub fn rigid_body_set_shape(e: &mut Engine, this: Ptr, shape: Ptr) -> bool {
                 e.mem.set_u8(record.addr(), 5);
                 e.mem.set_u32(record.addr().wrapping_add(4), t);
                 e.mem.set_u32(record.addr().wrapping_add(8), shape.addr());
-                e.call(WORLD_QUEUE_OPERATION, &args![world, record]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_1160,
+                    crate::havok::hkpworld_c::enqueue_operation(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(record)
+                    )
+                );
             });
             return false;
         }
@@ -334,8 +307,6 @@ pub fn rigid_body_set_shape(e: &mut Engine, this: Ptr, shape: Ptr) -> bool {
 }
 
 // Typed from 00ca85f0
-/// `hkpRigidBody::setCenterOfMassLocal` (Xbox PDB): passes the vector to the embedded motion
-/// (+0xE0, slot 0x2C), then refreshes the cached info of the shape at +0x10.
 pub fn rigid_body_set_center_of_mass_local(e: &mut Engine, this: Ptr, centre: Ptr) {
     e.vcall(this.addr().wrapping_add(0xe0), 0x2c, &args![centre]);
     let shape = e.mem.u32(this.addr().wrapping_add(0x10));
@@ -349,10 +320,6 @@ pub fn rigid_body_set_center_of_mass_local(e: &mut Engine, this: Ptr, centre: Pt
 }
 
 // Typed from 00ca8630
-/// With `flag` 0 the byte at +0xE9 becomes 0xFF and the words at +0xEA and +0xEC 0. Otherwise
-/// the low nibble of the byte at +0xD4 goes to +0xE9 and `00c90ed0` runs on the embedded
-/// motion (+0xE0) with the bytes at +0x305, +0x306 and +0x307 of the world (+8), or with
-// 0, 0, 0 when the body has no world.
 pub fn rigid_body_apply_deactivation(e: &mut Engine, this: Ptr, flag: u8) {
     let t = this.addr();
     if flag == 0 {
@@ -373,21 +340,20 @@ pub fn rigid_body_apply_deactivation(e: &mut Engine, this: Ptr, flag: u8) {
         (0, 0, 0)
     };
     e.mem.set_u8(t.wrapping_add(0xe9), nibble);
-    e.call(
-        MOTION_SET_DEACTIVATION_FLAGS,
-        &args![t.wrapping_add(0xe0), first, second, third],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0ed0,
+        crate::havok::hkpworld_d::motion_filter_bits(
+            e,
+            crate::word_as(t.wrapping_add(0xe0)),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third)
+        )
     );
 }
 
 // Typed from 00ca8700
-/// `hkpRigidBody::updateBroadphaseAndResetCollisionInformationOfWarpedBody` (Xbox PDB): with
-/// no world (+8) nothing happens; with the world locked (+0x94 non-zero) the update is
-/// queued as an operation of type 0x16 with the body at +4. Otherwise the lock count becomes
-/// 1 while the world's simulation (+8, vtable slot 0x20) gets the body as a one-entity list
-/// with 7, the broad phase is updated when the body has a collidable (+0x10), an inactive
-/// body is activated (when the world allows it, +0xD6, and the body is not fixed, +0xE8
-/// is not 5) and reported moved, the world's listener (+0x5C, slot 0x14) is called with 0,
-/// and when the count returns to 0 with no pending flag (+0x9C) the two world flushes run.
 pub fn rigid_body_warped(e: &mut Engine, body: Ptr) {
     let world = e.mem.u32(body.addr().wrapping_add(8));
     if world == 0 {
@@ -397,7 +363,15 @@ pub fn rigid_body_warped(e: &mut Engine, body: Ptr) {
         e.with_stack(8, |e, operation| {
             e.mem.set_u8(operation.addr(), 0x16);
             e.mem.set_u32(operation.addr().wrapping_add(4), body.addr());
-            e.call(WORLD_QUEUE_OPERATION, &args![world, operation]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_1160,
+                crate::havok::hkpworld_c::enqueue_operation(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(operation)
+                )
+            );
         });
         return;
     }
@@ -429,28 +403,24 @@ pub fn rigid_body_warped(e: &mut Engine, body: Ptr) {
 }
 
 // Typed from 00ca8800
-/// `hkpRigidBody::setPosition` (Xbox PDB): the embedded motion's slot 0x30, then `00ca8700`.
 pub fn rigid_body_set_position(e: &mut Engine, this: Ptr, position: Ptr) {
     e.vcall(this.addr().wrapping_add(0xe0), 0x30, &args![position]);
     typed_call!(FAMILY, 0x00ca_8700, rigid_body_warped(e, this));
 }
 
 // Typed from 00ca8830
-/// `hkpRigidBody::setRotation` (Xbox PDB): the embedded motion's slot 0x34, then `00ca8700`.
 pub fn rigid_body_set_rotation(e: &mut Engine, this: Ptr, rotation: Ptr) {
     e.vcall(this.addr().wrapping_add(0xe0), 0x34, &args![rotation]);
     typed_call!(FAMILY, 0x00ca_8700, rigid_body_warped(e, this));
 }
 
 // Typed from 00ca8890
-/// `hkpRigidBody::setTransform` (Xbox PDB): the embedded motion's slot 0x3C, then `00ca8700`.
 pub fn rigid_body_set_transform(e: &mut Engine, this: Ptr, transform: Ptr) {
     e.vcall(this.addr().wrapping_add(0xe0), 0x3c, &args![transform]);
     typed_call!(FAMILY, 0x00ca_8700, rigid_body_warped(e, this));
 }
 
 // Typed from 00ca88c0
-/// Passes the float (as a quieted bit pattern) to the embedded motion's slot 0xC.
 pub fn rigid_body_set_motion_float_c(e: &mut Engine, this: Ptr, value: f32) {
     e.vcall(
         this.addr().wrapping_add(0xe0),
@@ -460,7 +430,6 @@ pub fn rigid_body_set_motion_float_c(e: &mut Engine, this: Ptr, value: f32) {
 }
 
 // Typed from 00ca88e0
-/// Passes the float (as a quieted bit pattern) to the embedded motion's slot 0x10.
 pub fn rigid_body_set_motion_float_10(e: &mut Engine, this: Ptr, value: f32) {
     e.vcall(
         this.addr().wrapping_add(0xe0),
@@ -470,16 +439,11 @@ pub fn rigid_body_set_motion_float_10(e: &mut Engine, this: Ptr, value: f32) {
 }
 
 // Typed from 00ca8920
-/// A jump into the embedded motion's slot 0x1C (`this` = +0xE0) that keeps the caller's one
-/// stack word, `out`; the result of that slot is not known, so none is returned here.
 pub fn rigid_body_motion_slot_1c(e: &mut Engine, this: Ptr, out: Ptr) {
     e.vcall(this.addr().wrapping_add(0xe0), 0x1c, &args![out]);
 }
 
 // Typed from 00ca8960
-/// Moves the body: with the world locked, queues operation 0x18 (the body at +4, a 0x20-byte
-/// block at +8 allocated through the memory router, holding the two 16-byte arguments, the
-/// block has no size word); otherwise `hkpRigidBody::setPositionAndRotation` (`00ca8860`).
 pub fn rigid_body_move(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) {
     if let Some(world) = locked_world(e, this) {
         e.with_stack(0xc, |e, record| {
@@ -489,7 +453,15 @@ pub fn rigid_body_move(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) 
             e.mem.set_u32(record.addr().wrapping_add(8), block);
             copy_bytes(e, position.addr(), block, 0x10);
             copy_bytes(e, rotation.addr(), block.wrapping_add(0x10), 0x10);
-            e.call(WORLD_QUEUE_OPERATION, &args![world, record]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_1160,
+                crate::havok::hkpworld_c::enqueue_operation(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(record)
+                )
+            );
         });
     } else {
         typed_call!(
@@ -512,7 +484,15 @@ fn queue_or_forward_vector(e: &mut Engine, this: Ptr, vector: Ptr, operation: u8
             quiet_copy(e, vector.addr(), r.wrapping_add(8));
             quiet_copy(e, vector.addr().wrapping_add(4), r.wrapping_add(0xc));
             quiet_copy(e, vector.addr().wrapping_add(8), r.wrapping_add(0x10));
-            e.call(WORLD_QUEUE_OPERATION, &args![world, record]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_1160,
+                crate::havok::hkpworld_c::enqueue_operation(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(record)
+                )
+            );
         });
     } else {
         typed_call!(FAMILY, 0x00c9_c1d0, super::bodies::activate(e, this));
@@ -521,23 +501,16 @@ fn queue_or_forward_vector(e: &mut Engine, this: Ptr, vector: Ptr, operation: u8
 }
 
 // Typed from 00ca8a80
-/// Queues operation 0x1B with the vector when the world is locked, else activates the body
-/// and calls the embedded motion's slot 0x4C (a jump, so no result is returned).
 pub fn rigid_body_queue_vector_1b(e: &mut Engine, this: Ptr, vector: Ptr) {
     queue_or_forward_vector(e, this, vector, 0x1b, 0x4c);
 }
 
 // Typed from 00ca8b80
-/// Queues operation 0x1D with the vector when the world is locked, else activates the body
-/// and calls the embedded motion's slot 0x54 (a jump, so no result is returned).
 pub fn rigid_body_queue_vector_1d(e: &mut Engine, this: Ptr, vector: Ptr) {
     queue_or_forward_vector(e, this, vector, 0x1d, 0x54);
 }
 
 // Typed from 00ca8af0
-/// With the world locked, queues operation 0x1C (the body at +4, a 0x20-byte block at +8 with
-/// the second argument at +0 and the first at +0x10, no size word); otherwise activates the
-/// body and calls the embedded motion's slot 0x50 with both arguments.
 pub fn rigid_body_queue_pair_1c(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
     if let Some(world) = locked_world(e, this) {
         e.with_stack(0xc, |e, record| {
@@ -547,7 +520,15 @@ pub fn rigid_body_queue_pair_1c(e: &mut Engine, this: Ptr, first: Ptr, second: P
             e.mem.set_u32(record.addr().wrapping_add(8), block);
             copy_bytes(e, second.addr(), block, 0x10);
             copy_bytes(e, first.addr(), block.wrapping_add(0x10), 0x10);
-            e.call(WORLD_QUEUE_OPERATION, &args![world, record]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_1160,
+                crate::havok::hkpworld_c::enqueue_operation(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(record)
+                )
+            );
         });
     } else {
         typed_call!(FAMILY, 0x00c9_c1d0, super::bodies::activate(e, this));
@@ -597,8 +578,6 @@ pub fn rigid_body_shape_key_fits(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 }
 
 // Typed from 00ca9240
-/// Constructor of `hkpCharacterMotion` (RTTI of the vtable `010c6ea4` confirmed): the motion
-/// base constructor with a trailing 0, the vtable, and motion type 7 at +8.
 pub fn character_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) -> Ptr {
     e.call(MOTION_CONSTRUCT, &args![this, position, rotation, 0u32]);
     e.mem.set_u32(this.addr(), CHARACTER_MOTION_VTABLE);
@@ -607,8 +586,6 @@ pub fn character_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rota
 }
 
 // Typed from 00ca9270
-/// Constructor of `hkpSphereMotion` (RTTI of the vtable `010c6d54` confirmed): the motion base
-/// constructor with a trailing 0, the vtable, and motion type 2 at +8.
 pub fn sphere_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) -> Ptr {
     e.call(MOTION_CONSTRUCT, &args![this, position, rotation, 0u32]);
     e.mem.set_u32(this.addr(), SPHERE_MOTION_VTABLE);
@@ -617,10 +594,6 @@ pub fn sphere_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotatio
 }
 
 // Typed from 00ca8420
-/// `hkpRigidBody::setMotionType` (Xbox PDB): when the body's world (+8) is locked (its +0x94
-/// is non-zero) the change is queued as an operation (type 4 at +0, the body at +4 and the
-/// three arguments as bytes at +8, +9 and +0xA); otherwise it is applied now: the world
-/// operation `00cb6f70`, then the world's and the entity's callbacks.
 pub fn rigid_body_set_motion_type(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u32) {
     let world = e.mem.u32(this.addr().wrapping_add(8));
     if world != 0 && e.mem.u32(world.wrapping_add(0x94)) != 0 {
@@ -631,7 +604,15 @@ pub fn rigid_body_set_motion_type(e: &mut Engine, this: Ptr, first: u32, second:
             e.mem.set_u8(op.wrapping_add(8), low_byte(first));
             e.mem.set_u8(op.wrapping_add(9), low_byte(second));
             e.mem.set_u8(op.wrapping_add(0xa), low_byte(third));
-            e.call(WORLD_QUEUE_OPERATION, &args![world, operation]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_1160,
+                crate::havok::hkpworld_c::enqueue_operation(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(operation)
+                )
+            );
         });
         return;
     }
@@ -724,23 +705,6 @@ pub fn create_dynamic_rigid_motion(
 }
 
 // Typed from 00ca8c90
-/// `hkpRigidBody::hkpRigidBody` (Xbox PDB): builds the body from a construction info.
-/// Runs the entity constructor with the word at cinfo+4 (the shape), stores the vtable, the
-/// bytes and words (cinfo+0xC to +0x8C, cinfo+0xE to +0xAA, cinfo+0 to +0x2C) and the shape
-/// (cinfo+8: reference added, the old one at +0x210 released, stored there with a second
-/// reference). Motion type 5 (cinfo+0xB4) builds a fixed motion in the embedded buffer
-/// (+0xE0) with the two damping values at the cinfo's +0xA8 and +0xAC, selects class 1, and
-/// +0x5C becomes the float at cinfo+0xB0 when that is above 0.0 or unordered, else the float
-/// constant at `0104da48`. Other types go through `createDynamicRigidMotion` (`00ca8240`),
-/// then the class from cinfo+0xB6, the two velocities and +0x5C = cinfo+0xB0. Then `00ca8630`
-/// runs with cinfo+0xB5 != 0, the floats at +0x194 and +0x198 are copied from cinfo+0x94 and
-/// +0x98, and with a shape the cached info is refreshed (and `00ca80d0` run when +0x5C is not
-/// above 0.0). The byte at +0x2A is cinfo+0xB7 unless that is 0xFF (then 0 for motion type 5,
-/// else 1 + (cinfo+0xB4 != 4)), +0xD0 = cinfo+0xB8, +0x21 gets bit 0 set when cinfo+0xBB is
-/// non-zero, the floats at +0x90 and +0x94 come from cinfo+0xA0 and +0xA4, the word at +0x1FE
-/// from cinfo+0x9E. The byte at +0xD1 is cinfo+0xBA, or, when that is negative, the limit
-/// `00d21960` answers for that word; a positive cinfo+0xBA larger than that limit reports an
-/// assertion through the error reporter. Last the byte at +0xD2 = cinfo+0xB9. Returns `this`.
 pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
     let t = this.addr();
     let c = cinfo.addr();
@@ -815,8 +779,24 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
             MOTION_SET_DEACTIVATION_CLASS,
             &args![t.wrapping_add(0xe0), class],
         );
-        e.call(SET_LINEAR_VELOCITY, &args![this, c.wrapping_add(0x30)]);
-        e.call(SET_ANGULAR_VELOCITY, &args![this, c.wrapping_add(0x40)]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0056_16d0,
+            crate::havok::keyframe::rigid_set_linear_velocity(
+                e,
+                crate::word_as(this),
+                crate::word_as(c.wrapping_add(0x30))
+            )
+        );
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0056_1800,
+            crate::havok::keyframe::rigid_set_angular_velocity(
+                e,
+                crate::word_as(this),
+                crate::word_as(c.wrapping_add(0x40))
+            )
+        );
         e.mem.set_u32(t.wrapping_add(0x18), t.wrapping_add(0xf0));
         x87_quiet_bits(e.mem.u32(c.wrapping_add(0xb0)))
     };
@@ -895,13 +875,6 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
 }
 
 // Typed from 00ca8f50
-/// `hkpRigidBody::getCinfo` (Xbox PDB): fills the construction info from the body, the
-/// reverse of the constructor: bytes, words and floats (float copies quiet signalling NaNs),
-/// the 16-byte vectors (+0x1B0, +0x1C0, +0x120, +0x160, +0x170 to cinfo+0x30, +0x40, +0x10,
-/// +0x20, +0x80), the mass from `00c86430` at cinfo+0x90, the inertia from the motion's
-/// slot 0x14 into cinfo+0x50, the two damping values from the table at `010c7948` indexed by
-/// the bytes at +0x19C and +0x19D, the shape and the other words. cinfo+0x9C gets the word at
-/// +0x1FE shifted to the high half as a float bit pattern.
 pub fn rigid_body_get_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
     let t = this.addr();
     let c = cinfo.addr();
@@ -951,18 +924,14 @@ pub fn rigid_body_get_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
 }
 
 // Typed from 00ca90c0
-/// `hkpRigidBody::clone` (Xbox PDB, fastcall): builds a construction info (`00cf5ea0`, then
-/// `getCinfo`), allocates a 0x220-byte block (size word 0x220 at +4) and constructs the new
-/// body in it, copies the 0x120 bytes of the embedded motion at +0xE0, and when +0x1F8 holds
-/// an extra block makes a 0x120-byte copy of it (the allocation's size word, vtable
-/// `010c6c64` and the word at +0x118 are written first and then overwritten by the copy).
-/// The new body's +0x18 is the result of its own slot 0x10, the properties are copied
-/// (`00ca92a0`), the string at +0x74 is assigned with bit 0 cleared (`00cb0c10`), +0xC is
-/// copied, and a non-null +0xA0 is cloned through its slot 0xC. Returns the new body.
 pub fn rigid_body_clone(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
     let new = e.with_stack(0xc0, |e, cinfo| {
-        e.call(CINFO_CONSTRUCT, &args![cinfo]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_5ea0,
+            crate::havok::rigid_body::rigid_body_cinfo_construct(e, crate::word_as(cinfo))
+        );
         typed_call!(FAMILY, 0x00ca_8f50, rigid_body_get_cinfo(e, this, cinfo));
         let block = allocate_block(e, 0x220);
         e.mem.set_u16(block.wrapping_add(4), 0x220);
@@ -1004,12 +973,6 @@ pub fn rigid_body_clone(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00ca92a0
-/// `hkpWorldObject::copyProperties` (Xbox PDB): copies the array of 16-byte elements at +0x78
-/// (data pointer, size at +4, capacity and flags at +8) from `other` into this one. When the
-/// capacity (low 30 bits) is below the other's size the array is grown to the larger of
-/// twice the capacity and that size (`00c908c0` through the memory router's allocator). The
-/// first `min(size, other size)` elements are copied, the rest are copied only where the
-/// destination address is non-null, and the size becomes the other's.
 pub fn rigid_body_copy_properties(e: &mut Engine, this: Ptr, other: Ptr) {
     let array = this.addr().wrapping_add(0x78);
     let router = typed_call!(FAMILY, 0x00c8_5750, agents::memory_router(e));
@@ -1052,9 +1015,6 @@ pub fn rigid_body_copy_properties(e: &mut Engine, this: Ptr, other: Ptr) {
 }
 
 // Typed from 00ca9210
-/// Deleting destructor: runs the base destructor (`0x00ca_80a0`) on `this` and, when bit 0 of
-/// `flags` is set, returns the block to the memory router's allocator (slot `8`) with the
-/// 16-bit size kept at `this + 4`. Returns `this`. The class is unconfirmed.
 pub fn rigid_body_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     typed_call!(FAMILY, 0x00ca_80a0, rigid_body_destructor_body(e, this));
     if flags & 1 != 0 {
@@ -1066,17 +1026,7 @@ pub fn rigid_body_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> P
     this
 }
 
-/// The velocity setters the body constructor calls (`this` = the body, `(vector)`).
-const SET_LINEAR_VELOCITY: u32 = 0x0056_16d0;
-const SET_ANGULAR_VELOCITY: u32 = 0x0056_1800;
-
 // Typed from 00cf5ea0
-/// `hkpRigidBodyCinfo::hkpRigidBodyCinfo` (Xbox PDB name), fastcall; answers `this`. Stores the
-/// default construction info: zero vectors at `+0x10`, `+0x30`, `+0x40`, `+0x50`, `+0x60`,
-/// `+0x70` and `+0x80`, the vector `010c71b0` at `+0x20`, `1.0` at `+0x50`, `+0x64`, `+0x78`,
-/// `+0x90` and `+0x9C`, `0` at `+0x94`, the exe's floats through the x87 (a signalling NaN comes
-/// out quiet), the bytes `+0xB4`, `+0xB5` and `+0xC` = 1, `+0xE` (16 bits) = `0xFFFF`, `+0xB6` =
-/// 2, `+0xB7` = `0xFF`, and zero in the first three words and in `+0xB8` to `+0xBB`.
 pub fn rigid_body_cinfo_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let me = this.addr();
     for lane in [0u32, 4, 8, 12] {

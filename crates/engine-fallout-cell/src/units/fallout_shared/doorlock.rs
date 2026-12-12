@@ -249,7 +249,10 @@ pub fn door_lock_can_actor_ignore_door_lock(
             }
         }
     }
-    if actor != e.global::<u32>(PLAYER) && fn_005021c0(e, this, actor, true) {
+    if actor != e.global::<u32>(PLAYER)
+        && e.call(0x0050_21c0, &engine_core::args![this, actor, true])
+            .bool()
+    {
         return true;
     }
     if e.vcall(actor, 0x304, &args![]).bool() && e.call(IS_ALARMED, &args![actor]).bool() {
@@ -392,7 +395,9 @@ pub fn fn_00502310(
                 };
         }
     }
-    if fn_00502550(e, this, data, true) {
+    if e.call(0x0050_2550, &engine_core::args![this, data, true])
+        .bool()
+    {
         return true;
     }
     let base = e.get(data, ActorLockData::pActorBase);
@@ -431,7 +436,9 @@ pub fn door_lock_can_actor_unlock_door_lock(
     if data.is_null() {
         return false;
     }
-    if fn_00502310(e, this, data, false) {
+    if e.call(0x0050_2310, &engine_core::args![this, data, false])
+        .bool()
+    {
         return true;
     }
     let lock = e.get(this, DoorLock::pLockData);

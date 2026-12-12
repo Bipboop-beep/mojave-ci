@@ -257,7 +257,7 @@ pub fn sun_sun(e: &mut Engine, this: Ptr<Sun>) -> Ptr<Sun> {
 /// `Sun`'s scalar deleting destructor (engine map): the destructor (`006406a0`), then
 /// `operator delete` when `flags & 1`. Answers `this`.
 pub fn sun_scalar_deleting_destructor(e: &mut Engine, this: Ptr<Sun>, flags: u32) -> Ptr<Sun> {
-    fn_006406a0(e, this);
+    e.call(0x0064_06a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -278,7 +278,7 @@ pub fn fn_006406a0(e: &mut Engine, this: Ptr<Sun>) {
     }
     let pick = e.get(this, Sun::pSunGlarePick);
     if pick != 0 {
-        fn_006407e0(e, Ptr::new(pick), 1);
+        e.call(0x0064_07e0, &engine_core::args![Ptr::<()>::new(pick), 1u32]);
     }
     pointer_assign(e, base + 0x28, 0);
     for offset in [0x28u32, 0x1c, 0x14, 0x10, 0xc, 8] {
@@ -907,7 +907,7 @@ fn sun_update_body(e: &mut Engine, base: u32, sky: u32, time: f32) {
     if holder != 0 && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, holder)) != 0 {
         update_glare(e, base, time, direction);
     }
-    let hidden = fn_00642680(e, sky) != 0;
+    let hidden = e.call(0x0064_2680, &engine_core::args![sky]).u32() != 0;
     let node = e.call(SUN_BASE_NODE, &args![base]).u32();
     e.call(SET_HIDDEN, &args![node, hidden as u32]);
 }
@@ -939,7 +939,7 @@ fn update_glare(e: &mut Engine, base: u32, time: f32, direction: [u32; 3]) {
         step
     });
     let this = Ptr::<Sun>::new(base);
-    let value = fn_006427c0(e, this);
+    let value = e.call(0x0064_27c0, &engine_core::args![this]).f32();
     // FCOMP with 1.0, TEST AH,1, JZ: at least 1 (ordered) sets the flag at once.
     let forced = if x87_load32(value.to_bits()) >= e.global::<f64>(ONE) {
         true
@@ -949,7 +949,7 @@ fn update_glare(e: &mut Engine, base: u32, time: f32, direction: [u32; 3]) {
         e.call(BYTE_GETTER_004E2180, &args![]).u8() != 0
     };
     let exponent = copied_float(e, OCCLUSION_EXPONENT);
-    let value = fn_006427c0(e, this);
+    let value = e.call(0x0064_27c0, &engine_core::args![this]).f32();
     let rest = x87_store32(x87_sub(1.0, x87_load32(value.to_bits())));
     let occlusion = x87_store32(
         e.call(OCCLUSION_CURVE, &args![x87_quiet_bits(rest), exponent])

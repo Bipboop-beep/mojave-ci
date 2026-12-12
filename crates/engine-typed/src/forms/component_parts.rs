@@ -50,8 +50,6 @@ const STRING_FIND_LAST: u32 = 0x0040_ab30;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_TEXTURE: u32 = 0x0118_3218;
-/// A simple list's destructor and the removal of its head and of the item after a node.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 
 /// `BaseFormComponent`'s vtable, which its constructor (`00402d30`) stores.
@@ -423,7 +421,11 @@ pub fn resolve_form_list(e: &mut Engine, this: u32, buffer: u32) {
             e.call(LIST_REMOVE_AFTER, &args![previous, item_at]);
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
         } else {
-            e.call(LIST_REMOVE_HEAD, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
         }
     }
 }

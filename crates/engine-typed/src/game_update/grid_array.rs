@@ -32,7 +32,11 @@ const ABS: u32 = 0x00ec_7d40;
 pub fn grid_array_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x004b_9e50, grid_array_destructor_body(e, this));
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

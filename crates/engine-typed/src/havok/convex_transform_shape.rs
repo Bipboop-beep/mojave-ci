@@ -44,8 +44,6 @@ const REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 /// `GetObjectFromLinkID` (`00a63430`).
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-/// `bhkStream::Endian` (`00c8c020`, cdecl, one pointer): swaps the transform at `cinfo + 0x10`.
-const ENDIAN: u32 = 0x00c8_c020;
 /// Two unnamed cdecl helpers: `(out, matrix)` writes 36 bytes (nine floats) for the 4x4
 /// matrix (`00624b10`), and `(out, source)` writes 12 bytes (three floats, `00458620`).
 const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
@@ -143,7 +141,11 @@ fn swap_transform(e: &mut Engine, cinfo: u32) {
         let word = e.mem.u32(cinfo + offset);
         e.mem.set_u32(cinfo + offset, word.swap_bytes());
     }
-    e.call(ENDIAN, &args![cinfo + 0x10]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_c020,
+        crate::havok::transform_shape::endian(e, crate::word_as(cinfo + 0x10))
+    );
 }
 
 /// Allocates `size` bytes from the current Havok allocator (router `+0x10`, slot `+4`) and

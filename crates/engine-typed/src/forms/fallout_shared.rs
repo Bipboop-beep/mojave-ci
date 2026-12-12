@@ -1822,7 +1822,6 @@ pub fn byte_1f(e: &mut Engine, this: u32) -> u8 {
 
 const CLOSE_HANDLE: u32 = 0x00fd_f07c;
 const MEMBER_CONSTRUCT: u32 = 0x0054_acf0;
-const MEMBER_DESTRUCT: u32 = 0x0062_08d0;
 
 // Typed from 0055a290
 /// A forwarder: hands `this` to `0055a2b0`; returns nothing.
@@ -1863,7 +1862,11 @@ pub fn construct_member(e: &mut Engine, this: u32) -> u32 {
 // Typed from 0055a2b0
 /// The destructor of the member at +8 (`006208d0`, `CameraCaster::~CameraCaster`).
 pub fn destruct_member_8(e: &mut Engine, this: u32) {
-    e.call(MEMBER_DESTRUCT, &args![at(this, 8)]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_08d0,
+        crate::havok::camera_caster::camera_caster_release(e, crate::word_as(at(this, 8)))
+    );
 }
 
 // Typed from 0055a2d0
@@ -2268,7 +2271,6 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
 
 /// The extra data type these functions handle, and the callees that work on it.
 const EXTRA_TYPE: u32 = 0x92;
-const FIND_EXTRA: u32 = 0x0052_7080;
 const EXTRA_LIST: u32 = 0x005d_43c0;
 const SET_EXTRA_FLAGS: u32 = 0x0041_fd00;
 
@@ -2335,7 +2337,15 @@ pub fn set_flag_8000(e: &mut Engine, this: u32, set: u8) {
 // Typed from 00564f00
 /// True when the object has the extra data 0x92 and bit 1 of its flags is set.
 pub fn extra_flag_2(e: &mut Engine, this: u32) -> bool {
-    let extra = e.call(FIND_EXTRA, &args![this, EXTRA_TYPE]).u32();
+    let extra = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0052_7080,
+        crate::dispatch::loaded_refs::extra_data_lookup(
+            e,
+            crate::word_as(this),
+            crate::word_as(EXTRA_TYPE)
+        )
+    );
     if extra != 0 {
         let flags = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, extra));
         if flags & 2 != 0 {
@@ -2351,7 +2361,15 @@ pub fn extra_flag_2(e: &mut Engine, this: u32) -> bool {
 /// flags are updated (`0041fd00`), it is removed again when they become zero (`00410140`), and
 /// the object's virtual slot 0x48 is called with 0x80000000.
 pub fn set_extra_flag_2(e: &mut Engine, this: u32, set: u8) {
-    let mut extra = e.call(FIND_EXTRA, &args![this, EXTRA_TYPE]).u32();
+    let mut extra = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0052_7080,
+        crate::dispatch::loaded_refs::extra_data_lookup(
+            e,
+            crate::word_as(this),
+            crate::word_as(EXTRA_TYPE)
+        )
+    );
     if set == 1 && extra == 0 {
         let block = typed_call!(
             crate::crt::FAMILY,
@@ -2406,7 +2424,15 @@ pub fn set_extra_flag_2(e: &mut Engine, this: u32, set: u8) {
 // Typed from 00565090
 /// Whether the reference has the type-0x92 extra data with flag 8 set.
 pub fn extra_flag_8(e: &mut Engine, this: u32) -> bool {
-    let extra = e.call(FIND_EXTRA, &args![this, EXTRA_TYPE]).u32();
+    let extra = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0052_7080,
+        crate::dispatch::loaded_refs::extra_data_lookup(
+            e,
+            crate::word_as(this),
+            crate::word_as(EXTRA_TYPE)
+        )
+    );
     extra != 0 && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, extra)) & 8 != 0
 }
 
@@ -2421,7 +2447,15 @@ pub fn form_flag_80000(e: &mut Engine, this: u32) -> bool {
 /// (0x14 bytes, `00411e40`, added to the extra list) when `set` is exactly 1 and it is missing,
 /// and removing it once its flags are 0; then vtable +0x48 with 0x80000000.
 pub fn set_extra_flag_8(e: &mut Engine, this: u32, set: u8) {
-    let mut extra = e.call(FIND_EXTRA, &args![this, EXTRA_TYPE]).u32();
+    let mut extra = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0052_7080,
+        crate::dispatch::loaded_refs::extra_data_lookup(
+            e,
+            crate::word_as(this),
+            crate::word_as(EXTRA_TYPE)
+        )
+    );
     if set == 1 && extra == 0 {
         let block = typed_call!(
             crate::crt::FAMILY,
@@ -3848,18 +3882,13 @@ pub fn word_source(e: &mut Engine) -> u32 {
 // run_00590d00: the message form, BGSMusicType and BGSRadiationStage (forms-029)
 // ---------------------------------------------------------------------------
 
-const MSG_GET_B: u32 = 0x0063_9b40;
 /// The 0x10-byte item constructor `00590b60` (the message unit), its text copy `00501c10` and
 /// comparison `00501c30` (`thiscall`, one word), and its conditions' copy `00680a70` (`thiscall`,
 /// two words) and comparison `00680b70` (`thiscall`, one word) (the condition unit).
 const MSG_ITEM_CONSTRUCT: u32 = 0x0059_0b60;
 const MSG_ITEM_TEXT_COPY: u32 = 0x0050_1c10;
 const MSG_ITEM_TEXT_DIFFERS: u32 = 0x0050_1c30;
-const MSG_CONDITIONS_COPY: u32 = 0x0068_0a70;
 const MSG_CONDITIONS_DIFFER: u32 = 0x0068_0b70;
-/// The list helpers (a `BSSimpleList`-shaped list): removing its head (`0063f7b0`), its count
-/// (`005ae380`) and adding an item by address (`005ae3d0`).
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
 
@@ -4044,7 +4073,11 @@ pub fn clear_message_items(e: &mut Engine, this: u32) {
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let item = e.mem.u32(slot);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
         if item != 0 {
             typed_call!(
                 crate::forms::FAMILY,
@@ -4121,7 +4154,11 @@ pub fn clear_music_files(e: &mut Engine, this: u32) {
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let item = e.mem.u32(slot);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
         typed_call!(
             crate::draw_f::FAMILY,
             0x0040_1030,
@@ -4714,7 +4751,11 @@ pub fn copy_message(e: &mut Engine, this: u32, source: u32) {
             crate::word_as(flag)
         )
     );
-    let value = e.call(MSG_GET_B, &args![source]).u32();
+    let value = typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(source))
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0040_9480,
@@ -4746,9 +4787,15 @@ pub fn copy_message(e: &mut Engine, this: u32, source: u32) {
             e.call(MSG_ITEM_CONSTRUCT, &args![block]).u32()
         };
         e.call(MSG_ITEM_TEXT_COPY, &args![copy, item]);
-        e.call(
-            MSG_CONDITIONS_COPY,
-            &args![copy.wrapping_add(8), item.wrapping_add(8), 0u32],
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0a70,
+            crate::scripts::condition::condition_list_copy(
+                e,
+                crate::word_as(copy.wrapping_add(8)),
+                crate::word_as(item.wrapping_add(8)),
+                0u32
+            )
         );
         typed_call!(
             crate::forms::FAMILY,
@@ -4837,8 +4884,18 @@ pub fn compare_messages(e: &mut Engine, this: u32, form: u32) -> bool {
     ) {
         return true;
     }
-    let mine = e.call(MSG_GET_B, &args![this]).u32();
-    if mine != e.call(MSG_GET_B, &args![other]).u32() {
+    let mine = typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(this))
+    );
+    if mine
+        != typed_call!(
+            crate::sky::FAMILY,
+            0x0063_9b40,
+            crate::sky::precipitation::word_at_3c(e, crate::word_as(other))
+        )
+    {
         return true;
     }
     let mut mine = typed_call!(

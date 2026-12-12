@@ -29,7 +29,6 @@ const LOADED_CHILD_ACTIVATES: u32 = 0x54;
 /// `Interface::IsInMenuMode`, the list's pop of its head (`thiscall(list)`) and removal of the item
 /// after a node (`thiscall(node, &item)`).
 const INTERFACE_IS_IN_MENU_MODE: u32 = 0x0070_2360;
-const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// A form's flags (+8): deleted (0x20, `00440d80`) and 0x800 (`00440da0`); a reference's base form
 /// (+0x20, `007af430`); an inventory entry's form (+8, `0044ddc0`); a process's level (+0x28,
@@ -188,7 +187,11 @@ pub fn cell_run_scripts(e: &mut Engine, this: u32, all: u8, _unused: u32) -> u8 
                 previous = node;
                 node = node_next(e, node);
             } else if previous == 0 {
-                e.call(LIST_POP_FRONT, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             } else {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), item);

@@ -23,8 +23,6 @@ const TYPE_BGS_EQUIP_TYPE: u32 = 0x0118_3290;
 /// `.?AVTESForm@@` and `.?AVBGSMenuIcon@@`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_MENU_ICON: u32 = 0x0118_63f0;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `006ecd40` (`ECX` = object, `RET 4`): stores its argument at +4.
 const SET_WORD_4: u32 = 0x006e_cd40;
 /// `00408da0` (`ECX` = string holder): its text, or the empty string `01011584`.
@@ -45,9 +43,6 @@ const EQUIP_TYPE_NAMES: u32 = 0x0118_69bc;
 const FIRST_ICON_ID: u32 = 0x258;
 /// `BGSMenuIcon::BGSMenuIcon` (`00590210`).
 const MENU_ICON_CTOR: u32 = 0x0059_0210;
-/// `strcpy_s` and `strcat_s` (cdecl: destination, size, source).
-const STRCPY_S: u32 = 0x0040_6d30;
-const STRCAT_S: u32 = 0x0040_6d50;
 /// `TESSoundFile::SetSoundFile`'s body (`00489100`): copies a C string into the `BSStringT` at
 /// `this + 4`.
 const SET_STRING: u32 = 0x0048_9100;
@@ -57,17 +52,18 @@ const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 
 /// `other` cast from `BaseFormComponent` to `BGSEquipType`, 0 when it is not one.
 fn cast_to_equip_type(e: &mut Engine, other: u32) -> u32 {
-    e.call(
-        DYNAMIC_CAST,
-        &args![
-            other,
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
             0u32,
-            TYPE_BASE_FORM_COMPONENT,
-            TYPE_BGS_EQUIP_TYPE,
+            crate::word_as(TYPE_BASE_FORM_COMPONENT),
+            crate::word_as(TYPE_BGS_EQUIP_TYPE),
             0u32
-        ],
+        )
     )
-    .u32()
 }
 
 // Typed from 00479350
@@ -184,12 +180,18 @@ pub fn generate_default_menu_icons(e: &mut Engine) {
         for equip_type in 0..EQUIP_TYPE_COUNT as u32 {
             let id = equip_type + FIRST_ICON_ID;
             let form = typed_call!(FAMILY, 0x0048_39c0, tesform::form_by_id(e, id));
-            let mut icon = e
-                .call(
-                    DYNAMIC_CAST,
-                    &args![form, 0u32, TYPE_TES_FORM, TYPE_MENU_ICON, 0u32],
+            let mut icon = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_43fb,
+                crate::crt::rtti::rt_dyn_cast(
+                    e,
+                    crate::word_as(form),
+                    0u32,
+                    crate::word_as(TYPE_TES_FORM),
+                    crate::word_as(TYPE_MENU_ICON),
+                    0u32
                 )
-                .u32();
+            );
             if icon == 0 {
                 let block = typed_call!(
                     crate::crt::FAMILY,
@@ -204,13 +206,58 @@ pub fn generate_default_menu_icons(e: &mut Engine) {
                 };
                 e.vcall(icon, 0x128, &args![id, 1u32]);
                 let type_name = e.global::<u32>(EQUIP_TYPE_NAMES + equip_type * 4);
-                e.call(STRCPY_S, &args![name, 0x104u32, MENU_ICON_PREFIX]);
-                e.call(STRCAT_S, &args![name, 0x104u32, type_name]);
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d30,
+                    crate::crt::game_wrappers::strcpy_s(
+                        e,
+                        crate::word_as(name),
+                        0x104u32,
+                        crate::word_as(MENU_ICON_PREFIX)
+                    )
+                );
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d50,
+                    crate::crt::game_wrappers::strcat_s(
+                        e,
+                        crate::word_as(name),
+                        0x104u32,
+                        crate::word_as(type_name)
+                    )
+                );
                 e.vcall(icon, 0x134, &args![name]);
-                e.call(STRCPY_S, &args![name, 0x104u32, ICON_PATH_PREFIX]);
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d30,
+                    crate::crt::game_wrappers::strcpy_s(
+                        e,
+                        crate::word_as(name),
+                        0x104u32,
+                        crate::word_as(ICON_PATH_PREFIX)
+                    )
+                );
                 let type_name = e.global::<u32>(EQUIP_TYPE_NAMES + equip_type * 4);
-                e.call(STRCAT_S, &args![name, 0x104u32, type_name]);
-                e.call(STRCAT_S, &args![name, 0x104u32, ICON_PATH_SUFFIX]);
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d50,
+                    crate::crt::game_wrappers::strcat_s(
+                        e,
+                        crate::word_as(name),
+                        0x104u32,
+                        crate::word_as(type_name)
+                    )
+                );
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d50,
+                    crate::crt::game_wrappers::strcat_s(
+                        e,
+                        crate::word_as(name),
+                        0x104u32,
+                        crate::word_as(ICON_PATH_SUFFIX)
+                    )
+                );
                 e.call(SET_STRING, &args![icon + 0x18, name]);
                 let data_handler = e.global::<u32>(DATA_HANDLER);
                 e.call(ADD_FORM_TO_DATA_HANDLER, &args![data_handler, icon]);

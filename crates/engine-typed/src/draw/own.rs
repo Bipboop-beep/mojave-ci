@@ -971,7 +971,11 @@ pub(crate) fn clear_counted(e: &mut Engine, slot: u32) {
 /// transform's matrix).
 #[inline(always)]
 pub(crate) fn update_texture_transform(e: &mut Engine, transform: u32) {
-    e.call(0x00a8_8cd0, &args![transform]);
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a8_8cd0,
+        crate::geometry::nimain_transform::matrix_update(e, crate::word_as(transform))
+    );
 }
 
 /// A byte of the shader constants a set-up fills (the pass flags `011ff110` and `011ff118`).

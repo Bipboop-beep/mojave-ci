@@ -12,18 +12,15 @@
 //! are called by address. The exception-unwinding frames the exe has around the allocations are
 //! not part of the behaviour and are not translated (as the translations say).
 
+use super::classes::extra_drop as base_destruct;
 use super::FAMILY;
 
 use crate::cell_refs;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// `operator delete` (`00401030`).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `BSExtraData`'s base vtable (`01014210`).
 const EXTRA_DATA_BASE_VTABLE: u32 = 0x0101_4210;
-/// `__RTDynamicCast(object, vfDelta, sourceType, targetType, isReference)` (cdecl, five words).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `ImpactSwap::Compare` (`0058f5c0`) and the impact swap's destructor body (`0058f010`).
 const IMPACT_SWAP_COMPARE: u32 = 0x0058_f5c0;
 const IMPACT_SWAP_DESTRUCT: u32 = 0x0058_f010;
@@ -55,15 +52,6 @@ fn base_construct(e: &mut Engine, this: u32, kind: u8) {
     e.mem.set_u32(this, EXTRA_DATA_BASE_VTABLE);
     e.mem.set_u8(this.wrapping_add(4), kind);
     e.mem.set_u32(this.wrapping_add(8), 0);
-}
-
-/// `BSExtraData`'s base destructor (`0040ecb0`): the base vtable back.
-fn base_destruct(e: &mut Engine, this: u32) {
-    typed_call!(
-        cell_refs::FAMILY,
-        0x0040_ecb0,
-        cell_refs::extra_list::extra_data_drop(e, this)
-    );
 }
 
 /// A `NiPointer` slot made from null (`00633c90` with 0), done in place: the slot is zero.
@@ -104,11 +92,18 @@ fn construct_one_field(e: &mut Engine, this: u32, kind: u8, vtable: u32, field: 
 
 /// The cast of `other` from `BSExtraData` to the type at `target`.
 fn cast_extra_data(e: &mut Engine, other: u32, target: u32) -> u32 {
-    e.call(
-        DYNAMIC_CAST,
-        &args![other, 0u32, BS_EXTRA_DATA_TYPE, target, 0u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
+            0u32,
+            crate::word_as(BS_EXTRA_DATA_TYPE),
+            crate::word_as(target),
+            0u32
+        )
     )
-    .u32()
 }
 
 /// The `Compare` shape of the one-field cell extra data: true (they differ) when `other` is not
@@ -134,7 +129,11 @@ fn compare_one_field(e: &mut Engine, this: u32, other: u32, target: u32) -> bool
 pub fn extra_cell3d_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0040_ed30, fn_0040ed30(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -145,7 +144,11 @@ pub fn extra_cell3d_scalar_deleting_destructor(e: &mut Engine, this: u32, flags:
 pub fn extra_havok_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0040_ee70, fn_0040ee70(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -160,7 +163,11 @@ pub fn extra_cell_impact_swap_scalar_deleting_destructor(
 ) -> u32 {
     typed_call!(FAMILY, 0x0040_f210, fn_0040f210(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -175,7 +182,11 @@ pub fn extra_cell_canopy_shadow_mask_scalar_deleting_destructor(
 ) -> u32 {
     typed_call!(FAMILY, 0x0040_f500, fn_0040f500(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -186,7 +197,11 @@ pub fn extra_cell_canopy_shadow_mask_scalar_deleting_destructor(
 pub fn extra_seen_data_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0040_f5f0, fn_0040f5f0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -200,16 +215,23 @@ pub fn fn_0040eda0(e: &mut Engine, this: u32, world: u32) -> u32 {
     e.mem.set_u32(this, EXTRA_HAVOK_VTABLE);
     pointer_init(e, this.wrapping_add(0xc));
     pointer_init(e, this.wrapping_add(0x10));
-    e.call(
+    typed_call!(
+        crate::scene::FAMILY,
         0x0066_b0d0,
-        &args![
-            Ptr::<u32>::new(this.wrapping_add(0xc)),
-            Ptr::<u32>::new(world)
-        ],
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(Ptr::<u32>::new(this.wrapping_add(0xc))),
+            crate::word_as(Ptr::<u32>::new(world))
+        )
     );
-    e.call(
+    typed_call!(
+        crate::scene::FAMILY,
         0x0066_b0d0,
-        &args![Ptr::<u32>::new(this.wrapping_add(0x10)), Ptr::<u32>::NULL],
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(Ptr::<u32>::new(this.wrapping_add(0x10))),
+            crate::word_as(Ptr::<u32>::NULL)
+        )
     );
     this
 }
@@ -350,7 +372,11 @@ pub fn fn_0040f210(e: &mut Engine, this: u32) {
 pub fn fn_0040f2a0(e: &mut Engine, this: u32, flags: u32) -> u32 {
     e.call(IMPACT_SWAP_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -396,12 +422,14 @@ pub fn fn_0040f440(e: &mut Engine, this: u32, first: u32, second: u32) -> u32 {
     e.mem.set_u32(this, EXTRA_CELL_CANOPY_SHADOW_MASK_VTABLE);
     pointer_init(e, this.wrapping_add(0x10));
     e.mem.set_u32(this.wrapping_add(0xc), first);
-    e.call(
+    typed_call!(
+        crate::scene::FAMILY,
         0x0066_b0d0,
-        &args![
-            Ptr::<u32>::new(this.wrapping_add(0x10)),
-            Ptr::<u32>::new(second)
-        ],
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(Ptr::<u32>::new(this.wrapping_add(0x10))),
+            crate::word_as(Ptr::<u32>::new(second))
+        )
     );
     e.mem.set_u32(this.wrapping_add(0x18), 0);
     this

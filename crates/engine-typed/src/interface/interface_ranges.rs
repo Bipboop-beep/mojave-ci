@@ -176,27 +176,16 @@ pub mod in_place {
     }
 }
 
-/// The `Menu` constructor (`00a1c4a0`, `thiscall`), used by the menu constructors below.
-/// `MemoryManager` free (`00401030`, cdecl) and `operator delete` (the same function).
-const FREE: u32 = 0x0040_1030;
 /// `` `eh vector constructor iterator' `` (`00ec782f`, stdcall: the array, the element size, the
 /// count, the constructor and the destructor).
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
 /// The trait id lookup by name (`00a00940`, cdecl: the name and -1).
 const TRAIT_BY_NAME: u32 = 0x00a0_0940;
-/// `__RTDynamicCast` (`00ec43fb`, cdecl: object, offset, source type, target type, by reference).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// `NiPointer`'s destructor (`0045cec0`, `thiscall`), its assignment (`0066b0d0`, `RET 4`) and its
 /// constructor (`00633c90`, `RET 4`).
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// `BSSimpleArray`'s clear (`008454f0`, `thiscall`, one word).
-const ARRAY_RELEASE: u32 = 0x0084_54f0;
-/// `BSSoundHandle`'s constructor (`0041a250`).
-/// `NiColorA`'s constructor (`00414430`, four floats).
-const COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 /// `BSStringT<char>`'s constructor (`004037b0`).
 /// Member constructors of the menus: `007642f0` and `0096a2d0`.
 const DIALOG_MEMBER_CONSTRUCT: u32 = 0x0076_42f0;
@@ -208,13 +197,7 @@ const ELEMENT_CONSTRUCT: u32 = 0x0076_13f0;
 // run_007001f0: `BGSMenuPacker` and a string helper.
 // ---------------------------------------------------------------------------------------------------
 
-/// `BSStringT<char>::StrCmp` (`00408a80`, `thiscall`, `RET 8`: the other text and a case flag).
-const STRING_COMPARE: u32 = 0x0040_8a80;
-
 // Typed from 007001f0
-/// Unnamed (`thiscall`): of the two objects at +8 and +0xc, the word at +4 of the first when both
-/// are there with equal words, or only the first is there; of the second when only it is there;
-/// else 0.
 pub fn fn_007001f0(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
     let first = e.mem.u32(base.wrapping_add(8));
@@ -242,16 +225,17 @@ pub fn fn_00700270(e: &mut Engine, this: Ptr, argument: u32) -> bool {
 }
 
 // Typed from 007002a0
-/// Unnamed (`thiscall`, `RET 4`): whether the string `this` equals `other` ignoring case
-/// (`StrCmp(other, 1)` is 0).
 pub fn fn_007002a0(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    e.call(STRING_COMPARE, &args![this, other, 1u32]).u32() == 0
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::magic::FAMILY,
+        0x0040_8a80,
+        crate::magic::effect_setting::str_cmp(e, crate::word_as(this), crate::word_as(other), true)
+    ))
+    .u32()
+        == 0
 }
 
 // Typed from 007002d0
-/// The `BGSMenuPacker` constructor (no PDB name; the Xbox PDB's `BGSMenuPacker` has `PackedMenus`
-/// at +0 and `bPackFailed` at +0x21): constructs the packed-menu array (`00700480` with 0 and 1)
-/// and clears `bPackFailed`. Returns `this`.
 pub fn fn_007002d0(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(super::FAMILY, 0x0070_0480, fn_00700480(e, this, 0, 1));
     e.mem.set_u8(this.addr().wrapping_add(0x21), 0);
@@ -259,8 +243,6 @@ pub fn fn_007002d0(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00700300
-/// The word at `this + 0x20` (through `00559450`; for a `BGSMenuPacker`, `dump_info_flag` and the
-/// bytes after it).
 pub fn fn_00700300(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.byte_add(0x20).addr())
 }
@@ -280,12 +262,8 @@ const ALLOCATE_BLOCK: u32 = 0x0096_afc0;
 /// Three 0x1c-byte records from `011d8830` (a byte at +0, words at +8 and +0xc, an object at
 /// +0x10 reset by `0066b0d0`, `thiscall` with one word).
 const RECORDS: u32 = 0x011d_8830;
-const RECORD_RESET: u32 = 0x0066_b0d0;
 
 // Typed from 00700480
-/// Unnamed in the engine map: the `NiTPrimitiveArray<BGSMenuPacker::PackedMenu *>` constructor
-/// (`thiscall`, two words: the size and the growth): the array constructor `00700560`, then its
-/// own virtual table. Answers `this`.
 pub fn fn_00700480(e: &mut Engine, this: Ptr, size: u32, growth: u32) -> Ptr {
     typed_call!(
         super::FAMILY,
@@ -297,13 +275,14 @@ pub fn fn_00700480(e: &mut Engine, this: Ptr, size: u32, growth: u32) -> Ptr {
 }
 
 // Typed from 007004b0
-/// The `NiTPrimitiveArray<BGSMenuPacker::PackedMenu *>` scalar deleting destructor (`thiscall`,
-/// `RET 4`): the destructor (`007004e0`), then the block freed (`00401030`) when bit 0 of `flags`
-/// is set. Answers `this`.
 pub fn fn_007004b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x0070_04e0, fn_007004e0(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -316,8 +295,6 @@ pub fn fn_007004e0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00700500
-/// Unnamed in the engine map: the `NiTArray<BGSMenuPacker::PackedMenu *, ...>` destructor body
-/// (`thiscall`, no stack words): its virtual table, then the block at +4 freed (`004ede70`).
 pub fn fn_00700500(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
     let block = e.mem.u32(this.addr().wrapping_add(4));
@@ -325,22 +302,19 @@ pub fn fn_00700500(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00700530
-/// The `NiTArray<BGSMenuPacker::PackedMenu *, ...>` scalar deleting destructor (`thiscall`,
-/// `RET 4`): the destructor body (`00700500`), then the block freed when bit 0 of `flags` is set.
-/// Answers `this`.
 pub fn fn_00700530(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x0070_0500, fn_00700500(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00700560
-/// Unnamed in the engine map: the `NiTArray<BGSMenuPacker::PackedMenu *, ...>` constructor
-/// (`thiscall`, two words, of which the low 16 bits count): its virtual table, the size at +8 and
-/// the growth at +0xe, +0xa and +0xc cleared, and a block for `size` elements (`0096afc0`) at +4,
-/// or 0 for size 0. Answers `this`.
 pub fn fn_00700560(e: &mut Engine, this: Ptr, size: u16, growth: u16) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base, ARRAY_VTABLE);
@@ -365,13 +339,19 @@ fn clear_records(e: &mut Engine) {
         e.mem.set_u8(record, 0);
         e.mem.set_u32(record.wrapping_add(8), 0);
         e.mem.set_u32(record.wrapping_add(0xc), 0.0f32.to_bits());
-        e.call(RECORD_RESET, &args![record.wrapping_add(0x10), 0u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(record.wrapping_add(0x10)),
+                engine_core::Ptr::new(0)
+            )
+        );
     }
 }
 
 // Typed from 007005d0
-/// Unnamed in the engine map: clears `this` (+0 and +4) and the three records from `011d8830`
-/// (`thiscall`, no stack words). Answers `this`.
 pub fn fn_007005d0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), 0);
     e.mem.set_u32(this.addr().wrapping_add(4), 0);
@@ -380,8 +360,6 @@ pub fn fn_007005d0(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00700650
-/// Unnamed in the engine map: clears the three records from `011d8830` (`thiscall`, no stack
-/// words; `this` is kept but never read).
 pub fn fn_00700650(e: &mut Engine, _unused_this: Ptr) {
     clear_records(e);
 }
@@ -390,8 +368,6 @@ pub fn fn_00700650(e: &mut Engine, _unused_this: Ptr) {
 // run_00701500: the inventory's hot-key models.
 // ---------------------------------------------------------------------------------------------------
 
-/// The function `00701500` calls on the member (`0045cec0`).
-const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 /// The object at `011dea3c` whose inventory `00701520` walks.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 /// `InventoryChanges::GetInventoryChanges` (`004bf220`, cdecl, one word).
@@ -407,24 +383,19 @@ const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_TES_MODEL_TEXTURE_SWAP: u32 = 0x0118_31c4;
 /// The model loader at `011c3b3c` and its release by name (`0045a5e0`, `thiscall`: the name).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const RELEASE_MODEL: u32 = 0x0045_a5e0;
 /// The item change's scalar deleting destructor (`004459e0`, `thiscall`: flags).
 const ITEM_DELETE: u32 = 0x0044_59e0;
 
 // Typed from 00701500
-/// Thin wrapper: calls `0045cec0` with `ECX` = `this + 0x18` and passes on nothing (the callee
-/// returns no value).
 pub fn fn_00701500(e: &mut Engine, this: Ptr) {
-    e.call(NI_POINTER_RELEASE, &args![this.byte_add(0x18)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this.byte_add(0x18)))
+    );
 }
 
 // Typed from 00701520
-/// Unnamed in the engine map (`thiscall`, no stack words; `this` is not read): for each hot key 0
-/// to 7 of the inventory of the object at `011dea3c`, takes the item change with that hot key
-/// (`004bf4b0`); when it has a form, finds its model (`GetBipedTESModel(form, owner)`, else the form
-/// cast from `TESBoundObject` to `TESModelTextureSwap`) and, when there is one, releases the model
-/// named by its vtable slot +0x14 from the model loader at `011c3b3c`. Every item change found is
-/// deleted (`004459e0` with 1).
 pub fn fn_00701520(e: &mut Engine, _unused_this: Ptr) {
     let owner = e.mem.u32(PLAYER_CHARACTER);
     let inventory = e.call(GET_INVENTORY_CHANGES, &args![owner]).u32();
@@ -436,23 +407,31 @@ pub fn fn_00701520(e: &mut Engine, _unused_this: Ptr) {
             let mut model = e.call(GET_BIPED_MODEL, &args![form, owner]).u32();
             if model == 0 {
                 let form = e.mem.u32(item.wrapping_add(8));
-                model = e
-                    .call(
-                        DYNAMIC_CAST,
-                        &args![
-                            form,
-                            0u32,
-                            TYPE_TES_BOUND_OBJECT,
-                            TYPE_TES_MODEL_TEXTURE_SWAP,
-                            0u32
-                        ],
+                model = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_43fb,
+                    crate::crt::rtti::rt_dyn_cast(
+                        e,
+                        crate::word_as(form),
+                        0u32,
+                        crate::word_as(TYPE_TES_BOUND_OBJECT),
+                        crate::word_as(TYPE_TES_MODEL_TEXTURE_SWAP),
+                        0u32
                     )
-                    .u32();
+                );
             }
             if model != 0 {
                 let name = e.vcall(model, 0x14, &args![]).u32();
                 let loader = e.mem.u32(MODEL_LOADER);
-                e.call(RELEASE_MODEL, &args![loader, name]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_a5e0,
+                    crate::cell_refs::tes_p2::fn_0045a5e0(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(name)
+                    )
+                );
             }
         }
         if item != 0 {
@@ -465,31 +444,38 @@ pub fn fn_00701520(e: &mut Engine, _unused_this: Ptr) {
 // run_007021b0: a vector deleting destructor of 8-byte holders.
 // ---------------------------------------------------------------------------------------------------
 
-/// `` `eh vector destructor iterator' `` (`00ec5fce`, stdcall: the array, the element size, the
-/// count and the destructor).
-const VECTOR_DESTRUCTOR_ITERATOR: u32 = 0x00ec_5fce;
-
 // Typed from 007021b0
-/// The `` `vector deleting destructor' `` of the 8-byte holders `00702220` destroys (`thiscall`,
-/// `RET 4`). With bit 1 of `flags`: destroys the array's elements (their count is the word before
-/// it) and frees the block from that count word when bit 0 is set, answering that address;
-/// otherwise `00702220` on the one object, freed with bit 0, answering `this`.
 pub fn fn_007021b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     let base = this.addr();
     if flags & 2 != 0 {
         let count = e.mem.u32(base.wrapping_sub(4));
-        e.call(
-            VECTOR_DESTRUCTOR_ITERATOR,
-            &args![base, 8u32, count, 0x0070_2220u32],
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_5fce,
+            crate::crt::runtime::eh_vector_destructor_iterator(
+                e,
+                crate::word_as(base),
+                8u32,
+                crate::word_as(count),
+                0x0070_2220u32
+            )
         );
         if flags & 1 != 0 {
-            e.call(FREE, &args![base.wrapping_sub(4)]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(base.wrapping_sub(4)))
+            );
         }
         return Ptr::new(base.wrapping_sub(4));
     }
     typed_call!(super::FAMILY, 0x0070_2220, fn_00702220(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![base]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(base))
+        );
     }
     this
 }
@@ -499,7 +485,11 @@ pub fn fn_007021b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (`00401030`) on it, the pointer itself left as it is.
 pub fn fn_00702220(e: &mut Engine, this: Ptr) {
     let block = e.mem.u32(this.addr());
-    e.call(FREE, &args![block]);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(block))
+    );
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -507,20 +497,14 @@ pub fn fn_00702220(e: &mut Engine, this: Ptr) {
 // ---------------------------------------------------------------------------------------------------
 
 // Typed from 00704370
-/// A getter: the word at +0x174 of `this` (`ECX`). Which class and field it reads is not confirmed
-/// (the unit is an unnamed range of the interface code).
 pub fn fn_00704370(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr().wrapping_add(0x174))
 }
 
 /// The map menu singleton (`011da368`).
 const MAP_MENU: u32 = 0x011d_a368;
-/// `0079b430` (cdecl, one word; the map menu's).
-const MAP_MENU_NOTE_ADD: u32 = 0x0079_b430;
 
 // Typed from 007043c0
-/// Unnamed in the engine map (`cdecl`, no words): answers false (`AL` = 0; the rest of `EAX` is not
-/// set). Its callers pass words it does not read.
 pub fn fn_007043c0(_e: &mut Engine) -> bool {
     false
 }
@@ -535,7 +519,6 @@ fn manager_ready(e: &mut Engine) -> bool {
 }
 
 // Typed from 007043d0
-/// Unnamed (no words): with the interface manager ready (`009373f0`), `00704400`; otherwise false.
 pub fn fn_007043d0(e: &mut Engine) -> u8 {
     if manager_ready(e) {
         typed_call!(super::FAMILY, 0x0070_4400, fn_00704400(e))
@@ -564,8 +547,6 @@ pub fn fn_00704420(e: &mut Engine, value: u8) {
 }
 
 // Typed from 00704450
-/// Unnamed (cdecl, a `bool`): stores it in the map menu's byte at +0x12c, when there is a map
-/// menu.
 pub fn fn_00704450(e: &mut Engine, value: u8) {
     let menu = e.mem.u32(MAP_MENU);
     if menu != 0 {
@@ -577,7 +558,11 @@ pub fn fn_00704450(e: &mut Engine, value: u8) {
 /// Unnamed (cdecl, one word): `0079b430(object)` for a non-zero object.
 pub fn fn_00704470(e: &mut Engine, object: u32) {
     if object != 0 {
-        e.call(MAP_MENU_NOTE_ADD, &args![object]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0079_b430,
+            crate::interface::map_menu_p2::fn_0079b430(e, crate::word_as(object))
+        );
     }
 }
 
@@ -585,29 +570,34 @@ pub fn fn_00704470(e: &mut Engine, object: u32) {
 // run_00705fc0 and run_00706060: rendered menus.
 // ---------------------------------------------------------------------------------------------------
 
-/// The callee the member at +0x14 is handed to (`this` + one word, `RET 4`).
-const MEMBER_CALLEE: u32 = 0x0066_b0d0;
 /// The terminal geometry holder (`011db63c`, an `NiPointer`) and its fade (`006d2c40`).
 const TERMINAL_GEOMETRY: u32 = 0x011d_b63c;
-const GEOMETRY_FADE: u32 = 0x006d_2c40;
 /// `FORenderedMenu`'s destructor body (`007fad10`).
 const RENDERED_MENU_DESTRUCT: u32 = 0x007f_ad10;
 
 // Typed from 00705fc0
-/// A forwarder: calls `0066b0d0` on the member at `this + 0x14` with the one stack word and
-/// returns its `EAX`. The classes involved are not confirmed.
 pub fn fn_00705fc0(e: &mut Engine, this: Ptr, value: u32) -> u32 {
-    e.call(MEMBER_CALLEE, &args![this.byte_add(0x14), value])
-        .u32()
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(this.byte_add(0x14)),
+            crate::word_as(value)
+        )
+    )
+    .addr()
 }
 
 // Typed from 00706060
-/// Unnamed (`thiscall`, `this` not read; `ST0`): the terminal geometry's fade (`006d2c40`) when
-/// there is terminal geometry, else 1.0; through a `float` local.
 pub fn fn_00706060(e: &mut Engine, _this: Ptr) -> f32 {
     let geometry = e.mem.u32(TERMINAL_GEOMETRY);
     if geometry != 0 {
-        let fade = e.call(GEOMETRY_FADE, &args![geometry]).f64();
+        let fade = f64::from(typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_2c40,
+            crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(geometry))
+        ));
         f32::from_bits(x87_quiet_bits(x87_store32(fade)))
     } else {
         1.0
@@ -615,13 +605,14 @@ pub fn fn_00706060(e: &mut Engine, _this: Ptr) -> f32 {
 }
 
 // Typed from 007060a0
-/// `FORenderedTerminal`'s scalar deleting destructor (its vtable `0106ebe4`, slot 0; `thiscall`,
-/// `RET 4`): the destructor (`007060d0`), then the block freed when bit 0 of `flags` is set.
-/// Answers `this`.
 pub fn fn_007060a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x0070_60d0, fn_007060d0(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -631,7 +622,11 @@ pub fn fn_007060a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (`spExitButton`, +0xe4), then the `FORenderedMenu` destructor (`007fad10`). The exception frame
 /// is not translated.
 pub fn fn_007060d0(e: &mut Engine, this: Ptr) {
-    e.call(NI_POINTER_DESTRUCT, &args![this.addr().wrapping_add(0xe4)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this.addr().wrapping_add(0xe4)))
+    );
     e.call(RENDERED_MENU_DESTRUCT, &args![this]);
 }
 
@@ -639,21 +634,23 @@ pub fn fn_007060d0(e: &mut Engine, this: Ptr) {
 // run_00709f00: a boolean setting and a six-word record.
 // ---------------------------------------------------------------------------------------------------
 
-/// The byte `Setting` base constructor (`0045cfb0`), the vtable of the interface settings and their
-/// collection (`004de490`).
-const SETTING_CONSTRUCT_BYTE: u32 = 0x0045_cfb0;
 const SETTING_VTABLE: u32 = 0x0102_2738;
 const COLLECTION: u32 = 0x004d_e490;
 /// Slot of a settings collection's vtable that adds a setting.
 const COLLECTION_ADD_SLOT: u32 = 0x4;
 
 // Typed from 00709f00
-/// The constructor of a boolean setting of the `004de490` collection (`thiscall`, `RET 8`; the
-/// value a byte, `MOVZX`): the byte base constructor (`0045cfb0`), the vtable `01022738`, then adds
-/// itself to the collection (vtable slot +4). Returns `this`. The exception-unwinding frame is not
-/// translated.
 pub fn fn_00709f00(e: &mut Engine, this: Ptr, name: u32, value: u8) -> Ptr {
-    e.call(SETTING_CONSTRUCT_BYTE, &args![this, name, value]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_cfb0,
+        crate::game_update::tes_settings::setting_byte(
+            e,
+            crate::word_as(this),
+            crate::word_as(name),
+            crate::word_as(value)
+        )
+    );
     e.mem.set_u32(this.addr(), SETTING_VTABLE);
     let collection = e.call(COLLECTION, &args![]).u32();
     e.vcall(collection, COLLECTION_ADD_SLOT, &args![this]);
@@ -661,8 +658,6 @@ pub fn fn_00709f00(e: &mut Engine, this: Ptr, name: u32, value: u8) -> Ptr {
 }
 
 // Typed from 00709f80
-/// A six-word record's constructor (`thiscall`): five words cleared and the sixth set to 1.
-/// Returns `this`.
 pub fn fn_00709f80(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
     for i in 0..5 {
@@ -681,12 +676,13 @@ pub fn fn_00709f80(e: &mut Engine, this: Ptr) -> Ptr {
 const RECIPE_ARRAY_VTABLE: u32 = 0x0107_0660;
 
 // Typed from 0072ce90
-/// Destructor of the `BSSimpleArray` instance with RTTI name
-/// `.?AV?$BSSimpleArray@PAVTESRecipeCategory@@$0EAA@@` (`thiscall`): stores the instance's vtable
-/// at `this`, then calls `008454f0(this, 1)`.
 pub fn fn_0072ce90(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), RECIPE_ARRAY_VTABLE);
-    e.call(ARRAY_RELEASE, &args![this, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -703,8 +699,6 @@ const VALUE_TRAIT_NAME: u32 = 0x0106_ec90;
 const LABEL_TRAIT: u32 = 0x011d_9044;
 const BLACKJACK_VALUE_TRAIT: u32 = 0x011d_9048;
 const CASINO: u32 = 0x011d_9058;
-const GET_ITEM_COUNT: u32 = 0x0057_5610;
-const FORM_BY_ID: u32 = 0x0048_39c0;
 
 // Typed from 007315e0
 /// The `BlackJackMenu` constructor (unnamed in the engine map; `thiscall`): the `Menu`
@@ -741,7 +735,15 @@ pub fn fn_007315e0(e: &mut Engine, this: Ptr) -> Ptr {
         let casino = e.mem.u32(CASINO);
         let chip = typed_call!(super::FAMILY, 0x0073_16d0, fn_007316d0(e, Ptr::new(casino)));
         let player = e.mem.u32(PLAYER);
-        let chips = e.call(GET_ITEM_COUNT, &args![player, chip]).u32();
+        let chips = typed_call!(
+            crate::ai::FAMILY,
+            0x0057_5610,
+            crate::ai::actor_core::item_count_in_container(
+                e,
+                crate::word_as(player),
+                crate::word_as(chip)
+            )
+        );
         e.mem.set_u32(base.wrapping_add(0x74), chips);
     }
     typed_call!(super::FAMILY, 0x0073_16f0, fn_007316f0(e, this));
@@ -752,7 +754,11 @@ pub fn fn_007315e0(e: &mut Engine, this: Ptr) -> Ptr {
 /// Unnamed (`thiscall`, on a casino; its chip): `004839c0` of the word at +0x214.
 pub fn fn_007316d0(e: &mut Engine, this: Ptr) -> u32 {
     let word = e.mem.u32(this.addr().wrapping_add(0x214));
-    e.call(FORM_BY_ID, &args![word]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(word))
+    )
 }
 
 // Typed from 007316f0
@@ -769,15 +775,11 @@ pub fn fn_007316f0(e: &mut Engine, this: Ptr) {
 const BOOK_MENU_VTABLE: u32 = 0x0107_0ecc;
 
 // Typed from 0073ac90
-/// Unnamed in the engine map (`thiscall`, plain `RET`): the word at `this` plus 8 (the address 8
-/// bytes into the object `this` points to; nothing is read there).
 pub fn fn_0073ac90(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr()).wrapping_add(8)
 }
 
 // Typed from 0073acb0
-/// The `BookMenu` constructor (unnamed in the engine map; `thiscall`): the `Menu` constructor,
-/// the vtable, the words at +0x28 and +0x2c cleared. Answers `this`.
 pub fn fn_0073acb0(e: &mut Engine, this: Ptr) -> Ptr {
     in_place::menu_base(e, this.addr());
     e.mem.set_u32(this.addr(), BOOK_MENU_VTABLE);
@@ -791,8 +793,6 @@ pub fn fn_0073acb0(e: &mut Engine, this: Ptr) -> Ptr {
 // ---------------------------------------------------------------------------------------------------
 
 // Typed from 0073b6e0
-/// Unnamed (cdecl, two pointers to objects; a sort's comparison, highest first): 1, -1 or 0 as
-/// `009611e0` of the first object is below, above or equal to the second's.
 pub fn fn_0073b6e0(e: &mut Engine, first: u32, second: u32) -> i32 {
     let object = e.mem.u32(first);
     let a = e.mem.i32(object.wrapping_add(0x18));
@@ -933,15 +933,31 @@ pub fn fn_0075f070(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base, CREDITS_MENU_VTABLE);
     in_place::pointer_init(e, base.wrapping_add(0x30), 0);
     let zero = 0.0f32.to_bits();
-    e.call(
-        COLOR_A_CONSTRUCT,
-        &args![base.wrapping_add(0x50), zero, zero, zero, zero],
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_4430,
+        crate::extra_data::records::color_new(
+            e,
+            crate::word_as(base.wrapping_add(0x50)),
+            crate::word_as(zero),
+            crate::word_as(zero),
+            crate::word_as(zero),
+            crate::word_as(zero)
+        )
     );
     e.call(CREDITS_FIELD_CONSTRUCT, &args![base.wrapping_add(0x60)]);
     for offset in [0x28u32, 0x34, 0x38, 0x3c] {
         e.mem.set_u32(base.wrapping_add(offset), 0);
     }
-    e.call(NI_POINTER_ASSIGN, &args![base.wrapping_add(0x30), 0u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base.wrapping_add(0x30)),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u32(base.wrapping_add(0x40), 1);
     e.mem.set_u32(base.wrapping_add(0x44), 1);
     e.mem.set_u32(base.wrapping_add(0x48), 0);
@@ -988,7 +1004,6 @@ pub fn fn_00761630(e: &mut Engine, _this: Ptr, array: u32, count: u32) {
 /// global float it is copied to (`011a008c`).
 const DIALOG_MENU_VTABLE: u32 = 0x0107_257c;
 const DIALOG_FLAG: u32 = 0x011d_9514;
-const MENU_TOPIC_MANAGER: u32 = 0x0083_e590;
 const HUNDRED: u32 = 0x0101_6410;
 const HUNDRED_COPY: u32 = 0x011a_008c;
 
@@ -1016,7 +1031,11 @@ pub fn fn_007617a0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base.wrapping_add(0x108), 0);
     e.mem.set_u32(base.wrapping_add(0x28), 0);
     e.mem.set_u32(base.wrapping_add(0x2c), 0);
-    let manager = e.call(MENU_TOPIC_MANAGER, &args![]).u32();
+    let manager = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_e590,
+        crate::interface::menutopic::fn_0083e590(e)
+    );
     e.mem.set_u32(base.wrapping_add(0x70), manager);
     e.mem.set_u8(base.wrapping_add(0x84), 0);
     e.mem.set_u8(base.wrapping_add(0x104), 0);
@@ -1078,8 +1097,6 @@ const INVENTORY_MENU: u32 = 0x011d_9ea4;
 const LIST_ADD: u32 = 0x005a_e3d0;
 
 // Typed from 007832a0
-/// Unnamed (cdecl, two words: one not read and an item; a callback): when the item is worn
-/// (`GetWorn(0)`), adds its form to the inventory menu's list at +0x11c through a local holding it.
 pub fn fn_007832a0(e: &mut Engine, _unused_1: u32, item: u32) {
     if item == 0 || !e.call(ITEM_GET_WORN, &args![item, 0u32]).bool() {
         return;
@@ -1148,26 +1165,21 @@ const EFFECT_ARRAY_VTABLE: u32 = 0x0107_3e50;
 /// `LoadingMenu`'s vtable (`01073ebc`) and the members' constructors: `0048f200`,
 /// `006694e0` (an array element pointer, with destructor `0045cec0`).
 const LOADING_MENU_VTABLE: u32 = 0x0107_3ebc;
-const LOADING_MEMBER_CONSTRUCT: u32 = 0x0048_f200;
 const NI_POINTER_ELEMENT_CONSTRUCT: u32 = 0x0066_94e0;
 /// The fill of +0x28 (`00403d30`, cdecl: destination, value, size; a `memset` wrapper).
 /// The object whose slot `+0xB4` receives the colour (`0043c4b0`, no words).
 const COLOR_OWNER_SLOT: u32 = 0xb4;
-/// The menu flag setter (`00458080`, thiscall: flag, value) and the byte at `011a0294` whose
-/// clear state sets flag 0.
-const SET_MENU_FLAG: u32 = 0x0045_8080;
 const FLAG_ZERO_SOURCE: u32 = 0x011a_0294;
-/// `005f36f0` and `LoadingMenu::CalcLoadScreenTypeTextWindowFaces` (`0078b9b0`, one word).
-const PREFERRED_MOVE_MODE: u32 = 0x005f_36f0;
 const CALC_LOAD_SCREEN_TYPE_TEXT_WINDOW_FACES: u32 = 0x0078_b9b0;
 
 // Typed from 00788390
-/// Destructor of the `BSSimpleArray` instance with RTTI name
-/// `.?AV?$BSSimpleArray@UEffectItemData@@$0EAA@@` (`thiscall`): stores the instance's vtable at
-/// `this`, then calls `008454f0(this, 1)`.
 pub fn fn_00788390(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), EFFECT_ARRAY_VTABLE);
-    e.call(ARRAY_RELEASE, &args![this, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 00788440
@@ -1185,12 +1197,27 @@ pub fn fn_00788440(e: &mut Engine, this: Ptr) -> Ptr {
     in_place::menu_base(e, t);
     e.mem.set_u32(t, LOADING_MENU_VTABLE);
     for offset in [0xd0u32, 0xdc, 0xe8, 0xf4, 0x100] {
-        e.call(LOADING_MEMBER_CONSTRUCT, &args![t.wrapping_add(offset)]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f200,
+            crate::animation::anim_object::list_construct(
+                e,
+                crate::word_as(t.wrapping_add(offset))
+            )
+        );
     }
     crate::interface::interface_cpp::in_place::empty_string(e, t.wrapping_add(0x1b8));
-    e.call(
-        COLOR_A_CONSTRUCT,
-        &args![t.wrapping_add(0x1c0), 0.0f32, 0.0f32, 0.0f32, 0.0f32],
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_4430,
+        crate::extra_data::records::color_new(
+            e,
+            crate::word_as(t.wrapping_add(0x1c0)),
+            0.0f32,
+            0.0f32,
+            0.0f32,
+            0.0f32
+        )
     );
     in_place::empty_list(e, t.wrapping_add(0x1d0));
     in_place::sound_handle_default(e, t.wrapping_add(0x1f4));
@@ -1213,9 +1240,14 @@ pub fn fn_00788440(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(t.wrapping_add(0x5b8), 0);
     e.mem.set_u32(t.wrapping_add(0x21c), 0);
     for i in 0..4u32 {
-        e.call(
-            NI_POINTER_ASSIGN,
-            &args![t.wrapping_add(0x20c).wrapping_add(4 * i), 0u32],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(t.wrapping_add(0x20c).wrapping_add(4 * i)),
+                engine_core::Ptr::new(0)
+            )
         );
     }
     e.mem.set_u32(t.wrapping_add(0x5bc), 0);
@@ -1231,14 +1263,26 @@ pub fn fn_00788440(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(t.wrapping_add(0x1d8), t.wrapping_add(0x1d0));
     e.mem.set_u32(t.wrapping_add(0x5b4), 0);
     let clear = u32::from(e.mem.u8(FLAG_ZERO_SOURCE) == 0);
-    e.call(SET_MENU_FLAG, &args![this, 0u32, clear]);
-    e.call(SET_MENU_FLAG, &args![this, 4u32, 1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8080,
+        crate::cell_refs::tes_p2::fn_00458080(e, crate::word_as(this), 0u32, crate::word_as(clear))
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8080,
+        crate::cell_refs::tes_p2::fn_00458080(e, crate::word_as(this), 4u32, 1u8)
+    );
     let source = e.mem.u32(t.wrapping_add(0x1d8));
     let word = e.mem.u32(source);
     e.mem.set_u32(t.wrapping_add(0x1dc), word);
     if e.mem.u32(t.wrapping_add(0x1dc)) != 0 {
         let word = e.mem.u32(t.wrapping_add(0x1dc));
-        let object = e.call(PREFERRED_MOVE_MODE, &args![word]).u32();
+        let object = typed_call!(
+            crate::ai::FAMILY,
+            0x005f_36f0,
+            crate::ai::movement::word_at_34(e, crate::word_as(word))
+        );
         if object != 0 {
             e.call(
                 CALC_LOAD_SCREEN_TYPE_TEXT_WINDOW_FACES,
@@ -1254,8 +1298,6 @@ pub fn fn_00788440(e: &mut Engine, this: Ptr) -> Ptr {
 // ---------------------------------------------------------------------------------------------------
 
 // Typed from 0078d900
-/// Unnamed in the engine map: a constructor that clears a 0xc-byte record: word `+0`, the float
-/// `0.0` at `+4` and word `+8`. Returns `this`.
 pub fn fn_0078d900(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base, 0);
@@ -1268,15 +1310,7 @@ pub fn fn_0078d900(e: &mut Engine, this: Ptr) -> Ptr {
 // run_007a8790: the list's bubble pass.
 // ---------------------------------------------------------------------------------------------------
 
-/// A list's item count (`005ae380`) and the item store (`00726c60`, `RET 4`).
-const NODE_STORE: u32 = 0x0072_6c60;
-
 // Typed from 007a8790
-/// Unnamed (`thiscall` on a list's first node, `RET 4`: a cdecl comparison of two items): one
-/// bubble pass over the list: for each node after the first, when `compare(previous item, item)`
-/// is above 0 the two items are swapped (`00726c60` on each node). The outer loop runs while the
-/// count (`005ae380`) lasts and a swap was made, but the node is not reset, so later rounds walk
-/// nothing, as the code does.
 pub fn fn_007a8790(e: &mut Engine, this: Ptr, compare: u32) {
     let mut node = this.addr();
     let mut previous = 0u32;
@@ -1300,8 +1334,24 @@ pub fn fn_007a8790(e: &mut Engine, this: Ptr, compare: u32) {
                     e.mem.set_u32(before, value);
                     let (a, b) = (e.mem.u32(before), e.mem.u32(item));
                     if e.call(compare, &args![a, b]).i32() > 0 {
-                        e.call(NODE_STORE, &args![node, before]);
-                        e.call(NODE_STORE, &args![previous, item]);
+                        typed_call!(
+                            crate::interface::FAMILY,
+                            0x0072_6c60,
+                            crate::interface::small_units::fn_00726c60(
+                                e,
+                                crate::word_as(node),
+                                crate::word_as(before)
+                            )
+                        );
+                        typed_call!(
+                            crate::interface::FAMILY,
+                            0x0072_6c60,
+                            crate::interface::small_units::fn_00726c60(
+                                e,
+                                crate::word_as(previous),
+                                crate::word_as(item)
+                            )
+                        );
                         swapped = true;
                     }
                 }
@@ -1354,7 +1404,6 @@ const PERK_ACTIVATION_ARRAY_VTABLE: u32 = 0x0107_57a8;
 const PLAYER_NAME_ENTRY_MENU_VTABLE: u32 = 0x0107_57fc;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;
 const CAST_TARGET_TYPE: u32 = 0x0118_3a1c;
-const CLEAR_NAME: u32 = 0x007a_b7c0;
 const TEXT_ENTRY_OBJECT: u32 = 0x004c_69f0;
 const TEXT_ENTRY_OWNER: u32 = 0x011d_3b38;
 const OPEN_TEXT_ENTRY: u32 = 0x007e_6320;
@@ -1362,12 +1411,13 @@ const NAME_CHECK: u32 = 0x007a_b820;
 const TAKE_NAME: u32 = 0x007a_b9a0;
 
 // Typed from 007ab670
-/// The destructor of a `BSSimpleArray` of `MessageMenu::PerkActivation` pointers (RTTI of the
-/// vtable it stores, `010757a8`; unnamed in the engine map; `thiscall`): stores the vtable and
-/// clears the array (`008454f0` with 1).
 pub fn fn_007ab670(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), PERK_ACTIVATION_ARRAY_VTABLE);
-    e.call(ARRAY_RELEASE, &args![this, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 007ab690
@@ -1384,17 +1434,28 @@ pub fn fn_007ab690(e: &mut Engine, this: Ptr) -> Ptr {
     let player = e.mem.u32(PLAYER);
     let form = if player != 0 {
         let base = e.mem.u32(player.wrapping_add(0x20));
-        e.call(
-            DYNAMIC_CAST,
-            &args![base, 0u32, CAST_SOURCE_TYPE, CAST_TARGET_TYPE, 0u32],
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(base),
+                0u32,
+                crate::word_as(CAST_SOURCE_TYPE),
+                crate::word_as(CAST_TARGET_TYPE),
+                0u32
+            )
         )
-        .u32()
     } else {
         0
     };
     e.mem.set_u32(this.addr().wrapping_add(0x28), form);
     if e.mem.u32(this.addr().wrapping_add(0x28)) != 0 {
-        e.call(CLEAR_NAME, &args![]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007a_b7c0,
+            crate::interface::player_name_entry_menu::fn_007ab7c0(e)
+        );
         let form = e.mem.u32(this.addr().wrapping_add(0x28));
         let name = in_place::string_text(e, form.wrapping_add(0xd0));
         let object = e.call(TEXT_ENTRY_OBJECT, &args![TEXT_ENTRY_OWNER]).u32();

@@ -16,9 +16,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_mul};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0080d900` (thiscall on a new 0x48-byte block: caster, spell, effect item; unnamed):
-/// the `DispelEffect` constructor `Copy` uses.
-const CONSTRUCTOR: u32 = 0x0080_d900;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The setting whose value scales the magnitude (`011d1b20`).
@@ -39,8 +36,18 @@ pub fn dispel_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let item = e.mem.u32(base + 0xc);
         let spell = e.mem.u32(base + 8);
         let caster = e.mem.u32(base + 0x28);
-        e.call(CONSTRUCTOR, &args![block, caster, spell, item])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_d900,
+            crate::magic::effect_classes::dispel_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(item)
+            )
+        )
+        .addr()
     };
     e.vcall(this.addr(), 0x44, &args![copy]);
     copy

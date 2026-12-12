@@ -32,8 +32,6 @@ const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const SHARED_RETURN_TRUE: u32 = 0x0040_1290;
 const EDITOR_ID: u32 = 0x0103_2da4;
 const JG_SEAM: u32 = 0x0058_d7bc;
-/// `004013e0`: whether bit 3 of the word at +8 is set.
-const IS_LOADED: u32 = 0x0040_13e0;
 /// `TESFile`'s form type (`00472660`), chunk (`004726b0`), sized data (`00472890`) and next
 /// chunk (`004726f0`).
 const GET_TES_FORM: u32 = 0x0047_2660;
@@ -216,7 +214,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// dropped, and a missing or dropped one is reported with the row's name and the id. Then flag 8
 /// is set.
 pub fn init_item(e: &mut Engine, this: Ptr) {
-    if e.call(IS_LOADED, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     e.with_stack(4, |e, id_at| {
@@ -264,7 +266,11 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
 /// a second time, as in the exe).
 pub fn get_default_object(e: &mut Engine, index: u32) -> u32 {
     let manager = typed_call!(FAMILY, 0x0058_d680, instance(e));
-    if !e.call(IS_LOADED, &args![manager]).bool() {
+    if !typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(manager))
+    ) {
         return 0;
     }
     let manager = typed_call!(FAMILY, 0x0058_d680, instance(e));

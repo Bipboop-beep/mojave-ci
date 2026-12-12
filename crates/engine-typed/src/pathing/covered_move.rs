@@ -22,9 +22,6 @@ const REQUEST_TEARDOWN: u32 = 0x006e_2620;
 const REQUEST_COPY_TO: u32 = 0x006e_2750;
 const REQUEST_SAVE_GAME: u32 = 0x006e_3230;
 const REQUEST_LOAD_GAME: u32 = 0x006e_34f0;
-/// The `UnreachableCoverLocations` and `TargetLocations` arrays' constructors and destructors.
-const UNREACHABLE_ARRAY_CONSTRUCTOR: u32 = 0x0043_8660;
-const UNREACHABLE_ARRAY_DESTRUCTOR: u32 = 0x0043_8690;
 /// The deleting destructor of `pCombatCoverLocation` (`006d3370`) and the member teardown of
 /// `pCombatCoverSearchInfo` (`006dae90`).
 const COVER_LOCATION_DELETE: u32 = 0x006d_3370;
@@ -48,7 +45,11 @@ fn construct_members(e: &mut Engine, t: u32) {
     e.mem.set_u32(t, VTABLE);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, t + 0xc8));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, t + 0xd4));
-    e.call(UNREACHABLE_ARRAY_CONSTRUCTOR, &args![t + 0xe4]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8660,
+        crate::extra_data::object_templates::fn_00438660(e, crate::word_as(t + 0xe4))
+    );
     typed_call!(
         scene::FAMILY,
         0x0049_f1c0,
@@ -167,7 +168,11 @@ pub fn covered_move_dtor(e: &mut Engine, this: Ptr<PathingRequestCoveredMove>) {
         0x0049_f1f0,
         scene::containers::point_array_destruct(e, Ptr::new(t + 0xf4))
     );
-    e.call(UNREACHABLE_ARRAY_DESTRUCTOR, &args![t + 0xe4]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8690,
+        crate::extra_data::object_templates::fn_00438690(e, crate::word_as(t + 0xe4))
+    );
     e.call(REQUEST_TEARDOWN, &args![this]);
 }
 

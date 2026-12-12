@@ -8,12 +8,8 @@
 
 use engine_core::prelude::*;
 
-/// `ActiveEffect`'s constructor body (`00803d30`: this; caster, magic item, effect item).
-const ACTIVE_EFFECT_CONSTRUCT: u32 = 0x0080_3d30;
 /// `ValueModifierEffect`'s vtable (RTTI `.?AVValueModifierEffect@@`).
 const VALUE_MODIFIER_EFFECT_VTABLE: u32 = 0x0107_c68c;
-/// The effect item's setting (`00825c00`, thiscall on the effect item), native in the scene family.
-const EFFECT_ITEM_SETTING: u32 = 0x0082_5c00;
 /// The setting's test for a second actor value (`00403e80`) and that value (`00586150`),
 /// thiscall on the setting.
 const SETTING_HAS_SECOND_VALUE: u32 = 0x0040_3e80;
@@ -28,10 +24,6 @@ const WHICH_ACTOR_VALUE: u32 = 0x48;
 const MAGNITUDE: u32 = 0x1c;
 
 // Typed from 0082ba60
-/// `ValueModifierEffect`'s constructor (this; caster, magic item, effect item): the `ActiveEffect`
-/// part, the vtable, the actor value (`eWhichActorValue`, +0x48) from the setting's second value
-/// when it has one (`00403e80`, `00586150`) or else the effect item's, and magnitude 1.0 when the
-/// setting has flag 0x100. Returns `this`.
 pub fn value_modifier_effect_construct(
     e: &mut Engine,
     this: Ptr,
@@ -39,9 +31,23 @@ pub fn value_modifier_effect_construct(
     spell: u32,
     effect: u32,
 ) -> Ptr {
-    e.call(ACTIVE_EFFECT_CONSTRUCT, &args![this, caster, spell, effect]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3d30,
+        crate::magic::active_effect_lifetime::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(effect)
+        )
+    );
     e.mem.set_u32(this.addr(), VALUE_MODIFIER_EFFECT_VTABLE);
-    let setting = e.call(EFFECT_ITEM_SETTING, &args![effect]).u32();
+    let setting = engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(effect))
+    );
     let value = if e.call(SETTING_HAS_SECOND_VALUE, &args![setting]).bool() {
         e.call(SETTING_SECOND_VALUE, &args![setting]).u32()
     } else {
@@ -49,7 +55,11 @@ pub fn value_modifier_effect_construct(
     };
     e.mem
         .set_u32(this.addr().wrapping_add(WHICH_ACTOR_VALUE), value);
-    let setting = e.call(EFFECT_ITEM_SETTING, &args![effect]).u32();
+    let setting = engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(effect))
+    );
     if e.call(SETTING_HAS_FLAG, &args![setting, 0x100u32]).bool() {
         e.mem.set_f32(this.addr() + MAGNITUDE, 1.0);
     }

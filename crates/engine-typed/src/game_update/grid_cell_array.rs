@@ -34,7 +34,6 @@ const RECREATE_CANOPY_SHADOW_MASK_TEXTURE: u32 = 0x0118_9184;
 const GRID_CELL_SOURCE_FILE_NAME: u32 = 0x0102_06c0;
 const CELL_INIT_STATICS: u32 = 0x0054_1b80;
 const CELL_STATICS_TEARDOWN: u32 = 0x0054_1c00;
-const READ_FLAG_61D: u32 = 0x0042_26e0;
 const KILL_ALL_FLAG_OWNER: u32 = 0x011c_3f2c;
 const SINGLETON_GET: u32 = 0x0045_1010;
 const SINGLETON_SET: u32 = 0x0045_1570;
@@ -43,18 +42,11 @@ const RETURN_RENDERED_TEXTURE: u32 = 0x00b6_da10;
 const CELL_MOVE_EXTERIOR_WORLD: u32 = 0x0055_46a0;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
 const CELL_GET_LAND: u32 = 0x0054_6fb0;
-const LAND_FUNCTION_5374F0: u32 = 0x0053_74f0;
 const CELL_FUNCTION_5535F0: u32 = 0x0055_35f0;
 const LAND_INIT_DISTANT_TEXTURE_BLENDING: u32 = 0x0054_00e0;
 const LAND_FUNCTION_53FA40: u32 = 0x0053_fa40;
 const CELL_FUNCTION_554960: u32 = 0x0055_4960;
 const CELL_FUNCTION_5549D0: u32 = 0x0055_49d0;
-/// The scope timer's constructor and destructor.
-const SCOPE_TIMER_CONSTRUCT: u32 = 0x0040_4eb0;
-const SCOPE_TIMER_DESTROY: u32 = 0x0040_4ee0;
-/// Smart pointer assignment and release.
-const SMART_POINTER_SET: u32 = 0x0066_b0d0;
-const SMART_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
 /// The grid's side, through its getter as the exe reads it.
 #[inline]
@@ -88,7 +80,11 @@ pub fn grid_cell_array_scalar_deleting_destructor(e: &mut Engine, this: u32, fla
         grid_cell_array_destructor_body(e, this)
     );
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -106,10 +102,15 @@ pub fn grid_cell_array_destructor_body(e: &mut Engine, this: u32) {
         grid_cell_array_clear_canopy_shadow_mask_texture(e, this)
     );
     let slots = e.mem.u32(this.wrapping_add(SLOTS));
-    e.call(0x0040_1030, &args![slots]);
-    e.call(
-        SMART_POINTER_DESTRUCT,
-        &args![this.wrapping_add(RENDERED_TEXTURE)],
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(slots))
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this.wrapping_add(RENDERED_TEXTURE)))
     );
     typed_call!(
         FAMILY,
@@ -178,7 +179,12 @@ pub fn grid_cell_array_kill_all(e: &mut Engine, this: u32) {
         grid_array::grid_array_detach_all_call(e, this)
     );
     let owner: u32 = e.global(KILL_ALL_FLAG_OWNER);
-    if e.call(READ_FLAG_61D, &args![owner]).u8() != 0 {
+    if typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_26e0,
+        crate::extra_data::followers::clearing_data(e, crate::word_as(owner))
+    ) != 0
+    {
         e.call(CELL_STATICS_TEARDOWN, &args![]);
     }
 }
@@ -264,9 +270,17 @@ pub fn fn_004ba7d0(e: &mut Engine, this: u32) {
         return;
     }
     let timer = e.mem.alloc(8);
-    e.call(
-        SCOPE_TIMER_CONSTRUCT,
-        &args![timer, 0x1bu32, 1u32, GRID_CELL_SOURCE_FILE_NAME, 0x10du32],
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0040_4eb0,
+        crate::scene::helpers::scope_enter(
+            e,
+            crate::word_as(timer),
+            0x1bu32,
+            1u8,
+            crate::word_as(GRID_CELL_SOURCE_FILE_NAME),
+            0x10du32
+        )
     );
     let limit = dimension(e, this);
     for x in 0..limit {
@@ -276,14 +290,22 @@ pub fn fn_004ba7d0(e: &mut Engine, this: u32) {
                 let cell = cell_in(e, slot);
                 if cell != 0 {
                     let land = e.call(CELL_GET_LAND, &args![cell]).u32();
-                    e.call(LAND_FUNCTION_5374F0, &args![land]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0053_74f0,
+                        crate::cell_refs::tesland::fn_005374f0(e, crate::word_as(land))
+                    );
                     e.call(CELL_FUNCTION_5535F0, &args![cell]);
                 }
             }
         }
     }
     e.mem.set_u8(this.wrapping_add(LAND_ATTACHED), 1);
-    e.call(SCOPE_TIMER_DESTROY, &args![timer]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0040_4ee0,
+        crate::scene::helpers::scope_leave(e, crate::word_as(timer))
+    );
     e.mem.free(timer);
 }
 
@@ -405,7 +427,15 @@ pub fn grid_cell_array_clear_canopy_shadow_mask_texture(e: &mut Engine, this: u3
         let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         let manager = e.call(TEXTURE_MANAGER_GET, &args![]).u32();
         e.call(RETURN_RENDERED_TEXTURE, &args![manager, texture]);
-        e.call(SMART_POINTER_SET, &args![slot, 0u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(slot),
+                engine_core::Ptr::new(0)
+            )
+        );
         e.set_global(RECREATE_CANOPY_SHADOW_MASK_TEXTURE, 1u8);
     }
 }

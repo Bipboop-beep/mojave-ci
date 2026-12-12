@@ -39,7 +39,6 @@ const KEY_SIZE: u32 = 0x14;
 /// `NiObject::IsEqual` (`00c85800`).
 const KEY_BASED_CONSTRUCT: u32 = 0x00a3_ca10;
 const KEY_BASED_COPY_MEMBERS: u32 = 0x00aa_0ab0;
-const OBJECT_IS_EQUAL: u32 = 0x00c8_5800;
 /// `NiFloatData::GuaranteeKeysAtStartAndEnd` (`00a3cc40`) and `GetSequenceData` (`00a3ce20`);
 /// `NiInterpolator::GetSequenceInterpolator` (`00a57050`); `007fc2b0`, the `NiPointer` assignment
 /// at +0x10.
@@ -247,7 +246,12 @@ pub fn guarantee_time_range(e: &mut Engine, this: Ptr, start: f32, end: f32) {
 /// `IsEqual` (`00c85800`), equal values (`FUCOMPP`: a NaN is never equal), and either both without
 /// float data or both with float data that the first's `IsEqual` (slot +0x5c) finds equal.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !(typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5800,
+        crate::havok::world_object::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) != 0)
+    {
         return false;
     }
     let t = this.addr();

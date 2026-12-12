@@ -7,9 +7,6 @@ use crate::{crt, dispatch, draw_f, scene};
 
 /// `SkyObject`'s vtable (`0104f0f8`).
 const SKY_OBJECT_VTABLE: u32 = 0x0104_f0f8;
-/// The two node flag setters `Initialize` calls with 1 (`004902f0`, `00635fe0`).
-const NODE_SET_FLAG_FIRST: u32 = 0x0049_02f0;
-const NODE_SET_FLAG_SECOND: u32 = 0x0063_5fe0;
 
 fn pointer_destruct(e: &mut Engine, slot: u32) {
     typed_call!(
@@ -58,9 +55,17 @@ pub fn sky_object_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     };
     pointer_set(e, base + 4, node);
     let root = pointer_get(e, base + 4);
-    e.call(NODE_SET_FLAG_FIRST, &args![root, 1u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_02f0,
+        crate::animation::anim_object::node_set_flag(e, crate::word_as(root), 1u8)
+    );
     let root = pointer_get(e, base + 4);
-    e.call(NODE_SET_FLAG_SECOND, &args![root, 1u32]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_5fe0,
+        crate::sky::moon::moon_set_object_flag(e, crate::word_as(root), 1u8)
+    );
     let root = pointer_get(e, base + 4);
     e.vcall(parent, 0xdc, &args![root, 1u32]);
 }

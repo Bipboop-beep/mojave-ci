@@ -36,19 +36,13 @@ const MATRIX_GET_VIEWER_STRING: u32 = 0x00a5_98f0;
 /// `NiGetViewerString` and the word at `01202818` it is given.
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const TYPE_NAME_WORD: u32 = 0x0120_2818;
-/// Adds a string to the viewer strings (the strings, the address of a word holding it).
-const ADD_VIEWER_STRING: u32 = 0x0096_a610;
 /// `"Axis"`.
 const AXIS_LABEL: u32 = 0x0104_4b20;
-/// `NiPlane::NiPlane` (no arguments).
-const PLANE_CONSTRUCT: u32 = 0x00a6_9940;
 /// The `double` 0.0 and `QPointWithin`'s tolerance.
 const ZERO: u32 = 0x0101_2060;
 const TOLERANCE: u32 = 0x0101_6408;
 /// The point the exe initialises its axis locals with (`011f426c`).
 const START_POINT: u32 = 0x011f_426c;
-/// `NiTriShapeData::GetTriList`.
-const GET_TRI_LIST: u32 = 0x00a7_b850;
 /// The four colour words of the debug lines (`011a9be0`).
 const LINE_COLOR: u32 = 0x011a_9be0;
 /// Vtable slots: `QType`, `CheckBound` for a bound sphere, `GetNiBound`.
@@ -65,7 +59,7 @@ const TRIANGLE_VERTICES: [u16; 36] = [
 ];
 
 /// Copies `count` words (`MOV` copies: no quieting).
-fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
+pub(super) fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
     for word in 0..count {
         let value = e.mem.u32(from.wrapping_add(4 * word));
         e.mem.set_u32(to.wrapping_add(4 * word), value);
@@ -128,9 +122,13 @@ fn plane_distance_exceeds(
 fn with_planes<R>(e: &mut Engine, this: Ptr, body: impl FnOnce(&mut Engine, u32) -> R) -> R {
     e.with_stack(0x30, |e, planes| {
         for plane in 0..3 {
-            e.call(
-                PLANE_CONSTRUCT,
-                &args![planes.addr().wrapping_add(0x10 * plane)],
+            typed_call!(
+                crate::culling::FAMILY,
+                0x00a6_9940,
+                crate::culling::camera::plane_new(
+                    e,
+                    crate::word_as(planes.addr().wrapping_add(0x10 * plane))
+                )
             );
         }
         typed_call!(FAMILY, 0x00c3_7e00, get_planes(e, this, planes));
@@ -243,10 +241,18 @@ pub fn create(e: &mut Engine) -> Ptr {
 }
 
 /// Adds `string` to `strings` through a local word holding it.
-fn add_viewer_string(e: &mut Engine, strings: Ptr, string: u32) {
+pub(super) fn add_viewer_string(e: &mut Engine, strings: Ptr, string: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), string);
-        e.call(ADD_VIEWER_STRING, &args![strings, local]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a610,
+            crate::ai::playercharacter_p4::fn_0096a610(
+                e,
+                crate::word_as(strings),
+                crate::word_as(local)
+            )
+        );
     });
 }
 
@@ -550,7 +556,11 @@ pub fn make_debug_geom(
             let triangle_data = e.mem.u32(triangles.addr().wrapping_add(0xb8));
             let colors = e.mem.u32(triangle_data.wrapping_add(0x28));
             let triangle_data = e.mem.u32(triangles.addr().wrapping_add(0xb8));
-            let list = e.call(GET_TRI_LIST, &args![triangle_data]).u32();
+            let list = typed_call!(
+                crate::scene::FAMILY,
+                0x00a7_b850,
+                crate::scene::helpers::tri_list(e, crate::word_as(triangle_data))
+            );
             copy_words(e, center, triangles.addr().wrapping_add(0x58), 3);
             for triangle in 0..12u32 {
                 for corner in 0..3u32 {

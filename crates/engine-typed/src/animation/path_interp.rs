@@ -103,7 +103,6 @@ const KEY_BASED_SAVE_BINARY: u32 = 0x00a9_5ca0;
 const KEY_BASED_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const INTERPOLATOR_GET_SEQUENCE: u32 = 0x00a5_7050;
 const OBJECT_PROCESS_CLONE: u32 = 0x00a5_d430;
-const OBJECT_IS_EQUAL: u32 = 0x00c8_5800;
 const FLOAT_DATA_GUARANTEE_KEYS: u32 = 0x00a3_cc40;
 const FLOAT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_ce20;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
@@ -866,7 +865,12 @@ pub fn get_sequence_interpolator(e: &mut Engine, this: Ptr, start: f32, end: f32
 /// never equal).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let (at, other_at) = (this.addr(), other.addr());
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5800,
+        crate::havok::world_object::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) != 0)
+    {
         return false;
     }
     for field in [PATH_DATA, PERCENT_DATA] {

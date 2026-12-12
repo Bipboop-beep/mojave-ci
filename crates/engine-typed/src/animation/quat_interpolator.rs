@@ -64,8 +64,6 @@ const QUATERNION_DIFFERS: u32 = 0x0064_a290;
 const ROT_DATA_GUARANTEE_KEYS: u32 = 0x00a4_8f70;
 const ROT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a4_8280;
 const ROT_KEY_GEN_INTERP: u32 = 0x00a2_8740;
-const QUATERNION_SAVE_BINARY: u32 = 0x00a6_e4a0;
-const OBJECT_IS_EQUAL: u32 = 0x00c8_5800;
 const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 const KEY_BASED_CONSTRUCT: u32 = 0x00a3_ca10;
 const KEY_BASED_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
@@ -190,9 +188,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a9_5ca0,
         forwarding::bs_grab_ik_note_link_object(e, this, stream)
     );
-    e.call(
-        QUATERNION_SAVE_BINARY,
-        &args![t.wrapping_add(QUATERNION_VALUE), stream],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_e4a0,
+        crate::nimain::quaternion::save_binary(
+            e,
+            crate::word_as(t.wrapping_add(QUATERNION_VALUE)),
+            crate::word_as(stream)
+        )
     );
     let data = e.mem.u32(t.wrapping_add(DATA));
     e.vcall(stream.addr(), SLOT_SAVE_LINK_ID, &args![data]);
@@ -204,7 +207,12 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// no rotation data or both have data equal by its own `IsEqual` (slot +0x5c).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let (t, o) = (this.addr(), other.addr());
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !(typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5800,
+        crate::havok::world_object::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) != 0)
+    {
         return false;
     }
     if e.call(

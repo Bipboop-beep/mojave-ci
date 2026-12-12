@@ -66,7 +66,6 @@ const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const GET_FORM_HEALTH: u32 = 0x0048_73d0;
 const FORM_TEST_47BCF0: u32 = 0x0047_bcf0;
-const FORM_TEST_80F7D0: u32 = 0x0080_f7d0;
 const WEAPON_FIRST_FORM: u32 = 0x0047_4a00;
 const WEAPON_SECOND_FORM: u32 = 0x0047_4a40;
 const LIST_FORM_GET_ITEM_INDEX: u32 = 0x0058_ff60;
@@ -87,7 +86,6 @@ const PACKAGE_0X16_UPDATE: u32 = 0x009f_1350;
 const GROUP_METHOD_9869A0: u32 = 0x0098_69a0;
 const ENTRY_DESTROY: u32 = 0x008f_25e0;
 const LIST_REMOVE: u32 = 0x0090_5330;
-const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
@@ -111,7 +109,6 @@ const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
 const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
 const SET_PACKAGE_WORD_AT_0X18: u32 = 0x0098_4f60;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
-const PLAYER_SET_MODE_5CC7A0: u32 = 0x005c_c7a0;
 const FORCE_TEMP_3RD_PERSON: u32 = 0x0095_0340;
 const REFERENCE_EARLY_OUT_TEST: u32 = 0x008a_8170;
 const PLAYER_ANY_FLAG: u32 = 0x0093_a740;
@@ -460,7 +457,16 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
         }
         0x19 | 0x1d | 0x1e | 0x2f => {}
         0x1a => {
-            if !e.call(FORM_TEST_80F7D0, &args![this, form, extra]).bool() {
+            if !typed_call!(
+                crate::magic::FAMILY,
+                0x0080_f7d0,
+                crate::magic::projectiles::answers_true(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(form),
+                    crate::word_as(extra)
+                )
+            ) {
                 usable = false;
             }
         }
@@ -707,7 +713,11 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                             e.call(LIST_REMOVE, &args![previous, slot]);
                             current = node_next(e, previous);
                         } else {
-                            e.call(LIST_POP_FRONT, &args![current]);
+                            typed_call!(
+                                crate::sky::FAMILY,
+                                0x0063_f7b0,
+                                crate::sky::runs::pop_first_node(e, crate::word_as(current))
+                            );
                         }
                     } else {
                         previous = current;
@@ -1337,7 +1347,11 @@ pub fn fn_00969260(
         )
         .u32();
     e.set(this, PlayerCharacter::field_01fc, queued);
-    e.call(PLAYER_SET_MODE_5CC7A0, &args![this, 1u32]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_c7a0,
+        crate::scripts::commands::c::fn_005cc7a0(e, crate::word_as(this), 1u8)
+    );
     e.call(FORCE_TEMP_3RD_PERSON, &args![this, 1u32]);
     let process = e.get(this, PlayerCharacter::pProcess).addr();
     e.vcall(process, 0x210, &args![0u32, this]);
@@ -1364,7 +1378,11 @@ pub fn fn_009694d0(e: &mut Engine, this: Ptr<PlayerCharacter>, reference: u32) {
     if e.call(REFERENCE_EARLY_OUT_TEST, &args![reference]).bool() {
         return;
     }
-    e.call(PLAYER_SET_MODE_5CC7A0, &args![this, 1u32]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_c7a0,
+        crate::scripts::commands::c::fn_005cc7a0(e, crate::word_as(this), 1u8)
+    );
     e.call(FORCE_TEMP_3RD_PERSON, &args![this, 1u32]);
     let process = e.get(this, PlayerCharacter::pProcess).addr();
     e.vcall(process, 0x210, &args![0u32, this]);

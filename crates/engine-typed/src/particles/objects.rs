@@ -26,8 +26,6 @@ const LIFE_SPAN: u32 = 0x48;
 const LIFE_SPAN_VAR: u32 = 0x4c;
 const SCALE: u32 = 0x50;
 
-/// The particle system's update step (`00c1af20`) the wrapper runs.
-const SYSTEM_UPDATE_STEP: u32 = 0x00c1_af20;
 /// The `NiPSysModifier` constructor (`00c31720`) and member copy (`00c31780`).
 const MODIFIER_CONSTRUCTOR: u32 = 0x00c3_1720;
 const MODIFIER_COPY_MEMBERS: u32 = 0x00c3_1780;
@@ -48,7 +46,16 @@ pub fn update_wrapper(e: &mut Engine, this: Ptr, update: Ptr, value: u32) {
         e.mem.set_u8(update.addr() + 6, 1);
         return;
     }
-    e.call(SYSTEM_UPDATE_STEP, &args![this, update, value]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c1_af20,
+        crate::scene::classes::particles_update_selected(
+            e,
+            crate::word_as(this),
+            crate::word_as(update),
+            crate::word_as(value)
+        )
+    );
     let time = super::data::quiet(e.mem.u32(update.addr()));
     e.mem.set_u32(this.addr() + 0x110, time);
 }

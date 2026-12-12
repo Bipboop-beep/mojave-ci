@@ -32,7 +32,10 @@ const RECORD_RESET: u32 = 0x0066_b0d0;
 /// constructor (`thiscall`, two words: the size and the growth): the array constructor
 /// `00700560`, then its own virtual table. Answers `this`.
 pub fn fn_00700480(e: &mut Engine, this: Ptr, size: u32, growth: u32) -> Ptr {
-    fn_00700560(e, this, size as u16, growth as u16);
+    e.call(
+        0x0070_0560,
+        &engine_core::args![this, size as u16, growth as u16],
+    );
     e.mem.set_u32(this.addr(), PRIMITIVE_ARRAY_VTABLE);
     this
 }
@@ -107,7 +110,7 @@ const FREE: u32 = 0x0040_1030;
 /// (`thiscall`, `RET 4`): the destructor (`007004e0`), then the block freed (`00401030`)
 /// when bit 0 of `flags` is set. Answers `this`.
 pub fn fn_007004b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007004e0(e, this);
+    e.call(0x0070_04e0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -119,7 +122,7 @@ pub fn fn_007004b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (`thiscall`, `RET 4`): the destructor body (`00700500`), then the block freed when bit
 /// 0 of `flags` is set. Answers `this`.
 pub fn fn_00700530(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00700500(e, this);
+    e.call(0x0070_0500, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

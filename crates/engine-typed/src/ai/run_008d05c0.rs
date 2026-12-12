@@ -4,7 +4,7 @@
 //! rest of the family; the destructor only lays words on the stack, it computes no float.
 
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::Engine;
 
 // Typed from 008d05e0
 /// An empty method (in a vtable): `thiscall` with three stack words, none read.
@@ -26,7 +26,11 @@ pub fn destroy_by_value(
         for (i, word) in (0u32..).zip([value_1, value_2, value_3]) {
             e.mem.set_u32(words.addr() + 4 * i, word);
         }
-        e.call(0x0048_3710, &args![words]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(words))
+        );
     });
 }
 

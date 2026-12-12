@@ -300,12 +300,10 @@ const PATHING_LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const FORM_TEXT: u32 = 0x0058_6440;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
 const OBJECTIVE_TARGETS: u32 = 0x007d_6bb0;
-const CONDITION_IS_TRUE: u32 = 0x0068_0c30;
 const CHALLENGE_COUNT: u32 = 0x0062_86d0;
 const FONT_CALCULATE_STRING_DIMENSIONS: u32 = 0x00a1_b020;
 const ROUND_FLOAT: u32 = 0x004e_4430;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
-const TILE_NAME: u32 = 0x0070_0300;
 const TEXT_COMPARE: u32 = 0x00ec_7750;
 const POINT2_SCALE: u32 = 0x006a_d180;
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
@@ -347,7 +345,6 @@ const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const CHILD_LIST_REMOVE: u32 = 0x0057_c730;
 const TILE_RELEASE: u32 = 0x009f_f690;
 const PLAYER_GET_CURRENT_TARGET_LIST: u32 = 0x0095_2ba0;
-const TARGET_LOCAL_REFERENCE: u32 = 0x005c_bb70;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
@@ -524,7 +521,7 @@ fn manager_busy(e: &mut Engine) -> bool {
 
 /// A tile's float trait (`Tile::GetFloat`, the dispatch family's).
 #[inline]
-fn get_float(e: &mut Engine, tile: u32, id: i32) -> f32 {
+pub(super) fn get_float(e: &mut Engine, tile: u32, id: i32) -> f32 {
     typed_call!(
         dispatch::FAMILY,
         0x00a0_11b0,
@@ -534,7 +531,7 @@ fn get_float(e: &mut Engine, tile: u32, id: i32) -> f32 {
 
 /// [`get_float`] as the double on the x87 stack.
 #[inline]
-fn get_float64(e: &mut Engine, tile: u32, id: i32) -> f64 {
+pub(super) fn get_float64(e: &mut Engine, tile: u32, id: i32) -> f64 {
     f64::from(get_float(e, tile, id))
 }
 
@@ -562,7 +559,7 @@ fn set_float(e: &mut Engine, tile: u32, id: i32, bits: u32) {
 
 /// `Tile::SetInt` (the dispatch family's).
 #[inline]
-fn set_int(e: &mut Engine, tile: u32, id: i32, value: u32) {
+pub(super) fn set_int(e: &mut Engine, tile: u32, id: i32, value: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x0070_0320,
@@ -1377,9 +1374,16 @@ pub fn fn_00799100(e: &mut Engine, _unused: u32, objective: u32) {
             .call(QUEST_TARGET_GET_REFERENCE, &args![target, 0u32])
             .u32();
         let condition = target.wrapping_add(4);
-        if e.call(CONDITION_IS_TRUE, &args![condition, reference, 0u32])
-            .bool()
-        {
+        if typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0c30,
+            crate::scripts::condition::condition_is_true(
+                e,
+                crate::word_as(condition),
+                crate::word_as(reference),
+                0u32
+            )
+        ) {
             let menu = singleton(e);
             e.mem.set_u32(menu.wrapping_add(DISPLAYED_TARGET), target);
         }
@@ -1603,7 +1607,11 @@ pub fn fn_00799dc0(e: &mut Engine, this: Ptr) {
             if !equal(kind, marker_kind) {
                 continue;
             }
-            let name = e.call(TILE_NAME, &args![tile]).u32();
+            let name = typed_call!(
+                crate::interface::FAMILY,
+                0x0070_0300,
+                crate::interface::interface_ranges::fn_00700300(e, crate::word_as(tile))
+            );
             if e.call(TEXT_COMPARE, &args![name, MARKER_TEXT]).u32() != 0 {
                 continue;
             }
@@ -2743,7 +2751,11 @@ pub fn map_menu_add_quest_markers(e: &mut Engine, this: Ptr) {
             tracking_ref(e, at, reference, list)
         } else {
             let target = item(e, node);
-            e.call(TARGET_LOCAL_REFERENCE, &args![target]).u32()
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_bb70,
+                crate::scripts::commands::c::fn_005cbb70(e, crate::word_as(target))
+            )
         };
         if tracked != 0 {
             if page(e, at) == WORLD_PAGE {
@@ -3422,7 +3434,6 @@ const SCREEN_HEIGHT: u32 = 0x0071_5da0;
 const SCISSOR_TRI_SHAPE_CONSTRUCT: u32 = 0x00c5_cf30;
 const TILE_SHADER_PROPERTY_CONSTRUCT: u32 = 0x00bb_7c30;
 const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
-const PROPERTY_SET: u32 = 0x008c_c6d0;
 const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
 const AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
@@ -3951,7 +3962,11 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
     };
     let picture = item(e, texture);
     e.call(SET_TILE_TEXTURE, &args![property, picture]);
-    e.call(PROPERTY_SET, &args![property, 0u32]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008c_c6d0,
+        crate::ai::run_008caa70::set_word_8c(e, crate::word_as(property), 0u32)
+    );
     typed_call!(
         super::FAMILY,
         0x007a_1450,

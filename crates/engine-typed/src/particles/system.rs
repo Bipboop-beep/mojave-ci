@@ -37,8 +37,6 @@ const HANDOFF_SWITCH: u32 = 0x0120_24d8;
 const HANDOFF_MANAGER: u32 = 0x011f_5b04;
 const HANDOFF_THREAD: u32 = 0x0120_24dc;
 const HANDOFF_WORD: u32 = 0x011a_e6e0;
-const HANDOFF_OBJECT: u32 = 0x00c2_5c40;
-const HANDOFF_WITH: u32 = 0x00c2_58e0;
 
 /// `Do_UpdateSystem`'s callees: `PerformSystemReset` (`00c1b120`), `NiGeometryData::MarkAsChanged`
 /// (`00a67090`, with 7), the data's slot +0xac (`ResolveAddedParticles`) and a modifier's slot +0xa0
@@ -150,9 +148,22 @@ pub fn update_system(e: &mut Engine, this: Ptr<NiParticleSystem>, time: f32) {
             if 0.0 < e.mem.f32(data.wrapping_add(0x1c)) {
                 let thread = engine_core::sync_direct::get_current_thread_id(e);
                 if thread == e.global::<u32>(HANDOFF_THREAD) {
-                    let object = e.call(HANDOFF_OBJECT, &args![]).u32();
+                    let object = typed_call!(
+                        crate::particles::FAMILY,
+                        0x00c2_5c40,
+                        crate::particles::update_task::take_from_pool(e)
+                    );
                     if object != 0 {
-                        e.call(HANDOFF_WITH, &args![object, this, time_bits]);
+                        typed_call!(
+                            crate::particles::FAMILY,
+                            0x00c2_58e0,
+                            crate::particles::update_task::set_system_and_time(
+                                e,
+                                crate::word_as(object),
+                                crate::word_as(this),
+                                crate::word_as(time_bits)
+                            )
+                        );
                         let manager = e.global::<u32>(HANDOFF_MANAGER);
                         let word = e.global::<u32>(HANDOFF_WORD);
                         if e.vcall(manager, 0x8c, &args![object, word]).bool() {

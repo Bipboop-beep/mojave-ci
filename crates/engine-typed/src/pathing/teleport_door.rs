@@ -103,9 +103,7 @@ const ARRAY_ELEMENT: u32 = 0x0087_7a30;
 const TELEPORT_DATA: u32 = 0x0056_8e50;
 const TELEPORT_WORLDSPACE: u32 = 0x0043_a320;
 const TELEPORT_CELL: u32 = 0x0043_a2b0;
-const LOCK_CTOR: u32 = 0x0050_1d20;
 const LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
-const LOCK_DTOR: u32 = 0x0050_1e50;
 const WORD_AT_20: u32 = 0x007a_f430;
 const MINIMAL_USE: u32 = 0x0051_8000;
 const NODE_HAS_POSITION: u32 = 0x0059_bb30;
@@ -928,7 +926,15 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
             }
             let lock = local(0x50);
             let key_only = local(0x21);
-            e.call(LOCK_CTOR, &args![lock, door]);
+            typed_call!(
+                crate::door_lock::FAMILY,
+                0x0050_1d20,
+                crate::door_lock::door_lock_door_lock(
+                    e,
+                    crate::word_as(lock),
+                    crate::word_as(door)
+                )
+            );
             let actor = e.get(search, TeleportDoorSearch::actor);
             let unlockable = e
                 .call(LOCK_CAN_UNLOCK, &args![lock, actor, door, key_only])
@@ -937,7 +943,11 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
             if !unlockable || e.mem.u8(key_only) != 0 {
                 match e.get(search, TeleportDoorSearch::lock_mode) {
                     0 => {
-                        e.call(LOCK_DTOR, &args![lock]);
+                        typed_call!(
+                            crate::door_lock::FAMILY,
+                            0x0050_1e50,
+                            crate::door_lock::door_lock_destructor(e, crate::word_as(lock))
+                        );
                         continue;
                     }
                     2 => penalty = float_global(e, DOOR_PENALTY),
@@ -1002,14 +1012,22 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
             let total = if float_precision() {
                 let sum = real::<f32>(node_cost) + real::<f32>(distance);
                 if real::<f32>(cost_limit).wide() != zero && real::<f32>(cost_limit) < sum {
-                    e.call(LOCK_DTOR, &args![lock]);
+                    typed_call!(
+                        crate::door_lock::FAMILY,
+                        0x0050_1e50,
+                        crate::door_lock::door_lock_destructor(e, crate::word_as(lock))
+                    );
                     continue;
                 }
                 float::<f32>(sum + real::<f32>(penalty))
             } else {
                 let sum = real::<f64>(node_cost) + real::<f64>(distance);
                 if real::<f64>(cost_limit).wide() != zero && real::<f64>(cost_limit) < sum {
-                    e.call(LOCK_DTOR, &args![lock]);
+                    typed_call!(
+                        crate::door_lock::FAMILY,
+                        0x0050_1e50,
+                        crate::door_lock::door_lock_destructor(e, crate::word_as(lock))
+                    );
                     continue;
                 }
                 float::<f64>(sum + real::<f64>(penalty))
@@ -1049,7 +1067,11 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
                 }
                 e.call(NEIGHBOURS_PUSH, &args![neighbours, found]);
             }
-            e.call(LOCK_DTOR, &args![lock]);
+            typed_call!(
+                crate::door_lock::FAMILY,
+                0x0050_1e50,
+                crate::door_lock::door_lock_destructor(e, crate::word_as(lock))
+            );
         }
     });
     true

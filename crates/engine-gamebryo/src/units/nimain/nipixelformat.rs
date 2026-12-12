@@ -78,7 +78,7 @@ pub fn ni_pixel_format_create_from_rgba_masks(
     blue: u32,
     alpha: u32,
 ) -> Ptr<NiPixelFormat> {
-    ni_pixel_format_ni_pixel_format(e, out);
+    e.call(0x00a7_cca0, &engine_core::args![out]);
     let flags = e.get(out, NiPixelFormat::m_uFlags) | 1;
     e.set(out, NiPixelFormat::m_uFlags, flags);
     e.set(out, NiPixelFormat::m_ucBitsPerPixel, bits_per_pixel);

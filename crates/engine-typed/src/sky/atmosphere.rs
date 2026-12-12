@@ -26,7 +26,6 @@ const STREAM_LOAD: u32 = 0x00c3_a8a0;
 const STREAM_SIZE: u32 = 0x5d4;
 const MODEL_CONSTRUCT: u32 = 0x0043_aaf0;
 const MODEL_DESTRUCT: u32 = 0x0043_ab70;
-const MODEL_ROOT: u32 = 0x0043_b230;
 const MODEL_SIZE: u32 = 0x1c;
 const NODE_RTTI: u32 = 0x011f_4a40;
 /// `"Meshes\\Sky\\Atmosphere.nif"`, `"Cannot load the atmosphere model."` and the message
@@ -35,20 +34,13 @@ const ATMOSPHERE_PATH: u32 = 0x0104_eba0;
 const CANNOT_LOAD_MESSAGE: u32 = 0x0104_eb7c;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const SET_FOG_PROPERTY: u32 = 0x00b5_5540;
-/// The base update `008d0600` (a bare `RET 8`).
-const BASE_UPDATE: u32 = 0x008d_0600;
 const SKY_COLOR_1: u32 = 0x0062_4700;
 const SKY_COLOR_8: u32 = 0x0050_d100;
-const SKY_COLOR_7: u32 = 0x009c_1a50;
-const SKY_COLOR_0: u32 = 0x005a_8080;
 const SKY_FOG_POWER: u32 = 0x004e_45e0;
-const SKY_FLOAT_E4: u32 = 0x009a_5480;
 /// The player (a pointer global), its parent cell (`+0x40`) and the relevant water height; a
 /// node's world position (`0045bb80`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 const RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
-/// The `NiColorA` constructor (`00414430`) and the node flag setter `004902f0`.
-const NODE_SET_FLAG: u32 = 0x0049_02f0;
 /// The three `NiColorA` globals the update fills.
 const FOG_COLOR_A: u32 = 0x011f_f8e0;
 const FOG_COLOR_B: u32 = 0x011f_f8f0;
@@ -157,7 +149,11 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
     if e.global::<u8>(SKY_QUAD_FLAG) == 0 {
         e.call(MAKE_SKY_QUAD, &args![base + 0x14]);
         let quad = pointer_get(e, base + 0x14);
-        e.call(NODE_SET_FLAG, &args![quad, 1u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_02f0,
+            crate::animation::anim_object::node_set_flag(e, crate::word_as(quad), 1u8)
+        );
         let holder = typed_call!(
             game_update::FAMILY,
             0x0045_c670,
@@ -188,7 +184,11 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         };
         pointer_set(e, base + 0x10, quad_node);
         let quad_node = pointer_get(e, base + 0x10);
-        e.call(NODE_SET_FLAG, &args![quad_node, 1u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_02f0,
+            crate::animation::anim_object::node_set_flag(e, crate::word_as(quad_node), 1u8)
+        );
         let quad_node = pointer_get(e, base + 0x10);
         let quad = pointer_get(e, base + 0x14);
         e.vcall(quad_node, 0xdc, &args![quad, 1u32]);
@@ -207,9 +207,18 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
             MODEL_CONSTRUCT,
             &args![model, ATMOSPHERE_PATH, stream, 0u32, 0u32],
         );
-        e.call(MODEL_ROOT, &args![model]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b230,
+            crate::dispatch::scene::first_controller(e, crate::word_as(model))
+        );
         let mut found = 0u32;
-        let object = e.call(MODEL_ROOT, &args![model]).u32();
+        let object = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b230,
+            crate::dispatch::scene::first_controller(e, crate::word_as(model))
+        )
+        .addr();
         if object != 0 {
             if e.vcall(object, 0xc, &args![]).u32() != 0 {
                 found = typed_call!(
@@ -235,7 +244,11 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         }
         pointer_set(e, base + 8, found);
         let mesh = pointer_get(e, base + 8);
-        e.call(NODE_SET_FLAG, &args![mesh, 1u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_02f0,
+            crate::animation::anim_object::node_set_flag(e, crate::word_as(mesh), 1u8)
+        );
         let root = pointer_get(e, base + 4);
         let mesh = pointer_get(e, base + 8);
         e.vcall(root, 0xdc, &args![mesh, 1u32]);
@@ -275,9 +288,15 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
         let fog = pointer_get(e, base + 0xc);
         e.call(SET_FOG_PROPERTY, &args![0u32, fog]);
     }
-    e.call(
-        BASE_UPDATE,
-        &args![base, sky, x87_quiet_bits(time.to_bits())],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_0600,
+        crate::ai::process_lists::print_lists(
+            e,
+            crate::word_as(base),
+            crate::word_as(sky),
+            crate::word_as(x87_quiet_bits(time.to_bits()))
+        )
     );
     let mode_applies = typed_call!(
         scene::FAMILY,
@@ -328,8 +347,28 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
             }
         } else {
             store_color(e, |e| e.call(SKY_COLOR_8, &args![sky]).u32(), FOG_COLOR_A);
-            store_color(e, |e| e.call(SKY_COLOR_7, &args![sky]).u32(), FOG_COLOR_B);
-            store_color(e, |e| e.call(SKY_COLOR_0, &args![sky]).u32(), FOG_COLOR_C);
+            store_color(
+                e,
+                |e| {
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x009c_1a50,
+                        crate::ai::projectile::fn_009c1a50(e, crate::word_as(sky))
+                    )
+                },
+                FOG_COLOR_B,
+            );
+            store_color(
+                e,
+                |e| {
+                    typed_call!(
+                        crate::multibound::FAMILY,
+                        0x005a_8080,
+                        crate::multibound::getters::address_3c(e, crate::word_as(sky))
+                    )
+                },
+                FOG_COLOR_C,
+            );
         }
     }
     if pointer_get(e, base + 0xc) != 0 {
@@ -379,8 +418,16 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
             typed_call!(FAMILY, 0x0063_3bf0, fog_set_color(e, Ptr::new(fog), color));
         }
         // The first read is stored in a local nobody reads.
-        e.call(SKY_FLOAT_E4, &args![sky]);
-        let height = x87_store32(e.call(SKY_FLOAT_E4, &args![sky]).f64());
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009a_5480,
+            crate::ai::combat_threat_map::reference_duration(e, crate::word_as(sky))
+        );
+        let height = x87_store32(f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x009a_5480,
+            crate::ai::combat_threat_map::reference_duration(e, crate::word_as(sky))
+        )));
         let fog = pointer_get(e, base + 0xc);
         typed_call!(
             FAMILY,

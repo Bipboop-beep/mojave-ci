@@ -25,7 +25,6 @@ use engine_core::{args, typed_call, Engine};
 /// An item's deleting destructor (`007b3fa0`: flags), the list's first node's removal
 /// (`0063f7b0`) and the list's destructor (`0046ffb0`), each with `ECX` = the item or list.
 const ITEM_DELETING_DESTRUCTOR: u32 = 0x007b_3fa0;
-const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
@@ -63,7 +62,11 @@ pub fn clear(e: &mut Engine, this: u32) {
         if item != 0 {
             e.call(ITEM_DELETING_DESTRUCTOR, &args![item, 1u32]);
         }
-        e.call(LIST_POP_FRONT, &args![this]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(this))
+        );
     }
 }
 

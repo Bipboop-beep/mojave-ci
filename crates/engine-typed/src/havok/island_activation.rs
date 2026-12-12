@@ -13,9 +13,6 @@ const DESTRUCTOR: u32 = 0x0062_4210;
 const FREE: u32 = 0x0040_1030;
 
 // Typed from 006241e0
-/// `hkpIslandActivationListener::_scalar_deleting_destructor_` (Xbox PDB name, from the engine
-/// map): runs the destructor body and, when bit 0 of `flags` is set, frees `this`. Returns
-/// `this`.
 pub fn island_activation_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(DESTRUCTOR, &engine_core::args![this]);
     if flags & 1 != 0 {

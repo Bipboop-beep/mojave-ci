@@ -318,7 +318,11 @@ pub fn copy_from(e: &mut Engine, this: u32, other: u32) {
     let form = this.wrapping_sub(MAGIC_ITEM);
     let charge = e.call(WORD_AT_38, &args![other]).u32();
     e.call(SET_WORD_AT_38, &args![form, charge]);
-    let cost = e.call(WORD_AT_3C, &args![other]).u32();
+    let cost = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(other))
+    );
     typed_call!(
         FAMILY,
         0x0040_9480,
@@ -347,7 +351,14 @@ pub fn set_cost_override(e: &mut Engine, this: Ptr<EnchantmentItem>, cost: u32) 
 pub fn cost(e: &mut Engine, this: u32, _actor: u32) -> f64 {
     let form = this.wrapping_sub(EFFECT_LIST);
     if e.call(FLAGS_HAVE, &args![form, 1u32]).bool() {
-        f64::from(e.call(WORD_AT_3C, &args![form]).i32())
+        f64::from(
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::sky::FAMILY,
+                0x0063_9b40,
+                crate::sky::precipitation::word_at_3c(e, crate::word_as(form))
+            ))
+            .i32(),
+        )
     } else {
         f64::from(typed_call!(
             FAMILY,
@@ -447,7 +458,6 @@ pub fn is_valid_effect_for_enchantment(e: &mut Engine, form: u32, extra: u32, ef
 /// (`00639b40`, `thiscall(item)`; `006491d0`, `cdecl(float)`), and the offsets of its `MagicItem`
 /// (+0x18) and `EffectItemList` (+0x24) parts.
 const SPELL_HAS_FLAG: u32 = 0x0040_e210;
-const SPELL_LEVEL_FIXED: u32 = 0x0063_9b40;
 const SPELL_LEVEL_OF_COST: u32 = 0x0064_91d0;
 const MAGIC_ITEM_PART: u32 = 0x18;
 const EFFECT_LIST_PART: u32 = 0x24;
@@ -464,7 +474,11 @@ const SLOT_COST: u32 = 8;
 pub fn spell_level(e: &mut Engine, this: u32) -> u32 {
     let item = this.wrapping_sub(EFFECT_LIST_PART);
     if e.call(SPELL_HAS_FLAG, &args![item, FLAG_LEVEL_FIXED]).u8() != 0 {
-        return e.call(SPELL_LEVEL_FIXED, &args![item]).u32();
+        return engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_9b40,
+            crate::sky::precipitation::word_at_3c(e, crate::word_as(item))
+        );
     }
     let cost = e.vcall(this, SLOT_COST, &args![0u32]).f64();
     e.call(SPELL_LEVEL_OF_COST, &args![x87_store32(cost)]).u32()

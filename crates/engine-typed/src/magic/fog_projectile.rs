@@ -17,12 +17,6 @@ use engine_core::typed::leaf;
 const STATE: u32 = 0xb4;
 const TARGET_LIST: u32 = 0xc8;
 
-/// `00810fd0` (`thiscall`): the word at +0x98 of the projectile.
-const PROJECTILE_WORD_98: u32 = 0x0081_0fd0;
-/// The allocator `00401000` (`cdecl`, one word: the size).
-const ALLOCATE: u32 = 0x0040_1000;
-/// The second allocator `00aa13e0` (`cdecl`, one word: the size).
-const ALLOCATE_AA13E0: u32 = 0x00aa_13e0;
 /// `00438170` (`thiscall`, one word: a C string): constructs a string at `this` from it, and
 /// `004381b0` (`thiscall`) destroys it.
 const STRING_CONSTRUCT: u32 = 0x0043_8170;
@@ -33,8 +27,6 @@ const MAGIC_AREA_DISPLAY: u32 = 0x0107_a898;
 /// (`00404420`): an integer.
 const DOMINANT_EFFECT: u32 = 0x0058_6150;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
-/// `00403e20` (`thiscall`): the address of a setting's value (+4).
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// The setting at `011d15e0` whose float value scales the area.
 const AREA_SETTING: u32 = 0x011d_15e0;
 /// `009cdae0` (`thiscall`): the float at +0x64 in `ST0`.
@@ -43,25 +35,15 @@ const FLOAT_64: u32 = 0x009c_dae0;
 const CREATE_SPHERE: u32 = 0x00c5_6680;
 /// `00a5b950` (`thiscall`, one word: a string): names the object.
 const SET_NAME: u32 = 0x00a5_b950;
-/// `00440460` (`thiscall`, one word: a point's address).
-const SET_POINT: u32 = 0x0044_0460;
 /// Three words at `011f426c` (a point).
 const GLOBAL_POINT: u32 = 0x011f_426c;
-/// `00931ed0` (`thiscall`, one word: an out word): writes a word to it and returns its address.
-const MOBILE_OBJECT_WORD: u32 = 0x0093_1ed0;
-/// `00c84470` (`cdecl`, two words: a word and a point's address).
-const COLLISION_CALL: u32 = 0x00c8_4470;
 /// `NiMaterialProperty::NiMaterialProperty` (`00a75650`; `thiscall`).
 const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
-/// `004534f0` (`thiscall`, one word), run twice on the property with `011a9b7c`.
-const PROPERTY_SET: u32 = 0x0045_34f0;
 const PROPERTY_ARGUMENT: u32 = 0x011a_9b7c;
 /// `004bc450` (`thiscall`, one word: a point's address).
 const PROPERTY_POINT: u32 = 0x004b_c450;
 /// `NiAVObject::AttachProperty` (`00439410`; `thiscall`, one word).
 const ATTACH_PROPERTY: u32 = 0x0043_9410;
-/// `NiAVObject::UpdateProperties` (`00a5a040`; `thiscall`).
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 /// `0081e830` (`thiscall`, one word): the base save size.
 const PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 /// The save game object at `011de45c` and `008df040` (`thiscall`): its version byte (+0x80).
@@ -120,7 +102,13 @@ pub fn add_target_pair(e: &mut Engine, this: Ptr, first: u32, second: u32) -> bo
         return false;
     }
     let owner = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, second));
-    if owner != e.call(PROJECTILE_WORD_98, &args![this]).u32() {
+    if owner
+        != engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_0fd0,
+            crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(this))
+        )
+    {
         return true;
     }
     let key = e.vcall(first, SLOT_04, &args![]).u32();
@@ -132,7 +120,12 @@ pub fn add_target_pair(e: &mut Engine, this: Ptr, first: u32, second: u32) -> bo
         }
         node = e.mem.u32(node + 8);
     }
-    let block = e.call(ALLOCATE, &args![0xcu32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xcu32)
+    )
+    .addr();
     let head = if block == 0 {
         0
     } else {
@@ -188,7 +181,11 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
         let dominant = e.call(DOMINANT_EFFECT, &args![this]).u32();
         let area = e.call(EFFECT_ITEM_GET_AREA, &args![dominant]).i32();
         let area = f64::from(area);
-        let value = e.call(SETTING_VALUE, &args![AREA_SETTING]).u32();
+        let value = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3e20,
+            crate::game_update::readers::setting_float(e, crate::word_as(AREA_SETTING))
+        );
         let product = x87_mul(x87_load32(e.mem.u32(value)), area);
         let divisor = e.call(FLOAT_64, &args![object]).f64();
         let radius = x87_store32(x87_div(product, divisor));
@@ -200,35 +197,75 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
             .u32();
         e.call(SET_NAME, &args![sphere, name]);
         e.call(STRING_DESTROY, &args![second_name]);
-        e.call(SET_POINT, &args![sphere, GLOBAL_POINT]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x0044_0460,
+            crate::animation::bone::set_translate(
+                e,
+                crate::word_as(sphere),
+                crate::word_as(GLOBAL_POINT)
+            )
+        );
         typed_call!(
             leaf::FAMILY,
             0x0041_6870,
             leaf::point3_new(e, zero_point, 0.0f32, 0.0f32, 0.0f32)
         );
-        let written = e.call(MOBILE_OBJECT_WORD, &args![this, out_word]).u32();
+        let written = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_1ed0,
+            crate::ai::movement::controller_word(e, crate::word_as(this), crate::word_as(out_word))
+        );
         let word = e.mem.u32(written);
-        e.call(COLLISION_CALL, &args![word, zero_point]);
-        let block = e.call(ALLOCATE_AA13E0, &args![0x4cu32]).u32();
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_4470,
+            crate::havok::collision_filter::bhk_collision_filter_get_debug_color(
+                e,
+                crate::word_as(word),
+                crate::word_as(zero_point)
+            )
+        );
+        let block = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x4cu32)
+        );
         let property = if block == 0 {
             0
         } else {
             e.call(MATERIAL_PROPERTY_CONSTRUCT, &args![block]).u32()
         };
-        e.call(PROPERTY_SET, &args![property, PROPERTY_ARGUMENT]);
-        e.call(PROPERTY_SET, &args![property, PROPERTY_ARGUMENT]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_34f0,
+            crate::dispatch::refs::nothing_2(
+                e,
+                crate::word_as(property),
+                crate::word_as(PROPERTY_ARGUMENT)
+            )
+        );
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_34f0,
+            crate::dispatch::refs::nothing_2(
+                e,
+                crate::word_as(property),
+                crate::word_as(PROPERTY_ARGUMENT)
+            )
+        );
         e.call(PROPERTY_POINT, &args![property, zero_point]);
         e.call(ATTACH_PROPERTY, &args![sphere, property]);
         e.vcall(node, SLOT_DC, &args![sphere, 1u32]);
-        e.call(UPDATE_PROPERTIES, &args![node]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_a040,
+            crate::scene::properties::update_properties(e, crate::word_as(node))
+        );
     });
 }
 
 // Typed from 0081ad00
-/// The slot +0x50 of `MagicFogProjectile`'s vtable (`0107ad84`), a save size (`thiscall`,
-/// `RET 4`; 16-bit sums): the base size (`0081e830` with the same word) plus 5 * 4, plus 4 when
-/// `eState` is 1, and, when the save game's version byte (`008df040` on `011de45c`) is at least
-/// 0x71, plus 6 and 5 per node of the target list.
 pub fn save_size(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     let base = this.addr();
     let mut size = e.call(PROJECTILE_SAVE_SIZE, &args![this, argument]).u16();

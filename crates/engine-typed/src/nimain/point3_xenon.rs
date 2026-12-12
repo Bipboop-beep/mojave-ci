@@ -58,12 +58,6 @@ fn unitize<R: Real>(e: &mut Engine, point: u32) {
 }
 
 // Typed from 00a7e960
-/// `NiPoint3::UnitizeVectors` (Xbox PDB, `cdecl`): normalizes `count` points (three floats
-/// each) starting at `points`, `stride` bytes apart, with the table square root (each point
-/// as [`unitize`]; a zero-length point becomes zero). The exe unrolls four points per pass
-/// while `count >= 4` (signed), then does the rest one by one (`count - 4 * passes`,
-/// compared unsigned, so a negative count runs on as a huge unsigned one); every point gets
-/// the same arithmetic.
 pub fn unitize_vectors(e: &mut Engine, points: Ptr<NiPoint3>, count: i32, stride: u32) {
     if float_precision() {
         unitize_vectors_in::<f32>(e, points.addr(), count, stride);

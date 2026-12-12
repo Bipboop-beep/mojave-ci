@@ -43,7 +43,6 @@ const ONE: u32 = 0x3f80_0000;
 /// By address: `BSShaderProperty`'s constructor (`00ba8e50`) and destructor (`00baa0e0`), the
 /// sized free (`00aa1460`, `cdecl(block, size)`) and the `DebugBreak` import (`00fdf0c8`).
 const SHADER_PROPERTY_CONSTRUCT: u32 = 0x00ba_8e50;
-const SHADER_PROPERTY_DESTRUCT: u32 = 0x00ba_a0e0;
 const DEBUG_BREAK: u32 = 0x00fd_f0c8;
 
 /// The light list's `RemoveAll` (the draw family's `00b71300`).
@@ -243,7 +242,11 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     let list = property.wrapping_add(LIGHT_LIST);
     remove_all(e, list);
     remove_all(e, list);
-    e.call(SHADER_PROPERTY_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a0e0,
+        crate::shader::effects::property_destroy(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

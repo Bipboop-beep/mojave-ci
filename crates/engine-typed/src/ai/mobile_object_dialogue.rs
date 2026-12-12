@@ -222,7 +222,11 @@ fn is_actor(e: &mut Engine, object: u32) -> bool {
 /// (`005e3fa0`), anything else itself.
 fn said_once_holder(e: &mut Engine, object: u32) -> u32 {
     if is_actor(e, object) {
-        e.call(0x005e_3fa0, &args![object]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_3fa0,
+            crate::forms::run_005e::explosion_id(e, crate::word_as(object))
+        )
     } else {
         object
     }
@@ -291,8 +295,17 @@ pub fn voice_update(
                 e.with_stack(12, |e, sound_handle| {
                     let sound_handle = sound_handle.addr();
                     sound_handle_init(e, sound_handle);
-                    if e.call(0x005e_3fa0, &args![this]).u32() != 0 {
-                        e.call(0x005e_3fa0, &args![this]);
+                    if typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_3fa0,
+                        crate::forms::run_005e::explosion_id(e, crate::word_as(this))
+                    ) != 0
+                    {
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_3fa0,
+                            crate::forms::run_005e::explosion_id(e, crate::word_as(this))
+                        );
                         e.with_stack(12, |e, instance| {
                             let instance = instance.addr();
                             let audio = audio(e);
@@ -572,7 +585,11 @@ fn end_cast(e: &mut Engine, conversation: u32) {
     ) as u32;
     if reference != 0 {
         for _ in 0..2 {
-            let object = e.call(0x005e_3fa0, &args![reference]).u32();
+            let object = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_3fa0,
+                crate::forms::run_005e::explosion_id(e, crate::word_as(reference))
+            );
             let extras = extras_of(e, object);
             typed_call!(
                 extra_data::FAMILY,
@@ -1269,7 +1286,11 @@ pub fn voice_done_callback(e: &mut Engine, value: u32, suppress_setting: u8) {
             let speaking = e.mem.u32(SPEAKING_ACTOR);
             set_byte(e, speaking, SPEAKING_DONE, 1);
             if is_actor(e, actor) {
-                let reference = e.call(0x005e_3fa0, &args![actor]).u32();
+                let reference = typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_3fa0,
+                    crate::forms::run_005e::explosion_id(e, crate::word_as(actor))
+                );
                 let object = e.vcall(reference, 0x1d0, &[]).u32();
                 let controller = controller_of(e, object);
                 if controller != 0 {
@@ -1477,8 +1498,17 @@ pub fn sound_callback_finish(e: &mut Engine, this: Ptr) {
             };
             let value = quiet_at(e, value);
             e.mem.set_u32(package.wrapping_add(0x90), value);
-            if e.call(0x008c_dd90, &args![package]).u32() != 0 {
-                let item = e.call(0x008c_dd90, &args![package]).u32();
+            if typed_call!(
+                FAMILY,
+                0x008c_dd90,
+                super::run_008caa70::word_at_a8(e, crate::word_as(package))
+            ) != 0
+            {
+                let item = typed_call!(
+                    FAMILY,
+                    0x008c_dd90,
+                    super::run_008caa70::word_at_a8(e, crate::word_as(package))
+                );
                 typed_call!(
                     crate::interface::FAMILY,
                     0x0083_c850,
@@ -1672,7 +1702,11 @@ fn show_conversation_item(e: &mut Engine, this: u32, package: u32) {
     if package != e.mem.u32(player.wrapping_add(0x208)) && e.mem.u8(SHOW_DIALOGUE) == 0 {
         return;
     }
-    let item = e.call(0x005e_3fc0, &args![package]).u32();
+    let item = typed_call!(
+        crate::forms::FAMILY,
+        0x005e_3fc0,
+        crate::forms::run_005e::impact_set_id(e, crate::word_as(package))
+    );
     if item == 0
         || typed_call!(
             crate::interface::FAMILY,

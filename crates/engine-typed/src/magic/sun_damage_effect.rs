@@ -22,33 +22,20 @@ const GLOW_EFFECT: u32 = 0x48;
 const HIT_EFFECT_APPLIED: u32 = 0x4c;
 const SKIP_NEXT_DAMAGE: u32 = 0x4d;
 
-/// The allocators `00401000` and `00aa13e0` (cdecl, one word: the size).
-const ALLOCATE: u32 = 0x0040_1000;
-const ALLOCATE_AA13E0: u32 = 0x00aa_13e0;
-/// The `ActiveEffect` constructor `00803d30` (thiscall, three words).
-const ACTIVE_EFFECT_CONSTRUCTOR: u32 = 0x0080_3d30;
 /// The `ActiveEffect` vtable slot `Copy` hands the sun_copy to (`CopyData`, +0x44).
 const SLOT_COPY_DATA: u32 = 0x44;
 /// `0059bb30` (thiscall): the effect's `pTarget` (+0x24).
 const ACTIVE_EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The magic target's vtable slot +4 (no stack words): its reference.
 const TARGET_SLOT_REFERENCE: u32 = 0x4;
-/// `008d6f30` (thiscall): the reference's word at +0x40 (its cell).
-const REFERENCE_CELL: u32 = 0x008d_6f30;
 /// `TESObjectREFR::GetInterior` (engine map, `00575d10`; thiscall): a byte.
 const REFERENCE_IS_INTERIOR: u32 = 0x0057_5d10;
-/// `00454b10` and `004518e0` (thiscall on a cell): bits 0x80 and 0x2 of its byte at +0x24.
-const CELL_FLAG_80: u32 = 0x0045_4b10;
-const CELL_FLAG_02: u32 = 0x0045_18e0;
 /// The player (`PlayerCharacter*` global at `011dea3c`); its `MagicTarget` base is at +0x94.
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_MAGIC_TARGET: u32 = 0x94;
 /// A `float` the effect keeps across calls (`011a14f8`): the countdown of the player's pain
 /// reaction.
 const PAIN_TIMER: u32 = 0x011a_14f8;
-/// `00403e20` (thiscall): the address of a setting's value (+4); the settings at `011d1944` and
-/// `011d18d8` restart the countdown.
-const SETTING_VALUE: u32 = 0x0040_3e20;
 const PAIN_RESET_SETTING: u32 = 0x011d_1944;
 const PAIN_RESTART_SETTING: u32 = 0x011d_18d8;
 /// The `double`s the sun_damage and the countdown are compared with (`01016408`, `01012060`,
@@ -58,41 +45,18 @@ const COMPARED_DOUBLE: u32 = 0x0101_2060;
 const RESTART_THRESHOLD: u32 = 0x0102_31b0;
 /// The player's vtable slot +0x338 (three words: amount, 0.0, 0) the sun_damage goes to.
 const PLAYER_SLOT_338: u32 = 0x338;
-/// `Actor::TriggerPain` (engine map, `008a7d50`; thiscall, two words).
-const ACTOR_TRIGGER_PAIN: u32 = 0x008a_7d50;
 /// The object at `011dea10`, whose word at +0x68 the leaf family gets.
 const TES: u32 = 0x011d_ea10;
-/// `0044edb0` (thiscall): the word at +0x10.
-const WORD_10: u32 = 0x0044_edb0;
-/// `00825c00` (thiscall): the word at +0x14, native in the scene family.
-const WORD_14: u32 = 0x0082_5c00;
 /// `004ed230` (thiscall, three words): a float in `ST0`.
 const WATER_VALUE: u32 = 0x004e_d230;
 /// `006447d0` (thiscall): the float at +0xF4 in `ST0`.
 const FLOAT_F4: u32 = 0x0064_47d0;
-/// `00966a20`, `00595ea0`, `00596030` (thiscall): floats in `ST0`.
-const INPUT_FIRST: u32 = 0x0096_6a20;
-const INPUT_SECOND: u32 = 0x0059_5ea0;
-const INPUT_THIRD: u32 = 0x0059_6030;
-/// `00495460` (thiscall): the effect's `fMagnitude` (+0x1C) in `ST0`.
-const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
 /// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`; thiscall): a float in `ST0`.
 const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The reference's vtable slot +0x1F4 (no stack words): the address of its position.
 const SLOT_POSITION: u32 = 0x1f4;
 /// `00649390` (cdecl, seven words): the sun damage, in `ST0`.
 const SUN_DAMAGE_FORMULA: u32 = 0x0064_9390;
-/// `007df1d0` (thiscall on an effect): its `EffectSetting`; `00407820` (thiscall on an
-/// `EffectSetting`): its word at +0x78 (the shader the hit effect uses).
-const EFFECT_SETTING: u32 = 0x007d_f1d0;
-const SETTING_SHADER: u32 = 0x0040_7820;
-/// `0055b980` (thiscall): the effect's word at +0x2C (`eSpellType`).
-const SPELL_TYPE: u32 = 0x0055_b980;
-/// List helpers (thiscall): clear (`00470470`), deleting destructor (`004702f0`, one word),
-/// node construction (`00470440`, one word: the address of the item).
-const LIST_CLEAR: u32 = 0x0047_0470;
-const LIST_DELETE: u32 = 0x0047_02f0;
-const LIST_NODE_CONSTRUCT: u32 = 0x0047_0440;
 /// The `MagicShaderHitEffect` constructor (`0081f580`; thiscall, three words: reference,
 /// shader, float) and the float it gets (`01012054`).
 const SHADER_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_f580;
@@ -102,18 +66,12 @@ const HIT_EFFECT_FLOAT: u32 = 0x0101_2054;
 const SLOT_C4: u32 = 0xc4;
 /// `00984f60` (thiscall, one word): stores the word at +0x18 of the hit effect.
 const HIT_EFFECT_SET_18: u32 = 0x0098_4f60;
-/// `00461310` (thiscall, one word): stores the byte at +0x24 of the hit effect.
-const HIT_EFFECT_SET_24: u32 = 0x0046_1310;
 /// The process lists (`011e0e80`), `ProcessLists::AddTempEffect` (`00973fd0`, one word) and
 /// `ProcessLists::FinishMagicShaderHitEffect` (`00974a50`, two words) (engine map).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
-const FINISH_MAGIC_SHADER_HIT_EFFECT: u32 = 0x0097_4a50;
 /// `ActiveEffect::GetSaveSize`, `::SaveGame`, `::LoadGame` (engine map, `00804f80`, `008050d0`,
 /// `00805330`; thiscall, one word each).
 const ACTIVE_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_4f80;
-const ACTIVE_EFFECT_SAVE_GAME: u32 = 0x0080_50d0;
-const ACTIVE_EFFECT_LOAD_GAME: u32 = 0x0080_5330;
 /// The save game object (`011de45c`), its version byte (`008df040`, +0x80) and its raw write
 /// (`008579b0`) and read (`008579e0`) (thiscall, two words: address, size).
 const SAVE_GAME: u32 = 0x011d_e45c;
@@ -141,8 +99,17 @@ fn target_reference(e: &mut Engine, this: Ptr) -> u32 {
 /// null, that value times its float at +0xF4 plus the +0x14 word's `004ed230` value times
 /// `1 - float at +0xF4` (the latter kept in a `double`).
 fn blended_water_value(e: &mut Engine, object: u32) -> u32 {
-    let mut value = if e.call(WORD_10, &args![object]).u32() != 0 {
-        let word = e.call(WORD_10, &args![object]).u32();
+    let mut value = if engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(object))
+    ) != 0
+    {
+        let word = engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0044_edb0,
+            crate::facegen::keyframe::word_at_10(e, crate::word_as(object))
+        );
         let result = e
             .call(WATER_VALUE, &args![word, 5u32, 1.0f32, 0.0f32])
             .f64();
@@ -150,12 +117,21 @@ fn blended_water_value(e: &mut Engine, object: u32) -> u32 {
     } else {
         x87_store32(0.0)
     };
-    if e.call(WORD_14, &args![object]).u32() != 0 {
+    if engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(object))
+    ) != 0
+    {
         let weight = x87_store32(e.call(FLOAT_F4, &args![object]).f64());
         value = x87_store32(x87_mul(x87_load32(value), x87_m32(weight)));
         // FLD weight; FLD1; FSUBRP: 1.0 - weight, stored as a `double`.
         let rest = x87_sub(1.0, x87_load32(weight));
-        let word = e.call(WORD_14, &args![object]).u32();
+        let word = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0082_5c00,
+            crate::scene::frame::word_at_14(e, crate::word_as(object))
+        );
         let other = e
             .call(WATER_VALUE, &args![word, 5u32, 1.0f32, 0.0f32])
             .f64();
@@ -171,9 +147,16 @@ fn blended_water_value(e: &mut Engine, object: u32) -> u32 {
 /// cleared. Returns `this`.
 pub fn sun_construct(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u32) -> Ptr {
     let base = this.addr();
-    e.call(
-        ACTIVE_EFFECT_CONSTRUCTOR,
-        &args![this, caster, spell, effect],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3d30,
+        crate::magic::active_effect_lifetime::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(effect)
+        )
     );
     e.mem.set_u32(base, SUN_DAMAGE_EFFECT_VTABLE);
     e.mem.set_f32(base + GLOW_EFFECT, 0.0);
@@ -183,11 +166,13 @@ pub fn sun_construct(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect:
 }
 
 // Typed from 0082a0d0
-/// Unnamed in the engine map (cdecl, three words): allocates a 0x50-byte `SunDamageEffect`
-/// (`00401000`) and constructs it with the three words (`00829a70`); returns it, or null when
-/// the allocation fails.
 pub fn sun_make(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
-    let block = e.call(ALLOCATE, &args![0x50u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x50u32)
+    )
+    .addr();
     if block == 0 {
         return 0;
     }
@@ -207,7 +192,12 @@ pub fn sun_make(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
 /// does, when the allocation failed). Returns the sun_copy.
 pub fn sun_copy(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
-    let block = e.call(ALLOCATE, &args![0x50u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x50u32)
+    )
+    .addr();
     let sun_copy = if block == 0 {
         0
     } else {
@@ -257,14 +247,27 @@ pub fn sun_update(e: &mut Engine, this: Ptr, seconds: f32) {
         return;
     }
     let reference = target_reference(e, this);
-    let cell = e.call(REFERENCE_CELL, &args![reference]).u32();
+    let cell = engine_core::typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+    );
     let player: u32 = e.global(PLAYER);
     if e.call(REFERENCE_IS_INTERIOR, &args![reference]).bool()
-        && (cell == 0 || !e.call(CELL_FLAG_80, &args![cell]).bool())
+        && (cell == 0
+            || !engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_4b10,
+                crate::cell_refs::tes::fn_00454b10(e, crate::word_as(cell))
+            ))
     {
         typed_call!(FAMILY, 0x0082_9e00, sun_set_hit_effect(e, this, 0));
         if reference == player {
-            let value = e.call(SETTING_VALUE, &args![PAIN_RESET_SETTING]).u32();
+            let value = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3e20,
+                crate::game_update::readers::setting_float(e, crate::word_as(PAIN_RESET_SETTING))
+            );
             let restart = x87_quiet_bits(e.mem.u32(value));
             e.set_global::<u32>(PAIN_TIMER, restart);
         }
@@ -295,8 +298,16 @@ pub fn sun_update(e: &mut Engine, this: Ptr, seconds: f32) {
         // TEST AH,0x05; JP: on to the pain reaction only when below (ordered).
         if timer < compared {
             let player: u32 = e.global(PLAYER);
-            e.call(ACTOR_TRIGGER_PAIN, &args![player, 1u32, 1u32]);
-            let value = e.call(SETTING_VALUE, &args![PAIN_RESTART_SETTING]).u32();
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008a_7d50,
+                crate::ai::actor_ammo::trigger_pain(e, crate::word_as(player), 1u8, 1u8)
+            );
+            let value = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3e20,
+                crate::game_update::readers::setting_float(e, crate::word_as(PAIN_RESTART_SETTING))
+            );
             let restart = x87_quiet_bits(e.mem.u32(value));
             e.set_global::<u32>(PAIN_TIMER, restart);
         } else {
@@ -304,7 +315,14 @@ pub fn sun_update(e: &mut Engine, this: Ptr, seconds: f32) {
             let compared: f64 = e.global(RESTART_THRESHOLD);
             // TEST AH,0x44; JP: on only when equal (ordered).
             if timer == compared {
-                let value = e.call(SETTING_VALUE, &args![PAIN_RESET_SETTING]).u32();
+                let value = engine_core::typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0040_3e20,
+                    crate::game_update::readers::setting_float(
+                        e,
+                        crate::word_as(PAIN_RESET_SETTING)
+                    )
+                );
                 let restart = x87_quiet_bits(e.mem.u32(value));
                 e.set_global::<u32>(PAIN_TIMER, restart);
             }
@@ -319,25 +337,25 @@ pub fn sun_update(e: &mut Engine, this: Ptr, seconds: f32) {
 }
 
 // Typed from 00829e00
-/// Unnamed in the engine map (`thiscall`, `RET 4`: a byte): turns the effect's shader hit
-/// effect on or off. Nothing happens without the effect setting's shader (`007df1d0`,
-/// `00407820`), without a target or when the spell type (`0055b980`) is not 4. On: when
-/// `pHitEffects` is null or empty, any old list is cleared and deleted, then a 0x6c-byte hit
-/// effect is built (`00aa13e0`, `0081f580` with the target's reference, the shader and the
-/// float at `01012054`); when its slot +0xC4 answers true it is added to the process lists
-/// (`00973fd0`), put in a new one-node list (8 bytes, `00401000`, `00470440`) that becomes
-/// `pHitEffects`, and given this effect (`00984f60`); otherwise it is deleted (slot 0 with 1).
-/// Off: with a list, each hit effect until an empty node gets its byte +0x24 set
-/// (`00461310` with 1) and its +0x18 word cleared (`00984f60` with 0), the list is cleared,
-/// deleted and dropped, and the process lists finish the reference's shader hit effect
-/// (`00974a50`).
 pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
     let base = this.addr();
-    let setting = e.call(EFFECT_SETTING, &args![this]).u32();
-    let shader = e.call(SETTING_SHADER, &args![setting]).u32();
+    let setting = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f1d0,
+        crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+    );
+    let shader = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7820,
+        crate::magic::effect_setting::effect_shader(e, crate::word_as(setting))
+    );
     if shader == 0
         || e.call(ACTIVE_EFFECT_TARGET, &args![this]).u32() == 0
-        || e.call(SPELL_TYPE, &args![this]).u32() != 4
+        || engine_core::typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0055_b980,
+            crate::ai_queries::queries::word_at_2c(e, crate::word_as(this))
+        ) != 4
     {
         return;
     }
@@ -348,14 +366,26 @@ pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
         }
         if e.mem.u32(base + HIT_EFFECTS) != 0 {
             let list = e.mem.u32(base + HIT_EFFECTS);
-            e.call(LIST_CLEAR, &args![list]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x0047_0470,
+                crate::scene::containers::list_clear(e, crate::word_as(list))
+            );
             let list = e.mem.u32(base + HIT_EFFECTS);
             if list != 0 {
-                e.call(LIST_DELETE, &args![list, 1u32]);
+                engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x0047_02f0,
+                    crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+                );
             }
             e.mem.set_u32(base + HIT_EFFECTS, 0);
         }
-        let block = e.call(ALLOCATE_AA13E0, &args![0x6cu32]).u32();
+        let block = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x6cu32)
+        );
         let effect = if block == 0 {
             0
         } else {
@@ -368,14 +398,36 @@ pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
             .u32()
         };
         if e.vcall(effect, SLOT_C4, &args![]).bool() {
-            e.call(ADD_TEMP_EFFECT, &args![PROCESS_LISTS, effect]);
-            let node_block = e.call(ALLOCATE, &args![8u32]).u32();
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_3fd0,
+                crate::ai::process_lists::add_temp_effect(
+                    e,
+                    crate::word_as(PROCESS_LISTS),
+                    crate::word_as(effect)
+                )
+            );
+            let node_block = engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 8u32)
+            )
+            .addr();
             let node = if node_block == 0 {
                 0
             } else {
                 e.with_stack(4, |e, item| {
                     e.mem.set_u32(item.addr(), effect);
-                    e.call(LIST_NODE_CONSTRUCT, &args![node_block, item]).u32()
+                    engine_core::typed_call!(
+                        crate::scene::FAMILY,
+                        0x0047_0440,
+                        crate::scene::containers::node_new(
+                            e,
+                            crate::word_as(node_block),
+                            crate::word_as(item)
+                        )
+                    )
+                    .addr()
                 })
             };
             e.mem.set_u32(base + HIT_EFFECTS, node);
@@ -392,21 +444,39 @@ pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let hit_effect = e.mem.u32(slot);
-        e.call(HIT_EFFECT_SET_24, &args![hit_effect, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1310,
+            crate::forms::unplaced_members::set_byte_24(e, crate::word_as(hit_effect), 1u8)
+        );
         e.call(HIT_EFFECT_SET_18, &args![hit_effect, 0u32]);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     let list = e.mem.u32(base + HIT_EFFECTS);
-    e.call(LIST_CLEAR, &args![list]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(list))
+    );
     let list = e.mem.u32(base + HIT_EFFECTS);
     if list != 0 {
-        e.call(LIST_DELETE, &args![list, 1u32]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0047_02f0,
+            crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+        );
     }
     e.mem.set_u32(base + HIT_EFFECTS, 0);
     let reference = target_reference(e, this);
-    e.call(
-        FINISH_MAGIC_SHADER_HIT_EFFECT,
-        &args![PROCESS_LISTS, reference, shader],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_4a50,
+        crate::ai::process_lists::processlists_finish_magic_shader_hit_effect(
+            e,
+            crate::word_as(PROCESS_LISTS),
+            crate::word_as(reference),
+            crate::word_as(shader)
+        )
     );
 }
 
@@ -444,7 +514,11 @@ pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
         0
     };
     let cell = if reference != 0 {
-        e.call(REFERENCE_CELL, &args![reference]).u32()
+        engine_core::typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+        )
     } else {
         0
     };
@@ -452,20 +526,45 @@ pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
         return 0.0;
     }
     if e.call(REFERENCE_IS_INTERIOR, &args![reference]).bool()
-        && (cell == 0 || !e.call(CELL_FLAG_80, &args![cell]).bool())
+        && (cell == 0
+            || !engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_4b10,
+                crate::cell_refs::tes::fn_00454b10(e, crate::word_as(cell))
+            ))
     {
         return 0.0;
     }
     let holder: u32 = e.global(TES);
     let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, holder));
-    let first = x87_store32(e.call(INPUT_FIRST, &args![object]).f64());
-    let second = x87_store32(e.call(INPUT_SECOND, &args![object]).f64());
-    let third = x87_store32(e.call(INPUT_THIRD, &args![object]).f64());
+    let first = x87_store32(f64::from(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_6a20,
+        crate::ai::playercharacter_p3::fn_00966a20(e, crate::word_as(object))
+    )));
+    let second = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_5ea0,
+        crate::forms::media::level_0(e, crate::word_as(object))
+    )));
+    let third = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_6030,
+        crate::forms::media::level_3(e, crate::word_as(object))
+    )));
     let always: u8 = 1;
     let blended = blended_water_value(e, object);
     let mut under_water: u8 = 0;
-    let cell = e.call(REFERENCE_CELL, &args![reference]).u32();
-    if e.call(CELL_FLAG_02, &args![cell]).bool() {
+    let cell = engine_core::typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+    );
+    if engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0045_18e0,
+        crate::scene::frame::cell_has_water(e, crate::word_as(cell))
+    ) {
         let height = e.call(REFERENCE_WATER_HEIGHT, &args![reference]).f64();
         let position = e.vcall(reference, SLOT_POSITION, &args![]).u32();
         let z = x87_load32(e.mem.u32(position + 8));
@@ -474,7 +573,11 @@ pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
             under_water = 1;
         }
     }
-    let magnitude = x87_store32(e.call(EFFECT_MAGNITUDE, &args![this]).f64());
+    let magnitude = x87_store32(f64::from(engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0049_5460,
+        crate::animation::transform::scale_of(e, crate::word_as(this))
+    )));
     e.call(
         SUN_DAMAGE_FORMULA,
         &args![
@@ -491,8 +594,6 @@ pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
 }
 
 // Typed from 0082a390
-/// `SunDamageEffect::GetSaveSize` (Xbox PDB; `thiscall`, `RET 4`; a 16-bit sum): the
-/// `ActiveEffect` size (`00804f80` with the same word), plus 4 from save version 0x71 on.
 pub fn sun_get_save_size(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     let mut size = e
         .call(ACTIVE_EFFECT_GET_SAVE_SIZE, &args![this, argument])
@@ -504,10 +605,16 @@ pub fn sun_get_save_size(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
 }
 
 // Typed from 0082a3e0
-/// `SunDamageEffect::SaveGame` (Xbox PDB; `thiscall`, `RET 4`): the `ActiveEffect` data
-/// (`008050d0`), then from save version 0x71 on the four bytes of `fGlowEffect` (`008579b0`).
 pub fn sun_save_game(e: &mut Engine, this: Ptr, argument: u32) {
-    e.call(ACTIVE_EFFECT_SAVE_GAME, &args![this, argument]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_50d0,
+        crate::magic::active_effect::active_effect_save_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
     if save_version(e) >= VERSION_GLOW {
         let sun_save_game: u32 = e.global(SAVE_GAME);
         e.call(
@@ -518,10 +625,16 @@ pub fn sun_save_game(e: &mut Engine, this: Ptr, argument: u32) {
 }
 
 // Typed from 0082a420
-/// `SunDamageEffect::LoadGame` (Xbox PDB; `thiscall`, `RET 4`): the `ActiveEffect` data
-/// (`00805330`), then from save version 0x71 on the four bytes of `fGlowEffect` (`008579e0`).
 pub fn sun_load_game(e: &mut Engine, this: Ptr, argument: u32) {
-    e.call(ACTIVE_EFFECT_LOAD_GAME, &args![this, argument]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_5330,
+        crate::magic::active_effect::active_effect_load_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
     if save_version(e) >= VERSION_GLOW {
         let sun_save_game: u32 = e.global(SAVE_GAME);
         e.call(

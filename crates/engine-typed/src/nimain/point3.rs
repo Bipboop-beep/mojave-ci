@@ -2,6 +2,7 @@
 //! x87 `FLD dword`/`FSTP qword` does.
 
 use super::layout::NiPoint3;
+use super::plane::widen;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, AbiFn, Engine};
 
@@ -11,12 +12,6 @@ const ALLOCATE_TEXT: u32 = 0x00aa_1070;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 /// `"%s = (%g,%g,%g)"`.
 const FORMAT_POINT: u32 = 0x0109_aff4;
-
-/// `FLD dword` as a value: the float widened to a double, a signalling NaN quieted.
-#[inline]
-fn widen(bits: u32) -> f64 {
-    f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(bits)))
-}
 
 // Typed from 00a59af0
 /// `NiPoint3::GetViewerString` (Xbox PDB): `"<name> = (x,y,z)"` (format `0109aff4`, each

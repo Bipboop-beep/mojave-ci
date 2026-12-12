@@ -19,7 +19,6 @@ use tree_model::{assign, hold, new_object, new_pointer_array, release_pointer, B
 const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
 const FADE_NODE_DESTRUCT: u32 = 0x00b4_e1e0;
 const SET_LOD_MULTIPLIER_TYPE: u32 = 0x00b4_dec0;
-const SET_ROTATION: u32 = 0x0064_04b0;
 const REMOVE_PROPERTY: u32 = 0x00a5_b230;
 /// `NiBillboardNode`'s constructor and mode.
 const BILLBOARD_NODE_CONSTRUCT: u32 = 0x0051_cf00;
@@ -161,9 +160,17 @@ pub fn construct(e: &mut Engine, this: Ptr<BSTreeNode>, model: u32, body: u32) -
     });
     e.call(SET_BILLBOARD_MODE, &args![billboard, ROTATE_ABOUT_UP]);
     let angle = x87_quiet_bits(e.global::<u32>(MINUS_HALF_PI));
-    e.call(
-        SET_ROTATION,
-        &args![billboard, angle, 1.0f32, 0.0f32, 0.0f32],
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0064_04b0,
+        crate::sky::runs::extra_data_floats(
+            e,
+            crate::word_as(billboard),
+            crate::word_as(angle),
+            crate::word_as(1.0f32),
+            crate::word_as(0.0f32),
+            crate::word_as(0.0f32)
+        )
     );
     set_child(e, this, 2, billboard);
 

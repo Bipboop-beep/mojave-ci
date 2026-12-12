@@ -74,8 +74,6 @@ const PERSISTENT_SOUND: u32 = 0x30;
 /// `005ae3d0` (thiscall on the list, one word: the address of the item): the list's insert in
 /// front of the head node.
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
-/// `00803e80` (thiscall, one flag word).
-const EFFECT_FLAG: u32 = 0x0080_3e80;
 /// `0059bb30` (thiscall, returns a pointer): the effect's magic target object.
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `__RTDynamicCast` (cdecl: object, vfDelta, source type, target type, isReference).
@@ -112,8 +110,6 @@ const BS_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const ROUND: u32 = 0x0040_4040;
 /// `004e75d0` (thiscall, one word: a 0x24-byte buffer; returns a pointer).
 const FILL_BUFFER: u32 = 0x004e_75d0;
-/// `005e39b0` (cdecl, one word).
-const SOUND_NAME_WORD: u32 = 0x005e_39b0;
 /// `00933150` (thiscall on the actor, five words).
 const ACTOR_SOUND: u32 = 0x0093_3150;
 /// `MagicItem::GetMagicItemFormID` (`0040a1e0`).
@@ -155,9 +151,6 @@ const WARNING: u32 = 0x005b_5e40;
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 /// The block marker the save writes and the load expects (`0x424c4f4b`).
 const BLOCK_MARKER: u32 = 0x424c_4f4b;
-/// `00803d30` (thiscall on a new 0x48-byte block: caster, spell, effect item): an
-/// `ActiveEffect` constructor (stores the vtable `0107935c`).
-const ACTIVE_EFFECT_CONSTRUCTOR: u32 = 0x0080_3d30;
 /// `MagicItem::GetMagicItemByNumericID` (`0040a250`, cdecl: id).
 const MAGIC_ITEM_BY_NUMERIC_ID: u32 = 0x0040_a250;
 /// `EffectItemList::GetEffectItemByIndex` (`00406ee0`, thiscall: index).
@@ -177,10 +170,6 @@ const ACTIVE_EFFECT_TYPE: u32 = 0x011a_0d1c;
 const VAMPIRISM_EFFECT_TYPE: u32 = 0x011a_0d3c;
 /// The compare function the loads insert effects with (`00825270`).
 const EFFECT_COMPARE: u32 = 0x0082_5270;
-/// `0081c530` (thiscall on a 0x3c-byte block): the hit effect of kind 5.
-const HIT_EFFECT_KIND_5_CONSTRUCTOR: u32 = 0x0081_c530;
-/// `0081f220` (thiscall on a 0x6c-byte block): the hit effect of kind 6.
-const HIT_EFFECT_KIND_6_CONSTRUCTOR: u32 = 0x0081_f220;
 /// `00984f60` (thiscall on a hit effect: the active effect).
 const HIT_EFFECT_SET_EFFECT: u32 = 0x0098_4f60;
 
@@ -300,7 +289,15 @@ fn new_hit_effect(e: &mut Engine, kind: u8, format: u32) -> u32 {
             if block == 0 {
                 0
             } else {
-                e.call(HIT_EFFECT_KIND_5_CONSTRUCTOR, &args![block]).u32()
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0081_c530,
+                    crate::magic::hit_effects::magic_model_hit_effect_construct(
+                        e,
+                        crate::word_as(block)
+                    )
+                )
+                .addr()
             }
         }
         6 => {
@@ -312,7 +309,15 @@ fn new_hit_effect(e: &mut Engine, kind: u8, format: u32) -> u32 {
             if block == 0 {
                 0
             } else {
-                e.call(HIT_EFFECT_KIND_6_CONSTRUCTOR, &args![block]).u32()
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0081_f220,
+                    crate::magic::hit_effects::magic_shader_hit_effect_construct(
+                        e,
+                        crate::word_as(block)
+                    )
+                )
+                .addr()
             }
         }
         _ => {
@@ -558,11 +563,18 @@ pub fn active_effect_copy(e: &mut Engine, this: Ptr<ActiveEffect>) -> u32 {
         let item = e.get(this, ActiveEffect::pEffect);
         let spell = e.get(this, ActiveEffect::pSpell);
         let caster = e.get(this, ActiveEffect::pCaster);
-        e.call(
-            ACTIVE_EFFECT_CONSTRUCTOR,
-            &args![block, caster, spell, item],
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_3d30,
+            crate::magic::active_effect_lifetime::construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(item)
+            )
         )
-        .u32()
+        .addr()
     };
     e.vcall(this.addr(), 0x44, &args![copy]);
     copy
@@ -625,7 +637,11 @@ pub fn active_effect_finalize(e: &mut Engine, this: Ptr<ActiveEffect>) {
 /// `now` is set, runs the update (`00804560`) with 0 seconds.
 pub fn active_effect_dispel(e: &mut Engine, this: Ptr<ActiveEffect>, now: bool) {
     e.set(this, ActiveEffect::bDone, 1);
-    e.call(EFFECT_FLAG, &args![this, 0x200u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3e80,
+        crate::magic::active_effect_lifetime::set_flags(e, crate::word_as(this), 0x200u32)
+    );
     if now {
         typed_call!(FAMILY, 0x0080_4560, fn_00804560(e, this, 0.0));
     }
@@ -882,7 +898,15 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
             && e.get(this, ActiveEffect::bActive) != 0
         {
             if player_in_menu_mode(e, target_reference) {
-                e.call(EFFECT_FLAG, &args![this, 0x20u32]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0080_3e80,
+                    crate::magic::active_effect_lifetime::set_flags(
+                        e,
+                        crate::word_as(this),
+                        0x20u32
+                    )
+                );
             } else {
                 typed_call!(FAMILY, 0x0080_4cd0, fn_00804cd0(e, this));
             }
@@ -921,7 +945,15 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                         }
                     }
                     if e.get(this, ActiveEffect::eSpellType) == 4 {
-                        e.call(EFFECT_FLAG, &args![this, 4u32]);
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0080_3e80,
+                            crate::magic::active_effect_lifetime::set_flags(
+                                e,
+                                crate::word_as(this),
+                                4u32
+                            )
+                        );
                     }
                     let first = if e.vcall(owner, 0x18, &[]).u32() == 8 {
                         if owner == 0 {
@@ -952,7 +984,15 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                         break 'start;
                     }
                     if player_in_menu_mode(e, target_reference) {
-                        e.call(EFFECT_FLAG, &args![this, 0x40u32]);
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0080_3e80,
+                            crate::magic::active_effect_lifetime::set_flags(
+                                e,
+                                crate::word_as(this),
+                                0x40u32
+                            )
+                        );
                         break 'start;
                     }
                     release_hit_effects(e, this);
@@ -1305,7 +1345,13 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
             );
             let result = e.call(FILL_BUFFER, &args![object, buffer]).u32();
             let word = e.mem.u32(result + 4);
-            looping = u8::from(e.call(SOUND_NAME_WORD, &args![word]).u32() != 0);
+            looping = u8::from(
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_39b0,
+                    crate::forms::run_005e::map_sound_flags(e, crate::word_as(word))
+                ) != 0,
+            );
         }
         if actor != 0 {
             let flags: u32 = if looping != 0 { 0x112 } else { 0x102 };
@@ -1554,8 +1600,16 @@ pub fn active_effect_load_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument
 // Typed from 00805650
 /// Sets flags 2 and 4 of the effect (`00803e80` twice).
 pub fn fn_00805650(e: &mut Engine, this: Ptr<ActiveEffect>) {
-    e.call(EFFECT_FLAG, &args![this, 2u32]);
-    e.call(EFFECT_FLAG, &args![this, 4u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3e80,
+        crate::magic::active_effect_lifetime::set_flags(e, crate::word_as(this), 2u32)
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3e80,
+        crate::magic::active_effect_lifetime::set_flags(e, crate::word_as(this), 4u32)
+    );
 }
 
 // Typed from 00805670

@@ -60,12 +60,6 @@ const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_ANAM: u32 = 0x4d41_4e41;
 const CHUNK_SNAM: u32 = 0x4d41_4e53;
 
-/// `00680a70` (`ECX` = conditions, `RET 8`: the other conditions, 0): copies conditions.
-const CONDITIONS_COPY: u32 = 0x0068_0a70;
-/// `00680b70` (`ECX` = conditions, `RET 4`, `AL` true when different): compares conditions.
-const CONDITIONS_COMPARE: u32 = 0x0068_0b70;
-/// `TESCondition::Save` (decompiler name of `00680910`, `ECX` = conditions).
-const CONDITIONS_SAVE: u32 = 0x0068_0910;
 /// `00905820` (`ECX` = list, `RET 4`): appends the item a pointer points at.
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 /// `004867a0` (`ECX` = form, `RET 8`: a byte, the references map): the form's duplicate.
@@ -373,7 +367,15 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     0x0050_0940,
                     crate::scripts::run::plus_18(e, crate::word_as(this))
                 );
-                e.call(0x0068_0960, &args![conditions, file]);
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x0068_0960,
+                    crate::scripts::condition::condition_load(
+                        e,
+                        crate::word_as(conditions),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_DATA => {
                 typed_call!(
@@ -452,7 +454,15 @@ pub fn bgs_camera_path_init_item(e: &mut Engine, this: Ptr) {
         0x0050_0940,
         crate::scripts::run::plus_18(e, crate::word_as(this))
     );
-    e.call(0x0068_0a20, &args![conditions, this]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0068_0a20,
+        crate::scripts::condition::condition_init_item(
+            e,
+            crate::word_as(conditions),
+            crate::word_as(this)
+        )
+    );
     let mut node = typed_call!(
         crate::scene::FAMILY,
         0x0089_1170,
@@ -469,7 +479,11 @@ pub fn bgs_camera_path_init_item(e: &mut Engine, this: Ptr) {
                 e.call(0x0090_5330, &args![previous, item]);
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
             } else {
-                e.call(0x0063_f7b0, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             }
             if e.call(0x0047_4cb0, &args![this]).u32() != 0 {
                 let name = e.vcall(this.addr(), 0x130, &args![]).u32();
@@ -686,9 +700,15 @@ pub fn fn_0058a680(e: &mut Engine, this: Ptr, other: Ptr) {
         0x0050_0940,
         crate::scripts::run::plus_18(e, crate::word_as(this))
     );
-    e.call(
-        CONDITIONS_COPY,
-        &args![our_conditions, their_conditions, 0u32],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0068_0a70,
+        crate::scripts::condition::condition_list_copy(
+            e,
+            crate::word_as(our_conditions),
+            crate::word_as(their_conditions),
+            0u32
+        )
     );
     typed_call!(
         crate::crt::FAMILY,
@@ -750,9 +770,15 @@ pub fn fn_0058a750(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         0x0050_0940,
         crate::scripts::run::plus_18(e, crate::word_as(this))
     );
-    if e.call(CONDITIONS_COMPARE, &args![our_conditions, their_conditions])
-        .u8()
-        != 0
+    if u8::from(typed_call!(
+        crate::scripts::FAMILY,
+        0x0068_0b70,
+        crate::scripts::condition::condition_lists_differ(
+            e,
+            crate::word_as(our_conditions),
+            crate::word_as(their_conditions)
+        )
+    )) != 0
     {
         return true;
     }
@@ -881,7 +907,11 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
         0x0050_0940,
         crate::scripts::run::plus_18(e, crate::word_as(this))
     );
-    e.call(CONDITIONS_SAVE, &args![conditions]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0068_0910,
+        crate::scripts::condition::condition_save(e, crate::word_as(conditions))
+    );
     e.with_stack(8, |e, ids| {
         typed_call!(
             crate::crt::FAMILY,

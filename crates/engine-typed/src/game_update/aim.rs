@@ -74,7 +74,6 @@ const LISTS: u32 = 0x0071_7e50;
 const COUNT: u32 = 0x005b_e5c0;
 const PROCESS_TYPE: u32 = 0x0093_1850;
 const BOUND_TO_SCREEN: u32 = 0x00a7_05f0;
-const SET_FLOAT_C: u32 = 0x0063_f790;
 const PICK_DATA_NEW: u32 = 0x004a_3c20;
 const FILTER_NEW: u32 = 0x0062_a190;
 const LIFT: u32 = 0x0070_c3b0;
@@ -95,7 +94,6 @@ const REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const ASSIGN: u32 = 0x0066_b0d0;
 const SCREEN_Y: u32 = 0x0079_2760;
 const WINDOW_RAY: u32 = 0x00a7_1080;
-const CAST_RAY: u32 = 0x008c_fbc0;
 const SET_AIMED_PART: u32 = 0x007f_3b40;
 const BASE_FORM: u32 = 0x0041_81e0;
 const CURRENT_WEAPON: u32 = 0x008a_1710;
@@ -235,7 +233,15 @@ fn candidate(
     );
     let radius_at = e.vcall(actor, 0x1dc, &args![f.at(0xffff_ff60)]).u32();
     let radius = e.mem.f32(radius_at);
-    e.call(SET_FLOAT_C, &args![f.at(0xffff_ff6c), radius]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_f790,
+        crate::sky::runs::store_float_at_0c(
+            e,
+            crate::word_as(f.at(0xffff_ff6c)),
+            crate::word_as(radius)
+        )
+    );
     let epsilon = e.mem.f32(EPSILON);
     e.call(
         BOUND_TO_SCREEN,
@@ -325,11 +331,23 @@ fn cast(e: &mut Engine, at: u32, origin: u32, end: u32, distance: u32) -> u32 {
         e.mem.u32(end.wrapping_add(4)),
         e.mem.u32(end.wrapping_add(8)),
     ];
-    e.call(
-        CAST_RAY,
-        &args![at, o[0], o[1], o[2], d[0], d[1], d[2], distance, 0u32],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008c_fbc0,
+        crate::ai::run_008cfbc0::ray(
+            e,
+            crate::word_as(at),
+            crate::word_as(o[0]),
+            crate::word_as(o[1]),
+            crate::word_as(o[2]),
+            crate::word_as(d[0]),
+            crate::word_as(d[1]),
+            crate::word_as(d[2]),
+            crate::word_as(distance),
+            false
+        )
     )
-    .u32()
+    .addr()
 }
 
 /// V.A.T.S.'s mode (`0044ddc0` on `011f2250`: its word +8, in place).

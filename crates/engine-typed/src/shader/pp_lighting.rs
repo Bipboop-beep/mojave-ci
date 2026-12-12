@@ -17,7 +17,6 @@ const RTTI: u32 = 0x0120_07b0;
 /// (`00aa13e0`).
 const PP_LIGHTING_CONSTRUCTOR: u32 = 0x00b6_6f50;
 const PP_LIGHTING_DESTRUCTOR: u32 = 0x00b6_7380;
-const NI_NEW: u32 = 0x00aa_13e0;
 /// The class's own pass word (+0x100).
 const OWN_PASS: u32 = 0x100;
 /// The base methods the jumps reach: `00b68dc0`, `00b667e0`, `PostLinkObject` (`00b68fe0`)
@@ -78,7 +77,11 @@ pub fn rtti(_e: &mut Engine, _this: Ptr) -> Ptr {
 /// The creator the stream's registration holds, no arguments: 0x108 bytes allocated; when that
 /// succeeds the constructor's body runs on them. Answers the block or null.
 pub fn create_object(e: &mut Engine) -> u32 {
-    let block = e.call(NI_NEW, &args![0x108u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x108u32)
+    );
     if block == 0 {
         return 0;
     }
@@ -137,7 +140,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const RENDER_PASS_CONSTRUCTOR: u32 = 0x00ba_8ec0;
 const PP_LIGHTING_SETUP_GEOMETRY: u32 = 0x00b6_7a40;
-const GET_PROPERTY: u32 = 0x00a5_9d30;
 const USE_PROPERTY: u32 = 0x0065_4640;
 /// The thread block's allocation context (+0x2b4).
 const TLS_CONTEXT: u32 = 0x2b4;
@@ -168,7 +170,11 @@ pub fn delete_object(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE);
     e.call(PP_LIGHTING_DESTRUCTOR, &args![this]);
     if super::low8(flags) & 1 != 0 {
-        e.call(0x00aa_1460, &args![this, 0x108u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x108u32)
+        );
     }
     this
 }
@@ -182,7 +188,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     let tls = e.tls();
     let saved = e.mem.u32(tls + TLS_CONTEXT);
     e.mem.set_u32(tls + TLS_CONTEXT, 0x28);
-    let block = e.call(NI_NEW, &args![0x108u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x108u32)
+    );
     let clone = if block == 0 {
         Ptr::NULL
     } else {
@@ -246,7 +256,15 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
     if e.mem.u32(this.addr() + FLAGS0) & 0x0008_0000 != 0 {
         e.mem.set_u32(this.addr() + DEPTH_BIAS, 1.0f32.to_bits());
     }
-    let property = e.call(GET_PROPERTY, &args![geometry, 0xau32]).u32();
+    let property = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(
+            e,
+            crate::word_as(geometry),
+            crate::word_as(0xau32)
+        )
+    );
     if property != 0 {
         e.call(USE_PROPERTY, &args![geometry, property]);
     }
@@ -258,7 +276,6 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
 const PP_LIGHTING_VIEWER_STRINGS: u32 = 0x00b6_90d0;
 const VIEWER_STRING: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00bb5fa0
 /// `GetViewerStrings`, one word (the string array; `this` only passed in `ECX`): the base's
@@ -274,6 +291,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     }
     e.with_stack(4, |e, element| {
         e.mem.set_u32(element.addr(), string);
-        e.call(ARRAY_SET_AT, &args![strings, index, element.addr()]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(index),
+                crate::word_as(element.addr())
+            )
+        );
     });
 }

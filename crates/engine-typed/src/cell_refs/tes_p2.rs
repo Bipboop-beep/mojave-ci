@@ -54,7 +54,6 @@ const CREATE_DEEP_COPY: u32 = 0x00a5_d510;
 const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 const NI_PICK_CTOR: u32 = 0x00e9_8f20;
 const NI_PICK_DTOR: u32 = 0x00e9_8fa0;
-const NI_PICK_TARGET: u32 = 0x0070_5fc0;
 const NI_PICK_PICK: u32 = 0x00e9_8e20;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
@@ -625,7 +624,11 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
     e.set(this, TES::pWorldSpace, world_space);
     let extra = typed_call!(FAMILY, 0x0045_8400, fn_00458400(e, world_space));
     if extra != 0 {
-        e.call(0x0052_6270, &args![extra]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_6270,
+            crate::forms::bgs_encounter_zone::set_level_once(e, crate::word_as(extra))
+        );
     }
     let unknown = typed_call!(
         crate::multibound::FAMILY,
@@ -639,7 +642,11 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
         crate::game_update::tes_helpers::grid_reset(e, crate::word_as(this))
     );
     e.call(0x0045_0d80, &args![this]);
-    e.call(0x0070_43c0, &[]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_43c0,
+        crate::interface::interface_ranges::fn_007043c0(e)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0070_9d20,
@@ -811,7 +818,15 @@ pub fn tes_pick_ni(e: &mut Engine, this: Ptr<TES>, pick: Ptr) -> u32 {
         }
         e.call(NI_PICK_CTOR, &args![ni_pick, 0u32, 8u32]);
         let root = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-        e.call(NI_PICK_TARGET, &args![ni_pick, root]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5fc0,
+            crate::interface::interface_ranges::fn_00705fc0(
+                e,
+                crate::word_as(ni_pick),
+                crate::word_as(root)
+            )
+        );
         typed_call!(FAMILY, 0x0045_8b30, fn_00458b30(e, ni_pick, 1));
         let mut result = 0;
         if e.call(NI_PICK_PICK, &args![ni_pick, origin, direction, 0u32])

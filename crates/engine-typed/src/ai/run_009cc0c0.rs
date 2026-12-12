@@ -34,8 +34,6 @@ const FLOAT_MAX: u32 = 0x0109_0bc0;
 /// `00435de0` (unnamed, `extradataobjects`): `thiscall`, one float (`RET 4`); stores it at
 /// `this`.
 const SET_TIME_STAMP: u32 = 0x0043_5de0;
-/// `operator delete` (`00401030`, `cdecl`, one word).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 // Typed from 009cc220
 /// Unnamed in the engine map (`thiscall`, no stack word): stores the vtable at +0 of `this`,
@@ -87,7 +85,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x009c_c220, destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

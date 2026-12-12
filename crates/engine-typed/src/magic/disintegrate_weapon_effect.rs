@@ -15,9 +15,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_store32;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0080d6b0` (thiscall on a new 0x48-byte block: caster, spell, effect item; unnamed):
-/// the `DisintegrateWeaponEffect` constructor `Copy` uses.
-const CONSTRUCTOR: u32 = 0x0080_d6b0;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `005b6f70` (no arguments, `AL`; unnamed, the script functions unit).
@@ -47,8 +44,18 @@ pub fn disintegrate_weapon_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let item = e.mem.u32(base + 0xc);
         let spell = e.mem.u32(base + 8);
         let caster = e.mem.u32(base + 0x28);
-        e.call(CONSTRUCTOR, &args![block, caster, spell, item])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_d6b0,
+            crate::magic::effect_classes::disintegrate_weapon_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(item)
+            )
+        )
+        .addr()
     };
     typed_call!(
         FAMILY,

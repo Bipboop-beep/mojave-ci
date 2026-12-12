@@ -30,10 +30,6 @@ pub fn clone_motor(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 00e48400
-/// The copy constructor (no engine-map name; thiscall, `this` the new motor, one stack word,
-/// the motor to copy). Stores the vtables `010cb76c`, `010cb780` and finally `010e83b4`, the
-/// `u16` 1 at `+6`, the byte at `+8`, the floats at `+0xC` and `+0x10` (through the x87 stack,
-/// so signalling NaNs are quieted) and the words `+0x14` to `+0x24`. Returns `this`.
 pub fn copy_constructor(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
     let (this, source) = (this.addr(), source.addr());
     e.mem.set_u32(this, BASE_VTABLE);

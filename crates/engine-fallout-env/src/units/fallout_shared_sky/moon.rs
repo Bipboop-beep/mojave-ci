@@ -301,7 +301,7 @@ pub fn moon_constructor(
 /// `Moon`'s scalar deleting destructor (Xbox PDB): the destructor and
 /// `operator delete` when `flags & 1`. Returns `this`.
 pub fn moon_scalar_deleting_destructor(e: &mut Engine, this: Ptr<Moon>, flags: u32) -> Ptr<Moon> {
-    moon_destructor(e, this);
+    e.call(0x0063_4ce0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -722,8 +722,12 @@ pub fn moon_update(e: &mut Engine, this: Ptr<Moon>, sky: Ptr, time: f32) {
         }
         let hour = e.call(SKY_HOUR, &args![sky]).f64();
         e.set(this, Moon::fLastPosUpdate, x87_store32(hour));
-        let moon_fade = x87_store32(f64::from(fn_006366d0(e, this)));
-        let shadow_fade = x87_store32(f64::from(fn_006367e0(e, this)));
+        let moon_fade = x87_store32(f64::from(
+            e.call(0x0063_66d0, &engine_core::args![this]).f32(),
+        ));
+        let shadow_fade = x87_store32(f64::from(
+            e.call(0x0063_67e0, &engine_core::args![this]).f32(),
+        ));
         let object = e.call(SKY_OBJECT, &args![sky]).u32();
         let value = x87_store32(e.call(SKY_OBJECT_VALUE, &args![object]).f64());
         let shadow_fade = x87_store32(

@@ -77,7 +77,6 @@ const EFFECT_ITEM_SIZE: u32 = 0x24;
 const LINE_SIZE: u32 = 0x80;
 
 const LIST_APPEND: u32 = 0x0090_5820;
-const LIST_REMOVE_FIRST: u32 = 0x0063_f7b0;
 /// Thiscall on a list: the number of its nodes holding an item.
 const LIST_COUNT: u32 = 0x005a_e380;
 /// The `MagicItem` base constructor (thiscall).
@@ -678,7 +677,11 @@ pub fn clear(e: &mut Engine, this: Ptr<EffectItemList>) {
             cursor = next_cursor(e, cursor);
         } else {
             delete_item(e, item);
-            e.call(LIST_REMOVE_FIRST, &args![cursor.wrapping_add(4)]);
+            engine_core::typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(cursor.wrapping_add(4)))
+            );
         }
     }
 }

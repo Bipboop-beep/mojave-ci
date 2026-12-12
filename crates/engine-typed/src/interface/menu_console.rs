@@ -22,12 +22,8 @@ const EMPTY_STRING: u32 = 0x0101_1584;
 const DEBUG_TEXT_INSTANCE: u32 = 0x00a0_d9e0;
 const DEBUG_TEXT_PRINT: u32 = 0x00a0_f8b0;
 const DEBUG_TEXT_DELETE_ALL: u32 = 0x00a0_de80;
-/// The interface's `007023a0` test, its `0070ecf0` test and the console's `00ba8b70`.
-const INTERFACE_IS_ACCEPTING_INPUT: u32 = 0x0070_23a0;
 /// `MenuConsole::pInstance`.
 const CONSOLE_INSTANCE: u32 = 0x011d_8ce8;
-/// The console print (`0071d0a0`, this unit) and a `BSStringT`'s destructor.
-const CONSOLE_PRINT: u32 = 0x0071_d0a0;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `iConsoleFont:Menu`, `iConsoleTextXPos:Menu` and `iConsoleTextYPos:Menu`.
 const CONSOLE_FONT: u32 = 0x011d_8d38;
@@ -55,16 +51,8 @@ layout! {
 const STRINGS_LIST: u32 = 0x04;
 const INPUTS_LIST: u32 = 0x10;
 
-/// Allocator (`operator new` replacement).
-const ALLOCATE: u32 = 0x0040_1000;
-/// The string lists' constructors.
-const STRING_LIST_CONSTRUCT: u32 = 0x0048_f200;
-/// The console's `ScriptCompiler` constructor.
-const COMPILER_CONSTRUCT: u32 = 0x005a_ea50;
 /// The `Font` array (`[0x011f33f8]`, `005bd5b0`).
 const FONT_ARRAY: u32 = 0x011f_33f8;
-/// `_ftol2_sse`: truncates the float in ST0.
-const FTOL: u32 = 0x00ec_62c0;
 
 /// Value of an integer `Setting` (`0043d4d0` in place: its value at +4, 0 without a setting).
 fn setting_int(e: &Engine, setting: u32) -> i32 {
@@ -95,12 +83,20 @@ fn debug_text_print(e: &mut Engine, text: u32, x: f32, y: f32, font: u32) {
 }
 
 // Typed from 0071af10
-/// `MenuConsole::MenuConsole`: constructs the two string lists, clears the state and reads the
-/// position and font metrics from the console settings (line spacing is the console font's
-/// height plus 3). Returns `this`.
 pub fn fn_0071af10(e: &mut Engine, this: Ptr<MenuConsole>) -> Ptr<MenuConsole> {
-    e.call(STRING_LIST_CONSTRUCT, &args![this.addr() + STRINGS_LIST]);
-    e.call(STRING_LIST_CONSTRUCT, &args![this.addr() + INPUTS_LIST]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f200,
+        crate::animation::anim_object::list_construct(
+            e,
+            crate::word_as(this.addr() + STRINGS_LIST)
+        )
+    );
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f200,
+        crate::animation::anim_object::list_construct(e, crate::word_as(this.addr() + INPUTS_LIST))
+    );
     e.set(this, MenuConsole::bIsActive, false);
     e.set(this, MenuConsole::pConsoleCompiler, Ptr::NULL);
     e.set(this, MenuConsole::iLastString, 0);
@@ -119,7 +115,12 @@ pub fn fn_0071af10(e: &mut Engine, this: Ptr<MenuConsole>) -> Ptr<MenuConsole> {
     } else {
         e.mem.f32(height_at)
     };
-    let height = e.call(FTOL, &args![f64::from(height)]).i32();
+    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, f64::from(height))
+    ))
+    .i32();
     e.set(
         this,
         MenuConsole::iConsoleLineSpacing,
@@ -141,9 +142,22 @@ pub fn fn_0071af10(e: &mut Engine, this: Ptr<MenuConsole>) -> Ptr<MenuConsole> {
 // Typed from 0071b0e0
 /// `MenuConsole::Init` (Xbox PDB): creates the console's `ScriptCompiler`.
 pub fn menu_console_init(e: &mut Engine, this: Ptr<MenuConsole>) {
-    let memory = e.call(ALLOCATE, &args![1u32]).u32();
+    let memory = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 1u32)
+    )
+    .addr();
     let compiler = if memory != 0 {
-        e.call(COMPILER_CONSTRUCT, &args![memory]).u32()
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_ea50,
+            crate::scripts::tesscriptcompiler::script_compiler_script_compiler(
+                e,
+                crate::word_as(memory)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -151,14 +165,17 @@ pub fn menu_console_init(e: &mut Engine, this: Ptr<MenuConsole>) {
 }
 
 // Typed from 0071b160
-/// `MenuConsole::Instance` (Xbox PDB): the console singleton. With `create` set and no console
-/// yet, builds one and initialises it.
 pub fn menu_console_instance(e: &mut Engine, create: u8) -> Ptr<MenuConsole> {
     let existing = e.mem.u32(CONSOLE_INSTANCE);
     if existing != 0 || create == 0 {
         return Ptr::new(e.mem.u32(CONSOLE_INSTANCE));
     }
-    let memory = e.call(ALLOCATE, &args![0x914u32]).u32();
+    let memory = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x914u32)
+    )
+    .addr();
     let console = if memory != 0 {
         typed_call!(super::FAMILY, 0x0071_af10, fn_0071af10(e, Ptr::new(memory))).addr()
     } else {
@@ -174,15 +191,11 @@ pub fn menu_console_instance(e: &mut Engine, create: u8) -> Ptr<MenuConsole> {
 }
 
 // Typed from 0071d010
-/// Stores a byte at `this + 0x20`. The "new fonts" / "old fonts" commands call it on the font
-/// array global (`[0x011f33f8]`) with 1 / 0.
 pub fn fn_0071d010(e: &mut Engine, this: Ptr, value: u8) {
     e.mem.set_u8(this.addr() + 0x20, value);
 }
 
 // Typed from 0071d380
-/// Moves the last line shown by `delta`: the result is kept between `iConsoleVisibleLines` and
-/// the number of lines.
 pub fn fn_0071d380(e: &mut Engine, this: Ptr<MenuConsole>, delta: i32) {
     // `0044ddc0` (in place): the word at +8 of the strings list, its count.
     let strings = this.addr() + STRINGS_LIST;
@@ -202,9 +215,6 @@ pub fn fn_0071d380(e: &mut Engine, this: Ptr<MenuConsole>, delta: i32) {
 }
 
 // Typed from 0071d620
-/// Sets the visibility state. When it changes between hidden and shown: showing draws the
-/// cursor (or a blank line when the interface's `007023a0` test fails), scrolls to the last line
-/// and redraws; hiding deletes all debug text and clears the interface's field at +0xF0.
 pub fn fn_0071d620(e: &mut Engine, this: Ptr<MenuConsole>, state: i8) {
     let old = e.get(this, MenuConsole::cVisible);
     e.set(this, MenuConsole::cVisible, state);
@@ -219,9 +229,11 @@ pub fn fn_0071d620(e: &mut Engine, this: Ptr<MenuConsole>, state: i8) {
         );
         let interface = in_place::manager(e);
         let (x, y) = console_position(e, this);
-        if e.call(INTERFACE_IS_ACCEPTING_INPUT, &args![interface])
-            .bool()
-        {
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_23a0,
+            crate::interface::interface_cpp::fn_007023a0(e, crate::word_as(interface))
+        ) {
             let font = setting_int(e, CONSOLE_FONT);
             debug_text_print(e, CURSOR_TEXT, x, y, font as u32);
             let count = e.mem.u32(this.addr() + STRINGS_LIST + 8) as i32;
@@ -229,7 +241,11 @@ pub fn fn_0071d620(e: &mut Engine, this: Ptr<MenuConsole>, state: i8) {
         } else {
             debug_text_print(e, EMPTY_STRING, x, y, 0);
         }
-        e.call(0x0071d410, &args![this]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_d410,
+            crate::interface::menu_console::menu_console_refresh_lines(e, crate::word_as(this))
+        );
     } else {
         typed_call!(
             leaf::FAMILY,
@@ -268,20 +284,10 @@ const TEXTURES_DUMPED_MESSAGE: u32 = 0x0106_fd68;
 /// Run-time type descriptor of the texture class `00456510`'s items are checked against
 /// (`0043b300(descriptor, item)`).
 const TEXTURE_TYPE: u32 = 0x011f_444c;
-/// The textures' list: its first item, the type test, the skip test of a menu texture and the
-/// object's words at +0x24 and +0x2c.
-const TEXTURE_LIST_FIRST: u32 = 0x0045_6510;
-const IS_KIND_OF: u32 = 0x0043_b300;
 const MENU_TEXTURE: u32 = 0x0071_dca0;
-/// The current cell (`00457070`) and its worldspace (`0054ddd0`).
-const CURRENT_CELL: u32 = 0x0045_7070;
-const CELL_WORLDSPACE: u32 = 0x0054_ddd0;
 /// `snprintf`, `strlen` and the file's constructor, write and close.
 const SNPRINTF: u32 = 0x0040_6d00;
-const STRLEN: u32 = 0x0044_a670;
-const FILE_CONSTRUCT: u32 = 0x00b0_0260;
 const FILE_WRITE: u32 = 0x0047_3180;
-const FILE_CLOSE: u32 = 0x00af_fd10;
 /// Writes a line to the console through the console singleton (cdecl: format, arguments).
 const PRINT_TO_CONSOLE: u32 = 0x0070_3c00;
 
@@ -325,9 +331,21 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
         for i in 0..200u32 {
             e.mem.set_u32(slots.wrapping_add(4 * i), 0);
         }
-        let mut node = e.call(TEXTURE_LIST_FIRST, &args![]).u32();
+        let mut node = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_6510,
+            crate::game_update::tes_helpers::dump_word(e)
+        );
         while node != 0 {
-            if e.call(IS_KIND_OF, &args![TEXTURE_TYPE, node]).bool() {
+            if engine_core::typed_call!(
+                crate::draw_f::FAMILY,
+                0x0043_b300,
+                crate::draw_f::helpers::is_kind_of(
+                    e,
+                    crate::word_as(TEXTURE_TYPE),
+                    crate::word_as(node)
+                )
+            ) {
                 let texture = node;
                 let size = word_at_24(e, texture);
                 if size != 0 {
@@ -362,13 +380,26 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
             }
             node = next_node(e, node);
         }
-        let memory = e.call(ALLOCATE, &args![0x158u32]).u32();
+        let memory = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x158u32)
+        )
+        .addr();
         let file = if memory != 0 {
-            e.call(
-                FILE_CONSTRUCT,
-                &args![memory, TEXTURES_FILE_NAME, 1u32, 0x1000u32, 1u32],
+            engine_core::typed_call!(
+                crate::archives::FAMILY,
+                0x00b0_0260,
+                crate::archives::files::construct(
+                    e,
+                    crate::word_as(memory),
+                    crate::word_as(TEXTURES_FILE_NAME),
+                    1u32,
+                    0x1000u32,
+                    1u8
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };
@@ -379,11 +410,33 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
         let total_memory = 0u32;
         let tes: u32 = e.global(TES_SINGLETON);
         // The worldspace name of the current cell, or "{unknown}".
-        let world_name = if e.call(CURRENT_CELL, &args![tes]).u32() != 0 {
-            let cell = e.call(CURRENT_CELL, &args![tes]).u32();
-            if e.call(CELL_WORLDSPACE, &args![cell]).u32() != 0 {
-                let cell = e.call(CURRENT_CELL, &args![tes]).u32();
-                let world = e.call(CELL_WORLDSPACE, &args![cell]).u32();
+        let world_name = if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7070,
+            crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
+        ) != 0
+        {
+            let cell = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_7070,
+                crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
+            );
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_ddd0,
+                crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
+            ) != 0
+            {
+                let cell = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_7070,
+                    crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
+                );
+                let world = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_ddd0,
+                    crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
+                );
                 string_text(e, world.wrapping_add(0x18))
             } else {
                 UNKNOWN_NAME
@@ -392,8 +445,17 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
             UNKNOWN_NAME
         };
         // The name of the current cell, or "{unknown}".
-        let cell_name = if e.call(CURRENT_CELL, &args![tes]).u32() != 0 {
-            let cell = e.call(CURRENT_CELL, &args![tes]).u32();
+        let cell_name = if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7070,
+            crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
+        ) != 0
+        {
+            let cell = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_7070,
+                crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
+            );
             string_text(e, cell.wrapping_add(0x18))
         } else {
             UNKNOWN_NAME
@@ -414,7 +476,11 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
                 world_name
             ],
         );
-        let length = e.call(STRLEN, &args![buffer]).u32();
+        let length = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0044_a670,
+            crate::forms::debug_string::text_length(e, crate::word_as(buffer))
+        );
         e.call(FILE_WRITE, &args![file, buffer, length]);
         let mut i = 0u32;
         while i < 200 {
@@ -427,7 +493,11 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
             let name = e.vcall(texture, 0x9c, &args![]).u32();
             // The name characters are written into the buffer (`0043b1b0`).
             e.call(0x0043_b1b0, &args![name]);
-            let length = e.call(STRLEN, &args![buffer]).u32();
+            let length = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0044_a670,
+                crate::forms::debug_string::text_length(e, crate::word_as(buffer))
+            );
             e.call(FILE_WRITE, &args![file, buffer, length]);
             i += 1;
         }
@@ -435,9 +505,17 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
             SNPRINTF,
             &args![buffer, 0x400u32, TEXTURES_FOOTER_FORMAT, total_memory],
         );
-        let length = e.call(STRLEN, &args![buffer]).u32();
+        let length = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0044_a670,
+            crate::forms::debug_string::text_length(e, crate::word_as(buffer))
+        );
         e.call(FILE_WRITE, &args![file, buffer, length]);
-        e.call(FILE_CLOSE, &args![file]);
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00af_fd10,
+            crate::archives::files::close(e, crate::word_as(file))
+        );
         e.call(PRINT_TO_CONSOLE, &args![TEXTURES_DUMPED_MESSAGE]);
     });
 }
@@ -461,7 +539,16 @@ pub fn menu_console_print_line(
         for (i, word) in arguments.iter().enumerate() {
             e.mem.set_u32(list + 4 * super::word(i), *word);
         }
-        e.call(CONSOLE_PRINT, &args![this, format, list]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_d0a0,
+            crate::interface::menu_console::fn_0071d0a0(
+                e,
+                crate::word_as(this),
+                crate::word_as(format),
+                crate::word_as(list)
+            )
+        );
         e.mem.free(list);
         e.call(STRING_DESTRUCT, &args![scratch]);
     });
@@ -479,15 +566,12 @@ pub fn print_line_entry(e: &mut Engine, words: &[u32]) -> Ret {
 const STRING_FORMAT_LIST: u32 = 0x0040_6f90;
 /// `BSStringT` length (its `sLen`).
 const STRING_LENGTH: u32 = 0x0040_48e0;
-/// `BSStringT::operator=(const char *)`.
-const STRING_ASSIGN: u32 = 0x0043_8390;
 /// `0071dd90` (the console's text set), `NiTList::AddTail` and its remove-into-a-temp.
 const CONSOLE_TEXT_SET: u32 = 0x0071_dd90;
 const STRING_LIST_ADD_TAIL: u32 = 0x0071_df60;
 const STRING_LIST_REMOVE: u32 = 0x0071_dfa0;
 /// `Font::LineBreakText` (Xbox PDB) and the two console tests before the print.
 const FONT_LINE_BREAK_TEXT: u32 = 0x00a1_60c0;
-const CONSOLE_SINGLETON_TEST: u32 = 0x0070_5ea0;
 const CONSOLE_MODE_TEST: u32 = 0x0070_edf0;
 /// `iConsoleHistorySize:Menu`.
 const CONSOLE_HISTORY_SIZE: u32 = 0x011d_8cf0;
@@ -507,7 +591,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
     let print_while_loading = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
         && e.site(0x0071_d0d2, &[this.addr()]).is_some();
     if !print_while_loading
-        && e.call(CONSOLE_SINGLETON_TEST, &args![]).bool()
+        && engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5ea0,
+            crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
+        )
         && !e.call(CONSOLE_MODE_TEST, &args![]).bool()
     {
         return;
@@ -564,7 +652,15 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
             }
             let line = frame.addr() + 0x18;
             in_place::empty_string(e, line);
-            e.call(STRING_ASSIGN, &args![line, cursor]);
+            engine_core::typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_8390,
+                crate::extra_data::object_templates::fn_00438390(
+                    e,
+                    crate::word_as(line),
+                    crate::word_as(cursor)
+                )
+            );
             // Appends the line to the list.
             e.call(STRING_LIST_ADD_TAIL, &args![strings, line]);
             if was_last {
@@ -606,9 +702,6 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
 }
 
 // Typed from 0071d410
-/// `MenuConsole::RefreshLines` (Xbox PDB): redraws the visible lines. Lines above the first
-/// existing one are blanked, then the lines up to `iLastString` are drawn from the list, each one
-/// `iConsoleLineSpacing` lower than the one before, ending at `iConsoleYPos`.
 pub fn menu_console_refresh_lines(e: &mut Engine, this: Ptr<MenuConsole>) {
     let strings = this.addr() + STRINGS_LIST;
     // `00559450` (in place): the strings list's first node.
@@ -645,9 +738,6 @@ pub fn menu_console_refresh_lines(e: &mut Engine, this: Ptr<MenuConsole>) {
 }
 
 // Typed from 0071d580
-/// `MenuConsole::ToggleVisible` (Xbox PDB): hidden -> visible (returns 1). Visible while the
-/// interface's `0070ecf0` test holds and the top two entries of its menu stack are 3 and 0 ->
-/// state 2; every other case hides the console. Returns 0 unless it was shown.
 pub fn menu_console_toggle_visible(e: &mut Engine, this: Ptr<MenuConsole>) -> u8 {
     e.call(0x00ba_8b70, &args![]);
     let state = e.get(this, MenuConsole::cVisible);
@@ -676,8 +766,6 @@ pub fn menu_console_toggle_visible(e: &mut Engine, this: Ptr<MenuConsole>) -> u8
 }
 
 // Typed from 0071d770
-/// `MenuConsole::OnEnterMenuMode` (Xbox PDB): with the console visible, draws the cursor, scrolls
-/// to the last line, redraws and calls `00703310(0)`.
 pub fn menu_console_on_enter_menu_mode(e: &mut Engine, this: Ptr<MenuConsole>) {
     if e.get(this, MenuConsole::cVisible) > 0 {
         let font = setting_int(e, CONSOLE_FONT);
@@ -690,7 +778,11 @@ pub fn menu_console_on_enter_menu_mode(e: &mut Engine, this: Ptr<MenuConsole>) {
             0x0071_d410,
             menu_console_refresh_lines(e, this)
         );
-        e.call(0x0070_3310, &args![0u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3310,
+            crate::interface::interface_cpp::interface_set_pick_refr(e, 0u32)
+        );
     }
 }
 

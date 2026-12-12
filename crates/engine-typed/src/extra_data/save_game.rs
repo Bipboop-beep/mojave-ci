@@ -965,7 +965,6 @@ const SLOT_158: u32 = 0x158;
 /// list's head removal and its removal of an item.
 const TELEPORT_RESOLVE: u32 = 0x0043_a9f0;
 const SAVE_VERSION: u32 = 0x008d_f040;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// A reference's extra list (+0x44).
 const REFERENCE_EXTRA_LIST: u32 = 0x44;
@@ -1112,7 +1111,11 @@ fn fix_followers_loaded(e: &mut Engine, this: u32) {
                 e.mem.set_u32(cast, actor);
             }
             if e.mem.u32(cast) == 0 {
-                e.call(LIST_REMOVE_HEAD, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             } else {
                 node_store(e, node, cast);
                 node = node_next(e, node);
@@ -1148,7 +1151,11 @@ fn fix_dropped_items(e: &mut Engine, this: u32, reference: u32) {
                 previous = node;
                 node = node_next(e, node);
             } else if previous == 0 {
-                e.call(LIST_REMOVE_HEAD, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
                 if node_empty(e, node) {
                     node = 0;
                 }

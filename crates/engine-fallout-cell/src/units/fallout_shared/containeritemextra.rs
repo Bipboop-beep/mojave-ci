@@ -172,7 +172,7 @@ pub fn fn_0040e6c0(e: &mut Engine, this: Ptr<ContainerItemExtra>) {
             (0, 0)
         } else {
             let owner_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
-            let global = fn_0040e9f0(e, this);
+            let global = e.call(0x0040_e9f0, &engine_core::args![this]).u32();
             let union = if global == 0 {
                 e.get(this, ContainerItemExtra::iUnion)
             } else {
@@ -230,7 +230,7 @@ pub fn fn_00481310(e: &mut Engine, this: Ptr) {
     });
     let extra = e.mem.u32(this.addr() + 8);
     if extra != 0 {
-        fn_0040e6c0(e, Ptr::new(extra));
+        e.call(0x0040_e6c0, &engine_core::args![Ptr::<()>::new(extra)]);
     }
 }
 /// This unit's translated functions, by exe address.

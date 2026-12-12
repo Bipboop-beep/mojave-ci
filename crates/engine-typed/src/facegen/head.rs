@@ -1315,8 +1315,6 @@ const VALUES_BEGIN: u32 = 0x0044_a170;
 const CONVERTER_CONSTRUCT: u32 = 0x00a7_b110;
 const CONVERTER_DESTRUCT: u32 = 0x00a7_aff0;
 const CONVERTER_MIPMAPS: u32 = 0x00a7_8090;
-/// `NiPixelData::NiPixelData`, the three- and four-channel formats, the pixel bytes.
-const PIXEL_DATA_CONSTRUCT: u32 = 0x00a7_c190;
 const FORMAT_THREE_CHANNELS: u32 = 0x011a_a2e8;
 const FORMAT_FOUR_CHANNELS: u32 = 0x011a_a2a0;
 const PIXEL_BYTES: u32 = 0x0064_dac0;
@@ -1535,11 +1533,20 @@ pub fn get_compressed_image(
             } else {
                 let width = e.mem.u32(image + 0x24);
                 let height = e.mem.u32(image + 0x28);
-                e.call(
-                    PIXEL_DATA_CONSTRUCT,
-                    &args![block, width, height, format, 1u32, 1u32],
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a7_c190,
+                    crate::nimain::pixel_data::sized_constructor(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(width),
+                        crate::word_as(height),
+                        crate::word_as(format),
+                        1u32,
+                        1u32
+                    )
                 )
-                .u32()
+                .addr()
             };
             let bytes = e.call(PIXEL_BYTES, &args![pixel_data, 0u32, 0u32]).u32();
             compress_pixels(

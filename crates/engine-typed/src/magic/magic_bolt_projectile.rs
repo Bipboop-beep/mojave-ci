@@ -48,7 +48,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// impact sounds (meanings not confirmed).
 const BASE_FORM: u32 = 0x004f_d400;
 const PROJECTILE_FLIGHT_SOUND: u32 = 0x004f_d3c0;
-const PROJECTILE_IMPACT_SOUND: u32 = 0x008c_e390;
 /// `009b0bd0`: the projectile form's speed (`ST0`).
 const PROJECTILE_SPEED: u32 = 0x009b_0bd0;
 /// Settings: the speed scale (`011d16f8`), the running-total part (`011d1758`), the
@@ -88,21 +87,15 @@ const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
-const CHARACTER_CONTROLLER_CONSTRUCTOR: u32 = 0x0080_6eb0;
 const CONTROLLER_FLAG_SOURCE: u32 = 0x0052_5420;
 const CONTROLLER_SET_FLOAT: u32 = 0x0057_b1d0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
-const WORLD_FLAG: u32 = 0x004b_ae00;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
 const WORLD_SET_MOTION: u32 = 0x00c6_a350;
 const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
 const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
 const FILTER_LAYER: u32 = 0x004a_3a20;
-/// `004f00e0` (`RET 4`): places a node at a point; node setters `00440460` (translation)
-/// and `0043fa80` (rotation); `0043c490` (the node's world translation, +0x58); `0045bb80`
-/// (a node's position); `00a59c60` (`RET 4`) updates a node with `0043d410`'s record.
-const NODE_PLACE: u32 = 0x004f_00e0;
 const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 const NODE_WORLD_TRANSLATE: u32 = 0x0043_c490;
 /// The node's `BSXFlags` extra data: `00448a80` its key, `NiObjectNET::GetExtraData`
@@ -140,7 +133,6 @@ const PROJECTILE_EFFECT_ITEM: u32 = 0x0058_6150;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 const TRANSFORM_APPLY: u32 = 0x004b_4500;
 const EXPLOSION_OFFSET: u32 = 0x011a_9478;
-const PROJECTILE_EXPLODE_AT: u32 = 0x0081_f000;
 /// `006890b0` (`cdecl`, twelve words: a temporary effect) and `00689920` (`RET 4`).
 const MAKE_TEMP_EFFECT: u32 = 0x0068_90b0;
 const TEMP_EFFECT_SET_IDLE: u32 = 0x0068_9920;
@@ -414,7 +406,11 @@ fn aim_matrix(e: &mut Engine, matrix: u32, difference: u32) {
 /// The impact sound at the projectile's position (`008ce390` of the projectile form).
 fn play_impact_sound(e: &mut Engine, this: Ptr) {
     let form = e.call(BASE_FORM, &args![this]).u32();
-    let sound = e.call(PROJECTILE_IMPACT_SOUND, &args![form]).u32();
+    let sound = typed_call!(
+        crate::ai::FAMILY,
+        0x008c_e390,
+        crate::ai::run_008ce180::word_at_8c(e, crate::word_as(form))
+    );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
     e.with_stack(0x0c, |e, handle| {
         let audio = typed_call!(
@@ -958,7 +954,11 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
         0x0055_9450,
         leaf::word_at_0(e, base.wrapping_add(0xc0))
     );
-    e.call(NODE_PLACE, &args![follow, position]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x004f_00e0,
+        crate::animation::bip::copy_bip_point(e, crate::word_as(follow), crate::word_as(position))
+    );
     let node = new_node(e);
     typed_call!(
         crate::scene::FAMILY,
@@ -1440,7 +1440,15 @@ pub fn fn_00812b60(e: &mut Engine, this: Ptr, time: f32) {
             0x0055_9450,
             leaf::word_at_0(e, base.wrapping_add(0xc0))
         );
-        e.call(NODE_PLACE, &args![follow, position]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x004f_00e0,
+            crate::animation::bip::copy_bip_point(
+                e,
+                crate::word_as(follow),
+                crate::word_as(position)
+            )
+        );
     }
     let shader = typed_call!(
         leaf::FAMILY,
@@ -1795,9 +1803,20 @@ pub fn fn_008133f0(
                 read_point(e, moved)
             });
             let at = read_point(e, point);
-            e.call(
-                PROJECTILE_EXPLODE_AT,
-                &args![this, at[0], at[1], at[2], offset[0], offset[1], offset[2], passed],
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_f000,
+                crate::magic::projectiles::apply_impulse(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(at[0]),
+                    crate::word_as(at[1]),
+                    crate::word_as(at[2]),
+                    crate::word_as(offset[0]),
+                    crate::word_as(offset[1]),
+                    crate::word_as(offset[2]),
+                    crate::word_as(passed)
+                )
             );
         }
         if reference != 0 {
@@ -1965,7 +1984,13 @@ pub fn fn_008133f0(
         );
     });
     let form = e.call(BASE_FORM, &args![this]).u32();
-    if e.call(PROJECTILE_IMPACT_SOUND, &args![form]).u32() != 0 && !flag {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008c_e390,
+        crate::ai::run_008ce180::word_at_8c(e, crate::word_as(form))
+    ) != 0
+        && !flag
+    {
         play_impact_sound(e, this);
     }
 }
@@ -2188,7 +2213,13 @@ pub fn fn_00813f30(e: &mut Engine, this: Ptr) {
                 crate::word_as(node)
             )
         );
-        if world != 0 && e.call(WORLD_FLAG, &args![world]).bool() {
+        if world != 0
+            && (typed_call!(
+                crate::game_update::FAMILY,
+                0x004b_ae00,
+                crate::game_update::grid_cell_array::fn_004bae00(e, crate::word_as(world))
+            ) != 0)
+        {
             e.vcall(controller, 0xd0, &args![0u32]);
             let object = typed_call!(
                 crate::magic::FAMILY,
@@ -2330,8 +2361,17 @@ fn build_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32 {
     );
     let block = e.call(ALLOCATE_CONTROLLER, &args![0x660u32]).u32();
     let made = if block != 0 {
-        e.call(CHARACTER_CONTROLLER_CONSTRUCTOR, &args![block, info, this])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_6eb0,
+            crate::magic::effect_classes::character_listener_spell_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(info),
+                crate::word_as(this)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -2851,7 +2891,13 @@ pub fn magic_bolt_projectile_collide(
         );
     }
     let form = e.call(BASE_FORM, &args![this]).u32();
-    if e.call(PROJECTILE_IMPACT_SOUND, &args![form]).u32() != 0 && flag == 0 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008c_e390,
+        crate::ai::run_008ce180::word_at_8c(e, crate::word_as(form))
+    ) != 0
+        && flag == 0
+    {
         play_impact_sound(e, this);
     }
 }

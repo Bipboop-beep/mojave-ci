@@ -106,14 +106,8 @@ const TARGET_SIZE: u32 = 0x10;
 const TARGET_DELETE: u32 = 0x007b_3fa0;
 /// The schedule's chunk size.
 const SCHEDULE_SIZE: u32 = 8;
-/// The conditions' load (file) and save, the idle collection's size, constructor, load (file) and
-/// save, the event actions' load (file) and save (chunk).
-const CONDITIONS_LOAD: u32 = 0x0068_0960;
-const CONDITIONS_SAVE: u32 = 0x0068_0910;
 const IDLE_COLLECTION_SIZE: u32 = 0x10;
 const IDLE_COLLECTION_CONSTRUCT: u32 = 0x0047_9790;
-const IDLE_COLLECTION_LOAD: u32 = 0x0047_9c40;
-const IDLE_COLLECTION_SAVE: u32 = 0x0047_99f0;
 const EVENT_ACTION_LOAD: u32 = 0x0067_dd20;
 const EVENT_ACTION_SAVE: u32 = 0x0067_dc80;
 /// The data objects the reader builds by address: the dialogue data (0x20 bytes, its 0x18 bytes by
@@ -188,11 +182,19 @@ pub fn save(e: &mut Engine, this: u32) {
     }
     let conditions = at(this, CONDITIONS);
     if conditions != 0 {
-        e.call(CONDITIONS_SAVE, &args![conditions]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_0910,
+            crate::scripts::condition::condition_save(e, crate::word_as(conditions))
+        );
     }
     let idles = e.mem.u32(at(this, IDLE_COLLECTION));
     if idles != 0 {
-        e.call(IDLE_COLLECTION_SAVE, &args![idles]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_99f0,
+            crate::forms::bgs_idle_collection::save(e, crate::word_as(idles))
+        );
     }
     let style = e.mem.u32(at(this, COMBAT_STYLE));
     if style != 0 {
@@ -497,7 +499,15 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
             e.mem.set_u32(at(this, COMBAT_STYLE), value);
         }
         CHUNK_CTDA => {
-            e.call(CONDITIONS_LOAD, &args![at(this, CONDITIONS), file]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0068_0960,
+                crate::scripts::condition::condition_load(
+                    e,
+                    crate::word_as(at(this, CONDITIONS)),
+                    crate::word_as(file)
+                )
+            );
         }
         CHUNK_IDLA | CHUNK_IDLB | CHUNK_IDLC | CHUNK_IDLF | CHUNK_IDLN | CHUNK_IDLT => {
             if e.mem.u32(at(this, IDLE_COLLECTION)) == 0 {
@@ -506,7 +516,15 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
                 e.mem.set_u32(at(this, IDLE_COLLECTION), made);
             }
             let idles = e.mem.u32(at(this, IDLE_COLLECTION));
-            e.call(IDLE_COLLECTION_LOAD, &args![idles, file]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_9c40,
+                crate::forms::bgs_idle_collection::load(
+                    e,
+                    crate::word_as(idles),
+                    crate::word_as(file)
+                )
+            );
         }
         CHUNK_POBA | CHUNK_POEA | CHUNK_POCA => {
             e.call(FILE_NEXT_CHUNK, &args![file]);

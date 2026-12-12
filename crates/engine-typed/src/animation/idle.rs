@@ -51,9 +51,6 @@ const IDLE_FORM_ANIM_OBJECT: u32 = 0x0046_fd50;
 const LOAD_AND_ATTACH_ADD_ON: u32 = 0x004a_eed0;
 const PALETTE_ADD: u32 = 0x00a6_e870;
 const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
-/// An object's parent (`009611e0`).
-/// `NiRefObject`'s releasing helper for the idle's sequence (`004eecb0`).
-const SEQUENCE_RELEASE_HELPER: u32 = 0x004e_ecb0;
 /// The pipboy query (`0047c850`) of `011de45c`, the anim action set (`008a73e0`) and the
 /// process of an actor (`008d8520`, a leaf).
 const PIPBOY_QUERY_OBJECT: u32 = 0x011d_e45c;
@@ -401,7 +398,11 @@ pub fn idle_detach(e: &mut Engine, idle: Ptr<AnimIdle>) {
         );
         if pointer_get(e, a + AnimIdle::pSeq.off) != 0 {
             let sequence = pointer_get(e, a + AnimIdle::pSeq.off);
-            e.call(SEQUENCE_RELEASE_HELPER, &args![sequence]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x004e_ecb0,
+                crate::animation::anim_group_sequence::rebind_by_tags(e, crate::word_as(sequence))
+            );
         }
     }
     if e.get(idle, AnimIdle::eFlags) == 0 {

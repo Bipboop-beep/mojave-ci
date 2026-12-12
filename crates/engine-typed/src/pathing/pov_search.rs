@@ -199,7 +199,6 @@ const CORNER_EDGES: u32 = 0x0069_a9d0;
 const VERTEX_POSITION: u32 = 0x0068_f0a0;
 const EDGE_FLAG: u32 = 0x0068_f1d0;
 const ARRAY_PUSH: u32 = 0x007c_b2e0;
-const PAIR: u32 = 0x004b_0680;
 const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 const LOCATION_ASSIGN: u32 = 0x006d_cce0;
 const RESOLVE_INFO: u32 = 0x006d_d6f0;
@@ -1443,7 +1442,17 @@ fn mark_duplicate(
     let limit = f64::from(f32::from_bits(e.mem.u32(ebp - 0x40)));
     if limit > distance {
         let removals = ebp - 0x1c;
-        let key = e.call(PAIR, &args![first_key, i, l]).u32();
+        let key = typed_call!(
+            crate::animation::FAMILY,
+            0x004b_0680,
+            crate::animation::anim_note_receiver::construct_type(
+                e,
+                crate::word_as(first_key),
+                crate::word_as(i),
+                crate::word_as(l)
+            )
+        )
+        .addr();
         if e.call(
             FIND_INDEX,
             &args![Ptr::<()>::new(removals), key, 0u32, 0x006a_1b00],
@@ -1451,7 +1460,17 @@ fn mark_duplicate(
         .u32()
             == 0xffff_ffff
         {
-            let key = e.call(PAIR, &args![second_key, i, l]).u32();
+            let key = typed_call!(
+                crate::animation::FAMILY,
+                0x004b_0680,
+                crate::animation::anim_note_receiver::construct_type(
+                    e,
+                    crate::word_as(second_key),
+                    crate::word_as(i),
+                    crate::word_as(l)
+                )
+            )
+            .addr();
             e.call(
                 APPEND_PAIR,
                 &args![Ptr::<()>::new(removals), Ptr::<()>::new(key)],

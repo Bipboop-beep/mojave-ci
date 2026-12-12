@@ -89,8 +89,6 @@ const NODE_SCRAP_ARRAY_VTABLE: u32 = 0x0106_b674;
 /// The vtable `006a8a00` / `006a85b0` set (`BSSimpleArray` of A* node pointers).
 const NODE_ARRAY_VTABLE: u32 = 0x0106_b688;
 
-/// `00501e50(lock)`: `DoorLock::~DoorLock` (map name).
-const DOOR_LOCK_DESTRUCT: u32 = 0x0050_1e50;
 /// `00982610(heap)`: the node heap's destructor.
 const NODE_HEAP_DESTRUCT: u32 = 0x0098_2610;
 /// `0052ce20(queue, fitness)`: sets the queue's maximum fitness.
@@ -114,8 +112,6 @@ const FIND_PREDICATE: u32 = 0x009a_3830;
 /// `0057b460(door)`: a test on the door reference; a door that passes cannot be crossed when
 /// the request does not ignore locks.
 const DOOR_TEST_57B460: u32 = 0x0057_b460;
-/// `00501e80(lock, door)`: `DoorLock::SetFromDoorRef` (map name).
-const DOOR_LOCK_SET_FROM_DOOR: u32 = 0x0050_1e80;
 /// `00502450(lock, actor lock data, door, &flag)`: `DoorLock::CanActorUnlockDoorLock`.
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 /// `00518000(base form)`: `TESObjectDOOR::IsMinimalUse` (map name).
@@ -431,7 +427,11 @@ pub fn search_deleting_dtor(
 /// `AStarSearch` base.
 pub fn nav_search_dtor(e: &mut Engine, this: Ptr<NavMeshSearch>) {
     e.mem.set_u32(this.addr(), NAV_MESH_SEARCH_VTABLE);
-    e.call(DOOR_LOCK_DESTRUCT, &args![this.byte_add(TEMP_DOOR_LOCK)]);
+    typed_call!(
+        crate::door_lock::FAMILY,
+        0x0050_1e50,
+        crate::door_lock::door_lock_destructor(e, crate::word_as(this.byte_add(TEMP_DOOR_LOCK)))
+    );
     typed_call!(FAMILY, 0x006a_7bc0, search_dtor(e, this));
 }
 
@@ -1312,7 +1312,15 @@ fn connect_edge<R: Real>(
                     return;
                 }
                 let lock = this.byte_add(TEMP_DOOR_LOCK);
-                e.call(DOOR_LOCK_SET_FROM_DOOR, &args![lock, door]);
+                typed_call!(
+                    crate::door_lock::FAMILY,
+                    0x0050_1e80,
+                    crate::door_lock::door_lock_set_from_door_ref(
+                        e,
+                        crate::word_as(lock),
+                        crate::word_as(door)
+                    )
+                );
                 let lock_data =
                     typed_call!(FAMILY, 0x006c_9900, super::search::at_5c(e, request.addr()));
                 let can_unlock = e

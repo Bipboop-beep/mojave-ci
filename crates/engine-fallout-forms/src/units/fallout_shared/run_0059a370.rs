@@ -83,7 +83,7 @@ pub fn fn_0059a4f0(e: &mut Engine, this: Ptr) {
     for (offset, vtable) in CARD_VTABLES {
         e.mem.set_u32(base + offset, vtable);
     }
-    fn_0059a620(e, this);
+    e.call(0x0059_a620, &engine_core::args![this]);
     e.call(0x0048_e2e0, &args![base + 0xa8]);
     e.call(0x0048_e2e0, &args![base + 0x9c]);
     e.call(0x0047_b520, &args![base + 0x8c]);
@@ -100,7 +100,7 @@ pub fn fn_0059a4f0(e: &mut Engine, this: Ptr) {
 /// one stack word, `RET 4`): runs the destructor `0059a4f0`, frees the object through
 /// `00401030` (cdecl) when bit 0 of `flags` is set, and returns the object.
 pub fn fn_0059a4c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0059a4f0(e, this);
+    e.call(0x0059_a4f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

@@ -43,9 +43,7 @@ const SMALL_KEY_LOAD: u32 = 0x00a2_9580;
 
 const QUATERNION_UNIT_INVERSE: u32 = 0x00a6_dc00;
 const QUATERNION_PRODUCT: u32 = 0x00a2_bcf0;
-const QUATERNION_LOG: u32 = 0x00a6_dc90;
 const QUATERNION_SCALE: u32 = 0x00a2_bc90;
-const QUATERNION_SUM: u32 = 0x00a6_db70;
 const QUATERNION_DIFFERENCE: u32 = 0x00a6_dba0;
 const QUATERNION_EXP: u32 = 0x00a8_8970;
 
@@ -1146,7 +1144,15 @@ pub fn tcb_rot_key_derive(e: &mut Engine, this: u32, previous: u32, next: u32) {
                 &args![inverse, s.wrapping_add(0x2c), quaternion],
             )
             .u32();
-        e.call(QUATERNION_LOG, &args![s.wrapping_add(0x5c), product]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_dc90,
+            crate::nimain::quaternion::log(
+                e,
+                crate::word_as(s.wrapping_add(0x5c)),
+                crate::word_as(product)
+            )
+        );
         let inverse = e
             .call(
                 QUATERNION_UNIT_INVERSE,
@@ -1159,7 +1165,15 @@ pub fn tcb_rot_key_derive(e: &mut Engine, this: u32, previous: u32, next: u32) {
                 &args![inverse, s.wrapping_add(0x3c), next.wrapping_add(4)],
             )
             .u32();
-        e.call(QUATERNION_LOG, &args![s.wrapping_add(0x4c), product]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_dc90,
+            crate::nimain::quaternion::log(
+                e,
+                crate::word_as(s.wrapping_add(0x4c)),
+                crate::word_as(product)
+            )
+        );
 
         // The factors.
         let span = x87_sub(load(e, next), m32(e, previous));
@@ -1215,7 +1229,16 @@ pub fn tcb_rot_key_derive(e: &mut Engine, this: u32, previous: u32, next: u32) {
                 &args![s.wrapping_add(0x6c), weight, s.wrapping_add(0x4c)],
             )
             .u32();
-        e.call(QUATERNION_SUM, &args![second, s.wrapping_add(0x9c), first]);
+        typed_call!(
+            crate::geometry::FAMILY,
+            0x00a6_db70,
+            crate::geometry::vectors::add(
+                e,
+                crate::word_as(second),
+                crate::word_as(s.wrapping_add(0x9c)),
+                crate::word_as(first)
+            )
+        );
         let difference = e
             .call(
                 QUATERNION_DIFFERENCE,
@@ -1285,7 +1308,16 @@ pub fn tcb_rot_key_derive(e: &mut Engine, this: u32, previous: u32, next: u32) {
                 &args![s.wrapping_add(0x6c), weight, s.wrapping_add(0x4c)],
             )
             .u32();
-        e.call(QUATERNION_SUM, &args![second, s.wrapping_add(0x8c), first]);
+        typed_call!(
+            crate::geometry::FAMILY,
+            0x00a6_db70,
+            crate::geometry::vectors::add(
+                e,
+                crate::word_as(second),
+                crate::word_as(s.wrapping_add(0x8c)),
+                crate::word_as(first)
+            )
+        );
         let difference = e
             .call(
                 QUATERNION_DIFFERENCE,

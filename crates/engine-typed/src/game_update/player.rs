@@ -858,8 +858,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     0x0096_6a20,
                     crate::ai::playercharacter_p3::fn_00966a20(e, crate::word_as(sky))
                 );
-                let second = e.call(0x0059_5f50, &args![sky]).f32();
-                let third = e.call(0x0059_5fc0, &args![sky]).f32();
+                let second = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0059_5f50,
+                    crate::forms::media::level_1(e, crate::word_as(sky))
+                );
+                let third = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0059_5fc0,
+                    crate::forms::media::level_2(e, crate::word_as(sky))
+                );
                 // `third <= first`, else `second >= first` (x87 compares).
                 if (third as f64) <= first as f64 || (second as f64) >= first as f64 {
                     dark = true;
@@ -1692,7 +1700,13 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             &args![reference, 0u32, 0x0118_41ccu32, 0x011a_28e0u32, 0u32],
                         )
                         .u32();
-                    if cast != 0 && e.call(0x008c_e390, &args![cast]).u32() == 0 {
+                    if cast != 0
+                        && typed_call!(
+                            crate::ai::FAMILY,
+                            0x008c_e390,
+                            crate::ai::run_008ce180::word_at_8c(e, crate::word_as(cast))
+                        ) == 0
+                    {
                         blocked = true;
                     }
                 }
@@ -2849,7 +2863,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         crate::animation::anim_object::sequence_group(e, crate::word_as(held))
                     )
                     .addr();
-                    if e.call(0x005f_4db0, &args![owner]).bool() {
+                    if typed_call!(
+                        crate::forms::FAMILY,
+                        0x005f_4db0,
+                        crate::forms::run_005e::challenge_group_2(e, crate::word_as(owner))
+                    ) {
                         typed_call!(
                             crate::ai::FAMILY,
                             0x008a_73e0,
@@ -3459,7 +3477,13 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             &args![reference, 0u32, 0x0118_41ccu32, 0x011a_28e0u32, 0u32],
                         )
                         .u32();
-                    if cast != 0 && e.call(0x008c_e390, &args![cast]).u32() == 0 {
+                    if cast != 0
+                        && typed_call!(
+                            crate::ai::FAMILY,
+                            0x008c_e390,
+                            crate::ai::run_008ce180::word_at_8c(e, crate::word_as(cast))
+                        ) == 0
+                    {
                         blocked = true;
                     }
                 }

@@ -110,10 +110,8 @@ const DECAL_SCALE_MIN: u32 = 0x004a_40a0;
 const DECAL_SCALE_MAX: u32 = 0x004a_40c0;
 const DECAL_CREATE: u32 = 0x0062_2a70;
 const DECAL_SET_FLAG: u32 = 0x0062_33c0;
-const DECAL_CASTER_ADD: u32 = 0x0062_31a0;
 const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
 const COLLECTOR_DESTROY: u32 = 0x0062_d4b0;
-const DECAL_COLLECT: u32 = 0x0062_3090;
 const LIST_ENTRY: u32 = 0x0062_e150;
 const HIT_RECORD_CONSTRUCT: u32 = 0x004a_37b0;
 const CELL_ADD_HIT: u32 = 0x004a_3fe0;
@@ -126,7 +124,6 @@ const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
 const PICK_SET_FILTER: u32 = 0x004a_3f70;
 const PICK_SET_COLLECTOR: u32 = 0x004a_3fb0;
-const PICK_RESULT_HOLDER: u32 = 0x008c_dd90;
 const PICK_RESULT_RECORD: u32 = 0x004a_46b0;
 const PICK_RECORD_NORMAL: u32 = 0x004a_3970;
 const RAY_COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
@@ -668,10 +665,27 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
         let cell = parent_cell(e, actor);
         let cell_object = cell_object(e, cell);
         if cell_object != 0 {
-            e.call(DECAL_CASTER_ADD, &args![decal, cell_object]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x0062_31a0,
+                crate::havok::decal_caster::decal_caster_add(
+                    e,
+                    crate::word_as(decal),
+                    crate::word_as(cell_object)
+                )
+            );
             let collector = f.at(0x208);
             e.call(COLLECTOR_CONSTRUCT, &args![collector]);
-            e.call(DECAL_COLLECT, &args![decal, point, collector]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x0062_3090,
+                crate::havok::decal_caster::pair_records(
+                    e,
+                    crate::word_as(decal),
+                    crate::word_as(point),
+                    crate::word_as(collector)
+                )
+            );
             let list = collector_list(e, collector);
             let count = list_count(e, list);
             if count != 0 {
@@ -843,7 +857,11 @@ pub(super) fn setting_float(e: &mut Engine, setting: u32) -> f32 {
 
 /// The record `index` of the pick data's results.
 fn pick_result(e: &mut Engine, pick: u32, index: i32) -> u32 {
-    let holder = e.call(PICK_RESULT_HOLDER, &args![pick]).u32();
+    let holder = typed_call!(
+        FAMILY,
+        0x008c_dd90,
+        super::run_008caa70::word_at_a8(e, crate::word_as(pick))
+    );
     let list = at_10(e, holder);
     e.call(PICK_RESULT_RECORD, &args![list, index]).u32()
 }
@@ -942,7 +960,11 @@ fn second_hit_decal(
     e.call(RAY_COLLECTOR_CONSTRUCT, &args![collector]);
     e.call(PICK_SET_COLLECTOR, &args![pick, collector]);
     e.vcall(cell_object, VSLOT_CAST_RAY, &args![pick]);
-    let holder = e.call(PICK_RESULT_HOLDER, &args![pick]).u32();
+    let holder = typed_call!(
+        FAMILY,
+        0x008c_dd90,
+        super::run_008caa70::word_at_a8(e, crate::word_as(pick))
+    );
     let results = at_10(e, holder);
     let count = list_count(e, results);
     let mut index = 0;

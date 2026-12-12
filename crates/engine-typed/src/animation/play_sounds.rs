@@ -28,45 +28,29 @@ const FLOAT_MAX: u32 = 0x0102_3850;
 const PLAYER: u32 = 0x011d_ea3c;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DEFAULT_POSITION: u32 = 0x011f_426c;
-/// `_strnicmp`, `strchr`, a string copy into a 32-byte buffer, and a sound handle's destructor.
-const STRNICMP: u32 = 0x00ec_7ec0;
 const STRCHR: u32 = 0x0043_b9d0;
 const COPY_STRING: u32 = 0x0040_46f0;
-const SOUND_HANDLE_DESTROY: u32 = 0x0048_3710;
 /// The window's begin and end, the text keys, a key's time, its text, the fixed string's
 /// characters, the sound by name, the actor's node, the audio object, the moving-sound stop, the
 /// hit shader, the sound's data and flags, the position test, the handle by numeric id, its
 /// assignment, its node and position setters and its 3D flag.
 const WINDOW_BEGIN: u32 = 0x0050_7b00;
-const WINDOW_END: u32 = 0x0059_8040;
-const TEXT_KEYS: u32 = 0x0070_0300;
-const KEY_LIST: u32 = 0x0049_5f30;
 const KEY_TEXT: u32 = 0x0071_7e50;
 const FIXED_STRING_CHARS: u32 = 0x0043_b1b0;
 const SOUND_BY_NAME: u32 = 0x0046_16c0;
 const ACTOR_NODE: u32 = 0x1d0;
-const AUDIO: u32 = 0x0045_3a70;
-const STOP_MOVING_SOUNDS: u32 = 0x00ad_8570;
 const PLAY_HIT_SHADER: u32 = 0x0096_2290;
 const SOUND_DATA: u32 = 0x004e_75d0;
-const SOUND_FLAGS: u32 = 0x005e_39b0;
 const CAN_PLAY_AT: u32 = 0x0082_eca0;
 const HANDLE_BY_ID: u32 = 0x00ad_73b0;
-const HANDLE_ASSIGN: u32 = 0x0041_8900;
-const HANDLE_CTOR: u32 = 0x0041_a250;
-const NODE_POSITION: u32 = 0x0045_bb80;
 const HANDLE_SET_NODE: u32 = 0x00ad_8f20;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const HANDLE_SET_3D: u32 = 0x00ad_8830;
 /// The fixed string's constructor and destructor, the key time, and the state test.
 const FIXED_STRING_MAKE: u32 = 0x0043_8170;
 const FIXED_STRING_FREE: u32 = 0x0043_81b0;
-const KEY_TIME: u32 = 0x006a_7f50;
-const STATE_TEST: u32 = 0x0080_41a0;
 /// The tail's checks: a sequence's word, a time and something else.
 const AFTER_KEYS: u32 = 0x0059_bb30;
-const LIMIT: u32 = 0x0063_9aa0;
-const END: u32 = 0x0059_8040;
 const OTHER: u32 = 0x0050_8100;
 
 /// The frame's size below EBP; every address-taken local lives at `frame + FRAME - offset`.
@@ -97,7 +81,13 @@ fn parity_even(value: u8) -> bool {
 /// when the sequence's word at `0059bb30` is zero, false; when its `00639aa0` time is `-FLT_MAX`
 /// or `00598040` is below `00508100`, false; else true.
 pub fn play_sounds(e: &mut Engine, sequence: Ptr, actor: Ptr) -> bool {
-    if sequence.is_null() || e.call(STATE_TEST, &args![sequence]).u32() != 1 {
+    if sequence.is_null()
+        || typed_call!(
+            crate::ai::FAMILY,
+            0x0080_41a0,
+            crate::ai::actor_frame::generic_location(e, crate::word_as(sequence))
+        ) != 1
+    {
         return false;
     }
     e.with_stack(FRAME, |e, frame| {
@@ -107,12 +97,20 @@ pub fn play_sounds(e: &mut Engine, sequence: Ptr, actor: Ptr) -> bool {
     if e.call(AFTER_KEYS, &args![sequence]).u32() == 0 {
         return false;
     }
-    let limit = e.call(LIMIT, &args![sequence]).f64();
+    let limit = f64::from(typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9aa0,
+        crate::sky::precipitation::float_at_48(e, crate::word_as(sequence))
+    ));
     let negative_max = -x87_load32(e.mem.u32(FLOAT_MAX));
     if !parity_even(fpu_compare(negative_max, limit) & 0x44) {
         return false;
     }
-    let end = e.call(END, &args![sequence]).f64();
+    let end = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0059_8040,
+        crate::forms::media::level_float(e, crate::word_as(sequence))
+    ));
     let other = e.call(OTHER, &args![sequence]).f64();
     fpu_compare(other, end) & 0x41 != 0
 }
@@ -125,7 +123,11 @@ fn keys(e: &mut Engine, sequence: Ptr, actor: Ptr, at: &dyn Fn(u32) -> u32) {
         x87_store32(value)
     };
     let end_bits = {
-        let value = e.call(WINDOW_END, &args![sequence]).f64();
+        let value = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0059_8040,
+            crate::forms::media::level_float(e, crate::word_as(sequence))
+        ));
         x87_store32(value)
     };
     let begin = x87_load32(begin_bits);
@@ -141,9 +143,26 @@ fn keys(e: &mut Engine, sequence: Ptr, actor: Ptr, at: &dyn Fn(u32) -> u32) {
     let count_slot = at(0x20);
     e.mem.set_u32(count_slot, 0);
     let mut text_keys = 0u32;
-    if e.call(TEXT_KEYS, &args![sequence]).u32() != 0 {
-        let holder = e.call(TEXT_KEYS, &args![sequence]).u32();
-        text_keys = e.call(KEY_LIST, &args![holder, count_slot]).u32();
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0070_0300,
+        crate::interface::interface_ranges::fn_00700300(e, crate::word_as(sequence))
+    ) != 0
+    {
+        let holder = typed_call!(
+            crate::interface::FAMILY,
+            0x0070_0300,
+            crate::interface::interface_ranges::fn_00700300(e, crate::word_as(sequence))
+        );
+        text_keys = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_5f30,
+            crate::animation::anim_object::text_key_entries(
+                e,
+                crate::word_as(holder),
+                crate::word_as(count_slot)
+            )
+        );
     }
     let mut index = 0u32;
     while index < e.mem.u32(count_slot) {
@@ -190,7 +209,11 @@ fn key_play(
     wrapped: bool,
     at: &dyn Fn(u32) -> u32,
 ) {
-    let time = x87_load32(x87_store32(e.call(KEY_TIME, &args![key]).f64()));
+    let time = x87_load32(x87_store32(typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7f50,
+        crate::pathing::search::first_float(e, crate::word_as(key))
+    )));
     let mut play = false;
     let mut node = 0u32;
     let normal_window = |play: &mut bool| {
@@ -213,10 +236,32 @@ fn key_play(
     } else {
         normal_window(&mut play);
     }
-    if play && e.call(STRNICMP, &args![SOUND_PREFIX, text, 7u32]).u32() != 0 {
+    if play
+        && engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ec0,
+            crate::crt::string::strnicmp(
+                e,
+                crate::word_as(SOUND_PREFIX),
+                crate::word_as(text),
+                7u32
+            )
+        ))
+        .u32()
+            != 0
+    {
         play = false;
-        if e.call(STRNICMP, &args![STOP_SOUNDS_PREFIX, text, 0x11u32])
-            .u32()
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ec0,
+            crate::crt::string::strnicmp(
+                e,
+                crate::word_as(STOP_SOUNDS_PREFIX),
+                crate::word_as(text),
+                0x11u32
+            )
+        ))
+        .u32()
             == 0
         {
             let buffer = at(0x84);
@@ -239,15 +284,34 @@ fn key_play(
                 }
             }
             if node != 0 {
-                let audio = e.call(AUDIO, &args![]).u32();
-                e.call(
-                    STOP_MOVING_SOUNDS,
-                    &args![audio, node, 1.0f32.to_bits(), 0x4000_0000u32],
+                let audio = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0045_3a70,
+                    crate::game_update::readers::audio(e)
+                );
+                typed_call!(
+                    crate::audio::FAMILY,
+                    0x00ad_8570,
+                    crate::audio::bsaudio::bs_audio_stop_moving_sounds(
+                        e,
+                        crate::word_as(audio),
+                        crate::word_as(node),
+                        crate::word_as(1.0f32.to_bits()),
+                        0x4000_0000u32
+                    )
                 );
             }
-        } else if e
-            .call(STRNICMP, &args![HIT_SHADER_PREFIX, text, 0xfu32])
-            .u32()
+        } else if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ec0,
+            crate::crt::string::strnicmp(
+                e,
+                crate::word_as(HIT_SHADER_PREFIX),
+                crate::word_as(text),
+                0xfu32
+            )
+        ))
+        .u32()
             == 0
         {
             let player = e.mem.u32(PLAYER);
@@ -294,26 +358,50 @@ fn data_flags(e: &mut Engine, sound: u32, out: u32) -> u32 {
 /// temporary at `temp`, assigned to `handle`, and the temporary destroyed.
 fn make_handle(e: &mut Engine, handle: u32, sound: u32, flags: u32, temp: u32) {
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
-    let audio = e.call(AUDIO, &args![]).u32();
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
     let made = e
         .call(HANDLE_BY_ID, &args![audio, temp, form_id, flags])
         .u32();
-    e.call(HANDLE_ASSIGN, &args![handle, made]);
-    e.call(SOUND_HANDLE_DESTROY, &args![temp]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_8900,
+        crate::extra_data::access::sound_handle_copy(
+            e,
+            crate::word_as(handle),
+            crate::word_as(made)
+        )
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(temp))
+    );
 }
 
 /// The playing part of `PlaySounds` for a found sound.
 fn sound_play(e: &mut Engine, actor: Ptr, sound: u32, node: u32, at: &dyn Fn(u32) -> u32) {
     let mut node = node;
     let handle = at(0xb4);
-    e.call(HANDLE_CTOR, &args![handle]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_a250,
+        crate::extra_data::access::sound_handle_init(e, crate::word_as(handle))
+    );
     let mut position = [
         e.mem.u32(DEFAULT_POSITION),
         e.mem.u32(DEFAULT_POSITION.wrapping_add(4)),
         e.mem.u32(DEFAULT_POSITION.wrapping_add(8)),
     ];
     let data = data_flags(e, sound, at(0xdc));
-    let mut flags = e.call(SOUND_FLAGS, &args![data]).u32();
+    let mut flags = typed_call!(
+        crate::forms::FAMILY,
+        0x005e_39b0,
+        crate::forms::run_005e::map_sound_flags(e, crate::word_as(data))
+    );
     let two_d =
         data_flags(e, sound, at(0x100)) & 0x40 != 0 && data_flags(e, sound, at(0x124)) & 0x800 == 0;
     let flagged = flags & 0x10 != 0;
@@ -339,10 +427,18 @@ fn sound_play(e: &mut Engine, actor: Ptr, sound: u32, node: u32, at: &dyn Fn(u32
             super::anim_group_sequence::set_flag_20000(e, Ptr::new(object), 1)
         );
         let source = if node != 0 {
-            e.call(NODE_POSITION, &args![node]).u32()
+            typed_call!(
+                crate::draw::FAMILY,
+                0x0045_bb80,
+                crate::draw::packet::world_translate(e, crate::word_as(node))
+            )
         } else {
             let object = e.vcall(actor.addr(), ACTOR_NODE, &args![]).u32();
-            e.call(NODE_POSITION, &args![object]).u32()
+            typed_call!(
+                crate::draw::FAMILY,
+                0x0045_bb80,
+                crate::draw::packet::world_translate(e, crate::word_as(object))
+            )
         };
         for (word, slot) in position.iter_mut().zip(0u32..) {
             *word = e.mem.u32(source.wrapping_add(4 * slot));
@@ -393,5 +489,9 @@ fn sound_play(e: &mut Engine, actor: Ptr, sound: u32, node: u32, at: &dyn Fn(u32
         ],
     );
     e.call(HANDLE_SET_3D, &args![handle, u32::from(flagged)]);
-    e.call(SOUND_HANDLE_DESTROY, &args![handle]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+    );
 }

@@ -94,7 +94,6 @@ const MESSAGE_ICON_SAVE: u32 = 0x0047_a240;
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 const SOUNDS_SAVE: u32 = 0x0047_b560;
-const EQUIP_TYPE_SAVE: u32 = 0x0047_9350;
 /// The consumption sound's getter (`009acce0`, the word at +0xc8, thiscall).
 const CONSUMPTION_SOUND: u32 = 0x009a_cce0;
 /// Whether saved data is byte-swapped (`00401500`, the byte at `011c54ba`), and the data block's
@@ -249,7 +248,11 @@ pub fn save_components(e: &mut Engine, this: u32) {
     e.call(SCRIPT_SAVE, &args![this.wrapping_add(SCRIPT)]);
     e.call(DESTRUCTIBLE_SAVE, &args![this.wrapping_add(DESTRUCTIBLE)]);
     e.call(SOUNDS_SAVE, &args![this.wrapping_add(SOUNDS)]);
-    e.call(EQUIP_TYPE_SAVE, &args![this.wrapping_add(EQUIP_TYPE)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_9350,
+        crate::forms::bgs_equip_type::save(e, crate::word_as(this.wrapping_add(EQUIP_TYPE)))
+    );
     typed_call!(
         forms::FAMILY,
         0x0048_5e00,

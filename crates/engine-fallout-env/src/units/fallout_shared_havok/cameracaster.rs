@@ -86,7 +86,10 @@ pub fn camera_caster_ctor(
 ) -> Ptr<CameraCaster> {
     e.call(NI_POINTER_CONSTRUCT, &args![this, 0u32]);
     e.call(NI_POINTER_CONSTRUCT, &args![this.addr() + 4, 0u32]);
-    fn_00620930(e, this, x87_quiet(radius), filter);
+    e.call(
+        0x0062_0930,
+        &engine_core::args![this, x87_quiet(radius), filter],
+    );
     this
 }
 
@@ -210,13 +213,18 @@ pub fn camera_caster_pick(
         let has_hit = frame.addr() + 0x3d0;
         let filter = frame.addr() + 0x3d4;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, start));
-        hkp_all_cd_point_collector_ctor(e, collector);
-        fn_00621290(e, input);
+        e.call(0x0062_0ff0, &engine_core::args![collector]);
+        e.call(0x0062_1290, &engine_core::args![input]);
         e.call(0x004a_3e00, &args![start, from]);
         e.call(0x004a_3e00, &args![input, to]);
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
-        fn_00c9eba0(e, phantom, start, input, collector, 0);
-        let flag = fn_00621210(e, collector, has_hit);
+        e.call(
+            0x00c9_eba0,
+            &engine_core::args![phantom, start, input, collector, 0u32],
+        );
+        let flag = e
+            .call(0x0062_1210, &engine_core::args![collector, has_hit])
+            .u32();
         result = e.call(0x0056_09f0, &args![flag]).bool();
         if result {
             // `hkpAllCdPointCollector::sortHits` (Xbox PDB).
@@ -276,7 +284,9 @@ pub fn camera_caster_pick(
                         } else if e.vcall(reference, 0xfc, &[]).bool() {
                             // `MobileObject::GetCharController` (Xbox PDB).
                             let controller = e.call(0x0093_06d0, &args![reference]).u32();
-                            if controller != 0 && fn_00621240(e, controller) {
+                            if controller != 0
+                                && e.call(0x0062_1240, &engine_core::args![controller]).bool()
+                            {
                                 found = false;
                             }
                         }
@@ -294,14 +304,14 @@ pub fn camera_caster_pick(
             if found {
                 let hits = e.call(0x0046_0140, &args![collector]).u32();
                 let point = e.call(0x0080_7770, &args![hits, index]).u32();
-                hkp_root_cd_point_assign(e, hit, point);
+                e.call(0x0062_12c0, &engine_core::args![hit, point]);
                 let position = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, hit));
                 e.call(0x0045_8620, &args![to, position]);
             } else {
                 result = false;
             }
         }
-        hkp_all_cd_point_collector_dtor(e, collector);
+        e.call(0x0062_11b0, &engine_core::args![collector]);
     });
     result
 }
@@ -312,10 +322,10 @@ pub fn camera_caster_pick(
 /// the base collector, the in-place hit array (`00621bc0` with 0), then
 /// `reset`. Returns `this`.
 pub fn hkp_all_cd_point_collector_ctor(e: &mut Engine, this: u32) -> u32 {
-    hkp_cd_point_collector_ctor(e, this);
+    e.call(0x0062_1060, &engine_core::args![this]);
     e.mem.set_u32(this, ALL_CD_POINT_COLLECTOR_VTABLE);
-    fn_00621bc0(e, this + 0x10, 0);
-    hkp_all_cd_point_collector_reset(e, this);
+    e.call(0x0062_1bc0, &engine_core::args![this + 0x10, 0u32]);
+    e.call(0x0062_1120, &engine_core::args![this]);
     this
 }
 
@@ -324,7 +334,7 @@ pub fn hkp_all_cd_point_collector_ctor(e: &mut Engine, this: u32) -> u32 {
 /// `reset`. Returns `this`.
 pub fn hkp_cd_point_collector_ctor(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(this, CD_POINT_COLLECTOR_VTABLE);
-    hkp_cd_point_collector_reset(e, this);
+    e.call(0x0062_1080, &engine_core::args![this]);
     this
 }
 
@@ -340,9 +350,9 @@ pub fn hkp_cd_point_collector_reset(e: &mut Engine, this: u32) {
 /// `hkpCdPointCollector`'s scalar deleting destructor: the destructor,
 /// then, with bit 0 of `flags`, `006210d0`. Returns `this`.
 pub fn fn_006210a0(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00621100(e, this);
+    e.call(0x0062_1100, &engine_core::args![this]);
     if flags & 1 != 0 {
-        fn_006210d0(e, this);
+        e.call(0x0062_10d0, &engine_core::args![this]);
     }
     this
 }
@@ -375,7 +385,7 @@ pub fn fn_00621100(e: &mut Engine, this: u32) {
 /// (`00626870` on +0x10) and resets the base.
 pub fn hkp_all_cd_point_collector_reset(e: &mut Engine, this: u32) {
     e.call(0x0062_6870, &args![this + 0x10]);
-    hkp_cd_point_collector_reset(e, this);
+    e.call(0x0062_1080, &engine_core::args![this]);
 }
 
 // Translated from 00621140 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -386,9 +396,9 @@ pub fn hkp_all_cd_point_collector_scalar_deleting_destructor(
     this: u32,
     flags: u32,
 ) -> u32 {
-    hkp_all_cd_point_collector_dtor(e, this);
+    e.call(0x0062_11b0, &engine_core::args![this]);
     if flags & 1 != 0 {
-        fn_00621170(e, this);
+        e.call(0x0062_1170, &engine_core::args![this]);
     }
     this
 }
@@ -405,8 +415,8 @@ pub fn fn_00621170(e: &mut Engine, block: u32) {
 /// vtable, the hit array's destructor (`00621b40`), the base destructor.
 pub fn hkp_all_cd_point_collector_dtor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, ALL_CD_POINT_COLLECTOR_VTABLE);
-    fn_00621b40(e, this + 0x10);
-    fn_00621100(e, this);
+    e.call(0x0062_1b40, &engine_core::args![this + 0x10]);
+    e.call(0x0062_1100, &engine_core::args![this]);
 }
 
 // Translated from 00621210 (decompiled, FalloutNV.exe 1.4.0.525)

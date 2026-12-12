@@ -88,10 +88,6 @@ const TYPE_BGS_BODY_PART_DATA: u32 = 0x0118_61bc;
 
 /// `TESModel` destructor body (`thiscall`, `00489070`).
 const MODEL_DESTRUCTOR: u32 = 0x0048_9070;
-/// `BGSBodyPart` constructor (`thiscall`, `005e3af0`).
-const BODY_PART_CONSTRUCTOR: u32 = 0x005e_3af0;
-/// The body part's `InitItem` (`thiscall` (part, body part data); no name in the engine map).
-const BODY_PART_INIT_ITEM: u32 = 0x005e_3d80;
 /// `__RTDynamicCast(object, 0, source type, target type, 0)`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The message function the loaders call (`cdecl`, format and words; its body returns 0 in this
@@ -149,7 +145,7 @@ fn at(this: u32, offset: u32) -> u32 {
 }
 
 /// A component pointer, or null when the object itself is null.
-fn component(object: u32, offset: u32) -> u32 {
+pub(super) fn component(object: u32, offset: u32) -> u32 {
     if object == 0 {
         0
     } else {
@@ -296,7 +292,15 @@ pub fn bgs_body_part_data_init_item(e: &mut Engine, this: Ptr) {
     for index in 0..PART_COUNT {
         let part = e.mem.u32(part_slot(this, index));
         if part != 0 {
-            e.call(BODY_PART_INIT_ITEM, &args![part, this]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005e_3d80,
+                crate::forms::run_005e::resolve_loaded_ids(
+                    e,
+                    crate::word_as(part),
+                    crate::word_as(this)
+                )
+            );
         }
     }
     let ragdoll = e.mem.u32(at(this.addr(), RAGDOLL));
@@ -355,7 +359,12 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 )
                 .addr();
                 let part = if memory != 0 {
-                    e.call(BODY_PART_CONSTRUCTOR, &args![memory]).u32()
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_3af0,
+                        crate::forms::run_005e::body_part_construct(e, crate::word_as(memory))
+                    )
+                    .addr()
                 } else {
                     0
                 };

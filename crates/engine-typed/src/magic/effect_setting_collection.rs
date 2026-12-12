@@ -30,7 +30,6 @@ const EFFECT_SETTING_CONSTRUCT: u32 = 0x0040_7020;
 /// the words at +0x64 (`008d8500`) and +0x68 (`00407800`), and the archetype at +0x98
 /// (`004078a0`).
 const SET_FLAGS: u32 = 0x005a_8060;
-const SET_BASE_COST: u32 = 0x004e_e4b0;
 const SET_WORD_64: u32 = 0x008d_8500;
 const SET_WORD_68: u32 = 0x0040_7800;
 /// Adds an effect setting to the list (`cdecl(effect)`).
@@ -179,9 +178,14 @@ pub fn create_effect(
         0x0040_8570,
         effect_setting::set_full_name(e, effect, name)
     );
-    e.call(
-        SET_BASE_COST,
-        &args![setting, x87_quiet_bits(value.to_bits())],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_e4b0,
+        crate::dispatch::decal_node::set_property_float(
+            e,
+            crate::word_as(setting),
+            crate::word_as(x87_quiet_bits(value.to_bits()))
+        )
     );
     typed_call!(
         crate::magic::FAMILY,

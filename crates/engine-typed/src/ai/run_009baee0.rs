@@ -19,32 +19,18 @@ use engine_core::{args, typed_call, Engine};
 
 /// `004fd420` (`thiscall`, `RET 4`): a flag test.
 const HAS_FLAG: u32 = 0x004f_d420;
-/// `006ab360` (`thiscall`, no stack word).
-const GET_ENTRY: u32 = 0x006a_b360;
-/// `0048cee0` (`thiscall`, no stack word).
-const ENTRY_HAS_MODEL: u32 = 0x0048_cee0;
 /// The model loader singleton pointer (`011c3b3c`) and its load (`00447080`, `thiscall`,
 /// `RET 0x18`; engine map `ModelLoader::LoadFile`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const LOAD_FILE: u32 = 0x0044_7080;
 /// `00a5d680` (`thiscall`, no stack word; engine map `NiObject::Clone_ov2`).
 const CLONE: u32 = 0x00a5_d680;
-/// `0066b0d0` (`thiscall`, `RET 4`): stores the node in the holder at +0xc.
-const SET_NODE: u32 = 0x0066_b0d0;
 /// `0062bc10` (`cdecl`, one word; engine map `TESHavokUtilities::RemoveHavokFromSceneGraph`).
 const REMOVE_HAVOK: u32 = 0x0062_bc10;
-/// `009bb240` (`thiscall`, `RET 4`; engine map `MuzzleFlash::Position3D`).
-const POSITION_3D: u32 = 0x009b_b240;
 /// `009bb7f0` (`thiscall`, no stack word; unit `fallout/ai/combat/muzzleflash`).
 const AFTER_POSITION: u32 = 0x009b_b7f0;
 /// `00a6d2d0` (`cdecl`, one word; engine map `NiTimeController::StartAnimations`).
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
-/// `00a5a040` (`thiscall`, no stack word; engine map `NiAVObject::UpdateProperties`).
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-/// `0043d410` (`thiscall`, `RET 0xc`: a float and two words): builds the update local.
-const MAKE_UPDATE: u32 = 0x0043_d410;
-/// `00a59c60` (`thiscall`, `RET 4`): updates the node with the local.
-const NODE_UPDATE: u32 = 0x00a5_9c60;
 /// The game time `float` (`011c3c08`) and the `double` subtracted from it (`01090008`).
 const GAME_TIME: u32 = 0x011c_3c08;
 const TIME_STEP: u32 = 0x0109_0008;
@@ -56,14 +42,17 @@ pub fn object_entry(e: &mut Engine, this: Ptr) -> u32 {
     let object = e.mem.u32(this.addr().wrapping_add(0x14));
     if object != 0 && typed_call!(FAMILY, 0x009b_af30, flag_test(e, Ptr::new(object))) & 0xff != 0 {
         let object = e.mem.u32(this.addr().wrapping_add(0x14));
-        return e.call(GET_ENTRY, &args![object]).u32();
+        return typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_b360,
+            crate::pathing::point::member_b4(e, crate::word_as(object))
+        )
+        .addr();
     }
     0
 }
 
 // Typed from 009baf30
-/// Unnamed in the engine map (`thiscall`, no stack word): `004fd420(8)` on `this`; its `EAX`
-/// is passed on (callers test the low byte).
 pub fn flag_test(e: &mut Engine, this: Ptr) -> u32 {
     e.call(HAS_FLAG, &args![this, 8u32]).u32()
 }
@@ -82,7 +71,13 @@ pub fn flag_test(e: &mut Engine, this: Ptr) -> u32 {
 pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
     let holder = this.addr().wrapping_add(0xc);
     let entry = typed_call!(FAMILY, 0x009b_aee0, object_entry(e, this));
-    if entry != 0 && e.call(ENTRY_HAS_MODEL, &args![entry]).u32() != 0 {
+    if entry != 0
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cee0,
+            crate::forms::component_parts::string_part_length(e, crate::word_as(entry))
+        ) != 0
+    {
         let name = e.vcall(entry, 0x14, &args![]).u32();
         let loader = e.mem.u32(MODEL_LOADER);
         let model = e
@@ -93,7 +88,15 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
             .u32();
         if model != 0 {
             let clone = e.call(CLONE, &args![model]).u32();
-            e.call(SET_NODE, &args![holder, clone]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0066_b0d0,
+                crate::scene::helpers::pointer_assign(
+                    e,
+                    crate::word_as(holder),
+                    crate::word_as(clone)
+                )
+            );
         }
     }
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder)) == 0 {
@@ -101,22 +104,48 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
     }
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
     e.call(REMOVE_HAVOK, &args![node]);
-    e.call(POSITION_3D, &args![this, placement]);
+    typed_call!(
+        super::FAMILY,
+        0x009b_b240,
+        super::actor_step::flash_position_3d(e, crate::word_as(this), crate::word_as(placement))
+    );
     e.call(AFTER_POSITION, &args![this]);
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
     e.call(START_ANIMATIONS, &args![node]);
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-    e.call(UPDATE_PROPERTIES, &args![node]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_a040,
+        crate::scene::properties::update_properties(e, crate::word_as(node))
+    );
     let time = e.global::<u32>(GAME_TIME);
     let step: f64 = e.global(TIME_STEP);
     let start = x87_store32(x87_sub(x87_load32(time), step));
     e.with_stack(0xc, |e, local| {
-        e.call(MAKE_UPDATE, &args![local, start, 1u32, 0u32]);
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(local),
+                crate::word_as(start),
+                1u8,
+                0u8
+            )
+        );
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-        e.call(NODE_UPDATE, &args![node, local]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(node), crate::word_as(local))
+        );
         let time = x87_quiet_bits(e.global::<u32>(GAME_TIME));
         e.mem.set_u32(local.addr(), time);
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-        e.call(NODE_UPDATE, &args![node, local]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(node), crate::word_as(local))
+        );
     });
 }

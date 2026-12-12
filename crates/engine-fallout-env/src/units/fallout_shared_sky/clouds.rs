@@ -149,7 +149,9 @@ fn trans_slot(this: u32, layer: i32) -> u32 {
 
 /// `layer < GetNumLayers()` (the loops' signed test, the count read again each time).
 fn below_layers(e: &mut Engine, this: u32, layer: i32) -> bool {
-    layer < clouds_get_num_layers(e, Ptr::new(this)) as i32
+    layer
+        < e.call(0x0063_4830, &engine_core::args![Ptr::<()>::new(this)])
+            .u32() as i32
 }
 
 // Translated from 00633cc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -178,8 +180,8 @@ pub fn clouds_clouds(e: &mut Engine, this: Ptr<Clouds>) -> Ptr<Clouds> {
         &args![base + 0x28, 0xcu32, 4u32, 0x0063_3e00u32],
     );
     e.mem.set_u16(base + 0x58, 0);
-    clouds_zero_geo(e, this);
-    clouds_clear_trans_textures(e, this);
+    e.call(0x0063_3d90, &engine_core::args![this]);
+    e.call(0x0063_4930, &engine_core::args![this]);
     e.mem.set_u8(base + 0x5a, 0);
     this
 }
@@ -201,7 +203,7 @@ pub fn clouds_scalar_deleting_destructor(
     this: Ptr<Clouds>,
     flags: u32,
 ) -> Ptr<Clouds> {
-    clouds_destructor(e, this);
+    e.call(0x0063_3e30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -228,8 +230,8 @@ pub fn fn_00633e00(e: &mut Engine, this: Ptr) -> u32 {
 pub fn clouds_destructor(e: &mut Engine, this: Ptr<Clouds>) {
     let base = this.addr();
     e.mem.set_u32(base, CLOUDS_VTABLE);
-    clouds_zero_geo(e, this);
-    clouds_clear_trans_textures(e, this);
+    e.call(0x0063_3d90, &engine_core::args![this]);
+    e.call(0x0063_4930, &engine_core::args![this]);
     for offset in [0x18u32, 8] {
         e.call(
             EH_VECTOR_DESTRUCT,
@@ -277,7 +279,7 @@ pub fn clouds_initialize(e: &mut Engine, this: Ptr<Clouds>, parent: u32) {
             }
             index += 1;
         }
-        fn_006340e0(e, this, count as i32);
+        e.call(0x0063_40e0, &engine_core::args![this, count as i32]);
         e.call(MODEL_DESTRUCT, &args![model]);
         e.mem.free(model);
     }
@@ -346,7 +348,7 @@ pub fn clouds_update(e: &mut Engine, this: Ptr<Clouds>, sky: u32, time: f32) {
             layer += 1;
         }
     }
-    if fn_00634870(e, sky) != 0 || e.mem.u8(base + 0x5a) != 0 {
+    if e.call(0x0063_4870, &engine_core::args![sky]).u32() != 0 || e.mem.u8(base + 0x5a) != 0 {
         e.mem.set_u8(base + 0x5a, 0);
         if last != 0 {
             let mut layer = 0i32;
@@ -355,10 +357,12 @@ pub fn clouds_update(e: &mut Engine, this: Ptr<Clouds>, sky: u32, time: f32) {
                 e.call(STRING_CONSTRUCT, &args![string]);
                 let geometry = pointer_get(e, cloud_slot(base, layer));
                 e.call(GET_PROPERTY, &args![geometry, 3u32]);
-                let texture = fn_006347a0(e, current, layer);
+                let texture = e
+                    .call(0x0063_47a0, &engine_core::args![current, layer])
+                    .u32();
                 if texture != 0 && e.call(TEXTURE_HAS_NAME, &args![texture]).u32() != 0 {
                     texture_path(e, string, texture);
-                    fn_00634890(e, sky);
+                    e.call(0x0063_4890, &engine_core::args![sky]);
                     let path = pointer_get(e, string);
                     e.call(LOAD_TEXTURE_0063FB70, &args![trans_slot(base, layer), path]);
                 } else {
@@ -392,7 +396,10 @@ pub fn clouds_update(e: &mut Engine, this: Ptr<Clouds>, sky: u32, time: f32) {
             }
             if last == 0 {
                 let texture = pointer_get(e, trans_slot(base, layer));
-                fn_006348e0(e, Ptr::new(sky_property), texture);
+                e.call(
+                    0x0063_48e0,
+                    &engine_core::args![Ptr::<()>::new(sky_property), texture],
+                );
                 pointer_assign(e, trans_slot(base, layer), 0);
                 e.call(SET_BLEND_TEXTURE, &args![sky_property, 0u32]);
                 e.call(SET_BLEND_VALUE, &args![sky_property, 0.0f32.to_bits()]);
@@ -429,7 +436,12 @@ fn update_layer_motion(
     };
     let property = if is_sky { shade(e) } else { 0 };
     if property != 0 {
-        let color = clouds_get_color(e, Ptr::new(base), layer);
+        let color = e
+            .call(
+                0x0063_4850,
+                &engine_core::args![Ptr::<()>::new(base), layer],
+            )
+            .u32();
         e.with_stack(0x1c, |e, local| {
             let local = local.addr();
             for word in 0..3 {
@@ -455,8 +467,18 @@ fn update_layer_motion(
         .call(SETTING_FLOAT_VALUE, &args![CLOUD_SPEED_SETTING])
         .u32();
     let scale_bits = x87_quiet_bits(e.mem.u32(scale));
-    let mut speed =
-        fn_006347c0(e, Ptr::new(current), layer, f32::from_bits(scale_bits), 0.0).to_bits();
+    let mut speed = e
+        .call(
+            0x0063_47c0,
+            &engine_core::args![
+                Ptr::<()>::new(current),
+                layer,
+                f32::from_bits(scale_bits),
+                0.0f32
+            ],
+        )
+        .f32()
+        .to_bits();
     if last != 0 {
         let percent = e.call(SKY_WEATHER_PERCENT, &args![sky]).f64();
         speed = x87_store32(x87_mul(percent, x87_m32(speed)));
@@ -467,7 +489,17 @@ fn update_layer_motion(
             .call(SETTING_FLOAT_VALUE, &args![CLOUD_SPEED_SETTING])
             .u32();
         let scale_bits = x87_quiet_bits(e.mem.u32(scale));
-        let last_speed = fn_006347c0(e, Ptr::new(last), layer, f32::from_bits(scale_bits), 0.0);
+        let last_speed = e
+            .call(
+                0x0063_47c0,
+                &engine_core::args![
+                    Ptr::<()>::new(last),
+                    layer,
+                    f32::from_bits(scale_bits),
+                    0.0f32
+                ],
+            )
+            .f32();
         speed = x87_store32(x87_add(
             x87_mul(x87_load32(last_speed.to_bits()), rest),
             x87_m32(speed),
@@ -478,7 +510,10 @@ fn update_layer_motion(
         x87_mul(wind, x87_m32(time.to_bits())),
         x87_m32(speed),
     ));
-    fn_006348b0(e, layer as u16, f32::from_bits(x87_quiet_bits(offset)));
+    e.call(
+        0x0063_48b0,
+        &engine_core::args![layer as u16, f32::from_bits(x87_quiet_bits(offset))],
+    );
 }
 
 /// One layer of `Update`'s base map loop (no last weather, modes 3 and 2).
@@ -487,7 +522,9 @@ fn set_layer_base_map(e: &mut Engine, base: u32, current: u32, layer: i32) {
     e.call(STRING_CONSTRUCT, &args![string]);
     let geometry = pointer_get(e, cloud_slot(base, layer));
     let property = e.call(GET_PROPERTY, &args![geometry, 3u32]).u32();
-    let texture = fn_006347a0(e, current, layer);
+    let texture = e
+        .call(0x0063_47a0, &engine_core::args![current, layer])
+        .u32();
     if texture != 0 && e.call(TEXTURE_HAS_NAME, &args![texture]).u32() != 0 {
         texture_path(e, string, texture);
         let pointer = e.mem.alloc(4);
@@ -499,11 +536,17 @@ fn set_layer_base_map(e: &mut Engine, base: u32, current: u32, layer: i32) {
         );
         let loaded = pointer_get(e, pointer);
         if loaded != 0 {
-            fn_006348e0(e, Ptr::new(property), loaded);
+            e.call(
+                0x0063_48e0,
+                &engine_core::args![Ptr::<()>::new(property), loaded],
+            );
             let fixed = e.mem.alloc(4);
             let path = pointer_get(e, string);
             let name = e.call(FIXED_STRING_CONSTRUCT, &args![fixed, path]).u32();
-            fn_00634900(e, Ptr::new(property), name);
+            e.call(
+                0x0063_4900,
+                &engine_core::args![Ptr::<()>::new(property), name],
+            );
             e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
             e.mem.free(fixed);
             e.call(SET_BLEND_VALUE, &args![property, 0.0f32.to_bits()]);
@@ -638,8 +681,14 @@ pub fn clouds_remove_textures(e: &mut Engine, this: Ptr<Clouds>) {
                 .call(DYNAMIC_CAST, &args![SKY_SHADER_PROPERTY_RTTI, property])
                 .u32();
             if sky_property != 0 {
-                fn_006348e0(e, Ptr::new(sky_property), 0);
-                fn_00634900(e, Ptr::new(sky_property), EMPTY_FIXED_STRING_OBJECT);
+                e.call(
+                    0x0063_48e0,
+                    &engine_core::args![Ptr::<()>::new(sky_property), 0u32],
+                );
+                e.call(
+                    0x0063_4900,
+                    &engine_core::args![Ptr::<()>::new(sky_property), EMPTY_FIXED_STRING_OBJECT],
+                );
             }
         }
         layer += 1;

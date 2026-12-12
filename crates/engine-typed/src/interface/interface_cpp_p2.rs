@@ -67,8 +67,6 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const RENDERED_MENU_CTOR: u32 = 0x0070_5fe0;
 /// Size of a `FORenderedMenu`.
 const RENDERED_MENU_SIZE: u32 = 0xf0;
-/// `00705fc0` on the rendered menu: takes that node.
-const RENDERED_MENU_SET_NODE: u32 = 0x0070_5fc0;
 /// `InterfaceManager::EnterRenderedMenu` (Xbox PDB), on the manager.
 const ENTER_RENDERED_MENU: u32 = 0x0071_81d0;
 /// The object `00408d60` is called on.
@@ -371,7 +369,15 @@ fn enter_rendered_menu(e: &mut Engine, menu: u32) {
     // `00984f60`: the menu stored at the rendered menu's `+0x18`.
     e.mem.set_u32(rendered.wrapping_add(0x18), menu);
     let node = in_place::tile_node(e, menu);
-    e.call(RENDERED_MENU_SET_NODE, &args![rendered, node]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5fc0,
+        crate::interface::interface_ranges::fn_00705fc0(
+            e,
+            crate::word_as(rendered),
+            crate::word_as(node)
+        )
+    );
     let current = manager(e);
     e.call(ENTER_RENDERED_MENU, &args![current, rendered]);
 }
@@ -1709,10 +1715,6 @@ pub fn interface_copy_or_deep_copy_node(e: &mut Engine, node: u32) -> u32 {
 const MANAGER_IS_IN_PIPBOY_MENU: u32 = 0x0071_78a0;
 /// `InterfaceManager::IsCurrentRenderedMenuTopmost` (Xbox PDB), static.
 const MANAGER_IS_CURRENT_RENDERED_MENU_TOPMOST: u32 = 0x0071_7990;
-/// `00726070`: returns the word at `+4` of its object (a list's first node,
-/// an item's count, a menu's tile).
-/// `BSAnimGroupSequence::PlaySounds` (Xbox PDB), `cdecl`.
-const ANIM_GROUP_PLAY_SOUNDS: u32 = 0x004e_ef00;
 /// Trait ids of a menu tile that `Interface::IsRenderedMenu` reads
 /// (truncated to integers): the first is compared with `0x70`, the second
 /// with `0x421`, `0x41f` and `0x40c`.
@@ -1731,8 +1733,6 @@ const RETURNED_FLAG: u32 = 0x011c_70eb;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const STRING_DESTROY: u32 = 0x0040_37d0;
-/// `00438390` on a string: `Set(characters)`.
-const STRING_ASSIGN: u32 = 0x0043_8390;
 /// `Tile::TextToTrait` (Xbox PDB), `cdecl`: the trait id of a name.
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// `Menu::RenderTemplate` (Xbox PDB), on the menu: parent tile, template
@@ -1750,10 +1750,6 @@ const TRAIT_0FB1: u32 = 0xfb1;
 const TILE_SET_PARENT: u32 = 0x00a0_87d0;
 /// `Menu::SetMenuTile` (Xbox PDB), on the menu: tile, a word.
 const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-/// `007ab690`: constructor of the menu object (vtable `010757fc`) that
-/// `HandleQueuedMenuOpen` builds for queued menu kind 9 (the tile it is given
-/// is named "Player Name Entry Menu").
-const NAME_ENTRY_MENU_CONSTRUCT: u32 = 0x007a_b690;
 /// `00409480` on the tile: takes that menu.
 const NAME_ENTRY_MENU_FINISH: u32 = 0x0040_9480;
 /// The tile name `HandleQueuedMenuOpen` gives queued menu kind 9.
@@ -1809,9 +1805,7 @@ const TILE_MEMBER_AT_2C_SECOND: u32 = 0x0066_b0d0;
 const RETURNED_SCALE: u32 = 0x0101_6264;
 /// Static menu functions `00709ae0` .. `00709b40` forward to.
 const SURGERY_MENU_FN: u32 = 0x007e_47a0;
-const LOCKPICK_MENU_FN: u32 = 0x0078_e7c0;
 const SLOT_MACHINE_MENU_FN: u32 = 0x007c_19c0;
-const ROULETTE_MENU_FN: u32 = 0x007b_bcf0;
 const HUD_MAIN_MENU_FN: u32 = 0x0077_f0d0;
 
 /// Item stats display (`00707e30`): the exe's strings and constants, and the
@@ -2024,8 +2018,15 @@ pub fn fn_00707950(e: &mut Engine, this: u32, value: u8) {
 /// `004eef00`), whose answer it answers (the exe ends on that call and leaves
 /// its `EAX`; the caller tests `AL`).
 pub fn fn_00707970(e: &mut Engine, sequence: u32) -> bool {
-    e.call(ANIM_GROUP_PLAY_SOUNDS, &args![sequence, 0u32])
-        .bool()
+    typed_call!(
+        crate::animation::FAMILY,
+        0x004e_ef00,
+        crate::animation::play_sounds::play_sounds(
+            e,
+            crate::word_as(sequence),
+            engine_core::Ptr::new(0)
+        )
+    )
 }
 
 // Typed from 00707990
@@ -2215,7 +2216,15 @@ pub fn initialize_tabline(
             let size = tile_float(e, button, TRAIT_0FB1);
             total = total.wrapping_add(float_to_int(e, size));
             count += 1;
-            e.call(STRING_ASSIGN, &args![string, name_at(count as usize)]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_8390,
+                crate::extra_data::object_templates::fn_00438390(
+                    e,
+                    crate::word_as(string),
+                    crate::word_as(name_at(count as usize))
+                )
+            );
         }
         // The exe's `FISUB` and `FIDIV` (the count plus one as a signed word), each a 24-bit
         // step, then `_ftol2`.
@@ -2250,7 +2259,15 @@ pub fn initialize_tabline(
                 .wrapping_add(left_line_length)
                 .wrapping_add(position);
             index += 1;
-            e.call(STRING_ASSIGN, &args![string, name_at(index)]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_8390,
+                crate::extra_data::object_templates::fn_00438390(
+                    e,
+                    crate::word_as(string),
+                    crate::word_as(name_at(index))
+                )
+            );
         }
         e.call(STRING_DESTROY, &args![string]);
     });
@@ -2272,7 +2289,15 @@ pub fn interface_initialize_tabline(e: &mut Engine, words: &[u32]) -> Ret {
 /// Assigns `name` to the string at `+0x20` of `this` (a tile's name):
 /// `00438390`.
 pub fn fn_00707e10(e: &mut Engine, this: u32, name: u32) {
-    e.call(STRING_ASSIGN, &args![this + 0x20, name]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8390,
+        crate::extra_data::object_templates::fn_00438390(
+            e,
+            crate::word_as(this + 0x20),
+            crate::word_as(name)
+        )
+    );
 }
 
 // Typed from 00707e30
@@ -2330,11 +2355,7 @@ fn item_form(e: &Engine, item: u32) -> u32 {
     e.mem.u32(item.wrapping_add(8))
 }
 
-/// The form's type byte (`00401170`: its `+4`).
-#[inline(always)]
-pub(super) fn form_type(e: &Engine, form: u32) -> u32 {
-    u32::from(e.mem.u8(form.wrapping_add(4)))
-}
+pub(super) use super::interface_ranges::in_place::form_type;
 
 /// A game setting's string (`00403df0` on the setting object).
 #[inline(always)]
@@ -3050,7 +3071,15 @@ pub fn interface_handle_queued_menu_open(e: &mut Engine) {
                     };
                     let block = e.call(OPERATOR_NEW, &args![0x2cu32]).u32();
                     let menu = if block != 0 {
-                        e.call(NAME_ENTRY_MENU_CONSTRUCT, &args![block]).u32()
+                        typed_call!(
+                            crate::interface::FAMILY,
+                            0x007a_b690,
+                            crate::interface::interface_ranges::fn_007ab690(
+                                e,
+                                crate::word_as(block)
+                            )
+                        )
+                        .addr()
                     } else {
                         0
                     };
@@ -3257,7 +3286,11 @@ pub fn fn_00709ae0(e: &mut Engine) {
 // Typed from 00709af0
 /// Static wrapper: calls `0078e7c0` (the lockpick menu).
 pub fn fn_00709af0(e: &mut Engine) {
-    e.call(LOCKPICK_MENU_FN, &[]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0078_e7c0,
+        crate::interface::lock_pick_menu::fn_0078e7c0(e)
+    );
 }
 
 // Typed from 00709b00
@@ -3279,7 +3312,11 @@ pub fn fn_00709b10(e: &mut Engine) {
 // Typed from 00709b20
 /// Static wrapper: calls `007bbcf0` (the roulette menu).
 pub fn fn_00709b20(e: &mut Engine) {
-    e.call(ROULETTE_MENU_FN, &[]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007b_bcf0,
+        crate::interface::roulette_menu::fn_007bbcf0(e)
+    );
 }
 
 // Typed from 00709b30

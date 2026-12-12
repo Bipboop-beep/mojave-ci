@@ -53,27 +53,11 @@ const SAVE_LOAD_OBJECT: u32 = 0x011d_e45c;
 const SAVE_LOAD_VERSION: u32 = 0x008d_f040;
 const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
 const SAVE_LOAD_READ: u32 = 0x0085_79e0;
-/// A load buffer's read (`00864980`, `RET 8`: address, size).
-const LOAD_BUFFER_READ: u32 = 0x0086_4980;
-/// The owner's target (`00537bd0`), the accumulation root's name lookup (`00413f40`), the base
-/// ID-tag tread test (`00a31910`), the fixed string's characters (`0043b1b0`), the string
-/// comparison (`00404dc0`), the warning printer (`005b5e40`) and its message (`010238b0`).
-const OWNER_TARGET: u32 = 0x0053_7bd0;
-const NAME_OF: u32 = 0x0041_3f40;
 const FIXED_STRING_CHARS: u32 = 0x0043_b1b0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const WARNING: u32 = 0x005b_5e40;
 const NO_NAME_MESSAGE: u32 = 0x0102_38b0;
-/// The base bodies and helpers the wrappers forward to: the clone (`00a344f0`), the viewer
-/// strings (`00a34540`), the destructor (`00a35640`), the sequence's scaled time (`00a30970`),
-/// deactivate (`00a35030`), and the temporary sequence's builder (`00a35700`).
-const SEQUENCE_DESTRUCTOR: u32 = 0x00a3_5640;
 const DEACTIVATE_BASE: u32 = 0x00a3_5030;
-const BUILD_TEMPORARY: u32 = 0x00a3_5700;
-/// The temporary pointer's init (`00633c90`), the game heap (`00aa13e0`) and the sequence's
-/// constructor (`004ee9f0`).
-const POINTER_INIT: u32 = 0x0063_3c90;
-const GAME_HEAP: u32 = 0x00aa_13e0;
 const SEQUENCE_CONSTRUCT: u32 = 0x004e_e9f0;
 /// The `NiObjectNET` controller lookup (`00a5c570`) with the RTTI records it is asked for
 /// (`NiTimeController`'s and the multi-target transform controller's), and the object the
@@ -152,7 +136,14 @@ pub fn destructor(e: &mut Engine, this: u32) {
         0x0045_cec0,
         dispatch::refs::release_held(e, Ptr::new(at(this, SEQUENCE_ANIM_GROUP)))
     );
-    e.call(SEQUENCE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x00a3_5640,
+        crate::animation::controller_sequence::ni_controller_sequence_destructor(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 004eeb60
@@ -164,9 +155,30 @@ pub fn destructor(e: &mut Engine, this: u32) {
 /// released (`0045cec0`).
 pub fn make_sequence(e: &mut Engine, first: u32, second: u32, result: Ptr) {
     e.with_stack(4, |e, temp| {
-        e.call(POINTER_INIT, &args![temp, 0u32]);
-        e.call(BUILD_TEMPORARY, &args![first, second, temp]);
-        let block = e.call(GAME_HEAP, &args![0x78u32]).u32();
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(temp),
+                engine_core::Ptr::new(0)
+            )
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x00a3_5700,
+            crate::animation::controller_sequence::fn_00a35700(
+                e,
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(temp)
+            )
+        );
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x78u32)
+        );
         let sequence = if block != 0 {
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, temp));
             e.call(SEQUENCE_CONSTRUCT, &args![block, 0u32, object])
@@ -241,7 +253,11 @@ pub fn rebind_by_tags(e: &mut Engine, this: Ptr) {
         return;
     }
     let owner = e.mem.u32(at(base, SEQUENCE_OWNER));
-    let target = e.call(OWNER_TARGET, &args![owner]).u32();
+    let target = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7bd0,
+        crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(owner))
+    );
     let accum_root = e.mem.u32(at(base, SEQUENCE_ACCUM_ROOT));
     if accum_root != 0 {
         let name = typed_call!(
@@ -272,7 +288,11 @@ pub fn rebind_by_tags(e: &mut Engine, this: Ptr) {
 /// `00a31910`'s third word; its `EAX` is passed back.
 pub fn id_tag_tread_test(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
     let owner = e.mem.u32(at(this.addr(), SEQUENCE_OWNER));
-    let target = e.call(OWNER_TARGET, &args![owner]).u32();
+    let target = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7bd0,
+        crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(owner))
+    );
     u32::from(typed_call!(
         FAMILY,
         0x00a3_1910,
@@ -289,7 +309,11 @@ pub fn id_tag_tread_test(e: &mut Engine, this: Ptr, first: u32, second: u32) -> 
 pub fn rebind_by_names(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let owner = e.mem.u32(at(base, SEQUENCE_OWNER));
-    let target = e.call(OWNER_TARGET, &args![owner]).u32();
+    let target = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7bd0,
+        crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(owner))
+    );
     if e.mem.u32(at(base, SEQUENCE_ACCUM_ROOT)) != 0 {
         let found = e
             .vcall(target, 0x8c, &args![at(base, SEQUENCE_ACCUM_ROOT_NAME)])
@@ -343,7 +367,11 @@ pub fn get_priority(e: &mut Engine, this: Ptr, name: u32, index_out: Ptr) -> u8 
         let tag_name = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, tag));
         let chars = e.call(FIXED_STRING_CHARS, &args![tag_name]).u32();
         if chars == 0 {
-            let own_name = e.call(NAME_OF, &args![base]).u32();
+            let own_name = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_3f40,
+                crate::extra_data::records::plane_center(e, crate::word_as(base))
+            );
             let own_chars = e.call(FIXED_STRING_CHARS, &args![own_name]).u32();
             e.call(WARNING, &args![NO_NAME_MESSAGE, own_chars]);
         }
@@ -371,17 +399,47 @@ pub fn save_game(e: &mut Engine, this: Ptr, buffer: Ptr, time: f32) {
         let time_slot = locals.addr();
         let state_slot = time_slot + 4;
         e.mem.set_u32(time_slot, sum);
-        e.call(0x0086_5e50, &args![buffer, time_slot, 4u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(time_slot),
+                4u32,
+                0u32
+            )
+        );
         let state = e.mem.u8(at(base, SEQUENCE_STATE));
         e.mem.set_u8(state_slot, state);
-        e.call(0x0086_5e50, &args![buffer, state_slot, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(state_slot),
+                1u32,
+                0u32
+            )
+        );
     });
     for field in [
         SEQUENCE_LAST_TIME,
         SEQUENCE_WEIGHTED_LAST_TIME,
         SEQUENCE_DEST_FRAME,
     ] {
-        e.call(0x0086_5e50, &args![buffer, at(base, field), 4u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(base, field)),
+                4u32,
+                0u32
+            )
+        );
     }
 }
 
@@ -533,12 +591,30 @@ pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: Ptr, time: f32) {
         let value = locals.addr();
         let state = value + 7;
         e.mem.set_u32(value, 0.0f32.to_bits());
-        e.call(LOAD_BUFFER_READ, &args![buffer, value, 4u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(value),
+                4u32
+            )
+        );
         let read = e.mem.u32(value);
         let offset = x87_store32(x87_sub(x87_load32(read), x87_m32(time.to_bits())));
         e.mem.set_u32(at(base, SEQUENCE_OFFSET), offset);
         e.mem.set_u8(state, 0);
-        e.call(LOAD_BUFFER_READ, &args![buffer, state, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(state),
+                1u32
+            )
+        );
         let byte = e.mem.u8(state);
         e.mem.set_u32(at(base, SEQUENCE_STATE), u32::from(byte));
     });
@@ -547,7 +623,16 @@ pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: Ptr, time: f32) {
         SEQUENCE_WEIGHTED_LAST_TIME,
         SEQUENCE_DEST_FRAME,
     ] {
-        e.call(LOAD_BUFFER_READ, &args![buffer, at(base, field), 4u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(base, field)),
+                4u32
+            )
+        );
     }
     reset_after_load(e, base, time);
 }

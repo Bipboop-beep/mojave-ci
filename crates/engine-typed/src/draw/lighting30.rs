@@ -260,7 +260,6 @@ const ALPHA_TEST: u32 = 0x004a_2020;
 const FIRST_ACTIVE_LIGHT: u32 = 0x00b7_0600;
 const VECTOR_LENGTH: u32 = 0x00b7_19e0;
 const TRANSFORM_POINT: u32 = 0x0043_9ef0;
-const POINT_TIMES_SCALAR: u32 = 0x0063_3b40;
 const LENGTH: u32 = 0x0045_7990;
 const CLAMP_LOW: u32 = 0x0068_b050;
 const CLAMP_HIGH: u32 = 0x00b7_19c0;
@@ -308,7 +307,16 @@ fn light_alpha(e: &mut Engine, fallback: u32, property: u32) {
             });
             let radius = packet::light_value_word(e, data, 0xc4);
             capture::image(e, data, 0xd4, 0xe0, |e, base| {
-                e.call(POINT_TIMES_SCALAR, &args![base + 0xd4, other, radius]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_3b40,
+                    crate::sky::runs::scale_point(
+                        e,
+                        crate::word_as(base + 0xd4),
+                        crate::word_as(other),
+                        crate::word_as(radius)
+                    )
+                );
             });
             let distance = e.call(LENGTH, &args![vector]).f64();
             let ratio = narrow(

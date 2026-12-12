@@ -31,7 +31,6 @@ const FILE_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPS: u32 = 0x299;
 /// The byte swaps: a word, the word at +4, two words.
 const SWAP_WORD_AT: u32 = 0x0050_3210;
-const SWAP_WORD_AT_4: u32 = 0x0060_ce80;
 const SWAP_TWO_WORDS: u32 = 0x0046_2230;
 /// The log (overridable: by address).
 const LOG_MESSAGE: u32 = 0x005b_5e40;
@@ -55,8 +54,6 @@ const PATROL_REF_DATA_INIT: u32 = 0x0067_c690;
 /// Other units' loaders and the objects' own calls.
 const DOOR_TELEPORT_DATA_LOAD: u32 = 0x0043_a4e0;
 const MAP_MARKER_DATA_LOAD: u32 = 0x0043_8ca0;
-const AUDIO_MARKER_DATA_LOAD: u32 = 0x0058_9600;
-const AUDIO_BUOY_MARKER_DATA_LOAD: u32 = 0x0058_9890;
 const RAGDOLL_DATA_LOAD: u32 = 0x004d_94a0;
 const MULTIBOUND_MARKER_DATA_LOAD: u32 = 0x0043_8fc0;
 const NAVMESH_PORTAL_LOAD: u32 = 0x0069_dfd0;
@@ -494,7 +491,15 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
                     );
                 },
             );
-            e.call(AUDIO_MARKER_DATA_LOAD, &args![marker, file]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0058_9600,
+                crate::extra_data::audio_marker::load(
+                    e,
+                    crate::word_as(marker),
+                    crate::word_as(file)
+                )
+            );
         }
         T_AMRK => {
             let marker = member_or_new(
@@ -511,7 +516,15 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
                     );
                 },
             );
-            e.call(AUDIO_BUOY_MARKER_DATA_LOAD, &args![marker, file]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0058_9890,
+                crate::extra_data::audio_marker::buoy_load(
+                    e,
+                    crate::word_as(marker),
+                    crate::word_as(file)
+                )
+            );
         }
         // EXTRA_SEED: one byte, from a 4-byte chunk or a 1-byte one.
         T_XSED => {
@@ -818,7 +831,11 @@ fn load_lock(e: &mut Engine, this: u32, file: u32) {
     };
     file_bytes(e, file, lock_data, 0x14);
     if file_swaps(e, file) {
-        e.call(SWAP_WORD_AT_4, &args![lock_data]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_ce80,
+            crate::scripts::quest_state::quest_swap_delay(e, crate::word_as(lock_data))
+        );
     }
     typed_call!(
         FAMILY,

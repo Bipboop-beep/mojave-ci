@@ -32,7 +32,6 @@ const CHUNK_NNAM: u32 = 0x4d41_4e4e;
 const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-const LOAD_FULL_NAME: u32 = 0x0048_7050;
 
 /// Moves to the next chunk and checks its tag.
 fn next_is(e: &mut Engine, file: u32, tag: u32) -> bool {
@@ -61,7 +60,15 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
         if !next_is(e, file, CHUNK_FULL) {
             return false;
         }
-        e.call(LOAD_FULL_NAME, &args![this, file]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_7050,
+            crate::forms::form_components::load_full_name(
+                e,
+                crate::word_as(this),
+                crate::word_as(file)
+            )
+        );
         if !next_is(e, file, CHUNK_CNAM) {
             return false;
         }

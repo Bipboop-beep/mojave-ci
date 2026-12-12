@@ -1047,7 +1047,15 @@ pub fn fn_0066fe40(e: &mut Engine, this: u32, id: u32, name: u32) -> u32 {
             }
         });
     }
-    e.call(0x0043_8390, &args![at(base, ABBREVIATION), EMPTY_STRING]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8390,
+        crate::extra_data::object_templates::fn_00438390(
+            e,
+            crate::word_as(at(base, ABBREVIATION)),
+            crate::word_as(EMPTY_STRING)
+        )
+    );
     e.mem.set_u32(at(base, FLAGS), 0);
     e.mem.set_u32(at(base, DERIVATION_FUNCTION), 0);
     e.mem.set_u32(at(base, MAPPING_FUNCTION), 0);
@@ -1171,10 +1179,26 @@ pub fn actor_value_info_load(e: &mut Engine, this: u32, file: u32) -> bool {
                     let size = e.call(0x0040_1660, &args![file]).u32();
                     e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
                         e.call(0x0047_2890, &args![file, text, 0u32]);
-                        e.call(0x0043_8390, &args![at(base, ABBREVIATION), text]);
+                        typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0043_8390,
+                            crate::extra_data::object_templates::fn_00438390(
+                                e,
+                                crate::word_as(at(base, ABBREVIATION)),
+                                crate::word_as(text)
+                            )
+                        );
                     });
                 } else {
-                    e.call(0x0043_8390, &args![at(base, ABBREVIATION), EMPTY_STRING]);
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0043_8390,
+                        crate::extra_data::object_templates::fn_00438390(
+                            e,
+                            crate::word_as(at(base, ABBREVIATION)),
+                            crate::word_as(EMPTY_STRING)
+                        )
+                    );
                 }
             }
             CHUNK_ICON => {

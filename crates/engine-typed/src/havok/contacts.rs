@@ -13,6 +13,9 @@
 //! Floats: the vector maths is SSE (`f32` lane by lane, the exe's operand order); the x87 copies of
 //! the event fields are single moves (`x87_quiet_bits`), which only quiet a signalling NaN.
 
+use super::agents::time_stamp_low;
+use super::bounds::load;
+use super::bv_tree_agent3::zip_with as zip;
 use super::{agents, FAMILY};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
@@ -48,16 +51,8 @@ const TYPE_DISABLE: u32 = 0x1b;
 const SECOND_BASE_VTABLE: u32 = 0x010c_925c;
 const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 
-fn load(e: &Engine, at: u32) -> Vec4 {
-    [0u32, 4, 8, 12].map(|lane| e.mem.f32(at.wrapping_add(lane)))
-}
-
-fn zip(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 /// `SHUFPS dst, src, imm`: lanes 0 and 1 from `dst`, lanes 2 and 3 from `src`.
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
+pub(super) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
@@ -89,16 +84,6 @@ fn low_half(word: u32) -> u16 {
     }
 }
 
-/// The low word of the time stamp counter (`RDTSC`); the host's clock stands in, as in the
-/// translation.
-#[allow(clippy::cast_possible_truncation)]
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
-
 /// A modifier block of `size` bytes with the type in its first 16 bits and the size at `+0x10`
 /// (16 bits), from the memory router's allocator (slot 4); 0 when the allocator answers 0.
 fn allocate_modifier(e: &mut Engine, kind: u32, size: u32) -> u32 {
@@ -113,8 +98,6 @@ fn allocate_modifier(e: &mut Engine, kind: u32, size: u32) -> u32 {
 }
 
 // Typed from 00e360f0
-/// `hkpRejectChassisListener::~hkpRejectChassisListener` (Xbox PDB): sets the vtable at `+8` to
-/// the pure-virtual one and the one at `+0` to `hkBaseObject`'s.
 pub fn reject_chassis_listener_destruct(e: &mut Engine, this: Ptr) {
     e.mem
         .set_u32(this.addr().wrapping_add(8), SECOND_BASE_VTABLE);
@@ -122,16 +105,6 @@ pub fn reject_chassis_listener_destruct(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00cdfcd0
-/// `hkpResponseModifier::setSurfaceVelocity` (engine map), cdecl with four words: `source`
-/// answers the constraint instance through its slot `0x40` (nothing happens when it answers 0),
-/// `entity` is compared with the instance's first entity (`+0x14`), `owner` is told through its
-/// slot `0x18` that it is about to be written, and `velocity` is a 16-byte vector. The vector is
-/// negated (sign mask `010c44d0`) when the instance's first entity is `entity`. The surface
-/// velocity modifier (type `0x1a`) of the instance gets the vector at `+0x20`; without one a
-/// 0x30-byte block is allocated, given the vector and added to the instance.
-///
-/// The code stores the vector into the new block without testing it; an allocator answering 0
-/// faults at address `0x20` there, which is a panic here.
 pub fn response_modifier_set_surface_velocity(
     e: &mut Engine,
     source: Ptr,
@@ -177,9 +150,6 @@ pub fn response_modifier_set_surface_velocity(
 }
 
 // Typed from 00cdff60
-/// `hkpResponseModifier::disableConstraint` (engine map), cdecl with two words: `owner` is told
-/// through its slot `0x18` that it is about to be written; an instance without a modifier of
-/// type `0x1b` gets a 0x20-byte one added (an allocator answering 0 adds the null block).
 pub fn response_modifier_disable_constraint(e: &mut Engine, instance: Ptr, owner: Ptr) {
     e.vcall(owner.addr(), 0x18, &args![]);
     profile_record(e, LABEL_DISABLE_CONSTRAINT);
@@ -192,16 +162,6 @@ pub fn response_modifier_disable_constraint(e: &mut Engine, instance: Ptr, owner
 }
 
 // Typed from 00ce0020
-/// `hkpResponseModifier::enableConstraint` (engine map), cdecl with two words: `owner` is told
-/// through its slot `0x18` that it is about to be written, the type `0x1b` modifier is removed
-/// from the instance, and the solver results of the instance (`[[instance + 0x30] + 0x1c]`,
-/// when not null) are cleared: the instance's constraint data (`+0xC`) fills in an 8-byte
-/// record through its slot `0x24` (a byte flag of 1, the record) whose second word is the number
-/// of results, and each result (two floats) is set to zero.
-///
-/// The flag word is pushed whole although only its low byte is set (the compiler shares the
-/// stack slot with the record's second word); the callee takes the flag as a byte and writes
-/// the record, so the three other bytes do not matter and are zero here.
 pub fn response_modifier_enable_constraint(e: &mut Engine, instance: Ptr, owner: Ptr) {
     e.vcall(owner.addr(), 0x18, &args![]);
     profile_record(e, LABEL_ENABLE_CONSTRAINT);
@@ -265,10 +225,6 @@ fn smaller_word(e: &Engine, first: u32, second: u32) -> u16 {
 }
 
 // Typed from 00cfc5a0
-/// The `hkpReportContactMgr` constructor (the vtable is confirmed through its RTTI; the map
-/// has no name): reference count 1 (`+6`, 16 bits), `+8` = 1, the vtable, the callback owner
-/// (`+0xC`), the two entities (`+0x10` = `entity_a`, `+0x14` = `entity_b`) and the countdown
-/// (`+0x18`, 16 bits) set to the smaller of the entities' words at `+0xAA`. Answers `this`.
 pub fn report_contact_mgr_construct(
     e: &mut Engine,
     this: Ptr,
@@ -289,15 +245,6 @@ pub fn report_contact_mgr_construct(
 }
 
 // Typed from 00cfc5f0
-/// `hkpReportContactMgr::addContactPointImpl` (Xbox PDB), `RET 0x18` (six words: `p1` to `p3`
-/// and `p5` are handed on to the event constructor, `p4` too and its `+4` is an argument of the
-/// slot-`0x14` call below, `point` is the contact point). The relative velocity of the two
-/// entities' points (positions at `+0x140`, linear velocity `+0x1B0`, angular velocity
-/// `+0x1C0`), dotted with the vector at `point + 0x10`, goes to the event constructor
-/// (`00cfcba0`) as its float. The event is then fired at the world (`+0xC`) and at each entity
-/// that has callbacks. When the event's status (`+0x20`) is 1 the manager's slot `0x14` is
-/// called with `(0, [p4 + 4])` and 0xFFFF is the answer; otherwise the countdown (`+0x18`) takes
-/// the event's 16-bit word at `+0x32` and the answer is 0.
 #[allow(clippy::too_many_arguments)]
 pub fn report_contact_mgr_add_contact_point_impl(
     e: &mut Engine,
@@ -365,14 +312,6 @@ pub fn report_contact_mgr_add_contact_point_impl(
 }
 
 // Typed from 00cfc760
-/// `hkpReportContactMgr::addToiImpl` (Xbox PDB), `RET 0x24` (nine words): clears the output
-/// (`out`: bytes `+0xC`, `+0xD`, `+0xE` = 0, `+0xF` = 1), builds the event on the stack (`p1`
-/// `+0x00`, `p2` `+0x04`, 0 `+0x08`, `p6` `+0x10`, `p7` `+0x14`, `out` `+0x18`, the float at
-/// `fraction` `+0x1C`, 0 `+0x20`, `this` `+0x24`, `p3` `+0x28`, `p4` `+0x2C`, the float `p5`
-/// `+0x30`; floats go through the x87 stack) and fires it at the world (`+0xC`) and at each
-/// entity (`+0x10`, `+0x14`) that has callbacks. When the status (`+0x20`) is 1 the manager's
-/// slot `0x20` is called with `([p4 + 4], out)`; otherwise the event's float goes back to
-/// `fraction`. Answers the status.
 #[allow(clippy::too_many_arguments)]
 pub fn report_contact_mgr_add_toi_impl(
     e: &mut Engine,
@@ -430,10 +369,6 @@ pub fn report_contact_mgr_add_toi_impl(
 }
 
 // Typed from 00cfc860
-/// `hkpReportContactMgr::removeToiImpl` (Xbox PDB), `RET 8`: builds the removal event on the
-/// stack (16 bits `+0x00` = 0xFFFF, `p2` `+0x04`, the entities `+0x08`/`+0x0C`, the manager
-/// `+0x14`, `p1` `+0x18`) and fires it at the world of the first entity (`entity + 8`) and at
-/// each entity that has callbacks.
 pub fn report_contact_mgr_remove_toi_impl(e: &mut Engine, this: Ptr, p1: u32, p2: u32) {
     let me = this.addr();
     let first = e.mem.u32(me.wrapping_add(0x10));
@@ -458,10 +393,6 @@ pub fn report_contact_mgr_remove_toi_impl(e: &mut Engine, this: Ptr, p1: u32, p2
 }
 
 // Typed from 00cfc8e0
-/// `hkpReportContactMgr::removeContactPointImpl` (Xbox PDB), `RET 8`: builds the removal event
-/// on the stack (`id`, 16 bits, `+0x00`; 0 `+0x04`; the entities `+0x08`/`+0x0C`; the manager
-/// `+0x14`; `p2` `+0x18`) and fires it at the world (`+0xC`) and at each entity that has
-/// callbacks.
 pub fn report_contact_mgr_remove_contact_point_impl(e: &mut Engine, this: Ptr, id: u16, p2: u32) {
     let me = this.addr();
     let first = e.mem.u32(me.wrapping_add(0x10));
@@ -486,14 +417,6 @@ pub fn report_contact_mgr_remove_contact_point_impl(e: &mut Engine, this: Ptr, i
 }
 
 // Typed from 00cfc960
-/// `hkpReportContactMgr::confirmToi` (Xbox PDB), `RET 0xC`: `this` and the third word are not
-/// read. `toi` is a record whose `+0xC` and `+0x10` are the two entities (the first is also
-/// the world's owner: its `+8` is the world). The event built on the stack has: 2 `+0x00`,
-/// `toi[+0xC]` `+0x04`, `toi[+0x10]` `+0x08`, `toi[+0x14]` `+0x0C`, 0 `+0x10`, `toi + 0x50`
-/// `+0x14`, `toi + 0x18` `+0x18`, three zero bytes from `+0x1C`, `toi + 4` `+0x20`, the
-/// address of the second argument word `+0x24`, `toi + 0x2C` `+0x28`, 0 `+0x2C`, 0 `+0x30`.
-/// It is fired at the world of the first entity (`00d00ca0`), then at the first entity with its
-/// first word set to 0 and at the second with it set to 1, each only when it has callbacks.
 pub fn report_contact_mgr_confirm_toi(
     e: &mut Engine,
     _this: Ptr,
@@ -544,8 +467,6 @@ pub fn report_contact_mgr_confirm_toi(
 }
 
 // Typed from 00cfca20
-/// The constructor of the manager's factory (the map has no name): reference count 1 (`+6`,
-/// 16 bits), the factory vtable, `owner` at `+8`. Answers `this`.
 pub fn report_contact_mgr_factory_construct(e: &mut Engine, this: Ptr, owner: u32) -> Ptr {
     e.mem.set_u16(this.addr().wrapping_add(6), 1);
     e.mem
@@ -555,11 +476,6 @@ pub fn report_contact_mgr_factory_construct(e: &mut Engine, this: Ptr, owner: u3
 }
 
 // Typed from 00cfca40
-/// `hkpReportContactMgr::Factory::createContactMgr` (Xbox PDB), `RET 0xC`: the two entities are
-/// each the first argument plus the signed byte at its `+0x10`; the manager is a 0x1C-byte
-/// block from the memory router's allocator (slot 4) whose size field (`+4`, 16 bits) is set
-/// to 0x1C and which the constructor (`00cfc5a0`) builds with the factory's `+8`. The third
-/// argument word is not read. Answers the manager.
 pub fn report_contact_mgr_factory_create_contact_mgr(
     e: &mut Engine,
     this: Ptr,
@@ -601,16 +517,6 @@ fn contact_slots(span: i32) -> i32 {
 }
 
 // Typed from 00cfca90
-/// `hkpReportContactMgr::processContactImpl` (Xbox PDB), `RET 0x10` (the third word is not
-/// read): the countdown (`+0x18`, 16 bits) is decremented; when it was not 0 nothing else
-/// happens. Otherwise it is set to the smaller of the entities' words at `+0xAA` (the entities
-/// are `first` and `second` plus the signed bytes at their `+0x10`), and the event on the stack
-/// (`first` `+0x00`, `second` `+0x04`, `list` `+0x0C`, the manager at `+0x410`; the words from
-/// `+0x10` to `+0x14 + 4 * (n - 1)` cleared, `n = contact_slots(list[0] - list - 0x10)`) is
-/// fired at the world (`+0xC`) and at each entity that has callbacks.
-///
-/// The event is the exe's 0x414-byte frame; more than 256 words would overwrite its return
-/// address, so that case panics.
 pub fn report_contact_mgr_process_contact_impl(
     e: &mut Engine,
     this: Ptr,

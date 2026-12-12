@@ -190,9 +190,6 @@ const TOTAL_TRIANGLE_COUNT: u32 = 0x0055_b980;
 /// `RET 8`): sets it.
 const TRIANGLE_SCORE: u32 = 0x006d_7ee0;
 const SET_TRIANGLE_SCORE: u32 = 0x006d_8970;
-/// The `BSSimpleArray<unsigned int,1024>` constructor (`00438660`) and its add (`007cb2e0`,
-/// engine map; folded, `RET 4`: the address of the value).
-const UINT_ARRAY_CONSTRUCT: u32 = 0x0043_8660;
 const UINT_ARRAY_ADD: u32 = 0x007c_b2e0;
 
 /// `00a5ecb0` (`thiscall`, `RET 4`): the `NiNode` constructor (child count).
@@ -748,7 +745,11 @@ pub fn add_to_key_array(e: &mut Engine, this: Ptr, key: u32, value: u32) {
         if !e.call(MAP_GET_AT, &args![this, key, array]).bool() {
             let block = e.call(ALLOCATE, &args![0x10u32]).u32();
             let made = if block != 0 {
-                e.call(UINT_ARRAY_CONSTRUCT, &args![block]).u32()
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0043_8660,
+                    crate::extra_data::object_templates::fn_00438660(e, crate::word_as(block))
+                )
             } else {
                 0
             };

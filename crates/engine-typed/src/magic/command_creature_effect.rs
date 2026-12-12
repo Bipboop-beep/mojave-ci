@@ -11,9 +11,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_store32;
 use engine_core::{args, entry, AbiFn, Engine};
 
-/// `0080b370` (thiscall on a new 0x48-byte block: caster, spell, effect item; unnamed):
-/// the `CommandCreatureEffect` constructor `Copy` uses.
-const CONSTRUCTOR: u32 = 0x0080_b370;
 /// `MagicFormulas::CheckTargetLevelMagnitude` (`006494d0`, cdecl: level, magnitude).
 const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
 
@@ -32,8 +29,18 @@ pub fn command_creature_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let item = e.mem.u32(base + 0xc);
         let spell = e.mem.u32(base + 8);
         let caster = e.mem.u32(base + 0x28);
-        e.call(CONSTRUCTOR, &args![block, caster, spell, item])
-            .u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0080_b370,
+            crate::magic::effect_classes::command_creature_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(item)
+            )
+        )
+        .addr()
     };
     e.vcall(this.addr(), 0x44, &args![copy]);
     copy

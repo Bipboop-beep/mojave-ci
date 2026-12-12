@@ -257,7 +257,7 @@ fn track_on_stack<R>(
 /// `source`, handed to `f` as its four words.
 fn copied_track<R>(e: &mut Engine, source: u32, f: impl FnOnce(&mut Engine, [u32; 4]) -> R) -> R {
     e.with_stack(0x10, |e, temp| {
-        fn_00599780(e, temp, source);
+        e.call(0x0059_9780, &engine_core::args![temp, source]);
         let t = temp.addr();
         let words = [
             e.mem.u32(t),
@@ -292,13 +292,15 @@ pub fn fn_00599550(e: &mut Engine, this: Ptr, source: u32) {
     e.mem.set_u32(base + 0x44, word);
     for track in TRACKS {
         copied_track(e, other + track, |e, w| {
-            fn_00599700(
-                e,
-                Ptr::new(base + track),
-                w[0],
-                w[1],
-                f32::from_bits(w[2]),
-                f32::from_bits(w[3]),
+            e.call(
+                0x0059_9700,
+                &engine_core::args![
+                    Ptr::<()>::new(base + track),
+                    w[0],
+                    w[1],
+                    f32::from_bits(w[2]),
+                    f32::from_bits(w[3])
+                ],
             );
         });
     }
@@ -373,14 +375,17 @@ pub fn fn_005997c0(e: &mut Engine, this: Ptr, form: u32) -> bool {
     }
     for track in TRACKS {
         let differs = copied_track(e, other + track, |e, w| {
-            fn_00599a50(
-                e,
-                Ptr::new(base + track),
-                w[0],
-                w[1],
-                f32::from_bits(w[2]),
-                f32::from_bits(w[3]),
+            e.call(
+                0x0059_9a50,
+                &engine_core::args![
+                    Ptr::<()>::new(base + track),
+                    w[0],
+                    w[1],
+                    f32::from_bits(w[2]),
+                    f32::from_bits(w[3])
+                ],
             )
+            .bool()
         });
         if differs {
             return true;

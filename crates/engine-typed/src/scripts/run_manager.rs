@@ -18,9 +18,6 @@ const SCRIPT_LOCAL_SIZE: u32 = 0x18;
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_SWAP_FLAG: u32 = 0x0040_1680;
-/// In-place byte swaps, cdecl with an address and a flag byte: four bytes (`00401080`) and
-/// eight bytes (`004717f0`).
-const SWAP_4_BYTES: u32 = 0x0040_1080;
 const SWAP_8_BYTES: u32 = 0x0047_17f0;
 /// The thread's console-echo byte.
 const TLS_CONSOLE_ECHO: u32 = 0x268;
@@ -33,8 +30,6 @@ const SCRIPT_LOG: u32 = 0x005b_5e40;
 /// The runner's error byte and the size word of a script header.
 const RUNNER_ERROR_BYTE: u32 = 0xa0;
 const HEADER_DATA_SIZE: u32 = 8;
-/// `operator delete` (`00401030`, cdecl).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 /// Every word after the declared arguments (a `cdecl` function's variable arguments): the entry
 /// reads them all, as the translation's uniform form does.
@@ -115,17 +110,23 @@ pub fn set_error_code(e: &mut Engine, this: Ptr, _unused_script: u32, code: u32)
 pub fn manager_clear(e: &mut Engine, this: Ptr) {
     let runner = e.mem.u32(this.addr());
     if runner != 0 {
-        e.call(OPERATOR_DELETE, &args![runner]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(runner))
+        );
         e.mem.set_u32(this.addr(), 0);
     }
     e.mem.set_u32(this.addr() + 4, 0);
 }
 
 // Typed from 005e2870
-/// Byte-swaps a script variable's data in place: `uiID` (+0, four bytes) and `fValue` (+8, eight
-/// bytes) of `SCRIPT_LOCAL` (Xbox PDB), each with a zero flag byte.
 pub fn swap_script_variable(e: &mut Engine, this: Ptr) {
-    e.call(SWAP_4_BYTES, &args![this, 0u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1080,
+        crate::crt::game_wrappers::swap_word_in_place(e, crate::word_as(this), 0u32)
+    );
     e.call(SWAP_8_BYTES, &args![this.addr() + 8, 0u32]);
 }
 

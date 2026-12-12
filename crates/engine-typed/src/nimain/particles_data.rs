@@ -39,17 +39,10 @@ const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
 /// `00aa1070` (unnamed in the engine map; `cdecl`, one word): the block allocation
 /// `LoadBinary` uses for its float and byte arrays.
 const NI_ALLOC: u32 = 0x00aa_1070;
-/// `NiGeometryData::LoadBinary` (`00a67ea0`).
-const GEOMETRY_DATA_LOAD_BINARY: u32 = 0x00a6_7ea0;
-/// `00a41770` (the morph data unit, `cdecl`, `(stream, floats, count)`): reads `count`
-/// floats.
-const READ_FLOATS: u32 = 0x00a4_1770;
 /// `NiColorA::LoadBinary` (`00a69800`) and `NiColor::LoadBinary` (`00a59be0`), `thiscall` on
 /// the element, the stream as the argument.
 const COLOR_A_LOAD_BINARY: u32 = 0x00a6_9800;
 const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
-/// `_memset` (`00ec61c0`, `cdecl`).
-const MEMSET: u32 = 0x00ec_61c0;
 /// The four words a rotation without data starts as (`.data`).
 const DEFAULT_ROTATION: u32 = 0x011a_9ea4;
 /// The `NiRTTI` record whose objects keep old rotation data.
@@ -131,8 +124,6 @@ fn load_elements(e: &mut Engine, this: u32, stream: u32, array_field: u32, size:
     }
 }
 
-/// `00aa13e0` (`cdecl`, one word): allocates a block of that size.
-const ALLOCATE: u32 = 0x00aa_13e0;
 /// `NiGeometryData::NiGeometryData` (Xbox PDB, `00a67c00`; `thiscall`, no stack word).
 const GEOMETRY_DATA_CONSTRUCTOR: u32 = 0x00a6_7c00;
 /// `NiGeometryData::SetConsistency` (Xbox PDB, `thiscall`, the consistency).
@@ -142,7 +133,6 @@ const NI_PARTICLES_DATA_VTABLE: u32 = 0x010a_05e4;
 /// `NiGeometryData::IsEqual`, `SaveBinary` and `GetViewerStrings` (Xbox PDB, `thiscall`,
 /// one stack word each).
 const GEOMETRY_DATA_IS_EQUAL: u32 = 0x00a6_7840;
-const GEOMETRY_DATA_SAVE_BINARY: u32 = 0x00a6_8520;
 const GEOMETRY_DATA_GET_VIEWER_STRINGS: u32 = 0x00a6_88b0;
 /// `NiColorA::SaveBinary` (Xbox PDB, `thiscall` on the colour, the stream).
 const COLOR_A_SAVE_BINARY: u32 = 0x00a6_98a0;
@@ -156,7 +146,6 @@ const GET_VIEWER_STRING_UCHAR: u32 = 0x00a7_d410;
 /// `0096ad30` (`thiscall`, new capacity) and `0096ae90` (`thiscall`, index, pointer to the
 /// element): the viewer-string array's set-size and set-at.
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// The field names the viewer strings use.
 const NAME_RADII: u32 = 0x010a_0724;
 const NAME_ACTIVE: u32 = 0x010a_0718;
@@ -173,7 +162,11 @@ const NAME_SUB_TEXTURE_OFFSETS: u32 = 0x010a_068c;
 /// `m_bIsOldRotatingParticlesObject` cleared, the consistency set to 0, the byte at +0x3c
 /// cleared), or 0 when the allocation fails.
 fn new_particles_data(e: &mut Engine) -> u32 {
-    let block = e.call(ALLOCATE, &args![0x70u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x70u32)
+    );
     if block == 0 {
         return 0;
     }
@@ -193,18 +186,11 @@ fn new_particles_data(e: &mut Engine) -> u32 {
 }
 
 // Typed from 00a96600
-/// Unnamed in the engine map (a function Ghidra did not create; the creation function the
-/// stream registers for `NiParticlesData` and `NiAutoNormalParticlesData`): a new particles
-/// data ([`new_particles_data`]), or null.
 pub fn create(e: &mut Engine) -> Ptr<NiParticlesData> {
     Ptr::new(new_particles_data(e))
 }
 
 // Typed from 00a96660
-/// Unnamed in the engine map (a function Ghidra did not create; the creation function the
-/// stream registers for `NiRotatingParticlesData`): a new particles data
-/// ([`new_particles_data`]) with `m_bIsOldRotatingParticlesObject` (+0x40) set. When the
-/// allocation fails the exe still writes that byte at address 0x40.
 pub fn create_rotating(e: &mut Engine) -> Ptr<NiParticlesData> {
     let object = new_particles_data(e);
     e.mem.set_u8(object.wrapping_add(0x40), 1);
@@ -212,25 +198,24 @@ pub fn create_rotating(e: &mut Engine) -> Ptr<NiParticlesData> {
 }
 
 // Typed from 00a967d0
-/// `NiParticlesData::GetRTTI` (Xbox PDB): the address of the class's `NiRTTI` record.
 pub fn get_rtti(_e: &mut Engine) -> Ptr {
     Ptr::new(NI_PARTICLES_DATA_RTTI)
 }
 
 // Typed from 00a96a10
-/// `NiParticlesData::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor body at
-/// `00a96800`, then the sized delete (`00aa1460`, `(this, size)`) of 0x70 bytes when bit 0 of
-/// `flags` is set. Answers `this`.
 pub fn scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<NiParticlesData>,
     flags: u32,
 ) -> Ptr<NiParticlesData> {
     const DESTRUCTOR_BODY: u32 = 0x00a9_6800;
-    const SIZED_DELETE: u32 = 0x00aa_1460;
     e.call(DESTRUCTOR_BODY, &args![this]);
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x70u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x70u32)
+        );
     }
     this
 }
@@ -246,12 +231,6 @@ fn floats_equal(e: &Engine, mine: u32, theirs: u32, count: u32) -> bool {
 }
 
 // Typed from 00a96a30
-/// `NiParticlesData::IsEqual` (Xbox PDB): `NiGeometryData::IsEqual`; the radii present on
-/// both or neither and, when present, equal for every vertex (the vertex count, +8); the
-/// same active count; the sizes and the rotations likewise present on both or neither and
-/// equal for the active particles; then, only by this object's arrays (the other's are read
-/// without a check), the rotation angles, rotation axes (3 floats), texture indices (bytes)
-/// and the sub-texture offsets (4 floats, this object's count +0x6c) equal.
 pub fn is_equal(e: &mut Engine, this: Ptr<NiParticlesData>, other: Ptr<NiParticlesData>) -> bool {
     let mine = this.addr();
     let theirs = other.addr();
@@ -329,17 +308,14 @@ fn stream_write(e: &mut Engine, stream: u32, from: u32, size: u32, count: u32, c
 }
 
 // Typed from 00a97290
-/// `NiParticlesData::SaveBinary` (Xbox PDB): `NiGeometryData::SaveBinary`, then to the
-/// stream's output: a byte saying whether there are radii (kept in the low byte of the
-/// stream argument's stack word), the active count (2 bytes), one byte each for sizes,
-/// rotations, rotation angles, rotation axes and texture indices being present (five stack
-/// bytes), the sub-texture offset count (1 byte), and each sub-texture offset
-/// (`NiColorA::SaveBinary`). The byte-count word is one local, which the offset loop then
-/// keeps its offset in.
 pub fn save_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
     let me = this.addr();
     let s = stream.addr();
-    e.call(GEOMETRY_DATA_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00a6_8520,
+        crate::geometry::lifecycle::save_binary(e, crate::word_as(this), crate::word_as(stream))
+    );
     e.with_stack(0x10, |e, frame| {
         // The frame's 0xc bytes of locals (the five flag bytes at +3 .. +7, the byte-count
         // word at +8) and the stream argument's word at +0xc.
@@ -378,24 +354,26 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
 /// the count (`m_usSize`, +0xa) is not below the capacity (`m_usMaxSize`, +8) the array first
 /// grows to count + `m_usGrowBy` (+0xe, `0096ad30`); then `0096ae90` stores it at the old
 /// count.
-fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32) {
+pub(super) fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32) {
     let count = u32::from(e.mem.u16(strings.addr() + 0xa));
     let capacity = u32::from(e.mem.u16(strings.addr() + 8));
     if count >= capacity {
         let grow_by = u32::from(e.mem.u16(strings.addr() + 0xe));
         e.call(ARRAY_SET_SIZE, &args![strings, grow_by + count]);
     }
-    e.call(ARRAY_SET_AT, &args![strings, count, slot]);
+    engine_core::typed_call!(
+        crate::process::FAMILY,
+        0x0096_ae90,
+        crate::process::array::set_element(
+            e,
+            crate::word_as(strings),
+            crate::word_as(count),
+            crate::word_as(slot)
+        )
+    );
 }
 
 // Typed from 00a97420
-/// `NiParticlesData::GetViewerStrings` (Xbox PDB): `NiGeometryData::GetViewerStrings`, then
-/// ten strings appended to `strings`: the class name (the first word of
-/// `NiParticlesData::ms_RTTI`, `011f5ef0`), the radii pointer, the active count (16 bits),
-/// the size, rotation, rotation angle, rotation axis and texture index pointers, the
-/// sub-texture offset count (a byte) and the sub-texture offset pointer. Each string pointer
-/// is kept in the `strings` argument's stack word, whose address the array's set-at
-/// receives.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticlesData>, strings: Ptr) {
     let me = this.addr();
     e.call(GEOMETRY_DATA_GET_VIEWER_STRINGS, &args![this, strings]);
@@ -435,7 +413,11 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticlesData>, strings: P
 /// indices and sub-texture offsets, as the file versions decide (see the translation's
 /// long note of 2026-12-09 in `niparticlesdata.rs` for each field's version gates).
 pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
-    e.call(GEOMETRY_DATA_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00a6_7ea0,
+        crate::geometry::lifecycle::load_binary(e, crate::word_as(this), crate::word_as(stream))
+    );
     let this = this.addr();
     let stream = stream.addr();
     let version = |e: &Engine| e.mem.u32(stream.wrapping_add(STREAM_VERSION));
@@ -474,7 +456,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
             stream_read(e, stream, flag, 1, 1, l2);
             if e.mem.u8(flag) != 0 && user_version(e) < 0x13 {
                 let radii = e.mem.u32(this.wrapping_add(0x4c));
-                e.call(READ_FLOATS, &args![stream, radii, u32::from(count(e))]);
+                engine_core::typed_call!(
+                    crate::animation::FAMILY,
+                    0x00a4_1770,
+                    crate::animation::morph_data::stream_read_floats(
+                        e,
+                        crate::word_as(stream),
+                        crate::word_as(radii),
+                        u32::from(count(e))
+                    )
+                );
             } else {
                 fill_ones(e, this, 0x4c);
             }
@@ -598,7 +589,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
             if e.mem.u8(l1) != 0 {
                 let indices = e.call(NI_ALLOC, &args![u32::from(count(e))]).u32();
                 e.mem.set_u32(this.wrapping_add(0x64), indices);
-                e.call(MEMSET, &args![indices, 0u32, u32::from(count(e))]);
+                engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_61c0,
+                    crate::crt::mem::memset(e, crate::word_as(indices), 0u32, u32::from(count(e)))
+                );
             }
             let offset_count = this.wrapping_add(0x6c);
             stream_read(e, stream, offset_count, 1, 1, l2);

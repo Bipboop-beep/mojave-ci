@@ -168,7 +168,7 @@ fn root_node(e: &mut Engine, this: u32) -> u32 {
 /// (`0063fd20`) and, when bit 0 of the flags is set, frees the object.
 /// Answers `this`.
 pub fn stars_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    stars_destructor(e, this);
+    e.call(0x0063_fd20, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

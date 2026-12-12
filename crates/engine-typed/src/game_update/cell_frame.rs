@@ -114,7 +114,6 @@ const SKY_SCALE_SETTING: u32 = 0x011c_cccc;
 /// (`00404eb0` / `00404ee0`, the header's name and line).
 const SKY_SINGLETON: u32 = 0x011c_cb78;
 const SKY_SIZE: u32 = 0x138;
-const SKY_CONSTRUCT: u32 = 0x0063_9d40;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const SCOPE_ENTER: u32 = 0x0040_4eb0;
 const SCOPE_LEAVE: u32 = 0x0040_4ee0;
@@ -686,7 +685,12 @@ pub fn sky_instance(e: &mut Engine) -> u32 {
             let sky = if memory == 0 {
                 0
             } else {
-                e.call(SKY_CONSTRUCT, &args![memory]).u32()
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_9d40,
+                    crate::sky::run_00639ce0::sky_construct(e, crate::word_as(memory))
+                )
+                .addr()
             };
             e.mem.set_u32(SKY_SINGLETON, sky);
             e.call(SCOPE_LEAVE, &args![scope]);
@@ -722,12 +726,6 @@ const KIND_ANIMATED_FIRST: u32 = 0x2a;
 const KIND_ANIMATED_LAST: u32 = 0x2b;
 const KIND_WEAPON: u32 = 0x15;
 const KIND_DOOR: u32 = 0x1c;
-/// The sequence's callees by address: the sounds (`004eef00(sequence, reference)`, the animation
-/// family's to come), the door's open and close (`0047ac70(reference, sequence)`), the name read
-/// (`0043b1b0`), the name compare (`00404dc0`), the animation's start (`005659f0`) and update
-/// (`00491180(animation, reference, time, -1)`), the VATS multiplier (`009c8d60`), the 3D's Havok
-/// steps (`00c6a270`, `00c6a350`) and the queued motion change (`0087b1e0`).
-const SEQUENCE_SOUNDS: u32 = 0x004e_ef00;
 const DOOR_OPEN_CLOSE: u32 = 0x0047_ac70;
 const NAME_READ: u32 = 0x0043_b1b0;
 const NAME_COMPARE: u32 = 0x0040_4dc0;
@@ -871,7 +869,15 @@ fn finish_sequences(e: &mut Engine, reference: u32, controller: u32) {
                 ai::actor_frame::generic_location(e, Ptr::new(sequence))
             ) != 0
         {
-            if e.call(SEQUENCE_SOUNDS, &args![sequence, reference]).bool() {
+            if typed_call!(
+                crate::animation::FAMILY,
+                0x004e_ef00,
+                crate::animation::play_sounds::play_sounds(
+                    e,
+                    crate::word_as(sequence),
+                    crate::word_as(reference)
+                )
+            ) {
                 typed_call!(
                     FAMILY,
                     0x0056_72c0,

@@ -13,6 +13,11 @@
 //! copies are single moves (`x87_quiet_bits`), which only quiet a signalling NaN; the few x87
 //! arithmetic steps run at the running thread's precision (`at_precision!`).
 
+use super::agents::copy_float as copy_quiet;
+use super::bounds::load;
+use super::bounds::store;
+use super::bv_tree_agent3::zip_with as zip;
+use super::contacts::shufps;
 use super::{agents, world, FAMILY};
 use crate::native::Real;
 use engine_core::ptr::Ptr;
@@ -21,32 +26,12 @@ use engine_core::{args, typed_call, Engine};
 
 type Vec4 = [f32; 4];
 
-fn load(e: &Engine, at: u32) -> Vec4 {
-    [0u32, 4, 8, 12].map(|lane| e.mem.f32(at.wrapping_add(lane)))
-}
-
-fn store(e: &mut Engine, at: u32, v: Vec4) {
-    for (lane, value) in (0u32..).zip(v) {
-        e.mem.set_f32(at.wrapping_add(4 * lane), value);
-    }
-}
-
 /// A 16-byte copy (`MOVAPS` load and store), bit for bit.
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
     for lane in 0..4 {
         let word = e.mem.u32(from.wrapping_add(4 * lane));
         e.mem.set_u32(to.wrapping_add(4 * lane), word);
     }
-}
-
-fn zip(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-/// `SHUFPS dst, src, imm`: lanes 0 and 1 from `dst`, lanes 2 and 3 from `src`.
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 /// `z + (y + x)`: the `SHUFPS`/`ADDSS` sum of the first three lanes.
@@ -76,7 +61,7 @@ fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
 
 /// The `RSQRTSS` estimate refined once, with the zero guard: `(0.5 r) (3 - (s r) r)`, 0 when
 /// `s == 0`.
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
+pub(super) fn inverse_length(e: &Engine, sum: f32) -> f32 {
     let zero: f32 = e.global(ZERO_F32);
     let three: f32 = e.global(THREE_F32);
     let half: f32 = e.global(HALF_F32);
@@ -183,21 +168,17 @@ const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 const MOTORS: u32 = 0xe0;
 
 // Typed from 00cde960
-/// `hkpRagdollConstraintData::setMaxLinearImpulse`: copies the float to `+0x13c`.
 pub fn ragdoll_set_max_linear_impulse(e: &mut Engine, this: Ptr, value: f32) {
     e.mem
         .set_f32(this.addr().wrapping_add(0x13c), x87_quiet(value));
 }
 
 // Typed from 00cde970
-/// `hkpRagdollConstraintData::getMaxLinearImpulse`: the float at `+0x13c`, in `ST0`.
 pub fn ragdoll_get_max_linear_impulse(e: &mut Engine, this: Ptr) -> f32 {
     x87_quiet(e.mem.f32(this.addr().wrapping_add(0x13c)))
 }
 
 // Typed from 00cde980
-/// `hkpRagdollConstraintData::setBodyToNotify`: the byte at `+0x13a` becomes `1 << index` (the
-/// shift count is the low byte of `index` taken modulo 32, and the result is one byte).
 pub fn ragdoll_set_body_to_notify(e: &mut Engine, this: Ptr, index: u32) {
     let count = (index & 0xff) & 0x1f;
     let bit = (1u32 << count).to_le_bytes()[0];
@@ -205,14 +186,11 @@ pub fn ragdoll_set_body_to_notify(e: &mut Engine, this: Ptr, index: u32) {
 }
 
 // Typed from 00cde9a0
-/// `hkpRagdollConstraintData::getNotifiedBodyIndex`: the byte at `+0x13a` shifted right once.
 pub fn ragdoll_get_notified_body_index(e: &mut Engine, this: Ptr) -> u32 {
     u32::from(e.mem.u8(this.addr().wrapping_add(0x13a))) >> 1
 }
 
 // Typed from 00cde9b0
-/// `hkpRagdollConstraintData::getConstraintInfo`: the shared `getConstraintInfoUtil` on the
-/// atoms at `this + 0x10`, `0x130` bytes of them, filling `info`.
 pub fn ragdoll_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     e.call(
         GET_CONSTRAINT_INFO_UTIL,
@@ -221,23 +199,18 @@ pub fn ragdoll_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
 }
 
 // Typed from 00cde9d0
-/// `hkpRagdollConstraintData::getRuntimeInfo`: the first stack word is not used; `info`
-/// receives the runtime size `0x80` and the count 12.
 pub fn ragdoll_get_runtime_info(e: &mut Engine, _this: Ptr, _unused_0: u32, info: Ptr) {
     e.mem.set_u32(info.addr().wrapping_add(4), 0xc);
     e.mem.set_u32(info.addr(), 0x80);
 }
 
 // Typed from 00cde9f0
-/// `hkpRagdollConstraintData::setMaxFrictionTorque`: copies the float to `+0xf8`.
 pub fn ragdoll_set_max_friction_torque(e: &mut Engine, this: Ptr, value: f32) {
     e.mem
         .set_f32(this.addr().wrapping_add(0xf8), x87_quiet(value));
 }
 
 // Typed from 00cdea00
-/// Unnamed in the engine map (`this` in `ECX`, one word whose low byte is the flag): the byte at
-/// `+0x116` becomes `0x38` when the flag is not zero and 0 otherwise.
 pub fn ragdoll_set_flag_byte(e: &mut Engine, this: Ptr, flag: u8) {
     let value = if flag != 0 { 0x38 } else { 0 };
     e.mem.set_u8(this.addr().wrapping_add(0x116), value);
@@ -267,18 +240,22 @@ fn assign_motor(e: &mut Engine, this: Ptr, slot: u32, motor: Ptr) {
 }
 
 // Typed from 00cdea30
-/// Unnamed in the engine map (`this` in `ECX`, two stack words that the callee pops): takes a
-/// reference on the new motor (when there is one), releases the old one in slot `index`
-/// (the words from `+0xe0`, when there is one) and stores the new.
 pub fn ragdoll_set_motor(e: &mut Engine, this: Ptr, index: u32, motor: Ptr) {
     assign_motor(e, this, index, motor);
 }
 
 // Typed from 00cdea70
-/// Unnamed in the engine map (`this` in `ECX`, one word that the callee pops): `00cdea30` for
-/// the motor in slot 0 (`+0xe0`, the twist motor).
 pub fn ragdoll_set_twist_motor(e: &mut Engine, this: Ptr, motor: Ptr) {
-    e.call(0x00cd_ea30, &args![this, 0u32, motor]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_ea30,
+        crate::havok::ragdoll::ragdoll_set_motor(
+            e,
+            crate::word_as(this),
+            0u32,
+            crate::word_as(motor)
+        )
+    );
 }
 
 // Typed from 00cdea80
@@ -288,10 +265,17 @@ pub fn ragdoll_get_cone_motor(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00cdea90
-/// Unnamed in the engine map (`this` in `ECX`, one word that the callee pops): `00cdea30` for
-/// the motor in slot 2 (`+0xe8`, the cone motor).
 pub fn ragdoll_set_cone_motor(e: &mut Engine, this: Ptr, motor: Ptr) {
-    e.call(0x00cd_ea30, &args![this, 2u32, motor]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_ea30,
+        crate::havok::ragdoll::ragdoll_set_motor(
+            e,
+            crate::word_as(this),
+            2u32,
+            crate::word_as(motor)
+        )
+    );
 }
 
 // Typed from 00cdeaa0
@@ -301,10 +285,17 @@ pub fn ragdoll_get_plane_motor(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00cdeab0
-/// Unnamed in the engine map (`this` in `ECX`, one word that the callee pops): `00cdea30` for
-/// the motor in slot 1 (`+0xe4`, the plane motor).
 pub fn ragdoll_set_plane_motor(e: &mut Engine, this: Ptr, motor: Ptr) {
-    e.call(0x00cd_ea30, &args![this, 1u32, motor]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_ea30,
+        crate::havok::ragdoll::ragdoll_set_motor(
+            e,
+            crate::word_as(this),
+            1u32,
+            crate::word_as(motor)
+        )
+    );
 }
 
 // Typed from 00cdead0
@@ -314,13 +305,6 @@ pub fn ragdoll_get_type(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00cdeae0
-/// Unnamed in the engine map (`this` in `ECX`, five stack words that the callee pops): the
-/// world-space counterpart of `setInBodySpace`, but that identity is unconfirmed. The two axes
-/// are normalised (`V`, `W`) and `U = V x W`. The rotation at `+0x20` has the rows `V`, `W`, `U`
-/// carried through `transform_a` (each is `x * column 0 + y * column 1 + z * column 2` of the
-/// transform's rows), the rotation at `+0x60` the same through `transform_b`, the pivots at
-/// `+0x50` and `+0x90` are the pivot carried into each body's space
-/// (`setTransformedInversePos`), and the rows at `+0x60` are copied to `+0xb0`.
 pub fn ragdoll_set_in_world_space(
     e: &mut Engine,
     this: Ptr,
@@ -367,11 +351,6 @@ pub fn ragdoll_set_in_world_space(
 }
 
 // Typed from 00cded30
-/// `hkpRagdollConstraintData::setInBodySpace` (`this` in `ECX`, six stack words that the
-/// callee pops): body A's axis (normalised) goes to `+0x20`, its second vector (copied, then
-/// normalised) to `+0x30` and their cross product to `+0x40`; the pivot to `+0x50`; body B's go
-/// to `+0x60`, `+0x70`, `+0x80` and the pivot to `+0x90`; the rows of body B are copied to
-/// `+0xb0`.
 #[allow(clippy::too_many_arguments)]
 pub fn ragdoll_set_in_body_space(
     e: &mut Engine,
@@ -429,10 +408,6 @@ pub fn ragdoll_set_in_body_space(
 }
 
 // Typed from 00cdef90
-/// Unnamed in the engine map (`this` in `ECX`, two floats that the callee pops, `first` and
-/// `second`): the quaternion about the row at `+0x70` by `-(first + second) / 2` turns the row
-/// at `+0x60`; the row at `+0x80` becomes the cross product of the turned row and the row at
-/// `+0x70`; and the float at `+0x11c` becomes `(second - first) / 2`.
 pub fn ragdoll_twist_limit(e: &mut Engine, this: Ptr, first: f32, second: f32) {
     let data = this.addr();
     e.with_stack(0x18, |e, frame| {
@@ -469,12 +444,6 @@ pub fn ragdoll_twist_limit(e: &mut Engine, this: Ptr, first: f32, second: f32) {
 }
 
 // Typed from 00cdf090
-/// `hkpRagdollConstraintData::isValid` (`this` in `ECX`, one stack word that the callee pops):
-/// the byte at `valid` becomes 1 when the rotations at `+0x20` and `+0x60` are orthonormal to
-/// within the tolerance at `01017d00` (`hkRotation::isOrthonormal`), the float at `+0x118`
-/// equals `-100.0`, the float at `+0x11c` is not below zero and below pi, the float at `+0x130`
-/// is not below the float at `+0x12c` and the float at `+0x108` is not below the float at
-/// `+0x104` (an unordered value fails every test), else 0. Returns `valid`.
 pub fn ragdoll_is_valid(e: &mut Engine, this: Ptr, valid: u32) -> u32 {
     let data = this.addr();
     let ok = e.with_stack(4, |e, scratch| {
@@ -518,8 +487,6 @@ pub fn ragdoll_is_valid(e: &mut Engine, this: Ptr, valid: u32) -> u32 {
 }
 
 // Typed from 00cdf190
-/// Unnamed in the engine map (`this` in `ECX`, one word that the callee pops): copies the three
-/// rows at `+0x20` to the three vectors at `out`.
 pub fn ragdoll_rotation_a(e: &mut Engine, this: Ptr, out: u32) {
     for row in 0..3 {
         copy_vec(
@@ -531,8 +498,6 @@ pub fn ragdoll_rotation_a(e: &mut Engine, this: Ptr, out: u32) {
 }
 
 // Typed from 00cdf1c0
-/// Unnamed in the engine map (`this` in `ECX`, one word that the callee pops): copies the three
-/// rows at `+0x60` to the three vectors at `out`.
 pub fn ragdoll_rotation_b(e: &mut Engine, this: Ptr, out: u32) {
     for row in 0..3 {
         copy_vec(
@@ -544,9 +509,6 @@ pub fn ragdoll_rotation_b(e: &mut Engine, this: Ptr, out: u32) {
 }
 
 // Typed from 00cdf1f0
-/// Unnamed in the engine map (`this` in `ECX`): the destructor body. The vtable is the class's
-/// while the three motors from `+0xe0` are released (each when there is one), then it is the
-/// base object's.
 pub fn ragdoll_destructor_body(e: &mut Engine, this: Ptr) {
     let data = this.addr();
     e.mem.set_u32(data, RAGDOLL_VTABLE);
@@ -560,9 +522,6 @@ pub fn ragdoll_destructor_body(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00cdf230
-/// `hkpRagdollConstraintData::setTarget` (`this` in `ECX`, one word that the callee pops): the
-/// rows at `+0xb0` become the product (`hkMatrix3::setMul`) of the rows at `+0x60` and the
-/// matrix.
 pub fn ragdoll_set_target(e: &mut Engine, this: Ptr, matrix: u32) {
     let data = this.addr();
     e.call(
@@ -572,10 +531,6 @@ pub fn ragdoll_set_target(e: &mut Engine, this: Ptr, matrix: u32) {
 }
 
 // Typed from 00cdf290
-/// `hkpRagdollConstraintData::setMotorsActive` (`this` in `ECX`, two stack words that the callee
-/// pops): the byte at `+0xa2` becomes `active`, the byte at `+0xf2` its negation (1 when
-/// `active` is zero); then, when `instance`, its word at `+0x30` and that one's word at `+0x1c`
-/// all exist, the twelve floats from there are zeroed.
 pub fn ragdoll_set_motors_active(e: &mut Engine, this: Ptr, instance: u32, active: u8) {
     let data = this.addr();
     e.mem.set_u8(data.wrapping_add(0xa2), active);
@@ -596,20 +551,7 @@ pub fn ragdoll_set_motors_active(e: &mut Engine, this: Ptr, instance: u32, activ
     }
 }
 
-/// Copies the float at `from` to `to` through the x87 stack (a quiet copy).
-fn copy_quiet(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
-
 // Typed from 00cdf2f0
-/// `hkpRagdollConstraintData::hkpRagdollConstraintData` (`this` in `ECX`): the atoms are
-/// initialised (`00cdf460` on `this + 0x10`), the rotations at `+0x20` and `+0x60` and the rows
-/// at `+0xb0` are the identity, the pivots and the motors are empty, `+0xa4` and `+0xa6` are
-/// `0x60` and `0x64`, the flag byte at `+0xf4` is 3, the flag at `+0x116` is set with
-/// `00cdea00(1)`, and the floats at `+0xf8`, `+0x104`, `+0x108`, `+0x10c`, `+0x118`, `+0x11c`,
-/// `+0x120`, `+0x12c`, `+0x130` and `+0x134` and the small flag bytes get their starting values.
-/// Returns `this`.
 pub fn ragdoll_constructor(e: &mut Engine, this: Ptr) -> Ptr {
     let data = this.addr();
     e.mem.set_u16(data.wrapping_add(6), 1);
@@ -663,9 +605,6 @@ pub fn ragdoll_constructor(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00cdf460
-/// `hkpRagdollConstraintData::Atoms::Atoms` (`this` in `ECX` is the atoms block): the atoms'
-/// type words and flags; the byte-sized float at `+0x12b` is set to `1.0` with `hkUFloat8`'s
-/// assignment, and the float at `+0x12c` is copied from `0104da48`. Returns `this`.
 pub fn ragdoll_atoms_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let atoms = this.addr();
     e.with_stack(4, |e, one| {
@@ -698,9 +637,6 @@ pub fn ragdoll_atoms_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00cdf530
-/// Deleting destructor: runs the base destructor (`0x00cd_f1f0`) on `this` and, when bit 0 of
-/// `flags` is set, returns the block to the memory router's allocator (slot `8`) with the
-/// 16-bit size kept at `this + 4`. Returns `this`. The class is unconfirmed.
 pub fn ragdoll_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     typed_call!(FAMILY, 0x00cd_f1f0, ragdoll_destructor_body(e, this));
     if flags & 1 != 0 {
@@ -727,8 +663,6 @@ const LIMITS_MOTOR_LOW: u32 = 0x010c_b75c;
 const LIMITS_MOTOR_HIGH: u32 = 0x0103_13d4;
 
 // Typed from 00d4f130
-/// `hkpRagdollLimitsData::getConstraintInfo` (Xbox PDB): `getConstraintInfoUtil` over the atoms
-/// at `+0x10`, `0xAC` bytes of them.
 pub fn ragdoll_limits_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) {
     e.call(
         GET_CONSTRAINT_INFO_UTIL,
@@ -737,23 +671,12 @@ pub fn ragdoll_limits_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) 
 }
 
 // Typed from 00d4f150
-/// `hkpRagdollLimitsData::getRuntimeInfo` (Xbox PDB): the first word is not read; `info` gets
-/// `{0x1C, 3}` (`+0` the size in bytes, `+4` the number of solver results).
 pub fn ragdoll_limits_get_runtime_info(e: &mut Engine, _this: Ptr, _unused_0: u32, info: Ptr) {
     e.mem.set_u32(info.addr().wrapping_add(4), 3);
     e.mem.set_u32(info.addr(), 0x1c);
 }
 
 // Typed from 00d4f170
-/// `hkpRagdollLimitsData::isValid` (Xbox PDB): the byte at `result` is 1 while every check
-/// holds and 0 from the first one that fails. The checks, in order: `isOrthonormal` (tolerance
-/// from `01017d00`) of the rotations at `+0x20` and at `+0x50`; the float at `+0x9C` equals
-/// -100.0 (a `double`); the float at `+0xA0` is not negative and below pi; the float at `+0xB0`
-/// is not above the one at `+0xB4`; the float at `+0x88` is not above the one at `+0x8C`.
-/// Every float compare is false for NaN. Answers `result` (`EAX`).
-///
-/// `isOrthonormal` is handed the byte of the caller's argument slot as its flag: here a scratch
-/// word.
 pub fn ragdoll_limits_is_valid(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
     let me = this.addr();
     let tolerance = x87_quiet_bits(e.global::<u32>(ORTHONORMAL_EPSILON));
@@ -808,8 +731,6 @@ pub fn ragdoll_limits_is_valid(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
 }
 
 // Typed from 00d4f270
-/// Sets the byte at `+0x9A` to 0x10 when `flag` (a byte) is non-zero, else to 0. Unnamed in the
-/// map; the setter's meaning is unconfirmed.
 pub fn ragdoll_limits_set_cone_flag(e: &mut Engine, this: Ptr, flag: u8) {
     e.mem
         .set_u8(this.addr().wrapping_add(0x9a), u8::from(flag != 0) << 4);
@@ -828,10 +749,6 @@ fn load_float_bits(e: &Engine, address: u32) -> u32 {
 }
 
 // Typed from 00d4f2a0
-/// `hkpRagdollLimitsData::hkpRagdollLimitsData` (Xbox PDB): the vtable, the reference count
-/// (`+6` = 1), the atom headers (types at `+0x10`, `+0x80`, `+0x94` and `+0xA8`), the two
-/// identity rotations (`+0x20`, `+0x50`), the default angular limits and the motor defaults
-/// (read from the exe's float constants). Answers `this` (`ECX`).
 pub fn ragdoll_limits_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let me = this.addr();
     e.mem.set_u32(me, LIMITS_VTABLE);

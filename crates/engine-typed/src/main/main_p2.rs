@@ -464,7 +464,11 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
         )
     );
     if setting_dword(e, SETTING_THREADS) > 1 {
-        e.call(0x008c_80e0, &args![0u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_80e0,
+            crate::ai::run_008c7790::set_second_flag(e, 0u8)
+        );
     }
     mt_both_threads(e, 0x15);
     if !(typed_call!(
@@ -2264,7 +2268,11 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
         e.call(0x0045_15a0, &args![world, position, 1u32]);
         let world = e.mem.u32(WORLD_OBJECT);
         let grid = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, world));
-        e.call(0x004b_a7d0, &args![grid]);
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_a7d0,
+            crate::game_update::grid_cell_array::fn_004ba7d0(e, crate::word_as(grid))
+        );
     }
 }
 
@@ -2868,7 +2876,7 @@ fn draw_rest_in(
                     e.mem.set_u32(vector + 4 * k, word);
                 }
                 let sum = typed_call!(crate::pathing::FAMILY, 0x0043_9e90, crate::pathing::point::add(e, crate::word_as(vector), crate::word_as(out_b), crate::word_as(zero))).addr();
-                e.call(0x004f_00e0, &args![child_b, sum]);
+                typed_call!(crate::animation::FAMILY, 0x004f_00e0, crate::animation::bip::copy_bip_point(e, crate::word_as(child_b), crate::word_as(sum)));
                 let held = pointer_get(e, pointer_b);
                 typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(target_b), crate::word_as(held)));
                 let held = pointer_get(e, pointer_b);
@@ -2897,7 +2905,7 @@ fn draw_rest_in(
                 let held = pointer_get(e, pointer_b);
                 typed_call!(crate::ai::FAMILY, 0x0093_6aa0, crate::ai::mobile_object_dialogue::set_callback_success(e, crate::word_as(held), 0u8));
                 typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(pointer_b), engine_core::Ptr::new(0)));
-                e.call(0x004f_00e0, &args![child_b, vector]);
+                typed_call!(crate::animation::FAMILY, 0x004f_00e0, crate::animation::bip::copy_bip_point(e, crate::word_as(child_b), crate::word_as(vector)));
                 typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(pointer_b)));
             }
         }
@@ -3161,7 +3169,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         e.call(0x0071_48c0, &args![interface_arg, 0u32, 4u32]);
         let menu = typed_call!(crate::interface::FAMILY, 0x0070_7ad0, crate::interface::interface_cpp_p2::interface_get_current_rendered_menu(e));
         let menu_screen = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(menu)));
-        e.call(0x004f_b0b0, &args![target, 1u32]);
+        typed_call!(crate::forms::FAMILY, 0x004f_b0b0, crate::forms::bgs_explosion::set_word_90(e, crate::word_as(target), 1u32));
         typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(point), crate::word_as(0u32), 0u8, 0u8));
         typed_call!(crate::dispatch::FAMILY, 0x0047_6a80, crate::dispatch::math::transform_new(e, crate::word_as(transform)));
         let flag = node_flags_800(e, Ptr::new(menu_screen));
@@ -3342,7 +3350,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
             let indexed = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 0u32));
             store_first_person_position(e, Ptr::new(indexed), words[0], words[1], words[2]);
         }
-        e.call(0x004f_b0b0, &args![target, 0u32]);
+        typed_call!(crate::forms::FAMILY, 0x004f_b0b0, crate::forms::bgs_explosion::set_word_90(e, crate::word_as(target), 0u32));
     });
 }
 
@@ -3711,7 +3719,15 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                 )
                 .addr();
                 let camera = pointer_get(e, this_addr + 0xa0);
-                e.call(0x004f_00e0, &args![camera, sum]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x004f_00e0,
+                    crate::animation::bip::copy_bip_point(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(sum)
+                    )
+                );
                 let camera = pointer_get(e, this_addr + 0xa0);
                 e.call(0x0068_8430, &args![camera, block]);
                 let player_value = player(e);
@@ -3747,7 +3763,15 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                         )
                         .addr();
                         let camera = pointer_get(e, this_addr + 0xa0);
-                        e.call(0x004f_00e0, &args![camera, sum]);
+                        typed_call!(
+                            crate::animation::FAMILY,
+                            0x004f_00e0,
+                            crate::animation::bip::copy_bip_point(
+                                e,
+                                crate::word_as(camera),
+                                crate::word_as(sum)
+                            )
+                        );
                     }
                 }
                 let position = e.call(0x0043_c490, &args![node]).u32();
@@ -3819,7 +3843,15 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                         )
                     )
                     .addr();
-                    e.call(0x004f_00e0, &args![pipboy_node, difference]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x004f_00e0,
+                        crate::animation::bip::copy_bip_point(
+                            e,
+                            crate::word_as(pipboy_node),
+                            crate::word_as(difference)
+                        )
+                    );
                 }
                 let camera = pointer_get(e, this_addr + 0xa0);
                 let words = typed_call!(

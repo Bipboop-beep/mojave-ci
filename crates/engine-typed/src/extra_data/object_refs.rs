@@ -130,9 +130,6 @@ const TYPE_REFERENCE: u32 = 0x0118_41cc;
 
 // ---- What the functions call ----------------------------------------------------------------
 
-/// The simple list's head removal, add at the head (`thiscall(list, &item)`), count of the nodes with an item, and removal of the item at the address given from the
-/// nodes after `this` (`thiscall(node, &item)`).
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
@@ -140,7 +137,6 @@ const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const STRING_NEW: u32 = 0x0040_37b0;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_CLEAR: u32 = 0x0040_37d0;
-const STRING_COPY: u32 = 0x0043_8470;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 /// The `strcmp` wrapper (`cdecl`).
 const STRCMP: u32 = 0x0040_8b20;
@@ -635,7 +631,11 @@ pub fn delete_entries(e: &mut Engine, list: u32) {
     while walks(e, list) {
         let item = item_of(e, list);
         e.call(OPERATOR_DELETE, &args![item]);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 
@@ -790,12 +790,14 @@ pub fn activate_ref_copy(e: &mut Engine, this: u32, other: u32) {
     }
     let flags = e.mem.u8(cast.wrapping_add(ACTIVATE_FLAGS));
     e.mem.set_u8(this.wrapping_add(ACTIVATE_FLAGS), flags);
-    e.call(
-        STRING_COPY,
-        &args![
-            this.wrapping_add(ACTIVATE_TEXT),
-            cast.wrapping_add(ACTIVATE_TEXT)
-        ],
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8470,
+        crate::extra_data::object_templates::bs_string_t_set(
+            e,
+            crate::word_as(this.wrapping_add(ACTIVATE_TEXT)),
+            crate::word_as(cast.wrapping_add(ACTIVATE_TEXT))
+        )
     );
 }
 
@@ -860,7 +862,11 @@ fn resolve_reference(e: &mut Engine, owner: u32, id_slot: u32) -> u32 {
 /// the walk goes on with.
 fn drop_unresolved(e: &mut Engine, node: u32, previous: u32, item_slot: u32) -> u32 {
     let next = if previous == 0 {
-        e.call(LIST_REMOVE_HEAD, &args![node]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(node))
+        );
         node
     } else {
         e.call(LIST_REMOVE_AFTER, &args![previous, item_slot]);
@@ -1082,7 +1088,11 @@ pub fn decal_clear(e: &mut Engine, this: u32) {
     let list = this.wrapping_add(OWN_LIST);
     while !is_empty(e, list) {
         let item = item_of(e, list);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
         e.call(OPERATOR_DELETE, &args![item]);
     }
 }
@@ -1170,7 +1180,11 @@ pub fn reflected_remove(e: &mut Engine, this: u32, reference: u32) {
             e.mem.set_u32(item_slot, item);
             if e.mem.u32(item) == reference {
                 if previous == 0 {
-                    e.call(LIST_REMOVE_HEAD, &args![node]);
+                    typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_f7b0,
+                        crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                    );
                 } else {
                     e.call(LIST_REMOVE_AFTER, &args![previous, item_slot]);
                 }
@@ -1284,7 +1298,11 @@ pub fn reflector_copy(e: &mut Engine, this: u32, other: u32) {
 pub fn clear_reference_data(e: &mut Engine, this: u32) {
     let list = this.wrapping_add(OWN_LIST);
     while !is_empty(e, list) {
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 

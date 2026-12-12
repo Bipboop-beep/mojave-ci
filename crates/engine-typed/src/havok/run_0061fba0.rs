@@ -15,8 +15,6 @@ use super::{zone_target, FAMILY};
 
 /// `00620720` (`run_00620230.rs`): the list node constructor the entries embed (two words).
 const ENTRY_NODE_CONSTRUCT: u32 = 0x0062_0720;
-/// `00538f40`: runs on each of the entry's two members after their set-up.
-const MEMBER_SETUP_AFTER: u32 = 0x0053_8f40;
 /// `TargetEntry`'s vtable (RTTI `.?AVTargetEntry@@`).
 const TARGET_ENTRY_VTABLE: u32 = 0x0104_d9c4;
 /// `ZoneEntry`'s vtable (RTTI `.?AVZoneEntry@@`).
@@ -44,8 +42,16 @@ pub fn target_entry_construct(e: &mut Engine, this: Ptr, first: u32, second: u32
         0x0068_15c0,
         leaf::same_word(e, base.wrapping_add(0x30))
     );
-    e.call(MEMBER_SETUP_AFTER, &args![base.wrapping_add(0x20)]);
-    e.call(MEMBER_SETUP_AFTER, &args![base.wrapping_add(0x30)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_8f40,
+        crate::cell_refs::tesland::fn_00538f40(e, crate::word_as(base.wrapping_add(0x20)))
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_8f40,
+        crate::cell_refs::tesland::fn_00538f40(e, crate::word_as(base.wrapping_add(0x30)))
+    );
     e.mem.set_u32(base.wrapping_add(0x40), 0x24);
     this
 }

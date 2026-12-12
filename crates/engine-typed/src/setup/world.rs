@@ -97,7 +97,11 @@ fn timed<R>(column: Column, body: impl FnOnce() -> R) -> R {
 pub fn frame_begin(e: &mut Engine, _this: Ptr) {
     if e.call(0x0068_3a60, &args![]).u32() != 0 {
         if e.call(0x0071_4a00, &args![]).bool() {
-            e.call(0x00a8_1a80, &args![]);
+            typed_call!(
+                crate::geometry::FAMILY,
+                0x00a8_1a80,
+                crate::geometry::nimain_lifecycle::flush_interface_object(e)
+            );
         }
         e.call(0x0071_4960, &args![3u32]);
     }

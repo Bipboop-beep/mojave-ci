@@ -8,8 +8,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
 
-/// The game's `memset` wrapper (`00403d30`, cdecl: destination, value, count).
-const MEMSET: u32 = 0x0040_3d30;
 /// `00526ac0` (`ECX` = global): the global's value, in `ST0`.
 const GLOBAL_VALUE: u32 = 0x0052_6ac0;
 /// The float the exe loads for the 0x1001 case (`01016410`).
@@ -23,28 +21,13 @@ const COMPARISON: u32 = 4;
 const FUNCTION_DATA: u32 = 8;
 const FUNCTION_DATA_SIZE: u32 = 0x0c;
 const FLAG_GLOBAL: u8 = 0x04;
-/// The item's byte swap: the three words (`00401080`) and the function data (`00681110`).
-const SWAP_WORD: u32 = 0x0040_1080;
-const SWAP_FUNCTION_DATA: u32 = 0x0068_1110;
-/// The run-on word getter (`00825c00`, `ECX` = item).
-const RUN_ON: u32 = 0x0082_5c00;
 /// The linked reference of the case-4 item (`00569b80`, `ECX` = reference).
 const LINKED_REFERENCE: u32 = 0x0056_9b80;
-/// The address of the function data (`00413f40`, `ECX` = item).
-const FUNCTION_DATA_ADDRESS: u32 = 0x0041_3f40;
-/// Whether a parameter takes the target in place of a missing form (`00682320`, cdecl:
-/// function data, index).
-const PARAMETER_TAKES_TARGET: u32 = 0x0068_2320;
 /// The script function table's entry size (0x28) and its condition function (+0x20) and
 /// reference-function byte (+0x10).
 const FUNCTION_ENTRY_SIZE: u32 = 0x28;
 const ENTRY_CONDITION_FUNCTION: u32 = 0x20;
 const ENTRY_REFERENCE_FUNCTION: u32 = 0x10;
-/// The comparison operator getter (`005ec060`, `ECX` = item), the comparison
-/// (`00681050`, cdecl: operator, value, comparison value; floats as bits) and the function
-/// number getter (`005eb680`, `ECX` = item).
-const OPERATOR: u32 = 0x005e_c060;
-const COMPARE: u32 = 0x0068_1050;
 const FUNCTION_NUMBER: u32 = 0x005e_b680;
 /// The opcode (number + 0x1000) whose failure with operator 2 or 3 sets the out byte, and the
 /// opcode whose failure always sets it.
@@ -136,9 +119,15 @@ pub fn condition_set_up(e: &mut Engine, this: Ptr, number: i32) {
 /// Clears the item's function data (0xc bytes at +8, `memset`) and stores the low half of the
 /// function number at +8.
 pub fn condition_set_function(e: &mut Engine, this: Ptr, function: u32) {
-    e.call(
-        MEMSET,
-        &args![this.addr() + FUNCTION_DATA, 0u32, FUNCTION_DATA_SIZE],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(this.addr() + FUNCTION_DATA),
+            crate::word_as(0u32),
+            crate::word_as(FUNCTION_DATA_SIZE)
+        )
     );
     #[allow(clippy::cast_possible_truncation)]
     let number = function as u16;
@@ -195,10 +184,26 @@ pub fn condition_set_operator(e: &mut Engine, this: Ptr, operator: i32) {
 /// Swaps the byte order of an item: the words at +4, +0x18 and +0x14 (`00401080` with a zero
 /// byte), then the function data at +8 (`00681110`).
 pub fn condition_swap(e: &mut Engine, this: Ptr) {
-    e.call(SWAP_WORD, &args![this.addr() + 0x04, 0u32]);
-    e.call(SWAP_WORD, &args![this.addr() + 0x18, 0u32]);
-    e.call(SWAP_WORD, &args![this.addr() + 0x14, 0u32]);
-    e.call(SWAP_FUNCTION_DATA, &args![this.addr() + 0x08]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1080,
+        crate::crt::game_wrappers::swap_word_in_place(e, crate::word_as(this.addr() + 0x04), 0u32)
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1080,
+        crate::crt::game_wrappers::swap_word_in_place(e, crate::word_as(this.addr() + 0x18), 0u32)
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1080,
+        crate::crt::game_wrappers::swap_word_in_place(e, crate::word_as(this.addr() + 0x14), 0u32)
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_1110,
+        crate::forms::conditions::swap_function_data(e, crate::word_as(this.addr() + 0x08))
+    );
 }
 
 // Typed from 00681600
@@ -226,7 +231,11 @@ pub fn condition_evaluate(e: &mut Engine, this: Ptr, subject: u32, target: u32, 
     let mut runs_on = subject;
     let mut target = target;
     e.mem.set_u8(out.addr(), 0);
-    match e.call(RUN_ON, &args![this]).u32() {
+    match typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(this))
+    ) {
         1 => {
             runs_on = target;
             target = subject;
@@ -248,9 +257,19 @@ pub fn condition_evaluate(e: &mut Engine, this: Ptr, subject: u32, target: u32, 
         }
         _ => {}
     }
-    let data = e.call(FUNCTION_DATA_ADDRESS, &args![this]).u32();
+    let data = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_3f40,
+        crate::extra_data::records::plane_center(e, crate::word_as(this))
+    );
     let mut first = e.mem.u32(data + 4);
-    if first == 0 && e.call(PARAMETER_TAKES_TARGET, &args![data, 0u32]).u8() != 0 {
+    if first == 0
+        && u8::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0068_2320,
+            crate::forms::conditions::parameter_takes_target(e, crate::word_as(data), 0u32)
+        )) != 0
+    {
         first = target;
     }
     // The table's start as the exe's immediates give it (moved by a built-in script extender).
@@ -285,16 +304,37 @@ pub fn condition_evaluate(e: &mut Engine, this: Ptr, subject: u32, target: u32, 
             x87_quiet_bits(global)
         };
     let value = double_to_float_bits(value);
-    let operator = e.call(OPERATOR, &args![this]).u32();
-    result = e.call(COMPARE, &args![operator, value, comparison]).u8();
+    let operator = typed_call!(
+        crate::forms::FAMILY,
+        0x005e_c060,
+        crate::forms::run_005e::condition_item_operator(e, crate::word_as(this))
+    );
+    result = u8::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0068_1050,
+        crate::forms::conditions::compare_values(
+            e,
+            crate::word_as(operator),
+            crate::word_as(value),
+            crate::word_as(comparison)
+        )
+    ));
     if result == 0 {
         let opcode = e
             .call(FUNCTION_NUMBER, &args![this])
             .u32()
             .wrapping_add(0x1000);
         if opcode == OPCODE_0X104C {
-            if e.call(OPERATOR, &args![this]).u32() == 2
-                || e.call(OPERATOR, &args![this]).u32() == 3
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x005e_c060,
+                crate::forms::run_005e::condition_item_operator(e, crate::word_as(this))
+            ) == 2
+                || typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_c060,
+                    crate::forms::run_005e::condition_item_operator(e, crate::word_as(this))
+                ) == 3
             {
                 e.mem.set_u8(out.addr(), 1);
             }
@@ -310,10 +350,6 @@ pub fn condition_evaluate(e: &mut Engine, this: Ptr, subject: u32, target: u32, 
 const RUN_ON_REFERENCE: u32 = 0x18;
 const PARAMS: u32 = 0xc;
 const ITEM_SIZE: u32 = 0x1c;
-/// `operator new` (`00401000`), a copy (`00401460`) and `memcmp` (`00ec4835`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const COPY_BYTES: u32 = 0x0040_1460;
-const MEMCMP: u32 = 0x00ec_4835;
 /// `TESFile::GetTESChunk` (`004726b0`) and the `CTDA` chunk tag.
 const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const CHUNK_CTDA: u32 = 0x4144_5443;
@@ -322,10 +358,6 @@ const CHUNK_CTDA: u32 = 0x4144_5443;
 const LIST_APPEND: u32 = 0x0090_5820;
 /// `005693d0(ECX = reference)`: a replacement for the reference argument when nonzero.
 const REFERENCE_REPLACEMENT: u32 = 0x0056_93d0;
-/// `005ec040(ECX = item)`: whether the item is joined to the next by OR.
-const ITEM_IS_OR: u32 = 0x005e_c040;
-/// `00413f40(ECX = item)`: the address of the item's function data.
-const ITEM_FUNCTION_DATA: u32 = 0x0041_3f40;
 
 // Typed from 00680910
 /// `TESCondition::Save` (Xbox PDB): runs `TESConditionItem::Save` on every item of the list at
@@ -335,7 +367,11 @@ pub fn condition_save(e: &mut Engine, this: Ptr) {
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
-        e.call(0x0068_1840, &args![item]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_1840,
+            crate::scripts::condition::condition_item_save(e, crate::word_as(item))
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }
@@ -352,7 +388,12 @@ pub fn condition_load(e: &mut Engine, this: Ptr, file: Ptr) {
     if e.call(GET_TES_CHUNK, &args![file]).u32() != CHUNK_CTDA {
         return;
     }
-    let memory = e.call(OPERATOR_NEW, &args![ITEM_SIZE]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(ITEM_SIZE))
+    )
+    .addr();
     let item = if memory != 0 {
         typed_call!(
             FAMILY,
@@ -363,8 +404,20 @@ pub fn condition_load(e: &mut Engine, this: Ptr, file: Ptr) {
     } else {
         0
     };
-    e.call(0x0068_1950, &args![item, file]);
-    e.call(0x0067_e420, &args![this, item]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0068_1950,
+        crate::scripts::condition::condition_item_load(
+            e,
+            crate::word_as(item),
+            crate::word_as(file)
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_e420,
+        crate::forms::package_list::add_tail(e, crate::word_as(this), crate::word_as(item))
+    );
 }
 
 // Typed from 00680a20
@@ -375,7 +428,15 @@ pub fn condition_init_item(e: &mut Engine, this: Ptr, owner: u32) {
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
-        e.call(0x0068_19e0, &args![item, owner]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_19e0,
+            crate::scripts::condition::condition_item_init_item(
+                e,
+                crate::word_as(item),
+                crate::word_as(owner)
+            )
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }
@@ -387,11 +448,20 @@ pub fn condition_init_item(e: &mut Engine, this: Ptr, owner: u32) {
 /// the item's bytes ([`condition_item_copy`], given `second` too) and is added after this
 /// list's node (`00905820`), which moves on when it has a next node.
 pub fn condition_list_copy(e: &mut Engine, this: Ptr, other: u32, second: u32) {
-    e.call(0x0068_0fe0, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_0fe0,
+        crate::forms::conditions::clear(e, crate::word_as(this))
+    );
     let mut mine = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
     let mut theirs = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, other));
     while theirs != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, theirs)) {
-        let block = e.call(OPERATOR_NEW, &args![ITEM_SIZE]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(ITEM_SIZE))
+        )
+        .addr();
         let item = if block != 0 {
             typed_call!(
                 FAMILY,
@@ -439,7 +509,15 @@ pub fn condition_lists_differ(e: &mut Engine, this: Ptr, other: u32) -> bool {
         let mine_item = e.mem.u32(mine_slot);
         let theirs_slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, theirs));
         let theirs_item = e.mem.u32(theirs_slot);
-        if e.call(0x0068_15d0, &args![mine_item, theirs_item]).bool() {
+        if typed_call!(
+            crate::scripts::FAMILY,
+            0x0068_15d0,
+            crate::scripts::condition::condition_items_differ(
+                e,
+                crate::word_as(mine_item),
+                crate::word_as(theirs_item)
+            )
+        ) {
             return true;
         }
         mine = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, mine));
@@ -504,7 +582,11 @@ pub fn condition_is_true_ov2(
             let item = e.mem.u32(slot);
             let mut skip = false;
             if filter != 0 {
-                let function = e.call(ITEM_FUNCTION_DATA, &args![item]).u32();
+                let function = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_3f40,
+                    crate::extra_data::records::plane_center(e, crate::word_as(item))
+                );
                 let function = i32::from(e.mem.u16(function));
                 if function < 0x44 || (function > 0x48 && function != 0x174) {
                     skip = true;
@@ -512,7 +594,11 @@ pub fn condition_is_true_ov2(
             }
             e.mem.set_u8(local.addr(), 0);
             if !in_or_group {
-                if !e.call(ITEM_IS_OR, &args![item]).bool() {
+                if !typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_c040,
+                    crate::forms::run_005e::condition_item_or(e, crate::word_as(item))
+                ) {
                     current = if skip {
                         true
                     } else {
@@ -557,7 +643,11 @@ pub fn condition_is_true_ov2(
                         or_all_false = true;
                     }
                 }
-                if !e.call(ITEM_IS_OR, &args![item]).bool() {
+                if !typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_c040,
+                    crate::forms::run_005e::condition_item_or(e, crate::word_as(item))
+                ) {
                     in_or_group = false;
                     all_true = all_true && current;
                     if !all_true {
@@ -592,8 +682,6 @@ pub fn condition_is_true_ov2(
 }
 
 // Typed from 00680f70
-/// `TESCondition::GetConditionItem` (Xbox PDB): the item at `index` of the list (counting
-/// nodes until the list ends), or null.
 pub fn condition_get_condition_item(e: &mut Engine, this: Ptr, index: i32) -> u32 {
     let mut position = 0i32;
     let mut node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
@@ -612,7 +700,16 @@ pub fn condition_get_condition_item(e: &mut Engine, this: Ptr, index: i32) -> u3
 /// The condition item constructor: clears the item's 0x1c bytes (`memset`), stores 0 at +0x18,
 /// hands 0x1048 to [`condition_set_up`] and returns `this`.
 pub fn condition_item_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(MEMSET, &args![this, 0u32, ITEM_SIZE]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(ITEM_SIZE)
+        )
+    );
     e.mem.set_u32(this.addr() + RUN_ON_REFERENCE, 0);
     typed_call!(FAMILY, 0x0068_1220, condition_set_up(e, this, 0x1048));
     this
@@ -623,7 +720,16 @@ pub fn condition_item_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// (through `006815c0`) into this item; the second word is not read.
 pub fn condition_item_copy(e: &mut Engine, this: Ptr, source: u32, _unused_second: u32) {
     let from = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, source));
-    e.call(COPY_BYTES, &args![this, from, ITEM_SIZE]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(this),
+            crate::word_as(from),
+            crate::word_as(ITEM_SIZE)
+        )
+    );
 }
 
 // Typed from 006815d0
@@ -631,7 +737,18 @@ pub fn condition_item_copy(e: &mut Engine, this: Ptr, source: u32, _unused_secon
 /// (through `006815c0`) with this item over 0x1C bytes is non-zero.
 pub fn condition_items_differ(e: &mut Engine, this: Ptr, other: u32) -> bool {
     let theirs = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, other));
-    e.call(MEMCMP, &args![theirs, this, ITEM_SIZE]).u32() != 0
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_4835,
+        crate::crt::mem::memcmp(
+            e,
+            crate::word_as(theirs),
+            crate::word_as(this),
+            crate::word_as(ITEM_SIZE)
+        )
+    ))
+    .u32()
+        != 0
 }
 
 /// The script function table: its entry size and the word that is zero for a function that is
@@ -653,11 +770,6 @@ const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_RUN_ON_REF: u32 = 0x0118_41cc;
 const TYPE_GLOBAL: u32 = 0x0118_3ad4;
 const TYPE_OWNER_0X46: u32 = 0x0118_4738;
-/// `TESForm::GetFile` (`00484e60`), `AddCompileIndex` (`00485d50`) and the lookup
-/// (`004839c0`).
-const FORM_GET_FILE: u32 = 0x0048_4e60;
-const FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-const LOOKUP_FORM: u32 = 0x0048_39c0;
 /// The file-index word the exe passes (-1).
 const ANY_FILE: u32 = 0xffff_ffff;
 /// `__RTDynamicCast` (`00ec43fb`), the script log (`005b5e40`), the form type (`00401170`),
@@ -665,9 +777,7 @@ const ANY_FILE: u32 = 0xffff_ffff;
 /// getter (`005eb680`).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const LOG_WARNING: u32 = 0x005b_5e40;
-const FORM_TYPE: u32 = 0x0040_1170;
 const FORM_STRING: u32 = 0x0044_0e30;
-const FILE_NAME: u32 = 0x0089_1170;
 /// `TESTopic::GetOwnerTopic` (`0061a310`), `00619d00` (topic, one word: the topic info; the
 /// quest), the `BSString` constructor (`004037b0`) and destructor (`004037d0`),
 /// `TESTopicInfo::GetInfoDisplayText` (`0061e2b0`), `sprintf` (`00ec623a`) and `_snprintf`
@@ -703,7 +813,12 @@ fn describe_owner(e: &mut Engine, owner: u32, buffer: Ptr, bounded: bool) {
         words.extend_from_slice(rest);
         e.call(if bounded { SNPRINTF } else { SPRINTF }, &words);
     };
-    if e.call(FORM_TYPE, &args![owner]).u32() == OWNER_TYPE_0X46 {
+    if u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(owner))
+    )) == OWNER_TYPE_0X46
+    {
         let info = e
             .call(
                 DYNAMIC_CAST,
@@ -773,8 +888,21 @@ fn describe_owner(e: &mut Engine, owner: u32, buffer: Ptr, bounded: bool) {
 /// count, as in the exe, so a count above 2 reaches them.
 pub fn condition_item_save(e: &mut Engine, this: Ptr) {
     e.with_stack(0x24, |e, copy| {
-        e.call(COPY_BYTES, &args![copy, this, ITEM_SIZE]);
-        let function = e.call(ITEM_FUNCTION_DATA, &args![this]).u32();
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1460,
+            crate::crt::mem::memcpy_wrapper(
+                e,
+                crate::word_as(copy),
+                crate::word_as(this),
+                crate::word_as(ITEM_SIZE)
+            )
+        );
+        let function = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_3f40,
+            crate::extra_data::records::plane_center(e, crate::word_as(this))
+        );
         e.mem.set_u32(copy.addr() + ITEM_SIZE, function);
         let count = e.call(0x0068_2270, &args![function]).u32();
         e.mem.set_u32(copy.addr() + 0x20, count);
@@ -820,7 +948,16 @@ pub fn condition_item_save(e: &mut Engine, this: Ptr) {
                 condition_swap(e, Ptr::new(copy.addr()))
             );
         }
-        e.call(0x0048_5990, &args![CHUNK_CTDA, copy, ITEM_SIZE]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5990,
+            crate::forms::tesform::add_chunk_data(
+                e,
+                crate::word_as(CHUNK_CTDA),
+                crate::word_as(copy),
+                crate::word_as(ITEM_SIZE)
+            )
+        );
         if e.call(0x0040_1500, &args![]).u8() != 0 {
             typed_call!(
                 FAMILY,
@@ -864,15 +1001,35 @@ pub fn condition_item_load(e: &mut Engine, this: Ptr, file: Ptr) {
 /// file and the function. With flag bit 2 set, the comparison global's id is resolved the same
 /// way, with a warning when it is missing.
 pub fn condition_item_init_item(e: &mut Engine, this: Ptr, owner: u32) {
-    let function = e.call(ITEM_FUNCTION_DATA, &args![this]).u32();
+    let function = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_3f40,
+        crate::extra_data::records::plane_center(e, crate::word_as(this))
+    );
     e.call(0x0068_1fb0, &args![owner, function]);
     let run_on = e.mem.u32(this.addr() + RUN_ON_REFERENCE);
     if run_on != 0 {
         e.with_stack(4, |e, id_slot| {
             e.mem.set_u32(id_slot.addr(), run_on);
-            let file = e.call(FORM_GET_FILE, &args![owner, ANY_FILE]).u32();
-            e.call(FORM_ADD_COMPILE_INDEX, &args![id_slot, file]);
-            let form = e.call(LOOKUP_FORM, &args![e.mem.u32(id_slot.addr())]).u32();
+            let file = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_4e60,
+                crate::forms::tesform::get_file(e, crate::word_as(owner), crate::word_as(ANY_FILE))
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_5d50,
+                crate::forms::tesform::add_compile_index(
+                    e,
+                    crate::word_as(id_slot),
+                    crate::word_as(file)
+                )
+            );
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, crate::word_as(e.mem.u32(id_slot.addr())))
+            );
             let cast = e
                 .call(
                     DYNAMIC_CAST,
@@ -905,8 +1062,16 @@ pub fn condition_item_init_item(e: &mut Engine, this: Ptr, owner: u32) {
             let number = e.call(FUNCTION_NUMBER, &args![this]).u32();
             let entry = function_entry(e, number);
             let function_name = e.mem.u32(entry);
-            let file = e.call(FORM_GET_FILE, &args![owner, ANY_FILE]).u32();
-            let file_name = e.call(FILE_NAME, &args![file]).u32();
+            let file = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_4e60,
+                crate::forms::tesform::get_file(e, crate::word_as(owner), crate::word_as(ANY_FILE))
+            );
+            let file_name = typed_call!(
+                crate::scene::FAMILY,
+                0x0089_1170,
+                crate::scene::frame::member_at_20(e, crate::word_as(file))
+            );
             e.call(
                 LOG_WARNING,
                 &args![FORMAT_NOT_A_CONDITION, buffer, file_name, function_name],
@@ -919,9 +1084,25 @@ pub fn condition_item_init_item(e: &mut Engine, this: Ptr, owner: u32) {
         e.with_stack(4, |e, id_slot| {
             let global = e.mem.u32(this.addr() + COMPARISON);
             e.mem.set_u32(id_slot.addr(), global);
-            let file = e.call(FORM_GET_FILE, &args![owner, ANY_FILE]).u32();
-            e.call(FORM_ADD_COMPILE_INDEX, &args![id_slot, file]);
-            let form = e.call(LOOKUP_FORM, &args![e.mem.u32(id_slot.addr())]).u32();
+            let file = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_4e60,
+                crate::forms::tesform::get_file(e, crate::word_as(owner), crate::word_as(ANY_FILE))
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_5d50,
+                crate::forms::tesform::add_compile_index(
+                    e,
+                    crate::word_as(id_slot),
+                    crate::word_as(file)
+                )
+            );
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, crate::word_as(e.mem.u32(id_slot.addr())))
+            );
             let cast = e
                 .call(
                     DYNAMIC_CAST,

@@ -6,14 +6,10 @@
 //! Runs on the main and AI threads; no floats of its own.
 
 use super::bshavok::{add_viewer_string, enter_scope, leave_scope};
+use super::convex_shape::cinfo_of;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
-/// `bhkAction` methods: destructor body (`ECX`), `CopyCinfo` `(cinfo)` (`00c879e0`) and
-/// `GetViewerStrings` `(list)`.
-const ACTION_DESTRUCT: u32 = 0x00c8_7970;
-const ACTION_COPY_CINFO: u32 = 0x00c8_79e0;
-const ACTION_GET_VIEWER_STRINGS: u32 = 0x00c8_7be0;
 /// `bhkSerializable` methods: `Kill`, `CopyMembers` `(source, process)`, `LoadBinary`,
 /// `LinkObject`, `SaveBinary`.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
@@ -59,12 +55,6 @@ const CLASS_TEXT: u32 = 0x0126_811c;
 const POINTER_FORMAT: u32 = 0x010c_54b0;
 const TARGET_NAME: u32 = 0x010c_5ae8;
 
-/// The construction info of `this`: virtual slot `0xB4` fills a flag byte and answers it.
-fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
-    e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]))
-        .u32()
-}
-
 /// The Havok action's target entity: `this`, its Havok action (`+8`), that action's `+0x18`;
 /// 0 when `this` or the Havok action is missing.
 fn target_entity(e: &Engine, this: Ptr) -> u32 {
@@ -79,20 +69,19 @@ fn target_entity(e: &Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 00c86720
-/// `bhkUnaryAction::~bhkUnaryAction` (Xbox PDB): sets the class vtable, runs
-/// `bhkSerializable::Kill`, decrements the live-object count at `01268118` and runs the
-/// `bhkAction` destructor body (`00c87970`).
 pub fn destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_UNARY_ACTION);
     e.call(SERIALIZABLE_KILL, &args![this]);
     let count = e.global::<u32>(COUNT_UNARY_ACTION);
     e.set_global(COUNT_UNARY_ACTION, count.wrapping_sub(1));
-    e.call(ACTION_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7970,
+        crate::havok::actions::bhk_action_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c86790
-/// `bhkUnaryAction::LoadBinary` (Xbox PDB): calls the stream's unnamed method `00a645b0`
-/// (result unused), runs `bhkSerializable::LoadBinary`, takes the cinfo and clears its `+4`.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     e.call(STREAM_UNNAMED_READ, &args![stream]);
     e.call(SERIALIZABLE_LOAD_BINARY, &args![this, stream]);
@@ -101,23 +90,17 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 }
 
 // Typed from 00c867d0
-/// Fills the construction info (unnamed in the engine map), `(this, cinfo)`: `bhkAction`'s
-/// `00c879e0` with the cinfo, then the Havok action's target entity (0 without a Havok
-/// action) into the cinfo's `+4`.
 pub fn fill_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
-    e.call(ACTION_COPY_CINFO, &args![this, cinfo]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_79e0,
+        crate::havok::actions::fn_00c879e0(e, crate::word_as(this), crate::word_as(cinfo))
+    );
     let entity = target_entity(e, this);
     e.mem.set_u32(cinfo + 4, entity);
 }
 
 // Typed from 00c86800
-/// `bhkUnaryAction::CopyMembers` (Xbox PDB), `(this, source, process)`: takes the cinfo
-/// (virtual slot `0xB4`) and its target entity's `bhk` object (`+0xC` of the entity at the
-/// cinfo's `+4`, 0 without one), clears the cinfo's `+4`, and when there is such an object
-/// looks it up in the map at the first word of `process` (`00a53c30`, with an out word that
-/// holds `process` until the lookup writes it); when found, the found object's Havok object
-/// (`+8`, 0 when the found object is null) becomes the cinfo's target. Then
-/// `bhkSerializable::CopyMembers` with `(source, process)`.
 pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
     let cinfo = cinfo_of(e, this);
     let entity = e.mem.u32(cinfo + 4);
@@ -147,9 +130,6 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
 }
 
 // Typed from 00c86870
-/// `bhkUnaryAction::LinkObject` (Xbox PDB): takes the cinfo, the next linked object of the
-/// stream (`00a63430`) and, when there is one, stores its Havok object (`+8`) at the cinfo's
-/// `+4` (the cinfo keeps its value otherwise); then `bhkSerializable::LinkObject`.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let cinfo = cinfo_of(e, this);
     let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
@@ -161,9 +141,6 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
 }
 
 // Typed from 00c868b0
-/// `bhkUnaryAction::SaveBinary` (Xbox PDB): hands the target entity's `bhk` object (`+0xC` of
-/// the Havok action's target, 0 without one) to the stream's virtual slot `0x30`, then runs
-/// `bhkSerializable::SaveBinary`.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let entity = target_entity(e, this);
     let object = if entity != 0 {
@@ -176,9 +153,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 }
 
 // Typed from 00c868f0
-/// `bhkUnaryAction::IsEqual` (Xbox PDB): false when the base comparison (`00ba87d0`) says no;
-/// otherwise whether the two actions' target entities (the Havok action's `+0x18`, 0 when
-/// the action or its Havok action is missing) are the same.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
         return false;
@@ -257,14 +231,17 @@ pub fn add(e: &mut Engine, this: Ptr, world: Ptr) -> bool {
 }
 
 // Typed from 00c86b80
-/// `bhkUnaryAction::GetViewerStrings` (Xbox PDB): in the Havok allocation scope runs
-/// `bhkAction::GetViewerStrings` (`00c87be0`), appends the viewer string of the text in the
-/// global at `0126811c`, then the target entity's address (0 without one) formatted by
-/// `sprintf_s` with the format at `010c54b0` into a 0x20-byte buffer, as a viewer string
-/// under the name at `010c5ae8`.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
     let saved = enter_scope(e);
-    e.call(ACTION_GET_VIEWER_STRINGS, &args![this, list]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7be0,
+        crate::havok::actions::bhk_action_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(list)
+        )
+    );
     let class_text = e.global::<u32>(CLASS_TEXT);
     let text = e.call(VIEWER_STRING, &args![class_text]).u32();
     add_viewer_string(e, list, text);

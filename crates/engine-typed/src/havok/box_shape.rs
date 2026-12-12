@@ -34,8 +34,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// Unnamed (`004b4db0`, `this` = the four floats written, `(vector)`): converts the four lanes
 /// of the vector at its argument.
 const COPY_VECTOR: u32 = 0x004b_4db0;
-/// `NiPoint3::GetViewerString` (Xbox PDB, `00a59af0`, `this` = the three floats, `(prefix)`).
-const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 /// `BSTestObjects::CreateBox` (Xbox PDB, cdecl `(three floats, 0)`): answers a geometry.
 const CREATE_BOX: u32 = 0x00c5_5920;
 /// Interns a string (`00a5b690`, cdecl `(text)`, answers the handle) and `_atexit`.
@@ -351,8 +349,16 @@ pub fn bhk_box_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr)
             let value = e.mem.u32(floats + 4 * lane);
             e.mem.set_u32(copy + 4 * lane, value);
         }
-        e.call(POINT_GET_VIEWER_STRING, &args![copy, HALF_EXTENT_PREFIX])
-            .u32()
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a5_9af0,
+            crate::nimain::point3::get_viewer_string(
+                e,
+                crate::word_as(copy),
+                crate::word_as(HALF_EXTENT_PREFIX)
+            )
+        )
+        .addr()
     });
     append_viewer_string(e, strings.addr(), extents_text);
     e.mem.set_u32(word, saved);

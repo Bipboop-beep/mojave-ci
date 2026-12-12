@@ -332,7 +332,6 @@ pub fn build_from_source(e: &mut Engine, this: Node, source: Ptr, check_animated
 }
 
 // Typed from 00c5faa0
-/// The `BSNiNode` destructor body: restores the vtable and runs the `NiNode` one.
 pub fn destruct(e: &mut Engine, this: Node) {
     e.mem.set_u32(this.addr(), BS_NI_NODE_VTABLE);
     typed_call!(FAMILY, 0x00a5_e930, scene::node::node_drop(e, this.cast()));

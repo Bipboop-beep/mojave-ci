@@ -124,7 +124,6 @@ const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
 const CONTROLLER_SET_0X520: u32 = 0x0088_b0a0;
 const CONTROLLER_FLAG_0X88B0C0: u32 = 0x0088_b0c0;
 const CONTROLLER_STATE: u32 = 0x005c_0880;
-const CHARACTER_PROXY_POSITION: u32 = 0x0062_1a40;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
 const CELL_GET_WATER_TYPE: u32 = 0x0054_7770;
@@ -140,7 +139,6 @@ const WEAPON_SOUND_NAME: u32 = 0x0051_1840;
 const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
 const WEAPON_TEST_0X524B40: u32 = 0x0052_4b40;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
-const SOUND_FLAGS_OF: u32 = 0x005e_39b0;
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -905,7 +903,11 @@ fn start_weapon_attack_sound(e: &mut Engine, f: &Frame) {
             .call(WEAPON_SOUND_ITEM, &args![sound_object, item_scratch])
             .u32();
         let word = e.mem.u32(item.wrapping_add(4));
-        let sound_flags = e.call(SOUND_FLAGS_OF, &args![word]).u32();
+        let sound_flags = typed_call!(
+            crate::forms::FAMILY,
+            0x005e_39b0,
+            crate::forms::run_005e::map_sound_flags(e, crate::word_as(word))
+        );
         let mut flags: u32 = if actor != f.player { 2 } else { 0x0800_0001 };
         if actor == f.player && !e.call(PLAYER_TEST_0X524D10, &args![f.player]).bool() {
             flags |= 0x4_0000;
@@ -1285,7 +1287,11 @@ fn creature_sound_step(e: &mut Engine, f: &Frame) -> bool {
                         .u32();
                     e.mem.u32(item.wrapping_add(4))
                 });
-                let flags = e.call(SOUND_FLAGS_OF, &args![word]).u32() | 2;
+                let flags = typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_39b0,
+                    crate::forms::run_005e::map_sound_flags(e, crate::word_as(word))
+                ) | 2;
                 let name = e.call(WEAPON_SOUND_NAME, &args![sounds]).u32();
                 let audio = audio(e);
                 e.with_stack(0x10, |e, scratch| {
@@ -1449,7 +1455,11 @@ fn creature_mode(e: &mut Engine, f: &Frame, in_water: bool, wading: bool) {
         actor_steps::block_570(e, Ptr::new(controller))
     );
     let low = indexed_float(e, base, 2);
-    let proxy = e.call(CHARACTER_PROXY_POSITION, &args![controller]).u32();
+    let proxy = typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1a40,
+        crate::havok::camera_caster::character_proxy_hk_position(e, crate::word_as(controller))
+    );
     let high = indexed_float(e, proxy, 2);
     let factor = double_at(e, CONTROLLER_FACTOR);
     // `FLD` high, `FSUB` low; `FLD` low, `FMUL double` factor, `FMUL dword` +0x55c; `FADDP`, stored.

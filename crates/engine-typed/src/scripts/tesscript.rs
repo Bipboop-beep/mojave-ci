@@ -135,10 +135,6 @@ image! {
 
 // ---- Callees, by exe address ---------------------------------------------------------------
 
-/// `BSSimpleList` accessors: the item word at the head (`006815c0` through the leaf family),
-/// remove the head item, add at the head and the tail, remove an item, contains, clear, count,
-/// construct, destruct, deleting destruct.
-const LIST_POP_FIRST: u32 = 0x0063_f7b0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -286,7 +282,11 @@ fn free_item_list(e: &mut Engine, this: Ptr<ScriptLocals>, field: Field<ScriptLo
         if item == 0 {
             break;
         }
-        e.call(LIST_POP_FIRST, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
         typed_call!(
             crate::draw_f::FAMILY,
             0x0040_1030,
@@ -1195,7 +1195,11 @@ pub fn fn_005aa2e0(e: &mut Engine, this: Ptr<Script>) {
         if item != 0 {
             e.call(SCRIPT_VARIABLE_DELETE, &args![item, 1u32]);
         }
-        e.call(LIST_POP_FIRST, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 
@@ -1211,7 +1215,11 @@ pub fn fn_005aa350(e: &mut Engine, this: Ptr<Script>) {
         if item != 0 {
             typed_call!(FAMILY, 0x005a_a3f0, fn_005aa3f0(e, Ptr::new(item), 1));
         }
-        e.call(LIST_POP_FIRST, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 
@@ -1449,12 +1457,20 @@ pub fn script_run_delayed_script_actions_on_references(e: &mut Engine) {
     with_reference_lock(e, |e| {
         while !list_is_empty(e, REFERENCES_TO_ENABLE) {
             let reference = list_item(e, REFERENCES_TO_ENABLE);
-            e.call(LIST_POP_FIRST, &args![REFERENCES_TO_ENABLE]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(REFERENCES_TO_ENABLE))
+            );
             e.call(REFERENCE_ENABLE, &args![reference]);
         }
         while !list_is_empty(e, REFERENCES_TO_DISABLE) {
             let reference = list_item(e, REFERENCES_TO_DISABLE);
-            e.call(LIST_POP_FIRST, &args![REFERENCES_TO_DISABLE]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(REFERENCES_TO_DISABLE))
+            );
             e.call(REFERENCE_DISABLE, &args![reference]);
         }
         let mut node = REFERENCES_TO_FADE_DISABLE;
@@ -1481,7 +1497,11 @@ pub fn script_run_delayed_script_actions_on_references(e: &mut Engine) {
         }
         while !list_is_empty(e, REFERENCES_TO_DELETE) {
             let reference = list_item(e, REFERENCES_TO_DELETE);
-            e.call(LIST_POP_FIRST, &args![REFERENCES_TO_DELETE]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(REFERENCES_TO_DELETE))
+            );
             if reference != 0 {
                 e.vcall(reference, 0x10, &args![1u32]);
             }
@@ -1639,13 +1659,6 @@ const TEXT_COMPARE: u32 = 0x0046_9880;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 /// `00474cb0(script)`, a test on a script that `fn_005ab040` combines with the name length.
 const SCRIPT_IS_NAMED_CHECK: u32 = 0x0047_4cb0;
-/// `005e29a0(variable, other)` (`this` a `ScriptVariable`): non-zero when they differ.
-const VARIABLE_DIFFERS: u32 = 0x005e_29a0;
-/// `ScriptVariable`'s copy constructor (`005e2910`, `this` the new block), its constructor
-/// (`005e28b0(block)`) and its `Load` (`005e2a20(variable, file)`, Xbox PDB).
-const SCRIPT_VARIABLE_COPY_CONSTRUCT: u32 = 0x005e_2910;
-const SCRIPT_VARIABLE_CONSTRUCT: u32 = 0x005e_28b0;
-const SCRIPT_VARIABLE_LOAD: u32 = 0x005e_2a20;
 /// The string constructor (`004037b0(this)`), the copy (`00501c10(this, source)`) that
 /// `fn_005ab8b0` runs on a referenced object, and `BSStringT::Set(text, 0)` (`004037f0`).
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
@@ -1906,8 +1919,15 @@ pub fn fn_005ab040(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
         let other_item = list_item(e, other);
         if other_item != 0
             && own_item != 0
-            && e.call(VARIABLE_DIFFERS, &args![other_item, own_item])
-                .bool()
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x005e_29a0,
+                crate::forms::run_005e::script_variable_differs(
+                    e,
+                    crate::word_as(other_item),
+                    crate::word_as(own_item)
+                )
+            )
         {
             return true;
         }
@@ -2138,7 +2158,11 @@ pub fn script_init_item(e: &mut Engine, this: Ptr<Script>, source: Ptr) {
                     e.call(LIST_REMOVE, &args![previous, slot]);
                     node = list_next(e, previous);
                 } else {
-                    e.call(LIST_POP_FIRST, &args![node]);
+                    typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_f7b0,
+                        crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                    );
                 }
                 let name = script_type_name(e, this);
                 let script_id = form_id_of(e, this.addr());
@@ -2293,8 +2317,16 @@ pub fn fn_005ab930(e: &mut Engine, source: u32, destination: u32, _unused_0: u32
         let block = new_block(e, 0x20);
         let item = list_item(e, node);
         let copy = if block != 0 {
-            e.call(SCRIPT_VARIABLE_COPY_CONSTRUCT, &args![block, item])
-                .u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005e_2910,
+                crate::forms::run_005e::copy_script_variable(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(item)
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -2373,12 +2405,25 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
             CHUNK_SLSD => {
                 let block = new_block(e, 0x20);
                 let variable = if block != 0 {
-                    e.call(SCRIPT_VARIABLE_CONSTRUCT, &args![block]).u32()
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_28b0,
+                        crate::forms::run_005e::construct_script_variable(e, crate::word_as(block))
+                    )
+                    .addr()
                 } else {
                     0
                 };
                 current_variable = variable;
-                e.call(SCRIPT_VARIABLE_LOAD, &args![variable, file]);
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005e_2a20,
+                    crate::scripts::run_manager::script_variable_load(
+                        e,
+                        crate::word_as(variable),
+                        crate::word_as(file)
+                    )
+                );
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43e0,

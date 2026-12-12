@@ -245,7 +245,7 @@ pub fn sky_object_scalar_deleting_destructor(
     this: Ptr<SkyObject>,
     flags: u32,
 ) -> Ptr<SkyObject> {
-    sky_object_destructor(e, this);
+    e.call(0x0063_f8d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00401030, &args![this]);
     }

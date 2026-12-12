@@ -1784,7 +1784,16 @@ pub fn karma_callback(e: &mut Engine, actor: Ptr, other: Ptr) {
 pub fn register_karma_callback(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     let value = e.vcall(actor, 0x238, &[]).u32();
-    e.call(0x004b_05d0, &args![value, 1u32, 0x008b_c270u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x004b_05d0,
+        crate::animation::anim_note_receiver::add_type(
+            e,
+            crate::word_as(value),
+            1u32,
+            0x008b_c270u32
+        )
+    );
     let object = if actor == e.mem.u32(PLAYER) {
         typed_call!(
             dispatch::FAMILY,

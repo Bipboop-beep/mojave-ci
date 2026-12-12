@@ -14,7 +14,6 @@ const BINARY_STREAM_READ: u32 = 0x08;
 const BINARY_STREAM_WRITE: u32 = 0x0c;
 /// The viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
 const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 /// Appends `text` to the viewer-string array (the inlined `Add`): grown to size plus step when the
 /// 16-bit size (+0xa) has reached the capacity (+8), then stored at the old size through a stack
@@ -27,7 +26,16 @@ pub(super) fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
+        engine_core::typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(size),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -73,8 +81,6 @@ pub(super) fn stream_write(e: &mut Engine, stream: u32, source: u32, size: u32, 
 const FIELD_TARGET: u32 = 0x10;
 const FIELD_OBJECT: u32 = 0x18;
 const WORLD: u32 = 0x68;
-const TRANSFORM_INVERT: u32 = 0x004b_4880;
-const TRANSFORM_TIMES_TRANSFORM: u32 = 0x0062_c250;
 
 /// The field object's transform in the particle system's space, as the field modifiers build it:
 /// the field object's world copied to `field`, the system's to `system`, the system's inverted into
@@ -90,8 +96,25 @@ pub(super) fn field_in_system_space(
     copy_words(e, field, field_object.wrapping_add(WORLD), 13);
     let target = e.mem.u32(this.wrapping_add(FIELD_TARGET));
     copy_words(e, system, target.wrapping_add(WORLD), 13);
-    e.call(TRANSFORM_INVERT, &args![system, inverse]);
-    e.call(TRANSFORM_TIMES_TRANSFORM, &args![inverse, system, field]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004b_4880,
+        crate::dispatch::math::invert_non_uniform(
+            e,
+            crate::word_as(system),
+            crate::word_as(inverse)
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0062_c250,
+        crate::dispatch::math::compose(
+            e,
+            crate::word_as(inverse),
+            crate::word_as(system),
+            crate::word_as(field)
+        )
+    );
 }
 
 /// `words` words from `from` to `to`.

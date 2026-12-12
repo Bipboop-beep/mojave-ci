@@ -2,38 +2,14 @@
 //! functions raise, the stream transfer the serializers use, the viewer-string list append, and
 //! byte copies. They do what the translations' `bhkconstraint` helpers do, with the same calls.
 
+pub(super) use super::bhk_constraint::enter_scope;
+pub(super) use super::bhk_constraint::leave_scope;
+pub(super) use super::convex_transform_shape::copy_bytes;
 use engine_core::{args, Engine};
 
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
 /// The `NiTArray` growth (`0096ad30`, one stack word) and store (`0096ae90`,
 /// `(index, &value)`) the viewer-string list uses.
 const ARRAY_GROW: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
-/// `hkMemoryRouter` lookup (`00c85750`): its `+0x10` is the allocator whose slot `+4`
-/// allocates `(size)`.
-pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
-
-/// Copies `len` bytes.
-pub(crate) fn copy_bytes(e: &mut Engine, to: u32, from: u32, len: u32) {
-    let data = e.mem.bytes(from, len);
-    e.mem.write(to, &data);
-}
-
-/// Raises the per-thread allocation word to 0x10 and answers the old value.
-pub(crate) fn enter_scope(e: &mut Engine) -> u32 {
-    let word = e.tls() + SCOPE_WORD;
-    let old = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    old
-}
-
-/// Puts the per-thread allocation word back.
-pub(crate) fn leave_scope(e: &mut Engine, old: u32) {
-    let word = e.tls() + SCOPE_WORD;
-    e.mem.set_u32(word, old);
-}
-
 /// A transfer through a stream's reader or writer object: the cdecl function pointer in the
 /// object's `slot` (`+8` reads, `+0xC` writes) is called as `(object, buffer, size, length, flag)`
 /// where `length` is a stack cell holding `initial` (or the null pointer) and `flag` the last
@@ -65,7 +41,11 @@ pub(crate) fn stream_transfer(
 /// Allocates `size` bytes from the current Havok allocator (router `+0x10`, slot `+4`) and
 /// stores the size in the 16-bit word at block `+4`.
 pub(crate) fn havok_allocate(e: &mut Engine, size: u32) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![size]).u32();
     e.mem.set_u16(block + 4, low_u16(size));
@@ -88,6 +68,15 @@ pub(crate) fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     }
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), text);
-        e.call(ARRAY_SET_AT, &args![list, index, value]);
+        engine_core::typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(list),
+                crate::word_as(index),
+                crate::word_as(value)
+            )
+        );
     });
 }

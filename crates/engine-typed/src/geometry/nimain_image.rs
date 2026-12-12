@@ -29,10 +29,6 @@ const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-/// `NiPixelFormat::NiPixelFormat` (`00a7cca0`), its `operator==` (`00a76540`), the static
-/// format both readers copy over their own (`011aa2e8`, 0x11 words) and the others the TGA
-/// header chooses.
-const NI_PIXEL_FORMAT_CONSTRUCT: u32 = 0x00a7_cca0;
 const PIXEL_FORMAT_EQUALS: u32 = 0x00a7_6540;
 const TRUE_COLOUR_FORMAT: u32 = 0x011a_a2e8;
 const PIXEL_FORMAT_WORDS: u32 = 0x11;
@@ -50,15 +46,8 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const NI_FREE: u32 = 0x00aa_10f0;
-const NI_NEW: u32 = 0x00aa_13e0;
 const ALLOCATE_BYTES: u32 = 0x00aa_1070;
-/// `NiStricmp`, `_memcpy`, the palette constructor `00a8b110`, the pixel data's palette set
-/// `00a76a60`, the pixel data constructor `00a7c190` and the stream seek origin word.
-const NI_STRICMP: u32 = 0x00aa_1360;
-const MEMCPY: u32 = 0x00ec_44d0;
-const PALETTE_CONSTRUCT: u32 = 0x00a8_b110;
 const PIXEL_DATA_SET_PALETTE: u32 = 0x00a7_6a60;
-const NI_PIXEL_DATA_CONSTRUCT: u32 = 0x00a7_c190;
 const SEEK_ORIGIN: u32 = 0x010a_2484;
 /// The reader extensions.
 const EXTENSION_TGA: u32 = 0x0109_f4a4;
@@ -76,7 +65,11 @@ fn reader_start(e: &mut Engine, base: u32, vtable: u32, pixel_format: u32) -> u3
     );
     e.mem.set_u32(base, vtable);
     let format = base.wrapping_add(pixel_format);
-    e.call(NI_PIXEL_FORMAT_CONSTRUCT, &args![format]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_cca0,
+        crate::nimain::pixel_format::default(e, crate::word_as(format))
+    );
     format
 }
 
@@ -198,15 +191,28 @@ fn pixel_data_for(e: &mut Engine, reuse: Ptr, width: u32, height: u32, format: u
     if reused {
         return reuse.addr();
     }
-    let block = e.call(NI_NEW, &args![0x74u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x74u32)
+    );
     if block == 0 {
         return 0;
     }
-    e.call(
-        NI_PIXEL_DATA_CONSTRUCT,
-        &args![block, width, height, format, 1u32, 1u32],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_c190,
+        crate::nimain::pixel_data::sized_constructor(
+            e,
+            crate::word_as(block),
+            crate::word_as(width),
+            crate::word_as(height),
+            crate::word_as(format),
+            1u32,
+            1u32
+        )
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 00a8d750
@@ -426,11 +432,29 @@ pub fn unpack_32bit_true(e: &mut Engine, this: Ptr, source: Ptr, destination: Pt
 /// against `".tga"`, then `".targa"`. The low byte of the answer is 1 on a match, 0
 /// otherwise; the upper bytes are those of the last `NiStricmp` answer.
 pub fn tga_extension(e: &mut Engine, _this: Ptr, extension: Ptr) -> u32 {
-    let first = e.call(NI_STRICMP, &args![extension, EXTENSION_TGA]).u32();
+    let first = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_1360,
+        crate::crt::ni_system::ni_stricmp(
+            e,
+            crate::word_as(extension),
+            crate::word_as(EXTENSION_TGA)
+        )
+    ))
+    .u32();
     if first == 0 {
         return 1;
     }
-    let second = e.call(NI_STRICMP, &args![extension, EXTENSION_TARGA]).u32();
+    let second = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_1360,
+        crate::crt::ni_system::ni_stricmp(
+            e,
+            crate::word_as(extension),
+            crate::word_as(EXTENSION_TARGA)
+        )
+    ))
+    .u32();
     if second == 0 {
         return 1;
     }
@@ -442,7 +466,16 @@ pub fn tga_extension(e: &mut Engine, _this: Ptr, extension: Ptr) -> u32 {
 /// against `".bmp"`; the low byte of the answer is 1 when it matches (`SETZ`), the upper
 /// bytes are `NiStricmp`'s.
 pub fn bmp_extension(e: &mut Engine, _this: Ptr, extension: Ptr) -> u32 {
-    let answer = e.call(NI_STRICMP, &args![extension, EXTENSION_BMP]).u32();
+    let answer = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_1360,
+        crate::crt::ni_system::ni_stricmp(
+            e,
+            crate::word_as(extension),
+            crate::word_as(EXTENSION_BMP)
+        )
+    ))
+    .u32();
     (answer & 0xffff_ff00) | u32::from(answer == 0)
 }
 
@@ -501,7 +534,16 @@ pub fn run_length_row(e: &mut Engine, this: Ptr, stream: Ptr, row: Ptr, _unused_
                     e.mem.set_u32(stream_word, count);
                     loop {
                         let size = u32::from(e.mem.u8(this + TGA_BYTES_PER_PIXEL));
-                        e.call(MEMCPY, &args![out, this + TGA_RUN_PIXEL, size]);
+                        typed_call!(
+                            crate::crt::FAMILY,
+                            0x00ec_44d0,
+                            crate::crt::mem::memcpy(
+                                e,
+                                crate::word_as(out),
+                                crate::word_as(this + TGA_RUN_PIXEL),
+                                crate::word_as(size)
+                            )
+                        );
                         let size = u32::from(e.mem.u8(this + TGA_BYTES_PER_PIXEL));
                         out = out.wrapping_add(size);
                         let left = e.mem.u32(stream_word).wrapping_sub(1);
@@ -752,7 +794,11 @@ pub fn tga_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
     e.with_stack(0x6c, |e, frame| {
         let frame = frame.addr();
         let format = frame + 0x28;
-        e.call(NI_PIXEL_FORMAT_CONSTRUCT, &args![format]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_cca0,
+            crate::nimain::pixel_format::default(e, crate::word_as(format))
+        );
         let section = this + 0x80;
         e.mem.set_u32(frame + 0x18, section);
         e.call(ENTER_CRITICAL_SECTION, &args![section]);
@@ -803,15 +849,29 @@ pub fn tga_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
         let height = u32::from(e.mem.u16(this + TGA_HEIGHT));
         let data = pixel_data_for(e, reuse, width, height, this + TGA_PIXEL_FORMAT);
         if e.mem.u8(this + TGA_MAPPED) != 0 {
-            let block = e.call(NI_NEW, &args![0x24u32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, 0x24u32)
+            );
             let palette = if block == 0 {
                 0
             } else {
                 let entries = e.mem.u32(this + TGA_PALETTE);
                 let length = u32::from(e.mem.u16(this + TGA_MAP_LENGTH));
                 let alpha = u32::from(e.mem.u8(this + TGA_THIRTY_TWO_BIT));
-                e.call(PALETTE_CONSTRUCT, &args![block, alpha, length, entries])
-                    .u32()
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a8_b110,
+                    crate::nimain::palette::from_entries(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(alpha),
+                        crate::word_as(length),
+                        crate::word_as(entries)
+                    )
+                )
+                .addr()
             };
             e.call(PIXEL_DATA_SET_PALETTE, &args![data, palette]);
         }
@@ -994,7 +1054,11 @@ pub fn bmp_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
         let frame = frame.addr();
         let format = frame + 0x30;
         let palette_buffer = frame + 0x74;
-        e.call(NI_PIXEL_FORMAT_CONSTRUCT, &args![format]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_cca0,
+            crate::nimain::pixel_format::default(e, crate::word_as(format))
+        );
         let section = this + 0x80;
         e.mem.set_u32(frame + 0x20, section);
         e.call(ENTER_CRITICAL_SECTION, &args![section]);
@@ -1039,15 +1103,26 @@ pub fn bmp_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
                 e.mem.set_u8(entry.wrapping_add(3), 0xff);
                 entry = entry.wrapping_add(4);
             }
-            let block = e.call(NI_NEW, &args![0x24u32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, 0x24u32)
+            );
             let palette = if block == 0 {
                 0
             } else {
-                e.call(
-                    PALETTE_CONSTRUCT,
-                    &args![block, 0u32, 0x100u32, palette_buffer],
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a8_b110,
+                    crate::nimain::palette::from_entries(
+                        e,
+                        crate::word_as(block),
+                        0u32,
+                        0x100u32,
+                        crate::word_as(palette_buffer)
+                    )
                 )
-                .u32()
+                .addr()
             };
             let old = e.mem.u32(data + 0x4c);
             e.mem.set_u32(frame + 0xc, old);

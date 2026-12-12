@@ -27,7 +27,6 @@ const MULTI_SPHERE_INIT: u32 = 0x00cb_7b80;
 const TRANSFORM_INIT: u32 = 0x00c8_c5b0;
 const CAPSULE_INIT: u32 = 0x00ca_b820;
 const MULTI_SPHERE_DESTRUCT: u32 = 0x00cb_78b0;
-const TRANSFORM_DESTRUCT: u32 = 0x00c8_bed0;
 /// `bhkSphereShape`'s constructor from a radius (its second word says whether the radius is in the
 /// game's units), and `bhkBoxShape`'s from the half extents.
 const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
@@ -36,8 +35,6 @@ const BOX_SHAPE_CONSTRUCT: u32 = 0x0056_e610;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 const PHANTOM_INFO_CONSTRUCT: u32 = 0x0056_e090;
 const PHANTOM_INFO_DESTRUCT: u32 = 0x0056_ea90;
-/// A collision filter word's constructor (layer, group, flags).
-const FILTER_CONSTRUCT: u32 = 0x0062_2290;
 /// The constructors of the shape infos' bases; the convex one sets the default convex radius.
 const SHAPE_INFO_CONSTRUCT: u32 = 0x004b_5020;
 const SPHERE_REP_INFO_CONSTRUCT: u32 = 0x0056_e900;
@@ -262,7 +259,11 @@ pub fn transform_info_size(_e: &mut Engine, _this: Ptr) -> u32 {
 // Typed from 0066d620
 /// `bhkTransformShape`'s scalar deleting destructor (`thiscall(this, flags)`, `RET 4`).
 pub fn delete_transform_shape(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(TRANSFORM_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_bed0,
+        crate::havok::transform_shape::destructor(e, crate::word_as(this))
+    );
     free_wrapper(e, this, flags)
 }
 
@@ -475,9 +476,16 @@ pub fn make_havok_leaves(
             e.mem.set_u32(info + PHANTOM_INFO_SHAPE, shape);
         }
         let filter = locals.filter();
-        e.call(
-            FILTER_CONSTRUCT,
-            &args![filter, LAYER_TREES, GROUP_LEAVES, 0u32],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_2290,
+            crate::havok::cell_mopp::pack3(
+                e,
+                crate::word_as(filter),
+                crate::word_as(LAYER_TREES),
+                crate::word_as(GROUP_LEAVES),
+                0u32
+            )
         );
         let filter = pointer(e, filter);
         e.mem.set_u32(info, filter);

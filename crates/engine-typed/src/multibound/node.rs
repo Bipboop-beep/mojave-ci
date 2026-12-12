@@ -38,15 +38,11 @@ const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// (`0096a610`).
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_OV11: u32 = 0x00a7_d5e0;
-const VIEWER_STRINGS_ADD: u32 = 0x0096_a610;
 /// The cull mode labels.
 const CULL_MODE_LABEL: u32 = 0x010c_1e28;
 const CULL_MODE_NORMAL: u32 = 0x0109_0d1c;
 const CULL_MODE_ALLPASS: u32 = 0x010c_1e3c;
 const CULL_MODE_ALLFAIL: u32 = 0x010c_1e34;
-/// `NiFrustumPlanes`' constructor (`0045c620`) and `BSOcclusionPlane::GetFrustumPlanes`
-/// (`00c33870`).
-const FRUSTUM_PLANES_CONSTRUCT: u32 = 0x0045_c620;
 const OCCLUSION_PLANE_GET_FRUSTUM_PLANES: u32 = 0x00c3_3870;
 /// The frustum-planes local's size.
 const FRUSTUM_PLANES_SIZE: u32 = 0x6c;
@@ -63,7 +59,15 @@ const BS_MULTI_BOUND_NODE_SIZE: u32 = 0xb4;
 fn add_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), text);
-        e.call(VIEWER_STRINGS_ADD, &args![strings, local]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a610,
+            crate::ai::playercharacter_p4::fn_0096a610(
+                e,
+                crate::word_as(strings),
+                crate::word_as(local)
+            )
+        );
     });
 }
 
@@ -386,7 +390,14 @@ pub fn visible_against_active_occluders(
         return true;
     }
     e.with_stack(FRUSTUM_PLANES_SIZE, |e, planes| {
-        e.call(FRUSTUM_PLANES_CONSTRUCT, &args![planes]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_c620,
+            crate::cell_refs::tes_p2::ni_frustum_planes_ni_frustum_planes(
+                e,
+                crate::word_as(planes)
+            )
+        );
         e.call(
             OCCLUSION_PLANE_GET_FRUSTUM_PLANES,
             &args![occluder, x, y, z, planes],

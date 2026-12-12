@@ -19,35 +19,36 @@ const LISTENER_VTABLE_3: u32 = 0x0108_6658;
 const LISTENER_ARROW: u32 = 0x650;
 /// The player (`PlayerCharacter*`, read from this word).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `009c69e0` (cdecl `(body)`): the reference that owns a body.
-const BODY_REFERENCE: u32 = 0x009c_69e0;
-/// `0089f4e0` (`thiscall` on the player): a reference the code compares the body's owner with.
-const PLAYER_REFERENCE: u32 = 0x0089_f4e0;
-/// `0043b540` (`thiscall` on a body): its filter word; `008c71b0` (`thiscall(word)`): stores it
-/// at `this`; `0043b4d0` / `004a3a20` (`thiscall`): its low 7 bits / upper 16 bits.
-const BODY_FILTER_WORD: u32 = 0x0043_b540;
-const STORE_WORD: u32 = 0x008c_71b0;
-const FILTER_LOW_BITS: u32 = 0x0043_b4d0;
 const FILTER_HIGH_HALF: u32 = 0x004a_3a20;
 /// `004a3f10` (`thiscall(source)`): copies the 16-byte vector at the source to `this`;
 /// `005532a0` (`thiscall`, four floats): fills the vector at `this`, returns `this`.
 const VECTOR_COPY: u32 = 0x004a_3f10;
 const VECTOR_SET: u32 = 0x0055_32a0;
-/// `bhkCharacterProxy::GethkLinearVelocity` (engine map name of `00807080`).
-const LINEAR_VELOCITY: u32 = 0x0080_7080;
 
 // Typed from 008d1160
 /// A forwarder: it hands `this` to the character controller's destructor body (`00c705c0`).
 pub fn destroy_listener(e: &mut Engine, this: Ptr) {
-    e.call(0x00c7_05c0, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_05c0,
+        crate::havok::character_controller::fn_00c705c0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008d1550
 /// Thunk: moves `this` back by 0x410 and calls `008d1130` (a scalar deleting destructor) with
 /// `flags`; answers its result.
 pub fn move_this_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    e.call(0x008d_1130, &args![this.addr().wrapping_sub(0x410), flags])
-        .u32()
+    typed_call!(
+        super::FAMILY,
+        0x008d_1130,
+        delete_listener(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x410)),
+            crate::word_as(flags)
+        )
+    )
+    .addr()
 }
 
 // Typed from 008d15b0
@@ -81,7 +82,11 @@ pub fn construct_listener(e: &mut Engine, this: Ptr, base_argument: u32, arrow: 
 pub fn delete_listener(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x008d_1160, destroy_listener(e, this));
     if flags & 1 != 0 {
-        e.call(0x0087_e9b0, &args![this]);
+        typed_call!(
+            super::FAMILY,
+            0x0087_e9b0,
+            super::actor_core::free_block(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -90,7 +95,14 @@ pub fn delete_listener(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (+0x10) takes the listener's linear velocity, the first the vector `(0, 0, 0, 1)` built in
 /// `vector`.
 fn reset_contact(e: &mut Engine, this: Ptr, entry: u32, vector: u32) {
-    let velocity = e.call(LINEAR_VELOCITY, &args![this]).u32();
+    let velocity = typed_call!(
+        crate::magic::FAMILY,
+        0x0080_7080,
+        crate::magic::bhk_character_listener_spell::bhk_character_proxy_get_hk_linear_velocity(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.call(VECTOR_COPY, &args![entry + 0x10, velocity]);
     let set = e
         .call(VECTOR_SET, &args![vector, 0.0f32, 0.0f32, 0.0f32, 1.0f32])
@@ -114,23 +126,53 @@ pub fn reset_contacts(e: &mut Engine, this: Ptr, source: u32, list: u32) {
             let entry = (index as u32)
                 .wrapping_mul(0x40)
                 .wrapping_add(e.mem.u32(list + 0x48));
-            let contact = e.call(0x0080_7770, &args![source, index]).u32();
+            let contact = typed_call!(
+                crate::magic::FAMILY,
+                0x0080_7770,
+                crate::magic::telekinesis::element_at(
+                    e,
+                    crate::word_as(source),
+                    crate::word_as(index)
+                )
+            );
             let body = e.mem.u32(contact + 0x48);
             let owner = e.call(0x004b_59f0, &args![body]).u32();
             let body = e.mem.u32(contact + 0x48);
-            let word = e.call(BODY_FILTER_WORD, &args![body]).u32();
-            e.call(STORE_WORD, &args![filter, word]);
-            let low = e.call(FILTER_LOW_BITS, &args![filter]).u32();
+            let word = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b540,
+                crate::dispatch::scene::handle_3d(e, crate::word_as(body))
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x008c_71b0,
+                crate::dispatch::refs::store_word(e, crate::word_as(filter), crate::word_as(word))
+            );
+            let low = typed_call!(
+                crate::havok::FAMILY,
+                0x0043_b4d0,
+                crate::havok::filter::layer_of(e, crate::word_as(filter))
+            );
             if owner == 0 {
                 if low != 0x1e {
                     reset_contact(e, this, entry, vector);
                 }
             } else {
                 let body = e.mem.u32(contact + 0x48);
-                let reference = e.call(BODY_REFERENCE, &args![body]).u32();
+                let reference = typed_call!(
+                    super::FAMILY,
+                    0x009c_69e0,
+                    super::run_009c6490::reference_of_collidable(e, crate::word_as(body))
+                );
                 if reference != 0 {
                     let player = e.mem.u32(PLAYER);
-                    if reference == e.call(PLAYER_REFERENCE, &args![player]).u32() {
+                    if reference
+                        == typed_call!(
+                            super::FAMILY,
+                            0x0089_f4e0,
+                            super::actor_p3::fn_0089f4e0(e, crate::word_as(player))
+                        )
+                    {
                         reset_contact(e, this, entry, vector);
                         return;
                     }
@@ -151,7 +193,11 @@ pub fn reset_contacts(e: &mut Engine, this: Ptr, source: u32, list: u32) {
 /// another owner a reference hit (`008cc730` with the owner and the object `004b5a80` gives for
 /// the body's `004b59f0`).
 pub fn contact_hit(e: &mut Engine, arrow: u32, body: u32, point: u32, normal: u32) {
-    let reference = e.call(BODY_REFERENCE, &args![body]).u32();
+    let reference = typed_call!(
+        super::FAMILY,
+        0x009c_69e0,
+        super::run_009c6490::reference_of_collidable(e, crate::word_as(body))
+    );
     let actor = e
         .call(
             0x00ec_43fb,
@@ -180,39 +226,96 @@ pub fn contact_hit(e: &mut Engine, arrow: u32, body: u32, point: u32, normal: u3
         let filter = frame.addr();
         let direction = frame.addr() + 4;
         let place = frame.addr() + 0x1c;
-        let word = e.call(BODY_FILTER_WORD, &args![body]).u32();
-        e.call(STORE_WORD, &args![filter, word]);
+        let word = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b540,
+            crate::dispatch::scene::handle_3d(e, crate::word_as(body))
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x008c_71b0,
+            crate::dispatch::refs::store_word(e, crate::word_as(filter), crate::word_as(word))
+        );
         let group = e.call(FILTER_HIGH_HALF, &args![filter]).u32();
-        if group == e.call(0x008c_ddb0, &[]).u32() {
+        if group
+            == typed_call!(
+                super::FAMILY,
+                0x008c_ddb0,
+                super::run_008caa70::cached_layer(e)
+            )
+        {
             return;
         }
         if reference != 0 {
             let player = e.mem.u32(PLAYER);
-            if reference == e.call(PLAYER_REFERENCE, &args![player]).u32() {
+            if reference
+                == typed_call!(
+                    super::FAMILY,
+                    0x0089_f4e0,
+                    super::actor_p3::fn_0089f4e0(e, crate::word_as(player))
+                )
+            {
                 return;
             }
         }
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, place));
-        e.call(0x0045_8620, &args![place, point]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(place), crate::word_as(point))
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
         e.call(0x004a_3970, &args![direction, normal]);
         if e.call(FILTER_HIGH_HALF, &args![filter]).u32() == 1 {
-            e.call(0x008c_c740, &args![arrow, place, direction]);
+            typed_call!(
+                super::FAMILY,
+                0x008c_c740,
+                super::run_008caa70::hit_ground_record(
+                    e,
+                    crate::word_as(arrow),
+                    crate::word_as(place),
+                    crate::word_as(direction)
+                )
+            );
             return;
         }
         if reference == 0 {
             return;
         }
-        if actor != 0 && !e.call(0x008a_ce90, &args![actor]).bool() {
-            e.call(0x008c_ba30, &args![arrow, place, direction, actor]);
+        if actor != 0
+            && !(typed_call!(
+                super::FAMILY,
+                0x008a_ce90,
+                super::actor_life_state::is_ghost(e, crate::word_as(actor))
+            ) != 0)
+        {
+            typed_call!(
+                super::FAMILY,
+                0x008c_ba30,
+                super::run_008caa70::hit_target(
+                    e,
+                    crate::word_as(arrow),
+                    crate::word_as(place),
+                    crate::word_as(direction),
+                    crate::word_as(actor)
+                )
+            );
             return;
         }
         if actor == 0 {
             let owner = e.call(0x004b_59f0, &args![body]).u32();
             let object = e.call(0x004b_5a80, &args![owner]).u32();
-            e.call(
+            typed_call!(
+                super::FAMILY,
                 0x008c_c730,
-                &args![arrow, place, direction, reference, object],
+                super::run_008caa70::nothing(
+                    e,
+                    crate::word_as(arrow),
+                    crate::word_as(place),
+                    crate::word_as(direction),
+                    crate::word_as(reference),
+                    crate::word_as(object)
+                )
             );
         }
     });
@@ -225,12 +328,21 @@ pub fn contact_hit(e: &mut Engine, arrow: u32, body: u32, point: u32, normal: u3
 pub fn arrow_contact(e: &mut Engine, this: Ptr, contact: u32) {
     let arrow = e.mem.u32(this.addr() + LISTENER_ARROW);
     if arrow == 0
-        || e.call(0x008c_e390, &args![arrow]).u32() != 0
+        || typed_call!(
+            super::FAMILY,
+            0x008c_e390,
+            super::run_008ce180::word_at_8c(e, crate::word_as(arrow))
+        ) != 0
         || typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, arrow))
     {
         return;
     }
-    let normal = e.call(0x0046_0140, &args![contact]).u32();
+    let normal = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_0140,
+        crate::dispatch::refs::at_10(e, crate::word_as(contact))
+    )
+    .addr();
     let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, contact));
     let body = e.mem.u32(contact + 0x48);
     typed_call!(

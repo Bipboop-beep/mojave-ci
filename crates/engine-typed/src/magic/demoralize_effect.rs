@@ -13,9 +13,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0080c890` (thiscall on a new 0x4c-byte block: caster, spell, effect item; unnamed):
-/// the `DemoralizeEffect` constructor `Copy` uses.
-const CONSTRUCTOR: u32 = 0x0080_c890;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `MagicFormulas::CheckTargetLevelMagnitude` (`006494d0`, cdecl: level, magnitude).
@@ -72,8 +69,18 @@ pub fn demoralize_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let item = e.mem.u32(base + 0xc);
         let spell = e.mem.u32(base + 8);
         let caster = e.mem.u32(base + 0x28);
-        e.call(CONSTRUCTOR, &args![block, caster, spell, item])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_c890,
+            crate::magic::effect_classes::demoralize_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(item)
+            )
+        )
+        .addr()
     };
     let started = e.mem.u8(base + 0x48);
     e.mem.set_u8(copy.wrapping_add(0x48), started);

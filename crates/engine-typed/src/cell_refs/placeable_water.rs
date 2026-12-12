@@ -56,8 +56,6 @@ const BOX_SHAPE_SIZE: u32 = 0x30;
 /// The shape's material (`thiscall(this)`) and its size.
 const MATERIAL_NEW: u32 = 0x0056_d5f0;
 const MATERIAL_SIZE: u32 = 0x10;
-/// The shape wrapper the body gets (`thiscall(this, shape, material)`) and its size.
-const SHAPE_WRAPPER_NEW: u32 = 0x00c9_d990;
 const SHAPE_WRAPPER_SIZE: u32 = 0x1c;
 /// `bhkRigidBodyCinfo`: its constructor and destructor (`thiscall(this)`), its collision filter
 /// info (+0) and shape (+4), and its motion type 5.
@@ -101,7 +99,6 @@ const BSX_FLAG_ON: u32 = 1;
 /// The collision object's body set (`thiscall(collision, body)`) and the body's node and its owner
 /// set (`thiscall(body, node, 0)`).
 const COLLISION_SET_BODY: u32 = 0x00c6_b980;
-const BODY_SET_NODE: u32 = 0x00c8_5c10;
 /// The 3D root's collision object (`cdecl(node)`).
 const NODE_COLLISION: u32 = 0x004a_8b00;
 /// The shape kind (`0043b230`'s answer) the exe makes no body for.
@@ -176,8 +173,17 @@ fn cinfo_for(e: &mut Engine, cinfo: u32, shape: u32) {
         havok_members::havok_allocate(e, SHAPE_WRAPPER_SIZE)
     );
     let wrapper = if raw != 0 {
-        e.call(SHAPE_WRAPPER_NEW, &args![raw, shape, material])
-            .u32()
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_d990,
+            crate::havok::bv_shape::construct(
+                e,
+                crate::word_as(raw),
+                crate::word_as(shape),
+                crate::word_as(material)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -261,7 +267,16 @@ fn water_body(e: &mut Engine, me: u32, cinfo: u32, position: u32, rotation: u32)
     e.call(BSX_FLAGS_SET, &args![flags, BSX_FLAG_HAVOK, BSX_FLAG_ON]);
     e.call(COLLISION_SET_BODY, &args![collision, body]);
     let node = slot_3d(e, me);
-    e.call(BODY_SET_NODE, &args![body, node, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5c10,
+        crate::havok::world_object::set_av_object(
+            e,
+            crate::word_as(body),
+            crate::word_as(node),
+            0u32
+        )
+    );
     body
 }
 

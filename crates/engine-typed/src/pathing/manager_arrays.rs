@@ -17,8 +17,6 @@ const NAVMESH_HOLDER_ARRAY_VTABLE: u32 = 0x0106_c6e0;
 const CELL_ARRAY_VTABLE: u32 = 0x0106_c6f4;
 const CELL_ARRAY_BASE_VTABLE: u32 = 0x0106_c708;
 
-/// Callees.
-const OBSTACLE_ARRAY_INIT: u32 = 0x0082_2860;
 const OBSTACLE_ARRAY_EMPTY: u32 = 0x006c_6200;
 const SIMPLE_ARRAY_INIT: u32 = 0x006b_3eb0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
@@ -45,7 +43,11 @@ fn delete_if_requested(e: &mut Engine, this: Ptr, flags: u32) {
 /// the vtable `0106c640` and runs `00822860(array, 0, 0)`. Returns `this`.
 pub fn obstacle_array_new(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), OBSTACLE_ARRAY_VTABLE);
-    e.call(OBSTACLE_ARRAY_INIT, &args![this, 0u32, 0u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2860,
+        crate::magic::arrays::array_object_construct(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 

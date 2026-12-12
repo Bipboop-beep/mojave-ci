@@ -16,8 +16,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const ALLOCATE: u32 = 0x00aa_1070;
 /// `00aa10f0` (`cdecl`: the block): its free.
 const FREE: u32 = 0x00aa_10f0;
-/// `00702220` (`thiscall`): destroys an unloaded-form-buffer member.
-const UNLOADED_BUFFER_DESTRUCT: u32 = 0x0070_2220;
 /// `0044dee0` (`thiscall`): constructs one embedded member.
 const MEMBER_CONSTRUCT: u32 = 0x0044_dee0;
 /// `00562210` (`thiscall`, `RET 4`): removes flags from a change record.
@@ -97,9 +95,13 @@ pub fn fn_00845690(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 008456c0
 /// Destroy `BGSFormChanges::UnloadedFormBuffer` (Xbox PDB).
 pub fn fn_008456c0(e: &mut Engine, this: Ptr) {
-    e.call(
-        UNLOADED_BUFFER_DESTRUCT,
-        &args![this.addr().wrapping_add(4)],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2220,
+        crate::interface::interface_ranges::fn_00702220(
+            e,
+            crate::word_as(this.addr().wrapping_add(4))
+        )
     );
 }
 

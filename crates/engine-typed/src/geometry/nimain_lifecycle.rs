@@ -146,7 +146,6 @@ pub fn material_destruct(e: &mut Engine, this: Ptr) {
 const MEMORY_MANAGER_OBJECT: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const ALLOCATE_BLOCK: u32 = 0x00aa_1070;
-const MEMSET: u32 = 0x00ec_61c0;
 /// `011f5e34`: where `00a8fa50` keeps its object; `011f5d30` the byte it clears.
 const TABLE_OBJECT_SLOT: u32 = 0x011f_5e34;
 const TABLE_OBJECT_FLAG: u32 = 0x011f_5d30;
@@ -175,14 +174,16 @@ pub fn table_object_build(e: &mut Engine) {
     let count = e.mem.u32(block + 4);
     e.mem.set_u32(block + 8, buffer);
     let bytes = count.wrapping_mul(4);
-    e.call(MEMSET, &args![buffer, 0u32, bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(e, crate::word_as(buffer), 0u32, crate::word_as(bytes))
+    );
     e.mem.set_u32(block, 0x0109_f798);
     e.mem.set_u32(TABLE_OBJECT_SLOT, block);
     e.mem.set_u8(TABLE_OBJECT_FLAG, 0);
 }
 
-/// The allocate `00aa13e0`, the library constructor `00a8fce0` and the slot `011f5e40`.
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const MATERIAL_LIBRARY_CONSTRUCTOR: u32 = 0x00a8_fce0;
 const MATERIAL_LIBRARY_SLOT: u32 = 0x011f_5e40;
 /// `011f5e44`: the global array of material libraries (data pointer; count at `011f5e4c`).
@@ -194,7 +195,11 @@ const LIBRARY_COUNT: u32 = 0x011f_4400;
 /// Allocates 0x14 bytes (`00aa13e0`), constructs the object with `00a8fce0` and stores what
 /// it answers in `011f5e40`; a failed allocation stores null.
 pub fn material_library_create(e: &mut Engine) {
-    let block = e.call(NI_ALLOCATE, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block == 0 {
         e.mem.set_u32(MATERIAL_LIBRARY_SLOT, 0);
         return;
@@ -637,7 +642,11 @@ pub fn lines_data_construct(
 /// `NiGeometryData` default constructor `00a67c00`, the class's vtable, no flags at +0x40),
 /// or null when the allocation fails.
 pub fn lines_data_create(e: &mut Engine) -> Ptr {
-    let block = e.call(NI_ALLOCATE, &args![NI_LINES_DATA_SIZE]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(NI_LINES_DATA_SIZE))
+    );
     if block == 0 {
         return Ptr::new(0);
     }

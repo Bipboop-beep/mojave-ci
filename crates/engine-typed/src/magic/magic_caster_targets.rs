@@ -55,8 +55,6 @@ const SETTING_HAS_FLAG: u32 = 0x0040_3e60;
 const SPELL_HAS_FLAG: u32 = 0x0040_e210;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
-const SETTING_DURATION: u32 = 0x0063_9b20;
-const ACTIVE_EFFECT_SET_FLAG: u32 = 0x0080_3e80;
 const MAGNITUDE_AND_DURATION: u32 = 0x0064_82f0;
 const MAGNITUDE_ONLY: u32 = 0x0064_8620;
 const DURATION_ONLY: u32 = 0x0064_8810;
@@ -100,9 +98,21 @@ fn setting_value(e: &mut Engine, setting: u32) -> u32 {
 
 /// `ActiveEffect` flags 4, 2 and 8 (`00803e80` three times).
 fn flag_secondary(e: &mut Engine, effect: u32) {
-    e.call(ACTIVE_EFFECT_SET_FLAG, &args![effect, 4u32]);
-    e.call(ACTIVE_EFFECT_SET_FLAG, &args![effect, 2u32]);
-    e.call(ACTIVE_EFFECT_SET_FLAG, &args![effect, 8u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3e80,
+        crate::magic::active_effect_lifetime::set_flags(e, crate::word_as(effect), 4u32)
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3e80,
+        crate::magic::active_effect_lifetime::set_flags(e, crate::word_as(effect), 2u32)
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3e80,
+        crate::magic::active_effect_lifetime::set_flags(e, crate::word_as(effect), 8u32)
+    );
 }
 
 fn ftol(e: &mut Engine, value: f64) -> i32 {
@@ -429,10 +439,30 @@ pub fn magic_caster_find_targets(
                     0x0082_5c00,
                     crate::scene::frame::word_at_14(e, crate::word_as(active_item))
                 );
-                let duration = x87_store32(e.call(SETTING_DURATION, &args![active_setting]).f64());
+                let duration = x87_store32(f64::from(typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_9b20,
+                    crate::sky::precipitation::float_at_5c(e, crate::word_as(active_setting))
+                )));
                 if mark != 0 {
-                    e.call(ACTIVE_EFFECT_SET_FLAG, &args![active, 4u32]);
-                    e.call(ACTIVE_EFFECT_SET_FLAG, &args![active, 0x10u32]);
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0080_3e80,
+                        crate::magic::active_effect_lifetime::set_flags(
+                            e,
+                            crate::word_as(active),
+                            4u32
+                        )
+                    );
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0080_3e80,
+                        crate::magic::active_effect_lifetime::set_flags(
+                            e,
+                            crate::word_as(active),
+                            0x10u32
+                        )
+                    );
                 }
                 match e.vcall(spell, 0x18, &[]).u32() {
                     0 => {

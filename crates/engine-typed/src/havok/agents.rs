@@ -138,7 +138,15 @@ pub fn bv_tree_process(
                 ],
             )
             .i32();
-        let source = e.call(0x00d2_d4b0, &args![second, leaves]).u32();
+        let source = typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_d4b0,
+            crate::havok::bv_tree_agent3::jump_through_first(
+                e,
+                crate::word_as(second),
+                crate::word_as(leaves)
+            )
+        );
         (count, source)
     });
     profile_record(e, TREE_NARROW);

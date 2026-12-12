@@ -37,8 +37,6 @@ const BASE_COPY_MEMBERS: u32 = 0x00aa_0ab0;
 const BASE_SAVE_BINARY: u32 = 0x00a9_5ca0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
-/// `NiObject::IsEqual` (`00c85800`) and `NiInterpolator::GetSequenceInterpolator` (`00a57050`).
-const OBJECT_IS_EQUAL: u32 = 0x00c8_5800;
 const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 /// `NiStream::ResolveLinkID` (`00a64620`).
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
@@ -238,7 +236,12 @@ pub fn guarantee_time_range(e: &mut Engine, this: Ptr, start: f32, end: f32) {
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let t = this.addr();
     let o = other.addr();
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5800,
+        crate::havok::world_object::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) != 0)
+    {
         return false;
     }
     if e.mem.u8(t.wrapping_add(VALUE)) != e.mem.u8(o.wrapping_add(VALUE)) {

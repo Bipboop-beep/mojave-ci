@@ -86,7 +86,6 @@ const CONSTRUCT_FROM_DATA: u32 = 0x00a3_fa30;
 /// (`00a3cbf0`) and `NiInterpolator::GetSequenceInterpolator` (`00a57050`, (begin, end)).
 const OBJECT_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 const OBJECT_SAVE_BINARY: u32 = 0x00a9_5ca0;
-const OBJECT_IS_EQUAL: u32 = 0x00c8_5800;
 const KEY_BASED_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const INTERPOLATOR_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 /// `NiTransformData`'s `GuaranteeKeysAtStartAndEnd` (`00a4df40`) and `GetSequenceData`
@@ -340,7 +339,12 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 /// and both have no data or both have data that is equal (the data's slot +0x5c).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let (t, o) = (this.addr(), other.addr());
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5800,
+        crate::havok::world_object::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) != 0)
+    {
         return false;
     }
     if !e

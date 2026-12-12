@@ -7,6 +7,7 @@
 //! whose steps round as the running thread's x87 does (`fBlendValue`'s and the colour channels'
 //! copies are `x87_quiet_bits`, the colour's product is rounded to 24 bits on the main thread).
 
+use super::bs_shader::release_reference;
 use crate::image;
 use crate::native::{float_precision, round_to_24_bits};
 use engine_core::ptr::Ptr;
@@ -37,12 +38,8 @@ const STRING_SET: u32 = 0x0040_37f0;
 /// The Ni free (`00aa10f0`), allocation (`00aa13e0`) and sized free (`00aa1460`); the memory
 /// manager (`011f6238`) and its free (`00aa4060`).
 const NI_FREE: u32 = 0x00aa_10f0;
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
-const NI_FREE_SIZED: u32 = 0x00aa_1460;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_FREE: u32 = 0x00aa_4060;
-/// The interlocked imports.
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 /// The viewer-string makers (`00a7d330` a name, `_ov7` `00a7d4d0` an int, `_ov9` `00a7d550` a
 /// float, `_ov10` `00a7d5a0` a pointer, `_ov11` `00a7d5e0` a text), the string array's grow
@@ -54,10 +51,8 @@ const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const GET_TEXTURE_NAME: u32 = 0x00c4_bb40;
 const FORMAT: u32 = 0x0040_6d00;
-const FTOL: u32 = 0x00ec_62c0;
 /// The viewer-string labels and the `double` 255 the colour channels are scaled by.
 const SO_TYPE_LABEL: u32 = 0x010b_8de8;
 const BLEND_TEXTURE_LABEL: u32 = 0x010b_8dd8;
@@ -99,17 +94,6 @@ image! {
 
 fn word(e: &Engine, at: u32) -> u32 {
     e.mem.u32(at)
-}
-
-/// A reference-counted object released: `InterlockedDecrement` on its count at +4, and deleted
-/// through its vtable slot +4 when that answers 0.
-fn release_reference(e: &mut Engine, object: u32) {
-    let left = e
-        .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32();
-    if left == 0 {
-        e.vcall(object, 4, &args![]);
-    }
 }
 
 /// One read through the stream's reader (`+0x24c`): its function at `+8` called with (reader,
@@ -162,7 +146,16 @@ fn add_viewer_string(e: &mut Engine, strings: u32, element: u32, text: u32) {
         let grow = u32::from(e.mem.u16(strings + 0xe));
         e.call(ARRAY_SET_SIZE, &args![strings, grow.wrapping_add(size)]);
     }
-    e.call(ARRAY_SET_AT, &args![strings, size, element]);
+    typed_call!(
+        crate::process::FAMILY,
+        0x0096_ae90,
+        crate::process::array::set_element(
+            e,
+            crate::word_as(strings),
+            crate::word_as(size),
+            crate::word_as(element)
+        )
+    );
 }
 
 // Typed from 00baea50
@@ -291,7 +284,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 /// The class's factory function (`cdecl`, no words): allocates 0x90 bytes and answers a property
 /// constructed there, 0 when the allocation fails.
 pub fn create_object(e: &mut Engine) -> u32 {
-    let block = e.call(NI_ALLOCATE, &args![0x90u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x90u32)
+    );
     if block == 0 {
         return 0;
     }
@@ -304,7 +301,11 @@ pub fn create_object(e: &mut Engine) -> u32 {
 pub fn delete_object(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x00ba_ec90, destroy(e, this));
     if flags & 1 != 0 {
-        e.call(NI_FREE_SIZED, &args![this, 0x90u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x90u32)
+        );
     }
     this
 }
@@ -364,7 +365,11 @@ pub fn set_clamp_mode(e: &mut Engine, this: Ptr, mode: u32) {
 /// constructed as the class (null when the allocation gave none) get this property's members.
 /// Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
-    let block = e.call(NI_ALLOCATE, &args![0x90u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x90u32)
+    );
     let clone = if block == 0 {
         0
     } else {
@@ -437,10 +442,30 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
 
         if word(e, base + SkyShaderProperty::so_type.off) == 3 {
             let scale = e.mem.f64(CHANNEL_SCALE);
-            let alpha = e.call(FTOL, &args![channel(e, base + 0x6c, scale)]).u32();
-            let blue = e.call(FTOL, &args![channel(e, base + 0x68, scale)]).u32();
-            let green = e.call(FTOL, &args![channel(e, base + 0x64, scale)]).u32();
-            let red = e.call(FTOL, &args![channel(e, base + 0x60, scale)]).u32();
+            let alpha = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_62c0,
+                crate::crt::math::ftol2_sse(e, channel(e, base + 0x6c, scale))
+            ))
+            .u32();
+            let blue = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_62c0,
+                crate::crt::math::ftol2_sse(e, channel(e, base + 0x68, scale))
+            ))
+            .u32();
+            let green = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_62c0,
+                crate::crt::math::ftol2_sse(e, channel(e, base + 0x64, scale))
+            ))
+            .u32();
+            let red = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_62c0,
+                crate::crt::math::ftol2_sse(e, channel(e, base + 0x60, scale))
+            ))
+            .u32();
             e.call(
                 FORMAT,
                 &args![buffer, 0x100u32, COLOR_FORMAT, red, green, blue, alpha],

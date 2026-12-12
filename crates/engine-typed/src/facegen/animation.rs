@@ -126,9 +126,6 @@ const NI_FREE: u32 = 0x00aa_1460;
 const CONSTRUCT: u32 = 0x0064_9680;
 const LIST_DESTRUCT: u32 = 0x004a_1a30;
 const EXTRA_DATA_DESTRUCT: u32 = 0x00a7_b300;
-/// The list helpers by address: the head item's element (`0073ac90`), remove-head (`007b5390`),
-/// add-to-tail (`004ed8c0`).
-const LIST_HEAD_ELEMENT: u32 = 0x0073_ac90;
 const LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const LIST_ADD_TAIL: u32 = 0x004e_d8c0;
 /// `00653dc0` (cdecl `(values, count, flag)`): fills a float array.
@@ -139,8 +136,6 @@ const SETTING_FLOAT: u32 = 0x0045_0410;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const RANDOM_CHANCE: u32 = 0x004d_ff00;
 const RANDOM_UNIT: u32 = 0x005c_5420;
-/// The quaternion made from three angles (`00a6e1f0`).
-const QUATERNION_FROM_ANGLES: u32 = 0x00a6_e1f0;
 /// The points' equality (`004390c0`) and inequality (`00439090`).
 const POINT_EQUAL: u32 = 0x0043_90c0;
 const POINT_NOT_EQUAL: u32 = 0x0043_9090;
@@ -317,7 +312,11 @@ fn keyframe_clear_data(e: &mut Engine, keyframe: u32) {
 /// The element of a list's head item, or 0 when the list is empty.
 fn list_head(e: &mut Engine, list: u32) -> u32 {
     if list_count(e, list) != 0 {
-        let element = e.call(LIST_HEAD_ELEMENT, &args![list]).u32();
+        let element = typed_call!(
+            crate::interface::FAMILY,
+            0x0073_ac90,
+            crate::interface::interface_ranges::fn_0073ac90(e, crate::word_as(list))
+        );
         e.mem.u32(element)
     } else {
         0
@@ -558,7 +557,17 @@ pub fn modifier_values_as_rotation(e: &mut Engine, this: Ptr, result: Ptr) -> bo
     let first = x87_quiet_bits(rotation_angle(e, first));
     let second = x87_quiet_bits(rotation_angle(e, second));
     let third = x87_quiet_bits(rotation_angle(e, third));
-    e.call(QUATERNION_FROM_ANGLES, &args![result, first, second, third]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_e1f0,
+        crate::nimain::quaternion::from_angles(
+            e,
+            crate::word_as(result),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third)
+        )
+    );
     typed_call!(
         FAMILY,
         0x0064_a290,
@@ -941,7 +950,11 @@ fn delete_list_keyframes(e: &mut Engine, list: u32) {
     if list_count(e, list) == 0 {
         return;
     }
-    let element = e.call(LIST_HEAD_ELEMENT, &args![list]).u32();
+    let element = typed_call!(
+        crate::interface::FAMILY,
+        0x0073_ac90,
+        crate::interface::interface_ranges::fn_0073ac90(e, crate::word_as(list))
+    );
     let mut keyframe = e.mem.u32(element);
     while keyframe != 0 {
         e.vcall(keyframe, KF_DELETE, &args![1u32]);
@@ -1766,9 +1779,17 @@ pub fn update_keyframe_list(e: &mut Engine, seconds: f32, list: Ptr, current: Pt
         return 0;
     }
     if list_count(e, list) != 0 {
-        let element = e.call(LIST_HEAD_ELEMENT, &args![list]).u32();
+        let element = typed_call!(
+            crate::interface::FAMILY,
+            0x0073_ac90,
+            crate::interface::interface_ranges::fn_0073ac90(e, crate::word_as(list))
+        );
         if e.mem.u32(element) != 0 {
-            let element = e.call(LIST_HEAD_ELEMENT, &args![list]).u32();
+            let element = typed_call!(
+                crate::interface::FAMILY,
+                0x0073_ac90,
+                crate::interface::interface_ranges::fn_0073ac90(e, crate::word_as(list))
+            );
             let head = e.mem.u32(element);
             let head_type = e.vcall(head, KF_GET_TYPE, &[]).u32();
             let own_type = e.vcall(current, KF_GET_TYPE, &[]).u32();
@@ -1785,7 +1806,11 @@ pub fn update_keyframe_list(e: &mut Engine, seconds: f32, list: Ptr, current: Pt
     let time = e.vcall(current, KF_GET_TIME, &[]).st0;
     let time = x87_store32(x87_add(time, x87_m32(seconds.to_bits())));
     e.vcall(current, KF_SET_TIME, &args![x87_quiet_bits(time)]);
-    let element = e.call(LIST_HEAD_ELEMENT, &args![list]).u32();
+    let element = typed_call!(
+        crate::interface::FAMILY,
+        0x0073_ac90,
+        crate::interface::interface_ranges::fn_0073ac90(e, crate::word_as(list))
+    );
     let mut keyframe = e.mem.u32(element);
     while keyframe != 0 {
         let own_time = e.vcall(current, KF_GET_TIME, &[]).st0;

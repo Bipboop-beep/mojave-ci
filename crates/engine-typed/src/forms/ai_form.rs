@@ -70,9 +70,6 @@ const FIRST_SKILL: u32 = 0x20;
 const MOOD_COUNT: u8 = 8;
 const CONFIDENCE_COUNT: u8 = 5;
 
-/// `BGSEquipType::GetEquipType` (cdecl: a form).
-const GET_EQUIP_TYPE: u32 = 0x0047_9430;
-
 /// The five copied settings: once (the guard byte), each setting's float into its copy.
 const SETTINGS_COPIED: u32 = 0x011c_52c0;
 const COPIED_SETTINGS: [(u32, u32); 5] = [
@@ -527,7 +524,11 @@ pub fn sells_buys_item(e: &mut Engine, this: u32, item: u32) -> bool {
         0x19 => 8,
         0x1f | 0x32 | 0x67 => 0x400,
         0x28 | 0x29 => 1,
-        0x2f => match e.call(GET_EQUIP_TYPE, &args![item]).u32() {
+        0x2f => match typed_call!(
+            crate::forms::FAMILY,
+            0x0047_9430,
+            crate::forms::bgs_equip_type::get_equip_type(e, crate::word_as(item))
+        ) {
             0xa => 0x20,
             0xb => 0x40,
             0xc => 0x10,

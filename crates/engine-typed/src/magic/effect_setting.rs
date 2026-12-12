@@ -1030,7 +1030,15 @@ pub fn copy_from(e: &mut Engine, this: Ptr<EffectSetting>, source: Ptr) {
     );
     copy_word(e, this, setting, 0x0062_86d0, 0x005a_8060);
     let value = float_of(e, setting, 0x0063_9b20);
-    e.call(0x004e_e4b0, &args![this, value]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_e4b0,
+        crate::dispatch::decal_node::set_property_float(
+            e,
+            crate::word_as(this),
+            crate::word_as(value)
+        )
+    );
     copy_word(e, this, setting, 0x0058_6150, 0x0081_0570);
     let word = typed_call!(
         multibound::FAMILY,

@@ -211,11 +211,17 @@ pub fn fn_005a7630(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.call(START_FORM, &args![this]);
     if e.call(SWAPPED, &args![]).bool() {
-        fn_005a7400(e, Ptr::new(base + 0x18));
+        e.call(
+            0x005a_7400,
+            &engine_core::args![Ptr::<()>::new(base + 0x18)],
+        );
     }
     e.call(SAVE_DATA, &args![this, base + 0x18, 0x58u32]);
     if e.call(SWAPPED, &args![]).bool() {
-        fn_005a7400(e, Ptr::new(base + 0x18));
+        e.call(
+            0x005a_7400,
+            &engine_core::args![Ptr::<()>::new(base + 0x18)],
+        );
     }
     e.call(CLOSE_FORM, &args![this]);
 }

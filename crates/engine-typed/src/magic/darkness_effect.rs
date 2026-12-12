@@ -15,8 +15,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_div, x87_load32, x87_quiet_bits, x87_store32, x87_sub};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0082ba60` (thiscall: three words; unnamed): the `ValueModifierEffect` constructor.
-const VALUE_MODIFIER_EFFECT_CONSTRUCTOR: u32 = 0x0082_ba60;
 /// `DarknessEffect`'s vtable (stored by its constructor).
 const DARKNESS_EFFECT_VTABLE: u32 = 0x0107_9d2c;
 /// `ValueModifierEffect::Start` (`0082c000`).
@@ -74,9 +72,16 @@ fn darken(e: &mut Engine, this: u32, actor: u32) {
 /// the `ValueModifierEffect` part (`0082ba60` with the three words), then its vtable;
 /// returns `this`.
 pub fn fn_0080c460(e: &mut Engine, this: Ptr, caster: u32, spell: u32, item: u32) -> u32 {
-    e.call(
-        VALUE_MODIFIER_EFFECT_CONSTRUCTOR,
-        &args![this, caster, spell, item],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_ba60,
+        crate::magic::value_modifier_effect::value_modifier_effect_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(item)
+        )
     );
     e.mem.set_u32(this.addr(), DARKNESS_EFFECT_VTABLE);
     this.addr()

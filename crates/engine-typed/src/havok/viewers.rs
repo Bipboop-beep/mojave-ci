@@ -12,27 +12,16 @@
 //! run at the running thread's precision (`at_precision!`); the copies only quiet a signalling
 //! NaN.
 
+use super::agents::time_stamp_low;
+use super::bounds::load;
+use super::bounds::store;
+use super::bv_tree_agent3::zip_with as zip;
+use super::hkdataobjectdict_a::router_allocator as allocator;
 use super::{agents, FAMILY};
 use crate::native::Real;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, sync_direct, typed_call, Engine};
-
-type Vec4 = [f32; 4];
-
-fn load(e: &Engine, at: u32) -> Vec4 {
-    [0u32, 4, 8, 12].map(|lane| e.mem.f32(at.wrapping_add(lane)))
-}
-
-fn store(e: &mut Engine, at: u32, v: Vec4) {
-    for (lane, value) in (0u32..).zip(v) {
-        e.mem.set_f32(at.wrapping_add(4 * lane), value);
-    }
-}
-
-fn zip(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
 
 /// The profiling stream's TLS slot and the end label.
 const PROFILE_SLOT: u32 = 0x0126_835c;
@@ -51,27 +40,8 @@ fn profile_record(e: &mut Engine, label: u32) {
     }
 }
 
-/// The low word of the time stamp counter (`RDTSC`); the host's clock stands in, as in the
-/// translation.
-#[allow(clippy::cast_possible_truncation)]
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
-
 /// `hkpMotion::getMass` (`00c86430`, thiscall on the motion, the mass in `ST0`).
 const GET_MASS: u32 = 0x00c8_6430;
-/// The array growth (`00c90940`, cdecl: allocator, array, element size).
-const GROW_ARRAY: u32 = 0x00c9_0940;
-/// The world's listener lists (thiscall on the world, one word, `RET 4`): the entity listener
-/// and the post-simulation listener are added (`00c93820`, `00c93920`) or removed (`00c917a0`,
-/// `00c918e0`).
-const ADD_ENTITY_LISTENER: u32 = 0x00c9_3820;
-const ADD_POST_SIMULATION_LISTENER: u32 = 0x00c9_3920;
-const REMOVE_ENTITY_LISTENER: u32 = 0x00c9_17a0;
-const REMOVE_POST_SIMULATION_LISTENER: u32 = 0x00c9_18e0;
 /// The world viewer base's constructor (`00ddccb0`, thiscall, one word) and destructor
 /// (`00ddcc60`, thiscall).
 const VIEWER_BASE_CONSTRUCT: u32 = 0x00dd_ccb0;
@@ -125,12 +95,6 @@ fn sub_object(this: u32, offset: u32) -> u32 {
     } else {
         this.wrapping_add(offset)
     }
-}
-
-/// The memory router's allocator (slot 4 allocates, slot 0x10 frees).
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, agents::memory_router(e));
-    e.mem.u32(router.wrapping_add(0x10))
 }
 
 /// Resizes the array at `array` (data, size, capacity word) of `element_size`-byte elements to
@@ -199,10 +163,23 @@ fn set_count(e: &mut Engine, array: u32, count: i32, element_size: u32, construc
 /// is called with each entity of the world's islands.
 pub fn world_removal(e: &mut Engine, this: Ptr, world: Ptr) {
     let me = this.addr();
-    e.call(REMOVE_ENTITY_LISTENER, &args![world, sub_object(me, 0x28)]);
-    e.call(
-        REMOVE_POST_SIMULATION_LISTENER,
-        &args![world, sub_object(me, 0x2c)],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_17a0,
+        crate::havok::hkpworld_a::null_entity_listener(
+            e,
+            crate::word_as(world),
+            crate::word_as(sub_object(me, 0x28))
+        )
+    );
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_18e0,
+        crate::havok::hkpworld_b::remove_world_post_simulation_listener(
+            e,
+            crate::word_as(world),
+            crate::word_as(sub_object(me, 0x2c))
+        )
     );
     for_each_world_entity(e, me, world.addr(), 8);
 }
@@ -214,10 +191,23 @@ pub fn world_removal(e: &mut Engine, this: Ptr, world: Ptr) {
 /// called with each entity of the world's islands.
 pub fn world_addition(e: &mut Engine, this: Ptr, world: Ptr) {
     let me = this.addr();
-    e.call(ADD_ENTITY_LISTENER, &args![world, sub_object(me, 0x28)]);
-    e.call(
-        ADD_POST_SIMULATION_LISTENER,
-        &args![world, sub_object(me, 0x2c)],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_3820,
+        crate::havok::hkpworld_b::push_entity_listener(
+            e,
+            crate::word_as(world),
+            crate::word_as(sub_object(me, 0x28))
+        )
+    );
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_3920,
+        crate::havok::hkpworld_b::add_world_post_simulation_listener(
+            e,
+            crate::word_as(world),
+            crate::word_as(sub_object(me, 0x2c))
+        )
     );
     for_each_world_entity(e, me, world.addr(), 4);
 }
@@ -340,8 +330,6 @@ pub fn add_to_every_world(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00d69fa0
-/// The thunk of `fn_00d69b20` for the sub-object at the viewer plus `0x20` (thiscall with the
-/// world, `RET 4`): `this - 0x20`.
 pub fn removal_thunk(e: &mut Engine, this: Ptr, world: Ptr) {
     typed_call!(
         FAMILY,
@@ -351,8 +339,6 @@ pub fn removal_thunk(e: &mut Engine, this: Ptr, world: Ptr) {
 }
 
 // Typed from 00d69fb0
-/// The thunk of `fn_00d69c10` for the sub-object at the viewer plus `0x20` (thiscall with the
-/// world, `RET 4`): `this - 0x20`.
 pub fn addition_thunk(e: &mut Engine, this: Ptr, world: Ptr) {
     typed_call!(
         FAMILY,
@@ -362,10 +348,6 @@ pub fn addition_thunk(e: &mut Engine, this: Ptr, world: Ptr) {
 }
 
 // Typed from 00d69fc0
-/// Removes the first entry equal to `value` from the pointer array whose data is at
-/// `this + 8` and size at `this + 0xC` (thiscall, `RET 4`): the size shrinks and the last entry
-/// moves into the freed place (unless the entry was the last one). The size is read once for
-/// the search.
 pub fn array_remove_first(e: &mut Engine, this: Ptr, value: u32) {
     let me = this.addr();
     let size = e.mem.i32(me.wrapping_add(0xc));
@@ -397,15 +379,21 @@ pub fn array_remove_first(e: &mut Engine, this: Ptr, value: u32) {
 }
 
 // Typed from 00d6a000
-/// Appends `value` to the pointer array whose data is at `this + 8`, size at `this + 0xC` and
-/// capacity (low 30 bits of `+0x10`) after it (thiscall, `RET 4`): a full array grows through
-/// `00c90940` with the memory router's allocator first.
 pub fn array_append(e: &mut Engine, this: Ptr, value: u32) {
     let array = this.addr().wrapping_add(8);
     let router = typed_call!(FAMILY, 0x00c8_5750, agents::memory_router(e));
     if e.mem.u32(array.wrapping_add(4)) == e.mem.u32(array.wrapping_add(8)) & 0x3fff_ffff {
         let allocator = e.mem.u32(router.wrapping_add(0x10));
-        e.call(GROW_ARRAY, &args![allocator, array, 4u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_0940,
+            crate::havok::world::reserve_more(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(array),
+                crate::word_as(4u32)
+            )
+        );
     }
     let size = e.mem.u32(array.wrapping_add(4));
     let data = e.mem.u32(array);
@@ -499,9 +487,6 @@ pub fn viewer_destruct(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00d6a180
-/// `hkpRigidBodyCentreOfMassViewer::registerViewer` (Xbox PDB): registers the process
-/// `Center of Mass` (creator `00d6a140`) with the process factory (`01269cd0`) and keeps the
-/// id in `01269020`.
 pub fn centre_of_mass_register_viewer(e: &mut Engine) {
     let factory: u32 = e.global(PROCESS_FACTORY);
     let id = e
@@ -535,9 +520,6 @@ pub fn centre_of_mass_creator(e: &mut Engine, process_contexts: u32) -> u32 {
 
 // ---- The inertia viewer ----
 
-/// The CRT square root (`00ec6040`), the array reservation (`00c908c0`), the display box
-/// constructor and set-up (`00de1fc0`, `00de2010`) and `hkVector4::setRotatedDir` (`00c7f700`).
-const X87_SQRT: u32 = 0x00ec_6040;
 const DISPLAY_BOX_CONSTRUCT: u32 = 0x00de_1fc0;
 const DISPLAY_BOX_SET: u32 = 0x00de_2010;
 /// The process factory, the id and the creator of the inertia viewer, and its name
@@ -564,7 +546,11 @@ fn clamped_root(e: &mut Engine, x: f32) -> f32 {
     if x < 0.0 {
         0.0
     } else {
-        let root = e.call(X87_SQRT, &args![f64::from(x)]).f64();
+        let root = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6040,
+            crate::crt::math::ci_sqrt(e, f64::from(x))
+        );
         let stored = at_precision!(R::narrow(root).store());
         x87_quiet(f32::from_bits(stored))
     }
@@ -774,9 +760,6 @@ pub fn inertia_post_simulation_callback(e: &mut Engine, this: Ptr, _unused_1: u3
 }
 
 // Typed from 00d678c0
-/// `hkpRigidBodyInertiaViewer::registerViewer` (Xbox PDB): registers the process
-/// `Inertia Tensors` (creator `00d67880`) with the process factory (`01269cd0`) and keeps the
-/// id in `01268ffc`.
 pub fn inertia_register_viewer(e: &mut Engine) {
     let factory: u32 = e.global(PROCESS_FACTORY);
     let id = e

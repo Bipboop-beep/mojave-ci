@@ -85,7 +85,8 @@ pub fn bs_clone_pools_make_clones(e: &mut Engine, this: Ptr, object: Ptr, count:
         if e.mem.u32(found) == 0 {
             let block = e.call(HEAP_ALLOCATE, &args![0xcu32]).u32();
             let pool = if block != 0 {
-                fn_004b0c80(e, Ptr::new(block)).addr()
+                e.call(0x004b_0c80, &engine_core::args![Ptr::<()>::new(block)])
+                    .u32()
             } else {
                 0
             };

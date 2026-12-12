@@ -13,19 +13,12 @@ use engine_core::{args, Engine};
 /// The class's `NiRTTI` record and its vtable.
 const RTTI: u32 = 0x0120_2690;
 const VTABLE: u32 = 0x010b_e6b4;
-/// The Ni allocation (`00aa13e0`), the time controller's constructor (`00a6d220`), member copy
-/// (`00a6cfe0`), destructor body (`00a6d290`), `SetTarget` (`00a6d450`) and viewer strings
-/// (`00a6d830`), the sized delete (`00aa1460`), and the setters of a controller's next controller
-/// (`00a67260`) and of an object's controller list (`00a5c000`).
-const NI_NEW: u32 = 0x00aa_13e0;
 const TIME_CONTROLLER_CONSTRUCTOR: u32 = 0x00a6_d220;
 const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a6_cfe0;
 const TIME_CONTROLLER_DESTRUCTOR: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
 const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
-const SIZED_DELETE: u32 = 0x00aa_1460;
 const CONTROLLER_SET_NEXT: u32 = 0x00a6_7260;
-const OBJECT_SET_CONTROLLERS: u32 = 0x00a5_c000;
 /// The imported reference-count decrement.
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiObjectNET::m_spControllers` (+0xc) and `NiTimeController::m_spNext` (+0x30).
@@ -46,7 +39,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(TIME_CONTROLLER_DESTRUCTOR, &args![this]);
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x34u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x34u32)
+        );
     }
     this
 }
@@ -57,7 +54,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 /// that), then the time controller's member copy into it (which still runs for a null clone).
 /// Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr<NiTimeController> {
-    let block = e.call(NI_NEW, &args![0x34u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x34u32)
+    );
     let clone = Ptr::<NiTimeController>::new(block);
     if block != 0 {
         e.call(TIME_CONTROLLER_CONSTRUCTOR, &args![block]);
@@ -96,7 +97,11 @@ pub fn set_target(e: &mut Engine, this: Ptr, target: Ptr) {
     e.call(CONTROLLER_SET_NEXT, &args![last, t]);
     let next = e.mem.u32(t + CONTROLLER_NEXT);
     let owner = e.mem.u32(t + NiTimeController::m_pkTarget.off);
-    e.call(OBJECT_SET_CONTROLLERS, &args![owner, next]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_c000,
+        crate::scene::node::set_controllers(e, crate::word_as(owner), crate::word_as(next))
+    );
     let next = e.mem.u32(t + CONTROLLER_NEXT);
     if next != 0 {
         if e.call(INTERLOCKED_DECREMENT, &args![next + 4]).u32() == 0 {
@@ -111,7 +116,11 @@ pub fn set_target(e: &mut Engine, this: Ptr, target: Ptr) {
 /// fails), the time controller's constructor on it, the high key time 0, the class's vtable and the
 /// low key time 0. Answers the object.
 pub fn factory(e: &mut Engine) -> Ptr<NiTimeController> {
-    let block = e.call(NI_NEW, &args![0x34u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x34u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }

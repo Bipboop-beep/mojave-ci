@@ -7,13 +7,10 @@
 //! compile each into a global or member `NiPointer`. Everything goes through the engine's calls by
 //! address, so the differential test compares this code with the translation call by call.
 
+pub(super) use super::bs_shader::assign_pointer as ni_pointer_assign;
+pub(super) use super::bs_shader::clear_pointer as ni_pointer_clear;
 use engine_core::{args, Engine};
 
-/// Imported `InterlockedIncrement` / `InterlockedDecrement` (import slots).
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-/// CRT `_memset` (`00ec61c0`, `cdecl`).
-const MEMSET: u32 = 0x00ec_61c0;
 /// `BSShader::MakePath` (`00be0c00`, `cdecl`: the HLSL file name, the 0x104-byte path buffer) and
 /// the formatter `00406d00` (`cdecl`: buffer, size, format, then the format's words).
 pub(crate) const MAKE_PATH: u32 = 0x00be_0c00;
@@ -23,44 +20,6 @@ pub(crate) const FORMAT: u32 = 0x0040_6d00;
 /// the shader object).
 pub(crate) const COMPILE_VERTEX_SHADER: u32 = 0x00be_0fe0;
 pub(crate) const COMPILE_PIXEL_SHADER: u32 = 0x00be_1750;
-
-/// A reference-counted object released: `InterlockedDecrement` on its count at +4, and deleted
-/// through its vtable slot +4 when that answers 0.
-pub(crate) fn release_reference(e: &mut Engine, object: u32) {
-    let left = e
-        .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32();
-    if left == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
-/// `NiPointer<T>::operator=(T *)` expanded: nothing when the slot already holds `object`; else
-/// the old object is released when not null, the slot set and the new object's count at +4
-/// incremented when it is not null.
-pub(crate) fn ni_pointer_assign(e: &mut Engine, slot: u32, object: u32) {
-    let old = e.mem.u32(slot);
-    if old == object {
-        return;
-    }
-    if old != 0 {
-        release_reference(e, old);
-    }
-    e.mem.set_u32(slot, object);
-    if object != 0 {
-        e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
-    }
-}
-
-/// `NiPointer<T>::operator=(0)` expanded as the shaders have it: when the slot holds an object,
-/// the object is released and the slot cleared.
-pub(crate) fn ni_pointer_clear(e: &mut Engine, slot: u32) {
-    let old = e.mem.u32(slot);
-    if old != 0 {
-        release_reference(e, old);
-        e.mem.set_u32(slot, 0);
-    }
-}
 
 /// One source block of a loader's stack frame: at `offset` the explicit words (the HLSL file
 /// name, then the macro name/value pairs, then the null name that ends them), then `cleared`
@@ -89,7 +48,16 @@ pub(crate) fn set_up_sources(e: &mut Engine, frame: u32, sources: &[ShaderSource
         if source.cleared != 0 {
             let words = u32::try_from(source.words.len()).expect("a source block's words fit");
             let rest = block + 4 * words;
-            e.call(MEMSET, &args![rest, 0u32, source.cleared]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_61c0,
+                crate::crt::mem::memset(
+                    e,
+                    crate::word_as(rest),
+                    0u32,
+                    crate::word_as(source.cleared)
+                )
+            );
         }
     }
 }

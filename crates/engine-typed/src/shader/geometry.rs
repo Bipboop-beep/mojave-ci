@@ -1247,7 +1247,6 @@ const WEIGHT_SECOND: u32 = 0x010a_e8c0;
 const WEIGHT_FIRST: u32 = 0x010a_e8b8;
 const WEIGHT_THIRD: u32 = 0x010a_e8b0;
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
-const COLOUR_SCALE: u32 = 0x0063_3b40;
 const POINT_LENGTH: u32 = 0x0045_7990;
 const FLOAT_HELPER: u32 = 0x0068_b050;
 const DOUBLE_HELPER: u32 = 0x00b7_19c0;
@@ -1382,7 +1381,16 @@ fn ambient_emittance_now(e: &mut Engine, property: Ptr, rendering: Ptr, block: P
                 });
                 let strength = packet::light_value_word(e, values, 0xc4);
                 capture::image(e, values, 0xd4, 0xe0, |e, base| {
-                    e.call(COLOUR_SCALE, &args![base + 0xd4, scaled, strength]);
+                    engine_core::typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_3b40,
+                        crate::sky::runs::scale_point(
+                            e,
+                            crate::word_as(base + 0xd4),
+                            crate::word_as(scaled),
+                            crate::word_as(strength)
+                        )
+                    );
                 });
                 let length = e.call(POINT_LENGTH, &args![difference]).f64();
                 let radius = f32::from_bits(packet::light_value_word(e, values, 0xe0));

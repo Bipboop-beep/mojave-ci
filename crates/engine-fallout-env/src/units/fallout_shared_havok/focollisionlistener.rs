@@ -332,7 +332,12 @@ pub fn fo_collision_listener_contact_point_added_callback(e: &mut Engine, this: 
             e.call(0x0045_8620, &args![sound, point]);
             let property = e.mem.u32(event.wrapping_add(0x18));
             let level = if property != 0 {
-                let level = fn_00624050(e, Ptr::new(property.wrapping_add(8)));
+                let level = e
+                    .call(
+                        0x0062_4050,
+                        &engine_core::args![Ptr::<()>::new(property.wrapping_add(8))],
+                    )
+                    .f32();
                 x87_store32(f64::from(level))
             } else {
                 x87_quiet_bits(e.mem.u32(DEFAULT_SOUND_LEVEL))
@@ -364,17 +369,25 @@ pub fn fo_collision_listener_contact_point_added_callback(e: &mut Engine, this: 
         let (first_body, first) = entity_reference(e, first_root);
         let (second_body, second) = entity_reference(e, second_root);
         let approach = x87_quiet_bits(e.mem.u32(event.wrapping_add(0x1c)));
-        fn_006238b0(
-            e,
-            this,
-            f32::from_bits(approach),
-            first_body,
-            second_body,
-            first,
-            second,
+        e.call(
+            0x0062_38b0,
+            &engine_core::args![
+                this,
+                f32::from_bits(approach),
+                first_body,
+                second_body,
+                first,
+                second
+            ],
         );
-        fn_006240f0(e, this, first, Ptr::new(event));
-        fn_006240f0(e, this, second, Ptr::new(event));
+        e.call(
+            0x0062_40f0,
+            &engine_core::args![this, first, Ptr::<()>::new(event)],
+        );
+        e.call(
+            0x0062_40f0,
+            &engine_core::args![this, second, Ptr::<()>::new(event)],
+        );
     });
 }
 
@@ -450,7 +463,7 @@ pub fn fo_collision_listener_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_006235c0(e, this);
+    e.call(0x0062_35c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -466,7 +479,7 @@ pub fn fo_collision_listener_scalar_deleting_destructor(
 pub fn fn_006235c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), LISTENER_VTABLE);
     e.set_global(LISTENER_WORD, 0u32);
-    fn_00623c50(e, this);
+    e.call(0x0062_3c50, &engine_core::args![this]);
     e.call(LIST_DESTRUCT, &args![this.addr() + 4]);
     e.call(LISTENER_BASE_DESTRUCTOR, &args![this]);
 }
@@ -476,7 +489,7 @@ pub fn fn_006235c0(e: &mut Engine, this: Ptr) {
 /// has no name): [`fn_00623850`], then the free when bit 0 is set. Returns
 /// `this`.
 pub fn fn_00623820(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00623850(e, this);
+    e.call(0x0062_3850, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -521,7 +534,7 @@ pub fn fn_00623c50(e: &mut Engine, this: Ptr) {
         let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let item = e.mem.u32(node);
         if item != 0 {
-            fn_00623820(e, Ptr::new(item), 1);
+            e.call(0x0062_3820, &engine_core::args![Ptr::<()>::new(item), 1u32]);
         }
         e.call(LIST_REMOVE_HEAD, &args![list]);
     }

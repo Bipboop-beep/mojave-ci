@@ -1,6 +1,8 @@
 //! `TESQuest`'s own record code and its stage classes' members: failed flag, InitItem, flags,
 //! save, load, stage queries, and the stage and stage-item constructors.
 
+use super::run::list_is_empty as node_is_empty;
+use super::run::list_next as node_next;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -19,11 +21,6 @@ const FLAG_BIT_1: u8 = 0x02;
 const FLAG_BIT_3: u8 = 0x08;
 const FLAG_BIT_4: u8 = 0x10;
 const FLAG_FAILED: u8 = 0x40;
-/// `0059e400`: bit 1 of the quest data flags; `00455620`: bit 0 (enabled).
-const QUEST_FLAG_2: u32 = 0x0059_e400;
-const QUEST_FLAG_ENABLED: u32 = 0x0045_5620;
-/// `005a8080`: the address of the quest data (`this + 0x3c`).
-const QUEST_DATA_ADDRESS: u32 = 0x005a_8080;
 /// `TESQuest`'s vtable slot 0x48 (`AddChange` in the Xbox PDB).
 const ADD_CHANGE_SLOT: u32 = 0x48;
 /// The change flags: quest flags (2) and stage change (0x80000000); script locals
@@ -33,15 +30,6 @@ const CHANGE_QUEST_STAGES: u32 = 0x8000_0000;
 const CHANGE_SCRIPT_LOCALS: u32 = 0x4000_0000;
 /// `0077a480`: `HUDMainMenu::ShowQuestName` (cdecl, one stack word).
 const SHOW_QUEST_NAME: u32 = 0x0077_a480;
-/// The form flag bit 3 test (`004013e0`), `TESForm::LoadForm` (`00485110`), the changed flag
-/// (`00484ab0`, one stack word), `ForceChange` (`00484b90`, one stack word), `__SaveData`
-/// (`00485e20`: the data, its size) and `LoadSimpleStruct` (`004861f0`: file, data, size).
-const FORM_FLAG_TEST_BIT_3: u32 = 0x0040_13e0;
-const LOAD_FORM: u32 = 0x0048_5110;
-const SET_FORM_FLAG_CHANGED: u32 = 0x0048_4ab0;
-const FORCE_CHANGE: u32 = 0x0048_4b90;
-const SAVE_DATA: u32 = 0x0048_5e20;
-const LOAD_DATA: u32 = 0x0048_61f0;
 /// The scriptable form (+0x18): save (`0048cca0`), InitItem (`0048cd90`), the script setter
 /// (`006ecd40`).
 const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
@@ -50,28 +38,15 @@ const SCRIPTABLE_SET_SCRIPT: u32 = 0x006e_cd40;
 /// The full name (+0x30): save (`00487010`), chunk loader (`00487050`); the icon (+0x24):
 /// save (`0048e370`, the chunk tag), chunk loader (`0048e3d0`).
 const FULL_NAME_SAVE: u32 = 0x0048_7010;
-const FULL_NAME_LOAD_CHUNK: u32 = 0x0048_7050;
 const ICON_SAVE: u32 = 0x0048_e370;
 const ICON_LOAD_CHUNK: u32 = 0x0048_e3d0;
-/// `Script::Run` (`005ac1e0`, four stack words), the locals creation (`005abf60`) and its
-/// owner setter (`0087ce80`, one stack word).
-const SCRIPT_CREATE_LOCALS: u32 = 0x005a_bf60;
-const SCRIPT_SET_OWNER: u32 = 0x0087_ce80;
 /// The INI setting object (`011cb81c`) read through `00408d60` (its +4, a bool).
 const SETTING_OBJECT: u32 = 0x011c_b81c;
-const SETTING_BOOL: u32 = 0x0040_8d60;
-/// `0060c9c0`: set/clear the enabled flag.
-const SET_ENABLED: u32 = 0x0060_c9c0;
 /// `005d43c0`, `005d43e0`, `005f5760`: the stage list, objective list and condition list
 /// getters.
 const STAGE_LIST: u32 = 0x005d_43c0;
-const OBJECTIVE_LIST: u32 = 0x005d_43e0;
 const CONDITION_LIST: u32 = 0x005f_5760;
-/// `009373f0` reads the byte at `this`; `005dc960` the byte at +1.
-const READ_BYTE_0: u32 = 0x0093_73f0;
 const READ_BYTE_1: u32 = 0x005d_c960;
-/// `00483710`: an empty function, called for each stage while saving.
-const STAGE_SAVE: u32 = 0x0048_3710;
 /// The file reader: record type (`00472660`), chunk type (`004726b0`), chunk size
 /// (`00401660`), chunk data (`00472890`), a dword (`004727f0`), next chunk (`004726f0`) and
 /// the byte-swap flag (`00401680`).
@@ -84,35 +59,13 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_SWAP_FLAG: u32 = 0x0040_1680;
 /// The save writer's swap flag (`00401500`) and the in-place word swap (`00401080`).
 const SAVE_SWAP_FLAG: u32 = 0x0040_1500;
-const SWAP_WORD: u32 = 0x0040_1080;
-/// `operator new` (`00401000`) and `memset` (`00403d30`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const MEMSET: u32 = 0x0040_3d30;
 /// The stage item list of a stage (`00717e50`), the item's script (`0048d150`) and the script's
 /// header (`00500940`, `this + 0x18`).
 const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
-const ITEM_SCRIPT: u32 = 0x0048_d150;
-/// The two-byte stage data constructor (`0060f240`) and the list constructor (`0096a2d0`).
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-/// The condition constructor (`00680890`), the script constructor (`005aa0f0`),
-/// `TESForm::SetTemporary` (`00484490`) and `memset` (`00403d30`).
-const CONDITION_CONSTRUCT: u32 = 0x0068_0890;
-const SCRIPT_CONSTRUCT: u32 = 0x005a_a0f0;
-const SET_TEMPORARY: u32 = 0x0048_4490;
-/// `TESQuestStageItem::InitItem` (`0060fa10`) and `Load` (`0060f6a0`).
-const STAGE_ITEM_INIT: u32 = 0x0060_fa10;
-const STAGE_ITEM_LOAD: u32 = 0x0060_f6a0;
-/// The objective constructor (`005ec090`), its InitItem (`005ec210`), save (`005ec280`),
-/// loader (`005ec370`) and owner setter (`00437730`); the target constructor (`0060ff70`), its
-/// loader (`00610120`) and an objective's target list (`007d6bb0`).
-const OBJECTIVE_CONSTRUCT: u32 = 0x005e_c090;
 const OBJECTIVE_INIT_ITEM: u32 = 0x005e_c210;
 const OBJECTIVE_SAVE: u32 = 0x005e_c280;
 const OBJECTIVE_LOAD: u32 = 0x005e_c370;
 const OBJECTIVE_SET_OWNER: u32 = 0x0043_7730;
-const TARGET_CONSTRUCT: u32 = 0x0060_ff70;
-const TARGET_LOAD: u32 = 0x0061_0120;
-const OBJECTIVE_TARGET_LIST: u32 = 0x007d_6bb0;
 /// The list insertion (`00905820`, this = the list, one stack word: the address of the item
 /// pointer).
 const LIST_INSERT: u32 = 0x0090_5820;
@@ -155,16 +108,6 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(node)
 }
 
-#[inline]
-fn node_is_empty(e: &mut Engine, node: u32) -> bool {
-    typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
-}
-
-#[inline]
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
 // Typed from 0060caf0
 /// `TESQuest::SetFailed` (Xbox PDB): with `failed` non-zero and the quest not in the state
 /// `0059e400` tests (bit 1 of the quest data flags) and not already failed, sets the failed bit
@@ -172,7 +115,13 @@ fn node_next(e: &mut Engine, node: u32) -> u32 {
 /// name. With `failed` zero and the failed bit set, clears it and signals the change.
 pub fn tes_quest_set_failed(e: &mut Engine, this: Ptr, failed: u8) {
     let data = quest_data(this);
-    if failed != 0 && e.call(QUEST_FLAG_2, &args![this]).bool() {
+    if failed != 0
+        && typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_e400,
+            crate::scripts::conditions::fn_0059e400(e, crate::word_as(this))
+        )
+    {
         return;
     }
     let flags = e.mem.u8(data + QUEST_FLAGS);
@@ -200,22 +149,55 @@ pub fn tes_quest_set_failed(e: &mut Engine, this: Ptr, failed: u8) {
 /// from the quest's enabled state and flags the form (`00484ab0` with 1).
 pub fn quest_init_item(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    if e.call(FORM_FLAG_TEST_BIT_3, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     e.call(SCRIPTABLE_INIT_ITEM, &args![base + 0x18, this]);
     if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base + 0x18)) != 0 {
         let script = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base + 0x18));
-        let locals = e.call(SCRIPT_CREATE_LOCALS, &args![script]).u32();
+        let locals = typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_bf60,
+            crate::scripts::tesscript::fn_005abf60(e, crate::word_as(script))
+        )
+        .addr();
         e.mem.set_u32(base + SCRIPT_LOCALS, locals);
         let script = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base + 0x18));
-        e.call(SCRIPT_SET_OWNER, &args![script, this]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_ce80,
+            crate::task_queue::interface::fn_0087ce80(
+                e,
+                crate::word_as(script),
+                crate::word_as(this)
+            )
+        );
         if e.mem.u32(base + SCRIPT_LOCALS) != 0 {
-            e.call(FORCE_CHANGE, &args![this, CHANGE_SCRIPT_LOCALS]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_4b90,
+                crate::forms::tesform::force_change(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(CHANGE_SCRIPT_LOCALS)
+                )
+            );
         }
-        let setting = e.call(SETTING_BOOL, &args![SETTING_OBJECT]).u32();
+        let setting = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_8d60,
+            crate::game_update::readers::setting_byte(e, crate::word_as(SETTING_OBJECT))
+        );
         if e.mem.u8(setting) != 0 {
-            e.call(SET_ENABLED, &args![this, 1u32]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0060_c9c0,
+                crate::scripts::quest::fn_0060c9c0(e, crate::word_as(this), 1u8)
+            );
         }
     }
     let conditions = e.call(CONDITION_LIST, &args![this]).u32();
@@ -237,21 +219,37 @@ pub fn quest_init_item(e: &mut Engine, this: Ptr) {
         );
         node = node_next(e, node);
     }
-    let mut node = e.call(OBJECTIVE_LIST, &args![this]).u32();
+    let mut node = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43e0,
+        crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
+    );
     while node != 0 && !node_is_empty(e, node) {
         let objective = node_item(e, node);
         e.call(OBJECTIVE_INIT_ITEM, &args![objective, this]);
         node = node_next(e, node);
     }
-    let enabled = e.call(QUEST_FLAG_ENABLED, &args![this]).u8();
+    let enabled = u8::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_5620,
+        crate::cell_refs::tes::fn_00455620(e, crate::word_as(this))
+    ));
     typed_call!(FAMILY, 0x0060_cd00, quest_set_data_bit_4(e, this, enabled));
-    e.call(SET_FORM_FLAG_CHANGED, &args![this, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
+    );
 }
 
 // Typed from 0060cd00
 /// Sets (`flag` non-zero) or clears bit 4 (0x10) of the quest data flags.
 pub fn quest_set_data_bit_4(e: &mut Engine, this: Ptr, flag: u8) {
-    let data: u32 = e.call(QUEST_DATA_ADDRESS, &args![this]).u32();
+    let data: u32 = typed_call!(
+        crate::multibound::FAMILY,
+        0x005a_8080,
+        crate::multibound::getters::address_3c(e, crate::word_as(this))
+    );
     let flags = e.mem.u8(data + QUEST_FLAGS);
     let flags = if flag != 0 {
         flags | FLAG_BIT_4
@@ -269,7 +267,11 @@ pub fn quest_set_data_bit_4(e: &mut Engine, this: Ptr, flag: u8) {
 /// closes the form.
 pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(0x0048_55a0, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_55a0,
+        crate::forms::tesform::start_form(e, crate::word_as(this))
+    );
     e.call(SCRIPTABLE_SAVE, &args![base + 0x18]);
     e.call(FULL_NAME_SAVE, &args![base + 0x30]);
     e.call(ICON_SAVE, &args![base + 0x24, CHUNK_ICON]);
@@ -280,7 +282,16 @@ pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
             quest_swap_delay(e, Ptr::new(quest_data(this)))
         );
     }
-    e.call(SAVE_DATA, &args![this, base + DATA, 8u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5e20,
+        crate::forms::tesform::save_data_chunk(
+            e,
+            crate::word_as(this),
+            crate::word_as(base + DATA),
+            8u32
+        )
+    );
     if e.call(SAVE_SWAP_FLAG, &args![]).bool() {
         typed_call!(
             FAMILY,
@@ -300,23 +311,41 @@ pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
     let mut node = e.call(STAGE_LIST, &args![this]).u32();
     while node != 0 && !node_is_empty(e, node) {
         let stage = node_item(e, node);
-        e.call(STAGE_SAVE, &args![stage]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(stage))
+        );
         node = node_next(e, node);
     }
-    let mut node = e.call(OBJECTIVE_LIST, &args![this]).u32();
+    let mut node = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43e0,
+        crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
+    );
     while node != 0 && !node_is_empty(e, node) {
         let objective = node_item(e, node);
         e.call(OBJECTIVE_SAVE, &args![objective]);
         node = node_next(e, node);
     }
-    e.call(0x0048_5680, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5680,
+        crate::forms::tesform::close_form(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0060ce80
-/// Byte-swaps the `float` at `data + 4` (the quest's delay time) in place (`00401080` with a
-/// zero flag byte).
 pub fn quest_swap_delay(e: &mut Engine, data: Ptr) {
-    e.call(SWAP_WORD, &args![data.addr() + QUEST_DELAY, 0u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1080,
+        crate::crt::game_wrappers::swap_word_in_place(
+            e,
+            crate::word_as(data.addr() + QUEST_DELAY),
+            0u32
+        )
+    );
 }
 
 // Typed from 0060ceb0
@@ -349,8 +378,16 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         e.mem.set_u32(cell, 0);
     }
     let mut buffers: Vec<u32> = Vec::new();
-    e.call(LOAD_FORM, &args![this, file]);
-    e.call(SET_FORM_FLAG_CHANGED, &args![this, 0u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), false)
+    );
     let mut stage_item_index: u8 = 0;
     loop {
         let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
@@ -379,47 +416,104 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_FULL => {
                 let component = if base == 0 { 0 } else { base + 0x30 };
-                e.call(FULL_NAME_LOAD_CHUNK, &args![component, file]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_7050,
+                    crate::forms::form_components::load_full_name(
+                        e,
+                        crate::word_as(component),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_ICON => {
                 let component = if base == 0 { 0 } else { base + 0x24 };
                 e.call(ICON_LOAD_CHUNK, &args![component, file]);
             }
             CHUNK_DATA => {
-                e.call(LOAD_DATA, &args![this, file, base + DATA, 8u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_61f0,
+                    crate::forms::tesform::load_data(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(file),
+                        crate::word_as(base + DATA),
+                        crate::word_as(8u32)
+                    )
+                );
             }
             CHUNK_QOBJ => {
                 let objective = new_objective(e);
                 e.mem.set_u32(objective_cell, objective);
                 e.call(OBJECTIVE_LOAD, &args![objective, file]);
-                let list = e.call(OBJECTIVE_LIST, &args![this]).u32();
+                let list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43e0,
+                    crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
+                );
                 e.call(LIST_INSERT, &args![list, objective_cell]);
                 e.call(OBJECTIVE_SET_OWNER, &args![objective, this]);
             }
             CHUNK_QSTA => {
                 e.mem.set_u32(stage_cell, 0);
                 e.mem.set_u32(item_cell, 0);
-                let memory = e.call(OPERATOR_NEW, &args![0x48u32]).u32();
+                let memory = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0x48u32)
+                )
+                .addr();
                 let target = if memory != 0 {
-                    e.call(TARGET_CONSTRUCT, &args![memory]).u32()
+                    typed_call!(
+                        crate::scripts::FAMILY,
+                        0x0060_ff70,
+                        crate::scripts::quest_records::quest_target_construct(
+                            e,
+                            crate::word_as(memory)
+                        )
+                    )
+                    .addr()
                 } else {
                     0
                 };
                 e.mem.set_u32(target_cell, target);
-                e.call(TARGET_LOAD, &args![target, file]);
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x0061_0120,
+                    crate::scripts::quest_records::quest_target_load(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(file)
+                    )
+                );
                 if e.mem.u32(objective_cell) == 0 {
                     let objective = new_objective(e);
                     e.mem.set_u32(objective_cell, objective);
-                    let list = e.call(OBJECTIVE_LIST, &args![this]).u32();
+                    let list = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005d_43e0,
+                        crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
+                    );
                     e.call(LIST_INSERT, &args![list, objective_cell]);
                     e.call(OBJECTIVE_SET_OWNER, &args![objective, this]);
                 }
                 let objective = e.mem.u32(objective_cell);
-                let targets = e.call(OBJECTIVE_TARGET_LIST, &args![objective]).u32();
+                let targets = typed_call!(
+                    crate::scene::FAMILY,
+                    0x007d_6bb0,
+                    crate::scene::frame::member_at_14(e, crate::word_as(objective))
+                )
+                .addr();
                 e.call(LIST_INSERT, &args![targets, target_cell]);
             }
             CHUNK_INDX => {
-                let memory = e.call(OPERATOR_NEW, &args![0x0cu32]).u32();
+                let memory = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0x0cu32)
+                )
+                .addr();
                 let stage = if memory != 0 {
                     typed_call!(
                         FAMILY,
@@ -441,7 +535,12 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_QSDT => {
                 if e.mem.u32(stage_cell) != 0 {
-                    let memory = e.call(OPERATOR_NEW, &args![0x74u32]).u32();
+                    let memory = typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1000,
+                        crate::crt::crt_a::operator_new(e, 0x74u32)
+                    )
+                    .addr();
                     let item = if memory != 0 {
                         typed_call!(
                             FAMILY,
@@ -453,8 +552,24 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0
                     };
                     e.mem.set_u32(item_cell, item);
-                    e.call(STAGE_ITEM_LOAD, &args![item, file]);
-                    e.call(0x0060_d4b0, &args![item, u32::from(stage_item_index)]);
+                    typed_call!(
+                        crate::scripts::FAMILY,
+                        0x0060_f6a0,
+                        crate::scripts::quest_stages::stage_item_load(
+                            e,
+                            crate::word_as(item),
+                            crate::word_as(file)
+                        )
+                    );
+                    typed_call!(
+                        crate::scripts::FAMILY,
+                        0x0060_d4b0,
+                        crate::scripts::quest_state::stage_item_set_index(
+                            e,
+                            crate::word_as(item),
+                            crate::word_as(u32::from(stage_item_index))
+                        )
+                    );
                     stage_item_index = stage_item_index.wrapping_add(1);
                     let stage = e.mem.u32(stage_cell);
                     let items = e.call(STAGE_ITEM_LIST, &args![stage]).u32();
@@ -466,14 +581,30 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_SCDA | CHUNK_SLSD | CHUNK_SCVR | CHUNK_SCRO | CHUNK_SCHR | CHUNK_SCRV => {
                 let item = e.mem.u32(item_cell);
                 if item != 0 {
-                    e.call(STAGE_ITEM_LOAD, &args![item, file]);
+                    typed_call!(
+                        crate::scripts::FAMILY,
+                        0x0060_f6a0,
+                        crate::scripts::quest_stages::stage_item_load(
+                            e,
+                            crate::word_as(item),
+                            crate::word_as(file)
+                        )
+                    );
                     continue;
                 }
             }
             CHUNK_CNAM => {
                 let item = e.mem.u32(item_cell);
                 if item != 0 {
-                    e.call(0x0060_d490, &args![item, 1u32]);
+                    typed_call!(
+                        crate::scripts::FAMILY,
+                        0x0060_d490,
+                        crate::scripts::quest_state::stage_item_set_log_entry(
+                            e,
+                            crate::word_as(item),
+                            1u8
+                        )
+                    );
                 }
             }
             CHUNK_CTDA => {
@@ -515,9 +646,19 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// A new `BGSQuestObjective`: 0x24 bytes from `operator new`, constructed by `005ec090` (0
 /// when the allocation fails).
 fn new_objective(e: &mut Engine) -> u32 {
-    let memory = e.call(OPERATOR_NEW, &args![0x24u32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x24u32)
+    )
+    .addr();
     if memory != 0 {
-        e.call(OBJECTIVE_CONSTRUCT, &args![memory]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_c090,
+            crate::forms::run_005e::quest_objective_construct(e, crate::word_as(memory))
+        )
+        .addr()
     } else {
         0
     }
@@ -536,25 +677,41 @@ pub fn stage_item_set_index(e: &mut Engine, this: Ptr, index: u8) {
 }
 
 // Typed from 0060d510
-/// `TESQuest::SetStageDone` (Xbox PDB): finds the stage numbered `stage` and, when found,
-/// enables the quest (`0060c9c0` with 1) unless it is in the state `0059e400` tests and
-/// `0060d5e0` is false, raises the current stage to `stage` if that is larger, marks the stage
-/// done (`0060f4a0` with the quest and 0) and flags a stage change (0x80000000) through
-/// vtable slot 0x48. Returns true when the stage was found.
 pub fn tes_quest_set_stage_done(e: &mut Engine, this: Ptr, stage: u8) -> bool {
     let mut node = e.call(STAGE_LIST, &args![this]).u32();
     while node != 0 && !node_is_empty(e, node) {
         let item = node_item(e, node);
-        if e.call(READ_BYTE_0, &args![item]).u8() == stage {
-            if !e.call(QUEST_FLAG_2, &args![this]).bool()
-                || typed_call!(FAMILY, 0x0060_d5e0, quest_data_bit_3(e, this))
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x0093_73f0,
+            crate::ai::movement::byte_at_0(e, crate::word_as(item))
+        ) == stage
+        {
+            if !typed_call!(
+                crate::scripts::FAMILY,
+                0x0059_e400,
+                crate::scripts::conditions::fn_0059e400(e, crate::word_as(this))
+            ) || typed_call!(FAMILY, 0x0060_d5e0, quest_data_bit_3(e, this))
             {
-                e.call(SET_ENABLED, &args![this, 1u32]);
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x0060_c9c0,
+                    crate::scripts::quest::fn_0060c9c0(e, crate::word_as(this), 1u8)
+                );
             }
             if e.mem.u8(this.addr() + CURRENT_STAGE) < stage {
                 e.mem.set_u8(this.addr() + CURRENT_STAGE, stage);
             }
-            e.call(0x0060_f4a0, &args![item, this, 0u32]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0060_f4a0,
+                crate::scripts::quest_state::quest_stage_mark_done(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(this),
+                    0u8
+                )
+            );
             e.vcall(this.addr(), ADD_CHANGE_SLOT, &args![CHANGE_QUEST_STAGES]);
             return true;
         }
@@ -566,7 +723,11 @@ pub fn tes_quest_set_stage_done(e: &mut Engine, this: Ptr, stage: u8) -> bool {
 // Typed from 0060d5e0
 /// Bit 3 (8) of the quest data flags.
 pub fn quest_data_bit_3(e: &mut Engine, this: Ptr) -> bool {
-    let data: u32 = e.call(QUEST_DATA_ADDRESS, &args![this]).u32();
+    let data: u32 = typed_call!(
+        crate::multibound::FAMILY,
+        0x005a_8080,
+        crate::multibound::getters::address_3c(e, crate::word_as(this))
+    );
     e.mem.u8(data + QUEST_FLAGS) & FLAG_BIT_3 != 0
 }
 
@@ -576,7 +737,12 @@ pub fn tes_quest_stage_done_byte(e: &mut Engine, this: Ptr, stage: u8) -> u8 {
     let mut node = e.call(STAGE_LIST, &args![this]).u32();
     while node != 0 && !node_is_empty(e, node) {
         let item = node_item(e, node);
-        if e.call(READ_BYTE_0, &args![item]).u8() == stage {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x0093_73f0,
+            crate::ai::movement::byte_at_0(e, crate::word_as(item))
+        ) == stage
+        {
             let item = node_item(e, node);
             return e.call(READ_BYTE_1, &args![item]).u8();
         }
@@ -586,17 +752,23 @@ pub fn tes_quest_stage_done_byte(e: &mut Engine, this: Ptr, stage: u8) -> u8 {
 }
 
 // Typed from 0060d670
-/// Raises the current stage (+0x60) to the highest stage number among the stages whose done
-/// byte (+1) is non-zero, when that is larger.
 pub fn tes_quest_raise_current_stage(e: &mut Engine, this: Ptr) {
     let mut highest: u8 = 0;
     let mut node = e.call(STAGE_LIST, &args![this]).u32();
     while node != 0 && !node_is_empty(e, node) {
         let stage = node_item(e, node);
         if e.call(READ_BYTE_1, &args![stage]).bool() {
-            let number = e.call(READ_BYTE_0, &args![stage]).u8();
+            let number = typed_call!(
+                crate::ai::FAMILY,
+                0x0093_73f0,
+                crate::ai::movement::byte_at_0(e, crate::word_as(stage))
+            );
             if number > highest {
-                highest = e.call(READ_BYTE_0, &args![stage]).u8();
+                highest = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0093_73f0,
+                    crate::ai::movement::byte_at_0(e, crate::word_as(stage))
+                );
             }
         }
         node = node_next(e, node);
@@ -621,7 +793,11 @@ pub fn quest_stage_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0060_f240,
         super::quest_records::stage_data_construct(e, this)
     );
-    e.call(LIST_CONSTRUCT, &args![this.addr() + 4]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.addr() + 4))
+    );
     this
 }
 
@@ -634,8 +810,22 @@ pub fn stage_init_items(e: &mut Engine, this: Ptr, quest: Ptr) {
     while node != 0 {
         let item = node_item(e, node);
         if item != 0 {
-            e.call(STAGE_ITEM_INIT, &args![item, quest, this]);
-            let script = e.call(ITEM_SCRIPT, &args![item]).u32();
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0060_fa10,
+                crate::scripts::quest_stages::stage_item_init_item(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(quest),
+                    crate::word_as(this)
+                )
+            );
+            let script = typed_call!(
+                crate::animation::FAMILY,
+                0x0048_d150,
+                crate::animation::transform::rotate_of(e, crate::word_as(item))
+            )
+            .addr();
             let data = typed_call!(
                 FAMILY,
                 0x0050_0940,
@@ -679,12 +869,32 @@ pub fn quest_stage_load_data(e: &mut Engine, this: Ptr, file: Ptr) {
 /// byte. Returns `this`.
 pub fn quest_stage_item_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(CONDITION_CONSTRUCT, &args![base + 4]);
-    e.call(SCRIPT_CONSTRUCT, &args![base + 0xc]);
-    e.call(MEMSET, &args![this, 0u32, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_0890,
+        crate::forms::conditions::construct(e, crate::word_as(base + 4))
+    );
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_a0f0,
+        crate::scripts::tesscript::script_script(e, crate::word_as(base + 0xc))
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, crate::word_as(this), crate::word_as(0u32), 1u32)
+    );
     e.mem.set_u32(base + 0x70, 0);
-    e.call(SET_FORM_FLAG_CHANGED, &args![base + 0xc, 0u32]);
-    e.call(SET_TEMPORARY, &args![base + 0xc]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(base + 0xc), false)
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4490,
+        crate::forms::tesform::set_temporary(e, crate::word_as(base + 0xc))
+    );
     let data = typed_call!(
         FAMILY,
         0x0050_0940,
@@ -731,7 +941,15 @@ pub fn quest_stage_mark_done(e: &mut Engine, this: Ptr, quest: Ptr, force: u8) {
         let item = e.mem.u32(first);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if item != 0 {
-            e.call(0x0060_fb60, &args![item, u32::from(force)]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0060_fb60,
+                crate::scripts::quest_stages::stage_item_set_done(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(u32::from(force))
+                )
+            );
         }
     }
 }

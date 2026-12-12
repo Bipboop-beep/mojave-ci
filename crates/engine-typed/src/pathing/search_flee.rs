@@ -99,10 +99,6 @@ const TRIANGLE_BLOCKED_FLAG: u32 = 0x10;
 const GET_DOOR_INFO: u32 = 0x0069_9af0;
 /// `004839c0(form id)` (cdecl): the form, or 0.
 const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `DoorLock::DoorLock` (`00501d20`), `~DoorLock` (`00501e50`) and
-/// `CanActorUnlockDoorLock` (`00502450`, `(lock, lock data, door, &flag)`).
-const DOOR_LOCK_CONSTRUCT: u32 = 0x0050_1d20;
-const DOOR_LOCK_DESTRUCT: u32 = 0x0050_1e50;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 /// `006c9900(request)`: the address of the request's lock data.
 const REQUEST_LOCK_DATA: u32 = 0x006c_9900;
@@ -406,7 +402,11 @@ fn door_cost(e: &mut Engine, request: Ptr, mesh: u32, triangle: u32, l: &Locals)
     if door == 0 {
         return Some(cost);
     }
-    e.call(DOOR_LOCK_CONSTRUCT, &args![l.lock, door]);
+    typed_call!(
+        crate::door_lock::FAMILY,
+        0x0050_1d20,
+        crate::door_lock::door_lock_door_lock(e, crate::word_as(l.lock), crate::word_as(door))
+    );
     let lock_data = e.call(REQUEST_LOCK_DATA, &args![request]).u32();
     let unlocks = e
         .call(
@@ -415,14 +415,22 @@ fn door_cost(e: &mut Engine, request: Ptr, mesh: u32, triangle: u32, l: &Locals)
         )
         .bool();
     if !unlocks {
-        e.call(DOOR_LOCK_DESTRUCT, &args![l.lock]);
+        typed_call!(
+            crate::door_lock::FAMILY,
+            0x0050_1e50,
+            crate::door_lock::door_lock_destructor(e, crate::word_as(l.lock))
+        );
         return None;
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, door));
     if e.call(IS_MINIMAL_USE, &args![base]).bool() {
         cost = x87_quiet(e.global::<f32>(MINIMAL_USE_DOOR_COST));
     }
-    e.call(DOOR_LOCK_DESTRUCT, &args![l.lock]);
+    typed_call!(
+        crate::door_lock::FAMILY,
+        0x0050_1e50,
+        crate::door_lock::door_lock_destructor(e, crate::word_as(l.lock))
+    );
     Some(cost)
 }
 

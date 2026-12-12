@@ -6,28 +6,13 @@
 //! uninitialised; the callees get pointers into the block at the same offsets from the frame's low
 //! end `L` (the stack pointer after the prologue)).
 
+use super::bounds::load;
+use super::bounds::store;
+use super::contacts::shufps;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
-
-type Vec4 = [f32; 4];
-
-fn load(e: &Engine, at: u32) -> Vec4 {
-    [0u32, 4, 8, 12].map(|lane| e.mem.f32(at.wrapping_add(lane)))
-}
-
-fn store(e: &mut Engine, at: u32, v: Vec4) {
-    for (lane, value) in (0u32..).zip(v) {
-        e.mem.set_f32(at.wrapping_add(4 * lane), value);
-    }
-}
-
-/// `SHUFPS dst, src, imm`: lanes 0 and 1 from `dst`, lanes 2 and 3 from `src`.
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
 
 /// The kd-tree single ray cast (`00d98ca0`, cdecl `(out byte, tree, ray, ray + 0x10,
 /// collector)`) and the kd-tree bundle cast (`00d99570`, cdecl `(out byte, tree, rows, rows,
@@ -48,13 +33,6 @@ const COLLECTOR_CALLBACK: u32 = 0x00e2_b9b0;
 const BUNDLE_TABLE: u32 = 0x011b_3830;
 
 // Typed from 00e2aa70
-/// `hkKdTreeRayCastJobUtil::initializeBuildSetupJobs` (Xbox PDB), cdecl: `count` is first
-/// limited to `total` (signed compare), then `total / count` (signed; `IDIV` faults when
-/// `count` is 0, which panics here) is the share of each job. The first job (`0x70` bytes at
-/// `jobs`) gets `p4` at `+0x10`, `first` at `+0x50`, `p3` at `+0x54`, 0 at `+0x58` and the share
-/// at `+0x5c`; the others are copies of it with their own `+0x58` (the running start) and
-/// `+0x5c` (the start of the next), and the last job's `+0x5c` is `total`. Parameters in
-/// stack order: `first`, `total`, `p3`, `p4`, `count`, `jobs`.
 pub fn initialize_build_setup_jobs(
     e: &mut Engine,
     first: u32,
@@ -93,10 +71,6 @@ pub fn initialize_build_setup_jobs(
 }
 
 // Typed from 00e2ab00
-/// Unnamed in the map (unconfirmed meaning): copies the rows at `+0x00`, `+0x30`, `+0x60` of
-/// `source` to the first output and the rows at `+0x10`, `+0x40`, `+0x70` to the second, then
-/// transposes each output's three rows together with a fourth row (`source + 0x90` for the first,
-/// `source + 0xA0` for the second) into three columns, in place. Cdecl: `(source, first, second)`.
 pub fn transpose_rows(e: &mut Engine, source: Ptr, first: Ptr, second: Ptr) {
     let (src, a, b) = (source.addr(), first.addr(), second.addr());
     for (out, from) in [(a, 0x00), (b, 0x10)] {
@@ -122,19 +96,6 @@ pub fn transpose_rows(e: &mut Engine, source: Ptr, first: Ptr, second: Ptr) {
 }
 
 // Typed from 00e2abf0
-/// Unnamed in the map (unconfirmed): casts one ray through the kd-tree `tree` (nothing when it
-/// is 0). The ray is the record `ray` (its `+0x10` is the end point, `+0x20` a flag byte,
-/// `+0x24` and `+0x30` floats, `+0x3C` a flag byte telling whether hits are collected); the
-/// stack object handed to the cast (`00d98ca0`) holds the four vtables, `limit` (`+0x20`), 1.0
-/// (`+0x24`), the ray twice (`+0x2C`, `+0x30`), `ray + 0x30` twice (`+0x34`, `+0x38`),
-/// `ray + 0x24` (`+0x60`), `limit + 0x10` when the flag byte at `ray + 0x20` is set and `limit`
-/// is not 0 (`+0x64`) and the collector (`+0x70`). The collector is `collector` (when the hit
-/// flag is set and `collector` is not 0: 1.0 at `+4`, the vtable `010dbb04`, `ray + 0x30` at
-/// `+8` and `+0xC`, `ray + 0x34` at `+0x10`, zeros at `+0x14` and `+0x18`); when the hit flag is
-/// set the global at `0126ec04` is set to `00e2b9b0`. Cdecl: `(tree, ray, limit, collector)`.
-///
-/// The cast's first argument is the stack byte at `L + 0xF`; the object is not initialised
-/// beyond the words above, so the callee sees whatever else the frame holds (zeros here).
 pub fn cast_one_ray(e: &mut Engine, tree: u32, ray: Ptr, limit: u32, collector: Ptr) {
     if tree == 0 {
         return;
@@ -214,19 +175,6 @@ fn copy_ray_record(e: &mut Engine, from: u32, to: u32) {
 }
 
 // Typed from 00e2acf0
-/// `hkTreeRayCastJobUtil::castRayBundleKdTree` (Xbox PDB), cdecl `(tree, bundle, p3, hits)`:
-/// nothing when `tree` is 0. The `bundle` holds the number of rays at `+0xC0` (at most four
-/// are expected), a flag byte at `+0xC4`, one pointer per ray at `+0xC8` and one word per ray
-/// at `+0xE0`; its rows at `+0x00` to `+0x70` and `+0x90`/`+0xA0` are what `00e2ab00` turns
-/// into the two column sets. The frame gets: four ray records of `0x60` bytes from `L + 0x190`
-/// (initialised with 1.0 at `+0x10`, -1 at `+0x14` and `+0x20`, 0 at `+0x40` and `+0x50`, then
-/// the rays' own records copied in), four `0x30`-byte ray slots from `L + 0x20`, the bundle's
-/// words saved at `L + 0xF0` while the hit fractions `hits` stand in their place in the
-/// records' `+0x10`, the collector (constructed by `00e4dde0` at `L + 0x100`, with `p3` at
-/// `+4`, the slots at `+0xC` and the bundle's fields at `+0x70`, `+0x84`, `+0x88`, `+0x8C`),
-/// and the two column sets (`L + 0x310`, `L + 0x340`). `00d99570` casts the bundle (its last
-/// argument is the word of `011b3830` for the ray count), the records and words are copied back
-/// out and the collector's `getHitFractions` (`00e4dd90`) fills `hits`.
 pub fn cast_ray_bundle(e: &mut Engine, tree: u32, bundle: Ptr, p3: u32, hits: Ptr) {
     if tree == 0 {
         return;

@@ -36,14 +36,10 @@ const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
 const RTTI_PALETTE_KIND: u32 = 0x011f_4a04;
 const PALETTE_OBJECT_RESET: u32 = 0x00a6_e960;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-const SEQUENCE_CLEAR_INTERPOLATORS: u32 = 0x004e_fa50;
-const SEQUENCE_RETARGET: u32 = 0x004e_edd0;
-const SEQUENCE_PREPARE: u32 = 0x004e_ee00;
 /// The KF model release (`0043bac0`), the queued model list test (`00493830`) and its pop front
 /// (`0063f7b0`).
 const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
 const MODEL_QUEUE_NOT_EMPTY: u32 = 0x0049_3830;
-const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
 /// The controllers of an object (`0043b230`, through `first_controller`), the next controller
 /// (`004a8a90`, through `next_controller`), the controller of a kind (`00a5c570`, through
 /// `controller_of_kind`) and its removal (`00a5c480`), the node as node (slot 0xc), child count
@@ -84,7 +80,11 @@ pub fn clear_blend_interps(e: &mut Engine, this: Ptr<Animation>) {
         );
         let cast = cast_if(e, RTTI_ANIM_GROUP_SEQUENCE, sequence);
         if cast != 0 {
-            e.call(SEQUENCE_CLEAR_INTERPOLATORS, &args![cast]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x004e_fa50,
+                crate::animation::anim_group_sequence::clear_interpolators(e, crate::word_as(cast))
+            );
         }
     }
     let list = this.addr() + Animation::kfModelList.off;
@@ -93,7 +93,11 @@ pub fn clear_blend_interps(e: &mut Engine, this: Ptr<Animation>) {
         let model = e.mem.u32(cell);
         e.call(KF_MODEL_RELEASE, &args![model]);
         e.call(KF_MODEL_RELEASE, &args![model]);
-        e.call(SIMPLE_LIST_POP_FRONT, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 
@@ -228,7 +232,16 @@ pub fn reload_targets(e: &mut Engine, this: Ptr<Animation>, retarget: u8) {
                 let controller = controller_of_kind(e, root, RTTI_CONTROLLER_FIRST);
                 if controller == 0 && largest != 0 {
                     let root = pointer_get(e, a + Animation::pAnimRoot.off);
-                    e.call(SEQUENCE_RETARGET, &args![sequence, root, largest]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x004e_edd0,
+                        crate::animation::anim_group_sequence::id_tag_tread_test(
+                            e,
+                            crate::word_as(sequence),
+                            crate::word_as(root),
+                            crate::word_as(largest)
+                        )
+                    );
                 }
                 let name = object_name(e, sequence);
                 if e.mem.u16(name) != 0x5f5f {
@@ -244,9 +257,25 @@ pub fn reload_targets(e: &mut Engine, this: Ptr<Animation>, retarget: u8) {
                     );
                 }
             } else {
-                e.call(SEQUENCE_PREPARE, &args![sequence]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x004e_ee00,
+                    crate::animation::anim_group_sequence::rebind_by_names(
+                        e,
+                        crate::word_as(sequence)
+                    )
+                );
                 let root = pointer_get(e, a + Animation::pAnimRoot.off);
-                e.call(SEQUENCE_RETARGET, &args![sequence, root, largest]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x004e_edd0,
+                    crate::animation::anim_group_sequence::id_tag_tread_test(
+                        e,
+                        crate::word_as(sequence),
+                        crate::word_as(root),
+                        crate::word_as(largest)
+                    )
+                );
             }
         }
         index += 1;

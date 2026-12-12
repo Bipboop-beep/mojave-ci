@@ -316,7 +316,12 @@ pub fn spawn_part_model(
         return 0;
     }
     if spawn_effects {
-        if e.call(0x005e_3fa0, &args![part]).u32() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x005e_3fa0,
+            crate::forms::run_005e::explosion_id(e, crate::word_as(part))
+        ) != 0
+        {
             let source = typed_call!(
                 crate::forms::FAMILY,
                 0x0046_1130,
@@ -327,7 +332,11 @@ pub fn spawn_part_model(
                 .map(|word| e.mem.u32(impact + 0x24 + 4 * word))
                 .collect();
             let place = parent_cell(e, actor);
-            let explosion = e.call(0x005e_3fa0, &args![part]).u32();
+            let explosion = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_3fa0,
+                crate::forms::run_005e::explosion_id(e, crate::word_as(part))
+            );
             let mut words = vec![explosion, 0, 0, place];
             words.extend(impact_point);
             words.extend(matrix);

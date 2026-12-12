@@ -325,7 +325,7 @@ pub fn bhk_world_object_link(e: &mut Engine, this: Ptr, flag: u32) {
         this.addr()
     } else {
         e.vcall(this.addr(), 0xa0, &args![]);
-        fn_00c85b00(e, this);
+        e.call(0x00c8_5b00, &engine_core::args![this]);
         0
     };
     if !this.is_null() {

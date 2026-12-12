@@ -73,7 +73,6 @@ const TES_SINGLETON: u32 = 0x011d_ea10;
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
 const SCRAP_HEAP_INIT: u32 = 0x00aa_5410;
 const NODE_HEAP_DESTRUCT: u32 = 0x0098_2610;
-const DOOR_LOCK_DESTRUCT: u32 = 0x0050_1e50;
 const CURRENT_THREAD_HEAP_HOLDER: u32 = 0x0040_1020;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const MAP_BUCKET_INDEX: u32 = 0x0099_6840;
@@ -83,7 +82,6 @@ const BUILD_PATH: u32 = 0x0099_6ae0;
 const TASKLET_YIELD: u32 = 0x0040_fca0;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 const CLAMP: u32 = 0x0053_30e0;
-const DOOR_LOCK_SET_FROM_DOOR: u32 = 0x0050_1e80;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const DOOR_IS_MINIMAL_USE: u32 = 0x0051_8000;
 const DOOR_TEST: u32 = 0x0057_b4b0;
@@ -387,9 +385,13 @@ pub fn astar_dtor_body(e: &mut Engine, this: Ptr) {
 pub fn info_search_dtor_body(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, INFO_SEARCH_VTABLE);
-    e.call(
-        DOOR_LOCK_DESTRUCT,
-        &args![base.wrapping_add(TEMP_DOOR_LOCK)],
+    typed_call!(
+        crate::door_lock::FAMILY,
+        0x0050_1e50,
+        crate::door_lock::door_lock_destructor(
+            e,
+            crate::word_as(base.wrapping_add(TEMP_DOOR_LOCK))
+        )
     );
     typed_call!(FAMILY, 0x006b_8e40, astar_dtor_body(e, this));
 }
@@ -733,7 +735,15 @@ fn add_door_connection(
     let base = this.addr();
     let (factor, cost) = costs;
     let lock = base.wrapping_add(TEMP_DOOR_LOCK);
-    e.call(DOOR_LOCK_SET_FROM_DOOR, &args![lock, door]);
+    typed_call!(
+        crate::door_lock::FAMILY,
+        0x0050_1e80,
+        crate::door_lock::door_lock_set_from_door_ref(
+            e,
+            crate::word_as(lock),
+            crate::word_as(door)
+        )
+    );
     let (can_unlock, blocked) = e.with_stack(4, |e, flag| {
         let actor = e.mem.u32(base.wrapping_add(ACTOR_LOCK_DATA));
         let can = e

@@ -101,7 +101,6 @@ const LOWER_LIMIT: u32 = 0x0101_6408;
 /// Callees outside the family.
 const VIRTUAL_ARRAY_CLEAR: u32 = 0x006c_efa0;
 const CURRENT_ARRAY_CLEAR: u32 = 0x006c_f120;
-const DOOR_IDS_DESTRUCT: u32 = 0x0043_8690;
 const CURRENT_NODE_COUNT: u32 = 0x008b_6800;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const NODE_LOCATION: u32 = 0x0071_7e50;
@@ -195,7 +194,11 @@ pub fn scalar_deleting_destructor(
 pub fn destructor(e: &mut Engine, this: Ptr<PathingSolution>) {
     e.mem.set_u32(this.addr(), SOLUTION_VTABLE);
     typed_call!(FAMILY, 0x006e_77b0, clear(e, this));
-    e.call(DOOR_IDS_DESTRUCT, &args![this.byte_add(0x30)]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8690,
+        crate::extra_data::object_templates::fn_00438690(e, crate::word_as(this.byte_add(0x30)))
+    );
     typed_call!(
         FAMILY,
         0x006e_9260,

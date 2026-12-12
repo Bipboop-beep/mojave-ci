@@ -36,7 +36,6 @@ const LOS_MAP_FIND_OFFSET: u32 = 0x006e_1650;
 const LOS_MAP_MAX_SCORE: u32 = 0x007a_9280;
 const LOS_MAP_SET_SEEN_COUNT: u32 = 0x005f_4bb0;
 const LOS_MAP_SET_UNSEEN_COUNT: u32 = 0x008d_7dc0;
-const FLOAT_AT_OFFSET_0X48: u32 = 0x0063_9aa0;
 const NI_POINTER_CONSTRUCT_FROM: u32 = 0x0063_3c90;
 const LOCATION_ARRAY_ELEMENT: u32 = 0x0069_1750;
 const SCORE_ENTRY_ARRAY_ADD: u32 = 0x006d_b840;
@@ -347,7 +346,11 @@ pub fn refresh_los_grid_map(
                 super::float_global(e, NO_HEADING)
             };
             let grid_map = held(e, slot);
-            let sight_radius = e.call(FLOAT_AT_OFFSET_0X48, &args![grid_map]).f32();
+            let sight_radius = typed_call!(
+                crate::sky::FAMILY,
+                0x0063_9aa0,
+                crate::sky::precipitation::float_at_48(e, crate::word_as(grid_map))
+            );
             typed_call!(
                 FAMILY,
                 0x006d_7f40,
@@ -491,7 +494,11 @@ pub fn score_los_map(
             super::point::copy_member_point(e, p(los_map).cast(), p(center).cast())
         );
         let los_map = held(e, slot);
-        let radius = e.call(FLOAT_AT_OFFSET_0X48, &args![los_map]).f32();
+        let radius = typed_call!(
+            crate::sky::FAMILY,
+            0x0063_9aa0,
+            crate::sky::precipitation::float_at_48(e, crate::word_as(los_map))
+        );
         let radius_squared = (radius as f64 * radius as f64) as f32;
         let direction = f.wrapping_sub(0x48);
         copy_words(e, direction, ZERO_VECTOR, 3);

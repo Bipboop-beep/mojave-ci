@@ -506,7 +506,7 @@ pub fn bhk_tri_sampled_height_field_bv_tree_shape_create_cinfo(
         let has_shape = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_shape {
-            bhk_tri_sampled_height_field_bv_tree_shape_copy_cinfo(e, this, cinfo);
+            e.call(0x00cb_0030, &engine_core::args![this, cinfo]);
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

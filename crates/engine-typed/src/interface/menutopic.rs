@@ -47,11 +47,6 @@ layout! {
     }
 }
 
-/// List helpers: the removal of the first item, the add (given the address of the item) and the
-/// add at the head. The item of a node (`006815c0`), the next node (`00726070`), whether a list
-/// is empty (`008256d0`) and the membership test (`005f65d0`) are done in place, as this family
-/// does them.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_ADD: u32 = 0x0090_5820;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// `0083fd60`: sorts a topic list.
@@ -156,7 +151,6 @@ const UNDERRUN_MESSAGE: u32 = 0x0101_5440;
 /// The block tag `"KOLB"` read as a word.
 const BLOCK_TAG: u32 = 0x424c_4f4b;
 const STRING_SET_WITH_LENGTH: u32 = 0x0040_37f0;
-const STRING_SET: u32 = 0x0043_8390;
 const QUEST_TYPE: u32 = 0x0118_6500;
 const TOPIC_TYPE: u32 = 0x0118_4720;
 const INFO_TYPE: u32 = 0x0118_4738;
@@ -397,7 +391,11 @@ pub fn menu_topic_manager_clear_data(e: &mut Engine, this: Ptr<MenuTopicManager>
     e.set(this, MenuTopicManager::pSpeaker, 0);
     while !list_is_empty(e, lists) {
         let list = node_item(e, lists);
-        e.call(LIST_REMOVE_HEAD, &args![lists]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(lists))
+        );
         let last = u8::from(list_is_empty(e, lists));
         typed_call!(
             super::FAMILY,
@@ -447,7 +445,11 @@ pub fn menu_topic_manager_clear_topic_list(
                 );
             }
         }
-        e.call(LIST_REMOVE_HEAD, &args![node]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(node))
+        );
     }
 }
 
@@ -1245,7 +1247,11 @@ pub fn menu_topic_manager_pop_topic_list(e: &mut Engine, this: Ptr<MenuTopicMana
     if node_next(e, lists) != 0 {
         let list = node_item(e, lists);
         if list != 0 {
-            e.call(LIST_REMOVE_HEAD, &args![lists]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(lists))
+            );
             typed_call!(
                 super::FAMILY,
                 0x0083_e2d0,
@@ -1540,7 +1546,15 @@ pub fn menu_topic_load_game_ov2(e: &mut Engine, this: Ptr<MenuTopic>, buffer: u3
                 crate::word_as(text)
             )
         );
-        e.call(STRING_SET, &args![base, text]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8390,
+            crate::extra_data::object_templates::fn_00438390(
+                e,
+                crate::word_as(base),
+                crate::word_as(text)
+            )
+        );
     });
     for offset in [8u32, 0x24, 0x25, 9, 0xa] {
         typed_call!(

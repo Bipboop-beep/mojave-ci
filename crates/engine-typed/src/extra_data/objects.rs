@@ -167,18 +167,11 @@ const AUDIO_BUOY_DATA_DELETE: u32 = 0x007b_3fa0;
 const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 /// The inventory changes' destructor body.
 const INVENTORY_CHANGES_DROP: u32 = 0x004b_f150;
-/// Other units' constructors and destructors of members (`thiscall(member)`): the limbs' array, the
-/// guards' array, the starting position's `FILE_POS_ROT`, the menu topic.
-const LIMBS_ARRAY_NEW: u32 = 0x0043_8570;
-const LIMBS_ARRAY_DROP: u32 = 0x0043_85a0;
-const GUARDS_ARRAY_NEW: u32 = 0x0043_8660;
-const GUARDS_ARRAY_DROP: u32 = 0x0043_8690;
 const FILE_POS_ROT_NEW: u32 = 0x0069_2710;
 const MENU_TOPIC_NEW: u32 = 0x0083_da50;
 /// The pointer arrays' add (`thiscall(array, &item)`, the new index) and buffer compare
 /// (`thiscall(array, other)`).
 const ARRAY_ADD: u32 = 0x007c_b2e0;
-const ARRAY_SAME_BUFFER: u32 = 0x0043_87b0;
 /// The word compare the guards' search matches with (`009a3830`, which the dispatch family's search
 /// does in place).
 const WORDS_EQUAL: u32 = 0x009a_3830;
@@ -437,7 +430,14 @@ pub fn sequence_word(e: &mut Engine, this: u32, section: i32) -> u16 {
 /// no cause of death or last hit limb (-1), no death object, not eaten. Answers `this`.
 pub fn limbs_new(e: &mut Engine, this: u32) -> u32 {
     extra_with_vtable(e, this, KIND_DISMEMBERED_LIMBS, VTABLE_DISMEMBERED_LIMBS);
-    e.call(LIMBS_ARRAY_NEW, &args![this.wrapping_add(LIMBS_ARRAY)]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8570,
+        crate::extra_data::object_templates::fn_00438570(
+            e,
+            crate::word_as(this.wrapping_add(LIMBS_ARRAY))
+        )
+    );
     e.mem.set_u16(this.wrapping_add(0x0c), 0);
     e.mem.set_u32(this.wrapping_add(0x10), u32::MAX);
     e.mem.set_u32(this.wrapping_add(0x14), 0);
@@ -467,7 +467,11 @@ pub fn limbs_drop(e: &mut Engine, this: u32) {
         }
         index += 1;
     }
-    e.call(LIMBS_ARRAY_DROP, &args![array]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_85a0,
+        crate::extra_data::object_templates::fn_004385a0(e, crate::word_as(array))
+    );
     extra_drop(e, this);
 }
 
@@ -553,9 +557,15 @@ pub fn limbs_dismember(e: &mut Engine, this: u32, actor: u32, limb: u8, exploded
         index -= 1;
     };
     let earlier_objects = earlier.wrapping_add(LIMB_OBJECTS);
-    if e.call(ARRAY_SAME_BUFFER, &args![earlier_objects, objects])
-        .bool()
-    {
+    if typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_87b0,
+        crate::extra_data::object_templates::bs_simple_array_compare_buffer(
+            e,
+            crate::word_as(earlier_objects),
+            crate::word_as(objects)
+        )
+    ) {
         e.mem.set_u8(record.wrapping_add(2), 1);
         typed_call!(
             dispatch::FAMILY,
@@ -598,12 +608,15 @@ pub fn limbs_identical(e: &mut Engine, this: u32, other: u32) -> bool {
         if e.mem.u32(a) != e.mem.u32(b) {
             return false;
         }
-        let same = e
-            .call(
-                ARRAY_SAME_BUFFER,
-                &args![a.wrapping_add(LIMB_OBJECTS), b.wrapping_add(LIMB_OBJECTS)],
+        let same = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_87b0,
+            crate::extra_data::object_templates::bs_simple_array_compare_buffer(
+                e,
+                crate::word_as(a.wrapping_add(LIMB_OBJECTS)),
+                crate::word_as(b.wrapping_add(LIMB_OBJECTS))
             )
-            .bool();
+        );
         if !same {
             return false;
         }
@@ -856,7 +869,14 @@ pub fn follower_drop(e: &mut Engine, this: u32) {
 /// Answers `this`.
 pub fn guarded_new(e: &mut Engine, this: u32) -> u32 {
     extra_with_vtable(e, this, KIND_GUARDED_REF_DATA, VTABLE_GUARDED_REF_DATA);
-    e.call(GUARDS_ARRAY_NEW, &args![this.wrapping_add(EXTRA_PAYLOAD)]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8660,
+        crate::extra_data::object_templates::fn_00438660(
+            e,
+            crate::word_as(this.wrapping_add(EXTRA_PAYLOAD))
+        )
+    );
     this
 }
 
@@ -871,7 +891,14 @@ pub fn guarded_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
 /// `ExtraGuardedRefData`'s destructor: its guards' array dropped (`00438690`).
 pub fn guarded_drop(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VTABLE_GUARDED_REF_DATA);
-    e.call(GUARDS_ARRAY_DROP, &args![this.wrapping_add(EXTRA_PAYLOAD)]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8690,
+        crate::extra_data::object_templates::fn_00438690(
+            e,
+            crate::word_as(this.wrapping_add(EXTRA_PAYLOAD))
+        )
+    );
     extra_drop(e, this);
 }
 

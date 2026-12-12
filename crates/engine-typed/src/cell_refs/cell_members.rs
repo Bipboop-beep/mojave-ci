@@ -129,7 +129,6 @@ const EXTRA_MIDDLE_LOW: u8 = 9;
 const MIDDLE_LOW_COUNT: u32 = 0xc;
 /// The entry's size and constructor (`thiscall(block)`).
 const MIDDLE_LOW_SIZE: u32 = 0x10;
-const MIDDLE_LOW_NEW: u32 = 0x0040_f410;
 /// The cell's list of references (`thiscall(cell)`).
 const CELL_REFERENCES: u32 = 0x0096_04f0;
 /// `__RTDynamicCast(object, 0, TESObjectREFR, Actor, 0)`.
@@ -549,7 +548,11 @@ pub fn set_lowest_process_to_middle_low(e: &mut Engine, this: u32, flag: u8) {
         )
         .addr();
         entry = if raw != 0 {
-            e.call(MIDDLE_LOW_NEW, &args![raw]).u32()
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0040_f410,
+                crate::extra_data::cell_objects::fn_0040f410(e, crate::word_as(raw))
+            )
         } else {
             0
         };

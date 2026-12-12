@@ -42,7 +42,6 @@ const KEY_BASED_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a3_ca10;
 const KEY_BASED_INTERPOLATOR_DESTRUCTOR: u32 = 0x00a3_ca30;
 const BASE_COPY_MEMBERS: u32 = 0x00aa_0ab0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
-const BASE_IS_EQUAL: u32 = 0x00c8_5800;
 const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
@@ -461,7 +460,12 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// `IsEqual` (`00c85800`), equal colors (`004a4c90` false), and either both without color data or
 /// both with color data that the first's `IsEqual` (vtable +0x5c) finds equal.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
+    if !(typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5800,
+        crate::havok::world_object::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) != 0)
+    {
         return false;
     }
     let base = this.addr();

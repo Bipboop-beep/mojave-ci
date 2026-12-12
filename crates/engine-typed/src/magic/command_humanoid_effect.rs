@@ -11,9 +11,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_store32;
 use engine_core::{args, entry, AbiFn, Engine};
 
-/// `0080ba90` (thiscall on a new 0x48-byte block: caster, spell, effect item; unnamed):
-/// the `CommandHumanoidEffect` constructor `Copy` uses.
-const CONSTRUCTOR: u32 = 0x0080_ba90;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl: object, vfDelta, source type, target type, isReference).
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `MagicTarget`'s RTTI type descriptor (`.?AVMagicTarget@@`).
@@ -38,8 +35,18 @@ pub fn command_humanoid_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let item = e.mem.u32(base + 0xc);
         let spell = e.mem.u32(base + 8);
         let caster = e.mem.u32(base + 0x28);
-        e.call(CONSTRUCTOR, &args![block, caster, spell, item])
-            .u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0080_ba90,
+            crate::magic::effect_classes::command_humanoid_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(item)
+            )
+        )
+        .addr()
     };
     e.vcall(this.addr(), 0x44, &args![copy]);
     copy

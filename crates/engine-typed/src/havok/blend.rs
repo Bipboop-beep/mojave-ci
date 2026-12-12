@@ -41,7 +41,6 @@ const RTTI_CONTROLLER: u32 = 0x0126_81f0;
 /// for three floats).
 const RIGID_BODY_GET_POSITION: u32 = 0x0056_0bc0;
 const RIGID_BODY_GET_ROTATION: u32 = 0x0056_0c20;
-const BODY_PREDICATE: u32 = 0x008c_ffa0;
 /// `BSUtilities::GetObjectByName` (Xbox PDB; cdecl `(root, &name, 0)`), the string interner
 /// (`00a5b690`, cdecl `(text)`), the word `0109b220` its empty string is compared with and
 /// `InterlockedDecrement` (import slot `00fdf1c4`).
@@ -681,7 +680,13 @@ pub fn bhk_blend_collision_object_set_bip_transform(
         let new_position = f + 0x34;
         let copy = f + 0x44;
         let mut rebuilt = false;
-        if body != 0 && e.call(BODY_PREDICATE, &args![body]).bool() {
+        if body != 0
+            && (typed_call!(
+                crate::ai::FAMILY,
+                0x008c_ffa0,
+                crate::ai::run_008cfbc0::object_byte(e, crate::word_as(body))
+            ) != 0)
+        {
             e.call(RIGID_BODY_GET_POSITION, &args![body, new_position]);
             e.call(RIGID_BODY_GET_ROTATION, &args![body, quaternion]);
             typed_call!(

@@ -11,29 +11,15 @@ use engine_core::prelude::*;
 
 /// `ActiveEffect::CheckDeletedCaster` (engine map), thiscall (effect, reference).
 const ACTIVE_EFFECT_CHECK_DELETED_CASTER: u32 = 0x0080_6200;
-/// `ActiveEffect::Dispel` (engine map), thiscall (effect, flag).
-const ACTIVE_EFFECT_DISPEL: u32 = 0x0080_4210;
 
 /// `bTurned` (Xbox PDB): the byte at +0x48 of a `TurnUndeadEffect`.
 const TURNED: u32 = 0x48;
-/// The `ActiveEffect` constructor (`00803d30`), thiscall (this, caster, spell, effect item).
-const ACTIVE_EFFECT_CONSTRUCT: u32 = 0x0080_3d30;
 /// `TurnUndeadEffect`'s vtable (`0107c53c`).
 const TURN_UNDEAD_EFFECT_VTABLE: u32 = 0x0107_c53c;
-/// `operator new` (`00401000`, cdecl: size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `ActiveEffect`'s virtual slot +0x44 (`CopyData`, Xbox PDB order).
 const SLOT_COPY_DATA: u32 = 0x44;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`) and `MagicCaster::GetCasterAsActor`
-/// (`00815410`) (engine map), thiscall.
-const TARGET_AS_ACTOR: u32 = 0x0082_2b40;
-const CASTER_AS_ACTOR: u32 = 0x0081_5410;
 /// The effect's target (`0059bb30`, thiscall; folded code: the word at +0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// The effect's magnitude (`00495460`, a float in `ST0`; folded code).
-const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
-/// The actor's level (`0087f9f0`, `AX`).
-const ACTOR_LEVEL: u32 = 0x0087_f9f0;
 /// `MagicFormulas::CheckTargetLevelMagnitude` (engine map), cdecl (level, magnitude).
 const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
 /// `__RTDynamicCast` (CRT), cdecl, and the type descriptors of `MagicTarget` and `Creature`.
@@ -42,22 +28,14 @@ const TYPE_MAGIC_TARGET: u32 = 0x011a_0ef8;
 const TYPE_CREATURE: u32 = 0x011a_106c;
 /// Thiscall on the actor: `AL` (`00608d80`) and `00493bb0`.
 const ACTOR_NPC_TEST: u32 = 0x0060_8d80;
-const ACTOR_FLAG_TEST: u32 = 0x0049_3bb0;
 /// The target actor's virtual slots: +0x22c (with 0), +0x2e8, +0x428 (a word) and +0x434 (with
 /// the caster).
 const SLOT_ACTOR_22C: u32 = 0x22c;
 const SLOT_ACTOR_2E8: u32 = 0x2e8;
 const SLOT_ACTOR_428: u32 = 0x428;
 const SLOT_ACTOR_434: u32 = 0x434;
-/// Thiscall on what slot +0x428 returns (caster, word), `RET 8` (`008d0600`; folded code named
-/// `ProcessLists::PrintLists`).
-const PROCESS_WORD_CALL: u32 = 0x008d_0600;
 /// The word's virtual slot +0x33c, called by `Finish`.
 const SLOT_33C: u32 = 0x33c;
-/// `ActiveEffect::SaveGame` (`008050d0`) and `ActiveEffect::LoadGame` (`00805330`) (engine map),
-/// thiscall (word), `RET 4`.
-const ACTIVE_EFFECT_SAVE_GAME: u32 = 0x0080_50d0;
-const ACTIVE_EFFECT_LOAD_GAME: u32 = 0x0080_5330;
 /// The save/load singleton (pointer global) and its block write (`008579b0`) and read
 /// (`008579e0`), thiscall (address, size), `RET 8`.
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
@@ -69,13 +47,22 @@ const SAVE_LOAD_READ: u32 = 0x0085_79e0;
 fn target_and_caster(e: &mut Engine, this: Ptr) -> (u32, u32) {
     let target = if e.call(EFFECT_TARGET, &args![this]).u32() != 0 {
         let target = e.call(EFFECT_TARGET, &args![this]).u32();
-        e.call(TARGET_AS_ACTOR, &args![target]).u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     } else {
         0
     };
     let caster = if typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this)) != 0 {
         let caster = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this));
-        e.call(CASTER_AS_ACTOR, &args![caster]).u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_5410,
+            crate::magic::magic_caster::magic_caster_get_caster_as_actor(e, crate::word_as(caster))
+        )
+        .addr()
     } else {
         0
     };
@@ -83,23 +70,21 @@ fn target_and_caster(e: &mut Engine, this: Ptr) -> (u32, u32) {
 }
 
 // Typed from 0080ba50
-/// `TurnUndeadEffect::CheckDeletedCaster` (Xbox PDB), thiscall `(reference)`: runs
-/// `ActiveEffect::CheckDeletedCaster` and, when it answers true, dispels the effect
-/// (`ActiveEffect::Dispel(1)`); answers the base's answer.
 pub fn turn_undead_check_deleted(e: &mut Engine, this: Ptr, reference: u32) -> bool {
     let deleted = e
         .call(ACTIVE_EFFECT_CHECK_DELETED_CASTER, &args![this, reference])
         .u8();
     if deleted != 0 {
-        e.call(ACTIVE_EFFECT_DISPEL, &args![this, 1u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0080_4210,
+            crate::magic::active_effect::active_effect_dispel(e, crate::word_as(this), true)
+        );
     }
     deleted != 0
 }
 
 // Typed from 0082b370
-/// The `TurnUndeadEffect` constructor (unnamed in the engine map; `thiscall`, `RET 0xc`): the
-/// `ActiveEffect` constructor with the caster, the spell and the effect item, the class's vtable
-/// (`0107c53c`), `bTurned` cleared. Returns `this`.
 pub fn turn_undead_construct(
     e: &mut Engine,
     this: Ptr,
@@ -107,17 +92,30 @@ pub fn turn_undead_construct(
     spell: u32,
     effect: u32,
 ) -> Ptr {
-    e.call(ACTIVE_EFFECT_CONSTRUCT, &args![this, caster, spell, effect]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3d30,
+        crate::magic::active_effect_lifetime::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(effect)
+        )
+    );
     e.mem.set_u32(this.addr(), TURN_UNDEAD_EFFECT_VTABLE);
     e.mem.set_u8(this.addr() + TURNED, 0);
     this
 }
 
 // Typed from 0082b6d0
-/// Unnamed in the engine map (cdecl, three words): a new `TurnUndeadEffect` (0x4c bytes,
-/// `0082b370` with the caster, the spell and the effect item), or 0 when the allocation failed.
 pub fn turn_undead_make(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
-    let memory = e.call(OPERATOR_NEW, &args![0x4cu32]).u32();
+    let memory = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     if memory == 0 {
         return 0;
     }
@@ -130,13 +128,13 @@ pub fn turn_undead_make(e: &mut Engine, caster: u32, spell: u32, effect: u32) ->
 }
 
 // Typed from 0082b3b0
-/// `TurnUndeadEffect::Copy` (engine map; `thiscall`, plain `RET`): a new effect (0x4c bytes,
-/// `0082b370` with this effect's caster (+0x28), spell (+8) and effect item (+0xc); 0 when the
-/// allocation failed) that gets this effect's `bTurned` and that this effect's `CopyData`
-/// (virtual slot +0x44) fills. Returns it. (A failed allocation writes `bTurned` at address 0x48,
-/// as the exe does.)
 pub fn turn_undead_copy(e: &mut Engine, this: Ptr) -> u32 {
-    let memory = e.call(OPERATOR_NEW, &args![0x4cu32]).u32();
+    let memory = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     let turn_undead_copy = if memory == 0 {
         0
     } else {
@@ -157,14 +155,13 @@ pub fn turn_undead_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0082b460
-/// `TurnUndeadEffect::CheckTarget` (engine map; `thiscall`, `RET 4`): whether `target` can be
-/// turned: it must be an actor (`MagicTarget::GetTargetAsActor`) for which the virtual slots
-/// +0x22c (with 0) and +0x2e8 answer false, whose level (`0087f9f0`) passes
-/// `MagicFormulas::CheckTargetLevelMagnitude` with the effect's magnitude, that is not a
-/// `Creature` (`__RTDynamicCast` of `target`), and for which `00608d80` answers true.
 pub fn turn_undead_check_target(e: &mut Engine, this: Ptr, target: u32) -> bool {
     let actor = if target != 0 {
-        e.call(TARGET_AS_ACTOR, &args![target]).u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     } else {
         0
     };
@@ -177,8 +174,19 @@ pub fn turn_undead_check_target(e: &mut Engine, this: Ptr, target: u32) -> bool 
     if e.vcall(actor, SLOT_ACTOR_2E8, &args![]).bool() {
         return false;
     }
-    let magnitude = x87_store32(e.call(EFFECT_MAGNITUDE, &args![this]).f64());
-    let level = u32::from(e.call(ACTOR_LEVEL, &args![actor]).u16());
+    let magnitude = x87_store32(f64::from(engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0049_5460,
+        crate::animation::transform::scale_of(e, crate::word_as(this))
+    )));
+    let level = u32::from(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f9f0,
+            crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(actor))
+        ))
+        .u16(),
+    );
     if !e
         .call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
         .bool()
@@ -198,9 +206,6 @@ pub fn turn_undead_check_target(e: &mut Engine, this: Ptr, target: u32) -> bool 
 }
 
 // Typed from 0082b530
-/// `TurnUndeadEffect::Start` (engine map; `thiscall`, plain `RET`): with a target and a caster
-/// actor and a non-null word from the target's virtual slot +0x428, `008d0600` runs on that word
-/// with the caster and 0, and `bTurned` is set.
 pub fn turn_undead_start(e: &mut Engine, this: Ptr) {
     let (target, caster) = target_and_caster(e, this);
     if target == 0 || caster == 0 {
@@ -210,21 +215,32 @@ pub fn turn_undead_start(e: &mut Engine, this: Ptr) {
         return;
     }
     let word = e.vcall(target, SLOT_ACTOR_428, &args![]).u32();
-    e.call(PROCESS_WORD_CALL, &args![word, caster, 0u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_0600,
+        crate::ai::process_lists::print_lists(
+            e,
+            crate::word_as(word),
+            crate::word_as(caster),
+            0u32
+        )
+    );
     e.mem.set_u8(this.addr() + TURNED, 1);
 }
 
 // Typed from 0082b5e0
-/// `TurnUndeadEffect::Finish` (engine map; `thiscall`, plain `RET`): only for a turned effect with
-/// a target actor for which `00493bb0` answers true: the target's virtual slot +0x434 runs with
-/// the caster actor (or 0); then, with a caster and a non-null `008d8520` word of the target,
-/// that word's virtual slot +0x33c runs with the target, the caster, 1, eight zeros, 1 and 0.
 pub fn turn_undead_finish(e: &mut Engine, this: Ptr) {
     if e.mem.u8(this.addr() + TURNED) == 0 {
         return;
     }
     let (target, caster) = target_and_caster(e, this);
-    if target == 0 || !e.call(ACTOR_FLAG_TEST, &args![target]).bool() {
+    if target == 0
+        || !(engine_core::typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0049_3bb0,
+            crate::ai_queries::queries::byte_at_104(e, crate::word_as(target))
+        ) != 0)
+    {
         return;
     }
     e.vcall(target, SLOT_ACTOR_434, &args![caster]);
@@ -240,19 +256,31 @@ pub fn turn_undead_finish(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0082b750
-/// `TurnUndeadEffect::SaveGame` (engine map; `thiscall`, `RET 4`): `ActiveEffect::SaveGame`, then
-/// `bTurned` (1 byte) written through the save/load singleton (`008579b0`).
 pub fn turn_undead_save_game(e: &mut Engine, this: Ptr, word: u32) {
-    e.call(ACTIVE_EFFECT_SAVE_GAME, &args![this, word]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_50d0,
+        crate::magic::active_effect::active_effect_save_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    );
     let game = e.mem.u32(SAVE_LOAD_GAME);
     e.call(SAVE_LOAD_WRITE, &args![game, this.addr() + TURNED, 1u32]);
 }
 
 // Typed from 0082b780
-/// `TurnUndeadEffect::LoadGame` (engine map; `thiscall`, `RET 4`): `ActiveEffect::LoadGame`, then
-/// `bTurned` (1 byte) read through the save/load singleton (`008579e0`).
 pub fn turn_undead_load_game(e: &mut Engine, this: Ptr, word: u32) {
-    e.call(ACTIVE_EFFECT_LOAD_GAME, &args![this, word]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_5330,
+        crate::magic::active_effect::active_effect_load_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    );
     let game = e.mem.u32(SAVE_LOAD_GAME);
     e.call(SAVE_LOAD_READ, &args![game, this.addr() + TURNED, 1u32]);
 }

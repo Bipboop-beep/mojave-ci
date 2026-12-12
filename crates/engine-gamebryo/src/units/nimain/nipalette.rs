@@ -211,7 +211,7 @@ pub fn ni_palette_ni_palette(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
     e.call(MEMCPY, &args![block, entries, bytes]);
     e.mem.set_u32(palette + RENDERER_DATA, 0);
     notify_renderer(e, palette);
-    fn_00a8afc0(e, this);
+    e.call(0x00a8_afc0, &engine_core::args![this]);
     this
 }
 
@@ -234,7 +234,7 @@ pub fn fn_00a8b110(e: &mut Engine, this: Ptr, alpha: u32, count: u32, entries: P
     e.call(MEMCPY, &args![block, entries, bytes]);
     e.mem.set_u32(palette + RENDERER_DATA, 0);
     notify_renderer(e, palette);
-    fn_00a8afc0(e, this);
+    e.call(0x00a8_afc0, &engine_core::args![this]);
     this
 }
 
@@ -289,7 +289,7 @@ pub fn fn_00a8b220(e: &mut Engine) -> Ptr {
     e.mem.set_u32(palette + PALETTE, 0);
     e.mem.set_u32(palette + REVISION, 1);
     e.mem.set_u32(palette + RENDERER_DATA, 0);
-    fn_00a8afc0(e, Ptr::new(palette));
+    e.call(0x00a8_afc0, &engine_core::args![Ptr::<()>::new(palette)]);
     Ptr::new(palette)
 }
 
@@ -307,7 +307,7 @@ pub fn ni_palette_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u
     if data != 0 {
         e.vcall(data, 0, &args![1u32]);
     }
-    fn_00a8b010(e, this);
+    e.call(0x00a8_b010, &engine_core::args![this]);
     e.call(NI_OBJECT_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0x24u32]);

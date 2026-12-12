@@ -98,7 +98,6 @@ const BOX_START: u32 = 0x0062_8950;
 const VECTOR_FROM_FLOAT: u32 = 0x005d_bf20;
 const WORLD_LOCK: u32 = 0x0062_19c0;
 const COUNTED_WORD: u32 = 0x0062_86d0;
-const FREE_ENTRIES: u32 = 0x005e_0b60;
 const Z_ANGLE: u32 = 0x004b_13c0;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 
@@ -664,7 +663,11 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
         }
     }
     if entries != 0 {
-        e.call(FREE_ENTRIES, &args![entries]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_0b60,
+            crate::forms::run_005e::hand_block_to_router(e, crate::word_as(entries))
+        );
     }
     typed_call!(
         crate::scripts::FAMILY,

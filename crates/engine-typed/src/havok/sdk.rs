@@ -8,6 +8,7 @@
 // The lane helpers are used as the units that need them are converted.
 #![allow(dead_code)]
 
+use super::agents::time_stamp_low;
 use engine_core::Engine;
 
 /// `TlsGetValue` import slot and the TLS index of Havok's monitor (timer) stream.
@@ -15,16 +16,6 @@ pub(super) const TLS_GET_VALUE: u32 = 0x00fd_f044;
 pub(super) const MONITOR_SLOT: u32 = 0x0126_835c;
 /// The end label every profiling sequence closes with.
 pub(super) const PROFILE_END: u32 = 0x010c_41f8;
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in.
-#[allow(clippy::cast_possible_truncation)] // the exe keeps only the low word of the counter
-pub(super) fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// The thread's monitor stream (`TlsGetValue` of the index at `0126835c`).
 pub(super) fn monitor_stream(e: &mut Engine) -> u32 {

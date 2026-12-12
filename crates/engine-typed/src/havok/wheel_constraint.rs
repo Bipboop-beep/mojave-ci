@@ -38,19 +38,11 @@ const STREAMED_FIELDS: [(u32, u32); 10] = [
 const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
 const CONSTRAINT_BASE_VTABLE: u32 = 0x0108_febc;
 const CONSTRAINT_COUNT: u32 = 0x0126_8188;
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 const CLONE_LOCK: u32 = 0x00c8_76f0;
 const CLONE_UNLOCK: u32 = 0x00c8_7700;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
-const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
-const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
-const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
-const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
-const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const SIZED_DELETE: u32 = 0x00aa_1460;
 
 /// `counter += 1`, as `ADD dword ptr [counter], 1` does.
 fn bump(e: &mut Engine, counter: u32) {
@@ -76,7 +68,11 @@ fn construct_constraint(e: &mut Engine, block: u32) -> u32 {
 /// Allocates a 0x10-byte constraint object from the game heap and constructs it; 0 when the
 /// allocation failed.
 fn new_constraint(e: &mut Engine) -> u32 {
-    let block = e.call(HEAP_ALLOCATE, &args![0x10u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x10u32)
+    );
     construct_constraint(e, block)
 }
 
@@ -108,48 +104,42 @@ fn scale_vector(e: &mut Engine, address: u32, scale: f32) {
 }
 
 // Typed from 00cc5090
-/// `bhkWheelConstraint::~bhkWheelConstraint` (Xbox PDB): installs the `bhkWheelConstraint`
-/// vtable, runs `bhkSerializable::Kill`, decrements the live wheel constraint counter and runs
-/// the `bhkConstraint` destructor body.
 pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), WHEEL_VTABLE);
     e.call(SERIALIZABLE_KILL, &args![this]);
     let count = e.mem.u32(WHEEL_COUNT);
     e.mem.set_u32(WHEEL_COUNT, count.wrapping_sub(1));
-    e.call(CONSTRAINT_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_9640,
+        crate::havok::bhk_constraint::bhk_constraint_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cc5100
-/// `bhkWheelConstraint::GetRTTI` (Xbox PDB): takes no arguments and returns the constant
-/// 0x0126_85ec.
 pub fn get_rtti(_e: &mut Engine) -> u32 {
     0x0126_85ec
 }
 
 // Typed from 00cc5110
-/// `bhkWheelConstraint::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor body at
-/// `00cc5090`, then the sized delete (`00aa1460`, `(this, size)`) of 0x10 bytes when bit 0 of
-/// `flags` is set. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x00cc_5090, destruct(e, this));
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x10u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x10u32)
+        );
     }
     this
 }
 
 // Typed from 00cc5130
-/// `bhkWheelConstraint` factory (no PDB name): allocates 0x10 bytes from the game heap and
-/// constructs a wheel constraint in them. Answers the object, or 0 when the allocation failed
-/// (takes no arguments).
 pub fn factory(e: &mut Engine) -> u32 {
     new_constraint(e)
 }
 
 // Typed from 00cc51c0
-/// Unnamed constructor of the wheel constraint's cinfo block (the code `CreateCinfo` inlines):
-/// clears `+4`, `+0xC` and `+0x10`, sets the reference count `+8` to 1 and the vtable
-/// `010c9af0`. Answers `this`.
 pub fn cinfo_block_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let block = this.addr();
     e.mem.set_u32(block + 4, 0);
@@ -161,14 +151,6 @@ pub fn cinfo_block_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00cc51e0
-/// `hkWheelConstraintCinfo::CloneData` (Xbox PDB): with the allocation-scope word at 0x10,
-/// uses `data` as the destination or, when it is 0, builds a new data block (0x160 bytes from
-/// the current Havok allocator and its constructor `00d4edc0`). Copies the vectors at data
-/// `+0x50` and `+0x90` and the floats at `+0xA4`, `+0xA8`, `+0xB0` and `+0xB4` of this holder's
-/// block (the floats go through the x87 stack, which quiets signalling NaNs), then, when the
-/// float at `context + 0x10` is not exactly 1.0 (a NaN counts as different), multiplies the
-/// two vectors in the copy by it. Answers the base `CloneData` (`00c8a1b0`, `(this, data,
-/// context)`).
 pub fn cinfo_clone_data(e: &mut Engine, this: Ptr, data: u32, context: u32) -> u32 {
     let saved = enter_scope(e);
     let source = e.mem.u32(this.addr() + 4);
@@ -193,7 +175,17 @@ pub fn cinfo_clone_data(e: &mut Engine, this: Ptr, data: u32, context: u32) -> u
         scale_vector(e, data + 0x50, scale);
         scale_vector(e, data + 0x90, scale);
     }
-    let result = e.call(CINFO_CLONE_DATA, &args![this, data, context]).u32();
+    let result = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_a1b0,
+        crate::havok::bhk_constraint::hk_constraint_cinfo_clone_data(
+            e,
+            crate::word_as(this),
+            crate::word_as(data),
+            crate::word_as(context)
+        )
+    ))
+    .u32();
     leave_scope(e, saved);
     result
 }
@@ -219,7 +211,16 @@ pub fn create_clone(e: &mut Engine, this: Ptr, context: u32) -> u32 {
     let saved = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
     let clone = new_constraint(e);
-    e.call(CONSTRAINT_COPY_MEMBERS, &args![this, clone, context]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_9730,
+        crate::havok::bhk_constraint::bhk_constraint_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(context)
+        )
+    );
     e.call(CLONE_UNLOCK, &args![]);
     leave_scope(e, saved);
     clone
@@ -253,7 +254,15 @@ pub fn create_cinfo(e: &mut Engine, this: Ptr, created: u32) -> u32 {
         e.mem.set_u32(object + 0xc, cinfo);
         if e.mem.u32(object + 8) != 0 {
             let start = if cinfo == 0 { 0 } else { cinfo - 4 };
-            e.call(CONSTRAINT_ADOPT_CINFO, &args![this, start]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_9c80,
+                crate::havok::bhk_constraint::bhk_constraint_copy_cinfo(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(start)
+                )
+            );
         }
     }
     let result = e.mem.u32(object + 0xc);
@@ -262,20 +271,29 @@ pub fn create_cinfo(e: &mut Engine, this: Ptr, created: u32) -> u32 {
 }
 
 // Typed from 00cc55a0
-/// `hkWheelConstraintCinfo::LoadBinary` (Xbox PDB): the base cinfo load, then the ten data
-/// fields (0x40 at `+0x20` and `+0x60`, 0x30 at `+0xD0` and `+0x100`, 0x10 at `+0x140` and
-/// `+0x150`, four bytes each at `+0xA4`, `+0xA8`, `+0xB0` and `+0xB4`) read through the
-/// stream's reader (`stream + 0x24C`, function at `+8`).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(CINFO_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_a230,
+        crate::havok::bhk_constraint::hk_constraint_cinfo_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     transfer_fields(e, this, stream, 0x24c, 8);
 }
 
 // Typed from 00cc5730
-/// `hkWheelConstraintCinfo::SaveBinary` (Xbox PDB): the base cinfo save, then the same ten
-/// data fields as `LoadBinary` written through the stream's writer (`stream + 0x250`,
-/// function at `+0xC`).
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(CINFO_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_a280,
+        crate::havok::bhk_constraint::hk_constraint_cinfo_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     transfer_fields(e, this, stream, 0x250, 0xc);
 }

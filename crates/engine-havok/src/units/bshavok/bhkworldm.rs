@@ -129,7 +129,7 @@ pub fn fn_00c9a1f0(e: &mut Engine, this: Ptr, position: u32) -> bool {
     }
     e.with_stack(16, |e, local| {
         copy_vector(e, position, local.addr());
-        fn_00c9a070(e, this, local.addr());
+        e.call(0x00c9_a070, &engine_core::args![this, local.addr()]);
         let tolerance = e.mem.f32(POSITION_TOLERANCE);
         let farther = (0..3).any(|lane| {
             let moved = e.mem.f32(local.addr() + 4 * lane) - base[lane as usize];

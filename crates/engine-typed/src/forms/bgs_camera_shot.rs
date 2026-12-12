@@ -43,8 +43,6 @@ const TOO_CLOSE: u32 = 0x75;
 /// The byte the camera code reads and settles beside it (+0x74).
 const TOO_CLOSE_TEST: u32 = 0x74;
 
-/// The form init skip test and the flag 8 setter.
-const FORM_INIT_SKIP: u32 = 0x0040_13e0;
 /// The warning printer.
 const WARNING: u32 = 0x005b_5e40;
 /// `"Bad VATS CameraShot Data: '%s' has a Global Time Multiplier that is too small."`
@@ -52,10 +50,6 @@ const SMALL_TIME_MULTIPLIER_FORMAT: u32 = 0x0103_2930;
 /// The smallest global time multiplier (`double`) and the `float` put in its place.
 const MIN_GLOBAL_TIME_MULT: u32 = 0x0103_2980;
 const DEFAULT_GLOBAL_TIME_MULT: u32 = 0x0101_e2bc;
-/// `NiPointer` assignment (`RET 4`).
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// `NiPointer` destructor.
-const NI_POINTER_DESTROY: u32 = 0x0045_cec0;
 /// `"UIVATSCameraOut"`.
 const CAMERA_OUT_SOUND: u32 = 0x0103_2988;
 /// The byte that says the VATS camera sound is due and the list whose count must be 0.
@@ -64,14 +58,10 @@ const CAMERA_OUT_LIST: u32 = 0x011f_2250;
 const LIST_COUNT: u32 = 0x005a_e380;
 /// `"UIVATSCameraIn"`.
 const CAMERA_IN_SOUND: u32 = 0x0103_2998;
-/// The model's path length.
-const MODEL_NAME_LENGTH: u32 = 0x0048_cee0;
 /// `__RTDynamicCast` and the type descriptors of `TESForm` and `BGSCameraShot`.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TES_FORM_DESCRIPTOR: u32 = 0x0118_3028;
 const CAMERA_SHOT_DESCRIPTOR: u32 = 0x0118_6334;
-/// `00401080`: reverses the bytes of the word at its first argument.
-const SWAP_WORD: u32 = 0x0040_1080;
 /// The save-side byte-swap test.
 const SAVE_SWAPS_ENDIAN: u32 = 0x0040_1500;
 /// The file's form type, chunk, next chunk, chunk size, word data, sized data and swap test.
@@ -103,7 +93,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x30, 0x0103_27b8);
     typed_call!(FAMILY, 0x0058_ce50, free_camera(e, this));
     for member in [IMAGESPACE_TARGET, CAMERA_NODE, TARGET_NODE, LOCATION_NODE] {
-        e.call(NI_POINTER_DESTROY, &args![base + member]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(base + member))
+        );
     }
     e.call(0x0048_9070, &args![base + MODEL]);
     typed_call!(FAMILY, 0x0048_3630, tesform::destructor(e, base));
@@ -162,7 +156,17 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                             0x0040_3d30,
                             crt::mem::memset_wrapper(e, data, 0, 0x20)
                         );
-                        e.call(0x0048_61f0, &args![this, file, data, 0x20u32]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0048_61f0,
+                            crate::forms::tesform::load_data(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(file),
+                                crate::word_as(data),
+                                crate::word_as(0x20u32)
+                            )
+                        );
                         if e.call(FILE_SWAPS_ENDIAN, &args![file]).bool() {
                             typed_call!(FAMILY, 0x0058_c2e0, swap_old_data(e, data));
                         }
@@ -230,7 +234,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// (`double` at `01032980`; a NaN passes) is replaced by the `float` at `0101e2bc` after a
 /// warning with the shot's name (slot 0x130), and `00484ab0(1)`.
 pub fn init_item(e: &mut Engine, this: Ptr) {
-    if e.call(FORM_INIT_SKIP, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     e.call(0x0048_7490, &args![this.addr() + IMAGE_SPACE_FORM, this]);
@@ -261,10 +269,34 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
 /// The exe's exception-unwinding frame is not part of the body.
 pub fn free_camera(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(NI_POINTER_ASSIGN, &args![base + LOCATION_NODE, 0u32]);
-    e.call(NI_POINTER_ASSIGN, &args![base + TARGET_NODE, 0u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + LOCATION_NODE),
+            engine_core::Ptr::new(0)
+        )
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + TARGET_NODE),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u32(base + TARGET_REF, 0);
-    e.call(NI_POINTER_ASSIGN, &args![base + IMAGESPACE_TARGET, 0u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(base + IMAGESPACE_TARGET),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u8(base + TOO_CLOSE, 0);
     if typed_call!(
         leaf::FAMILY,
@@ -272,10 +304,22 @@ pub fn free_camera(e: &mut Engine, this: Ptr) {
         leaf::word_at_0(e, base + CAMERA_NODE)
     ) != 0
     {
-        e.call(NI_POINTER_ASSIGN, &args![base + CAMERA_NODE, 0u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(base + CAMERA_NODE),
+                engine_core::Ptr::new(0)
+            )
+        );
         let value = e.vcall(base + MODEL, 0x14, &args![]).u32();
         let target = e.global::<u32>(0x011c_3b3c);
-        e.call(0x0045_a5e0, &args![target, value]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_a5e0,
+            crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(target), crate::word_as(value))
+        );
     }
     if e.global::<u8>(CAMERA_OUT_PENDING) != 0
         && e.call(LIST_COUNT, &args![CAMERA_OUT_LIST]).u32() == 0
@@ -288,10 +332,28 @@ pub fn free_camera(e: &mut Engine, this: Ptr) {
 /// Plays the sound named by `name` (flags 0x121) into a stack handle.
 fn play_camera_sound(e: &mut Engine, name: u32) {
     e.with_stack(0xc, |e, handle| {
-        let audio = e.call(0x0045_3a70, &args![]).u32();
-        e.call(0x00ad_7550, &args![audio, handle, name, 0x121u32]);
+        let audio = typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_7550,
+            crate::audio::bsaudio::bs_audio_get_sound_handle_by_name(
+                e,
+                crate::word_as(audio),
+                crate::word_as(handle),
+                crate::word_as(name),
+                0x121u32
+            )
+        );
         e.call(0x00ad_8830, &args![handle, 0u32]);
-        e.call(0x0048_3710, &args![handle]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+        );
     });
 }
 
@@ -303,7 +365,12 @@ pub fn is_initialized(e: &mut Engine, this: Ptr) -> bool {
         return false;
     }
     let base = this.addr();
-    if e.call(MODEL_NAME_LENGTH, &args![base + MODEL]).u32() == 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cee0,
+        crate::forms::component_parts::string_part_length(e, crate::word_as(base + MODEL))
+    ) == 0
+    {
         return true;
     }
     typed_call!(
@@ -388,7 +455,15 @@ pub fn compare(e: &mut Engine, this: Ptr, other: u32) -> bool {
 /// +0x00, +0x04, +0x08, +0x0C, +0x18, +0x1C.
 pub fn swap_old_data(e: &mut Engine, data: Ptr) {
     for offset in [0x10u32, 0x14, 0, 4, 8, 0xc, 0x18, 0x1c] {
-        e.call(SWAP_WORD, &args![data.addr() + offset, 0u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1080,
+            crate::crt::game_wrappers::swap_word_in_place(
+                e,
+                crate::word_as(data.addr() + offset),
+                0u32
+            )
+        );
     }
 }
 
@@ -397,7 +472,15 @@ pub fn swap_old_data(e: &mut Engine, data: Ptr) {
 /// +0x00, +0x04, +0x08, +0x0C, +0x1C, +0x20, +0x24.
 pub fn swap_data(e: &mut Engine, data: Ptr) {
     for offset in [0x10u32, 0x14, 0x18, 0, 4, 8, 0xc, 0x1c, 0x20, 0x24] {
-        e.call(SWAP_WORD, &args![data.addr() + offset, 0u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1080,
+            crate::crt::game_wrappers::swap_word_in_place(
+                e,
+                crate::word_as(data.addr() + offset),
+                0u32
+            )
+        );
     }
 }
 
@@ -412,11 +495,27 @@ pub fn save(e: &mut Engine, this: Ptr) {
     if e.call(SAVE_SWAPS_ENDIAN, &args![]).bool() {
         typed_call!(FAMILY, 0x0058_c3c0, swap_data(e, Ptr::new(base + DATA)));
     }
-    e.call(0x0048_5e20, &args![this, base + DATA, DATA_SIZE]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5e20,
+        crate::forms::tesform::save_data_chunk(
+            e,
+            crate::word_as(this),
+            crate::word_as(base + DATA),
+            crate::word_as(DATA_SIZE)
+        )
+    );
     if e.call(SAVE_SWAPS_ENDIAN, &args![]).bool() {
         typed_call!(FAMILY, 0x0058_c3c0, swap_data(e, Ptr::new(base + DATA)));
     }
-    e.call(0x0048_7450, &args![base + IMAGE_SPACE_FORM]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7450,
+        crate::forms::form_components::save_image_space_form(
+            e,
+            crate::word_as(base + IMAGE_SPACE_FORM)
+        )
+    );
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, base));
 }
 
@@ -443,12 +542,7 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const EULER_ANGLES: u32 = 0x011c_a738;
 /// `0.0` (`double`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// The shot's distance (`00639b20`, the answer in `ST0`) and the VATS point (`009c9fe0`).
-const SHOT_DISTANCE: u32 = 0x0063_9b20;
 const VATS_POINT: u32 = 0x009c_9fe0;
-/// A node's world translation and rotation, and `NiMatrix3::ToEulerAnglesXYZ`.
-const WORLD_TRANSLATE: u32 = 0x0045_bb80;
-const WORLD_ROTATE: u32 = 0x006a_9540;
 const TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 
 // Typed from 0058d510
@@ -465,10 +559,18 @@ pub fn shot_point(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
         *word = e.mem.u32(ZERO_POINT + offset);
         offset += 4;
     }
-    let distance = e.call(SHOT_DISTANCE, &args![this]).f64();
+    let distance = f64::from(typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b20,
+        crate::sky::precipitation::float_at_5c(e, crate::word_as(this))
+    ));
     // FCOMP; FNSTSW; TEST AH,0x41; JNZ: the VATS point only above 0.
     if distance > e.global::<f64>(ZERO_DOUBLE) {
-        let distance = e.call(SHOT_DISTANCE, &args![this]).f64();
+        let distance = f64::from(typed_call!(
+            crate::sky::FAMILY,
+            0x0063_9b20,
+            crate::sky::precipitation::float_at_5c(e, crate::word_as(this))
+        ));
         point = e.with_stack(0xc, |e, local| {
             let at = e
                 .call(
@@ -489,7 +591,11 @@ pub fn shot_point(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
             0x0055_9450,
             leaf::word_at_0(e, base + TARGET_NODE)
         );
-        let at = e.call(WORLD_TRANSLATE, &args![node]).u32();
+        let at = typed_call!(
+            crate::draw::FAMILY,
+            0x0045_bb80,
+            crate::draw::packet::world_translate(e, crate::word_as(node))
+        );
         point = [e.mem.u32(at), e.mem.u32(at + 4), e.mem.u32(at + 8)];
     }
     let angles = e.mem.u8(base + TOO_CLOSE_TEST) == 1
@@ -504,7 +610,11 @@ pub fn shot_point(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
             0x0055_9450,
             leaf::word_at_0(e, base + CAMERA_NODE)
         );
-        let rotation = e.call(WORLD_ROTATE, &args![node]).u32();
+        let rotation = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_9540,
+            crate::pathing::search::at_34(e, crate::word_as(node))
+        );
         e.call(
             TO_EULER_ANGLES,
             &args![rotation, EULER_ANGLES, EULER_ANGLES + 4, EULER_ANGLES + 8],
@@ -527,10 +637,6 @@ pub fn shot_point(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 /// `ModelLoader::LoadFile` on the loader at `011c3b3c`.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
-/// `0045bc00` (`RET 4`): a node's child (the first, for 0) as a camera.
-const CHILD_AS_CAMERA: u32 = 0x0045_bc00;
-/// `00653270`: `NiRTTI` check of an object against the record at the first argument.
-const RTTI_CAST: u32 = 0x0065_3270;
 const CAMERA_RTTI: u32 = 0x011f_4a18;
 /// `"DEFAULT: VATS Camera '%s' doesn't have an NiCamera as the first child. ..."`.
 const NO_CAMERA_FORMAT: u32 = 0x0103_2a48;
@@ -550,30 +656,18 @@ const BLEND_FROM: u32 = 0x011c_a75c;
 const BLEND_OFFSET: u32 = 0x011c_a7a8;
 const CAMERA_POSITION: u32 = 0x011c_a77c;
 const CAMERA_WORLD: u32 = 0x011e_0808;
-/// The address of a setting's `float`.
-const SETTING_FLOAT: u32 = 0x0040_3e20;
 /// The player character.
 const PLAYER: u32 = 0x011d_ea3c;
 /// `1.0` (`double`).
 const ONE_DOUBLE: u32 = 0x0101_2070;
-/// The update data on the stack the camera node's update runs with, and the node's world
-/// translation.
-const UPDATE_DATA: u32 = 0x0043_d410;
-const NODE_UPDATE: u32 = 0x00a5_9c60;
 const NODE_TRANSLATE: u32 = 0x0043_c490;
 /// Whether a point equals the one at its argument.
 const POINT_EQUALS: u32 = 0x0043_90c0;
-/// A camera's frustum (seven `float`s) and `NiCamera::SetViewFrustum` (`RET 4`).
-const CAMERA_FRUSTUM: u32 = 0x0045_bbe0;
-const SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
 /// `NiMatrix3::TransformVertices` (cdecl, five words) and `TESObjectREFR::GetOrientation`.
 const TRANSFORM_VERTICES: u32 = 0x00a5_82f0;
 const GET_ORIENTATION: u32 = 0x0056_fa00;
-/// The `NiPoint3` difference (`RET 8`), scale (`RET 8`), sum (`RET 8`) and length (`ST0`).
-const POINT_SUB: u32 = 0x0043_9ef0;
 const POINT_SCALE: u32 = 0x0045_bb20;
 const POINT_ADD: u32 = 0x0043_9e90;
-const POINT_LENGTH: u32 = 0x0045_7990;
 
 /// The three words of a `NiPoint3` at `from`, written to `to`.
 fn copy_point(e: &mut Engine, to: u32, from: u32) {
@@ -598,7 +692,12 @@ fn copy_point(e: &mut Engine, to: u32, from: u32) {
 /// The exe's exception-unwinding frame is not part of the body.
 pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
     let base = this.addr();
-    if e.call(MODEL_NAME_LENGTH, &args![base + MODEL]).u32() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cee0,
+        crate::forms::component_parts::string_part_length(e, crate::word_as(base + MODEL))
+    ) != 0
+    {
         let name = e.vcall(base + MODEL, 0x14, &args![]).u32();
         let loader = e.global::<u32>(MODEL_LOADER);
         let node = e
@@ -607,7 +706,15 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
                 &args![loader, name, 0u32, 1u32, 1u32, 0u32, 0u32],
             )
             .u32();
-        e.call(NI_POINTER_ASSIGN, &args![base + CAMERA_NODE, node]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(base + CAMERA_NODE),
+                crate::word_as(node)
+            )
+        );
     }
     let camera = if typed_call!(
         leaf::FAMILY,
@@ -622,16 +729,36 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
             0x0055_9450,
             leaf::word_at_0(e, base + CAMERA_NODE)
         );
-        let child = e.call(CHILD_AS_CAMERA, &args![node, 0u32]).u32();
-        e.call(RTTI_CAST, &args![CAMERA_RTTI, child]).u32()
+        let child = typed_call!(
+            crate::multibound::FAMILY,
+            0x0045_bc00,
+            crate::multibound::getters::node_child(e, crate::word_as(node), 0u32)
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(e, crate::word_as(CAMERA_RTTI), crate::word_as(child))
+        )
     };
     if camera == 0 {
         let name = e.vcall(base + MODEL, 0x14, &args![]).u32();
         e.call(WARNING, &args![NO_CAMERA_FORMAT, name]);
-        e.call(NI_POINTER_ASSIGN, &args![base + CAMERA_NODE, 0u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(base + CAMERA_NODE),
+                engine_core::Ptr::new(0)
+            )
+        );
         let name = e.vcall(base + MODEL, 0x14, &args![]).u32();
         let loader = e.global::<u32>(MODEL_LOADER);
-        e.call(0x0045_a5e0, &args![loader, name]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_a5e0,
+            crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(name))
+        );
     }
     if typed_call!(
         leaf::FAMILY,
@@ -641,9 +768,16 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
     {
         let time = e.global::<u32>(0x011f_21d4);
         e.with_stack(0xc, |e, update| {
-            e.call(
-                UPDATE_DATA,
-                &args![update, x87_quiet_bits(time), 1u32, 0u32],
+            typed_call!(
+                crate::game_update::FAMILY,
+                0x0043_d410,
+                crate::game_update::frame::update_data_new(
+                    e,
+                    crate::word_as(update),
+                    crate::word_as(x87_quiet_bits(time)),
+                    1u8,
+                    0u8
+                )
             );
             if typed_call!(FAMILY, 0x0058_cac0, flag_20(e, this)) {
                 // FLD; FCHS; FSTP: the time negated.
@@ -660,7 +794,11 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
                 0x0055_9450,
                 leaf::word_at_0(e, base + CAMERA_NODE)
             );
-            e.call(NODE_UPDATE, &args![node, update]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_9c60,
+                crate::scene::walk::update(e, crate::word_as(node), crate::word_as(update))
+            );
         });
         if e.mem.u8(base + TOO_CLOSE_TEST) == 0xff && e.mem.u8(base + 0x76) == 0 {
             let node = typed_call!(
@@ -668,21 +806,52 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
                 0x0055_9450,
                 leaf::word_at_0(e, base + CAMERA_NODE)
             );
-            let controller = e.call(0x00a5_c570, &args![node, 0x011f_3714u32]).u32();
+            let controller = typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_c570,
+                crate::scene::passes::get_controller(
+                    e,
+                    crate::word_as(node),
+                    engine_core::Ptr::new(0x011f_3714)
+                )
+            )
+            .addr();
             if controller != 0 {
                 let interpolator = e.vcall(controller, 0xc4, &args![0u32]).u32();
-                let first = e
-                    .call(RTTI_CAST, &args![0x011f_3e50u32, interpolator])
-                    .u32();
+                let first = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0065_3270,
+                    crate::dispatch::scene::cast_if(
+                        e,
+                        0x011f_3e50u32,
+                        crate::word_as(interpolator)
+                    )
+                );
                 let mut second = 0;
                 if first == 0 {
-                    second = e
-                        .call(RTTI_CAST, &args![0x011f_3e48u32, interpolator])
-                        .u32();
+                    second = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0065_3270,
+                        crate::dispatch::scene::cast_if(
+                            e,
+                            0x011f_3e48u32,
+                            crate::word_as(interpolator)
+                        )
+                    );
                 } else {
                     let found = e.with_stack(0xc, |e, out| {
                         let word = out.addr();
-                        e.call(0x0058_cb00, &args![first, word, word + 4, word + 0xb]);
+                        typed_call!(
+                            crate::animation::FAMILY,
+                            0x0058_cb00,
+                            crate::animation::interp::rotate_keys(
+                                e,
+                                crate::word_as(first),
+                                crate::word_as(word),
+                                crate::word_as(word + 4),
+                                crate::word_as(word + 0xb)
+                            )
+                        );
                         e.mem.u32(word)
                     });
                     if found != 0 {
@@ -710,7 +879,11 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
             let name = e.vcall(base + MODEL, 0x14, &args![]).u32();
             e.call(WARNING, &args![NO_POSITION_FORMAT, name]);
         }
-        let frustum = e.call(CAMERA_FRUSTUM, &args![camera]).u32();
+        let frustum = typed_call!(
+            crate::draw::FAMILY,
+            0x0045_bbe0,
+            crate::draw::packet::camera_port(e, crate::word_as(camera))
+        );
         let right = e.mem.u32(frustum + 4);
         let top = e.mem.u32(frustum + 8);
         let ratio = x87_div(x87_load32(top), x87_m32(right));
@@ -725,7 +898,11 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
     match blend_mode {
         0 => {
             e.set_global(BLEND_ACTIVE, 1u8);
-            let length = e.call(SETTING_FLOAT, &args![0x011c_a79cu32]).u32();
+            let length = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3e20,
+                crate::game_update::readers::setting_float(e, 0x011c_a79cu32)
+            );
             let value = e.mem.u32(length);
             e.set_global(BLEND_LENGTH, x87_quiet_bits(value));
         }
@@ -737,7 +914,11 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
             if x87_load32(min_time) > e.global::<f64>(ZERO_DOUBLE) {
                 e.set_global(BLEND_LENGTH, x87_quiet_bits(min_time));
             } else {
-                let length = e.call(SETTING_FLOAT, &args![0x011c_a79cu32]).u32();
+                let length = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0040_3e20,
+                    crate::game_update::readers::setting_float(e, 0x011c_a79cu32)
+                );
                 let value = e.mem.u32(length);
                 e.set_global(BLEND_LENGTH, x87_quiet_bits(value));
             }
@@ -787,16 +968,27 @@ pub fn update(e: &mut Engine, this: Ptr, time: u32) {
         return;
     }
     e.with_stack(0xc, |e, update| {
-        e.call(
-            UPDATE_DATA,
-            &args![update, x87_quiet_bits(time), 1u32, 0u32],
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(update),
+                crate::word_as(x87_quiet_bits(time)),
+                1u8,
+                0u8
+            )
         );
         let node = typed_call!(
             leaf::FAMILY,
             0x0055_9450,
             leaf::word_at_0(e, base + CAMERA_NODE)
         );
-        e.call(NODE_UPDATE, &args![node, update]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(node), crate::word_as(update))
+        );
     });
     let node = typed_call!(
         leaf::FAMILY,
@@ -810,7 +1002,11 @@ pub fn update(e: &mut Engine, this: Ptr, time: u32) {
         copy_point(e, point, CAMERA_POSITION);
         let player = e.global::<u32>(PLAYER);
         if e.mem.u8(base + TOO_CLOSE) != 0 && !e.vcall(player, 0x22c, &args![0u32]).bool() {
-            e.call(0x0095_0110, &args![player, 1u32]);
+            typed_call!(
+                crate::game_update::FAMILY,
+                0x0095_0110,
+                crate::game_update::player_steps::set_first_person(e, crate::word_as(player), 1u8)
+            );
         } else {
             update_world(e, this, point, time);
         }
@@ -819,9 +1015,27 @@ pub fn update(e: &mut Engine, this: Ptr, time: u32) {
             let difference = scratch.addr() + 0xc;
             let at =
                 typed_call!(FAMILY, 0x0058_d510, shot_point(e, this, Ptr::new(shot_at))).addr();
-            let offset = e.call(POINT_SUB, &args![at, difference, point]).u32();
-            let distance = e.call(POINT_LENGTH, &args![offset]).f64();
-            let limit = e.call(SETTING_FLOAT, &args![0x011c_a7d0u32]).u32();
+            let offset = typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9ef0,
+                crate::pathing::point::subtract(
+                    e,
+                    crate::word_as(at),
+                    crate::word_as(difference),
+                    crate::word_as(point)
+                )
+            )
+            .addr();
+            let distance = f64::from(typed_call!(
+                crate::pathing::FAMILY,
+                0x0045_7990,
+                crate::pathing::point::length(e, crate::word_as(offset))
+            ));
+            let limit = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3e20,
+                crate::game_update::readers::setting_float(e, 0x011c_a7d0u32)
+            );
             let limit = e.mem.u32(limit);
             // FCOMP; FNSTSW; TEST AH,1; JNZ: reached unless the setting is below the distance
             // or that is NaN.
@@ -867,7 +1081,11 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
                 0x0055_9450,
                 leaf::word_at_0(e, base + LOCATION_NODE)
             );
-            let rotation = e.call(WORLD_ROTATE, &args![node]).u32();
+            let rotation = typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_9540,
+                crate::pathing::search::at_34(e, crate::word_as(node))
+            );
             e.call(
                 TRANSFORM_VERTICES,
                 &args![rotation, ZERO_POINT, 1u32, copy, point],
@@ -894,9 +1112,17 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
             0x0055_9450,
             leaf::word_at_0(e, base + LOCATION_NODE)
         );
-        let translate = e.call(WORLD_TRANSLATE, &args![node]).u32();
+        let translate = typed_call!(
+            crate::draw::FAMILY,
+            0x0045_bb80,
+            crate::draw::packet::world_translate(e, crate::word_as(node))
+        );
         copy_point(e, location, translate);
-        e.call(0x0063_c8a0, &args![point, location]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0063_c8a0,
+            crate::pathing::point::add_to(e, crate::word_as(point), crate::word_as(location))
+        );
         let player = e.global::<u32>(PLAYER);
         e.call(0x0094_a0c0, &args![player, point, location, 0u32]);
     });
@@ -909,30 +1135,58 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
         0x0055_9450,
         leaf::word_at_0(e, base + CAMERA_NODE)
     );
-    let camera = e.call(CHILD_AS_CAMERA, &args![node, 0u32]).u32();
+    let camera = typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_bc00,
+        crate::multibound::getters::node_child(e, crate::word_as(node), 0u32)
+    );
     if camera == 0 {
         return;
     }
     let mut own = [0u32; 7];
-    let frustum = e.call(CAMERA_FRUSTUM, &args![camera]).u32();
+    let frustum = typed_call!(
+        crate::draw::FAMILY,
+        0x0045_bbe0,
+        crate::draw::packet::camera_port(e, crate::word_as(camera))
+    );
     let mut offset = 0u32;
     for word in own.iter_mut() {
         *word = e.mem.u32(frustum + offset);
         offset += 4;
     }
-    let holder = e.call(0x0045_c670, &args![]).u32();
-    let target = e.call(0x0066_29f0, &args![holder]).u32();
+    let holder = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_c670,
+        crate::game_update::readers::world_root(e)
+    );
+    let target = typed_call!(
+        crate::multibound::FAMILY,
+        0x0066_29f0,
+        crate::multibound::getters::multibound_of(e, crate::word_as(holder))
+    );
     let mut scaled = [0u32; 7];
-    let frustum = e.call(CAMERA_FRUSTUM, &args![target]).u32();
+    let frustum = typed_call!(
+        crate::draw::FAMILY,
+        0x0045_bbe0,
+        crate::draw::packet::camera_port(e, crate::word_as(target))
+    );
     let mut offset = 0u32;
     for word in scaled.iter_mut() {
         *word = e.mem.u32(frustum + offset);
         offset += 4;
     }
     let renderer = e.call(0x0043_c4b0, &args![]).u32();
-    let width = e.call(0x004d_ee10, &args![renderer]).u32();
+    let width = typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ee10,
+        crate::scene::frame::renderer_width(e, crate::word_as(renderer))
+    );
     let renderer = e.call(0x0043_c4b0, &args![]).u32();
-    let height = e.call(0x004d_ee70, &args![renderer]).u32();
+    let height = typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ee70,
+        crate::scene::frame::renderer_height(e, crate::word_as(renderer))
+    );
     // FILD qword (zero-extended); FDIVR; FDIV double [01021790]; FSTP.
     let aspect = x87_div(f64::from(width), f64::from(height));
     let ratio = x87_store32(x87_div(aspect, e.global::<f64>(0x0102_1790)));
@@ -946,7 +1200,15 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
             e.mem.set_u32(frustum.addr() + offset, word);
             offset += 4;
         }
-        e.call(SET_VIEW_FRUSTUM, &args![target, frustum]);
+        typed_call!(
+            crate::culling::FAMILY,
+            0x00a6_faf0,
+            crate::culling::camera::set_view_frustum(
+                e,
+                crate::word_as(target),
+                crate::word_as(frustum)
+            )
+        );
     });
 }
 
@@ -958,13 +1220,29 @@ fn blend(e: &mut Engine, this: Ptr, first_frame: bool, time: u32) {
         e.set_global::<f32>(BLEND_START, 0.0);
     };
     e.with_stack(0xc, |e, out| {
-        let offset = e
-            .call(POINT_SUB, &args![CAMERA_WORLD, out, BLEND_FROM])
-            .u32();
+        let offset = typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(CAMERA_WORLD),
+                crate::word_as(out),
+                crate::word_as(BLEND_FROM)
+            )
+        )
+        .addr();
         copy_point(e, BLEND_OFFSET, offset);
     });
-    let distance = e.call(POINT_LENGTH, &args![BLEND_OFFSET]).f64();
-    let limit = e.call(SETTING_FLOAT, &args![0x011c_a76cu32]).u32();
+    let distance = f64::from(typed_call!(
+        crate::pathing::FAMILY,
+        0x0045_7990,
+        crate::pathing::point::length(e, crate::word_as(BLEND_OFFSET))
+    ));
+    let limit = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, 0x011c_a76cu32)
+    );
     let limit = e.mem.u32(limit);
     // FCOMP; FNSTSW; TEST AH,1; JNZ: the blend goes on while the setting is below the
     // distance, and on NaN.

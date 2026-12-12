@@ -15,64 +15,12 @@ pub mod b;
 pub mod c;
 
 use super::run::{list_is_empty, list_item, list_next};
+pub use super::script_args::ScriptArgs;
 use super::FAMILY;
 use crate::crt;
-use engine_core::abi::Arg;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
-
-// ---- The eight words of a script command body -------------------------------------------
-
-/// The eight stack words of a script command body (`cdecl`, in the order the caller pushes them:
-/// the first is the one at `[ebp+8]`), as the translation's own type describes them: `this_obj` is
-/// the reference the command runs on, `script_obj` the running script and `result` the `double` a
-/// function-style command writes its value to; the rest are passed on to `Script::ParseParameters`.
-#[derive(Clone, Copy, Debug)]
-pub struct ScriptArgs {
-    /// `[ebp+0x08]`.
-    pub param_info: u32,
-    /// `[ebp+0x0c]`.
-    pub script_data: u32,
-    /// `[ebp+0x10]`.
-    pub this_obj: Ptr,
-    /// `[ebp+0x14]`.
-    pub containing_obj: Ptr,
-    /// `[ebp+0x18]`.
-    pub script_obj: Ptr,
-    /// `[ebp+0x1c]`.
-    pub event_list: u32,
-    /// `[ebp+0x20]`.
-    pub result: Ptr,
-    /// `[ebp+0x24]`.
-    pub opcode_offset: u32,
-}
-
-impl Arg for ScriptArgs {
-    const WORDS: usize = 8;
-    fn take(words: &[u32], i: &mut usize) -> Self {
-        ScriptArgs {
-            param_info: u32::take(words, i),
-            script_data: u32::take(words, i),
-            this_obj: Ptr::take(words, i),
-            containing_obj: Ptr::take(words, i),
-            script_obj: Ptr::take(words, i),
-            event_list: u32::take(words, i),
-            result: Ptr::take(words, i),
-            opcode_offset: u32::take(words, i),
-        }
-    }
-    fn put(self, out: &mut Vec<u32>) {
-        self.param_info.put(out);
-        self.script_data.put(out);
-        self.this_obj.put(out);
-        self.containing_obj.put(out);
-        self.script_obj.put(out);
-        self.event_list.put(out);
-        self.result.put(out);
-        self.opcode_offset.put(out);
-    }
-}
 
 // ---- Callees (by exe address) -----------------------------------------------------------
 
@@ -120,18 +68,10 @@ const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
 const SEND_REFERENCE_EVENT: u32 = 0x0087_a8b0;
 /// `cdecl` (`object, block, callback`), `00c68ec0`.
 const FOR_EACH_ENTITY: u32 = 0x00c6_8ec0;
-/// `thiscall` on a proxy (`float`): sets its value.
-const PROXY_SET_VALUE: u32 = 0x00ca_88c0;
 /// `TESValueForm` method (`thiscall`, `value`): sets the value.
 const VALUE_FORM_SET_VALUE: u32 = 0x0048_e960;
-/// `thiscall` (`object, flag`) on a quest stage.
-const QUEST_STAGE_SET_DONE: u32 = 0x0060_f4a0;
 /// `thiscall` (`state`) on a quest target.
 const QUEST_TARGET_SET_STATE: u32 = 0x005e_c5d0;
-/// `cdecl`, no arguments (`007043d0`): `AL`, whether the fog of war is on.
-const FOG_OF_WAR_IS_ENABLED: u32 = 0x0070_43d0;
-/// `cdecl` (`flag`; `00704420`): switches the fog of war.
-const FOG_OF_WAR_SET: u32 = 0x0070_4420;
 /// `cdecl` (`float`; `004dc2d0`): the renderer's value set.
 const RENDERER_SET_VALUE: u32 = 0x004d_c2d0;
 /// `ImageSpaceEffectHDR::ClearAdaptedLight` (Xbox PDB), `cdecl`, no arguments.
@@ -313,40 +253,17 @@ const REFRACTION_ON: u32 = 0x005b_9b00;
 
 /// `Script::ParseParameters` with the seven fixed words and the given output addresses: its `AL`.
 pub(crate) fn parse(e: &mut Engine, a: ScriptArgs, outs: &[u32]) -> bool {
-    let mut words = args![
-        a.param_info,
-        a.script_data,
-        a.opcode_offset,
-        a.this_obj,
-        a.containing_obj,
-        a.script_obj,
-        a.event_list
-    ];
-    words.extend_from_slice(outs);
-    e.call(PARSE_PARAMETERS, &words).bool()
+    a.parse(e, outs)
 }
 
 /// [`parse`] with `N` word-sized locals (the stack slots the game passes by address) initialised
 /// to `init`. `None` when the parameters do not parse, otherwise the values left in the locals.
-#[allow(clippy::cast_possible_truncation)]
 pub(crate) fn parse_params<const N: usize>(
     e: &mut Engine,
     a: ScriptArgs,
     init: [u32; N],
 ) -> Option<[u32; N]> {
-    let block = e.mem.alloc(4 * N as u32);
-    let mut outs = [0u32; N];
-    for (i, value) in init.iter().enumerate() {
-        outs[i] = block + 4 * i as u32;
-        e.mem.set_u32(outs[i], *value);
-    }
-    let ok = parse(e, a, &outs);
-    let mut values = init;
-    for (i, value) in values.iter_mut().enumerate() {
-        *value = e.mem.u32(outs[i]);
-    }
-    e.mem.free(block);
-    ok.then_some(values)
+    a.parse_into(e, init)
 }
 
 pub(crate) fn console_print(e: &mut Engine, words: &[u32]) {
@@ -822,7 +739,15 @@ pub fn fn_005d3ce0(e: &mut Engine, this: u32, value: f32) {
         crate::dispatch::scene::character_proxy(e, crate::word_as(this))
     );
     if proxy != 0 {
-        e.call(PROXY_SET_VALUE, &args![proxy, value]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_88c0,
+            crate::havok::rigid_body::rigid_body_set_motion_float_c(
+                e,
+                crate::word_as(proxy),
+                crate::word_as(value)
+            )
+        );
     }
 }
 
@@ -1076,7 +1001,16 @@ pub fn script_complete_all_quest_stages(e: &mut Engine, a: ScriptArgs) -> bool {
                 break;
             }
             let stage = list_item(e, stage_node);
-            e.call(QUEST_STAGE_SET_DONE, &args![stage, quest, 1u32]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0060_f4a0,
+                crate::scripts::quest_state::quest_stage_mark_done(
+                    e,
+                    crate::word_as(stage),
+                    crate::word_as(quest),
+                    1u8
+                )
+            );
             stage_node = list_next(e, stage_node);
         }
         let mut target_node = typed_call!(FAMILY, 0x005d_43e0, fn_005d43e0(e, quest));
@@ -1151,10 +1085,22 @@ pub fn script_delete_reference(e: &mut Engine, a: ScriptArgs) -> bool {
 /// with the TLS echo flag set prints "Fog of war - ENABLED." or "DISABLED." according to a second
 /// read. Always succeeds.
 pub fn script_toggle_fog_of_war(e: &mut Engine, _args: ScriptArgs) -> bool {
-    let enabled = e.call(FOG_OF_WAR_IS_ENABLED, &args![]).bool();
-    e.call(FOG_OF_WAR_SET, &args![!enabled]);
+    let enabled = (typed_call!(
+        crate::interface::FAMILY,
+        0x0070_43d0,
+        crate::interface::interface_ranges::fn_007043d0(e)
+    ) != 0);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_4420,
+        crate::interface::interface_ranges::fn_00704420(e, crate::word_as(!enabled))
+    );
     if echo_enabled(e) {
-        let enabled = e.call(FOG_OF_WAR_IS_ENABLED, &args![]).bool();
+        let enabled = (typed_call!(
+            crate::interface::FAMILY,
+            0x0070_43d0,
+            crate::interface::interface_ranges::fn_007043d0(e)
+        ) != 0);
         let text = if enabled { TEXT_ENABLED } else { TEXT_DISABLED };
         console_print(e, &args![MSG_FOG_OF_WAR, text]);
     }
@@ -1345,8 +1291,6 @@ pub fn script_is_player_moving_into_new_space_function(e: &mut Engine, a: Script
     )
 }
 
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
-
 /// A small count (a loop step, a parameter number) as the word the exe's index arithmetic uses.
 #[allow(clippy::cast_possible_truncation)] // Counts far below 2^32.
 #[inline]
@@ -1409,11 +1353,18 @@ pub(crate) fn parse_into_unchecked<const N: usize>(
 
 /// `__RTDynamicCast(object, TESObjectREFR -> Actor)`: the actor, or 0.
 pub(crate) fn cast_to_actor(e: &mut Engine, object: Ptr) -> u32 {
-    e.call(
-        DYNAMIC_CAST,
-        &args![object, 0u32, RTTI_TES_OBJECT_REFR, RTTI_ACTOR, 0u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(object),
+            0u32,
+            crate::word_as(RTTI_TES_OBJECT_REFR),
+            crate::word_as(RTTI_ACTOR),
+            0u32
+        )
     )
-    .u32()
 }
 
 /// The actor's process (`MiddleHighProcess::GetSavedAcquireObject`).
@@ -1458,8 +1409,18 @@ pub(crate) fn this_condition_or_false(e: &mut Engine, a: ScriptArgs, callee: u32
 
 /// `__RTDynamicCast(object, 0, source, target, 0)`: the cast object, or 0.
 pub(crate) fn cast_form(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
-    e.call(DYNAMIC_CAST, &args![object, 0u32, source, target, 0u32])
-        .u32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(object),
+            0u32,
+            crate::word_as(source),
+            crate::word_as(target),
+            0u32
+        )
+    )
 }
 
 /// `Script::ParseParameters` with one text parameter written into `buffer`

@@ -4,6 +4,7 @@
 //! `f32`, as the translation does.
 
 use super::bshavok::{add_viewer_string, enter_scope, leave_scope};
+use super::capsule_triangle_agent::copy_vec as copy_vector;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, Engine};
@@ -32,26 +33,13 @@ const NAME_SECOND_VECTOR: u32 = 0x010c_6ad0;
 /// Havok vector into a `NiPoint3` (`00458620`, cdecl `(point, vector)`).
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
-const VECTOR_TO_POINT: u32 = 0x0045_8620;
-
-/// Copies the 16 bytes at `from` to `to` (`MOVAPS` load and store).
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 // Typed from 00c99fe0
-/// `bhkWorldM::GetRTTI` (Xbox PDB): takes no arguments and returns the constant 0x0126_81e8.
 pub fn get_rtti(_e: &mut Engine) -> u32 {
     0x0126_81e8
 }
 
 // Typed from 00c99ff0
-/// `bhkWorldM` constructor (no PDB name): runs the `bhkWorld` constructor (`00c69010`) on
-/// `(this, info)`, stores the class vtable, copies the 16 bytes at `first` to `+0xA0`, the 16
-/// bytes at `second` to `+0xB0` and the 16 bytes at `info + 0x40` to `+0xC0`. Answers `this`.
 pub fn construct(e: &mut Engine, this: Ptr, info: u32, first: u32, second: u32) -> Ptr {
     e.call(WORLD_CONSTRUCT, &args![this, info]);
     e.mem.set_u32(this.addr(), WORLD_M_VTABLE);
@@ -62,10 +50,6 @@ pub fn construct(e: &mut Engine, this: Ptr, info: u32, first: u32, second: u32) 
 }
 
 // Typed from 00c9a040
-/// `bhkWorldM::_scalar_deleting_destructor_` (Xbox PDB): stores the class vtable, runs the
-/// `bhkWorld` destructor body (`00c6aca0`) and, when bit 0 of `flags` is set, frees the block
-/// the object was allocated in: the byte before the object is the distance back to the
-/// block, handed to `MemoryManager::Deallocate` (`00aa4060`). Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), WORLD_M_VTABLE);
     e.call(WORLD_DESTRUCT, &args![this]);
@@ -142,11 +126,6 @@ pub fn bounds(e: &mut Engine, this: Ptr, position: u32) -> bool {
 }
 
 // Typed from 00c9a2c0
-/// `bhkWorldM::GetViewerStrings` (Xbox PDB), with the allocation scope word set to 0x10: runs
-/// `bhkWorld::GetViewerStrings` (`00c69240`) on `(this, strings)`, then appends to the array
-/// the string `NiGetViewerString` makes of the word at `012681e8` and the two `NiPoint3`
-/// strings of the vectors at `+0xA0` (name `010c6adc`) and `+0xB0` (name `010c6ad0`), each
-/// vector copied into a temporary point by `00458620`.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let saved = enter_scope(e);
     e.call(WORLD_GET_VIEWER_STRINGS, &args![this, strings]);
@@ -155,7 +134,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     add_viewer_string(e, strings, text);
     e.with_stack(12, |e, point| {
         for (offset, name) in [(0xa0, NAME_FIRST_VECTOR), (0xb0, NAME_SECOND_VECTOR)] {
-            e.call(VECTOR_TO_POINT, &args![point, this.addr() + offset]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8620,
+                crate::cell_refs::tes_p2::fn_00458620(
+                    e,
+                    crate::word_as(point),
+                    crate::word_as(this.addr() + offset)
+                )
+            );
             let text = e
                 .call(NI_POINT3_GET_VIEWER_STRING, &args![point, name])
                 .u32();

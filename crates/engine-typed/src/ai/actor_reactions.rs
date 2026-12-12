@@ -843,7 +843,11 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
         ) as u32;
         if reference != 0 {
             for _ in 0..2 {
-                let holder = e.call(0x005e_3fa0, &args![reference]).u32();
+                let holder = typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_3fa0,
+                    crate::forms::run_005e::explosion_id(e, crate::word_as(reference))
+                );
                 let list = e.call(EXTRA_DATA_LIST, &args![holder]).u32();
                 remove_talking_actor(e, list);
             }

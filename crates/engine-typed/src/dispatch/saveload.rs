@@ -42,7 +42,6 @@ const CELL_DETACH_TIME: u32 = 0x0054_6af0;
 const CELL_FLAG_ZERO_TEST: u32 = 0x0042_5fd0;
 const CELL_DATA_X: u32 = 0x0054_4c30;
 const CELL_DATA_Y: u32 = 0x0054_4c60;
-const EXPIRY_LIMIT: u32 = 0x0052_6100;
 const PACK_GRID_COORDS: u32 = 0x0058_7410;
 const IS_DYNAMIC_FORM_ID: u32 = 0x0046_9860;
 const REFERENCE_PARENT_CELL: u32 = 0x008d_6f30;
@@ -223,7 +222,13 @@ fn body(e: &mut Engine, this: u32, queue: u32, frame: u32) {
                 }
             }
         }
-        if detach_time != 0 && now.wrapping_sub(detach_time) > e.call(EXPIRY_LIMIT, &args![]).u32()
+        if detach_time != 0
+            && now.wrapping_sub(detach_time)
+                > typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_6100,
+                    crate::forms::bgs_encounter_zone::reset_time_setting(e)
+                )
         {
             let (low, high) = expiry_key(e, area, x, y);
             typed_call!(

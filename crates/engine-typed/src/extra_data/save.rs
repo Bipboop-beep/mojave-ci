@@ -18,7 +18,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 const BIG_ENDIAN: u32 = 0x011c_54ba;
 /// The byte swaps of other units: a word, the word at +4, two words.
 const SWAP_WORD_AT: u32 = 0x0050_3210;
-const SWAP_WORD_AT_4: u32 = 0x0060_ce80;
 const SWAP_TWO_WORDS: u32 = 0x0046_2230;
 /// `BSSimpleList::Count`.
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -125,7 +124,11 @@ fn swap_word(e: &mut Engine, at: u32) {
     e.call(SWAP_WORD_AT, &args![at]);
 }
 fn swap_word_4(e: &mut Engine, at: u32) {
-    e.call(SWAP_WORD_AT_4, &args![at]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0060_ce80,
+        crate::scripts::quest_state::quest_swap_delay(e, crate::word_as(at))
+    );
 }
 fn swap_pair(e: &mut Engine, at: u32) {
     e.call(SWAP_TWO_WORDS, &args![at]);

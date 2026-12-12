@@ -34,11 +34,6 @@ image! {
 
 /// `DisintegrateArmorEffect`'s vtable (stored by its destructor).
 const DISINTEGRATE_ARMOR_EFFECT_VTABLE: u32 = 0x0107_9f2c;
-/// `0080d1a0` (thiscall on a new 0x4c-byte block: caster, spell, effect item; unnamed):
-/// the `DisintegrateArmorEffect` constructor `Copy` uses.
-const DISINTEGRATE_ARMOR_EFFECT_CONSTRUCTOR: u32 = 0x0080_d1a0;
-/// `00803ed0` (thiscall; unnamed): the `ActiveEffect` destructor part.
-const ACTIVE_EFFECT_DESTRUCTOR: u32 = 0x0080_3ed0;
 /// `004459e0` (thiscall: one word; with 1 here, an item change's deleting destructor).
 const DELETE_ITEM_CHANGE: u32 = 0x0044_59e0;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
@@ -98,7 +93,11 @@ pub fn fn_0080d210(e: &mut Engine, this: Ptr<DisintegrateArmorEffect>) {
     if armor != 0 {
         e.call(DELETE_ITEM_CHANGE, &args![armor, 1u32]);
     }
-    e.call(ACTIVE_EFFECT_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3ed0,
+        crate::magic::active_effect_lifetime::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0080d2a0
@@ -115,11 +114,18 @@ pub fn disintegrate_armor_effect_copy(e: &mut Engine, this: Ptr<DisintegrateArmo
         let item = e.get(this, DisintegrateArmorEffect::pEffect);
         let spell = e.get(this, DisintegrateArmorEffect::pSpell);
         let caster = e.get(this, DisintegrateArmorEffect::pCaster);
-        e.call(
-            DISINTEGRATE_ARMOR_EFFECT_CONSTRUCTOR,
-            &args![block, caster, spell, item],
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_d1a0,
+            crate::magic::effect_classes::disintegrate_armor_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(item)
+            )
         )
-        .u32()
+        .addr()
     };
     typed_call!(
         FAMILY,

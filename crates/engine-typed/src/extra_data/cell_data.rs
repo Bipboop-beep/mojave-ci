@@ -36,8 +36,6 @@ const EXTRA_CELL_MUSIC_TYPE_INIT: u32 = 0x0040_ef30;
 const EXTRA_ACOUSTIC_SPACE_INIT: u32 = 0x0040_efd0;
 const EXTRA_CLIMATE_INIT: u32 = 0x0040_f070;
 const EXTRA_IMAGE_SPACE_INIT: u32 = 0x0040_f110;
-const EXTRA_IMPACT_SWAP_INIT: u32 = 0x0040_f1b0;
-const EXTRA_CANOPY_SHADOW_MASK_INIT: u32 = 0x0040_f440;
 const EXTRA_REFERENCE_POINTER_INIT: u32 = 0x0043_27e0;
 /// `NiPointer`'s assignment (`thiscall(at, pointer)`: the new one counted, the old one released).
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
@@ -323,7 +321,11 @@ pub fn set_impact_swap(e: &mut Engine, this: u32, impact_swap: u32) {
         }
     } else if extra == 0 {
         let created = new_object(e, 0x10, |e, block| {
-            e.call(EXTRA_IMPACT_SWAP_INIT, &args![block]).u32()
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0040_f1b0,
+                crate::extra_data::cell_objects::fn_0040f1b0(e, crate::word_as(block))
+            )
         });
         e.mem
             .set_u32(created.wrapping_add(EXTRA_PAYLOAD), impact_swap);
@@ -355,8 +357,16 @@ pub fn set_canopy_shadow_mask(e: &mut Engine, this: u32, state: u32, mask: u32, 
     }
     if extra == 0 {
         extra = new_object(e, 0x1c, |e, block| {
-            e.call(EXTRA_CANOPY_SHADOW_MASK_INIT, &args![block, state, mask])
-                .u32()
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0040_f440,
+                crate::extra_data::cell_objects::fn_0040f440(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(state),
+                    crate::word_as(mask)
+                )
+            )
         });
         list_add(e, this, extra);
     } else {

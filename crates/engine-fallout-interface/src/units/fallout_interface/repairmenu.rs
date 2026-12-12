@@ -722,7 +722,7 @@ pub fn repair_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         .call(LIST_BOX_CURRENT_ITEM, &args![base + REPAIR_LIST])
         .u32();
     let extra = first_extra_list(e, item);
-    repair_menu_repair_item(e, this, item);
+    e.call(0x007b_5d80, &engine_core::args![this, item]);
     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
     let player = e.global::<u32>(PLAYER);
     e.vcall(
@@ -761,7 +761,7 @@ pub fn repair_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     if done {
         e.vcall(base, 0xc, &args![0xcu32, 0u32]);
     } else {
-        repair_menu_init_repair_menu(e, 0);
+        e.call(0x007b_7020, &engine_core::args![0u32]);
     }
     if e.call(GET_WORN, &args![item, 0u32]).bool() {
         let player = e.global::<u32>(PLAYER);
@@ -1088,7 +1088,7 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             > 1
         {
             let text = e.call(SETTING_STRING, &args![SETTING_011D270C]).u32();
-            repair_menu_show_error_message(e, this, text);
+            e.call(0x007b_6970, &engine_core::args![this, text]);
         }
         set_line_alpha(e, this, HALF_ALPHA_FLOAT);
         return;
@@ -1113,7 +1113,7 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                     PERCENT_TEXT
                 ],
             );
-            repair_menu_show_error_message(e, this, buffer.addr());
+            e.call(0x007b_6970, &engine_core::args![this, buffer.addr()]);
         });
         set_line_alpha(e, this, HALF_ALPHA_FLOAT);
         return;
@@ -1122,7 +1122,7 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         e.with_stack(0x40, |e, buffer| {
             let format = e.call(SETTING_STRING, &args![SETTING_011D2B20]).u32();
             e.call(FORMAT, &args![buffer, 0x40u32, format, cost, PERCENT_TEXT]);
-            repair_menu_show_error_message(e, this, buffer.addr());
+            e.call(0x007b_6970, &engine_core::args![this, buffer.addr()]);
         });
         set_line_alpha(e, this, HALF_ALPHA_FLOAT);
         return;
@@ -1517,7 +1517,7 @@ pub fn repair_menu_init_repair_menu(e: &mut Engine, item: u32) {
         let icon = e.call(GET_ICON_ONE, &args![broken, 0u32]).u32();
         let tile = menu_tile(e, 0x34);
         e.call(TILE_SET_STRING, &args![tile, 0xfccu32, icon, 1u32]);
-        repair_menu_update(e);
+        e.call(0x007b_6aa0, &[]);
     }
     let list = me(e) + REPAIR_LIST;
     e.call(

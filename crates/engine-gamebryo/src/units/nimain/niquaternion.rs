@@ -407,11 +407,21 @@ pub fn fn_00a6dd50(
         let product = e
             .call(QUATERNION_PRODUCT, &args![sum, sum + 0x30, last])
             .u32();
-        let log_last = fn_00a6dc90(e, Ptr::new(sum + 0x40), Ptr::new(product)).addr();
+        let log_last = e
+            .call(
+                0x00a6_dc90,
+                &engine_core::args![Ptr::<()>::new(sum + 0x40), Ptr::<()>::new(product)],
+            )
+            .u32();
         let product = e
             .call(QUATERNION_PRODUCT, &args![sum, sum + 0x50, first])
             .u32();
-        let log_first = fn_00a6dc90(e, Ptr::new(sum + 0x60), Ptr::new(product)).addr();
+        let log_first = e
+            .call(
+                0x00a6_dc90,
+                &engine_core::args![Ptr::<()>::new(sum + 0x60), Ptr::<()>::new(product)],
+            )
+            .u32();
         for i in 0..4 {
             let v = x87_add(ld(e, log_last + 4 * i), m32(e, log_first + 4 * i));
             fst(e, sum + 4 * i, v);
@@ -516,7 +526,7 @@ pub fn niquaternion_get_viewer_string(e: &mut Engine, this: Ptr<NiQuaternion>, n
 /// byte-count word, 1), each adding the answer to the output's position (+4). The stream
 /// argument's stack word is the byte-count word.
 pub fn niquaternion_save_binary(e: &mut Engine, this: Ptr<NiQuaternion>, stream: Ptr) {
-    fn_00a6e0f0(e, this);
+    e.call(0x00a6_e0f0, &engine_core::args![this]);
     e.with_stack(4, |e, count| {
         for i in 0..4 {
             let output = e.mem.u32(stream.addr().wrapping_add(0x250));

@@ -26,12 +26,6 @@ const PHANTOM_DESTRUCTOR: u32 = 0x00c9_f3b0;
 /// `bhkSerializable::CloneCritLock` and `CloneCritUnlock` (Xbox PDB).
 const CLONE_LOCK: u32 = 0x00c8_76f0;
 const CLONE_UNLOCK: u32 = 0x00c8_7700;
-/// `bhkWorldObject::CopyMembers` (`this, clone, process`), `LoadBinary`, `SaveBinary`
-/// (`this, stream`) and `CopyCinfo` (`this, cinfo`), all Xbox PDB names.
-const WORLD_OBJECT_COPY_MEMBERS: u32 = 0x00c8_5900;
-const WORLD_OBJECT_LOAD_BINARY: u32 = 0x00c8_5f20;
-const WORLD_OBJECT_SAVE_BINARY: u32 = 0x00c8_6060;
-const WORLD_OBJECT_COPY_CINFO: u32 = 0x00c8_5880;
 /// `bhkPhantom::GetViewerStrings` (Xbox PDB).
 const PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f480;
 /// Writes the two AABB corners of the phantom (`this`) to the 32 bytes at its argument
@@ -108,14 +102,27 @@ pub fn fn_00c9f5a0(e: &mut Engine) -> u32 {
 pub fn bhk_aabb_phantom_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     e.call(CLONE_LOCK, &args![]);
     let clone = construct_aabb_phantom(e);
-    e.call(WORLD_OBJECT_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5900,
+        crate::havok::world_object::copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     e.call(CLONE_UNLOCK, &args![]);
     clone
 }
 
 // Typed from 00c9f700
 pub fn bhk_aabb_phantom_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(WORLD_OBJECT_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5f20,
+        crate::havok::world_object::load_binary(e, crate::word_as(this), crate::word_as(stream))
+    );
     let cinfo = e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]).u32());
     if e.mem.u8(stream.addr() + 0x1e5) != 1 {
         swap_cinfo_words(e, cinfo);
@@ -128,7 +135,11 @@ pub fn bhk_aabb_phantom_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u8(stream.addr() + 0x1e4) != 1 {
         swap_cinfo_words(e, cinfo);
     }
-    e.call(WORLD_OBJECT_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_6060,
+        crate::havok::world_object::save_binary(e, crate::word_as(this), crate::word_as(stream))
+    );
     if e.mem.u8(stream.addr() + 0x1e4) != 1 {
         swap_cinfo_words(e, cinfo);
     }
@@ -136,7 +147,11 @@ pub fn bhk_aabb_phantom_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00c9f830
 pub fn bhk_aabb_phantom_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
-    e.call(WORLD_OBJECT_COPY_CINFO, &args![this, cinfo]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5880,
+        crate::havok::world_object::copy_cinfo(e, crate::word_as(this), crate::word_as(cinfo))
+    );
     e.with_stack(0x20, |e, aabb| {
         e.call(WRITE_AABB, &args![this, aabb]);
         for lane in 0..8u32 {
@@ -240,7 +255,7 @@ const EVENT_BLOCK_SIZE: u32 = 0x80;
 /// The object the event is forwarded to: from the second collidable (`other`) take the signed
 /// byte at `+0x10` (its owner offset), read the word `+8` of the object at `other + offset`;
 /// when that is not 0, the word at `+0x350` of it. Answers 0 when the word is 0.
-fn event_world(e: &mut Engine, other: u32) -> u32 {
+pub(super) fn event_world(e: &mut Engine, other: u32) -> u32 {
     let owner_offset = e.mem.i8(other.wrapping_add(0x10)) as i32 as u32;
     let owner_word = e.mem.u32(other.wrapping_add(owner_offset).wrapping_add(8));
     if owner_word == 0 {

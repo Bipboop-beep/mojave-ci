@@ -134,7 +134,7 @@ pub fn precipitation_scalar_deleting_destructor(
     this: Ptr<Precipitation>,
     flags: u32,
 ) -> Ptr<Precipitation> {
-    fn_00636b20(e, this);
+    e.call(0x0063_6b20, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -185,7 +185,7 @@ pub fn precipitation_load(e: &mut Engine, this: Ptr<Precipitation>, model: Ptr) 
         );
         e.set(this, Precipitation::pQueuedModel, model.addr());
     } else {
-        precipitation_load_ov2(e, this, Ptr::new(0));
+        e.call(0x0063_6c40, &engine_core::args![this, Ptr::<()>::new(0)]);
     }
 }
 
@@ -400,9 +400,11 @@ fn scale_children(e: &mut Engine, this: Ptr<Precipitation>, offset: u32, factor:
 /// `fn_00636ed0`'s load of a weather's precipitation model (`fn_006377e0`, the model's path
 /// from slot +0x14, `Load_ov2`).
 fn load_weather_model(e: &mut Engine, this: Ptr<Precipitation>, weather: u32) {
-    let model = fn_006377e0(e, Ptr::new(weather));
+    let model: Ptr = e
+        .call(0x0063_77e0, &engine_core::args![Ptr::<()>::new(weather)])
+        .ptr();
     let path = e.vcall(model.addr(), SLOT_MODEL_PATH, &args![]).u32();
-    precipitation_load_ov2(e, this, Ptr::new(path));
+    e.call(0x0063_6c40, &engine_core::args![this, Ptr::<()>::new(path)]);
 }
 
 // Translated from 00636ed0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -474,7 +476,9 @@ pub fn fn_00636ed0(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f32) {
             load_weather_model(e, this, weather);
         }
     } else if e.get(this, Precipitation::pQueuedModel) != 0 {
-        let model = fn_006377e0(e, Ptr::new(current)).addr();
+        let model = e
+            .call(0x0063_77e0, &engine_core::args![Ptr::<()>::new(current)])
+            .u32();
         let mut done = false;
         if model != 0 {
             let queued = e.get(this, Precipitation::pQueuedModel);
@@ -487,7 +491,9 @@ pub fn fn_00636ed0(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f32) {
                     .u32()
                     == 0
                 {
-                    let model = fn_006377e0(e, Ptr::new(current)).addr();
+                    let model = e
+                        .call(0x0063_77e0, &engine_core::args![Ptr::<()>::new(current)])
+                        .u32();
                     let path = e.vcall(model, SLOT_MODEL_PATH, &args![]).u32();
                     e.with_stack(4, |e, local| {
                         e.call(LOCAL_CONSTRUCT_00633C90, &args![local, 0u32]);
@@ -497,7 +503,7 @@ pub fn fn_00636ed0(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f32) {
                             != 0
                         {
                             e.set(this, Precipitation::pQueuedModel, 0);
-                            precipitation_load_ov2(e, this, Ptr::new(path));
+                            e.call(0x0063_6c40, &engine_core::args![this, Ptr::<()>::new(path)]);
                             let loader = e.global::<u32>(MODEL_LOADER);
                             e.call(MODEL_LOADER_AFTER_LOAD_0045A5E0, &args![loader, path]);
                         }
@@ -509,11 +515,16 @@ pub fn fn_00636ed0(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f32) {
         }
         if !done {
             e.set(this, Precipitation::pQueuedModel, 0);
-            precipitation_load(e, this, Ptr::new(model));
+            e.call(
+                0x0063_6bd0,
+                &engine_core::args![this, Ptr::<()>::new(model)],
+            );
         }
     } else if e.call(SKY_TEST_00634870, &args![sky]).u8() != 0 && current != 0 {
-        let model = fn_006377e0(e, Ptr::new(current));
-        precipitation_load(e, this, model);
+        let model: Ptr = e
+            .call(0x0063_77e0, &engine_core::args![Ptr::<()>::new(current)])
+            .ptr();
+        e.call(0x0063_6bd0, &engine_core::args![this, model]);
     }
 
     // `FCOMP double 1.0; TEST AH,1`: detached unless below 1.0 or unordered.
@@ -613,7 +624,7 @@ pub fn fn_00639940(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u32(base.wrapping_add(offset), 0);
     }
     e.mem.set_u8(base, 0);
-    fn_006399a0(e, this, 0);
+    e.call(0x0063_99a0, &engine_core::args![this, 0u32]);
     this
 }
 
@@ -621,7 +632,7 @@ pub fn fn_00639940(e: &mut Engine, this: Ptr) -> Ptr {
 /// Unnamed in the engine map: the byte at +0 becomes `(byte & 0xf9) | fn_006399e0(value)`.
 /// `thiscall`, `RET 4`.
 pub fn fn_006399a0(e: &mut Engine, this: Ptr, value: u32) {
-    let bits = fn_006399e0(e, this, value);
+    let bits = e.call(0x0063_99e0, &engine_core::args![this, value]).u8();
     let byte = e.mem.u8(this.addr());
     e.mem.set_u8(this.addr(), (byte & 0xf9) | bits);
 }
@@ -1253,7 +1264,7 @@ pub fn fn_006377c0(e: &mut Engine, value: f32) {
 /// (`006397b0`) divided by the double at `01029790`, stored as a float and
 /// answered in `ST0`.
 pub fn fn_00639780(e: &mut Engine) -> f32 {
-    let random = fn_006397b0(e) as i32;
+    let random = e.call(0x0063_97b0, &[]).u32() as i32;
     let divisor = f64::from_bits(e.mem.u64(RANDOM_DIVISOR_01029790));
     f32::from_bits(x87_store32(x87_div(f64::from(random), divisor)))
 }
@@ -1271,7 +1282,7 @@ pub fn fn_006397b0(e: &mut Engine) -> u32 {
 /// `01029790`, plus the one at `0101a6b0`, stored as a float and answered in
 /// `ST0`.
 pub fn fn_006397c0(e: &mut Engine) -> f32 {
-    let random = fn_006397b0(e) as i32;
+    let random = e.call(0x0063_97b0, &[]).u32() as i32;
     let factor = f64::from_bits(e.mem.u64(RANDOM_FACTOR_01011590));
     let divisor = f64::from_bits(e.mem.u64(RANDOM_DIVISOR_01029790));
     let addend = f64::from_bits(e.mem.u64(RANDOM_ADDEND_0101A6B0));
@@ -1343,7 +1354,10 @@ pub fn fn_00639830(e: &mut Engine, this: Ptr, kind: u32, count: u32, last: u32) 
 /// the 16-bit word at `+0xac` (`00639a30` with 7 and 0), zero-extended
 /// from 16 bits.
 pub fn fn_00639a10(e: &mut Engine, this: Ptr) -> u32 {
-    u32::from(fn_00639a30(e, this, 7, 0) as u16)
+    u32::from(
+        e.call(0x0063_9a30, &engine_core::args![this, 7u32, 0u32])
+            .i32() as u16,
+    )
 }
 
 // Translated from 00639a30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1378,7 +1392,7 @@ pub fn fn_00639a60(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// of the array at `+0x54` (`00639b00`), the pointer in element `index`'s
 /// slot (`00877a30`, then `00559450`); otherwise null.
 pub fn fn_00639ac0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    if index < u32::from(fn_00639b00(e, this)) {
+    if index < u32::from(e.call(0x0063_9b00, &engine_core::args![this]).u16()) {
         let slot = typed_call!(
             leaf::FAMILY,
             0x0087_7a30,
@@ -1907,7 +1921,9 @@ fn build_precipitation(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) ->
     let mut controller = e.call(FIRST_CONTROLLER_0043B230, &args![root]).u32();
     while controller != 0 {
         if is_kind_of(e, RTTI_EMITTER_CONTROLLER_012024E8, controller) {
-            let word = fn_00639b40(e, Ptr::new(controller));
+            let word = e
+                .call(0x0063_9b40, &engine_core::args![Ptr::<()>::new(controller)])
+                .u32();
             emitter = e
                 .call(KIND_OF_CAST, &args![RTTI_EMITTER_01202540, word])
                 .u32();
@@ -1919,7 +1935,10 @@ fn build_precipitation(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) ->
                 0x9c,
                 &args![0.0f32.to_bits(), 0u32, birth_rate],
             );
-            let rate = f64::from(fn_00639aa0(e, Ptr::new(emitter)));
+            let rate = f64::from(
+                e.call(0x0063_9aa0, &engine_core::args![Ptr::<()>::new(emitter)])
+                    .f32(),
+            );
             let value = x87_mul(rate, fmem(e, birth_rate));
             e.mem.set_u32(birth_rate, x87_store32(value));
             break;
@@ -1951,7 +1970,12 @@ fn build_precipitation(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) ->
             }
         }
         if first_child != 0 {
-            let holder = fn_00639a60(e, Ptr::new(first_child), 0);
+            let holder = e
+                .call(
+                    0x0063_9a60,
+                    &engine_core::args![Ptr::<()>::new(first_child), 0u32],
+                )
+                .u32();
             let object = e.vcall(holder, 0xc, &[]).u32();
             if object != 0 {
                 let child = e.call(CHILD_OBJECT_0045BC00, &args![object, 0u32]).u32();
@@ -2144,32 +2168,36 @@ fn particles(
     let scale = at(0xec);
     let base_speed = e.call(GETTER_004A7BD0, &args![emitter]).f64();
     let speed_range = e.call(GETTER_00495460, &args![emitter]).f64();
-    let random = f64::from(fn_00639780(e));
+    let random = f64::from(e.call(0x0063_9780, &[]).f32());
     let speed = x87_store32(x87_add(
         x87_mul(x87_sub(random, dmem(e, HALF_01011588)), speed_range),
         base_speed,
     ));
     let base = e.call(GETTER_007DF1F0, &args![emitter]).f64();
     let range = e.call(GETTER_00526AC0, &args![emitter]).f64();
-    let random = f64::from(fn_006397c0(e));
+    let random = f64::from(e.call(0x0063_97c0, &[]).f32());
     let declination = x87_store32(x87_add(x87_mul(random, range), base));
     let base = e.call(GETTER_00526AE0, &args![emitter]).f64();
     let range = e.call(GETTER_00759450, &args![emitter]).f64();
-    let random = f64::from(fn_006397c0(e));
+    let random = f64::from(e.call(0x0063_97c0, &[]).f32());
     let plane = x87_store32(x87_add(x87_mul(random, range), base));
     let (plane_sin, plane_cos) = (at(0x34), at(0x80));
     let (sin_declination, cos_declination) = (at(0xf8), at(0x38));
-    fn_00639730(
-        e,
-        f32::from_bits(x87_quiet_bits(plane)),
-        Ptr::new(plane_sin),
-        Ptr::new(plane_cos),
+    e.call(
+        0x0063_9730,
+        &engine_core::args![
+            f32::from_bits(x87_quiet_bits(plane)),
+            Ptr::<()>::new(plane_sin),
+            Ptr::<()>::new(plane_cos)
+        ],
     );
-    fn_00639730(
-        e,
-        f32::from_bits(x87_quiet_bits(declination)),
-        Ptr::new(sin_declination),
-        Ptr::new(cos_declination),
+    e.call(
+        0x0063_9730,
+        &engine_core::args![
+            f32::from_bits(x87_quiet_bits(declination)),
+            Ptr::<()>::new(sin_declination),
+            Ptr::<()>::new(cos_declination)
+        ],
     );
     let z = float_arg(e, cos_declination);
     let y = x87_store32(x87_mul(fld(e, sin_declination), fmem(e, plane_sin)));
@@ -2183,7 +2211,10 @@ fn particles(
         POINT_SCALED_004A3760,
         &args![velocity, x87_quiet_bits(speed), direction],
     );
-    let emitter_scale = x87_store32(f64::from(fn_00639aa0(e, Ptr::new(emitter))));
+    let emitter_scale = x87_store32(f64::from(
+        e.call(0x0063_9aa0, &engine_core::args![Ptr::<()>::new(emitter)])
+            .f32(),
+    ));
     e.mem.set_u32(scale, emitter_scale);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotated));
     let mut box_emitter = 0u32;
@@ -2206,14 +2237,29 @@ fn particles(
             rotated,
         );
         let z = height_bound(e, CLAMP_0040EBD0, scale, rotated_z, translate_z);
-        let y = -x87_div(f64::from(fn_00639b20(e, Ptr::new(box_emitter))), two(e));
+        let y = -x87_div(
+            f64::from(
+                e.call(
+                    0x0063_9b20,
+                    &engine_core::args![Ptr::<()>::new(box_emitter)],
+                )
+                .f32(),
+            ),
+            two(e),
+        );
         let y = x87_store32(y);
         let x = -x87_div(e.call(GETTER_005081B0, &args![box_emitter]).f64(), two(e));
         let x = x87_store32(x);
         corner(e, at(0x584), low, x87_quiet_bits(x), x87_quiet_bits(y), z);
         let z = height_bound(e, CLAMP_00404010, scale, rotated_z, translate_z);
         let y = x87_store32(x87_div(
-            f64::from(fn_00639b20(e, Ptr::new(box_emitter))),
+            f64::from(
+                e.call(
+                    0x0063_9b20,
+                    &engine_core::args![Ptr::<()>::new(box_emitter)],
+                )
+                .f32(),
+            ),
             two(e),
         ));
         let x = x87_store32(x87_div(
@@ -2276,7 +2322,9 @@ fn particles(
         mesh = e
             .call(KIND_OF_CAST, &args![RTTI_MESH_EMITTER_01202500, emitter])
             .u32();
-        let first = fn_00639ac0(e, Ptr::new(mesh), 0);
+        let first = e
+            .call(0x0063_9ac0, &engine_core::args![Ptr::<()>::new(mesh), 0u32])
+            .u32();
         emitter_transform(
             e,
             first,
@@ -2289,7 +2337,9 @@ fn particles(
         let bound = at(0x378);
         let center = at(0x3f0);
         let radius = at(0x3e4);
-        let holder = fn_00639ac0(e, Ptr::new(mesh), 0);
+        let holder = e
+            .call(0x0063_9ac0, &engine_core::args![Ptr::<()>::new(mesh), 0u32])
+            .u32();
         let source = e.call(BOUND_00537B10, &args![holder]).u32();
         copy_words(e, source, bound, 4);
         let source = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bound));
@@ -2323,14 +2373,26 @@ fn particles(
     for particle in 0..u32::from(count) {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
         let temporaries = if box_emitter != 0 {
-            let r = f64::from(fn_00639b20(e, Ptr::new(box_emitter)));
+            let r = f64::from(
+                e.call(
+                    0x0063_9b20,
+                    &engine_core::args![Ptr::<()>::new(box_emitter)],
+                )
+                .f32(),
+            );
             let y = x87_store32(x87_mul(
-                x87_sub(f64::from(fn_00639780(e)), dmem(e, HALF_01011588)),
+                x87_sub(
+                    f64::from(e.call(0x0063_9780, &[]).f32()),
+                    dmem(e, HALF_01011588),
+                ),
                 r,
             ));
             let r = e.call(GETTER_005081B0, &args![box_emitter]).f64();
             let x = x87_store32(x87_mul(
-                x87_sub(f64::from(fn_00639780(e)), dmem(e, HALF_01011588)),
+                x87_sub(
+                    f64::from(e.call(0x0063_9780, &[]).f32()),
+                    dmem(e, HALF_01011588),
+                ),
                 r,
             ));
             corner(
@@ -2351,9 +2413,9 @@ fn particles(
             (at(0x6d0), at(0x6dc))
         } else if cylinder != 0 {
             let radius = e.call(GETTER_005081B0, &args![cylinder]).f64();
-            let distance = x87_store32(x87_mul(f64::from(fn_00639780(e)), radius));
+            let distance = x87_store32(x87_mul(f64::from(e.call(0x0063_9780, &[]).f32()), radius));
             let angle = x87_store32(x87_mul(
-                f64::from(fn_00639780(e)),
+                f64::from(e.call(0x0063_9780, &[]).f32()),
                 fmem(e, TABLE_DIVISOR_011CCB34),
             ));
             let (sine, cosine) = (at(0x43c), at(0x444));
@@ -2365,8 +2427,14 @@ fn particles(
             e.mem.set_u32(point, x);
             let y = x87_store32(x87_mul(x87_load32(distance), fmem(e, sine)));
             e.mem.set_u32(point + 4, y);
-            let offset = x87_sub(f64::from(fn_00639780(e)), dmem(e, HALF_01011588));
-            let height = f64::from(fn_00639b20(e, Ptr::new(cylinder)));
+            let offset = x87_sub(
+                f64::from(e.call(0x0063_9780, &[]).f32()),
+                dmem(e, HALF_01011588),
+            );
+            let height = f64::from(
+                e.call(0x0063_9b20, &engine_core::args![Ptr::<()>::new(cylinder)])
+                    .f32(),
+            );
             e.mem
                 .set_u32(point + 8, x87_store32(x87_mul(height, offset)));
             let moved = e
@@ -2379,13 +2447,13 @@ fn particles(
             (at(0x6f4), at(0x700))
         } else if sphere != 0 {
             let radius = e.call(GETTER_005081B0, &args![sphere]).f64();
-            let distance = x87_store32(x87_mul(f64::from(fn_00639780(e)), radius));
+            let distance = x87_store32(x87_mul(f64::from(e.call(0x0063_9780, &[]).f32()), radius));
             let first_angle = x87_store32(x87_mul(
-                f64::from(fn_00639780(e)),
+                f64::from(e.call(0x0063_9780, &[]).f32()),
                 fmem(e, TABLE_DIVISOR_011CCB34),
             ));
             let second_angle = x87_store32(x87_mul(
-                f64::from(fn_00639780(e)),
+                f64::from(e.call(0x0063_9780, &[]).f32()),
                 fmem(e, TABLE_DIVISOR_011CCB34),
             ));
             let (first_sine, first_cosine) = (at(0x44c), at(0x454));
@@ -2425,7 +2493,7 @@ fn particles(
         // `00639780` times the scaled velocity (`0045bb20`), plus the
         // point (`00439e90`).
         let (times_out, plus_out) = temporaries;
-        let random = x87_store32(f64::from(fn_00639780(e)));
+        let random = x87_store32(f64::from(e.call(0x0063_9780, &[]).f32()));
         let times = e
             .call(
                 POINT_TIMES_0045BB20,
@@ -2444,7 +2512,11 @@ fn particles(
     }
     let block = e.call(NEW_OBJECT, &args![0x2cu32]).u32();
     let additional = if block != 0 {
-        fn_00639830(e, Ptr::new(block), total & 0xffff, 1, 1).addr()
+        e.call(
+            0x0063_9830,
+            &engine_core::args![Ptr::<()>::new(block), total & 0xffff, 1u32, 1u32],
+        )
+        .u32()
     } else {
         0
     };
@@ -2479,7 +2551,10 @@ fn particles(
         BOUND_SET_RADIUS_0063F790,
         &args![bound, x87_quiet_bits(width)],
     );
-    fn_006397f0(e, Ptr::new(bound), 0.0, 0.0, 0.0);
+    e.call(
+        0x0063_97f0,
+        &engine_core::args![Ptr::<()>::new(bound), 0.0f32, 0.0f32, 0.0f32],
+    );
     e.call(SHAPE_SET_BOUND_004A5200, &args![shape, bound]);
     let mut kind = 1u32;
     let object = e.call(ROOT_OBJECT_009611E0, &args![root]).u32();
@@ -2489,7 +2564,9 @@ fn particles(
         != 0
     {
         let object = e.call(ROOT_OBJECT_009611E0, &args![root]).u32();
-        kind = fn_00639a10(e, Ptr::new(object));
+        kind = e
+            .call(0x0063_9a10, &engine_core::args![Ptr::<()>::new(object)])
+            .u32();
     }
     for property in [5u32, 0] {
         if e.call(GET_PROPERTY_00A59D30, &args![model, property]).u32() != 0 {

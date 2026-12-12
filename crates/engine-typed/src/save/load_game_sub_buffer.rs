@@ -41,8 +41,6 @@ const NOT_A_REFERENCE_FORMAT: u32 = 0x0108_2228;
 const PLAYER: u32 = 0x011d_ea3c;
 /// `005636e0` (thiscall, `RET 4`): a reference's animation load from the buffer.
 const REFERENCE_LOAD_ANIMATION: u32 = 0x0056_36e0;
-/// `0081db60` (thiscall, `RET 4`): the load-form buffer's scalar deleting destructor.
-const LOAD_FORM_BUFFER_DELETE: u32 = 0x0081_db60;
 /// `00928a50` (`MiddleHighProcess::LoadCharController`, `RET 4`).
 const PROCESS_LOAD_CHAR_CONTROLLER: u32 = 0x0092_8a50;
 /// `00562ed0` `TESObjectREFR::LoadHavokData` (thiscall, `RET 4`).
@@ -490,7 +488,11 @@ fn warn_with_form(e: &mut Engine, format: u32, form: u32) {
 /// The load-form buffer's deleting destructor when there is one (`0081db60` with 1).
 fn delete_load_form_buffer(e: &mut Engine, buffer: u32) {
     if buffer != 0 {
-        e.call(LOAD_FORM_BUFFER_DELETE, &args![buffer, 1u32]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_db60,
+            crate::magic::projectiles::load_game_buffer_delete(e, crate::word_as(buffer), 1u32)
+        );
     }
 }
 

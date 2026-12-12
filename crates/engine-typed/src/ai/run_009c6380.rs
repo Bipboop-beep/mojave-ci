@@ -10,41 +10,53 @@
 
 use super::FAMILY;
 use engine_core::ptr::Ptr;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
-/// `0043b300` (unnamed, `modelloader`): `cdecl` (an `NiRTTI`, an object); whether the
-/// object is of that class.
-const IS_KIND_OF: u32 = 0x0043_b300;
 /// The `NiRTTI` of `BSBlastNode` (`0x01202e7c`, by the name its static initializer gives it).
 const RTTI_BS_BLAST_NODE: u32 = 0x0120_2e7c;
-/// `0045bb80` (unnamed, `tes`): `thiscall`; the address of the node's point.
-const NODE_POINT: u32 = 0x0045_bb80;
-/// `0043b480` / `0043b4a0` (unnamed, `modelloader`): a node's child count and child
-/// `index` (`RET 4`).
-const CHILD_COUNT: u32 = 0x0043_b480;
-const CHILD_AT: u32 = 0x0043_b4a0;
 
 // Typed from 009c6380
-/// Unnamed in the engine map (`thiscall`, `RET 8`; `this` is only passed on): whether `node`
-/// or a node below it is a `BSBlastNode` (`0043b300`); the first one found copies its point
-/// (`0045bb80`, three words) to `out`. The children (slot `+0xc` node, `0043b480`,
-/// `0043b4a0`) are searched until one is found. False for no node.
 pub fn find_first_blast_node(e: &mut Engine, this: Ptr, node: u32, out: u32) -> bool {
     if node == 0 {
         return false;
     }
     let mut found = false;
-    if e.call(IS_KIND_OF, &args![RTTI_BS_BLAST_NODE, node]).u8() != 0 {
+    if u8::from(typed_call!(
+        crate::draw_f::FAMILY,
+        0x0043_b300,
+        crate::draw_f::helpers::is_kind_of(
+            e,
+            crate::word_as(RTTI_BS_BLAST_NODE),
+            crate::word_as(node)
+        )
+    )) != 0
+    {
         found = true;
-        let point = e.call(NODE_POINT, &args![node]).u32();
+        let point = typed_call!(
+            crate::draw::FAMILY,
+            0x0045_bb80,
+            crate::draw::packet::world_translate(e, crate::word_as(node))
+        );
         let words = e.mem.bytes(point, 0xc);
         e.mem.write(out, &words);
     }
     let children = e.vcall(node, 0xc, &[]).u32();
     if children != 0 {
         let mut index = 0u32;
-        while !found && index < e.call(CHILD_COUNT, &args![children]).u32() {
-            let child = e.call(CHILD_AT, &args![children, index]).u32();
+        while !found
+            && index
+                < u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b480,
+                    crate::dispatch::scene::child_count(e, crate::word_as(children))
+                ))
+        {
+            let child = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4a0,
+                crate::dispatch::scene::child(e, crate::word_as(children), crate::word_as(index))
+            )
+            .addr();
             found |= typed_call!(
                 FAMILY,
                 0x009c_6380,

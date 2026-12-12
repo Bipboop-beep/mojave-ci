@@ -309,7 +309,7 @@ pub fn repair_services_menu_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_007b7500(e, this);
+    e.call(0x007b_7500, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -343,7 +343,7 @@ pub fn repair_services_menu_create(e: &mut Engine, vendor: u32) -> u32 {
         return 0;
     }
     let interface = e.call(INTERFACE_MANAGER, &args![]).u32();
-    let class = fn_007b7890(e);
+    let class = e.call(0x007b_7890, &[]).u32();
     let old = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
@@ -354,7 +354,7 @@ pub fn repair_services_menu_create(e: &mut Engine, vendor: u32) -> u32 {
     e.set_global(SERVICES_MENU, menu);
     if services_me(e) != 0 {
         let class = e.vcall(services_me(e), 0x34, &args![]).u32();
-        if class == fn_007b7890(e) {
+        if class == e.call(0x007b_7890, &[]).u32() {
             return finish_services_create(e, root, vendor);
         }
     }
@@ -376,7 +376,13 @@ pub fn repair_services_menu_create(e: &mut Engine, vendor: u32) -> u32 {
 fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
     let menu = services_me(e);
     e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
-    if !fn_007b78a0(e, Ptr::new(services_me(e))) {
+    if !e
+        .call(
+            0x007b_78a0,
+            &engine_core::args![Ptr::<()>::new(services_me(e))],
+        )
+        .bool()
+    {
         e.call(PRINT_MESSAGE, &args![CREATION_FAILED_TEXT]);
         return 0;
     }
@@ -411,7 +417,7 @@ fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
         &args![list, container, LIST_TEMPLATE_TEXT],
     );
     let menu = services_me(e);
-    repair_services_menu_update(e, Ptr::new(menu));
+    e.call(0x007b_8b30, &engine_core::args![Ptr::<()>::new(menu)]);
     e.call(SERVICE_START, &args![]);
     let language = e.call(SETTING_STRING, &args![SETTING_011C3CB4]).u32();
     if e.call(STRINGS_00408B20, &args![language, ENGLISH_TEXT])
@@ -652,7 +658,7 @@ pub fn repair_services_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u
                 let item = e
                     .call(LIST_BOX_CURRENT_ITEM, &args![base + REPAIR_LIST])
                     .u32();
-                repair_services_menu_repair_item(e, this, item);
+                e.call(0x007b_7f70, &engine_core::args![this, item]);
                 let cost_trait = e.global::<u32>(REPAIR_COST_TRAIT_011DA7E4);
                 let cost = e.call(TILE_GET_FLOAT, &args![tile, cost_trait]).f64();
                 let cost = e.call(FTOL2, &args![cost]).u32();
@@ -682,7 +688,9 @@ pub fn repair_services_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u
             services_play_sound(e, REPAIR_SOUND_TEXT);
             update_keeping_scroll(e, this);
         }
-        0xf => repair_services_menu_close(e),
+        0xf => {
+            e.call(0x007b_78e0, &[]);
+        }
         _ => {}
     }
 }
@@ -690,7 +698,7 @@ pub fn repair_services_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u
 /// `DoClick`'s `RepairServicesMenu::Update` after Repair (`0x7B7E86`) and Repair All
 /// (`0x7B7F4E`).
 fn update_keeping_scroll(e: &mut Engine, this: Ptr) {
-    repair_services_menu_update(e, this);
+    e.call(0x007b_8b30, &engine_core::args![this]);
 }
 
 /// The repaired condition the vendor reaches: `0040ebd0((setting 011d0ff0 + (setting
@@ -837,7 +845,7 @@ pub fn repair_services_menu_repair_all_func(e: &mut Engine, tile: u32, item: u32
     let trait_id = e.global::<u32>(CAN_REPAIR_TRAIT_011DA7DC);
     if e.call(TILE_IS_TRUE, &args![tile, trait_id]).bool() {
         let menu = services_me(e);
-        repair_services_menu_repair_item(e, Ptr::new(menu), item);
+        e.call(0x007b_7f70, &engine_core::args![Ptr::<()>::new(menu), item]);
     }
 }
 

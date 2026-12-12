@@ -76,7 +76,7 @@ const DEFAULT_BOUND: u32 = 0x011f_4288;
 const ZERO: u32 = 0x0101_1d78;
 
 /// `FLD dword [address]`.
-fn ld(e: &Engine, address: u32) -> f64 {
+pub(super) fn ld(e: &Engine, address: u32) -> f64 {
     x87_load32(e.mem.u32(address))
 }
 
@@ -86,7 +86,7 @@ fn op(e: &Engine, address: u32) -> f64 {
 }
 
 /// `FSTP dword [address]`.
-fn st(e: &mut Engine, address: u32, value: f64) {
+pub(super) fn st(e: &mut Engine, address: u32, value: f64) {
     e.mem.set_u32(address, x87_store32(value));
 }
 

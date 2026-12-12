@@ -437,7 +437,11 @@ pub fn remove_detection_actor(e: &mut Engine, this: Ptr, actor: u32, which: i32)
                 });
                 node = list_next(e, previous);
             } else {
-                e.call(0x0063_f7b0, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             }
             e.call(0x0040_1030, &args![state]);
         } else {
@@ -1272,7 +1276,11 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
         if e.call(0x00ad_8ce0, &args![handle]).u8() == 0 {
             let data = e.call(0x004e_75d0, &args![sound, sound_data]).u32();
             let first = e.mem.u32(data.wrapping_add(4));
-            let flags = e.call(0x005e_39b0, &args![first]).u32() | 2;
+            let flags = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_39b0,
+                crate::forms::run_005e::map_sound_flags(e, crate::word_as(first))
+            ) | 2;
             let file_name = e.call(0x0051_1840, &args![sound]).u32();
             let audio = typed_call!(
                 game_update::FAMILY,

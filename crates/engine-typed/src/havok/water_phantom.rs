@@ -2,6 +2,7 @@
 //! the object kept at `+0x24` of the world found through the second collidable. Runs on the
 //! Havok and main threads; no floats.
 
+use super::phantom::event_world;
 use engine_core::{args, Engine};
 
 /// Size of the local block `phantomEnterEvent` and `phantomLeaveEvent` pass on.
@@ -16,19 +17,6 @@ const ACCEPTED_SHAPE_KIND: u32 = 0x1b;
 const RESULT_FLAG_ADDRESS: u32 = 0x0063_2c60;
 /// Size of the ray-cast result block `castRayWithCollector` builds.
 const RAY_RESULT_SIZE: u32 = 0x4c;
-
-/// The object the event is forwarded to: from the second collidable (`other`) take the signed
-/// byte at `+0x10` (its owner offset), read the word `+8` of the object at `other + offset`;
-/// when that is not 0, the word at `+0x350` of it. Answers 0 when the word is 0.
-fn event_world(e: &mut Engine, other: u32) -> u32 {
-    let owner_offset = e.mem.i8(other.wrapping_add(0x10)) as i32 as u32;
-    let owner_word = e.mem.u32(other.wrapping_add(owner_offset).wrapping_add(8));
-    if owner_word == 0 {
-        0
-    } else {
-        e.mem.u32(owner_word.wrapping_add(0x350))
-    }
-}
 
 /// Runs virtual slot `slot` of the object at `+0x24` of `world` on the event block built from
 /// the two collidables.
@@ -78,15 +66,6 @@ pub fn phantom_leave_event(e: &mut Engine, _this: u32, first: u32, other: u32) {
 }
 
 // Typed from 00c9e700
-/// `bhkWaterPhantomCallbackShape::castRayWithCollector` (Xbox PDB): takes the stack words
-/// `(first, other, collector)`. With the allocation-scope word set to 0x10 it reads the list
-/// `other + 0xC`; when the list exists, its word at `+8` is not 0, its first word (the entry)
-/// is not 0, the entry's word at `+0xC` is 0x1B and its word at `+0x10` (the shape) is not 0,
-/// it builds a result block (`+0x10` = 1.0f, `+0x14` = -1, `+0x20` = -1, `+0x40` = 0), runs
-/// virtual slot 0x20 of the shape on `(flag byte, first, block)`, reads the flag with
-/// `00632c60` on the block and, when it is not 0, runs virtual slot 0 of the collector on
-/// `(other, block)`. The scope word is restored at the end.
-/// Virtual method: the first word is `this` (`ECX` in the exe), which the body never reads.
 pub fn cast_ray_with_collector(e: &mut Engine, _this: u32, first: u32, other: u32, collector: u32) {
     let word = e.tls() + SCOPE_WORD;
     let saved = e.mem.u32(word);

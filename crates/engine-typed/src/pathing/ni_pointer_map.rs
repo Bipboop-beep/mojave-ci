@@ -6,9 +6,6 @@ use crate::{ai, scene};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// Callees: the slot preparation (`00822780`), the map's empty step (`00438af0`) and the block
-/// free (`00aa10f0`).
-const PREPARE_SLOT: u32 = 0x0082_2780;
 const EMPTY_MAP: u32 = 0x0043_8af0;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// The map's vtable (`0106c654`).
@@ -26,7 +23,16 @@ pub fn array_add(e: &mut Engine, this: Ptr<SimpleArray>, object: u32) -> u32 {
     let slot = e
         .get(this, SimpleArray::data)
         .wrapping_add(index.wrapping_mul(4));
-    e.call(PREPARE_SLOT, &args![this, slot, 1u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2780,
+        crate::magic::arrays::construct_elements(
+            e,
+            crate::word_as(this),
+            crate::word_as(slot),
+            1u32
+        )
+    );
     let slot = e
         .get(this, SimpleArray::data)
         .wrapping_add(index.wrapping_mul(4));

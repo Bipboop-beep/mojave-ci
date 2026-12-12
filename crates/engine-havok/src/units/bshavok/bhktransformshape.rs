@@ -478,7 +478,7 @@ pub fn bhk_transform_shape_link(e: &mut Engine, this: Ptr, flag: u32) {
             e.call(INTERLOCKED_INCREMENT, &args![child + 4]);
         }
     } else {
-        fn_00c8c770(e, this);
+        e.call(0x00c8_c770, &engine_core::args![this]);
     }
     e.call(SHAPE_LINK, &args![this, flag]);
 }
@@ -557,7 +557,7 @@ pub fn bhk_transform_shape_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr)
         let has_shape = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_shape {
-            bhk_transform_shape_copy_cinfo(e, this, cinfo);
+            e.call(0x00c8_c410, &engine_core::args![this, cinfo]);
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

@@ -12,9 +12,6 @@ use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0080cd30` (thiscall on a new 0x4c-byte block: caster, spell, effect item; unnamed):
-/// the `DetectLifeEffect` constructor `Copy` uses.
-const CONSTRUCTOR: u32 = 0x0080_cd30;
 /// `ValueModifierEffect::Start` (`0082c000`).
 const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
 /// `ValueModifierEffect::Finish` (`0082c810`).
@@ -23,13 +20,15 @@ const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `0080cec0` (no arguments; unnamed): clears the byte at `011dc034`.
-const CLEAR: u32 = 0x0080_cec0;
 
 // Typed from 0080cd90
 pub fn fn_0080cd90(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0107_9e7c);
-    e.call(0x0080_d930, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_d930,
+        crate::magic::effect_classes::active_effect_destruct_forward(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0080cd60
@@ -62,8 +61,18 @@ pub fn detect_life_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let item = e.mem.u32(base + 0xc);
         let spell = e.mem.u32(base + 8);
         let caster = e.mem.u32(base + 0x28);
-        e.call(CONSTRUCTOR, &args![block, caster, spell, item])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_cd30,
+            crate::magic::effect_classes::detect_life_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(item)
+            )
+        )
+        .addr()
     };
     e.vcall(this.addr(), 0x44, &args![copy]);
     copy
@@ -73,7 +82,11 @@ pub fn detect_life_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 fn clear_for_the_player(e: &mut Engine, this: Ptr) {
     let target = e.call(EFFECT_TARGET, &args![this]).u32();
     if e.vcall(target, 4, &[]).u32() == e.global::<u32>(PLAYER_POINTER) {
-        e.call(CLEAR, &[]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_cec0,
+            crate::magic::hit_effects::clear_hit_flag(e)
+        );
     }
 }
 

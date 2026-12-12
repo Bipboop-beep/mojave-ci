@@ -7,13 +7,6 @@ use crate::native::{float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// CRT `sqrt` helper taking and returning ST0 (`00ec6040`).
-const CRT_SQRT: u32 = 0x00ec_6040;
-/// CRT `sin` and `cos` helpers taking and returning ST0 (`00eca0a0`, `00ec9f70`).
-const CRT_SIN: u32 = 0x00ec_a0a0;
-const CRT_COS: u32 = 0x00ec_9f70;
-/// CRT `acos` taking and returning ST0 (`00eca1d0`).
-const CRT_ACOS: u32 = 0x00ec_a1d0;
 /// The exe's double constants this unit reads: 0.5, -1.0 and -0.25.
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
@@ -29,9 +22,6 @@ const ALLOCATE_TEXT: u32 = 0x00aa_1070;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 /// `"%s: (w=%g,x=%g,y=%g,z=%g)"`.
 const FORMAT_QUATERNION: u32 = 0x0109_c9e8;
-/// `NiQuaternion::operator*` (`00a2bcf0`, the rotation keys' unit; `thiscall` (result,
-/// other), answers `result`).
-const QUATERNION_PRODUCT: u32 = 0x00a2_bcf0;
 /// `00a88970` (unnamed, `cdecl` (result, quaternion)): the quaternion exponential.
 const QUATERNION_EXP: u32 = 0x00a8_8970;
 
@@ -75,11 +65,19 @@ fn log_in<R: Real>(e: &mut Engine, result: u32, q: u32) {
     } else if !(R::ONE > w) {
         R::ZERO
     } else {
-        spill(R::narrow(e.call(CRT_ACOS, &args![w.wide()]).f64()))
+        spill(R::narrow(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_a1d0,
+            crate::crt::math_a::ci_acos(e, w.wide())
+        )))
     };
     let angle_bits = angle.store();
     let a = R::load(angle_bits);
-    let sine = spill(spill(R::narrow(e.call(CRT_SIN, &args![a.wide()]).f64())));
+    let sine = spill(spill(R::narrow(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_a0a0,
+        crate::crt::trig::ci_sin(e, a.wide())
+    ))));
     let magnitude = spill(magnitude(sine));
     let epsilon = ld::<R>(e, SINE_EPSILON);
     let scale = if magnitude < epsilon {
@@ -98,10 +96,6 @@ fn log_in<R: Real>(e: &mut Engine, result: u32, q: u32) {
 }
 
 // Typed from 00a6dc90
-/// The quaternion logarithm, returned by value (`cdecl`, hidden `result` first; no Xbox PDB
-/// name): the angle is pi for `W <= -1` (or NaN), 0 for `W >= 1`, `acos(W)` otherwise; the
-/// vector part is scaled by `angle / sin(angle)` (1 when `|sin| < 0.001`) and `W` becomes 0.
-/// Returns `result`.
 pub fn log(e: &mut Engine, result: Ptr<NiQuaternion>, q: Ptr<NiQuaternion>) -> Ptr<NiQuaternion> {
     if float_precision() {
         log_in::<Main24>(e, result.addr(), q.addr());
@@ -125,18 +119,34 @@ fn intermediate_in<R: Real>(e: &mut Engine, result: u32, first: u32, middle: u32
             let v = ld::<R>(e, middle + 4 * i);
             fst::<R>(e, sum + 4 * i, -v);
         }
-        let product = e
-            .call(QUATERNION_PRODUCT, &args![sum, sum + 0x30, last])
-            .u32();
+        let product = typed_call!(
+            crate::anim_keys::FAMILY,
+            0x00a2_bcf0,
+            crate::anim_keys::quaternion::product(
+                e,
+                crate::word_as(sum),
+                crate::word_as(sum + 0x30),
+                crate::word_as(last)
+            )
+        )
+        .addr();
         let log_last: Ptr<NiQuaternion> = typed_call!(
             super::FAMILY,
             0x00a6_dc90,
             log(e, Ptr::new(sum + 0x40), Ptr::new(product))
         );
         let log_last = log_last.addr();
-        let product = e
-            .call(QUATERNION_PRODUCT, &args![sum, sum + 0x50, first])
-            .u32();
+        let product = typed_call!(
+            crate::anim_keys::FAMILY,
+            0x00a2_bcf0,
+            crate::anim_keys::quaternion::product(
+                e,
+                crate::word_as(sum),
+                crate::word_as(sum + 0x50),
+                crate::word_as(first)
+            )
+        )
+        .addr();
         let log_first: Ptr<NiQuaternion> = typed_call!(
             super::FAMILY,
             0x00a6_dc90,
@@ -161,7 +171,16 @@ fn intermediate_in<R: Real>(e: &mut Engine, result: u32, first: u32, middle: u32
         let z = R::load(e.mem.u32(sum + 0xc));
         fst::<R>(e, scaled + 0xc, quarter * z);
         e.call(QUATERNION_EXP, &args![exponential, scaled]);
-        e.call(QUATERNION_PRODUCT, &args![middle, result, exponential]);
+        typed_call!(
+            crate::anim_keys::FAMILY,
+            0x00a2_bcf0,
+            crate::anim_keys::quaternion::product(
+                e,
+                crate::word_as(middle),
+                crate::word_as(result),
+                crate::word_as(exponential)
+            )
+        );
     });
 }
 
@@ -194,9 +213,11 @@ fn to_angle_axis_in<R: Real>(e: &mut Engine, q: u32, angle: u32, axis: u32) {
     let z = ld::<R>(e, q + 0xc);
     let sum = y * y + x * x;
     let length_squared = spill(sum + z * z);
-    let length = (spill(R::narrow(
-        e.call(CRT_SQRT, &args![length_squared.wide()]).f64(),
-    )))
+    let length = (spill(R::narrow(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6040,
+        crate::crt::math::ci_sqrt(e, length_squared.wide())
+    ))))
     .store();
     // FLD 0.001; FCOMP dword length; TEST AH,0x41: below, equal or unordered go on.
     if ld::<R>(e, SINE_EPSILON) > R::load(length) {
@@ -214,7 +235,11 @@ fn to_angle_axis_in<R: Real>(e: &mut Engine, q: u32, angle: u32, axis: u32) {
     } else if !(R::ONE > w) {
         R::ZERO
     } else {
-        spill(R::narrow(e.call(CRT_ACOS, &args![w.wide()]).f64()))
+        spill(R::narrow(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_a1d0,
+            crate::crt::math_a::ci_acos(e, w.wide())
+        )))
     };
     let a = spill(half_angle);
     fst::<R>(e, angle, a + a);
@@ -228,11 +253,6 @@ fn to_angle_axis_in<R: Real>(e: &mut Engine, q: u32, angle: u32, axis: u32) {
 }
 
 // Typed from 00a6de50
-/// `NiQuaternion::ToAngleAxis` (Xbox PDB): the vector part's length `sqrt(y*y + x*x + z*z)`
-/// (CRT `sqrt`, stored as a float); when 0.001 is above it (ordered) the angle and the axis
-/// are zero. Otherwise the angle is twice `acos(W)` (pi for `W <= -1` or NaN, 0 for
-/// `W >= 1`, each stored as a float first) and the axis the vector part times
-/// `1 / length` (stored as a float).
 pub fn to_angle_axis(e: &mut Engine, this: Ptr<NiQuaternion>, angle: Ptr, axis: Ptr) {
     if float_precision() {
         to_angle_axis_in::<Main24>(e, this.addr(), angle.addr(), axis.addr());
@@ -256,9 +276,6 @@ fn snap_in<R: Real>(e: &mut Engine, q: u32) {
 }
 
 // Typed from 00a6e0f0
-/// Unnamed in the engine map (`thiscall`, no stack word): snaps tiny components to zero.
-/// For `X`, `Y`, `Z`, then `W`: when `|c|` (stored as a float) is not above 1e-8
-/// (`0109afc4`; NaN is above) and `c` is not equal to 0, `c` becomes +0.0.
 pub fn snap(e: &mut Engine, this: Ptr<NiQuaternion>) {
     if float_precision() {
         snap_in::<Main24>(e, this.addr());
@@ -268,9 +285,6 @@ pub fn snap(e: &mut Engine, this: Ptr<NiQuaternion>) {
 }
 
 // Typed from 00a6e190
-/// `NiQuaternion::GetViewerString` (Xbox PDB): `"<name>: (w=..,x=..,y=..,z=..)"` (format
-/// `0109c9e8`, each `%g`) in a text of `strlen(name) + 0x80` bytes from `00aa1070`, written
-/// by `NiSprintf` with each float widened to a `double`. Answers the text.
 pub fn get_viewer_string(e: &mut Engine, this: Ptr<NiQuaternion>, name: Ptr) -> Ptr {
     let length = u32::try_from(e.mem.cstr(name.addr()).len()).unwrap_or(u32::MAX);
     let size = length.wrapping_add(0x80);
@@ -298,14 +312,38 @@ pub fn get_viewer_string(e: &mut Engine, this: Ptr<NiQuaternion>, name: Ptr) -> 
 fn from_angles_in<R: Real>(e: &mut Engine, q: u32, a: u32, b: u32, c: u32) {
     let half = dbl::<R>(e, HALF_DOUBLE);
     let h0 = spill(-R::load(a) * half);
-    let c0 = spill(spill(R::narrow(e.call(CRT_COS, &args![h0.wide()]).f64())));
+    let c0 = spill(spill(R::narrow(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_9f70,
+        crate::crt::trig::ci_cos(e, h0.wide())
+    ))));
     let h1 = spill(R::load(b) * half);
-    let c1 = spill(spill(R::narrow(e.call(CRT_COS, &args![h1.wide()]).f64())));
+    let c1 = spill(spill(R::narrow(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_9f70,
+        crate::crt::trig::ci_cos(e, h1.wide())
+    ))));
     let h2 = spill(-R::load(c) * half);
-    let c2 = spill(spill(R::narrow(e.call(CRT_COS, &args![h2.wide()]).f64())));
-    let s0 = spill(spill(R::narrow(e.call(CRT_SIN, &args![h0.wide()]).f64())));
-    let s1 = spill(spill(R::narrow(e.call(CRT_SIN, &args![h1.wide()]).f64())));
-    let s2 = spill(spill(R::narrow(e.call(CRT_SIN, &args![h2.wide()]).f64())));
+    let c2 = spill(spill(R::narrow(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_9f70,
+        crate::crt::trig::ci_cos(e, h2.wide())
+    ))));
+    let s0 = spill(spill(R::narrow(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_a0a0,
+        crate::crt::trig::ci_sin(e, h0.wide())
+    ))));
+    let s1 = spill(spill(R::narrow(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_a0a0,
+        crate::crt::trig::ci_sin(e, h1.wide())
+    ))));
+    let s2 = spill(spill(R::narrow(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_a0a0,
+        crate::crt::trig::ci_sin(e, h2.wide())
+    ))));
     let p = spill(c2 * c1);
     let qq = spill(s2 * s1);
     let qs0 = qq * s0;
@@ -325,10 +363,6 @@ fn from_angles_in<R: Real>(e: &mut Engine, q: u32, a: u32, b: u32, c: u32) {
 }
 
 // Typed from 00a6e1f0
-/// Sets this quaternion from three angles (no Xbox PDB name): the half angles `-a/2`, `b/2`,
-/// `-c/2` give cosines `c0, c1, c2` and sines `s0, s1, s2`, and with `P = c2 c1`, `Q = s2 s1`
-/// (floats): `W = P c0 + Q s0`, `X = P s0 - Q c0`, `Y = s0 c1 s2 + s1 c0 c2`,
-/// `Z = s2 (c0 c1) - c2 (s0 s1)`.
 pub fn from_angles(e: &mut Engine, this: Ptr<NiQuaternion>, a: f32, b: f32, c: f32) {
     if float_precision() {
         from_angles_in::<Main24>(e, this.addr(), a.to_bits(), b.to_bits(), c.to_bits());

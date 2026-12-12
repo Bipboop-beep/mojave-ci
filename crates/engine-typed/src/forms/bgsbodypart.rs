@@ -24,8 +24,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 /// `BGSBodyPart`'s vtable.
 const BODY_PART_VTABLE: u32 = 0x0104_5404;
-/// Calls slot 4 of the two models (+0x2C, +0x44) (`(part)`).
-const CLEAR_MODELS: u32 = 0x005e_3d50;
 /// `TESModel`'s destructor (`(model)`).
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
 /// `BSStringT<char>`'s destructor (`(string)`).
@@ -126,7 +124,11 @@ const CHUNK_NAM5: u32 = u32::from_le_bytes(*b"NAM5");
 pub fn fn_005e3c60(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, BODY_PART_VTABLE);
-    e.call(CLEAR_MODELS, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_3d50,
+        crate::forms::run_005e::members_slot_1(e, crate::word_as(this))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0051_b950,

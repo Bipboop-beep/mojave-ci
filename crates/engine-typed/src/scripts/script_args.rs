@@ -9,7 +9,7 @@ use engine_core::{args, Engine};
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 
 /// The eight words a script command body gets.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct ScriptArgs {
     pub param_info: u32,
     pub script_data: u32,

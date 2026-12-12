@@ -24,7 +24,6 @@ const CAPSULE_TYPE: u32 = 0x0126_832c;
 /// The world object's scene-object property key (`01267b70`) and the scene object of a
 /// collidable's other owner (`00c85c80`).
 const SCENE_OBJECT_KEY: u32 = 0x0126_7b70;
-const OTHER_SCENE_OBJECT: u32 = 0x00c8_5c80;
 /// `bhkEntityListener::AddEntity` (its exception frame stays by address).
 const ADD_ENTITY: u32 = 0x00c9_a460;
 /// `hkpRigidBody`'s broad-phase update after a warp, `hkpMotionState`'s warp and `hkQuaternion`'s
@@ -104,7 +103,11 @@ pub fn scene_object_of(e: &mut Engine, collidable: Ptr) -> u32 {
     if kind == 2 {
         let other = e.mem.u32(world.wrapping_add(0xc));
         if other != 0 {
-            return e.call(OTHER_SCENE_OBJECT, &args![other, 0u32]).u32();
+            return typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_5c80,
+                crate::havok::world_object::get_av_object(e, crate::word_as(other), 0u32)
+            );
         }
     }
     0

@@ -4,12 +4,7 @@
 use engine_core::abi::RetVal;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
-
-/// `004702f0` (`RET 4`): destroys a chained container's node, deleting it with bit 0 of the flags.
-const NODE_DESTRUCT: u32 = 0x0047_02f0;
-/// `004168a0` (`thiscall`, four `float` words, `RET 0x10`).
-const EXTRADATA_CONSTRUCT: u32 = 0x0041_68a0;
+use engine_core::{entry, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 00633b40
 /// A point times a scalar (`NiPoint3` operator): each of the three floats of `this` multiplied by
@@ -73,7 +68,11 @@ pub fn pop_first_node(e: &mut Engine, this: Ptr) {
     let value = e.mem.u32(node);
     e.mem.set_u32(this.addr(), value);
     e.mem.set_u32(node + 4, 0);
-    e.call(NODE_DESTRUCT, &args![node, 1u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_02f0,
+        crate::scene::containers::list_delete(e, crate::word_as(node), 1u32)
+    );
 }
 
 // Typed from 006404b0
@@ -86,7 +85,18 @@ pub fn extra_data_floats(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u32, d: u
         x87_quiet_bits(c),
         x87_quiet_bits(d),
     );
-    e.call(EXTRADATA_CONSTRUCT, &args![member, a, b, c, d]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_68a0,
+        crate::extra_data::records::rotation_matrix(
+            e,
+            crate::word_as(member),
+            crate::word_as(a),
+            crate::word_as(b),
+            crate::word_as(c),
+            crate::word_as(d)
+        )
+    );
 }
 
 /// This family's part of the batch's `run_*` units, by exe address.

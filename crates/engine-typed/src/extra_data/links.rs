@@ -51,7 +51,6 @@ const VTABLE_EXTRA_OPEN_CLOSE_ACTIVATE_REF: u32 = 0x0101_51a8;
 /// `thiscall(head, &item)`; the remover of a list's head node (`thiscall(node)`).
 pub(super) const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 pub(super) const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// The form type the dropped item search looks for.
 const FORM_TYPE_DROPPED_MATCH: u8 = 0x28;
 /// `BSStringT<char>`'s copy constructor (`thiscall(string, source)`), its constructor from a C
@@ -735,7 +734,11 @@ pub fn remove_activate_child(e: &mut Engine, this: u32, child: u32) {
     while node != 0 && !is_empty(e, node) {
         let entry = e.mem.u32(node);
         if e.mem.u32(entry) == child {
-            e.call(LIST_REMOVE_HEAD, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
             e.call(OPERATOR_DELETE, &args![entry]);
             break;
         }

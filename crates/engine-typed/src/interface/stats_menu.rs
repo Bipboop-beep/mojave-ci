@@ -141,7 +141,6 @@ const USER_LEVEL: i32 = 0x100c;
 /// place.
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const STRING_DESTROY: u32 = 0x0040_37d0;
-const STRING_ASSIGN: u32 = 0x0043_8390;
 /// The formats and texts: `"%d/%d"`, the face image path, the value of 0x14, the body part images
 /// (above 0 and broken), `"_Value"`, `"(%d) %s"`, the player's name line, `"%s"`, `"%s (%d)"`,
 /// `"_xbox_button"`, `"_enabled"`, the arrows up and down.
@@ -199,7 +198,6 @@ const ALLOCATE: u32 = 0x0040_1000;
 /// The lists' callees: the append of the pointed-to word (`005ae3d0`, `RET 4`), the first node's
 /// removal (`0063f7b0`), the nodes' free (`00470470`), the destructor (`0046ffb0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
-const LIST_REMOVE_FIRST: u32 = 0x0063_f7b0;
 /// The `StatusDataList` vtable.
 const STATUS_DATA_LIST_VTABLE: u32 = 0x0101_2650;
 /// The fade controls: add (`00a07c60`, thiscall: trait, target, from, over, loop) and remove.
@@ -1024,7 +1022,15 @@ pub fn stats_menu_update_healing_options(e: &mut Engine, this: Ptr, which: u32) 
                     tile_set_int(e, field(e, at, HEALING_TILE), TRAIT_ENABLED, 1);
                 }
             } else {
-                e.call(STRING_ASSIGN, &args![text, name]);
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0043_8390,
+                    crate::extra_data::object_templates::fn_00438390(
+                        e,
+                        crate::word_as(text),
+                        crate::word_as(name)
+                    )
+                );
             }
             let string = e.mem.u32(text);
             set_text(e, tile, TRAIT_STRING, string);
@@ -1433,7 +1439,11 @@ pub fn fn_007e07f0(e: &mut Engine, this: Ptr) {
                 super::menu_manager::fn_0071f9c0(e, Ptr::new(item), 1)
             );
         }
-        e.call(LIST_REMOVE_FIRST, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 
@@ -1445,7 +1455,11 @@ pub fn fn_007e0850(e: &mut Engine, this: Ptr) {
     while !list_is_empty(e, list) {
         let item = e.mem.u32(list);
         e.call(FREE, &args![item]);
-        e.call(LIST_REMOVE_FIRST, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 
@@ -1756,7 +1770,6 @@ const KNOB_SPEED_SETTING: u32 = 0x011d_b358;
 const KNOB_DISTANCE_SETTING: u32 = 0x011d_b2f0;
 const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
-const STRING_SET: u32 = 0x0043_8470;
 const STRING_GROW: u32 = 0x0040_37f0;
 const STRING_OBJECT_SET: u32 = 0x0050_1c10;
 const STRING_LENGTH: u32 = 0x0040_48e0;
@@ -2572,7 +2585,15 @@ pub fn bs_string_operator_add_assign_ov2(e: &mut Engine, this: Ptr, source: u32)
         return this;
     }
     if e.mem.u32(at) == 0 {
-        e.call(STRING_SET, &args![this, source]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8470,
+            crate::extra_data::object_templates::bs_string_t_set(
+                e,
+                crate::word_as(this),
+                crate::word_as(source)
+            )
+        );
         return this;
     }
     let own = string_length(e, at);
@@ -2651,7 +2672,6 @@ const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
 const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
 const AV_LIST_BOX_ADD_ITEM: u32 = 0x0075_4690;
 const MISC_STAT_NAME: u32 = 0x0078_a260;
-const GET_DEFAULT_OBJECT: u32 = 0x0058_db10;
 const METER_LABEL: u32 = 0x007b_52a0;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 /// `Create`'s texts: the menu file, the failure message, the list template, the black image, the
@@ -3025,7 +3045,15 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
     ))
     .u16();
     tile_set_int(e, tile, USER_LEVEL, i32::from(level));
-    e.call(STRING_ASSIGN, &args![text, LIST_TEMPLATE_TEXT]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8390,
+        crate::extra_data::object_templates::fn_00438390(
+            e,
+            crate::word_as(text),
+            crate::word_as(LIST_TEMPLATE_TEXT)
+        )
+    );
     for (section, list, container) in [(0u32, SPECIAL_LIST, 0xa8), (2, SKILL_LIST, 0xac)] {
         let template = e.mem.u32(text);
         let menu = open_menu(e);
@@ -3141,7 +3169,14 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
     let black = field(e, open_menu(e), BLACK_TILE);
     tile_set_int(e, black, TRAIT_VISIBLE, 0);
     for (default, record, option_tile, callback) in HEALING_DEFAULTS {
-        let object = e.call(GET_DEFAULT_OBJECT, &args![default]).u32();
+        let object = typed_call!(
+            crate::forms::FAMILY,
+            0x0058_db10,
+            crate::forms::bgs_default_object_manager::get_default_object(
+                e,
+                crate::word_as(default)
+            )
+        );
         let item = e
             .call(
                 DYNAMIC_CAST,
@@ -3206,7 +3241,15 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
     );
     for (setting, name) in METER_NAMES {
         let label = in_place::setting_text(e, setting);
-        e.call(STRING_ASSIGN, &args![text, label]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8390,
+            crate::extra_data::object_templates::fn_00438390(
+                e,
+                crate::word_as(text),
+                crate::word_as(label)
+            )
+        );
         e.call(METER_LABEL, &args![text]);
         let string = e.mem.u32(text);
         let id = e.call(ADD_USER_TRAIT, &args![name, u32::MAX]).i32();
@@ -3981,7 +4024,15 @@ fn stage_lines(e: &mut Engine, this: Ptr, text: u32, slot: u32, tile_offset: u32
             .u32();
         tile_set_int(e, line, TRAIT_INDEX, index);
         index = index.wrapping_add(1);
-        e.call(STRING_ASSIGN, &args![text, prefix]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8390,
+            crate::extra_data::object_templates::fn_00438390(
+                e,
+                crate::word_as(text),
+                crate::word_as(prefix)
+            )
+        );
         let key = field(e, item(e, node), 0x10);
         let abbreviation = typed_call!(
             crate::forms::FAMILY,

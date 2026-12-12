@@ -11,8 +11,13 @@
 //! **Floats.** The main thread's precision: plain `f32`; the x87 steps of the longer functions
 //! go through engine-core's helpers in the exe's order.
 
+use super::hotkeys_wheel::set_trait_from_int as set_int;
 use super::interface_cpp::in_place;
 use super::interface_cpp_p2::interface_play_menu_sound;
+use super::item_mod_menu::get_float;
+use super::item_mod_menu::set_float;
+use super::lock_pick_menu::float_min;
+use super::lock_pick_menu::setting_float as setting_value;
 use super::{item_list_box, map_menu};
 use crate::dispatch;
 use engine_core::prelude::*;
@@ -37,37 +42,26 @@ const REPAIR_LIST: u32 = 0x5c;
 /// Tile traits.
 const TRAIT_0XFA9: i32 = 0xfa9;
 
-/// `ListBox<ItemChange *>::ListBox<ItemChange *>`.
-const LIST_BOX_CONSTRUCTOR: u32 = 0x0073_0810;
 /// The list box's destructor body.
 const LIST_BOX_DESTRUCTOR: u32 = 0x0073_08e0;
 /// `Tile::TextToTrait` (cdecl, one word).
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// `Tile::RemoveFadeControl` (`this`, trait).
 const TILE_REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
-/// `operator delete` (cdecl, block).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `Tile::ReadFile` (`this` + file name), `Tile::GetMenu`.
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
 /// `Menu::SetMenuTile` (`this`, tile, flag).
 const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-/// Sets the byte at +0x1c of `this` to 1 (on a menu `bRenderedMenu`).
-const SET_BYTE_AT_0X1C: u32 = 0x0086_7a20;
 /// The print function the menu reports a missing tile with (cdecl).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// Reads a float trait of a tile (`this`, trait; result in ST0).
 const GET_FLOAT_TRAIT: u32 = 0x00a0_11b0;
-/// Sets a float trait of a tile (`this`, trait, value, flag).
-const SET_FLOAT_TRAIT: u32 = 0x00a0_12d0;
 /// `Tile::GetMaximumDepth` (no arguments; result in ST0).
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 /// `ListBox<unsigned int>::Initialize` (`this`, container tile, template) and a list box call
 /// with one word (`007a1950(0, word)` behind it).
 const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
-const LIST_BOX_WITH_FLAG: u32 = 0x007a_1930;
-/// `Tile::Poke` (`this`, trait, float).
-const TILE_POKE: u32 = 0x00a0_1290;
 /// `Menu::PrepForVisibility` (`this`, flag).
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 /// The `Menu` destructor body.
@@ -82,10 +76,6 @@ const STACKING_TYPE_TWO: u32 = 0x0107_04e8;
 const TRAIT_STACKING_TYPE: i32 = 0xfa7;
 const TRAIT_DEPTH: i32 = 0xfad;
 
-/// Tile functions: the integer setter, the string setter, the float getter and setter, the
-/// child by id, `Tile::IsTrue`, `Tile::HasFadeControl`, `Tile::AddFadeControl`.
-const TILE_SET_INT: u32 = 0x0070_0320;
-const TILE_SET_STRING: u32 = 0x00a0_1350;
 const TILE_HAS_FADE_CONTROL: u32 = 0x00a0_7ed0;
 const TILE_ADD_FADE_CONTROL: u32 = 0x00a0_7c60;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
@@ -100,8 +90,6 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const SIX_TENTHS_DOUBLE: u32 = 0x0102_90b8;
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 const TWO_FIFTY_FIVE_DOUBLE: u32 = 0x0101_e568;
-/// The list box's unfiltered count.
-const LIST_BOX_NUM_UNFILTERED: u32 = 0x0071_ae60;
 
 /// The `float`s the error message's fade control is given: `255.0`, `64.0`, `2.0`.
 const FULL_ALPHA_FLOAT: u32 = 0x0102_3cd8;
@@ -110,37 +98,24 @@ const TWO_FLOAT: u32 = 0x0101_62c0;
 
 // Callees and data of the clicked, repaired and entered menu.
 const PLAY_MENU_SOUND: u32 = 0x0071_7280;
-const SET_INVENTORY_MENU_VISIBLE: u32 = 0x0070_48f0;
 const UPDATE_INVENTORY_MENU: u32 = 0x0078_2a90;
 const GET_WORN: u32 = 0x004b_ddd0;
 /// The audio object (`BSAudio::GetInstance`), the sound lookup and play.
 const AUDIO_OBJECT: u32 = 0x011f_6d98;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-/// `ListBox<ItemChange *>::GetCurrentItem` and `RemoveItem`.
-const LIST_BOX_REMOVE_ITEM: u32 = 0x0071_a5c0;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
 const HEALTH_FORM_GET_FORM_HEALTH: u32 = 0x0048_73d0;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
-const ALLOCATE: u32 = 0x0040_1000;
-const EXTRA_LIST_CONSTRUCT: u32 = 0x0041_0360;
-const EXTRA_DUPLICATE_FOR_CONTAINER: u32 = 0x0041_2380;
-const EXTRA_SET_COUNT: u32 = 0x0041_9ad0;
-const EXTRA_SET_HEALTH: u32 = 0x0041_9970;
-const EXTRA_GET_COUNT: u32 = 0x0041_8770;
-const EXTRA_SET_SCRIPT_LOCALS: u32 = 0x0041_9f80;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
-const LIST_REMOVE_FIRST: u32 = 0x0063_f7b0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
-const FTOL2: u32 = 0x00ec_62c0;
 const FORMAT: u32 = 0x0040_6d00;
-const COPY: u32 = 0x0040_6d30;
 const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
 const ROUND_FLOAT: u32 = 0x004b_d510;
 const ARMOR_RATING: u32 = 0x004b_e060;
@@ -148,15 +123,10 @@ const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_INDEX: u32 = 0x011d_a7d8;
 const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
-const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 const GET_REPAIR_ITEM_GROUP: u32 = 0x004d_4bd0;
 const COMPARE_STRINGS: u32 = 0x0040_8b20;
 const ROUND_NEAREST: u32 = 0x0047_6b20;
-const EXTRA_HAS_WEAPON_MODS: u32 = 0x0041_8ba0;
 const GET_FULL_NAME: u32 = 0x004b_e2d0;
-const LIST_BOX_ADD_ITEM: u32 = 0x0071_a320;
-const TILE_GET_VALUE_Q: u32 = 0x00a0_0e90;
-const VALUE_CLEAR_ACTIONS: u32 = 0x00a0_9200;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
@@ -169,8 +139,6 @@ const HEADLINE_SETTING: u32 = 0x011d_4378;
 const CONDITION_TITLE_SETTING: u32 = 0x011d_4030;
 const VALUE_TITLE_SETTING: u32 = 0x011d_4da4;
 const VALUE_CAPTION_SETTING: u32 = 0x011d_29f4;
-const FLOAT_MAX: u32 = 0x0040_4010;
-const APPEND: u32 = 0x0040_6d50;
 /// Formats and texts.
 const PERCENT_TEXT: u32 = 0x0101_2320;
 const PERCENT_FORMAT: u32 = 0x0107_34b0;
@@ -201,32 +169,23 @@ fn me(e: &Engine) -> u32 {
     e.global::<u32>(REPAIR_MENU)
 }
 
-/// `00403e20` (in place): a float setting's value address (its +4, or the empty setting's).
-fn setting_value(e: &mut Engine, setting: u32) -> u32 {
-    if setting == 0 {
-        e.mem.set_u32(EMPTY_SETTING_VALUE, 0);
-        EMPTY_SETTING_VALUE
-    } else {
-        setting.wrapping_add(4)
-    }
-}
-
-/// The address `00403e20` answers for no setting, after storing 0.
-const EMPTY_SETTING_VALUE: u32 = 0x0120_2800;
-
 /// The tile word at `offset` of the open menu.
 fn menu_tile(e: &Engine, offset: u32) -> u32 {
     e.mem.u32(me(e).wrapping_add(offset))
 }
 
 // Typed from 007b5400
-/// `RepairMenu::RepairMenu` (Xbox PDB): constructs the `Menu` base, stores the class's vtable,
-/// constructs the repair list at +0x5c and looks up the four trait ids the menu keeps in
-/// statics. Returns `this`.
 pub fn repair_menu_repair_menu(e: &mut Engine, this: Ptr) -> Ptr {
     super::menu_manager::menu_base(e, this.addr());
     e.mem.set_u32(this.addr(), REPAIR_MENU_VTABLE);
-    e.call(LIST_BOX_CONSTRUCTOR, &args![this.byte_add(REPAIR_LIST)]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_0810,
+        crate::interface::barter_menu::list_box_item_change_list_box(
+            e,
+            crate::word_as(this.byte_add(REPAIR_LIST))
+        )
+    );
     for (name, slot) in [
         (0x0106_ed20u32, TITLE_TRAIT),
         (0x0106_ed18, VALUE_TRAIT),
@@ -246,7 +205,6 @@ pub fn repair_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007b54c0
-/// `RepairMenu::AttachTileByID` (Xbox PDB): stores `tile` as `pTiles[id]` when `0 <= id < 13`.
 pub fn repair_menu_attach_tile_by_id(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     if (0..0xd).contains(&id) {
         e.mem.set_u32(this.addr() + 0x28 + 4 * id as u32, tile);
@@ -254,12 +212,14 @@ pub fn repair_menu_attach_tile_by_id(e: &mut Engine, this: Ptr, id: i32, tile: u
 }
 
 // Typed from 007b54f0
-/// `RepairMenu::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor and, when bit 0 of
-/// `flags` is set, frees the object. Returns `this`.
 pub fn repair_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x007b_5770, fn_007b5770(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -277,8 +237,6 @@ pub fn fn_007b5730(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 007b5770
-/// The `RepairMenu` destructor: stores the class's vtable, removes the fade control `0xfa9` of
-/// the tile at +0x48, clears `pMe`, destroys the repair list and runs the `Menu` destructor.
 pub fn fn_007b5770(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), REPAIR_MENU_VTABLE);
     let tile = e.mem.u32(this.addr().wrapping_add(0x48));
@@ -325,7 +283,11 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
     let menu = me(e);
     e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
     let menu = me(e);
-    e.call(SET_BYTE_AT_0X1C, &args![menu]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_7a20,
+        crate::save::calendar::fn_00867a20(e, crate::word_as(menu))
+    );
     if !typed_call!(super::FAMILY, 0x007b_5730, fn_007b5730(e, Ptr::new(me(e)))) {
         e.call(PRINT_MESSAGE, &args![MISSING_TILE_MESSAGE]);
         return 0;
@@ -341,9 +303,16 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
     };
     if matches {
         let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
-        e.call(
-            SET_FLOAT_TRAIT,
-            &args![root, TRAIT_DEPTH, x87_store32(depth), true],
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_12d0,
+            crate::dispatch::tile::set_float(
+                e,
+                crate::word_as(root),
+                crate::word_as(TRAIT_DEPTH),
+                crate::word_as(x87_store32(depth)),
+                crate::word_as(true)
+            )
         );
     }
     let container = e.mem.u32(me(e).wrapping_add(0x2c));
@@ -353,11 +322,19 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
         &args![list, container, ITEM_TEMPLATE_NAME],
     );
     let list = me(e).wrapping_add(REPAIR_LIST);
-    e.call(LIST_BOX_WITH_FLAG, &args![list, 0u32]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007a_1930,
+        crate::interface::map_menu::fn_007a1930(e, crate::word_as(list), 0u8)
+    );
     for offset in [0x3cu32, 0x50] {
         let trait_id = e.global::<u32>(VALUE_TRAIT);
         let tile = e.mem.u32(me(e).wrapping_add(offset));
-        e.call(TILE_POKE, &args![tile, trait_id, 1.0f32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1290,
+            crate::dispatch::tile::poke(e, crate::word_as(tile), crate::word_as(trait_id), 1.0f32)
+        );
     }
     let menu = me(e);
     e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 1u32]);
@@ -365,17 +342,42 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
 }
 
 // Typed from 007b6970
-/// `RepairMenu::ShowErrorMessage` (Xbox PDB; `RET 4`: the text): shows it in the tile at +0x48
-/// (and that tile, hiding the one at +0x4c) and, unless it has one, gives it a fade control on
-/// its alpha (`0xfa9`: 255, 64, 2.0, 1).
 pub fn repair_menu_show_error_message(e: &mut Engine, this: Ptr, text: u32) {
     let base = this.addr();
     let tile = e.mem.u32(base + 0x48);
-    e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, text, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfc4u32),
+            crate::word_as(text),
+            1u8
+        )
+    );
     let tile = e.mem.u32(base + 0x4c);
-    e.call(TILE_SET_INT, &args![tile, 0xfa3u32, 0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfa3u32),
+            crate::word_as(0u32)
+        )
+    );
     let tile = e.mem.u32(base + 0x48);
-    e.call(TILE_SET_INT, &args![tile, 0xfa3u32, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfa3u32),
+            crate::word_as(1u32)
+        )
+    );
     let tile = e.mem.u32(base + 0x48);
     if !e.call(TILE_HAS_FADE_CONTROL, &args![tile, 0xfa9u32]).bool() {
         let full = x87_quiet_bits(e.global::<u32>(FULL_ALPHA_FLOAT));
@@ -390,28 +392,48 @@ pub fn repair_menu_show_error_message(e: &mut Engine, this: Ptr, text: u32) {
 }
 
 // Typed from 007b6a00
-/// `RepairMenu::DoLeave` (Xbox PDB; `RET 8`: id, tile): id 0xe hides the tile at +0x4c and, when
-/// the list has more than one item, the one at +0x48.
 pub fn repair_menu_do_leave(e: &mut Engine, this: Ptr, id: i32, _tile: u32) {
     if id != 0xe {
         return;
     }
     let base = this.addr();
     let tile = e.mem.u32(base + 0x4c);
-    e.call(TILE_SET_INT, &args![tile, 0xfa3u32, 0u32]);
-    if e.call(LIST_BOX_NUM_UNFILTERED, &args![base + REPAIR_LIST])
-        .u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfa3u32),
+            crate::word_as(0u32)
+        )
+    );
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::interface::FAMILY,
+        0x0071_ae60,
+        crate::interface::item_list_box::list_box_num_unfiltered(
+            e,
+            crate::word_as(base + REPAIR_LIST)
+        )
+    ))
+    .u32()
         > 1
     {
         let tile = e.mem.u32(base + 0x48);
-        e.call(TILE_SET_INT, &args![tile, 0xfa3u32, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfa3u32),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 
 // Typed from 007b6a50
-/// `RepairMenu::DoGamepadUpEvent` (Xbox PDB; `RET 8`: a button code and an unused word): codes 6
-/// and 10 play menu sound 3 and click (vtable +0xc) id 0xc. Returns false (the code never sets
-/// its result).
 pub fn repair_menu_do_gamepad_up_event(
     e: &mut Engine,
     this: Ptr,
@@ -426,9 +448,6 @@ pub fn repair_menu_do_gamepad_up_event(
 }
 
 // Typed from 007b6fb0
-/// `RepairMenu::ResetMenu` (Xbox PDB, no arguments): empties the list (vtable +0x1c), clears
-/// `pBrokenItem`, moves the focus to tile 0xe (vtable +0x14), removes the fade control of the
-/// tile at +0x48 and hides it.
 pub fn repair_menu_reset_menu(e: &mut Engine) {
     let list = me(e) + REPAIR_LIST;
     e.vcall(list, 0x1c, &args![]);
@@ -438,26 +457,19 @@ pub fn repair_menu_reset_menu(e: &mut Engine) {
     let tile = menu_tile(e, 0x48);
     e.call(TILE_REMOVE_FADE_CONTROL, &args![tile, TRAIT_0XFA9]);
     let tile = menu_tile(e, 0x48);
-    e.call(TILE_SET_INT, &args![tile, 0xfa3u32, 0u32]);
-}
-
-/// `0040ebd0`: the smaller of two floats (`a` when `b > a`, else `b`, also when either is NaN),
-/// quieted as its `FLD` does.
-fn float_min(a: u32, b: u32) -> f64 {
-    let (a, b) = (x87_load32(a), x87_load32(b));
-    if b > a {
-        a
-    } else {
-        b
-    }
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfa3u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 007b57f0
-/// `RepairMenu::InitFunc` (Xbox PDB, `cdecl`: a tile and its `ItemChange`): with both, gives the
-/// tile trait `0xfaa` 0xe, shows it (`0xfa3`) when its index (`0xfac`) is not below `0.0`, sets
-/// the health bar (`0xfb1` of child 0xf) to the item's health times 0.6, marks a worn item
-/// (`0xfa3` of the tile list's element), and sets `0x1004` to the condition the broken item
-/// would reach repaired with it (`GetRepairedCondition / 100`, at most 1).
 pub fn repair_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     if tile == 0 || item == 0 {
         return;
@@ -605,33 +617,6 @@ fn set_true(e: &mut Engine, tile: u32, trait_id: u32) -> bool {
     )
 }
 
-/// `Tile::GetFloat` (the dispatch family's).
-fn get_float(e: &mut Engine, tile: u32, trait_id: i32) -> f32 {
-    typed_call!(
-        dispatch::FAMILY,
-        0x00a0_11b0,
-        dispatch::tile::get_float(e, Ptr::new(tile), trait_id)
-    )
-}
-
-/// `Tile::SetFloat` with the flag 1 (the dispatch family's), the float's bits.
-fn set_float(e: &mut Engine, tile: u32, trait_id: i32, bits: u32) {
-    typed_call!(
-        dispatch::FAMILY,
-        0x00a0_12d0,
-        dispatch::tile::set_float(e, Ptr::new(tile), trait_id, f32::from_bits(bits), 1)
-    );
-}
-
-/// `Tile::SetInt` (the dispatch family's).
-fn set_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
-    typed_call!(
-        dispatch::FAMILY,
-        0x0070_0320,
-        dispatch::tile::set_int(e, Ptr::new(tile), trait_id, value)
-    );
-}
-
 // Typed from 007b5b40
 /// `RepairMenu::DoClick` (Xbox PDB; `RET 8`: id, tile; without a tile an id below 13 takes
 /// `pTiles[id]`). Id 0xc plays sound `0x24` and shows the inventory menu again. Id 0xe, when
@@ -649,7 +634,11 @@ pub fn repair_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     let base = this.addr();
     if id == 0xc {
         e.call(PLAY_MENU_SOUND, &args![0x24u32]);
-        e.call(SET_INVENTORY_MENU_VISIBLE, &args![1u32, 0u32, 0u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_48f0,
+            crate::interface::interface_cpp::interface_set_inventory_menu_visible(e, 1u8, 0u8, 0u8)
+        );
         return;
     }
     if id != 0xe {
@@ -853,23 +842,68 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
         let new_slot = locals.addr();
         let old_slot = locals.addr() + 4;
         e.mem.set_u32(old_slot, old);
-        let block = e.call(ALLOCATE, &args![0x20u32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x20u32)
+        )
+        .addr();
         let list = if block != 0 {
-            e.call(EXTRA_LIST_CONSTRUCT, &args![block]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0041_0360,
+                crate::cell_refs::extra_list::data_list_new(e, crate::word_as(block))
+            )
         } else {
             0
         };
         e.mem.set_u32(new_slot, list);
-        let count = low_word_signed(e.call(EXTRA_GET_COUNT, &args![old]).u32());
-        e.call(EXTRA_DUPLICATE_FOR_CONTAINER, &args![list, old]);
-        e.call(EXTRA_SET_COUNT, &args![list, 1u32]);
-        e.call(EXTRA_SET_HEALTH, &args![list, x87_quiet_bits(fraction)]);
+        let count = low_word_signed(u32::from(typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_8770,
+            crate::extra_data::access::count(e, crate::word_as(old))
+        )));
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_2380,
+            crate::extra_data::copy::duplicate_for_container(
+                e,
+                crate::word_as(list),
+                crate::word_as(old)
+            )
+        );
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_9ad0,
+            crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(1u32))
+        );
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_9970,
+            crate::extra_data::access::set_health(
+                e,
+                crate::word_as(list),
+                crate::word_as(x87_quiet_bits(fraction))
+            )
+        );
         e.call(MISC_STAT_INCREMENT, &args![0x22u32]);
         let broken = broken_item(e);
         let lists = e.mem.u32(broken);
-        e.call(LIST_REMOVE_FIRST, &args![lists]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(lists))
+        );
         if count > 1 {
-            e.call(EXTRA_SET_COUNT, &args![old, count - 1]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_9ad0,
+                crate::extra_data::access::set_count(
+                    e,
+                    crate::word_as(old),
+                    crate::word_as(count - 1)
+                )
+            );
         }
         let mut stacked = false;
         let mut node = e.mem.u32(entry);
@@ -885,9 +919,21 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
                     .bool()
                 {
                     let other = e.mem.u32(node);
-                    let other_count = low_word_signed(e.call(EXTRA_GET_COUNT, &args![other]).u32());
+                    let other_count = low_word_signed(u32::from(typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_8770,
+                        crate::extra_data::access::count(e, crate::word_as(other))
+                    )));
                     let other = e.mem.u32(node);
-                    e.call(EXTRA_SET_COUNT, &args![other, other_count + 1]);
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_9ad0,
+                        crate::extra_data::access::set_count(
+                            e,
+                            crate::word_as(other),
+                            crate::word_as(other_count + 1)
+                        )
+                    );
                     let slot = node;
                     let broken = broken_item(e);
                     let lists = e.mem.u32(broken);
@@ -906,7 +952,15 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
                 e.call(LIST_APPEND, &args![lists, new_slot]);
             } else {
                 let old = e.mem.u32(old_slot);
-                e.call(EXTRA_SET_HEALTH, &args![old, x87_quiet_bits(fraction)]);
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_9970,
+                    crate::extra_data::access::set_health(
+                        e,
+                        crate::word_as(old),
+                        crate::word_as(x87_quiet_bits(fraction))
+                    )
+                );
                 let broken = broken_item(e);
                 let lists = e.mem.u32(broken);
                 e.call(LIST_APPEND, &args![lists, old_slot]);
@@ -917,7 +971,11 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
         }
         if stacked || count == 1 {
             let list = e.mem.u32(new_slot);
-            e.call(EXTRA_SET_SCRIPT_LOCALS, &args![list, 0u32]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_9f80,
+                crate::extra_data::access::set_script_locals(e, crate::word_as(list), 0u32)
+            );
             let list = e.mem.u32(new_slot);
             if list != 0 {
                 e.vcall(list, 0, &args![1u32]);
@@ -947,7 +1005,12 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     let index = if current != 0 {
         let highlighted = e.vcall(base + REPAIR_LIST, 4, &args![]).u32();
         let value = f64::from(get_float(e, highlighted, 0xfac));
-        e.call(FTOL2, &args![value]).i32()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, value)
+        ))
+        .i32()
     } else {
         0
     };
@@ -1000,7 +1063,12 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     }
     let condition = x87_store32(f64::from(get_float(e, tile, 0x1004)));
     let cost_value = f64::from(get_float(e, tile, 0x1005));
-    let cost = e.call(FTOL2, &args![cost_value]).i32();
+    let cost = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, cost_value)
+    ))
+    .i32();
     if cost > 100 {
         e.with_stack(0x40, |e, buffer| {
             let value = setting_value(e, REPAIR_CONDITION_LIMIT);
@@ -1053,13 +1121,32 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         let text = in_place::setting_text(e, WEAPON_DAMAGE_TITLE);
         let title = e.global::<u32>(TITLE_TRAIT);
         let tile50 = e.mem.u32(base + 0x50);
-        e.call(TILE_SET_STRING, &args![tile50, title, text, 1u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(tile50),
+                crate::word_as(title),
+                crate::word_as(text),
+                1u8
+            )
+        );
         let broken = broken_item(e);
         let form = e.mem.u32(broken.wrapping_add(8));
         let damage = weapon_damage(e, form, condition, broken);
         let value_trait = e.global::<u32>(VALUE_TRAIT);
         let tile50 = e.mem.u32(base + 0x50);
-        e.call(TILE_SET_INT, &args![tile50, value_trait, damage]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(tile50),
+                crate::word_as(value_trait),
+                crate::word_as(damage)
+            )
+        );
     } else {
         let form = e.mem.u32(current.wrapping_add(8));
         if e.mem.u8(form.wrapping_add(4)) == 0x18 {
@@ -1072,7 +1159,16 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             let (now_base, now_damaged) = armor_ratings(e, form, now);
             let (then_base, then_damaged) = armor_ratings(e, form, condition);
             e.with_stack(0x80, |e, buffer| {
-                e.call(COPY, &args![buffer, 0x80u32, DASHES_TEXT]);
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d30,
+                    crate::crt::game_wrappers::strcpy_s(
+                        e,
+                        crate::word_as(buffer),
+                        0x80u32,
+                        crate::word_as(DASHES_TEXT)
+                    )
+                );
                 show_armor_change(
                     e,
                     buffer.addr(),
@@ -1101,24 +1197,70 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
 /// format (the first with `"%"` appended), shown in the two tiles of `this`.
 fn show_gains(e: &mut Engine, this: Ptr, condition_gain: u32, value_gain: u32, tiles: [u32; 2]) {
     let max = |e: &mut Engine, value: u32| {
-        e.call(FLOAT_MAX, &args![0.0f32.to_bits(), x87_quiet_bits(value)])
-            .f64()
+        f64::from(typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4010,
+            crate::draw_f::helpers::float_max(
+                e,
+                crate::word_as(0.0f32.to_bits()),
+                crate::word_as(x87_quiet_bits(value))
+            )
+        ))
     };
     let condition_gain = x87_store32(max(e, condition_gain));
     let value_gain = x87_store32(max(e, value_gain));
     let half: f64 = e.global(HALF_DOUBLE);
     e.with_stack(0x40, |e, buffer| {
         let rounded = x87_add(x87_load32(condition_gain), half);
-        let whole = e.call(FTOL2, &args![rounded]).u32();
+        let whole = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, rounded)
+        ))
+        .u32();
         e.call(FORMAT, &args![buffer, 0x40u32, PERCENT_FORMAT, whole]);
-        e.call(APPEND, &args![buffer, 0x40u32, PERCENT_TEXT]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d50,
+            crate::crt::game_wrappers::strcat_s(
+                e,
+                crate::word_as(buffer),
+                0x40u32,
+                crate::word_as(PERCENT_TEXT)
+            )
+        );
         let tile = e.mem.u32(this.addr() + tiles[0]);
-        e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, buffer, 1u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfc4u32),
+                crate::word_as(buffer),
+                1u8
+            )
+        );
         let rounded = x87_add(x87_load32(value_gain), half);
-        let whole = e.call(FTOL2, &args![rounded]).u32();
+        let whole = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, rounded)
+        ))
+        .u32();
         e.call(FORMAT, &args![buffer, 0x40u32, PERCENT_FORMAT, whole]);
         let tile = e.mem.u32(this.addr() + tiles[1]);
-        e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, buffer, 1u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfc4u32),
+                crate::word_as(buffer),
+                1u8
+            )
+        );
     });
 }
 
@@ -1133,13 +1275,23 @@ fn set_line_alpha(e: &mut Engine, this: Ptr, alpha: u32) {
 /// An armour form's two ratings at `fraction`, as `float`s.
 fn armor_ratings(e: &mut Engine, form: u32, fraction: u32) -> (u32, u32) {
     let base = e.call(ARMOR_RATING, &args![form]).f64();
-    let base = e.call(FTOL2, &args![base]).u32();
+    let base = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, base)
+    ))
+    .u32();
     let first = e
         .call(CALC_ARMOR_RATING, &args![base, x87_quiet_bits(fraction)])
         .f64();
     let first = x87_store32(first);
     let damaged = x87_load32(e.mem.u32(form.wrapping_add(0x17c)));
-    let damaged = e.call(FTOL2, &args![damaged]).u32();
+    let damaged = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, damaged)
+    ))
+    .u32();
     let second = e
         .call(CALC_ARMOR_RATING, &args![damaged, x87_quiet_bits(fraction)])
         .f64();
@@ -1157,7 +1309,12 @@ fn weapon_damage(e: &mut Engine, form: u32, fraction: u32, item: u32) -> u32 {
     let rounded = e
         .call(ROUND_FLOAT, &args![x87_store32(damage), 1.0f32.to_bits()])
         .f64();
-    e.call(FTOL2, &args![rounded]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, rounded)
+    ))
+    .u32()
 }
 
 /// The armour lines `DoEnter` sets: the current rating shows `"--"` unless above `0.0`.
@@ -1200,27 +1357,71 @@ fn set_title(e: &mut Engine, tile_offset: u32, setting: u32) {
     let text = in_place::setting_text(e, setting);
     let title = e.global::<u32>(TITLE_TRAIT);
     let tile = menu_tile(e, tile_offset);
-    e.call(TILE_SET_STRING, &args![tile, title, text, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(tile),
+            crate::word_as(title),
+            crate::word_as(text),
+            1u8
+        )
+    );
 }
 
 fn set_value_int(e: &mut Engine, tile_offset: u32, bits: u32) {
-    let whole = e.call(FTOL2, &args![x87_load32(bits)]).u32();
+    let whole = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, x87_load32(bits))
+    ))
+    .u32();
     let value_trait = e.global::<u32>(VALUE_TRAIT);
     let tile = menu_tile(e, tile_offset);
-    e.call(TILE_SET_INT, &args![tile, value_trait, whole]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(value_trait),
+            crate::word_as(whole)
+        )
+    );
 }
 
 fn set_value_text(e: &mut Engine, tile_offset: u32, text: u32) {
     let value_trait = e.global::<u32>(VALUE_TRAIT);
     let tile = menu_tile(e, tile_offset);
-    e.call(TILE_SET_STRING, &args![tile, value_trait, text, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(tile),
+            crate::word_as(value_trait),
+            crate::word_as(text),
+            1u8
+        )
+    );
 }
 
 /// The setting's string set as trait `trait_id` of the menu's tile at `tile_offset` (flag 1).
 fn set_setting_text(e: &mut Engine, tile_offset: u32, trait_id: u32, setting: u32) {
     let text = in_place::setting_text(e, setting);
     let tile = menu_tile(e, tile_offset);
-    e.call(TILE_SET_STRING, &args![tile, trait_id, text, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(tile),
+            crate::word_as(trait_id),
+            crate::word_as(text),
+            1u8
+        )
+    );
 }
 
 // Typed from 007b7020
@@ -1254,7 +1455,16 @@ pub fn repair_menu_init_repair_menu(e: &mut Engine, item: u32) {
         let damage = weapon_damage(e, form, fraction, item);
         let value_trait = e.global::<u32>(VALUE_TRAIT);
         let tile = menu_tile(e, 0x3c);
-        e.call(TILE_SET_INT, &args![tile, value_trait, damage]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(tile),
+                crate::word_as(value_trait),
+                crate::word_as(damage)
+            )
+        );
     } else if kind == 0x18 {
         let (base, damaged) = armor_ratings(e, form, fraction);
         e.with_stack(0x80, |e, buffer| {
@@ -1262,25 +1472,61 @@ pub fn repair_menu_init_repair_menu(e: &mut Engine, item: u32) {
         });
     } else {
         e.with_stack(0x80, |e, buffer| {
-            e.call(COPY, &args![buffer, 0x80u32, DASHES_TEXT]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(buffer),
+                    0x80u32,
+                    crate::word_as(DASHES_TEXT)
+                )
+            );
             let title = e.global::<u32>(TITLE_TRAIT);
             set_setting_text(e, 0x3c, title, ARMOR_RATING_TITLE);
             let value_trait = e.global::<u32>(VALUE_TRAIT);
             let tile = menu_tile(e, 0x3c);
-            e.call(TILE_SET_STRING, &args![tile, value_trait, buffer, 1u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1350,
+                crate::dispatch::tile::set_string(
+                    e,
+                    crate::word_as(tile),
+                    crate::word_as(value_trait),
+                    crate::word_as(buffer),
+                    1u8
+                )
+            );
         });
     }
     if item != 0 {
         let broken = broken_item(e);
         let icon = e.call(GET_ICON_ONE, &args![broken, 0u32]).u32();
         let tile = menu_tile(e, 0x34);
-        e.call(TILE_SET_STRING, &args![tile, 0xfccu32, icon, 1u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfccu32),
+                crate::word_as(icon),
+                1u8
+            )
+        );
         typed_call!(super::FAMILY, 0x007b_6aa0, repair_menu_update(e));
     }
     let list = me(e) + REPAIR_LIST;
-    e.call(
-        LIST_BOX_FOR_EACH,
-        &args![list, INIT_FUNC, 0u32, 0x7fff_ffffu32],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_14c0,
+        crate::interface::barter_menu::fn_007314c0(
+            e,
+            crate::word_as(list),
+            crate::word_as(INIT_FUNC),
+            crate::word_as(0u32),
+            crate::word_as(0x7fff_ffffu32)
+        )
     );
     let list = me(e) + REPAIR_LIST;
     e.vcall(list, 0x20, &args![COMPARE_ITEMS]);
@@ -1290,8 +1536,23 @@ pub fn repair_menu_init_repair_menu(e: &mut Engine, item: u32) {
         .u32();
     let value_trait = e.global::<u32>(VALUE_TRAIT);
     let tile = menu_tile(e, 0x28);
-    e.call(TILE_SET_INT, &args![tile, value_trait, skill]);
-    if item != 0 && e.call(GAMEPAD_IN_USE, &args![]).bool() {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(value_trait),
+            crate::word_as(skill)
+        )
+    );
+    if item != 0
+        && typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_71d0,
+            crate::game_update::readers::platform_swap(e)
+        )
+    {
         let list = me(e) + REPAIR_LIST;
         let target = e.vcall(list, 0x14, &args![1u32, 0u32]).u32();
         let interface = in_place::manager(e);
@@ -1305,7 +1566,11 @@ pub fn repair_menu_init_repair_menu(e: &mut Engine, item: u32) {
     let menu = me(e);
     e.vcall(menu, 0x10, &args![0xeu32, highlighted]);
     if item != 0 {
-        e.call(INTERFACE_SET_MENU_VISIBLE, &args![1u32, 0u32, 0u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_44c0,
+            crate::interface::interface_cpp::fn_007044c0(e, 1u8, 0u8, 0u8)
+        );
         let class = typed_call!(super::FAMILY, 0x007b_5720, fn_007b5720(e));
         let manager = in_place::manager(e) + 0x4d4;
         e.call(
@@ -1326,19 +1591,25 @@ fn show_armor_ratings(e: &mut Engine, damaged: u32, base: u32, buffer: u32) {
         set_title(e, 0x3c, ARMOR_RATING_TITLE);
         set_value_int(e, 0x3c, base);
     } else {
-        e.call(COPY, &args![buffer, 0x80u32, DASHES_TEXT]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(buffer),
+                0x80u32,
+                crate::word_as(DASHES_TEXT)
+            )
+        );
         set_title(e, 0x3c, ARMOR_RATING_TITLE);
         set_value_text(e, 0x3c, buffer);
     }
 }
 
-const LIST_BOX_FOR_EACH: u32 = 0x0073_14c0;
 const INIT_FUNC: u32 = 0x007b_57f0;
 const COMPARE_ITEMS: u32 = 0x007b_5950;
 const GET_ICON_ONE: u32 = 0x004b_e200;
-const GAMEPAD_IN_USE: u32 = 0x004b_71d0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
-const INTERFACE_SET_MENU_VISIBLE: u32 = 0x0070_44c0;
 const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 
 // Typed from 007b6aa0
@@ -1374,7 +1645,17 @@ pub fn repair_menu_update(e: &mut Engine) {
             let headline = e
                 .call(TILE_GET_CHILD_BY_NAME, &args![root, HEADLINE_TITLE_TEXT])
                 .u32();
-            e.call(TILE_SET_STRING, &args![headline, 0xfc4u32, text, 1u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1350,
+                crate::dispatch::tile::set_string(
+                    e,
+                    crate::word_as(headline),
+                    crate::word_as(0xfc4u32),
+                    crate::word_as(text),
+                    1u8
+                )
+            );
             for (offset, setting) in [
                 (0x28u32, CONDITION_TITLE_SETTING),
                 (0x38, VALUE_TITLE_SETTING),
@@ -1386,7 +1667,11 @@ pub fn repair_menu_update(e: &mut Engine) {
             set_setting_text(e, 0x54, 0xfc4, ITEM_BAD_SHAPE_TEXT);
             set_setting_text(e, 0x58, 0xfc4, VALUE_CAPTION_SETTING);
         }
-        e.call(LIST_DESTRUCT, &args![list]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0046_ffb0,
+            crate::scene::containers::list_destruct(e, crate::word_as(list))
+        );
     });
 }
 
@@ -1419,7 +1704,12 @@ fn update_entry(e: &mut Engine, node: u32) {
         let health = x87_store32(e.call(ITEM_GET_HEALTH, &args![entry, 1u32]).f64());
         let rounded = x87_store32(e.call(ROUND_NEAREST, &args![x87_quiet_bits(health)]).f64());
         let extra = first_extra_list_of_node(e, node);
-        let has_mods = extra != 0 && e.call(EXTRA_HAS_WEAPON_MODS, &args![extra]).bool();
+        let has_mods = extra != 0
+            && typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_8ba0,
+                crate::extra_data::access::has_weapon_mods(e, crate::word_as(extra))
+            );
         // `FCOMP double 100.0; TEST AH,5; JNP`: on when below `100.0`; at or above (or NaN)
         // the broken item's own form is skipped.
         let hundred: f64 = e.global(HUNDRED_DOUBLE);
@@ -1437,9 +1727,19 @@ fn update_entry(e: &mut Engine, node: u32) {
                 let item = node_item(e, node);
                 let name = e.call(GET_FULL_NAME, &args![item]).u32();
                 let list = me(e) + REPAIR_LIST;
-                let tile = e
-                    .call(LIST_BOX_ADD_ITEM, &args![list, item, name, 0u32, 0u32])
-                    .u32();
+                let tile = typed_call!(
+                    crate::interface::FAMILY,
+                    0x0071_a320,
+                    crate::interface::item_list_box::list_box_add_item(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(item),
+                        crate::word_as(name),
+                        0u32,
+                        engine_core::Ptr::new(0)
+                    )
+                )
+                .addr();
                 if tile != 0 {
                     let form = e.mem.u32(item.wrapping_add(8));
                     let broken = broken_item(e);
@@ -1450,12 +1750,43 @@ fn update_entry(e: &mut Engine, node: u32) {
                         if own == broken_extra {
                             e.set_global(BROKEN_ITEM, item);
                             let trait_id = e.global::<u32>(IS_REPAIR_ITEM_TRAIT);
-                            e.call(TILE_SET_INT, &args![tile, trait_id, 1u32]);
+                            typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x0070_0320,
+                                crate::dispatch::tile::set_int(
+                                    e,
+                                    crate::word_as(tile),
+                                    crate::word_as(trait_id),
+                                    crate::word_as(1u32)
+                                )
+                            );
                             let holder = menu_tile(e, 0x30);
-                            let height = e.call(TILE_GET_VALUE_Q, &args![holder, 0xfb0u32]).u32();
+                            let height = typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x00a0_0e90,
+                                crate::dispatch::tile::get_value_q(
+                                    e,
+                                    crate::word_as(holder),
+                                    crate::word_as(0xfb0u32)
+                                )
+                            )
+                            .addr();
                             let holder = menu_tile(e, 0x30);
-                            let position = e.call(TILE_GET_VALUE_Q, &args![holder, 0xfa2u32]).u32();
-                            e.call(VALUE_CLEAR_ACTIONS, &args![height]);
+                            let position = typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x00a0_0e90,
+                                crate::dispatch::tile::get_value_q(
+                                    e,
+                                    crate::word_as(holder),
+                                    crate::word_as(0xfa2u32)
+                                )
+                            )
+                            .addr();
+                            typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x00a0_9200,
+                                crate::dispatch::tile::clear_actions(e, crate::word_as(height))
+                            );
                             e.call(
                                 VALUE_ADD_ACTION_TILE,
                                 &args![height, 0x7d0u32, tile, 0xfb0u32],
@@ -1465,7 +1796,11 @@ fn update_entry(e: &mut Engine, node: u32) {
                                 &args![height, 0x7d2u32, 1.0f32.to_bits()],
                             );
                             e.call(VALUE_CALCULATE, &args![height, 0u32]);
-                            e.call(VALUE_CLEAR_ACTIONS, &args![position]);
+                            typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x00a0_9200,
+                                crate::dispatch::tile::clear_actions(e, crate::word_as(position))
+                            );
                             e.call(
                                 VALUE_ADD_ACTION_TILE,
                                 &args![position, 0x7d0u32, tile, 0xfa2u32],
@@ -1473,12 +1808,25 @@ fn update_entry(e: &mut Engine, node: u32) {
                             e.call(VALUE_CALCULATE, &args![position, 0u32]);
                         } else if has_mods || e.call(GET_WORN, &args![item, 0u32]).bool() {
                             let list = me(e) + REPAIR_LIST;
-                            e.call(LIST_BOX_REMOVE_ITEM, &args![list, tile]);
+                            typed_call!(
+                                crate::interface::FAMILY,
+                                0x0071_a5c0,
+                                crate::interface::item_list_box::list_box_remove_item(
+                                    e,
+                                    crate::word_as(list),
+                                    crate::word_as(tile)
+                                )
+                            );
                         }
                     }
                 }
             } else {
-                let block = e.call(ALLOCATE, &args![0xcu32]).u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0xcu32)
+                )
+                .addr();
                 let item = if block != 0 {
                     let entry = node_item(e, node);
                     let form = e.mem.u32(entry.wrapping_add(8));
@@ -1497,7 +1845,18 @@ fn update_entry(e: &mut Engine, node: u32) {
                 }
                 let name = e.call(GET_FULL_NAME, &args![item]).u32();
                 let list = me(e) + REPAIR_LIST;
-                e.call(LIST_BOX_ADD_ITEM, &args![list, item, name, 0u32, 0u32]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0071_a320,
+                    crate::interface::item_list_box::list_box_add_item(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(item),
+                        crate::word_as(name),
+                        0u32,
+                        engine_core::Ptr::new(0)
+                    )
+                );
             }
         }
         index += 1;

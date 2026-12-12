@@ -171,12 +171,9 @@ const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const BILLBOARD_CONSTRUCT: u32 = 0x0051_cf00;
 const BILLBOARD_SET_MODE: u32 = 0x0051_d000;
 const LIGHT_CONSTRUCT: u32 = 0x00a7_5c20;
-/// A node's scale setter (`00440490`).
-const NODE_SET_SCALE: u32 = 0x0044_0490;
 /// The light's setters: dimmer (`0050dd20`) and the two colours (`004bc280`, `004bc2e0`).
 const LIGHT_SET_DIMMER: u32 = 0x0050_dd20;
 const LIGHT_SET_COLOR_A: u32 = 0x004b_c280;
-const LIGHT_SET_COLOR_B: u32 = 0x004b_c2e0;
 /// The `NiColor` the light's colours start as (`011a9b7c`).
 const LIGHT_COLOR: u32 = 0x011a_9b7c;
 /// `BSShaderData`'s constructor and convert (`00baf3c0`, `00bb0180`); the local is 0xb8
@@ -194,7 +191,6 @@ const PICK_SET_D: u32 = 0x0045_8b30;
 /// coordinates, `004a7800` colours) and the `NiColorA` one.
 const ELEMENT_CONSTRUCT_POINT: u32 = 0x0068_15c0;
 const ELEMENT_CONSTRUCT_COLOR: u32 = 0x004a_7800;
-const COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 
 /// One coordinate `Initialize` pushes: 0, a setting's value, or the value times -1.
 #[derive(Clone, Copy)]
@@ -396,7 +392,18 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     let glare_normals = quad_normals(e);
     let color = e.mem.alloc(16);
     let (zero, one) = (0.0f32.to_bits(), 1.0f32.to_bits());
-    e.call(COLOR_A_CONSTRUCT, &args![color, one, zero, zero, one]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_4430,
+        crate::extra_data::records::color_new(
+            e,
+            crate::word_as(color),
+            crate::word_as(one),
+            crate::word_as(zero),
+            crate::word_as(zero),
+            crate::word_as(one)
+        )
+    );
     let base_colors = quad_colors(e, color);
     let glare_colors = quad_colors(e, color);
     e.mem.free(color);
@@ -417,11 +424,19 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     );
     pointer_set(e, base + 0x10, shape);
     let shape = pointer_get(e, base + 0x10);
-    e.call(0x0049_02f0, &args![shape, 1u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_02f0,
+        crate::animation::anim_object::node_set_flag(e, crate::word_as(shape), 1u8)
+    );
     let node = billboard(e);
     pointer_set(e, base + 8, node);
     let node = pointer_get(e, base + 8);
-    e.call(0x0049_02f0, &args![node, 1u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_02f0,
+        crate::animation::anim_object::node_set_flag(e, crate::word_as(node), 1u8)
+    );
     let node = pointer_get(e, base + 8);
     e.call(BILLBOARD_SET_MODE, &args![node, 2u32]);
     let node = pointer_get(e, base + 8);
@@ -440,16 +455,28 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     );
     pointer_set(e, base + 0x14, shape);
     let shape = pointer_get(e, base + 0x14);
-    e.call(0x0049_02f0, &args![shape, 1u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_02f0,
+        crate::animation::anim_object::node_set_flag(e, crate::word_as(shape), 1u8)
+    );
     let node = billboard(e);
     pointer_set(e, base + 0xc, node);
     let node = pointer_get(e, base + 0xc);
-    e.call(0x0049_02f0, &args![node, 1u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_02f0,
+        crate::animation::anim_object::node_set_flag(e, crate::word_as(node), 1u8)
+    );
     let node = pointer_get(e, base + 0xc);
     e.call(BILLBOARD_SET_MODE, &args![node, 2u32]);
     let scale = x87_quiet_bits(e.mem.u32(base + 0x20));
     let node = pointer_get(e, base + 0xc);
-    e.call(NODE_SET_SCALE, &args![node, scale]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0044_0490,
+        crate::animation::bone::set_scale(e, crate::word_as(node), crate::word_as(scale))
+    );
     let node = pointer_get(e, base + 0xc);
     let shape = pointer_get(e, base + 0x14);
     e.vcall(node, 0xdc, &args![shape, 1u32]);
@@ -470,7 +497,15 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     let light = pointer_get(e, base + 0x1c);
     e.call(LIGHT_SET_COLOR_A, &args![light, LIGHT_COLOR]);
     let light = pointer_get(e, base + 0x1c);
-    e.call(LIGHT_SET_COLOR_B, &args![light, LIGHT_COLOR]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_c2e0,
+        crate::game_update::cell_frame::light_set_color(
+            e,
+            crate::word_as(light),
+            crate::word_as(LIGHT_COLOR)
+        )
+    );
     let root = pointer_get(e, base + 4);
     let light = pointer_get(e, base + 0x1c);
     e.vcall(root, 0xdc, &args![light, 1u32]);

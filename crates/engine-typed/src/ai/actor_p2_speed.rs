@@ -158,7 +158,11 @@ pub fn anim_kind_or_controller_state_2(e: &mut Engine, this: Ptr) -> bool {
             crate::animation::anim_object::sequence_group(e, crate::word_as(entry))
         )
         .addr();
-        if e.call(0x005f_4d60, &args![group]).bool() {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x005f_4d60,
+            crate::forms::run_005e::challenge_group_1(e, crate::word_as(group))
+        ) {
             return true;
         }
         let entry = typed_call!(

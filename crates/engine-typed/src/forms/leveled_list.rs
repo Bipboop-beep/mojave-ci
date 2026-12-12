@@ -51,10 +51,6 @@ const OBJECT_EXTRA: u32 = 0x8;
 const OBJECT_SIZE: u32 = 0xc;
 /// A list node's next node: the second word of the head inside the list.
 const NODE_NEXT: u32 = 4;
-/// The list's operations (`ECX` = the list or node): its destructor, the removal of all nodes
-/// after the head, the removal of the head's item, the insert before the node's item and the append
-/// of the item a word holds, the removal of the item a word holds.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_INSERT_BEFORE: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
@@ -103,8 +99,6 @@ const RECORD_COUNT: u32 = 8;
 const RECORD_SIZE: u32 = 0xc;
 /// The target's byte order: not 0 when it is big-endian (`00401500`).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// `ContainerItemExtra`'s save (`0040e6c0`).
-const ITEM_EXTRA_SAVE: u32 = 0x0040_e6c0;
 
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
@@ -283,7 +277,11 @@ pub fn empty_lists(e: &mut Engine, this: u32) {
         let item = item_of(e, node);
         if item != 0 {
             e.call(OBJECT_DELETE, &args![item, DELETE_FLAG]);
-            e.call(LIST_REMOVE_HEAD, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
         } else {
             node = next_of(e, node);
         }
@@ -304,7 +302,11 @@ pub fn remove_script_added(e: &mut Engine, this: u32) {
         while !is_empty(e, added) {
             let item = item_of(e, added);
             e.mem.set_u32(slot, item);
-            e.call(LIST_REMOVE_HEAD, &args![added]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(added))
+            );
             e.call(LIST_REMOVE_ITEM, &args![at(this, LEVELED_LIST), slot]);
             let item = e.mem.u32(slot);
             if item != 0 {
@@ -744,7 +746,11 @@ pub fn save(e: &mut Engine, this: u32) {
             }
             let extra = e.mem.u32(at(item, OBJECT_EXTRA));
             if extra != 0 {
-                e.call(ITEM_EXTRA_SAVE, &args![extra]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_e6c0,
+                    crate::forms::container_item_extra::save(e, crate::word_as(extra))
+                );
             }
             node = next_of(e, node);
         }

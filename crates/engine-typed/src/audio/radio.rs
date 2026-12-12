@@ -127,7 +127,6 @@ const AUDIO_SOUND_BY_FILE: u32 = 0x00ad_7480;
 /// byte, the actor's voice type and the topic info's speaker.
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
-const TOPIC_INFO_SPEAKER: u32 = 0x0063_9b40;
 /// The sound's file name, the string find (and its last) and the bounded copies.
 const SOUND_FILE_NAME: u32 = 0x0051_1840;
 const STRING_FIND_LAST: u32 = 0x0043_b9d0;
@@ -169,7 +168,6 @@ const DIALOGUE_VOLUME_FACTOR: u32 = 0x0101_ffa0;
 const SETTING_SIGNAL_LOST: u32 = 0x011d_25f8;
 const HUD: u32 = 0x011d_96c0;
 const HUD_SHOW: u32 = 0x0077_5380;
-const RESPONSE_LIST_TEST: u32 = 0x0070_0270;
 const STRSTR: u32 = 0x00ec_7750;
 const STRING_FROM_TEXT: u32 = 0x0040_c0e0;
 const SOUND_IS_PLAYING: u32 = 0x00ad_8930;
@@ -186,8 +184,6 @@ const PIPBOY_RADIO_ON: u32 = SAVED_BYTE;
 /// The RTTI type descriptors of `TESForm` and `TESObjectREFR`.
 const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-/// `0063f7b0` (`thiscall` on a list node): removes the head node.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// The text `"Radio conversation task"` and the bounded format.
 const TEXT_RADIO_CONVERSATION_TASK: u32 = 0x0107_cf4c;
 const FORMAT_BOUNDED: u32 = 0x0040_6d00;
@@ -1476,7 +1472,16 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                         crate::dispatch::refs::at_10(e, crate::word_as(response))
                     )
                     .addr();
-                    e.call(RESPONSE_LIST_TEST, &args![list, 0u32]).u32() & 0xff != 0
+                    u32::from(typed_call!(
+                        crate::interface::FAMILY,
+                        0x0070_0270,
+                        crate::interface::interface_ranges::fn_00700270(
+                            e,
+                            crate::word_as(list),
+                            0u32
+                        )
+                    )) & 0xff
+                        != 0
                 };
                 if !music {
                     let response = current_response(e, item);
@@ -2580,7 +2585,13 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
                     crate::extra_data::access::save_form(e, crate::word_as(actor))
                 );
                 let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response));
-                if voice == e.call(TOPIC_INFO_SPEAKER, &args![info]).u32() {
+                if voice
+                    == typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_9b40,
+                        crate::sky::precipitation::word_at_3c(e, crate::word_as(info))
+                    )
+                {
                     voice_match = true;
                 }
             }
@@ -3638,7 +3649,11 @@ pub fn fn_008363a0(e: &mut Engine, this: Ptr, value: u32) {
                 e.call(LIST_REMOVE, &args![previous, slot]);
                 node = next_of(e, previous);
             } else {
-                e.call(LIST_REMOVE_HEAD, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             }
         } else {
             previous = node;
@@ -4052,7 +4067,11 @@ fn prune(e: &mut Engine, list: u32, keep: &mut dyn FnMut(&mut Engine, u32) -> bo
             e.call(LIST_REMOVE, &args![previous, slot]);
             node = next_of(e, previous);
         } else {
-            e.call(LIST_REMOVE_HEAD, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
         }
     }
 }
@@ -4180,7 +4199,11 @@ pub fn fallout_radio_revert(e: &mut Engine) {
         if station != 0 {
             typed_call!(FAMILY, 0x0083_2160, fn_00832160(e, Ptr::new(station), 1));
         }
-        e.call(LIST_REMOVE_HEAD, &args![STATION_LIST]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(STATION_LIST))
+        );
     }
     while !is_empty(e, RECEIVER_LIST) {
         let receiver = item_of(e, RECEIVER_LIST);
@@ -4191,7 +4214,11 @@ pub fn fallout_radio_revert(e: &mut Engine) {
         if receiver != 0 {
             typed_call!(FAMILY, 0x0083_2190, fn_00832190(e, Ptr::new(receiver), 1));
         }
-        e.call(LIST_REMOVE_HEAD, &args![RECEIVER_LIST]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(RECEIVER_LIST))
+        );
     }
     typed_call!(
         crate::scene::FAMILY,

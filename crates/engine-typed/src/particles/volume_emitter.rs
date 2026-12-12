@@ -38,7 +38,6 @@ const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const SAVE_LINK_ID_SLOT: u32 = 0x30;
 /// The destructor body (`00c31750`) and the sized delete (`00aa1460`).
 const DESTRUCTOR_BODY: u32 = 0x00c3_1750;
-const SIZED_DELETE: u32 = 0x00aa_1460;
 /// `NiGetViewerString` (`00a7d330`) and its text overload (`00a7d5e0`), and "Emitter Object".
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
@@ -50,7 +49,11 @@ const EMITTER_OBJECT_NAME: u32 = 0x010b_d7e0;
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(DESTRUCTOR_BODY, &args![this]);
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x58u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x58u32)
+        );
     }
     this
 }

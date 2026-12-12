@@ -23,7 +23,6 @@ const CONSTANT_FLAG: u32 = 0x0120_05a2;
 /// `ReturnRenderedTexture` (`00ba39a0`) and `ClearTexture` (`00ba38b0`).
 const HDR_TEXTURE: u32 = 0x0120_05a4;
 const TEXTURE_GET: u32 = 0x00ba_3780;
-const TEXTURE_RETURN_RENDERED: u32 = 0x00ba_39a0;
 const TEXTURE_CLEAR: u32 = 0x00ba_38b0;
 /// The object at `011f91ac`: its word at +8 is an object whose word at +0xc gives the constants
 /// block (its vtable slot +0x20).
@@ -47,10 +46,6 @@ const POST_LINK_OBJECT: u32 = 0x00a5_c6a0;
 const GET_TEXTURE: u32 = 0x00b5_5840;
 /// The byte `011f941e`: when set, sky geometry skips the property update and the extra pass.
 const SETTING: u32 = 0x011f_941e;
-/// `NiAVObject::UpdateProperties` (`00a5a040`).
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-/// `CheckCreateRenderPassArray` (`00ba95e0`) and `RenderPassArray::Add` (`00ba9ee0`).
-const CHECK_CREATE_RENDER_PASS_ARRAY: u32 = 0x00ba_95e0;
 const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// The byte `011ff8c4`: chooses pass 0x23e over 0x23d for sky object type 3.
 const PASS_FLAG: u32 = 0x011f_f8c4;
@@ -134,7 +129,11 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
         return false;
     }
     if e.mem.u8(RETURN_TEXTURE_FLAG) != 0 && e.call(TEXTURE_GET, &args![HDR_TEXTURE]).u32() != 0 {
-        e.call(TEXTURE_RETURN_RENDERED, &args![HDR_TEXTURE]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00ba_39a0,
+            crate::scene::frame::return_rendered_texture(e, crate::word_as(HDR_TEXTURE))
+        );
         e.call(TEXTURE_CLEAR, &args![HDR_TEXTURE]);
     }
     let object = e.mem.u32(OBJECT);
@@ -247,7 +246,11 @@ pub fn post_link_object(e: &mut Engine, this: Ptr, stream: u32) {
 /// `geometry` = `0xffffff64`), runs `NiAVObject::UpdateProperties` on it. Answers true.
 pub fn setup_geometry(e: &mut Engine, _unused_this: Ptr, geometry: u32) -> bool {
     if e.mem.u8(SETTING) != 0 && geometry.wrapping_add(0x9c) == 0 {
-        e.call(UPDATE_PROPERTIES, &args![geometry]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_a040,
+            crate::scene::properties::update_properties(e, crate::word_as(geometry))
+        );
     }
     true
 }
@@ -271,7 +274,15 @@ pub fn get_render_passes(
     _unused_5: u32,
     _unused_6: u32,
 ) -> u32 {
-    e.call(CHECK_CREATE_RENDER_PASS_ARRAY, &args![this, 2u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_95e0,
+        crate::shader::accumulator::check_create_pass_array(
+            e,
+            crate::word_as(this),
+            crate::word_as(2u32)
+        )
+    );
     let passes = e.mem.u32(this.addr() + RENDER_PASS_LIST);
     if e.mem.u32(passes.wrapping_add(0x10)) != 0 {
         return passes;

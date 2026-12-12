@@ -918,7 +918,11 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
     e.call(0x0052_7fc0, &args![loader]);
     let model_loader = e.global::<u32>(MODEL_LOADER);
     e.call(0x0044_8420, &args![model_loader]);
-    e.call(0x005b_4940, &args![]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_4940,
+        crate::scripts::messages::reset_message_answer(e)
+    );
     e.call(0x005a_e270, &args![]);
     typed_call!(
         crate::scripts::FAMILY,
@@ -1078,7 +1082,11 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
         crate::dispatch::refs::nothing_1(e, crate::word_as(main))
     );
     let grid = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, world));
-    e.call(0x004b_a8d0, &args![grid]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_a8d0,
+        crate::game_update::grid_cell_array::fn_004ba8d0(e, crate::word_as(grid))
+    );
     e.call(0x009c_a410, &args![VATS]);
 
     let player = e.global::<u32>(PLAYER);

@@ -10,9 +10,6 @@ use engine_core::{args, typed_call, Engine};
 const BASE_DESTRUCTOR: u32 = 0x00ca_95e0;
 
 // Typed from 00ca9810
-/// Deleting destructor: runs the base destructor (`0x00ca_95e0`) on `this` and, when bit 0 of
-/// `flags` is set, returns the block to the memory router's allocator (slot `8`) with the
-/// 16-bit size kept at `this + 4`. Returns `this`. The class is unconfirmed.
 pub fn deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     e.call(BASE_DESTRUCTOR, &args![this]);
     if flags & 1 != 0 {

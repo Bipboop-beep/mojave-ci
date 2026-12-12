@@ -19,24 +19,12 @@ const RTTI: u32 = 0x0120_07c8;
 const VTABLE: u32 = 0x010b_9c40;
 /// `BSShaderNoLightingProperty::ms_RTTI` (`011fa05c`), whose name the viewer strings add.
 const NO_LIGHTING_RTTI: u32 = 0x011f_a05c;
-/// The allocation (`00aa13e0`), the sized free (`00aa1460`), the memory manager (`011f6238`)
-/// and its deallocation (`00aa4060`).
-const ALLOCATE: u32 = 0x00aa_13e0;
-const FREE_SIZED: u32 = 0x00aa_1460;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// The class's constructor (`00bb7170`), the shader property's destructor body (`00baa0e0`) and
 /// member copy (`00ba8b10`).
 const CONSTRUCT: u32 = 0x00bb_7170;
-const SHADER_PROPERTY_DESTROY: u32 = 0x00ba_a0e0;
 const SHADER_PROPERTY_COPY_MEMBERS: u32 = 0x00ba_8b10;
-/// The C runtime's cosine and sine (`00ec9f70`, `00eca0a0`).
-const COSINE: u32 = 0x00ec_9f70;
-const SINE: u32 = 0x00ec_a0a0;
-/// `SetAlpha` (`00ba8ab0`), `CheckCreateRenderPassArray` (`00ba95e0`), the silhouette list's
-/// make (`00ba9820`) and `RenderPassArray::Add` (`00ba9ee0`).
-const SET_ALPHA: u32 = 0x00ba_8ab0;
-const CHECK_CREATE_RENDER_PASS_ARRAY: u32 = 0x00ba_95e0;
 const CHECK_CREATE_SILHOUETTE_PASSES: u32 = 0x00ba_9820;
 const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// `GetViewerStrings` (`00ba9890`), `NiGetViewerString` (`00a7d330`) and the string array's
@@ -44,7 +32,6 @@ const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 const GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 /// `BSShaderProperty`'s fields this file reads: `fFadeAlpha` +0x2c, `iLastRenderPassState`
 /// +0x38, `pRenderPassList` +0x3c, `pSilhouettePassList` +0x54.
@@ -57,7 +44,11 @@ const INSTANCES: u32 = 0x64;
 
 /// 0x68 bytes from `00aa13e0` constructed as the class, or null when the allocation gave none.
 fn new_distant_tree(e: &mut Engine) -> u32 {
-    let block = e.call(ALLOCATE, &args![0x68u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x68u32)
+    );
     if block == 0 {
         return 0;
     }
@@ -111,9 +102,17 @@ pub fn fill_instance(
     put(e, 8, copy(z.to_bits()));
     put(e, 0xc, copy(scale.to_bits()));
     let angle = engine_core::x87::x87_load32(angle.to_bits());
-    let cosine = e.call(COSINE, &args![angle]).f64();
+    let cosine = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_9f70,
+        crate::crt::trig::ci_cos(e, angle)
+    );
     put(e, 0x10, copy(crate::native::to_float(cosine).to_bits()));
-    let sine = e.call(SINE, &args![angle]).f64();
+    let sine = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_a0a0,
+        crate::crt::trig::ci_sin(e, angle)
+    );
     put(e, 0x14, copy(crate::native::to_float(sine).to_bits()));
 }
 
@@ -133,9 +132,17 @@ pub fn delete_object(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     e.mem.set_u32(base, VTABLE);
     let instances = e.mem.u32(base + INSTANCES);
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, instances]);
-    e.call(SHADER_PROPERTY_DESTROY, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a0e0,
+        crate::shader::effects::property_destroy(e, crate::word_as(base))
+    );
     if flags & 1 != 0 {
-        e.call(FREE_SIZED, &args![base, 0x68u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(base), 0x68u32)
+        );
     }
     this
 }
@@ -180,7 +187,11 @@ pub fn get_render_passes(
         } else {
             alpha_body::<f64>(e, geometry, fade)
         };
-        e.call(SET_ALPHA, &args![this, alpha]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_8ab0,
+            crate::shader::accumulator::set_alpha(e, crate::word_as(this), crate::word_as(alpha))
+        );
     }
     if state == 0xf {
         e.call(CHECK_CREATE_SILHOUETTE_PASSES, &args![this, 1u32]);
@@ -197,7 +208,15 @@ pub fn get_render_passes(
         return e.mem.u32(base + SILHOUETTE_PASS_LIST);
     }
     if e.mem.u32(base + LAST_RENDER_PASS_STATE) != key {
-        e.call(CHECK_CREATE_RENDER_PASS_ARRAY, &args![this, 1u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_95e0,
+            crate::shader::accumulator::check_create_pass_array(
+                e,
+                crate::word_as(this),
+                crate::word_as(1u32)
+            )
+        );
         let list = e.mem.u32(base + RENDER_PASS_LIST);
         e.mem.set_u32(list.wrapping_add(0x10), 0);
         let list = e.mem.u32(base + RENDER_PASS_LIST);
@@ -229,6 +248,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
             let grow = u32::from(e.mem.u16(strings + 0xe));
             e.call(ARRAY_SET_SIZE, &args![strings, grow.wrapping_add(size)]);
         }
-        e.call(ARRAY_SET_AT, &args![strings, size, element]);
+        engine_core::typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(size),
+                crate::word_as(element)
+            )
+        );
     });
 }

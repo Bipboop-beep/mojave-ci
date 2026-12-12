@@ -57,7 +57,15 @@ pub fn bs_multi_target_tread_transf_controller_load_binary(e: &mut Engine, this:
 
 // Typed from 00a35870
 pub fn bs_multi_target_tread_transf_controller_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00c2_7120, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00c2_7120,
+        crate::particles::reset_on_loop::save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00a35880
@@ -66,7 +74,11 @@ pub fn bs_multi_target_tread_transf_controller_is_equal(
     this: Ptr,
     other: Ptr,
 ) -> bool {
-    e.call(0x00c2_83f0, &args![this, other]).bool()
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00c2_83f0,
+        crate::particles::reset_on_loop::is_equal(e, crate::word_as(this), crate::word_as(other))
+    )
 }
 
 // Typed from 00a43a70
@@ -95,7 +107,11 @@ pub fn bs_rot_accum_transf_interpolator_is_equal(e: &mut Engine, this: Ptr, othe
 
 // Typed from 00a43340
 pub fn bs_tread_transf_interpolator_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(0x00c8_5800, &args![this, other]).bool()
+    (engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5800,
+        crate::havok::world_object::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) != 0)
 }
 
 // Typed from 00a40aa0

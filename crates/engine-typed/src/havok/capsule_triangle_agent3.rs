@@ -9,6 +9,7 @@
 use super::capsule_capsule_agent::{
     load_matrix, low_id, radius_bits, store_ends, transform_point, world_ends, LABEL_END,
 };
+use super::capsule_triangle_agent::copy_vec;
 use super::sdk;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
@@ -34,13 +35,6 @@ const COPY: u32 = 0x20;
 const FRAME_SIZE: u32 = 0x140;
 /// The id of "no contact point".
 const NO_ID: u32 = 0xffff;
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 // Typed from 00d39390
 /// `hkCapsuleTriangleAgent3::process` (name from the engine map, unconfirmed; cdecl): profiled

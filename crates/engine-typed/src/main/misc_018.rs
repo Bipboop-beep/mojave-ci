@@ -372,8 +372,6 @@ const HOLDER: u32 = 0x10;
 /// The renderer and its device.
 const RENDERER_GETTER: u32 = 0x004b_c3f0;
 const RENDERER_DEVICE: u32 = 0x004d_c020;
-/// `NiPixelFormat`'s constructor and its 0x11 words.
-const PIXEL_FORMAT_CONSTRUCT: u32 = 0x00a7_cca0;
 const PIXEL_FORMAT_WORDS: u32 = 0x11;
 /// The Direct3D format of a pixel format (cdecl, one word).
 const D3D_FORMAT_OF: u32 = 0x00e7_bd20;
@@ -395,7 +393,6 @@ const NOT_ENABLED_MESSAGE: u32 = 0x0108_3d18;
 const CANNOT_CREATE_MESSAGE: u32 = 0x0108_3cb4;
 /// Whether the multisample type is 2 or more.
 const MULTISAMPLED: u32 = 0x004d_c310;
-const PIXEL_DATA_CONSTRUCT: u32 = 0x00a7_c190;
 const PIXEL_DATA_SIZE: u32 = 0x74;
 /// The render width and height.
 const RENDER_WIDTH: u32 = 0x004d_c1f0;
@@ -452,7 +449,11 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
         let message = at(0x334);
 
         let renderer = e.call(RENDERER_GETTER, &args![]).u32();
-        e.call(PIXEL_FORMAT_CONSTRUCT, &args![format]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_cca0,
+            crate::nimain::pixel_format::default(e, crate::word_as(format))
+        );
         let device = e.call(RENDERER_DEVICE, &args![renderer]).u32();
         let holder = e.vcall(renderer, 0xd4, &args![]).u32();
         let source = typed_call!(FAMILY, 0x0087_8f20, fn_00878f20(e, Ptr::new(holder)));
@@ -509,11 +510,20 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
         let pixel_data = if block != 0 {
             let height = e.call(RENDER_HEIGHT, &args![]).u32();
             let width = e.call(RENDER_WIDTH, &args![]).u32();
-            e.call(
-                PIXEL_DATA_CONSTRUCT,
-                &args![block, width, height, format, 1u32, 1u32],
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a7_c190,
+                crate::nimain::pixel_data::sized_constructor(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(width),
+                    crate::word_as(height),
+                    crate::word_as(format),
+                    1u32,
+                    1u32
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };
@@ -881,7 +891,6 @@ const LOCK_FLAGS: u32 = 0x800;
 /// The image description and the image object (0x74 bytes).
 const IMAGE_DESCRIPTION: u32 = 0x011a_a2e8;
 const IMAGE_SIZE: u32 = 0x74;
-const IMAGE_CONSTRUCT: u32 = 0x00a7_c190;
 /// The file object's size, constructor, buffer size, open slot and write.
 const FILE_SIZE: u32 = 0x158;
 const FILE_BUFFER_SIZE: u32 = 0x4000;
@@ -1232,18 +1241,20 @@ pub fn screenshot_take_save_game_screen_shot(
         let image = if block != 0 {
             let image_width = e.mem.u32(width.addr());
             let image_height = e.mem.u32(height.addr());
-            e.call(
-                IMAGE_CONSTRUCT,
-                &args![
-                    block,
-                    image_width,
-                    image_height,
-                    IMAGE_DESCRIPTION,
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a7_c190,
+                crate::nimain::pixel_data::sized_constructor(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(image_width),
+                    crate::word_as(image_height),
+                    crate::word_as(IMAGE_DESCRIPTION),
                     1u32,
                     1u32
-                ],
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };

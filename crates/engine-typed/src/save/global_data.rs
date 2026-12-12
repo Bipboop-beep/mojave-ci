@@ -87,7 +87,6 @@ const EFFECT_TIME: u32 = 0x011c_3c08;
 const REVERT_FIRST: u32 = 0x004e_0870;
 const REVERT_SECOND: u32 = 0x004d_efb0;
 const REVERT_OBJECT: u32 = 0x00c5_0930;
-const EFFECT_SET_TIME: u32 = 0x0063_f790;
 
 // Typed from 0084bcd0
 /// `BGSSaveLoadGlobalData::SaveGlobalData` (Xbox PDB; `cdecl (type, buffer)`): saves one global
@@ -1633,7 +1632,15 @@ pub fn bgs_save_load_global_data_revert_effects(e: &mut Engine) {
                 continue;
             }
             if object != 0 {
-                e.call(EFFECT_SET_TIME, &args![object, 0u32]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f790,
+                    crate::sky::runs::store_float_at_0c(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }

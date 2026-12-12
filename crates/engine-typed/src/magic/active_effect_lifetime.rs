@@ -16,35 +16,16 @@ use engine_core::typed::leaf;
 const ACTIVE_EFFECT_VTABLE: u32 = 0x0107_935c;
 /// `PersistentSound` (Xbox PDB): the `BSSoundHandle` at +0x30.
 const PERSISTENT_SOUND: u32 = 0x30;
-/// `BSSoundHandle`'s constructor (`0041a250`), `IsValid` (`00ad8ce0`), `Stop` (`00ad88f0`),
-/// `Release` (`00ad8d10`) and destructor (`00483710`).
-const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
 const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
-const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
 /// `EffectItem::GetMagnitude` and `EffectItem::GetDuration` (Xbox PDB names of `00404390` and
 /// `004044d0`), integers.
 const EFFECT_ITEM_MAGNITUDE: u32 = 0x0040_4390;
 const EFFECT_ITEM_DURATION: u32 = 0x0040_44d0;
-/// The effect item's list (`00409140`).
-const EFFECT_ITEM_LIST: u32 = 0x0040_9140;
-/// The next node (`00726070`), the list's remove-all (`00470470`) and the list's deleting
-/// destructor (`004702f0` with 1).
-const LIST_REMOVE_ALL: u32 = 0x0047_0470;
-const LIST_DELETE: u32 = 0x0047_02f0;
-/// The two calls made on each hit effect (`00461310` with 1, `00984f60` with 0).
-const HIT_EFFECT_FIRST: u32 = 0x0046_1310;
 const HIT_EFFECT_SECOND: u32 = 0x0098_4f60;
-/// The free `00401030` (`cdecl`, one word).
-const FREE: u32 = 0x0040_1030;
 
 // Typed from 00803d30
-/// `ActiveEffect`'s constructor body (`this`; caster, magic item, effect item): the vtable, the
-/// persistent sound handle, the spell and its type (the item's slot +0x18), the effect, elapsed
-/// time 0, active, magnitude and duration from the effect item (integers made floats), the
-/// caster, cleared target, source, hit effects, flags and displacement spell; flag 0x80 when
-/// the effect item's list (`00409140`) has a first node that is not empty. Returns `this`.
 pub fn construct(
     e: &mut Engine,
     this: Ptr<ActiveEffect>,
@@ -53,9 +34,13 @@ pub fn construct(
     effect: u32,
 ) -> Ptr<ActiveEffect> {
     e.set(this, ActiveEffect::vtable, ACTIVE_EFFECT_VTABLE);
-    e.call(
-        SOUND_HANDLE_CONSTRUCT,
-        &args![this.addr().wrapping_add(PERSISTENT_SOUND)],
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_a250,
+        crate::extra_data::access::sound_handle_init(
+            e,
+            crate::word_as(this.addr().wrapping_add(PERSISTENT_SOUND))
+        )
     );
     e.set(this, ActiveEffect::pSpell, spell);
     let spell = e.get(this, ActiveEffect::pSpell);
@@ -79,7 +64,11 @@ pub fn construct(
     e.set(this, ActiveEffect::pHitEffects, 0);
     e.set(this, ActiveEffect::iFlags, 0);
     e.set(this, ActiveEffect::pDisplacementSpell, 0);
-    let list = e.call(EFFECT_ITEM_LIST, &args![effect]).u32();
+    let list = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_9140,
+        crate::magic::enchantment_item::plus_1c(e, crate::word_as(effect))
+    );
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
     if effect != 0
         && node != 0
@@ -103,10 +92,6 @@ fn or_flags(e: &mut Engine, this: Ptr<ActiveEffect>, flags: u32) {
 }
 
 // Typed from 00803ed0
-/// `ActiveEffect`'s destructor body: the vtable, then for each hit effect of the `pHitEffects`
-/// list (until an empty node) its two calls (`00461310` with 1, `00984f60` with 0); empties and
-/// deletes the list; stops and releases the persistent sound when it is valid and destroys the
-/// handle.
 pub fn destruct(e: &mut Engine, this: Ptr<ActiveEffect>) {
     destruct_effect(e, this);
 }
@@ -121,34 +106,51 @@ fn destruct_effect(e: &mut Engine, this: Ptr<ActiveEffect>) {
         }
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let hit = e.mem.u32(slot);
-        e.call(HIT_EFFECT_FIRST, &args![hit, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1310,
+            crate::forms::unplaced_members::set_byte_24(e, crate::word_as(hit), 1u8)
+        );
         e.call(HIT_EFFECT_SECOND, &args![hit, 0u32]);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     let list = e.get(this, ActiveEffect::pHitEffects);
     if list != 0 {
-        e.call(LIST_REMOVE_ALL, &args![list]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(list))
+        );
     }
     let list = e.get(this, ActiveEffect::pHitEffects);
     if list != 0 {
-        e.call(LIST_DELETE, &args![list, 1u32]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0047_02f0,
+            crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+        );
     }
     let sound = this.addr().wrapping_add(PERSISTENT_SOUND);
     if e.call(SOUND_HANDLE_IS_VALID, &args![sound]).bool() {
         e.call(SOUND_HANDLE_STOP, &args![sound]);
         e.call(SOUND_HANDLE_RELEASE, &args![sound]);
     }
-    e.call(SOUND_HANDLE_DESTRUCT, &args![sound]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(sound))
+    );
 }
 
 // Typed from 00803ea0
-/// `ActiveEffect`'s scalar deleting destructor (`thiscall`, `RET 4`: the flags): runs the
-/// destructor body (`00803ed0`) and frees `this` (`00401030`) when bit 0 of the flags is set.
-/// Returns `this`.
 pub fn delete_effect(e: &mut Engine, this: Ptr<ActiveEffect>, flags: u32) -> Ptr<ActiveEffect> {
     typed_call!(super::FAMILY, 0x0080_3ed0, destruct(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

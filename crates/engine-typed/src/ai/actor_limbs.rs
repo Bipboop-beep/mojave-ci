@@ -654,9 +654,18 @@ fn place_clone(e: &mut Engine, root: u32, limb: u32, clone: u32, transforms: [u3
 /// transform) and its debris (`00407840` with the count `008b6220`, scaled by the actor's scale
 /// times the part's, `004fa6f0`).
 fn explosion_and_debris(e: &mut Engine, this: u32, part_data: u32, transform: u32) {
-    if e.call(0x004f_b070, &args![part_data]).u32() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x004f_b070,
+        crate::forms::bgs_explosion::word_at_80(e, crate::word_as(part_data))
+    ) != 0
+    {
         let place = parent_cell(e, this);
-        let effect = e.call(0x004f_b070, &args![part_data]).u32();
+        let effect = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_b070,
+            crate::forms::bgs_explosion::word_at_80(e, crate::word_as(part_data))
+        );
         let mut words = vec![effect, 0, 0, place];
         for word in 0..3 {
             words.push(e.mem.u32(transform + 0x24 + 4 * word));
@@ -709,7 +718,11 @@ fn sound_effects(
     targets: [(bool, u32); 2],
 ) {
     let kind = if hide_only != 0 {
-        e.call(0x005e_3fc0, &args![part_data]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_3fc0,
+            crate::forms::run_005e::impact_set_id(e, crate::word_as(part_data))
+        )
     } else {
         e.call(0x004f_d400, &args![part_data]).u32()
     };
@@ -802,7 +815,12 @@ fn vats_notifications(e: &mut Engine, actor_value: i32, clone: u32) {
     if target == 0 {
         return;
     }
-    if e.call(0x0063_9b40, &args![target]).u32() == 2 {
+    if typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(target))
+    ) == 2
+    {
         e.call(0x0058_cbc0, &args![target, clone]);
     }
     if parent_cell(e, target) == 2 {
@@ -930,7 +948,15 @@ pub fn hide_dismembered_limb(
                             crate::word_as(node)
                         )
                     );
-                    e.call(0x005e_4970, &args![part_index, clone]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_4970,
+                        crate::forms::run_005e::show_body_part(
+                            e,
+                            crate::word_as(part_index),
+                            crate::word_as(clone)
+                        )
+                    );
                     typed_call!(
                         crate::forms::FAMILY,
                         0x005e_5750,
@@ -1262,7 +1288,15 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                         );
                         let worn = e.vcall(creature, 0x1e8, &args![]).u32();
                         e.call(0x0060_5fc0, &args![creature_form, this, worn, equipment]);
-                        same = e.call(0x0043_87b0, &args![equipment, entry + 4]).bool();
+                        same = typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0043_87b0,
+                            crate::extra_data::object_templates::bs_simple_array_compare_buffer(
+                                e,
+                                crate::word_as(equipment),
+                                crate::word_as(entry + 4)
+                            )
+                        );
                         compared = true;
                         typed_call!(
                             extra_data::FAMILY,

@@ -40,12 +40,6 @@ const BHK_TELEKINESIS_LISTENER_TYPE: u32 = 0x011a_0eac;
 const BS_FADE_NODE_SET_LOD_MULT_TYPE: u32 = 0x00b4_dec0;
 /// `00626cb0` (thiscall on the body: the filter word; unnamed).
 const BODY_SET_FILTER: u32 = 0x0062_6cb0;
-/// `00807cb0` (cdecl: the listener, one word; unnamed).
-const FINISH_HELPER: u32 = 0x0080_7cb0;
-/// `00807bf0` (cdecl: size; an allocator).
-const ALLOCATE: u32 = 0x0080_7bf0;
-/// `00807c50` (thiscall on a new 0x10-byte block; unnamed constructor).
-const CONSTRUCTOR: u32 = 0x0080_7c50;
 
 // Typed from 00807a10
 pub fn bhk_telekinesis_listener_finish(
@@ -70,7 +64,11 @@ pub fn bhk_telekinesis_listener_finish(
     let filter = e.get(this, BhkTelekinesisListener::DefaultFilter);
     let body = e.get(this, BhkTelekinesisListener::pBody);
     e.call(BODY_SET_FILTER, &args![body, filter]);
-    e.call(FINISH_HELPER, &args![this, argument]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_7cb0,
+        crate::magic::telekinesis::entity_steps(e, crate::word_as(this), crate::word_as(argument))
+    );
     if this.addr() != 0 {
         e.vcall(this.addr(), 0xc, &args![1u32]);
     }
@@ -142,11 +140,20 @@ pub fn bhk_telekinesis_listener_remove_telekinesis_listeners(e: &mut Engine, arg
 /// use (`00807bf0` with 0x10, then `00807c50`; null when the allocation fails).
 pub fn fn_00807b50(e: &mut Engine, this: u32) -> u32 {
     if e.mem.u32(this + 0x214) == 0 {
-        let block = e.call(ALLOCATE, &args![0x10u32]).u32();
+        let block = typed_call!(
+            crate::magic::FAMILY,
+            0x0080_7bf0,
+            crate::magic::telekinesis::havok_allocate(e, 0x10u32)
+        );
         let object = if block == 0 {
             0
         } else {
-            e.call(CONSTRUCTOR, &args![block]).u32()
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0080_7c50,
+                crate::magic::telekinesis::two_array_headers_init(e, crate::word_as(block))
+            )
+            .addr()
         };
         e.mem.set_u32(this + 0x214, object);
     }

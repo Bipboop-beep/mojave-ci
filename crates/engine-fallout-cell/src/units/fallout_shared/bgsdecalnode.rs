@@ -120,7 +120,7 @@ fn add_to_node_list(e: &mut Engine, node: Ptr<BGSDecalNode>) {
 pub fn fn_004ee050(e: &mut Engine, this: Ptr<BGSDecalNode>) -> Ptr<BGSDecalNode> {
     e.call(NI_NODE_CONSTRUCT, &args![this, 0]);
     e.mem.set_u32(this.addr(), DECAL_NODE_VTABLE);
-    fn_004ee390(e, this);
+    e.call(0x004e_e390, &engine_core::args![this]);
     add_to_node_list(e, this);
     this
 }
@@ -139,7 +139,7 @@ pub fn bgs_decal_node_scalar_deleting_destructor(
     this: Ptr<BGSDecalNode>,
     flags: u32,
 ) -> Ptr<BGSDecalNode> {
-    fn_004ee1e0(e, this);
+    e.call(0x004e_e1e0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this, DECAL_NODE_SIZE]);
     }
@@ -162,7 +162,7 @@ pub fn bgs_decal_node_bgs_decal_node(
     e.call(NI_NODE_CONSTRUCT, &args![this, 0]);
     e.mem.set_u32(this.addr(), DECAL_NODE_VTABLE);
     e.set(this, BGSDecalNode::bSkinnedNode, skinned);
-    fn_004ee390(e, this);
+    e.call(0x004e_e390, &engine_core::args![this]);
     e.vcall(source.addr(), 0xdc, &args![this, 1]);
     e.with_stack(12, |e, zero| {
         e.call(SMALL_STRUCT_CONSTRUCT, &args![zero, 0.0f32, 0, 0]);
@@ -189,10 +189,10 @@ pub fn fn_004ee1e0(e: &mut Engine, this: Ptr<BGSDecalNode>) {
         while !e.call(LIST_NODE_IS_EMPTY, &args![list]).bool() {
             let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
-            fn_004ee2e0(e, object);
-            bs_simple_list_remove_head(e, list);
+            e.call(0x004e_e2e0, &engine_core::args![object]);
+            e.call(0x004e_e8a0, &engine_core::args![list]);
         }
-        fn_004ee360(e, list, 1);
+        e.call(0x004e_e360, &engine_core::args![list, 1u32]);
         e.set(this, BGSDecalNode::pDecalList, Ptr::NULL);
     }
     e.call(NI_NODE_DESTRUCT, &args![this]);
@@ -217,7 +217,7 @@ pub fn fn_004ee2e0(e: &mut Engine, object: u32) {
 /// Deleting destructor of the list the node owns (unnamed in the Xbox PDB):
 /// empties the list (`004ee840`) and, when bit 0 of `flags` is set, frees it.
 pub fn fn_004ee360(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_004ee840(e, this);
+    e.call(0x004e_e840, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -235,13 +235,14 @@ pub fn fn_004ee390(e: &mut Engine, this: Ptr<BGSDecalNode>) {
     let list = if block == 0 {
         Ptr::NULL
     } else {
-        fn_004ee810(e, Ptr::new(block))
+        e.call(0x004e_e810, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     };
     e.set(this, BGSDecalNode::pDecalList, list);
     let value = if e.get(this, BGSDecalNode::bSkinnedNode) != 0 {
         e.call(SKINNED_NODE_VALUE, &[]).u32()
     } else {
-        fn_004ee440(e)
+        e.call(0x004e_e440, &[]).u32()
     };
     e.call(SET_FROM_POINTED_WORD, &args![this, value]);
 }
@@ -261,7 +262,10 @@ pub fn bgs_decal_node_attach_child(e: &mut Engine, this: Ptr<BGSDecalNode>, chil
     let node = e.vcall(child.addr(), 0x98, &[]).u32();
     let property = e.call(GET_PROPERTY, &args![node, 3]).u32();
     if property != 0 {
-        fn_004ee4b0(e, Ptr::new(property), 1.0);
+        e.call(
+            0x004e_e4b0,
+            &engine_core::args![Ptr::<()>::new(property), 1.0f32],
+        );
     }
     let node = e.vcall(child.addr(), 0x98, &[]).u32();
     e.call(NODE_ATTACH_CHILD, &args![this, node, flag]);
@@ -305,7 +309,7 @@ pub fn fn_004ee4f0(e: &mut Engine, this: Ptr<BGSDecalNode>, object: u32) {
 pub fn fn_004ee560(e: &mut Engine, this: Ptr<BGSDecalNode>, object: Ptr) {
     e.with_stack(4, |e, holder| {
         e.call(POINTER_CONSTRUCT, &args![holder, 0]);
-        fn_004ee5d0(e, this, object, holder);
+        e.call(0x004e_e5d0, &engine_core::args![this, object, holder]);
         e.call(POINTER_DESTRUCT, &args![holder]);
     });
 }
@@ -315,7 +319,7 @@ pub fn fn_004ee560(e: &mut Engine, this: Ptr<BGSDecalNode>, object: Ptr) {
 /// that `object`'s slot at 0x98 returns (no arguments) from this node, with
 /// `holder` as the second argument.
 pub fn fn_004ee5d0(e: &mut Engine, this: Ptr<BGSDecalNode>, object: Ptr, holder: Ptr) {
-    fn_004ee4f0(e, this, object.addr());
+    e.call(0x004e_e4f0, &engine_core::args![this, object.addr()]);
     let node = e.vcall(object.addr(), 0x98, &[]).u32();
     e.call(NODE_DETACH_CHILD, &args![this, node, holder]);
 }
@@ -362,7 +366,8 @@ pub fn bgs_decal_node_create_clone(
     if block == 0 {
         Ptr::NULL
     } else {
-        fn_004ee050(e, Ptr::new(block))
+        e.call(0x004e_e050, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     }
 }
 
@@ -391,7 +396,7 @@ pub fn fn_004ee7d0(e: &mut Engine) {
         let item_address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(item_address);
         if item != 0 {
-            fn_004ee770(e, Ptr::new(item));
+            e.call(0x004e_e770, &engine_core::args![Ptr::<()>::new(item)]);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
@@ -427,7 +432,10 @@ pub fn bs_simple_list_remove_head(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(this.addr().wrapping_add(4), after);
         e.call(POINTER_ASSIGN, &args![this, second]);
         e.mem.set_u32(second.wrapping_add(4), 0);
-        fn_004ee360(e, Ptr::new(second), 1);
+        e.call(
+            0x004e_e360,
+            &engine_core::args![Ptr::<()>::new(second), 1u32],
+        );
     } else {
         e.call(POINTER_ASSIGN_RAW, &args![this, 0]);
     }

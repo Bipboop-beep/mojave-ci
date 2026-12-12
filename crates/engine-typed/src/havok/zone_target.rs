@@ -17,12 +17,6 @@ const ZONE_TARGET_NEXT: u32 = 0x0062_0180;
 const ZONE_TARGET_NODE_REMOVE: u32 = 0x0062_06d0;
 /// `006207a0`: looks one pointer up in the member at the target's +0x10 (`RET 4`).
 const ZONE_TARGET_LIST_FIND: u32 = 0x0062_07a0;
-/// `0087e9b0` (the actor unit): releases a target (cdecl, one stack word).
-const ZONE_TARGET_RELEASE: u32 = 0x0087_e9b0;
-/// `operator new` (`00401000`), cdecl, one size word.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `operator delete` (`00401030`), cdecl, one pointer word.
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// Block allocator (`00553300`), cdecl, one size word.
 const ALLOCATE_BLOCK: u32 = 0x0055_3300;
 /// `0057b730`: looks a key up in the zone entry list that starts at `this + 0x14` (`RET 4`).
@@ -82,7 +76,11 @@ pub fn set_current_target(e: &mut Engine, this: Ptr, target: Ptr) {
         found.wrapping_sub(0x10)
     };
     e.mem.set_u32(this.addr().wrapping_add(0x14), updated);
-    e.call(ZONE_TARGET_RELEASE, &args![target]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0087_e9b0,
+        crate::ai::actor_core::free_block(e, crate::word_as(target))
+    );
 }
 
 // Typed from 00620110
@@ -146,11 +144,6 @@ fn zone_entry_add_target_with(
 }
 
 // Typed from 0061fc70
-/// `ZoneEntry::AddTarget` (engine map name): `thiscall`, `RET 0xC`. Looks the key up in the
-/// entries at `this + 0x14` (`0057b730`) when there are any; when none matches, allocates 0x50
-/// bytes (`00553300`), constructs an entry in it (`0061fba0`, key and `second`), sets it up
-/// (`00620760` on `entry + 0x10`, with `third` and 1), links it in front of the previous head
-/// (`006ecd40`) and stores it as the new head. Answers the entry found or built.
 pub fn zone_entry_add_target(e: &mut Engine, this: Ptr, key: u32, second: u32, third: u32) -> u32 {
     zone_entry_add_target_with(e, this, false, key, second, third)
 }
@@ -169,8 +162,6 @@ pub fn zone_entry_add_target_derived(
 }
 
 // Typed from 0061fe70
-/// The derived zone entry's constructor: runs `0061fba0` with the two arguments, then stores the
-/// vtable `0104d9d8` at +0. `thiscall`, `RET 8`; answers `this`.
 pub fn zone_entry_derived_construct(e: &mut Engine, this: Ptr, key: u32, second: u32) -> Ptr {
     typed_call!(
         FAMILY,
@@ -189,7 +180,11 @@ pub fn release_entries(e: &mut Engine, this: Ptr) {
     let mut node = e.mem.u32(this.addr().wrapping_add(0x14));
     while node != 0 {
         let next = typed_call!(FAMILY, 0x0061_fef0, next_entry(e, Ptr::new(node)));
-        e.call(ZONE_TARGET_RELEASE, &args![node]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0087_e9b0,
+            crate::ai::actor_core::free_block(e, crate::word_as(node))
+        );
         node = next;
     }
     e.mem.set_u32(this.addr().wrapping_add(0x14), 0);
@@ -213,8 +208,6 @@ pub fn next_entry(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0061ffb0
-/// The listener's base constructor: stores the vtable `0104d9e0` at +0 and clears +4.
-/// `fastcall`, plain `RET`; answers `this`.
 pub fn listener_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), ZONE_LISTENER_VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(4), 0);
@@ -222,11 +215,13 @@ pub fn listener_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 0061ffe0
-/// `FreeThreadProxyFactory::Create` is the decompiler's library match; the body allocates 0x18
-/// bytes (`00401000`) and, when that worked, constructs them with `0061fc10` (`key`,
-/// `second`). `thiscall`, `RET 8`; answers the object or null.
 pub fn small_entry_create(e: &mut Engine, _this: Ptr, key: u32, second: u32) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x18u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x18u32)
+    )
+    .addr();
     if block == 0 {
         0
     } else {
@@ -240,9 +235,6 @@ pub fn small_entry_create(e: &mut Engine, _this: Ptr, key: u32, second: u32) -> 
 }
 
 // Typed from 00620060
-/// `BGSZoneTargetListener::CreateTargetEntry` (engine map name): allocates 0x50 bytes
-/// (`00553300`) and, when that worked, constructs them with `0061fba0` (`key`, `second`).
-/// `thiscall`, `RET 8`; answers the object or null.
 pub fn create_target_entry(e: &mut Engine, _this: Ptr, key: u32, second: u32) -> u32 {
     let block = e.call(ALLOCATE_BLOCK, &args![0x50u32]).u32();
     if block == 0 {
@@ -258,13 +250,14 @@ pub fn create_target_entry(e: &mut Engine, _this: Ptr, key: u32, second: u32) ->
 }
 
 // Typed from 006200e0
-/// `BGSZoneTargetListener::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor body
-/// (`00620110`) and, when bit 0 of `flags` is set, frees the object (`00401030`). `thiscall`,
-/// `RET 4`; answers `this`.
 pub fn listener_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0062_0110, listener_destructor_body(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

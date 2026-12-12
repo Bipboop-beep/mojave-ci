@@ -12,10 +12,6 @@
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
 
-/// `bhkUtilFunctions::GetNiAVObject` (`00c7fa90`, `cdecl`, one word) and
-/// `TESObjectREFR::FindReferenceFor3D` (`0056f930`, `cdecl`, one word).
-const GET_NI_AV_OBJECT: u32 = 0x00c7_fa90;
-const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 /// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words) and the two type descriptors of the cast
 /// in `008070d0`: from `011841cc` to `011a0e88`.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -27,34 +23,21 @@ const CONTACT_OBJECT: u32 = 0x004b_59f0;
 const CONTACT_OBJECT_FROM: u32 = 0x004b_5a80;
 /// The player (`011dea3c`) and `0089f4e0` on it (`thiscall`: its word +0x638).
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_WORD_638: u32 = 0x0089_f4e0;
-/// `008ace90` (`thiscall`, returns a byte).
-const ACTOR_TEST: u32 = 0x008a_ce90;
-/// `00408d60` (`thiscall`: the address of a setting's value) on
-/// `bDrawSpellContact:General` (`011dbaa4`).
-const SETTING_VALUE: u32 = 0x0040_8d60;
 const DRAW_SPELL_CONTACT: u32 = 0x011d_baa4;
 /// `00632d40` (`thiscall`, one word): copies the contact into a local.
 const COPY_CONTACT: u32 = 0x0063_2d40;
 /// `004a3a40` (`cdecl`, one word).
 const NODE_OF_OBJECT: u32 = 0x004a_3a40;
-/// The allocator `00aa13e0` (`cdecl`, the size) and the node constructor `00a5ecb0`
-/// (`thiscall`, one word).
-const ALLOCATE: u32 = 0x00aa_13e0;
-const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 /// `00414430` (`thiscall`, four floats): fills a local with the floats.
 const SET_FOUR: u32 = 0x0041_4430;
 /// `00624b10` (`cdecl`, two words: copies three rows), `00458620` (`cdecl`, two words: copies a
 /// point), `0043fa80` and `00440460` (`thiscall`, one word: store a rotation and a
 /// translation).
 const COPY_ROWS: u32 = 0x0062_4b10;
-const COPY_POINT: u32 = 0x0045_8620;
 const SET_ROTATE: u32 = 0x0043_fa80;
-const SET_TRANSLATE: u32 = 0x0044_0460;
 /// `MakeTriPoint` (`004b29b0`, `cdecl`, three words) and `TES::AddTempDebugObject`
 /// (`00458e20`, `thiscall`, two words) on `TES` (`011dea10`).
 const MAKE_TRI_POINT: u32 = 0x004b_29b0;
-const ADD_TEMP_DEBUG_OBJECT: u32 = 0x0045_8e20;
 const TES: u32 = 0x011d_ea10;
 /// The floats 5.0 (`0101712c`) and 50.0 (`0101b268`) the debug marker is made with.
 const MARKER_SIZE: u32 = 0x0101_712c;
@@ -62,7 +45,6 @@ const MARKER_TIME: u32 = 0x0101_b268;
 /// `009185e0` (`thiscall`: the word at +0x94) and `MagicCaster::GetCasterAsActor`
 /// (`00815410`).
 const WORD_AT_94: u32 = 0x0091_85e0;
-const GET_CASTER_AS_ACTOR: u32 = 0x0081_5410;
 /// `1.0f` and `0.0f` as `FLD1` / `FLDZ` push them.
 const ONE_BITS: u32 = 0x3f80_0000;
 const ZERO_BITS: u32 = 0;
@@ -74,24 +56,9 @@ const TELEKINESIS_LISTENER_VTABLE_8: u32 = 0x0107_9718;
 /// (`thiscall`, one word), and the destructors `006234d0`, `00554650`, `006c0150`.
 const BASE_CONSTRUCT: u32 = 0x0062_34b0;
 const BASE_4_CONSTRUCT: u32 = 0x0061_f580;
-const BASE_8_CONSTRUCT: u32 = 0x006c_0100;
-const MEMBER_14_CONSTRUCT: u32 = 0x008c_71b0;
 const BASE_DESTRUCT: u32 = 0x0062_34d0;
 const BASE_4_DESTRUCT: u32 = 0x0055_4650;
-const BASE_8_DESTRUCT: u32 = 0x006c_0150;
-/// `006c1da0` and `006c1dd0` (`thiscall`, one word) on the world at +0x10.
-const ADD_LISTENER_4: u32 = 0x006c_1da0;
-const ADD_LISTENER_8: u32 = 0x006c_1dd0;
-/// `bhkCharacterProxy::operatorP` (`004ae750`, `thiscall`) and `00c9c540` (`thiscall`, one
-/// word).
-const CHARACTER_PROXY_OPERATOR_P: u32 = 0x004a_e750;
 const PROXY_ADD: u32 = 0x00c9_c540;
-/// The free `00401030` (`cdecl`, one word).
-const FREE: u32 = 0x0040_1030;
-/// `00807cb0` (`cdecl`, two words).
-const LISTENER_CALLBACK: u32 = 0x0080_7cb0;
-/// `bhkTelekinesisListener::Finish` (`00807a10`, `thiscall`, one word).
-const TELEKINESIS_LISTENER_FINISH: u32 = 0x0080_7a10;
 
 // Typed from 00807770
 /// Unnamed (`thiscall`, `RET 4`: an index): the address of element `index` of an array of
@@ -105,9 +72,17 @@ pub fn element_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 
 /// The reference of the 3D object `body`, or 0.
 fn reference_of_body(e: &mut Engine, body: u32) -> u32 {
-    let object = e.call(GET_NI_AV_OBJECT, &args![body]).u32();
+    let object = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_fa90,
+        crate::havok::world::scene_object_of(e, crate::word_as(body))
+    );
     if object != 0 {
-        return e.call(FIND_REFERENCE_FOR_3D, &args![object]).u32();
+        return engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0056_f930,
+            crate::scene::helpers::reference_for_3d(e, crate::word_as(object))
+        );
     }
     0
 }
@@ -127,9 +102,18 @@ fn draw_contact_side(e: &mut Engine, holder: u32, scale: u32, rows: u32, point: 
     if parent == 0 {
         return;
     }
-    let block = e.call(ALLOCATE, &args![0xacu32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xacu32)
+    );
     let node = if block != 0 {
-        e.call(NODE_CONSTRUCT, &args![block, 0u32]).u32()
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_ecb0,
+            crate::scene::node::node_new(e, crate::word_as(block), 0u32)
+        )
+        .addr()
     } else {
         0
     };
@@ -148,9 +132,22 @@ fn draw_contact_side(e: &mut Engine, holder: u32, scale: u32, rows: u32, point: 
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
     let object = e.mem.u32(holder);
     let transform = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object));
-    let source = e.call(0x0043_6aa0, &args![transform]).u32();
-    e.call(COPY_POINT, &args![point, source]);
-    e.call(SET_TRANSLATE, &args![node, point]);
+    let source = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_6aa0,
+        crate::dispatch::refs::position(e, crate::word_as(transform))
+    )
+    .addr();
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8620,
+        crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(point), crate::word_as(source))
+    );
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0044_0460,
+        crate::animation::bone::set_translate(e, crate::word_as(node), crate::word_as(point))
+    );
 }
 
 // Typed from 008070d0
@@ -234,17 +231,33 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
     }
     if hit != 0 {
         let player = e.mem.u32(PLAYER);
-        if hit == e.call(PLAYER_WORD_638, &args![player]).u32() {
+        if hit
+            == engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0089_f4e0,
+                crate::ai::actor_p3::fn_0089f4e0(e, crate::word_as(player))
+            )
+        {
             return;
         }
     }
-    if actor != 0 && e.call(ACTOR_TEST, &args![actor]).bool() {
+    if actor != 0
+        && (engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008a_ce90,
+            crate::ai::actor_life_state::is_ghost(e, crate::word_as(actor))
+        ) != 0)
+    {
         return;
     }
     e.with_stack(0x190, |e, frame| {
         let ebp = frame.addr().wrapping_add(0x190);
         let local = |offset: u32| ebp.wrapping_sub(offset);
-        let draw = e.call(SETTING_VALUE, &args![DRAW_SPELL_CONTACT]).u32();
+        let draw = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_8d60,
+            crate::game_update::readers::setting_byte(e, crate::word_as(DRAW_SPELL_CONTACT))
+        );
         if e.mem.u8(draw) != 0 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local(0x40)));
             e.call(COPY_CONTACT, &args![local(0xb0), contact]);
@@ -254,8 +267,16 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
         let point = local(0x15c);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
         let source = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, contact));
-        e.call(COPY_POINT, &args![point, source]);
-        let draw = e.call(SETTING_VALUE, &args![DRAW_SPELL_CONTACT]).u32();
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(point), crate::word_as(source))
+        );
+        let draw = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_8d60,
+            crate::game_update::readers::setting_byte(e, crate::word_as(DRAW_SPELL_CONTACT))
+        );
         if e.mem.u8(draw) != 0 {
             let colour = e
                 .call(
@@ -265,17 +286,41 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
                 .u32();
             let size = x87_quiet_bits(e.global::<u32>(MARKER_SIZE));
             let marker = e.call(MAKE_TRI_POINT, &args![size, colour, 1u32]).u32();
-            e.call(SET_TRANSLATE, &args![marker, point]);
+            engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x0044_0460,
+                crate::animation::bone::set_translate(
+                    e,
+                    crate::word_as(marker),
+                    crate::word_as(point)
+                )
+            );
             let time = x87_quiet_bits(e.global::<u32>(MARKER_TIME));
             let tes = e.mem.u32(TES);
-            e.call(ADD_TEMP_DEBUG_OBJECT, &args![tes, marker, time]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8e20,
+                crate::cell_refs::tes_p2::tes_add_temp_debug_object(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(marker),
+                    crate::word_as(time)
+                )
+            );
         }
         let target = e.call(WORD_AT_94, &args![caster]).u32();
         if hit != 0 {
             e.vcall(hit, 0x100, &[]);
         }
         if target != 0 {
-            e.call(GET_CASTER_AS_ACTOR, &args![target]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0081_5410,
+                crate::magic::magic_caster::magic_caster_get_caster_as_actor(
+                    e,
+                    crate::word_as(target)
+                )
+            );
         }
         let second = e.mem.u32(contact.wrapping_add(0x48));
         let found = e.call(CONTACT_OBJECT, &args![second]).u32();
@@ -293,7 +338,11 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
 
 /// The proxy add: `bhkCharacterProxy::operatorP` on `this`, then `00c9c540` with the listener.
 fn proxy_add(e: &mut Engine, this: Ptr, listener: u32) {
-    let proxy = e.call(CHARACTER_PROXY_OPERATOR_P, &args![this]).u32();
+    let proxy = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_e750,
+        crate::dispatch::scene::character_proxy(e, crate::word_as(this))
+    );
     if proxy != 0 {
         e.call(PROXY_ADD, &args![proxy, listener]);
     }
@@ -316,13 +365,24 @@ pub fn telekinesis_listener_construct(
     let base = this.addr();
     e.call(BASE_CONSTRUCT, &args![base]);
     e.call(BASE_4_CONSTRUCT, &args![base.wrapping_add(4)]);
-    e.call(BASE_8_CONSTRUCT, &args![base.wrapping_add(8)]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_0100,
+        crate::pathing::activation_listener::activation_listener_new(
+            e,
+            crate::word_as(base.wrapping_add(8))
+        )
+    );
     e.mem.set_u32(base, TELEKINESIS_LISTENER_VTABLE);
     e.mem
         .set_u32(base.wrapping_add(4), TELEKINESIS_LISTENER_VTABLE_4);
     e.mem
         .set_u32(base.wrapping_add(8), TELEKINESIS_LISTENER_VTABLE_8);
-    e.call(MEMBER_14_CONSTRUCT, &args![base.wrapping_add(0x14), 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x008c_71b0,
+        crate::dispatch::refs::store_word(e, crate::word_as(base.wrapping_add(0x14)), 0u32)
+    );
     e.mem.set_u32(base.wrapping_add(0xc), first);
     e.mem.set_u32(base.wrapping_add(0x10), world);
     e.mem.set_u32(base.wrapping_add(0x14), third);
@@ -335,16 +395,30 @@ pub fn telekinesis_listener_construct(
     );
     let second_base = if base != 0 { base.wrapping_add(4) } else { 0 };
     let world = e.mem.u32(base.wrapping_add(0x10));
-    e.call(ADD_LISTENER_4, &args![world, second_base]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_1da0,
+        crate::pathing::obstacle_listeners::add_entity_listener(
+            e,
+            crate::word_as(world),
+            crate::word_as(second_base)
+        )
+    );
     let third_base = if base != 0 { base.wrapping_add(8) } else { 0 };
     let world = e.mem.u32(base.wrapping_add(0x10));
-    e.call(ADD_LISTENER_8, &args![world, third_base]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_1dd0,
+        crate::pathing::obstacle_listeners::add_activation_listener(
+            e,
+            crate::word_as(world),
+            crate::word_as(third_base)
+        )
+    );
     this
 }
 
 // Typed from 008078b0
-/// Unnamed (`thiscall`, `RET 4`): when `bhkCharacterProxy::operatorP` (`004ae750`) answers an
-/// object for `this`, calls `00c9c540` on it with the word.
 pub fn listener_proxy_add(e: &mut Engine, this: Ptr, listener: u32) {
     proxy_add(e, this, listener);
 }
@@ -352,7 +426,14 @@ pub fn listener_proxy_add(e: &mut Engine, this: Ptr, listener: u32) {
 /// The destructor body of the `bhkTelekinesisListener` class: the bases in reverse order.
 fn listener_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(BASE_8_DESTRUCT, &args![base.wrapping_add(8)]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_0150,
+        crate::pathing::activation_listener::activation_listener_destructor(
+            e,
+            crate::word_as(base.wrapping_add(8))
+        )
+    );
     e.call(BASE_4_DESTRUCT, &args![base.wrapping_add(4)]);
     e.call(BASE_DESTRUCT, &args![base]);
 }
@@ -370,7 +451,11 @@ pub fn listener_destruct_entry(e: &mut Engine, this: Ptr) {
 pub fn listener_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x0080_7910, listener_destruct_entry(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -380,7 +465,15 @@ pub fn listener_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// and the word, then, when the object is not null, its slot +0xC with 1.
 pub fn base_4_callback(e: &mut Engine, this: Ptr, argument: u32) {
     let object = this.addr().wrapping_sub(4);
-    e.call(LISTENER_CALLBACK, &args![object, argument]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_7cb0,
+        crate::magic::telekinesis::entity_steps(
+            e,
+            crate::word_as(object),
+            crate::word_as(argument)
+        )
+    );
     if object != 0 {
         e.vcall(object, 0xc, &args![1u32]);
     }
@@ -391,18 +484,18 @@ pub fn base_4_callback(e: &mut Engine, this: Ptr, argument: u32) {
 /// is set, calls `00807a10` on the object (`this - 8`) with the word.
 pub fn base_8_finish(e: &mut Engine, this: Ptr, argument: u32) {
     if e.mem.u8(this.addr().wrapping_add(0x10)) != 0 {
-        e.call(
-            TELEKINESIS_LISTENER_FINISH,
-            &args![this.addr().wrapping_sub(8), argument],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0080_7a10,
+            crate::magic::bhk_telekinesis_listener::bhk_telekinesis_listener_finish(
+                e,
+                crate::word_as(this.addr().wrapping_sub(8)),
+                crate::word_as(argument)
+            )
         );
     }
 }
 
-/// `00c85750` (no arguments): the thread's Havok memory router.
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-/// `0044edb0` (`thiscall`, no stack words): the word at +0x10 of the router, its heap
-/// allocator.
-const ROUTER_HEAP: u32 = 0x0044_edb0;
 /// `hkMemoryAllocator::blockAlloc` (vtable +4; one word: the size) and `blockFree` (vtable +8;
 /// two words: block, size).
 const SLOT_BLOCK_ALLOC: u32 = 0x4;
@@ -414,14 +507,19 @@ const ENTITY_STEP_3: u32 = 0x00c9_c0f0;
 
 /// The heap allocator of the thread's memory router.
 fn router_heap(e: &mut Engine) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
-    e.call(ROUTER_HEAP, &args![router]).u32()
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(router))
+    )
 }
 
 // Typed from 00807bf0
-/// Unnamed in the engine map (`cdecl`, one word): allocates `size` bytes from the heap
-/// allocator of the thread's Havok memory router (vtable +4, `blockAlloc`) and returns the
-/// block.
 pub fn havok_allocate(e: &mut Engine, size: u32) -> u32 {
     let heap = router_heap(e);
     e.vcall(heap, SLOT_BLOCK_ALLOC, &args![size]).u32()

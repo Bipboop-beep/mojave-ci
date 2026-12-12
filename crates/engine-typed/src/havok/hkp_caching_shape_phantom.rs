@@ -15,8 +15,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
-/// `hkArrayUtil::_reserveMore` (Xbox PDB, cdecl `(allocator, array, elementSize)`).
-const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
 /// A halving factor stored as a double in the exe image (`01011588`).
 const HALF: u32 = 0x0101_1588;
 /// A small float constant (`0104da4c`); the code stores it in a local that is overwritten
@@ -44,7 +42,6 @@ const PHANTOM_DESTRUCTOR: u32 = 0x00d0_8130;
 const SHAPE_PHANTOM_DEALLOCATE_INTERNAL_ARRAYS: u32 = 0x00c9_e820;
 const SHAPE_PHANTOM_CONSTRUCTOR: u32 = 0x00c9_ea40;
 const STATISTICS_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
-const COPY_PROPERTIES: u32 = 0x00ca_92a0;
 
 fn lane(e: &Engine, address: u32) -> [f32; 4] {
     [0, 4, 8, 12].map(|offset| e.mem.f32(address + offset))
@@ -88,9 +85,6 @@ pub fn get_closest_points(e: &mut Engine, this: Ptr, collector: Ptr, input: Ptr)
 }
 
 // Typed from 00d4c980
-/// `hkpCachingShapePhantom::getPenetrations` (Xbox PDB). As `getClosestPoints` (`00d4c920`)
-/// with the agent's vtable offset `0xc`; after each call the loop ends when the byte at
-/// `collector + 4` is non-zero.
 pub fn get_penetrations(e: &mut Engine, this: Ptr, collector: Ptr, input: Ptr) {
     let this = this.addr();
     let mut input = input.addr();
@@ -303,10 +297,28 @@ pub fn remove_overlapping_collidable(e: &mut Engine, this: Ptr, collidable: Ptr)
         index -= 1;
     }
     if !found {
-        e.call(0x00ca_9520, &args![this, c, c & 0xffff_ff00]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9520,
+            crate::havok::phantom::hkp_phantom_fire_collidable_removed(
+                e,
+                crate::word_as(this),
+                crate::word_as(c),
+                crate::word_as(c & 0xffff_ff00)
+            )
+        );
         return;
     }
-    e.call(0x00ca_9520, &args![this, c, (c & 0xffff_ff00) | 1]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_9520,
+        crate::havok::phantom::hkp_phantom_fire_collidable_removed(
+            e,
+            crate::word_as(this),
+            crate::word_as(c),
+            crate::word_as((c & 0xffff_ff00) | 1)
+        )
+    );
     let agent = e.mem.u32(e.mem.u32(this + LIST) + (index as u32) * 8);
     if agent != 0 {
         e.with_stack(0x18, |e, local| {
@@ -458,7 +470,16 @@ pub fn add_overlapping_collidable(e: &mut Engine, this: Ptr, collidable: Ptr) {
     if e.mem.u32(c) == 0 {
         return;
     }
-    if e.call(0x00ca_94c0, &args![this, c]).u32() != 0 {
+    if typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_94c0,
+        crate::havok::phantom::hkp_phantom_fire_collidable_added(
+            e,
+            crate::word_as(this),
+            crate::word_as(c)
+        )
+    ) != 0
+    {
         return;
     }
     let list = this + LIST;
@@ -466,7 +487,16 @@ pub fn add_overlapping_collidable(e: &mut Engine, this: Ptr, collidable: Ptr) {
     let capacity = e.mem.u32(list + 8) & 0x3fff_ffff;
     if e.mem.u32(list + 4) == capacity {
         let heap = e.mem.u32(router + 0x10);
-        e.call(ARRAY_RESERVE_MORE, &args![heap, list, 8u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_0940,
+            crate::havok::world::reserve_more(
+                e,
+                crate::word_as(heap),
+                crate::word_as(list),
+                crate::word_as(8u32)
+            )
+        );
     }
     let count = e.mem.u32(list + 4);
     let slot = e.mem.u32(list) + count * 8;
@@ -509,9 +539,6 @@ pub fn add_overlapping_collidable(e: &mut Engine, this: Ptr, collidable: Ptr) {
 }
 
 // Typed from 00d4d030
-/// `hkpCachingShapePhantom::deallocateInternalArrays` (Xbox PDB; `this` is ECX). When the
-/// list is empty its heap storage is freed and it is reset to the inline empty state; then
-/// `hkpShapePhantom::deallocateInternalArrays` (`00c9e820`) runs.
 pub fn deallocate_internal_arrays(e: &mut Engine, this: Ptr) {
     let this = this.addr();
     if e.mem.u32(this + LIST + 4) == 0 {
@@ -583,11 +610,6 @@ fn copy_word_array(e: &mut Engine, clone: u32, original: u32, offset: u32) {
 }
 
 // Typed from 00d4d0d0
-/// `hkpCachingShapePhantom::clone` (Xbox PDB; `this` is ECX). It takes 0x170 bytes from the
-/// memory router's allocator (offset 4), stores the size 0x170 in the half-word at +4, builds
-/// the copy with the constructor `00d4ce10` from the word at `+0x10`, `this + 0xb0` and the
-/// word at `+0x2c`, copies the two word arrays at `+0x8c` and `+0x98` (`copy_word_array`),
-/// lets `hkpWorldObject::copyProperties` (`00ca92a0`, `(copy, this)`) run and returns the copy.
 pub fn clone_phantom(e: &mut Engine, this: Ptr) -> Ptr {
     let this = this.addr();
     let router = typed_call!(FAMILY, 0x00c8_5750, super::agents::memory_router(e));
@@ -604,7 +626,15 @@ pub fn clone_phantom(e: &mut Engine, this: Ptr) -> Ptr {
     .addr();
     copy_word_array(e, copy, this, 0x8c);
     copy_word_array(e, copy, this, 0x98);
-    e.call(COPY_PROPERTIES, &args![copy, this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_92a0,
+        crate::havok::rigid_body::rigid_body_copy_properties(
+            e,
+            crate::word_as(copy),
+            crate::word_as(this)
+        )
+    );
     Ptr::new(copy)
 }
 
@@ -668,11 +698,12 @@ pub fn quick_sort_recursive_order_by_uid(
 }
 
 // Typed from 00d4d310
-/// Deleting destructor: runs the base destructor (`0x00d4_ce60`) on `this` and, when bit 0 of
-/// `flags` is set, returns the block to the memory router's allocator (slot `8`) with the
-/// 16-bit size kept at `this + 4`. Returns `this`. The class is unconfirmed.
 pub fn deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(0x00d4_ce60, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_ce60,
+        crate::havok::hkp_caching_shape_phantom::destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         let router = typed_call!(FAMILY, 0x00c8_5750, super::agents::memory_router(e));
         let allocator = e.mem.u32(router + 0x10);

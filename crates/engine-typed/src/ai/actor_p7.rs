@@ -150,7 +150,6 @@ const SIMPLE_ARRAY_VTABLE: u32 = 0x0108_4fec;
 /// The combat controller's flag (`00981420`) and group (`004fb070`), and the group's fills of the
 /// target and member arrays (`00986760`, `00986b00`).
 const COMBAT_CONTROLLER_GET_FLAG: u32 = 0x0098_1420;
-const COMBAT_CONTROLLER_GET_GROUP: u32 = 0x004f_b070;
 const COMBAT_GROUP_FILL_TARGET_ARRAY: u32 = 0x0098_6760;
 const COMBAT_GROUP_FILL_MEMBER_ARRAY: u32 = 0x0098_6b00;
 /// `Actor::FakeWeaponHitSound`'s callees: the first collision object under a node (`cdecl`), the
@@ -1875,9 +1874,11 @@ pub fn update_combat_links(e: &mut Engine, this: Ptr) {
         .bool();
     e.mem
         .set_u8(actor.wrapping_add(SEARCHING_IN_COMBAT), u8::from(searching));
-    if e.call(COMBAT_CONTROLLER_GET_GROUP, &args![controller])
-        .u32()
-        == 0
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x004f_b070,
+        crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
+    ) == 0
     {
         return;
     }
@@ -1890,9 +1891,11 @@ pub fn update_combat_links(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(actor.wrapping_add(field), array);
         }
         let array = e.mem.u32(actor.wrapping_add(field));
-        let group = e
-            .call(COMBAT_CONTROLLER_GET_GROUP, &args![controller])
-            .u32();
+        let group = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_b070,
+            crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
+        );
         e.call(fill, &args![group, array]);
     }
 }

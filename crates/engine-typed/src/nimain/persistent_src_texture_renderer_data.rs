@@ -1,6 +1,8 @@
 //! `NiPersistentSrcTextureRendererData`: its data allocation and free, link, streamables,
 //! equality, loader registration, deleting destructor, binary save and load, and viewer strings.
 
+use super::particle_meshes_data::release;
+use super::particles_data::append_viewer_string;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, AbiFn, Engine};
@@ -49,9 +51,6 @@ const TOOL_MODE_STREAMING: u32 = 0x011f_5f00;
 /// `00aa1070` and `00aa10f0` (`cdecl`, one word): the Ni allocation and free.
 const NEW_BLOCK: u32 = 0x00aa_1070;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
-/// `00a89af0` (`thiscall`, the stream; a 3-byte body the `LinkObject`s and `SaveBinary`s
-/// call first: the `NiObject` base's).
-const OBJECT_STREAM_BASE: u32 = 0x00a8_9af0;
 /// `NiStream::GetObjectFromLinkID` (Xbox PDB) and `00a645b0` (`thiscall` on the stream, no
 /// stack word): the next link id's object, and the reading of a link id.
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -65,13 +64,8 @@ const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 /// `00a765c0` (`thiscall`, the other pixel format): the exe treats a nonzero answer as the
 /// formats differing; `00a7ced0` and `00a7d1a0`: the pixel format's load and save.
 const PIXEL_FORMAT_COMPARE: u32 = 0x00a7_65c0;
-const PIXEL_FORMAT_LOAD: u32 = 0x00a7_ced0;
-const PIXEL_FORMAT_SAVE: u32 = 0x00a7_d1a0;
-/// CRT `memcpy` (`00ec44d0`).
-const MEMCPY: u32 = 0x00ec_44d0;
 /// The import slots of `InterlockedIncrement` and `InterlockedDecrement`.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiStream`'s file version (+0xd8), input (+0x24c, read function at +8) and output
 /// (+0x250, write function at +0xc); a file's position is at +4.
 const STREAM_VERSION: u32 = 0xd8;
@@ -84,12 +78,6 @@ const VERSION_WITH_PAD: u32 = 0x1402_0006;
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_UINT: u32 = 0x00a7_d510;
 const GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
-/// `0096ad30` (set-size), `0096ae90` (set-at) and `0096a610` (`thiscall`, a pointer to the
-/// element: the add the exe uses for the platform string of a known platform) on the
-/// viewer-string array.
-const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
-const ARRAY_ADD: u32 = 0x0096_a610;
 /// The viewer-string names and values.
 const NAME_WIDTH: u32 = 0x0109_dc8c;
 const NAME_HEIGHT: u32 = 0x0109_dc84;
@@ -104,23 +92,10 @@ const PLATFORM_PS3: u32 = 0x010a_0958;
 const PLATFORM_DX9: u32 = 0x010a_096c;
 const PLATFORM_UNKNOWN: u32 = 0x010a_094c;
 
-/// Drops one reference of the counted object at `object` (`InterlockedDecrement` of its
-/// count at +4; at zero its virtual +4).
-fn release(e: &mut Engine, object: u32) {
-    if object != 0 {
-        let count = e
-            .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-            .u32();
-        if count == 0 {
-            e.vcall(object, 4, &args![]);
-        }
-    }
-}
-
 /// One read or write through the stream's input (read function at +8) or output (write
 /// function at +0xc): `function(file, at, size, count, 1)` with the word at `count` set to
 /// `count_value` first, the answer added to the file's position.
-fn stream_transfer(
+pub(super) fn stream_transfer(
     e: &mut Engine,
     stream: Ptr,
     write: bool,
@@ -143,9 +118,6 @@ fn stream_transfer(
 }
 
 // Typed from 00a98090
-/// `NiPersistentSrcTextureRendererData::AllocateData` (Xbox PDB): one block (`00aa1070`) of
-/// `faces * round_up_4(face_size)` pixel bytes followed by the widths, heights and offsets
-/// (`levels` words each, one more for the offsets), its parts stored at +0x60 .. +0x6c.
 pub fn allocate_data(
     e: &mut Engine,
     this: Ptr<NiPersistentSrcTextureRendererData>,
@@ -176,8 +148,6 @@ pub fn allocate_data(
 }
 
 // Typed from 00a980e0
-/// `NiPersistentSrcTextureRendererData::FreeData` (Xbox PDB): with a pixel block, frees it
-/// (`00aa10f0`) and clears the four pointers.
 pub fn free_data(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>) {
     use NiPersistentSrcTextureRendererData as D;
     let block = e.get(this, D::m_pucPixels);
@@ -191,11 +161,12 @@ pub fn free_data(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>) 
 }
 
 // Typed from 00a98110
-/// `NiPersistentSrcTextureRendererData::LinkObject` (Xbox PDB): the base's link step
-/// (`00a89af0`), then the palette becomes the stream's object for the next link id
-/// (`GetObjectFromLinkID`), assigned as a counted pointer.
 pub fn link_object(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>, stream: Ptr) {
-    e.call(OBJECT_STREAM_BASE, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00a8_9af0,
+        crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
+    );
     let palette = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     let slot = this.addr() + 0x90;
     let old = e.mem.u32(slot);
@@ -209,9 +180,6 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
 }
 
 // Typed from 00a98170
-/// `NiPersistentSrcTextureRendererData::RegisterStreamables` (Xbox PDB): false when
-/// `NiObject`'s refuses; otherwise the palette (when set) registers itself (virtual +0x54)
-/// and the answer is true.
 pub fn register_streamables(
     e: &mut Engine,
     this: Ptr<NiPersistentSrcTextureRendererData>,
@@ -231,13 +199,6 @@ pub fn register_streamables(
 }
 
 // Typed from 00a982f0
-/// `NiPersistentSrcTextureRendererData::IsEqual` (Xbox PDB): false for a null `other` or one
-/// whose RTTI chain (its `GetRTTI`, virtual +8, then each record's base at +4) does not reach
-/// `011f5f04`. Then `NiObject::IsEqual`, the pixel formats (`00a765c0` answering zero), the
-/// palettes (this one's `IsEqual`, virtual +0x5c, when it has one), the level count and
-/// stride, each level's width, height and offset, the last offset, the pad offset, the face
-/// count and the target platform, and finally the first `offset[levels]` pixel bytes (words
-/// while four or more remain, then up to three bytes) must all match.
 pub fn is_equal(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>, other: Ptr) -> bool {
     use NiPersistentSrcTextureRendererData as D;
     let theirs = other.addr();
@@ -362,38 +323,32 @@ pub fn register_loader(e: &mut Engine) {
 }
 
 // Typed from 00a98480
-/// `NiPersistentSrcTextureRendererData::_scalar_deleting_destructor_` (Xbox PDB): runs the
-/// destructor body at `00a98240`, then the sized delete (`00aa1460`, `(this, size)`) of 0x94
-/// bytes when bit 0 of `flags` is set. Answers `this`.
 pub fn scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<NiPersistentSrcTextureRendererData>,
     flags: u32,
 ) -> Ptr<NiPersistentSrcTextureRendererData> {
     const DESTRUCTOR_BODY: u32 = 0x00a9_8240;
-    const SIZED_DELETE: u32 = 0x00aa_1460;
     e.call(DESTRUCTOR_BODY, &args![this]);
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x94u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x94u32)
+        );
     }
     this
 }
 
 // Typed from 00a984b0
-/// `NiPersistentSrcTextureRendererData::SaveBinary` (Xbox PDB): the base's step
-/// (`00a89af0`); the pristine flag (kept in the low byte of the stream argument's stack
-/// word) is set when tool-mode streaming (`011f5f00`) is on and the pristine max offset,
-/// pad offset and pixels are all present. Then the pixel format (`00a7d1a0`), the palette's
-/// link id (the stream's virtual +0x30), and to the stream's output: the level count and
-/// stride (a local as the byte-count word, which then holds the level index), each level's
-/// width, height and offset (a second local as the byte-count word), the pristine max and
-/// pad offsets or the last offset and the pad offset, the face count, the platform, and the
-/// pristine pixels (`max * faces` bytes) or the pixels (`offset[levels] * faces` bytes) with
-/// the argument's word (now 1) as the byte-count word.
 pub fn save_binary(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>, stream: Ptr) {
     use NiPersistentSrcTextureRendererData as D;
     let me = this.addr();
-    e.call(OBJECT_STREAM_BASE, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00a8_9af0,
+        crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
+    );
     e.with_stack(0xc, |e, frame| {
         let first = frame.addr();
         let second = first + 4;
@@ -404,7 +359,15 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
             && e.get(this, D::m_uiPristinePadOffsetInBytes) != 0
             && e.get(this, D::m_pucPristinePixels) != 0;
         e.mem.set_u8(argument, u8::from(pristine));
-        e.call(PIXEL_FORMAT_SAVE, &args![me + 0x14, stream]);
+        engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00a7_d1a0,
+            crate::geometry::pixel_format::save(
+                e,
+                crate::word_as(me + 0x14),
+                crate::word_as(stream)
+            )
+        );
         let palette = e.get(this, D::m_spPalette);
         e.vcall(stream.addr(), 0x30, &args![palette]);
         stream_transfer(e, stream, true, me + 0x74, 4, first, 4);
@@ -459,29 +422,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
     });
 }
 
-/// Appends the string pointer held in the word at `slot` to the viewer-string array: when
-/// the count (`m_usSize`, +0xa) is not below the capacity (`m_usMaxSize`, +8) the array first
-/// grows to count + `m_usGrowBy` (+0xe, `0096ad30`); then `0096ae90` stores it at the old
-/// count.
-fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32) {
-    let count = u32::from(e.mem.u16(strings.addr() + 0xa));
-    let capacity = u32::from(e.mem.u16(strings.addr() + 8));
-    if count >= capacity {
-        let grow_by = u32::from(e.mem.u16(strings.addr() + 0xe));
-        e.call(ARRAY_SET_SIZE, &args![strings, grow_by + count]);
-    }
-    e.call(ARRAY_SET_AT, &args![strings, count, slot]);
-}
-
 // Typed from 00a98740
-/// `NiPersistentSrcTextureRendererData::GetViewerStrings` (Xbox PDB):
-/// `NiObject::GetViewerStrings`, the class name (the first word of the record at
-/// `011f5f04`), the first level's width and height, the level count, the face count,
-/// `offset[levels] * faces` and `offset[levels]` (`NiGetViewerString_ov8`), then
-/// `"TargetPlatform"` with the platform's text (`NiGetViewerString_ov11`; the compiler's
-/// switch on the platform as `match` arms): for platforms 0 to 3 added through `0096a610`,
-/// for any other (`"UNKNOWN!"`) appended like the others. Each string pointer is kept in the
-/// `strings` argument's stack word, whose address the array receives.
 pub fn get_viewer_strings(
     e: &mut Engine,
     this: Ptr<NiPersistentSrcTextureRendererData>,
@@ -530,7 +471,15 @@ pub fn get_viewer_strings(
                     .call(GET_VIEWER_STRING_TEXT, &args![NAME_TARGET_PLATFORM, text])
                     .u32();
                 e.mem.set_u32(slot, text);
-                e.call(ARRAY_ADD, &args![strings, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_a610,
+                    crate::ai::playercharacter_p4::fn_0096a610(
+                        e,
+                        crate::word_as(strings),
+                        crate::word_as(slot)
+                    )
+                );
             }
             None => {
                 let text = e
@@ -570,7 +519,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
     let me = this.addr();
     let s = stream.addr();
     e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
-    e.call(PIXEL_FORMAT_LOAD, &args![me + 0x14, stream]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00a7_ced0,
+        crate::geometry::pixel_format::load(e, crate::word_as(me + 0x14), crate::word_as(stream))
+    );
     e.call(READ_LINK_ID, &args![stream]);
     e.with_stack(LOAD_FRAME_SIZE, |e, frame| {
         let low = frame.addr();
@@ -615,14 +568,38 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
         e.vcall(me, 0x98, &args![levels, faces, total]);
         let bytes = e.get(this, D::m_uiMipmapLevels).wrapping_mul(4);
         let to = e.get(this, D::m_puiWidth);
-        e.call(MEMCPY, &args![to, widths, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(
+                e,
+                crate::word_as(to),
+                crate::word_as(widths),
+                crate::word_as(bytes)
+            )
+        );
         let to = e.get(this, D::m_puiHeight);
-        e.call(MEMCPY, &args![to, heights, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(
+                e,
+                crate::word_as(to),
+                crate::word_as(heights),
+                crate::word_as(bytes)
+            )
+        );
         let levels = e.get(this, D::m_uiMipmapLevels);
         let to = e.get(this, D::m_puiOffsetInBytes);
-        e.call(
-            MEMCPY,
-            &args![to, offsets, levels.wrapping_mul(4).wrapping_add(4)],
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(
+                e,
+                crate::word_as(to),
+                crate::word_as(offsets),
+                crate::word_as(levels.wrapping_mul(4).wrapping_add(4))
+            )
         );
         let levels = e.get(this, D::m_uiMipmapLevels);
         let table = e.get(this, D::m_puiOffsetInBytes);
@@ -644,7 +621,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
         let copy = e.call(NEW_BLOCK, &args![size]).u32();
         e.set(this, D::m_pucPristinePixels, copy);
         let pixels = e.get(this, D::m_pucPixels);
-        e.call(MEMCPY, &args![copy, pixels, size]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(
+                e,
+                crate::word_as(copy),
+                crate::word_as(pixels),
+                crate::word_as(size)
+            )
+        );
     }
 }
 

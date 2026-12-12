@@ -305,7 +305,7 @@ pub fn hotkeys_wheel_get_visible(e: &mut Engine, this: Ptr<HotKeysWheel>) -> boo
 /// hotkey list; then sets the parent tile's visible trait to 1 or 0.
 pub fn hotkeys_wheel_set_visible(e: &mut Engine, this: Ptr<HotKeysWheel>, visible: bool) {
     if visible {
-        hotkeys_wheel_update_hotkey_list(e, this);
+        e.call(0x0070_17b0, &engine_core::args![this]);
         let wheel = e.get(this, HotKeysWheel::pWheel).addr();
         set_trait_from_int(e, wheel, TRAIT_VISIBLE, 1);
     } else {
@@ -435,7 +435,7 @@ pub fn fn_007019e0(e: &mut Engine, this: Ptr<HotKeysWheel>, entry: u32) {
             );
         }
     }
-    hotkeys_wheel_update_hotkey_list(e, this);
+    e.call(0x0070_17b0, &engine_core::args![this]);
     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
     e.call(AFTER_ASSIGN, &args![player, form, 1u32, 0u32]);
     e.set(this, HotKeysWheel::bSelectingHotkey, false);
@@ -466,7 +466,7 @@ pub fn hotkeys_wheel_move_highlight(e: &mut Engine, this: Ptr<HotKeysWheel>, hot
         if hotkey >= 0 {
             result = hotkey;
         }
-        hotkeys_wheel_highlight_hotkey(e, this, result);
+        e.call(0x0070_1e00, &engine_core::args![this, result]);
         return result;
     }
     if hotkey < 0 {
@@ -512,7 +512,7 @@ pub fn hotkeys_wheel_move_highlight(e: &mut Engine, this: Ptr<HotKeysWheel>, hot
         let elapsed = ticks.wrapping_sub(e.global::<u32>(LAST_ASKED_TICK));
         let delay: f32 = e.global(HIGHLIGHT_DELAY);
         if (delay as f64) < elapsed as f64 || result == -1 || current == -1 {
-            hotkeys_wheel_highlight_hotkey(e, this, result);
+            e.call(0x0070_1e00, &engine_core::args![this, result]);
         }
     }
     result

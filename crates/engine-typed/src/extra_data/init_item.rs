@@ -44,7 +44,6 @@ const REFERENCE_GET_INTERIOR: u32 = 0x0057_5d10;
 const PATROL_REF_DATA_INIT_ITEM: u32 = 0x0067_c6c0;
 const IMPACT_SWAP_INIT_ITEM: u32 = 0x0058_f210;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 /// The messages.
 const MESSAGE_RAGDOLL_ON_LIVE_ACTOR: u32 = 0x0101_4b88;
@@ -551,7 +550,11 @@ fn fix_up_activate_ref(e: &mut Engine, this: u32, reference: u32, file: u32, ext
                 });
                 node = word_at(e, previous, 4);
             } else {
-                e.call(LIST_REMOVE_HEAD, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             }
             e.call(OPERATOR_DELETE, &args![data]);
         } else {

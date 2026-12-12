@@ -47,7 +47,11 @@ pub fn try_pop(e: &mut Engine, this: Ptr<StaticQueue>, output: Ptr) -> bool {
     }
     let source = slot(this, e.get(this, StaticQueue::read));
     e.call(0x006e_5cc0, &args![output, source]);
-    e.call(0x0082_28f0, &args![source, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_28f0,
+        crate::magic::arrays::element_delete(e, crate::word_as(source), 0u32)
+    );
     let next = e.get(this, StaticQueue::read).wrapping_add(1);
     e.set(this, StaticQueue::read, next);
     e.set(this, StaticQueue::read, next % 256);

@@ -37,7 +37,6 @@ const TWO: u32 = 0x0101_1590;
 const THREE_QUARTERS: u32 = 0x0101_de30;
 const EFFECT_ITEM_GET_MAGNITUDE: u32 = 0x0040_4390;
 const EFFECT_ITEM_GET_DURATION: u32 = 0x0040_44d0;
-const SETTING_BASE_COST: u32 = 0x0063_9b20;
 const GET_MAGIC_EFFECT_COST: u32 = 0x0064_90b0;
 const EXPLOSION_FORCE: u32 = 0x0064_9300;
 const FORCE_LIMIT_SETTING: u32 = 0x011d_1884;
@@ -54,7 +53,6 @@ const PHANTOM_INFO_DESTRUCT: u32 = 0x0056_d730;
 const DEFAULT_LAYER: u32 = 0x005d_be10;
 const FILTER_INFO: u32 = 0x0062_2290;
 const AABB_PHANTOM_CONSTRUCT: u32 = 0x0056_e550;
-const WORLD_OBJECT_ADD: u32 = 0x00c8_5810;
 const PHANTOM_REMOVE: u32 = 0x00c9_f420;
 const ENTRY_REFERENCE: u32 = 0x004b_59f0;
 
@@ -92,7 +90,6 @@ const PICK_SET_FILTER: u32 = 0x004a_3f70;
 const PICK_SET_FROM: u32 = 0x004a_3da0;
 const PICK_SET_TO: u32 = 0x004a_3eb0;
 const FILTER_SET_LAYER: u32 = 0x004a_39f0;
-const CONTROLLER_GROUP: u32 = 0x0081_9250;
 
 fn ftol(e: &mut Engine, value: f64) -> u32 {
     engine_core::abi::RetVal::into_ret(typed_call!(
@@ -278,7 +275,11 @@ pub fn magic_caster_do_explosion(
         0x0082_5c00,
         crate::scene::frame::word_at_14(e, crate::word_as(effect))
     );
-    let base_cost = x87_store32(e.call(SETTING_BASE_COST, &args![setting]).f64());
+    let base_cost = x87_store32(f64::from(typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b20,
+        crate::sky::precipitation::float_at_5c(e, crate::word_as(setting))
+    )));
     let cost = x87_store32(
         e.call(
             GET_MAGIC_EFFECT_COST,
@@ -350,7 +351,11 @@ pub fn magic_caster_do_explosion(
             0x0045_43c0,
             crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
         );
-        e.call(WORLD_OBJECT_ADD, &args![phantom, world]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5810,
+            crate::havok::world_object::add(e, crate::word_as(phantom), crate::word_as(world))
+        );
         let bodies = typed_call!(FAMILY, 0x0081_8110, fn_00818110(e, Ptr::new(phantom)));
         let mut index = 0i32;
         while index < typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, bodies)) as i32 {
@@ -834,7 +839,11 @@ pub fn magic_caster_run_explosion_los_pick(
                 0x0093_06d0,
                 crate::ai::mobile_object::char_controller(e, crate::word_as(actor))
             );
-            e.call(CONTROLLER_GROUP, &args![controller]).u32()
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_9250,
+                crate::magic::projectiles::member_high_half(e, crate::word_as(controller))
+            )
         } else {
             e.call(DEFAULT_LAYER, &[]).u32()
         };

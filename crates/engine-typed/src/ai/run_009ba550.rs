@@ -22,15 +22,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, typed_call, Engine};
 
-/// Deallocator (cdecl `(block)`).
-const FREE: u32 = 0x0040_1030;
-/// The `hkConstraintCinfo::SetData`-named function (map name; `this`, pointer): the destructor
-/// calls it with null.
-const CONSTRAINT_SET_DATA: u32 = 0x00c8_9ac0;
-/// `NiPointer` constructor `(this, pointer)` and assignment `(this, pointer)`.
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_SET: u32 = 0x0066_b0d0;
-
 /// `hkConstraintCinfo` vtable (RTTI name confirmed).
 const CONSTRAINT_CINFO_VTABLE: u32 = 0x0108_ffb4;
 /// `hkHingeConstraintCinfo` vtable (RTTI name confirmed).
@@ -121,8 +112,6 @@ image! {
 }
 
 // Typed from 009ba550
-/// `hkHingeConstraintCinfo` constructor: the base constructor, then the hinge vtable. Returns
-/// `this`.
 pub fn hk_hinge_constraint_cinfo_construct(
     e: &mut Engine,
     this: Ptr<HkConstraintCinfo>,
@@ -137,8 +126,6 @@ pub fn hk_hinge_constraint_cinfo_construct(
 }
 
 // Typed from 009ba570
-/// `hkConstraintCinfo` constructor: constructs the base part at +4 (`006815c0`), sets the
-/// vtable, `pData` null, `ePriority` 1 and both entities null. Returns `this`.
 pub fn hk_constraint_cinfo_construct(
     e: &mut Engine,
     this: Ptr<HkConstraintCinfo>,
@@ -157,8 +144,6 @@ pub fn hk_constraint_cinfo_construct(
 }
 
 // Typed from 009ba5c0
-/// `hkConstraintCinfo` scalar deleting destructor (vtable slot 0): runs the destructor and
-/// frees the block when bit 0 of `flags` is set. Returns `this`.
 pub fn hk_constraint_cinfo_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<HkConstraintCinfo>,
@@ -166,17 +151,27 @@ pub fn hk_constraint_cinfo_scalar_deleting_destructor(
 ) -> Ptr<HkConstraintCinfo> {
     typed_call!(FAMILY, 0x009b_a5f0, hk_constraint_cinfo_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 009ba5f0
-/// `hkConstraintCinfo` destructor body: restores the base vtable and clears the constraint
-/// data (`00c89ac0(this, 0)`).
 pub fn hk_constraint_cinfo_destruct(e: &mut Engine, this: Ptr<HkConstraintCinfo>) {
     e.set(this, HkConstraintCinfo::vfptr, CONSTRAINT_CINFO_VTABLE);
-    e.call(CONSTRAINT_SET_DATA, &args![this, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_9ac0,
+        crate::havok::bhk_constraint::hk_constraint_cinfo_set_data(
+            e,
+            crate::word_as(this),
+            engine_core::Ptr::new(0)
+        )
+    );
 }
 
 // Typed from 009ba610
@@ -186,8 +181,6 @@ pub fn hk_hinge_constraint_cinfo_destruct(e: &mut Engine, this: Ptr<HkConstraint
 }
 
 // Typed from 009ba630
-/// `hkHingeConstraintCinfo` scalar deleting destructor (vtable slot 0): runs the destructor and
-/// frees the block when bit 0 of `flags` is set. Returns `this`.
 pub fn hk_hinge_constraint_cinfo_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<HkConstraintCinfo>,
@@ -199,34 +192,35 @@ pub fn hk_hinge_constraint_cinfo_scalar_deleting_destructor(
         hk_hinge_constraint_cinfo_destruct(e, this)
     );
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 009ba660
-/// The impact handling of a missile that has hit something. Does nothing when virtual slot
-/// +0x1D0 answers null, when the list at +0x88 is empty (`008256d0`), or when the first impact
-/// has no world object (+0x1C). Otherwise it first sets `fStickTime` from a float global (and
-/// releases `011f2250`'s reference when it is this projectile), then, depending on the
-/// impact's target, either calls `009b8c90` (target missing, type 0x13, or a collidee for
-/// which virtual slot +0x100 answers true), or places the projectile on the impact: marks
-/// flags (`005de0a0(4, 1)`), calls virtual slot +0x2A4, clears a flag word on the colliding
-/// object, repositions the reference (unless `0042ce10` is true), syncs the 3D
-/// (`009bf470(0, 0)`), updates the 3D object's world position and sets its motion (5 when
-/// `00517630` of the target is 5, otherwise 4, with the follow-offset transform at +0x94
-/// recomputed), and finally sets the motion of the object returned by virtual slot +0x9C.
 pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
     let this_addr = this.addr();
     if e.global::<u32>(STICK_VALUE_GUARD) & 1 == 0 {
         let guard = e.global::<u32>(STICK_VALUE_GUARD);
         e.set_global(STICK_VALUE_GUARD, guard | 1);
-        let source = e.call(0x0040_3e20, &args![STICK_VALUE_SOURCE]).u32();
+        let source = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3e20,
+            crate::game_update::readers::setting_float(e, crate::word_as(STICK_VALUE_SOURCE))
+        );
         let value = x87_quiet(e.mem.f32(source));
         e.set_global(STICK_VALUE, value);
     }
     let query_object = e.global::<u32>(IMPACT_QUERY_OBJECT);
-    let skip_reposition = e.call(0x0042_ce10, &args![query_object]).bool();
+    let skip_reposition = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_ce10,
+        crate::extra_data::classes::flag_2_of_244(e, crate::word_as(query_object))
+    );
     if e.vcall(this_addr, 0x1d0, &args![]).u32() == 0 {
         return;
     }
@@ -252,15 +246,29 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
     }
     let object_3d = e.vcall(this_addr, 0x1d0, &args![]).u32();
     let world_object = e.mem.u32(impact.wrapping_add(0x1c));
-    let collidable = e.call(0x0046_0140, &args![world_object]).u32();
+    let collidable = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_0140,
+        crate::dispatch::refs::at_10(e, crate::word_as(world_object))
+    )
+    .addr();
     let target_node = e.call(0x004b_5820, &args![collidable]).u32();
     let target = e.call(0x004b_5a80, &args![world_object]).u32();
     let target_type = if target == 0 {
         0
     } else {
         e.with_stack(4, |e, out| {
-            let info = e.call(0x0043_b4f0, &args![target, out]).u32();
-            e.call(0x0043_b4d0, &args![info]).u32()
+            let info = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4f0,
+                crate::dispatch::scene::loaded_3d(e, crate::word_as(target), crate::word_as(out))
+            )
+            .addr();
+            typed_call!(
+                crate::havok::FAMILY,
+                0x0043_b4d0,
+                crate::havok::filter::layer_of(e, crate::word_as(info))
+            )
         })
     };
     let collidee = e.mem.u32(impact);
@@ -278,11 +286,19 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
     let body = if collision_object == 0 {
         0
     } else {
-        e.call(0x006f_a820, &args![collision_object]).u32()
+        typed_call!(
+            crate::distant_terrain::FAMILY,
+            0x006f_a820,
+            crate::distant_terrain::runs::held_at_10(e, crate::word_as(collision_object))
+        )
     };
     if body != 0 {
         e.with_stack(4, |e, filter| {
-            e.call(0x0043_b4f0, &args![body, filter]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4f0,
+                crate::dispatch::scene::loaded_3d(e, crate::word_as(body), crate::word_as(filter))
+            );
             e.call(0x004a_39f0, &args![filter, 0xfu32]);
             let value = e.mem.u32(filter.addr());
             e.call(0x0062_6cb0, &args![body, value]);
@@ -294,21 +310,48 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
             e.with_stack(12, |e, second| {
                 e.with_stack(12, |e, offset| {
                     let hit = e.call(0x009b_7010, &args![this, first]).u32();
-                    let direction = e.call(0x0045_bb20, &args![hit, second, static_value]);
-                    let location = e.call(
-                        0x0043_9e90,
-                        &args![impact.wrapping_add(4), offset, direction.u32()],
+                    let direction = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0045_bb20,
+                        crate::dispatch::math::times(
+                            e,
+                            crate::word_as(hit),
+                            crate::word_as(second),
+                            crate::word_as(static_value)
+                        )
                     );
-                    e.call(0x0057_5830, &args![this, location.u32()]);
+                    let location = typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0043_9e90,
+                        crate::pathing::point::add(
+                            e,
+                            crate::word_as(impact.wrapping_add(4)),
+                            crate::word_as(offset),
+                            crate::word_as(direction.addr())
+                        )
+                    );
+                    e.call(0x0057_5830, &args![this, location.addr()]);
                 });
             });
         });
     }
-    e.call(0x009b_f470, &args![this, 0u32, 0u32]);
+    typed_call!(
+        FAMILY,
+        0x009b_f470,
+        super::projectile::projectile_sync_3d_with_reference(e, crate::word_as(this), 0u8, 0u8)
+    );
     e.call(0x00c6_9f50, &args![object_3d, 1u32, 1u32]);
     e.with_stack(12, |e, update| {
-        e.call(0x0043_d410, &args![update, 0.0f32, 0u32, 0u32]);
-        e.call(0x00a5_9c60, &args![object_3d, update]);
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(e, crate::word_as(update), 0.0f32, 0u8, 0u8)
+        );
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(object_3d), crate::word_as(update))
+        );
     });
     if e.call(0x0051_7630, &args![target]).u32() == 5 {
         e.call(0x00c6_a350, &args![object_3d, 5u32, 1u32, 0u32, 1u32]);
@@ -316,7 +359,11 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
         e.call(0x00c6_a350, &args![object_3d, 4u32, 1u32, 0u32, 1u32]);
         if !e.call(0x0044_4d00, &args![this, 0x80u32]).bool() {
             e.call(0x005d_e0a0, &args![this, 0x80u32, 1u32]);
-            let holder = e.call(0x0046_10f0, &args![PROCESS_LISTS]).u32();
+            let holder = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_10f0,
+                crate::forms::unplaced_members::member_70(e, crate::word_as(PROCESS_LISTS))
+            );
             if holder != 0 {
                 e.with_stack(4, |e, reference| {
                     e.mem.set_u32(reference.addr(), this_addr);
@@ -345,13 +392,42 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
 /// (13 words) to `kFollowOffset` at +0x94.
 fn follow_offset_transform(e: &mut Engine, this: u32, target_node: u32, object_3d: u32) {
     e.with_stack(0x34, |e, inverse| {
-        e.call(0x0047_6a80, &args![inverse]);
-        let node_transform = e.call(0x0046_1130, &args![target_node]).u32();
-        e.call(0x004b_4880, &args![node_transform, inverse]);
-        let object_transform = e.call(0x0046_1130, &args![object_3d]).u32();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0047_6a80,
+            crate::dispatch::math::transform_new(e, crate::word_as(inverse))
+        );
+        let node_transform = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1130,
+            crate::forms::unplaced_members::member_68(e, crate::word_as(target_node))
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004b_4880,
+            crate::dispatch::math::invert_non_uniform(
+                e,
+                crate::word_as(node_transform),
+                crate::word_as(inverse)
+            )
+        );
+        let object_transform = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1130,
+            crate::forms::unplaced_members::member_68(e, crate::word_as(object_3d))
+        );
         e.with_stack(0x34, |e, product| {
-            let result = e.call(0x0062_c250, &args![inverse, product, object_transform]);
-            let result = result.u32();
+            let result = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0062_c250,
+                crate::dispatch::math::compose(
+                    e,
+                    crate::word_as(inverse),
+                    crate::word_as(product),
+                    crate::word_as(object_transform)
+                )
+            );
+            let result = result.addr();
             for word in 0..13 {
                 let value = e.mem.u32(result.wrapping_add(4 * word));
                 e.mem
@@ -365,10 +441,21 @@ fn follow_offset_transform(e: &mut Engine, this: u32, target_node: u32, object_3
 /// `MissileProjectile::SaveGame` (vtable slot +0x54): the base save (`009c4ff0`), then the
 /// 4-byte word at +0x150 written to the buffer (`00865e50(buffer, this + 0x150, 4, 0)`).
 pub fn missile_projectile_save_game(e: &mut Engine, this: Ptr<MissileProjectile>, buffer: Ptr) {
-    e.call(0x009c_4ff0, &args![this, buffer]);
-    e.call(
+    typed_call!(
+        FAMILY,
+        0x009c_4ff0,
+        super::projectile::projectile_save_game(e, crate::word_as(this), crate::word_as(buffer))
+    );
+    typed_call!(
+        crate::save::FAMILY,
         0x0086_5e50,
-        &args![buffer, this.addr().wrapping_add(0x150), 4u32, 0u32],
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.addr().wrapping_add(0x150)),
+            4u32,
+            0u32
+        )
     );
 }
 
@@ -376,10 +463,20 @@ pub fn missile_projectile_save_game(e: &mut Engine, this: Ptr<MissileProjectile>
 /// `MissileProjectile::LoadGame` (vtable slot +0x5C): the base load (`009c52f0`), then 4 bytes
 /// read from the buffer into +0x150 (`00864980(buffer, this + 0x150, 4)`).
 pub fn missile_projectile_load_game(e: &mut Engine, this: Ptr<MissileProjectile>, buffer: Ptr) {
-    e.call(0x009c_52f0, &args![this, buffer]);
-    e.call(
+    typed_call!(
+        FAMILY,
+        0x009c_52f0,
+        super::projectile::projectile_load_game(e, crate::word_as(this), crate::word_as(buffer))
+    );
+    typed_call!(
+        crate::save::FAMILY,
         0x0086_4980,
-        &args![buffer, this.addr().wrapping_add(0x150), 4u32],
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.addr().wrapping_add(0x150)),
+            4u32
+        )
     );
 }
 
@@ -391,7 +488,11 @@ pub fn missile_projectile_init_load_game(
     this: Ptr<MissileProjectile>,
     argument: u32,
 ) {
-    e.call(0x009c_5740, &args![this, argument]);
+    typed_call!(
+        FAMILY,
+        0x009c_5740,
+        super::projectile::fn_009c5740(e, crate::word_as(this), crate::word_as(argument))
+    );
 }
 
 // Typed from 009bab20
@@ -403,7 +504,11 @@ pub fn missile_projectile_finish_load_game(
     this: Ptr<MissileProjectile>,
     argument: u32,
 ) {
-    e.call(0x009c_5870, &args![this, argument]);
+    typed_call!(
+        FAMILY,
+        0x009c_5870,
+        super::projectile::fn_009c5870(e, crate::word_as(this), crate::word_as(argument))
+    );
     if e.vcall(this.addr(), 0x1d0, &args![]).u32() == 0 {
         e.set(this, MissileProjectile::bWaitingToInitialize3D, true);
     } else {
@@ -415,22 +520,20 @@ pub fn missile_projectile_finish_load_game(
 /// `MissileProjectile::Revert` (vtable slot +0x70): the base implementation (`009c58e0`),
 /// then the word at +0x150 is cleared.
 pub fn missile_projectile_revert(e: &mut Engine, this: Ptr<MissileProjectile>, argument: u32) {
-    e.call(0x009c_58e0, &args![this, argument]);
+    typed_call!(
+        FAMILY,
+        0x009c_58e0,
+        super::projectile::fn_009c58e0(e, crate::word_as(this), crate::word_as(argument))
+    );
     e.set(this, MissileProjectile::eImpactResult, 0);
 }
 
 // Typed from 009baba0
-/// True when the word at +0x150 is 4 or `00978f10` answers true (vtable slot +0x324; the
-/// Xbox PDB name at that slot is not confirmed on the PC).
 pub fn missile_predicate(e: &mut Engine, this: Ptr<MissileProjectile>) -> bool {
     e.get(this, MissileProjectile::eImpactResult) == 4 || e.call(0x0097_8f10, &args![this]).bool()
 }
 
 // Typed from 009babe0
-/// When the word at +0x150 is 3 or 4: finds the impact item (the first item of the list at
-/// +0x88, or for 4 the item of its second node, null when there is none) and, when its
-/// collidee answers true to virtual slot +0x100, calls `009b90b0`. Then, when the word is 4,
-/// runs the impact handling `009ba660`.
 pub fn impact_dispatch(e: &mut Engine, this: Ptr<MissileProjectile>) {
     let state = e.get(this, MissileProjectile::eImpactResult);
     if state == 4 || state == 3 {
@@ -459,37 +562,66 @@ pub fn impact_dispatch(e: &mut Engine, this: Ptr<MissileProjectile>) {
 }
 
 // Typed from 009bacb0
-/// `MuzzleFlash` constructor: both `NiPointer`s (+0xC, +0x10) constructed and cleared,
-/// `pProjectile` and `pWeaponSource` read from `source` (`004181e0`, `00476c90`) when it is
-/// nonzero, `pParentReference`, the three flag bytes and `fEnableTimer` cleared,
-/// `fDurationTimer` taken from `00507e10` of `pProjectile`, then `009baf50(parent_reference)`.
-/// Returns `this`.
 pub fn muzzle_flash_construct(
     e: &mut Engine,
     this: Ptr<MuzzleFlash>,
     source: u32,
     parent_reference: u32,
 ) -> Ptr<MuzzleFlash> {
-    e.call(
-        NI_POINTER_CONSTRUCT,
-        &args![this.addr().wrapping_add(0xc), 0u32],
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(this.addr().wrapping_add(0xc)),
+            engine_core::Ptr::new(0)
+        )
     );
-    e.call(
-        NI_POINTER_CONSTRUCT,
-        &args![this.addr().wrapping_add(0x10), 0u32],
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x10)),
+            engine_core::Ptr::new(0)
+        )
     );
-    e.call(NI_POINTER_SET, &args![this.addr().wrapping_add(0xc), 0u32]);
-    e.call(NI_POINTER_SET, &args![this.addr().wrapping_add(0x10), 0u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(this.addr().wrapping_add(0xc)),
+            engine_core::Ptr::new(0)
+        )
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x10)),
+            engine_core::Ptr::new(0)
+        )
+    );
     let projectile = if source == 0 {
         0
     } else {
-        e.call(0x0041_81e0, &args![source]).u32()
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_81e0,
+            crate::extra_data::access::save_form(e, crate::word_as(source))
+        )
     };
     e.set(this, MuzzleFlash::pProjectile, Ptr::new(projectile));
     let weapon = if source == 0 {
         0
     } else {
-        e.call(0x0047_6c90, &args![source]).u32()
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_6c90,
+            crate::scene::frame::word_at_f8(e, crate::word_as(source))
+        )
     };
     e.set(this, MuzzleFlash::pWeaponSource, Ptr::new(weapon));
     e.set(

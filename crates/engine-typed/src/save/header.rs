@@ -781,7 +781,6 @@ pub fn entry_set_name_block(e: &mut Engine, this: Ptr, source: u32) {
 const IMAGE_FORMAT: u32 = 0x011a_a2e8;
 const IMAGE_FORMAT_SIZE: u32 = 0x44;
 const IMAGE_OBJECT_SIZE: u32 = 0x74;
-const IMAGE_CONSTRUCT: u32 = 0x00a7_c190;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
@@ -815,11 +814,20 @@ pub fn load_header_screenshot(
             crate::crt::ni_file::allocate(e, crate::word_as(IMAGE_OBJECT_SIZE))
         );
         let image = if block != 0 {
-            e.call(
-                IMAGE_CONSTRUCT,
-                &args![block, width, height, format, 1u32, 1u32],
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a7_c190,
+                crate::nimain::pixel_data::sized_constructor(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(width),
+                    crate::word_as(height),
+                    crate::word_as(format),
+                    1u32,
+                    1u32
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };

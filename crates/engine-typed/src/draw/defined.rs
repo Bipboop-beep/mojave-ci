@@ -31,7 +31,6 @@ const CRT_HELPER_C: u32 = 0x00ec_a5d0;
 /// The light cast (`00653290`) with its record (`011f5f6c`) and the light offset (`00633b40`).
 const LIGHT_CAST: u32 = 0x0065_3290;
 const LIGHT_RECORD: u32 = 0x011f_5f6c;
-const LIGHT_OFFSET: u32 = 0x0063_3b40;
 /// Three floats read for the constants 73 and 74 (`011f4998`) and 2^32 as a float (`01099378`).
 const VECTOR: u32 = 0x011f_4998;
 const TWO_TO_32: u32 = 0x0109_9378;
@@ -431,9 +430,15 @@ fn defined_constant_now(
                         continue;
                     }
                     let strength = copy_float(e, found.wrapping_add(0xc4));
-                    e.call(
-                        LIGHT_OFFSET,
-                        &args![found.wrapping_add(0xc8), single, strength],
+                    engine_core::typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_3b40,
+                        crate::sky::runs::scale_point(
+                            e,
+                            crate::word_as(found.wrapping_add(0xc8)),
+                            crate::word_as(single),
+                            crate::word_as(strength)
+                        )
                     );
                     for component in 0..3u32 {
                         let at = vector + 4 * component;

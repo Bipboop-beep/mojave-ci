@@ -47,17 +47,11 @@ const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
 const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
 const NI_OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const BASE_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// The memory manager singleton (`011f6238`) with its `Allocate` (`00aa3e40`) and
 /// `Deallocate` (`00aa4060`), both `thiscall` with one word.
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-/// The Ni allocator (`00aa13e0`, `cdecl`, the size), the sized delete (`00aa1460`, `cdecl`:
-/// pointer, size) and `memcpy` (`00ec44d0`, `cdecl`: destination, source, size).
-const NI_NEW: u32 = 0x00aa_13e0;
-const SIZED_DELETE: u32 = 0x00aa_1460;
-const MEMCPY: u32 = 0x00ec_44d0;
 /// `NiRenderer::ms_pkRenderer` (`011f4748`), told about a palette through its virtual
 /// +0x150 (the palette).
 const RENDERER_INSTANCE: u32 = 0x011f_4748;
@@ -120,9 +114,6 @@ pub fn is_equal(e: &mut Engine, this: Ptr<NiPalette>, other: Ptr<NiPalette>) -> 
 }
 
 // Typed from 00a8afc0
-/// Unnamed in the engine map (`thiscall` on a palette, no stack words): adds the palette at
-/// the tail of the list of every palette (head `011f5c00`, tail `011f5c04`, links +0x1c and
-/// +0x20) under its critical section (`011f5c80`).
 pub fn palette_list_add(e: &mut Engine, this: Ptr<NiPalette>) {
     let palette = this.addr();
     e.call(ENTER_CRITICAL_SECTION, &args![LIST_LOCK]);
@@ -176,10 +167,6 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 }
 
 // Typed from 00a8b080
-/// `NiPalette::NiPalette` (Xbox PDB; the copy constructor): `NiObject`'s constructor, the
-/// vtable, the alpha byte and entry count of `other`, revision 1, a new entry block copied
-/// from `other`'s (its count read again), no renderer data; the renderer is told and the
-/// palette added to the list. Answers `this`.
 pub fn copy_constructor(
     e: &mut Engine,
     this: Ptr<NiPalette>,
@@ -197,7 +184,16 @@ pub fn copy_constructor(
     e.mem.set_u32(palette + 0x14, block);
     let bytes = e.mem.u32(source + 0xc).wrapping_mul(4);
     let entries = e.mem.u32(source + 0x14);
-    e.call(MEMCPY, &args![block, entries, bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_44d0,
+        crate::crt::mem::memcpy(
+            e,
+            crate::word_as(block),
+            crate::word_as(entries),
+            crate::word_as(bytes)
+        )
+    );
     e.mem.set_u32(palette + 0x18, 0);
     notify_renderer(e, palette);
     typed_call!(super::FAMILY, 0x00a8_afc0, palette_list_add(e, this));
@@ -205,11 +201,6 @@ pub fn copy_constructor(
 }
 
 // Typed from 00a8b110
-/// Unnamed in the engine map (`thiscall`, (alpha, entry count, entries); by its body the
-/// `NiPalette` constructor from entries): `NiObject`'s constructor, the alpha byte (the
-/// word's low byte) and count, the vtable, revision 1, a new entry block filled from
-/// `entries`, no renderer data; the renderer is told and the palette added to the list.
-/// Answers `this`.
 #[allow(clippy::cast_possible_truncation)] // The exe stores the word's low byte.
 pub fn from_entries(
     e: &mut Engine,
@@ -227,7 +218,16 @@ pub fn from_entries(
     let block = memory_allocate(e, entry_bytes(count));
     e.mem.set_u32(palette + 0x14, block);
     let bytes = e.mem.u32(palette + 0xc).wrapping_mul(4);
-    e.call(MEMCPY, &args![block, entries, bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_44d0,
+        crate::crt::mem::memcpy(
+            e,
+            crate::word_as(block),
+            crate::word_as(entries),
+            crate::word_as(bytes)
+        )
+    );
     e.mem.set_u32(palette + 0x18, 0);
     notify_renderer(e, palette);
     typed_call!(super::FAMILY, 0x00a8_afc0, palette_list_add(e, this));
@@ -235,10 +235,6 @@ pub fn from_entries(
 }
 
 // Typed from 00a8b190
-/// `NiPalette::operator=` (Xbox PDB): nothing when assigning to itself. Otherwise the
-/// renderer data is deleted (its vtable slot 0 with 1) and cleared, the alpha byte copied,
-/// the revision set to 1, the entry block replaced by a new one when the counts differ, and
-/// `other`'s entries copied in. Answers `this`.
 pub fn operator_assign(
     e: &mut Engine,
     this: Ptr<NiPalette>,
@@ -268,17 +264,26 @@ pub fn operator_assign(
     let bytes = e.mem.u32(source + 0xc).wrapping_mul(4);
     let entries = e.mem.u32(source + 0x14);
     let block = e.mem.u32(palette + 0x14);
-    e.call(MEMCPY, &args![block, entries, bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_44d0,
+        crate::crt::mem::memcpy(
+            e,
+            crate::word_as(block),
+            crate::word_as(entries),
+            crate::word_as(bytes)
+        )
+    );
     this
 }
 
 // Typed from 00a8b220
-/// Unnamed in the engine map (a function Ghidra did not create; by its body the creation
-/// function of `NiPalette`): allocates 0x24 bytes (`00aa13e0`) and, when that succeeds,
-/// runs `NiObject`'s constructor, sets the vtable, no alpha, no entries, revision 1, no
-/// renderer data, and adds the palette to the list. Answers the palette, or null.
 pub fn create(e: &mut Engine) -> Ptr<NiPalette> {
-    let palette = e.call(NI_NEW, &args![0x24u32]).u32();
+    let palette = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x24u32)
+    );
     if palette == 0 {
         return Ptr::NULL;
     }
@@ -318,7 +323,11 @@ pub fn scalar_deleting_destructor(
     typed_call!(super::FAMILY, 0x00a8_b010, palette_list_remove(e, this));
     e.call(NI_OBJECT_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x24u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x24u32)
+        );
     }
     this
 }
@@ -349,10 +358,6 @@ fn write(e: &mut Engine, stream: Ptr, source: u32, size: u32, component: u32, un
 }
 
 // Typed from 00a8b2c0
-/// `NiPalette::LoadBinary` (Xbox PDB): `NiObject::LoadBinary`, then from the stream the
-/// alpha flag (one byte, stored as `!= 0`), the entry count (4 bytes; a different count
-/// replaces the entry block with a new one) and the entries (count times 4 bytes, component
-/// size 1); then the renderer is told.
 pub fn load_binary(e: &mut Engine, this: Ptr<NiPalette>, stream: Ptr) {
     let palette = this.addr();
     e.call(NI_OBJECT_LOAD_BINARY, &args![this, stream]);
@@ -378,12 +383,13 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPalette>, stream: Ptr) {
 }
 
 // Typed from 00a8b3c0
-/// `NiPalette::SaveBinary` (Xbox PDB): the empty base `00a89af0`, then to the stream the
-/// alpha byte, the entry count (4 bytes) and the entries (count times 4 bytes, component
-/// size 1).
 pub fn save_binary(e: &mut Engine, this: Ptr<NiPalette>, stream: Ptr) {
     let palette = this.addr();
-    e.call(BASE_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a8_9af0,
+        crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
+    );
     e.with_stack(8, |e, frame| {
         let (component, byte) = (frame.addr(), frame.addr() + 4);
         let alpha = e.mem.u8(palette + 8);
@@ -403,7 +409,6 @@ const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const CLASS_NAME_POINTER: u32 = 0x011f_5c08;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a8b460
 /// `NiPalette::GetViewerStrings` (Xbox PDB): runs the parent class's `GetViewerStrings`
@@ -422,7 +427,16 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPalette>, strings: Ptr) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(size),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 

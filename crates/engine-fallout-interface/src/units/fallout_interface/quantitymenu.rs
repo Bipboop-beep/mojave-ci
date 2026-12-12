@@ -123,7 +123,7 @@ fn quantity_tile(e: &Engine, offset: u32) -> u32 {
 /// class is deleted (when it has a tile) and the result is 0.
 pub fn quantity_menu_create(e: &mut Engine, count: i32, callback: u32, maximum: u32) -> u32 {
     let interface = e.call(INTERFACE_MANAGER, &args![]).u32();
-    let class = fn_007abda0(e);
+    let class = e.call(0x007a_bda0, &[]).u32();
     let old = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
@@ -135,10 +135,16 @@ pub fn quantity_menu_create(e: &mut Engine, count: i32, callback: u32, maximum: 
     e.set_global(QUANTITY_MENU, menu);
     if quantity_me(e) != 0 {
         let class = e.vcall(quantity_me(e), 0x34, &args![]).u32();
-        if class == fn_007abda0(e) {
+        if class == e.call(0x007a_bda0, &[]).u32() {
             let menu = quantity_me(e);
             e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
-            if !fn_007abdb0(e, Ptr::new(quantity_me(e))) {
+            if !e
+                .call(
+                    0x007a_bdb0,
+                    &engine_core::args![Ptr::<()>::new(quantity_me(e))],
+                )
+                .bool()
+            {
                 e.call(PRINT_MESSAGE, &args![CREATION_FAILED_TEXT]);
                 return 0;
             }
@@ -325,7 +331,7 @@ pub fn quantity_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                     e.call(callback, &args![chosen]);
                 }
             }
-            quantity_menu_close(e);
+            e.call(0x007a_bdf0, &[]);
         }
         1 | 2 => {
             let tile = e.mem.u32(this.addr() + 0x28);

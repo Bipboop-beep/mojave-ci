@@ -11,11 +11,11 @@
 //! `FISTP`, so the product is worked out in `f64` (the translation's precision) and becomes an
 //! integer through [`fistp_chop`].
 
+use super::actor_base_data::chopped_half;
 use super::{tesform, FAMILY};
 use crate::crt;
 use crate::draw_f;
 use engine_core::typed::leaf;
-use engine_core::x87::fistp_chop;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// The zone's layout.
@@ -65,25 +65,17 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_SWAPS: u32 = 0x0040_1680;
-/// The form flag 8's test.
-const FORM_FLAG_8_TEST: u32 = 0x0040_13e0;
 /// The save-side byte-swap switch and the word swapper.
 const SWAP_ON_SAVE: u32 = 0x0040_1500;
 const SWAP_WORD: u32 = 0x0050_3210;
-/// `__RTDynamicCast`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// Type descriptors of `TESForm` and `BGSEncounterZone`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_BGS_ENCOUNTER_ZONE: u32 = 0x0118_40dc;
 /// The setting getters: the float value's pointer and the `u32` value's pointer.
 const SETTING_FLOAT_POINTER: u32 = 0x0040_3e20;
 const SETTING_VALUE_POINTER: u32 = 0x0043_d4d0;
-/// The player's level.
-const PLAYER_LEVEL: u32 = 0x0087_f9f0;
 /// `TESObjectCELL::GetDetachTime`.
 const CELL_GET_DETACH_TIME: u32 = 0x0054_6af0;
-/// The game time in whole units.
-const GET_GAME_TIME: u32 = 0x0086_7e30;
 /// `TESDataHandler::AddFormToDataHandler`.
 const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 /// The logging function.
@@ -250,7 +242,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
 /// owner's form id into the form (moved to the running load order with the zone's file); an
 /// owner that does not resolve is logged and left as null. Then marks the form initialized.
 pub fn init_item(e: &mut Engine, this: Ptr) {
-    if e.call(FORM_FLAG_8_TEST, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     let owner = e.mem.u32(this.addr() + OWNER);
@@ -287,11 +283,18 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
 
 /// `__RTDynamicCast` of `other` to `BGSEncounterZone`.
 fn cast_to_zone(e: &mut Engine, other: u32) -> u32 {
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![other, 0u32, TYPE_TES_FORM, TYPE_BGS_ENCOUNTER_ZONE, 0u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
+            0u32,
+            crate::word_as(TYPE_TES_FORM),
+            crate::word_as(TYPE_BGS_ENCOUNTER_ZONE),
+            0u32
+        )
     )
-    .u32()
 }
 
 // Typed from 00525fa0
@@ -394,13 +397,14 @@ pub fn set_zone_level(e: &mut Engine, this: Ptr, level: u16) {
 }
 
 // Typed from 00526190
-/// The level the zone gives its creatures: the player's level, raised to the zone's minimum
-/// level when the player is below it, unless bit 1 of the flags is set (then the player's level
-/// is kept). A player at or above the minimum gets
-/// `minimum + (level - minimum) * setting(011c9550)`, truncated to 16 bits.
 pub fn zone_level(e: &mut Engine, this: Ptr) -> u16 {
     let player = e.global::<u32>(PLAYER_CHARACTER);
-    let mut level = e.call(PLAYER_LEVEL, &args![player]).u16();
+    let mut level = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0087_f9f0,
+        crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+    ))
+    .u16();
     let minimum = e.mem.u8(this.addr() + MIN_LEVEL);
     if (level as i32) < i32::from(minimum) {
         if !typed_call!(FAMILY, 0x0052_6250, flag_bit_1(e, this)) {
@@ -417,17 +421,6 @@ pub fn zone_level(e: &mut Engine, this: Ptr) -> u16 {
         level = chopped_half(scaled);
     }
     level
-}
-
-/// `fistp_chop`'s integer's low half: the `u16` the exe stores.
-#[allow(clippy::cast_possible_truncation)]
-fn low_half(word: u32) -> u16 {
-    word as u16
-}
-
-fn chopped_half(value: f64) -> u16 {
-    let whole = fistp_chop(value);
-    low_half(u32::from_ne_bytes(whole.to_ne_bytes()))
 }
 
 // Typed from 00526250
@@ -457,7 +450,11 @@ pub fn is_ready(e: &mut Engine, this: Ptr) -> bool {
         } else {
             let detach = e.mem.u32(this.addr() + DETACH_TIME);
             if detach != 0 {
-                let now = e.call(GET_GAME_TIME, &args![GAME_TIME_OBJECT]).u32();
+                let now = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0086_7e30,
+                    crate::dispatch::misc_018::fn_00867e30(e, crate::word_as(GAME_TIME_OBJECT))
+                );
                 if now.wrapping_sub(detach)
                     <= typed_call!(FAMILY, 0x0052_6100, reset_time_setting(e))
                 {

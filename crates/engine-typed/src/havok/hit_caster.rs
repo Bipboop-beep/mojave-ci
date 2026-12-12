@@ -22,9 +22,6 @@ const SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
 const SLOT_9C: u32 = 0x9c;
 
 // Typed from 00626d20
-/// `HitCaster::Add` (Xbox PDB name, from the engine map): when the caster has a phantom, calls
-/// the phantom's virtual function at +0x9c with `world`, and when `world` is not null gives
-/// `world` the debug colour `rgbFromChars(0x58, 0xad, 0x56, 0x28)` for the phantom.
 pub fn hit_caster_add(e: &mut Engine, this: Ptr, world: u32) {
     let pointer = this.addr().wrapping_add(PHANTOM);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer)) == 0 {

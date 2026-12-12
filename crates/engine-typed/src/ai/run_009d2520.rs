@@ -15,8 +15,6 @@ use engine_core::{args, typed_call, Engine};
 const VTABLE: u32 = 0x0109_10f4;
 /// `009ca6c0` (unnamed, `combatprocedure`): the base destructor (`ECX` only).
 const BASE_DESTRUCT: u32 = 0x009c_a6c0;
-/// `operator delete` (`00401030`, `cdecl`, one word).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 // Typed from 009d2550
 /// Unnamed in the engine map (`thiscall`, no stack word): stores the vtable at +0 of `this`,
@@ -33,7 +31,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x009d_2550, destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

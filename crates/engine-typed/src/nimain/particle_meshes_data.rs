@@ -44,14 +44,6 @@ const NODE_DETACH_CHILD_AT: u32 = 0xf0;
 const NODE_SET_AT: u32 = 0xf8;
 /// `NiParticleMeshesData`'s vtable (its RTTI names `NiParticleMeshesData`).
 const NI_PARTICLE_MESHES_DATA_VTABLE: u32 = 0x010a_09bc;
-/// `NiParticlesData::LoadBinary`, `SaveBinary`, `IsEqual`, `RemoveParticle` and
-/// `GetViewerStrings` (Xbox PDB, `thiscall`, one stack word each), its constructor
-/// (`00a963f0`) and destructor body (`00a96800`).
-const PARTICLES_DATA_LOAD_BINARY: u32 = 0x00a9_6cf0;
-const PARTICLES_DATA_SAVE_BINARY: u32 = 0x00a9_7290;
-const PARTICLES_DATA_IS_EQUAL: u32 = 0x00a9_6a30;
-const PARTICLES_DATA_REMOVE_PARTICLE: u32 = 0x00a9_64c0;
-const PARTICLES_DATA_GET_VIEWER_STRINGS: u32 = 0x00a9_7420;
 const PARTICLES_DATA_CONSTRUCTOR: u32 = 0x00a9_63f0;
 const PARTICLES_DATA_DESTRUCTOR: u32 = 0x00a9_6800;
 /// `NiLinesData::RegisterStreamables` and `NiLinesData::LinkObject` (Xbox PDB, `thiscall`,
@@ -62,14 +54,6 @@ const LINES_DATA_LINK_OBJECT: u32 = 0x00a8_a9a0;
 /// `NiStream::GetObjectFromLinkID` (Xbox PDB, `thiscall`, no stack word).
 const READ_LINK_ID: u32 = 0x00a6_45b0;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-/// `00aa13e0` (`cdecl`, one word): allocates a block of that size.
-const ALLOCATE: u32 = 0x00aa_13e0;
-/// `00a5ecb0` (`thiscall`, one word; the node unit): the `NiNode` constructor with a
-/// child count.
-const NODE_CONSTRUCTOR: u32 = 0x00a5_ecb0;
-/// `NiQuaternion::ToRotation` (engine map, `004f0180`; `thiscall` on the quaternion, the
-/// matrix written).
-const QUATERNION_TO_ROTATION: u32 = 0x004f_0180;
 /// The import slots of `InterlockedIncrement` and `InterlockedDecrement`.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -77,7 +61,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// (`0096ad30`) and set-at (`0096ae90`).
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 /// `value`'s low 16 bits, as the exe keeps an index.
 fn low16(value: u32) -> u32 {
@@ -86,7 +69,7 @@ fn low16(value: u32) -> u32 {
 
 /// Drops one reference of the counted object at `object` (`InterlockedDecrement` of its
 /// count at +4; at zero its virtual +4).
-fn release(e: &mut Engine, object: u32) {
+pub(super) fn release(e: &mut Engine, object: u32) {
     if object != 0 {
         let count = e
             .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
@@ -112,18 +95,16 @@ fn assign(e: &mut Engine, slot: u32, object: u32) {
 }
 
 // Typed from 00a98a10
-/// `NiParticleMeshesData::LoadBinary` (Xbox PDB): `NiParticlesData::LoadBinary`, then the
-/// mesh node's link id (`00a645b0`).
 pub fn load_binary(e: &mut Engine, this: Ptr<NiParticleMeshesData>, stream: Ptr) {
-    e.call(PARTICLES_DATA_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_6cf0,
+        crate::nimain::particles_data::load_binary(e, crate::word_as(this), crate::word_as(stream))
+    );
     e.call(READ_LINK_ID, &args![stream]);
 }
 
 // Typed from 00a98a30
-/// `NiParticleMeshesData::SetActiveVertexCount` (Xbox PDB): every mesh from `count` up to
-/// the active count (+0x50) is detached from the mesh node (its virtual +0xf0 with the
-/// 16-bit index; the node and the active count read again each time), then the active
-/// count becomes `count`, at most the vertex count (+8).
 pub fn set_active_vertex_count(e: &mut Engine, this: Ptr<NiParticleMeshesData>, count: u16) {
     let base = this.addr();
     let mut index = count;
@@ -143,9 +124,6 @@ pub fn set_active_vertex_count(e: &mut Engine, this: Ptr<NiParticleMeshesData>, 
 }
 
 // Typed from 00a98a80
-/// `NiParticleMeshesData::RegisterStreamables` (Xbox PDB): false when
-/// `NiLinesData::RegisterStreamables` refuses; otherwise the mesh node registers itself
-/// (virtual +0x54, no null check) and the answer is true.
 pub fn register_streamables(e: &mut Engine, this: Ptr<NiParticleMeshesData>, stream: Ptr) -> bool {
     if !e
         .call(LINES_DATA_REGISTER_STREAMABLES, &args![this, stream])
@@ -159,19 +137,23 @@ pub fn register_streamables(e: &mut Engine, this: Ptr<NiParticleMeshesData>, str
 }
 
 // Typed from 00a98ab0
-/// `NiParticleMeshesData::SaveBinary` (Xbox PDB): `NiParticlesData::SaveBinary`, then the
-/// mesh node's link id (the stream's virtual +0x30).
 pub fn save_binary(e: &mut Engine, this: Ptr<NiParticleMeshesData>, stream: Ptr) {
-    e.call(PARTICLES_DATA_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_7290,
+        crate::nimain::particles_data::save_binary(e, crate::word_as(this), crate::word_as(stream))
+    );
     let node = e.mem.u32(this.addr() + 0x70);
     e.vcall(stream.addr(), 0x30, &args![node]);
 }
 
 // Typed from 00a98ad0
-/// `NiParticleMeshesData::IsEqual` (Xbox PDB): `NiParticlesData::IsEqual`, then the mesh
-/// nodes' `IsEqual` (virtual +0x5c, no null check).
 pub fn is_equal(e: &mut Engine, this: Ptr<NiParticleMeshesData>, other: Ptr) -> bool {
-    if !e.call(PARTICLES_DATA_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_6a30,
+        crate::nimain::particles_data::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return false;
     }
     let node = e.mem.u32(this.addr() + 0x70);
@@ -180,27 +162,30 @@ pub fn is_equal(e: &mut Engine, this: Ptr<NiParticleMeshesData>, other: Ptr) -> 
 }
 
 // Typed from 00a98b00
-/// `NiParticleMeshesData::GetRTTI` (Xbox PDB): the address of the class's `NiRTTI` record.
 pub fn get_rtti(_e: &mut Engine) -> Ptr {
     Ptr::new(NI_PARTICLE_MESHES_DATA_RTTI)
 }
 
 // Typed from 00a98b10
-/// Unnamed in the engine map (`thiscall`, no stack word): `NiParticleMeshesData`'s
-/// constructor. `NiParticlesData`'s constructor (`00a963f0`), the vtable, a new mesh node
-/// (0xac bytes from `00aa13e0`, `NiNode`'s constructor with 0 children; null when the
-/// allocation fails) assigned as a counted pointer, `m_bNeedsPropertyEffectUpdate`
-/// cleared. Answers `this`.
 pub fn constructor(e: &mut Engine, this: Ptr<NiParticleMeshesData>) -> Ptr<NiParticleMeshesData> {
     let base = this.addr();
     e.call(PARTICLES_DATA_CONSTRUCTOR, &args![this]);
     e.mem.set_u32(base, NI_PARTICLE_MESHES_DATA_VTABLE);
     e.mem.set_u32(base + 0x70, 0);
-    let block = e.call(ALLOCATE, &args![0xacu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xacu32)
+    );
     let node = if block == 0 {
         0
     } else {
-        e.call(NODE_CONSTRUCTOR, &args![block, 0u32]).u32()
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_ecb0,
+            crate::scene::node::node_new(e, crate::word_as(block), 0u32)
+        )
+        .addr()
     };
     assign(e, base + 0x70, node);
     e.mem.set_u8(base + 0x74, 0);
@@ -208,10 +193,6 @@ pub fn constructor(e: &mut Engine, this: Ptr<NiParticleMeshesData>) -> Ptr<NiPar
 }
 
 // Typed from 00a98b90
-/// Unnamed in the engine map (`thiscall`, no stack word): `NiParticleMeshesData`'s
-/// destructor body. The vtable, the mesh node released and cleared, released again if
-/// anything put one back (without clearing it, as the inlined `NiPointer` destructor does),
-/// then `NiParticlesData`'s destructor body (`00a96800`, a `JMP`; its result is passed on).
 pub fn destructor_body(e: &mut Engine, this: Ptr<NiParticleMeshesData>) -> u32 {
     let base = this.addr();
     e.mem.set_u32(base, NI_PARTICLE_MESHES_DATA_VTABLE);
@@ -226,19 +207,21 @@ pub fn destructor_body(e: &mut Engine, this: Ptr<NiParticleMeshesData>) -> u32 {
 }
 
 // Typed from 00a98bf0
-/// `NiParticleMeshesData::RemoveParticle` (Xbox PDB): for the last active particle its
-/// mesh is detached (the node's virtual +0xf0 with the last index); otherwise the last mesh
-/// is detached into a pointer temporary (virtual +0xec, the last index and the temporary's
-/// address; the exe keeps it in the argument's stack word), the mesh at `index` detached
-/// (+0xf0), the last one set at `index` (+0xf8) and the temporary released. Then
-/// `NiParticlesData::RemoveParticle` with the full `index` word.
 pub fn remove_particle(e: &mut Engine, this: Ptr<NiParticleMeshesData>, index: u32) {
     let base = this.addr();
     let last = u32::from(e.mem.u16(base + 0x50).wrapping_sub(1));
     let node = e.mem.u32(base + 0x70);
     if low16(index) == last {
         e.vcall(node, NODE_DETACH_CHILD_AT, &args![last]);
-        e.call(PARTICLES_DATA_REMOVE_PARTICLE, &args![this, index]);
+        typed_call!(
+            crate::particles::FAMILY,
+            0x00a9_64c0,
+            crate::particles::data::particles_remove_particle(
+                e,
+                crate::word_as(this),
+                crate::word_as(index)
+            )
+        );
         return;
     }
     e.with_stack(4, |e, temporary| {
@@ -253,7 +236,15 @@ pub fn remove_particle(e: &mut Engine, this: Ptr<NiParticleMeshesData>, index: u
         let mesh = e.mem.u32(temporary.addr());
         release(e, mesh);
     });
-    e.call(PARTICLES_DATA_REMOVE_PARTICLE, &args![this, index]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a9_64c0,
+        crate::particles::data::particles_remove_particle(
+            e,
+            crate::word_as(this),
+            crate::word_as(index)
+        )
+    );
 }
 
 // Typed from 00a98c90
@@ -280,9 +271,14 @@ pub fn meshes_update(e: &mut Engine, this: Ptr<NiParticleMeshesData>) {
             }
             let rotations = e.mem.u32(base + 0x58);
             if rotations != 0 {
-                e.call(
-                    QUATERNION_TO_ROTATION,
-                    &args![rotations.wrapping_add(rotation), mesh.wrapping_add(0x34)],
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x004f_0180,
+                    crate::animation::bip::to_rotation(
+                        e,
+                        crate::word_as(rotations.wrapping_add(rotation)),
+                        crate::word_as(mesh.wrapping_add(0x34))
+                    )
                 );
             }
             let sizes = e.mem.u32(base + 0x54);
@@ -317,7 +313,11 @@ fn scale_of(size: u32, radius: u32) -> u32 {
 /// (0x78 bytes from `00aa13e0`, [`constructor`]) with `m_bIsOldRotatingParticlesObject`
 /// (+0x40) set. When the allocation fails the exe still writes that byte at address 0x40.
 pub fn create(e: &mut Engine) -> Ptr<NiParticleMeshesData> {
-    let block = e.call(ALLOCATE, &args![0x78u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x78u32)
+    );
     let object = if block == 0 {
         0
     } else {
@@ -330,9 +330,6 @@ pub fn create(e: &mut Engine) -> Ptr<NiParticleMeshesData> {
 }
 
 // Typed from 00a98d60
-/// `NiParticleMeshesData::LinkObject` (Xbox PDB): `NiLinesData::LinkObject`, then the mesh
-/// node becomes the stream's object for the next link id (`GetObjectFromLinkID`), assigned
-/// as a counted pointer.
 pub fn link_object(e: &mut Engine, this: Ptr<NiParticleMeshesData>, stream: Ptr) {
     e.call(LINES_DATA_LINK_OBJECT, &args![this, stream]);
     let node = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
@@ -340,31 +337,33 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiParticleMeshesData>, stream: Ptr)
 }
 
 // Typed from 00a98dc0
-/// `NiParticleMeshesData::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor body
-/// at `00a98b90`, then the sized delete (`00aa1460`, `(this, size)`) of 0x78 bytes when bit 0
-/// of `flags` is set. Answers `this`.
 pub fn scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<NiParticleMeshesData>,
     flags: u32,
 ) -> Ptr<NiParticleMeshesData> {
-    const SIZED_DELETE: u32 = 0x00aa_1460;
     typed_call!(super::FAMILY, 0x00a9_8b90, destructor_body(e, this));
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x78u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x78u32)
+        );
     }
     this
 }
 
 // Typed from 00a98de0
-/// `NiParticleMeshesData::GetViewerStrings` (Xbox PDB): `NiParticlesData::GetViewerStrings`,
-/// then appends `NiGetViewerString` of the class name (the first word of
-/// `NiParticleMeshesData::ms_RTTI`, `011f5f0c`) to `strings`: when the count (+0xa) is not
-/// below the capacity (+8) the array first grows by `m_usGrowBy` (+0xe, `0096ad30`), then
-/// `0096ae90` stores the string held in the `strings` argument's stack word at the old
-/// count.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticleMeshesData>, strings: Ptr) {
-    e.call(PARTICLES_DATA_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_7420,
+        crate::nimain::particles_data::get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.global::<u32>(NI_PARTICLE_MESHES_DATA_RTTI);
     let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
     e.with_stack(4, |e, slot| {
@@ -374,7 +373,16 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticleMeshesData>, strin
             let grow_by = u32::from(e.mem.u16(strings.addr() + 0xe));
             e.call(ARRAY_SET_SIZE, &args![strings, grow_by + count]);
         }
-        e.call(ARRAY_SET_AT, &args![strings, count, slot]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(count),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 

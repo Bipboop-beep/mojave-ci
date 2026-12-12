@@ -13,12 +13,8 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `0072ba80(this, first, count)`: destroys `count` word elements from `first` (`RET 8`).
 const DESTROY_WORDS: u32 = 0x0072_ba80;
-/// `005efdd0(this, destination, source, count)`: moves `count` word elements (`RET 0xc`).
-const MOVE_WORDS: u32 = 0x005e_fdd0;
 /// `00ec6f20(base, count, size, comparator)`: the C runtime's `qsort`.
 const QSORT: u32 = 0x00ec_6f20;
-/// `00822820(this, first, count)`: destroys `count` dword elements from `first` (`RET 8`).
-const DESTROY_DWORDS: u32 = 0x0082_2820;
 /// `0069ba70(this, capacity, size)`: the `BSSimpleArray` set-up the edge arrays take.
 const ARRAY_INIT: u32 = 0x0069_ba70;
 /// `0069b9d0(this, element, count)`: constructs `count` 12-byte elements at `element`.
@@ -62,14 +58,16 @@ pub fn remove_words(e: &mut Engine, this: Ptr, index: u32, count: u32) {
         DESTROY_WORDS,
         &args![this, Ptr::<()>::new(destination), count],
     );
-    e.call(
-        MOVE_WORDS,
-        &args![
-            this,
-            Ptr::<()>::new(destination),
-            Ptr::<()>::new(buffer + size * 2 - moved * 2),
-            moved,
-        ],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_fdd0,
+        crate::forms::run_005e::move_short_elements(
+            e,
+            crate::word_as(this),
+            crate::word_as(Ptr::<()>::new(destination)),
+            crate::word_as(Ptr::<()>::new(buffer + size * 2 - moved * 2)),
+            crate::word_as(moved)
+        )
     );
     e.mem.set_u32(this.addr() + 8, size - count);
 }
@@ -150,9 +148,15 @@ pub fn remove_dwords(e: &mut Engine, this: Ptr, index: u32, count: u32) {
         extra_data::arrays::min_word(e, tail, count)
     );
     let buffer = e.mem.u32(this.addr() + 4);
-    e.call(
-        DESTROY_DWORDS,
-        &args![this, Ptr::<()>::new(buffer + index * 4), count],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2820,
+        crate::magic::arrays::destroy_elements(
+            e,
+            crate::word_as(this),
+            crate::word_as(Ptr::<()>::new(buffer + index * 4)),
+            crate::word_as(count)
+        )
     );
     typed_call!(
         extra_data::FAMILY,

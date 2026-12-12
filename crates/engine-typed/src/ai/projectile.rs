@@ -149,8 +149,6 @@ const CHILD_CELL_VTABLE: u32 = 0x0109_00d0;
 const TEST_FLAGS: u32 = 0x0044_4d00;
 /// Sets or clears flag bits (`005de0a0`: mask, set).
 const SET_FLAGS: u32 = 0x005d_e0a0;
-/// The projectile's desired target (`009b4440`, reads +0x100).
-const GET_DESIRED_TARGET: u32 = 0x009b_4440;
 /// The thread-unsafe "copy of a `NiPoint3`" pattern: three words.
 const NI_POINT3_SIZE: u32 = 0xC;
 
@@ -429,9 +427,21 @@ pub fn fn_009c4da0(e: &mut Engine, this: Ptr<Projectile>) {
         let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let impact = e.mem.u32(head);
         if impact != 0 {
-            e.call(0x009b_3490, &args![impact, 1u32]);
+            typed_call!(
+                super::FAMILY,
+                0x009b_3490,
+                super::run_009b30b0::havok_object_scalar_deleting_destructor(
+                    e,
+                    crate::word_as(impact),
+                    1u32
+                )
+            );
         }
-        e.call(0x0063_f7b0, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
     typed_call!(
         crate::extra_data::FAMILY,
@@ -1078,7 +1088,12 @@ pub fn fn_009c4b60(e: &mut Engine, this: Ptr<Projectile>) -> bool {
 
 // Typed from 009c4c80
 pub fn fn_009c4c80(e: &mut Engine, this: Ptr<Projectile>, reference: u32) {
-    if e.call(GET_DESIRED_TARGET, &args![this]).u32() == reference {
+    if typed_call!(
+        super::FAMILY,
+        0x009b_4440,
+        super::run_009b36f0::attached_reference(e, crate::word_as(this))
+    ) == reference
+    {
         typed_call!(
             crate::extra_data::FAMILY,
             0x0042_0ba0,
@@ -1698,9 +1713,21 @@ pub fn fn_009c58e0(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) {
         );
         let data = e.mem.u32(item);
         if data != 0 {
-            e.call(0x009b_3490, &args![data, 1u32]);
+            typed_call!(
+                super::FAMILY,
+                0x009b_3490,
+                super::run_009b30b0::havok_object_scalar_deleting_destructor(
+                    e,
+                    crate::word_as(data),
+                    1u32
+                )
+            );
         }
-        e.call(0x0063_f7b0, &args![base + IMPACT_LIST]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(base + IMPACT_LIST))
+        );
     }
     let one = 1.0f32.to_bits();
     e.set(this, Projectile::iFlags, 0);
@@ -1806,7 +1833,11 @@ pub fn fn_009c5ba0(e: &mut Engine, pick: u32, node: u32, phantoms_only: u32, flu
         }
     }
     if flush != 0 {
-        let collector = e.call(0x008c_dd90, &args![pick]).u32();
+        let collector = typed_call!(
+            super::FAMILY,
+            0x008c_dd90,
+            super::run_008caa70::word_at_a8(e, crate::word_as(pick))
+        );
         e.call(0x00c8_55f0, &args![collector]);
     }
     hit
@@ -1879,12 +1910,17 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
         0x0043_b300,
         crate::draw_f::helpers::is_kind_of(e, 0x0126_7e64u32, crate::word_as(collision))
     ) {
-        let follows_node = !e.call(0x008c_ffa0, &args![world_object]).bool() || {
-            // `FCOMP` with the `double` 1.0, `TEST AH,0x44`/`JP`: only an
-            // equal value passes.
-            let value = e.call(0x004a_7bd0, &args![collision]).f64();
-            value == e.global::<f64>(0x0101_2070)
-        };
+        let follows_node = !(typed_call!(
+            super::FAMILY,
+            0x008c_ffa0,
+            super::run_008cfbc0::object_byte(e, crate::word_as(world_object))
+        ) != 0)
+            || {
+                // `FCOMP` with the `double` 1.0, `TEST AH,0x44`/`JP`: only an
+                // equal value passes.
+                let value = e.call(0x004a_7bd0, &args![collision]).f64();
+                value == e.global::<f64>(0x0101_2070)
+            };
         if follows_node {
             let node_transform = typed_call!(
                 crate::forms::FAMILY,
@@ -1912,7 +1948,16 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
                     0x0089_1170,
                     crate::scene::frame::member_at_20(e, crate::word_as(world_object))
                 );
-                e.call(0x008c_d6a0, &args![motion, rotation, position]);
+                typed_call!(
+                    super::FAMILY,
+                    0x008c_d6a0,
+                    super::run_008caa70::forward_two_words(
+                        e,
+                        crate::word_as(motion),
+                        crate::word_as(rotation),
+                        crate::word_as(position)
+                    )
+                );
                 typed_call!(
                     crate::havok::FAMILY,
                     0x00cb_2240,
@@ -1953,7 +1998,11 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
     if !e.call(0x0056_09f0, &args![result]).bool() {
         return false;
     }
-    let collector = e.call(0x008c_dd90, &args![pick]).u32();
+    let collector = typed_call!(
+        super::FAMILY,
+        0x008c_dd90,
+        super::run_008caa70::word_at_a8(e, crate::word_as(pick))
+    );
     let object = typed_call!(
         crate::dispatch::FAMILY,
         0x004a_e750,
@@ -2876,16 +2925,34 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
             });
         }
     }
-    if test_flags(e, this, 0x400) && e.call(GET_DESIRED_TARGET, &args![this]).u32() != 0 {
-        let target = e.call(GET_DESIRED_TARGET, &args![this]).u32();
+    if test_flags(e, this, 0x400)
+        && typed_call!(
+            super::FAMILY,
+            0x009b_4440,
+            super::run_009b36f0::attached_reference(e, crate::word_as(this))
+        ) != 0
+    {
+        let target = typed_call!(
+            super::FAMILY,
+            0x009b_4440,
+            super::run_009b36f0::attached_reference(e, crate::word_as(this))
+        );
         if is_actor(e, target) {
-            let actor = e.call(GET_DESIRED_TARGET, &args![this]).u32();
+            let actor = typed_call!(
+                super::FAMILY,
+                0x009b_4440,
+                super::run_009b36f0::attached_reference(e, crate::word_as(this))
+            );
             if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                 e.vcall(process, 0x384, &args![0u32]);
             }
         }
-        let target = e.call(GET_DESIRED_TARGET, &args![this]).u32();
+        let target = typed_call!(
+            super::FAMILY,
+            0x009b_4440,
+            super::run_009b36f0::attached_reference(e, crate::word_as(this))
+        );
         let base = typed_call!(
             crate::extra_data::FAMILY,
             0x0041_81e0,
@@ -2903,9 +2970,21 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
         let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let impact = e.mem.u32(head);
         if impact != 0 {
-            e.call(0x009b_3490, &args![impact, 1u32]);
+            typed_call!(
+                super::FAMILY,
+                0x009b_3490,
+                super::run_009b30b0::havok_object_scalar_deleting_destructor(
+                    e,
+                    crate::word_as(impact),
+                    1u32
+                )
+            );
         }
-        e.call(0x0063_f7b0, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
     let game: u32 = e.global(0x011c_3f2c);
     if !(typed_call!(
@@ -3074,11 +3153,23 @@ pub fn fn_009bd5c0(
         let block = allocate(e, 0x154);
         projectile = if block != 0 {
             let [x, y, z] = point_words(e, ZERO_POINT);
-            e.call(
+            typed_call!(
+                super::FAMILY,
                 0x009b_4020,
-                &args![block, base_object, shooter, weapon, x, y, z, 0.0f32, 0.0f32],
+                super::run_009b36f0::grenade_construct_with(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(base_object),
+                    crate::word_as(shooter),
+                    crate::word_as(weapon),
+                    crate::word_as(x),
+                    crate::word_as(y),
+                    crate::word_as(z),
+                    0.0f32,
+                    0.0f32
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };
@@ -3359,14 +3450,27 @@ pub fn fn_009bf190(e: &mut Engine, this: Ptr<Projectile>) {
             crate::word_as(this)
         )
     );
-    if e.call(GET_DESIRED_TARGET, &args![this]).u32() == 0 {
+    if typed_call!(
+        super::FAMILY,
+        0x009b_4440,
+        super::run_009b36f0::attached_reference(e, crate::word_as(this))
+    ) == 0
+    {
         return;
     }
-    let target = e.call(GET_DESIRED_TARGET, &args![this]).u32();
+    let target = typed_call!(
+        super::FAMILY,
+        0x009b_4440,
+        super::run_009b36f0::attached_reference(e, crate::word_as(this))
+    );
     if !is_actor(e, target) {
         return;
     }
-    let actor = e.call(GET_DESIRED_TARGET, &args![this]).u32();
+    let actor = typed_call!(
+        super::FAMILY,
+        0x009b_4440,
+        super::run_009b36f0::attached_reference(e, crate::word_as(this))
+    );
     if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) == 0 {
         return;
     }
@@ -4117,7 +4221,11 @@ pub fn fn_009bca60(
                 )
                 .addr();
                 if projectile != 0 {
-                    e.call(0x009b_3400, &args![projectile]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x009b_3400,
+                        super::run_009b30b0::flame_clear_impacts(e, crate::word_as(projectile))
+                    );
                     fresh = false;
                 } else {
                     projectile = make_projectile(e, 0x158, 0x009b_31f0, &launch);
@@ -4214,7 +4322,11 @@ pub fn fn_009bca60(
         typed_call!(FAMILY, 0x009b_d560, fn_009bd560(e, this, pick_cache));
         let player: u32 = e.global(PLAYER);
         if shooter == player {
-            let object = e.call(0x0058_db10, &args![6u32]).u32();
+            let object = typed_call!(
+                crate::forms::FAMILY,
+                0x0058_db10,
+                crate::forms::bgs_default_object_manager::get_default_object(e, 6u32)
+            );
             if object != 0 {
                 typed_call!(
                     crate::cell_refs::FAMILY,
@@ -4721,7 +4833,11 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
         || e.call(0x004f_d4f0, &args![base]).i32() == 0x100000
     {
         let root = e.vcall(this.addr(), 0x1D0, &args![]).u32();
-        e.call(0x009a_be40, &args![this, root]);
+        typed_call!(
+            super::FAMILY,
+            0x009a_be40,
+            super::run_009ab9c0::mark_changed(e, crate::word_as(this), crate::word_as(root))
+        );
     }
     e.vcall(this.addr(), 0x30C, &args![]);
     if e.vcall(this.addr(), 0x1D0, &args![]).u32() != 0 {
@@ -5021,7 +5137,13 @@ fn add_physical_projectile(
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    if !e.call(0x009b_88e0, &args![base]).bool() {
+    if !engine_core::abi::RetVal::into_ret(typed_call!(
+        super::FAMILY,
+        0x009b_88e0,
+        super::run_009b88e0::flag_800(e, crate::word_as(base))
+    ))
+    .bool()
+    {
         return;
     }
     let havok_body = typed_call!(
@@ -5151,7 +5273,13 @@ fn add_character_controller(
                 crate::word_as(root)
             )
         );
-        if world != 0 && e.call(0x004b_ae00, &args![world]).bool() {
+        if world != 0
+            && (typed_call!(
+                crate::game_update::FAMILY,
+                0x004b_ae00,
+                crate::game_update::grid_cell_array::fn_004bae00(e, crate::word_as(world))
+            ) != 0)
+        {
             e.vcall(controller, 0xD0, &args![0u32]);
             let object = typed_call!(
                 crate::magic::FAMILY,
@@ -5232,7 +5360,13 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
             0x0041_81e0,
             crate::extra_data::access::save_form(e, crate::word_as(this))
         );
-        let radius = if e.call(0x009b_88e0, &args![base]).bool() {
+        let radius = if engine_core::abi::RetVal::into_ret(typed_call!(
+            super::FAMILY,
+            0x009b_88e0,
+            super::run_009b88e0::flag_800(e, crate::word_as(base))
+        ))
+        .bool()
+        {
             1.0
         } else {
             float_global(e, 0x0101_e2bc)
@@ -5830,7 +5964,13 @@ pub fn fn_009c0090(e: &mut Engine, this: Ptr<Projectile>) -> bool {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    if !e.call(0x009b_af30, &args![base]).bool() {
+    if !engine_core::abi::RetVal::into_ret(typed_call!(
+        super::FAMILY,
+        0x009b_af30,
+        super::run_009baee0::flag_test(e, crate::word_as(base))
+    ))
+    .bool()
+    {
         return found;
     }
     let base = typed_call!(
@@ -6483,7 +6623,11 @@ const IMPACT_PICK_FRAME: u32 = 0x600;
 
 /// The `i`-th hit of a pick (`008cdd90`, `00460140`, `004a46b0`).
 fn pick_hit(e: &mut Engine, pick: u32, index: i32) -> u32 {
-    let collector = e.call(0x008c_dd90, &args![pick]).u32();
+    let collector = typed_call!(
+        super::FAMILY,
+        0x008c_dd90,
+        super::run_008caa70::word_at_a8(e, crate::word_as(pick))
+    );
     let hits = typed_call!(
         crate::dispatch::FAMILY,
         0x0046_0140,
@@ -6495,7 +6639,11 @@ fn pick_hit(e: &mut Engine, pick: u32, index: i32) -> u32 {
 
 /// The number of hits of a pick (`008cdd90`, `00460140`, `00726070`).
 fn pick_hit_count(e: &mut Engine, pick: u32) -> i32 {
-    let collector = e.call(0x008c_dd90, &args![pick]).u32();
+    let collector = typed_call!(
+        super::FAMILY,
+        0x008c_dd90,
+        super::run_008caa70::word_at_a8(e, crate::word_as(pick))
+    );
     let hits = typed_call!(
         crate::dispatch::FAMILY,
         0x0046_0140,
@@ -6649,7 +6797,13 @@ pub fn fn_009c0d80(
     let mut taken = false;
     let mut result = 0u32;
     let pick = pick.addr();
-    if pick == 0 || e.call(0x008c_dd90, &args![pick]).u32() == 0 {
+    if pick == 0
+        || typed_call!(
+            super::FAMILY,
+            0x008c_dd90,
+            super::run_008caa70::word_at_a8(e, crate::word_as(pick))
+        ) == 0
+    {
         return result;
     }
     e.with_stack(IMPACT_PICK_FRAME, |e, frame| {
@@ -7811,10 +7965,27 @@ fn add_impact_decals(
     if world == 0 {
         return;
     }
-    e.call(0x0062_31a0, &args![caster, world]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_31a0,
+        crate::havok::decal_caster::decal_caster_add(
+            e,
+            crate::word_as(caster),
+            crate::word_as(world)
+        )
+    );
     let collector = at(0x184);
     e.call(0x0062_d350, &args![collector]);
-    e.call(0x0062_3090, &args![caster, location, collector]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_3090,
+        crate::havok::decal_caster::pair_records(
+            e,
+            crate::word_as(caster),
+            crate::word_as(location),
+            crate::word_as(collector)
+        )
+    );
     let bodies = typed_call!(
         crate::extra_data::FAMILY,
         0x0041_3f40,
@@ -8339,7 +8510,16 @@ pub fn fn_009c2e80(
             0x004a_e750,
             crate::dispatch::scene::character_proxy(e, crate::word_as(entity))
         );
-        e.call(0x0081_f1e0, &args![target, push, point]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_f1e0,
+            crate::magic::projectiles::activate_and_slot(
+                e,
+                crate::word_as(target),
+                crate::word_as(push),
+                crate::word_as(point)
+            )
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -8355,7 +8535,13 @@ pub fn fn_009c2ff0(e: &mut Engine, this: Ptr<Projectile>) {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    if !e.call(0x009b_af30, &args![base]).bool() {
+    if !engine_core::abi::RetVal::into_ret(typed_call!(
+        super::FAMILY,
+        0x009b_af30,
+        super::run_009baee0::flag_test(e, crate::word_as(base))
+    ))
+    .bool()
+    {
         return;
     }
     let base = typed_call!(
@@ -8655,7 +8841,16 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
                 e.mem.set_u32(rotation + offset, word);
             }
             let root = e.vcall(this.addr(), 0x1D0, &args![]).u32();
-            e.call(0x009c_6380, &args![this, root, position]);
+            typed_call!(
+                super::FAMILY,
+                0x009c_6380,
+                super::run_009c6380::find_first_blast_node(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(root),
+                    crate::word_as(position)
+                )
+            );
         }
         let cell = typed_call!(
             crate::ai_queries::FAMILY,
@@ -8763,14 +8958,27 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
     {
         return;
     }
-    if e.call(GET_DESIRED_TARGET, &args![this]).u32() == 0 {
+    if typed_call!(
+        super::FAMILY,
+        0x009b_4440,
+        super::run_009b36f0::attached_reference(e, crate::word_as(this))
+    ) == 0
+    {
         return;
     }
-    let target = e.call(GET_DESIRED_TARGET, &args![this]).u32();
+    let target = typed_call!(
+        super::FAMILY,
+        0x009b_4440,
+        super::run_009b36f0::attached_reference(e, crate::word_as(this))
+    );
     if !is_actor(e, target) {
         return;
     }
-    let victim = e.call(GET_DESIRED_TARGET, &args![this]).u32();
+    let victim = typed_call!(
+        super::FAMILY,
+        0x009b_4440,
+        super::run_009b36f0::attached_reference(e, crate::word_as(this))
+    );
     let mut killer = 0u32;
     if typed_call!(
         crate::setup::FAMILY,
@@ -8813,7 +9021,11 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
     let form = e.call(0x004f_d3c0, &args![base]).u32();
-    let level = e.call(0x004f_b810, &args![form]).u32();
+    let level = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_b810,
+        crate::forms::bgs_explosion::get_sound_level_value(e, crate::word_as(form))
+    );
     let position = e.vcall(victim, 0x1F4, &args![]).u32();
     let [x, y, z] = point_words(e, position);
     let player: u32 = e.global(PLAYER);

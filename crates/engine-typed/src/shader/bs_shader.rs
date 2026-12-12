@@ -18,7 +18,6 @@ const SHADER_DEFAULT_WORDS: u32 = 0x011a_9b7c;
 /// `BSShader::~BSShader` (`00be0f10`), `00be0870` and the Ni free (`00aa1460`).
 const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
 const SHADER_RELEASE: u32 = 0x00be_0870;
-const NI_FREE: u32 = 0x00aa_1460;
 /// The precipitation shader's global vertex shaders (`012005d0`, four pointers), pixel shaders
 /// (`012005c8`, two) and pass (`012005e0`).
 const VERTEX_SHADERS: u32 = 0x0120_05d0;
@@ -32,7 +31,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 /// `NiXenonShaderDeclaration::Create` (`00e76700`), the Ni allocation (`00aa13e0`) and the
 /// renderer (`011f9508`).
 const DECLARATION_CREATE: u32 = 0x00e7_6700;
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const RENDERER: u32 = 0x011f_9508;
 /// The four globals `set_global_floats` writes.
 const FLOAT_STORE_FIRST: u32 = 0x0120_0658;
@@ -42,7 +40,7 @@ const FLOAT_SUM_SECOND: u32 = 0x0120_060c;
 
 /// A reference-counted object released: `InterlockedDecrement` on its count at +4, and deleted
 /// through its vtable slot +4 when that answers 0.
-fn release_reference(e: &mut Engine, object: u32) {
+pub(super) fn release_reference(e: &mut Engine, object: u32) {
     let left = e
         .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
         .u32();
@@ -52,7 +50,7 @@ fn release_reference(e: &mut Engine, object: u32) {
 }
 
 /// An `NiPointer` cleared: when the slot holds an object, it is released and the slot cleared.
-fn clear_pointer(e: &mut Engine, slot: u32) {
+pub(super) fn clear_pointer(e: &mut Engine, slot: u32) {
     let old = e.mem.u32(slot);
     if old != 0 {
         release_reference(e, old);
@@ -127,7 +125,11 @@ pub fn make_shader_1e(e: &mut Engine) -> Ptr {
         &args![1u32, 0u32, 6u32, 0x8000_0000u32, 2u32, 5u32, 1u32, 0u32],
     );
     e.vcall(declaration, 0xb4, &args![]);
-    let block = e.call(NI_ALLOCATE, &args![0xacu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xacu32)
+    );
     let shader = if block != 0 {
         typed_call!(FAMILY, 0x00bb_04b0, shader_construct(e, Ptr::new(block))).addr()
     } else {
@@ -169,7 +171,11 @@ pub fn shader_release(e: &mut Engine, this: Ptr) -> bool {
 pub fn shader_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x00bb_0550, shader_destroy(e, this));
     if flags & 1 != 0 {
-        e.call(NI_FREE, &args![this, 0xacu32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0xacu32)
+        );
     }
     this
 }
@@ -215,7 +221,6 @@ pub fn start_pass_384(e: &mut Engine, this: Ptr) {
 const NEW_PASS: u32 = 0x00e8_04d0;
 const CREATE_NEW_STAGE: u32 = 0x00e7_edf0;
 const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
-const SET_FILTER_MODE: u32 = 0x00e7_def0;
 const PASS_SET_STAGE: u32 = 0x00e8_02b0;
 const NEW_RENDER_STATES: u32 = 0x00e7_f5d0;
 const SET_RENDER_STATE: u32 = 0x00e7_f430;
@@ -227,7 +232,7 @@ const STAGE_DELETE: u32 = 0x00e7_ecd0;
 
 /// An `NiPointer` assignment: nothing when the slot already holds the object; else the old one
 /// released, the slot set and the new object's count incremented.
-fn assign_pointer(e: &mut Engine, slot: u32, object: u32) {
+pub(super) fn assign_pointer(e: &mut Engine, slot: u32, object: u32) {
     let old = e.mem.u32(slot);
     if old == object {
         return;
@@ -279,7 +284,11 @@ pub fn precipitation_pass(e: &mut Engine, _this: Ptr) -> bool {
         let stage = e.mem.u32(local);
         e.call(SETUP_DEFAULT_STAGE, &args![stage, 0u32, 3u32, 2u32, 1u32]);
         let stage = e.mem.u32(local);
-        e.call(SET_FILTER_MODE, &args![stage, 1u32]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_def0,
+            crate::shader::state::set_filter_mode(e, crate::word_as(stage), 1u32)
+        );
         let stage = e.mem.u32(local);
         let pass = e.mem.u32(PASS);
         let position = e.mem.u32(pass + 0x14);

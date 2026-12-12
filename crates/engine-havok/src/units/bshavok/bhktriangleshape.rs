@@ -182,7 +182,8 @@ pub fn fn_00ccaa80(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00cca950(e, Ptr::new(block))
+    e.call(0x00cc_a950, &engine_core::args![Ptr::<()>::new(block)])
+        .ptr()
 }
 
 // Translated from 00ccaaf0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -194,7 +195,10 @@ pub fn bhk_triangle_shape_copy_members(e: &mut Engine, this: Ptr, source: u32, p
     let cinfo = cinfo_of(e, this);
     let scale = x87_quiet(f32::from_bits(e.mem.u32(process + 0x10)));
     if scale != 1.0 {
-        fn_00cca9c0(e, Ptr::new(cinfo), scale);
+        e.call(
+            0x00cc_a9c0,
+            &engine_core::args![Ptr::<()>::new(cinfo), scale],
+        );
     }
     e.call(SHAPE_COPY_MEMBERS, &args![this, source, process]);
 }
@@ -235,7 +239,7 @@ pub fn bhk_triangle_shape_save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 pub fn bhk_triangle_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let old = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let clone = fn_00ccaa80(e);
+    let clone = e.call(0x00cc_aa80, &[]).ptr();
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
     e.call(CLONE_UNLOCK, &args![]);
     leave_scope(e, old);
@@ -268,7 +272,7 @@ pub fn bhk_triangle_shape_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) 
         let has_shape = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_shape {
-            bhk_triangle_shape_copy_cinfo(e, this, cinfo);
+            e.call(0x00cc_aa30, &engine_core::args![this, cinfo]);
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

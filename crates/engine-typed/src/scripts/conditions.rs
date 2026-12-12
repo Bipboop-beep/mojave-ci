@@ -54,8 +54,6 @@ const WEATHER_RAIN_TO: u32 = 0x0101_7d00;
 
 /// `TESObjectREFR::GetDistanceFromReference`: `this` and (other, flag, flag).
 const REF_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-/// `[this + 0x3c]` as a `float` (the reference's own scale).
-const REF_GET_OWN_SCALE: u32 = 0x0059_8040;
 /// `TESObjectREFR::GetLock`: the reference's lock, or null.
 const REF_GET_LOCK: u32 = 0x0056_9160;
 /// `InventoryChanges::GetInventoryChanges`, one reference argument.
@@ -146,8 +144,6 @@ const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const STRING_COMPARE_N_NO_CASE: u32 = 0x00ec_7ec0;
 /// Number of characters of a cell's name to compare.
 const CELL_GET_NAME_LENGTH: u32 = 0x0047_4cb0;
-const QUEST_GET_CURRENT_STAGE: u32 = 0x0060_d700;
-const QUEST_IS_STAGE_DONE: u32 = 0x0060_d600;
 /// `NPC_` accessors: the race, the class and the sex.
 const NPC_GET_RACE: u32 = 0x004a_c110;
 /// `[this + 0x94]`: the voice type of a voice-source form.
@@ -533,10 +529,18 @@ pub fn script_get_seconds_passed_condition_function(
         );
         // Byte at +0x10 of the object 00500940 returns (source + 0x18).
         if e.mem.u8(record + 0x10) != 0 {
-            let value = e.call(REF_GET_OWN_SCALE, &args![source]).f64();
+            let value = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0059_8040,
+                crate::forms::media::level_float(e, crate::word_as(source))
+            ));
             let zero: f64 = e.global(0x0101_2060);
             if value > zero {
-                let value = e.call(REF_GET_OWN_SCALE, &args![source]).f64();
+                let value = f64::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0059_8040,
+                    crate::forms::media::level_float(e, crate::word_as(source))
+                ));
                 set_result(e, result, value);
                 from_source = true;
             }
@@ -792,7 +796,11 @@ pub fn script_get_scale_condition_function(
     result: Ptr,
 ) -> bool {
     if !reference.is_null() {
-        let scale = e.call(REF_GET_OWN_SCALE, &args![reference]).f64();
+        let scale = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0059_8040,
+            crate::forms::media::level_float(e, crate::word_as(reference))
+        ));
         set_result(e, result, scale);
         if trace_enabled(e) {
             let with_base = f64::from(typed_call!(
@@ -863,7 +871,11 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
             e.call(0x0062_40d0, &args![bound]);
             let position = e.vcall(target.addr(), VSLOT_GET_POSITION, &args![]).u32();
             e.call(0x0098_ddd0, &args![bound, position]);
-            e.call(0x0063_f790, &args![bound, 1.0f32]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f790,
+                crate::sky::runs::store_float_at_0c(e, crate::word_as(bound), 1.0f32)
+            );
             if typed_call!(
                 crate::dispatch::FAMILY,
                 0x004b_5ff0,
@@ -2184,7 +2196,11 @@ pub fn script_get_stage_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !quest.is_null() {
-        let stage = e.call(QUEST_GET_CURRENT_STAGE, &args![quest]).u32();
+        let stage = u32::from(typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_d700,
+            crate::scripts::quest_state::tes_quest_current_stage(e, crate::word_as(quest))
+        ));
         set_result(e, result, stage as f64);
     }
     if trace_enabled(e) {
@@ -2206,8 +2222,15 @@ pub fn script_get_stage_done_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !quest.is_null()
-        && e.call(QUEST_IS_STAGE_DONE, &args![quest, stage & 0xff])
-            .bool()
+        && (typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_d600,
+            crate::scripts::quest_state::tes_quest_stage_done_byte(
+                e,
+                crate::word_as(quest),
+                crate::word_as(stage & 0xff)
+            )
+        ) != 0)
     {
         set_result(e, result, 1.0);
     }

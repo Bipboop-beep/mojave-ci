@@ -22,8 +22,6 @@ const NO_TEXT: u32 = 0x0103_934c;
 /// `'DESC'` as a little-endian four-character code.
 const DESCRIPTION_CHUNK: u32 = 0x4353_4544;
 
-/// `memset` wrapper (`00403d30`: destination, value, count).
-const MEMSET_WRAPPER: u32 = 0x0040_3d30;
 /// The `BSStringT<char>` constructor (`004037b0`) and destructor (`004037d0`).
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTROY: u32 = 0x0040_37d0;
@@ -33,8 +31,6 @@ const STRING_LENGTH: u32 = 0x0040_48e0;
 const IDENTITY: u32 = 0x0046_4f30;
 /// The text of a name-bearing part (`00408da0`): the string's text, or the empty string.
 const TEXT_OR_EMPTY: u32 = 0x0040_8da0;
-/// The head node of the message's item list (`00436aa0`, `this + 0x30`).
-const ITEM_LIST_HEAD: u32 = 0x0043_6aa0;
 /// `TESCondition::IsTrue_ov2` (`00680c60`, `RET 0x10`): conditions at `this`, (reference, 0, out
 /// flag, 0).
 const CONDITIONS_ARE_TRUE: u32 = 0x0068_0c60;
@@ -42,24 +38,12 @@ const CONDITIONS_ARE_TRUE: u32 = 0x0068_0c60;
 const READ_NUMBER: u32 = 0x005a_c7a0;
 /// The printf-style formatter (`00406f60`: string, format, arguments).
 const FORMAT_INTO_STRING: u32 = 0x0040_6f60;
-/// `Interface::GetMessageMenuResult` (`00703fa0`).
-const GET_MESSAGE_MENU_RESULT: u32 = 0x0070_3fa0;
-/// The flag test of a script reference (`004077c0`: bit 0x4000, temporary).
-const IS_TEMPORARY: u32 = 0x0040_77c0;
-/// The message form's flag test (`00590d00`, bit 0 of `+0x38`: a message box).
-const IS_MESSAGE_BOX: u32 = 0x0059_0d00;
-/// A form's second part, used for the title (`0055b980`: the word at `+0x2c`).
-const TITLE_PART: u32 = 0x0055_b980;
-/// A word getter (`00639b40`: the word at `+0x3c`).
-const DISPLAY_TIME: u32 = 0x0063_9b40;
 /// The box (`00703e80`) and the plain message (`007052f0`) display functions.
 const SHOW_BOX: u32 = 0x0070_3e80;
 const SHOW_PLAIN: u32 = 0x0070_52f0;
 /// `-1.0` (`double`), the result when there is no answer for the caller.
 const NO_ANSWER: u32 = 0x0101_a6b0;
 
-/// The quick box's callback selector: `005a9460` on `011de45c`, and the two callbacks it picks.
-const SELECT_CALLBACK: u32 = 0x005a_9460;
 const CALLBACK_HOLDER: u32 = 0x011d_e45c;
 const CALLBACK_ON: u32 = 0x0095_ee60;
 const CALLBACK_OFF: u32 = 0x0095_ee70;
@@ -78,7 +62,12 @@ pub fn show_text_box(e: &mut Engine, a: ScriptArgs) -> bool {
             return false;
         }
         let holder = e.global::<u32>(CALLBACK_HOLDER);
-        let callback = if e.call(SELECT_CALLBACK, &args![holder]).u32() != 0 {
+        let callback = if typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_9460,
+            crate::scripts::tesscript::fn_005a9460(e, crate::word_as(holder))
+        ) != 0
+        {
             CALLBACK_ON
         } else {
             CALLBACK_OFF
@@ -155,24 +144,37 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
     typed_call!(FAMILY, 0x005b_4940, reset_message_answer(e));
 
     let running_reference = a.this_obj.addr();
-    let owner_source =
-        if running_reference != 0 && !e.call(IS_TEMPORARY, &args![running_reference]).bool() {
-            running_reference
-        } else if a.script_obj.addr() != 0 {
-            a.script_obj.addr()
-        } else {
-            return false;
-        };
+    let owner_source = if running_reference != 0
+        && !typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_77c0,
+            crate::game_update::changes::form_temporary(e, crate::word_as(running_reference))
+        ) {
+        running_reference
+    } else if a.script_obj.addr() != 0 {
+        a.script_obj.addr()
+    } else {
+        return false;
+    };
     let owner = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner_source));
     e.set_global(MESSAGE_OWNER, owner);
 
     // Up to ten texts, one for each item of the form's list.
     let texts = e.mem.alloc(0x28);
-    e.call(MEMSET_WRAPPER, &args![texts, 0u32, 0x28u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, crate::word_as(texts), crate::word_as(0u32), 0x28u32)
+    );
     let flag = e.mem.alloc(4);
     let mut count = 0u32;
     let mut all_empty = true;
-    let mut node = e.call(ITEM_LIST_HEAD, &args![form]).u32();
+    let mut node = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_6aa0,
+        crate::dispatch::refs::position(e, crate::word_as(form))
+    )
+    .addr();
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         if e.mem.u32(slot) == 0 || count >= 10 {
@@ -203,7 +205,11 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
         e.mem.set_u32(texts, NO_TEXT);
     }
 
-    if e.call(IS_MESSAGE_BOX, &args![form]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0059_0d00,
+        crate::forms::fallout_shared::message_flag_0(e, crate::word_as(form))
+    ) {
         let title = e.call(TEXT_OR_EMPTY, &args![form + 0x18]).u32();
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
         let text = e.call(IDENTITY, &args![text]).u32();
@@ -225,15 +231,27 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
         words.push(0);
         e.call(SHOW_BOX, &words);
     } else if e.call(STRING_LENGTH, &args![string]).u32() != 0 {
-        let part = e.call(TITLE_PART, &args![form]).u32();
+        let part = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0055_b980,
+            crate::ai_queries::queries::word_at_2c(e, crate::word_as(form))
+        );
         let name = if part == 0 {
             0
         } else {
-            let part = e.call(TITLE_PART, &args![form]).u32();
+            let part = typed_call!(
+                crate::ai_queries::FAMILY,
+                0x0055_b980,
+                crate::ai_queries::queries::word_at_2c(e, crate::word_as(form))
+            );
             e.call(TEXT_OR_EMPTY, &args![part + 0x18]).u32()
         };
         // The value is an unsigned word shown as a `float`.
-        let time = crate::native::to_float(f64::from(e.call(DISPLAY_TIME, &args![form]).u32()));
+        let time = crate::native::to_float(f64::from(typed_call!(
+            crate::sky::FAMILY,
+            0x0063_9b40,
+            crate::sky::precipitation::word_at_3c(e, crate::word_as(form))
+        )));
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
         let text = e.call(IDENTITY, &args![text]).u32();
         e.call(SHOW_PLAIN, &args![text, 0u32, name, 0u32, time, 0u32]);
@@ -244,20 +262,12 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
 }
 
 // Typed from 005b4940
-/// Forgets the pending message-box answer: the answer byte becomes 0xff (no button) and the
-/// owner is cleared.
 pub fn reset_message_answer(e: &mut Engine) {
     e.set_global(MESSAGE_ANSWER, 0xffu8);
     e.set_global(MESSAGE_OWNER, 0u32);
 }
 
 // Typed from 005b4960
-/// Reads a message's arguments from the script data and formats them into `string`.
-/// `script_data` plus `*offset` holds a 16-bit count and then that many values, each read as a
-/// `double` with `005ac7a0` (the reference, container, script and locals words are passed on to
-/// it, `offset` advances); false when one cannot be read. The text is then made by
-/// `00406f60(string, format, ...)` with the first ten values as ten `double` arguments, the unread
-/// ones 0.0. The first and seventh words are never read.
 #[allow(clippy::too_many_arguments)]
 pub fn format_message_text(
     e: &mut Engine,
@@ -281,7 +291,11 @@ pub fn format_message_text(
         .wrapping_mul(u32::from(count.max(0).unsigned_abs()))
         .max(0x50);
     let values = e.mem.alloc(size);
-    e.call(MEMSET_WRAPPER, &args![values, 0u32, 0x50u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, crate::word_as(values), crate::word_as(0u32), 0x50u32)
+    );
     let mut index: i16 = 0;
     while index < count {
         let slot = values + 8 * u32::from(index.unsigned_abs());
@@ -318,10 +332,12 @@ pub fn format_message_text(
 }
 
 // Typed from 005b4a70
-/// The message box's answer callback: stores `Interface::GetMessageMenuResult` (`00703fa0`, the
-/// pressed button, which it also resets to 0xff) in the answer byte.
 pub fn message_answer_callback(e: &mut Engine) {
-    let answer = e.call(GET_MESSAGE_MENU_RESULT, &args![]).u8();
+    let answer = typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3fa0,
+        crate::interface::interface_cpp::interface_get_message_menu_result(e)
+    );
     e.set_global(MESSAGE_ANSWER, answer);
 }
 
@@ -333,7 +349,12 @@ pub fn message_answer_callback(e: &mut Engine) {
 /// the result is the answer and the answer and its owner are reset (0xff, 0); otherwise the result
 /// is the `double` at `0101a6b0` (-1.0). True.
 pub fn message_answer(e: &mut Engine, a: ScriptArgs) -> bool {
-    let caller = if !a.this_obj.is_null() && !e.call(IS_TEMPORARY, &args![a.this_obj]).bool() {
+    let caller = if !a.this_obj.is_null()
+        && !typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_77c0,
+            crate::game_update::changes::form_temporary(e, crate::word_as(a.this_obj))
+        ) {
         typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, a.this_obj))
     } else if !a.script_obj.is_null() {
         typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, a.script_obj))

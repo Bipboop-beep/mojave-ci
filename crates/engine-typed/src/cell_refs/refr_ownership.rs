@@ -108,7 +108,6 @@ const NO_RANK: i32 = -1;
 /// An encounter zone's rank (+0x1c, signed) and level (+0x2c, a word), the level fallback.
 const ZONE_RANK: u32 = 0x1c;
 const ZONE_LEVEL: u32 = 0x2c;
-const ZONE_LEVEL_FALLBACK: u32 = 0x0052_6190;
 /// `GetCalcLevel`: the player's level, the counter and its two settings.
 const CALC_LEVEL_COUNTER: u32 = 0x011c_a420;
 const SETTING_COUNTER_LIMIT: u32 = 0x011c_a2b0;
@@ -548,7 +547,11 @@ pub fn calc_level(e: &mut Engine, this: u32, vary: u8) -> u32 {
 /// (`00526190`, a word).
 pub fn zone_level(e: &mut Engine, this: u32) -> u16 {
     match e.mem.u16(this.wrapping_add(ZONE_LEVEL)) {
-        0 => e.call(ZONE_LEVEL_FALLBACK, &args![this]).u16(),
+        0 => typed_call!(
+            crate::forms::FAMILY,
+            0x0052_6190,
+            crate::forms::bgs_encounter_zone::zone_level(e, crate::word_as(this))
+        ),
         level => level,
     }
 }

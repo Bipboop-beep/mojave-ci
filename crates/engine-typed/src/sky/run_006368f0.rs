@@ -10,17 +10,10 @@ use crate::{animation, scene};
 
 /// The calendar (`011de7b8`) and its day count (`00867de0`).
 const CALENDAR: u32 = 0x011d_e7b8;
-const CALENDAR_GET_DAYS: u32 = 0x0086_7de0;
 /// The moon phase the last test saw (`011cca80`).
 const LAST_MOON_PHASE: u32 = 0x011c_ca80;
-/// `NiAVObject::GetProperty` (`00a59d30`), the cast `00653270` and `SkyShaderProperty::ms_RTTI`.
-const GET_PROPERTY: u32 = 0x00a5_9d30;
 const DYNAMIC_CAST: u32 = 0x0065_3270;
 const SKY_SHADER_PROPERTY_RTTI: u32 = 0x0120_05b8;
-/// The `SkyShaderProperty` base map and file name setters (`006348e0`, `00634900`) and the empty
-/// `NiFixedString` (`011f49e0`).
-const SET_BASE_MAP: u32 = 0x0063_48e0;
-const SET_FILE_NAME: u32 = 0x0063_4900;
 const EMPTY_FIXED_STRING_OBJECT: u32 = 0x011f_49e0;
 /// `Precipitation`'s vtable (`0104ed98`).
 const PRECIPITATION_VTABLE: u32 = 0x0104_ed98;
@@ -37,7 +30,11 @@ pub fn moon_phase_applies(e: &mut Engine, sky: u32) -> bool {
     if typed_call!(FAMILY, 0x0063_6980, phase_length(e, climate)) == 0 {
         return false;
     }
-    let days = e.call(CALENDAR_GET_DAYS, &args![CALENDAR]).u32();
+    let days = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7de0,
+        crate::dispatch::misc_018::fn_00867de0(e, crate::word_as(CALENDAR))
+    );
     let climate = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sky));
     let cycle = typed_call!(FAMILY, 0x0063_6980, phase_length(e, climate)) << 3;
     let rest = days % cycle;
@@ -62,15 +59,32 @@ pub fn phase_length(e: &mut Engine, climate: u32) -> u32 {
 pub fn unload_moon_textures(e: &mut Engine, moon: u32) {
     for slot in [0x10u32, 0x14] {
         let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, moon + slot));
-        let property = e.call(GET_PROPERTY, &args![mesh, 3u32]).u32();
+        let property = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(mesh),
+                crate::word_as(3u32)
+            )
+        );
         let sky_property = e
             .call(DYNAMIC_CAST, &args![SKY_SHADER_PROPERTY_RTTI, property])
             .u32();
         if sky_property != 0 {
-            e.call(SET_BASE_MAP, &args![sky_property, 0u32]);
-            e.call(
-                SET_FILE_NAME,
-                &args![sky_property, EMPTY_FIXED_STRING_OBJECT],
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_48e0,
+                crate::sky::clouds::base_map_assign(e, crate::word_as(sky_property), 0u32)
+            );
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_4900,
+                crate::sky::clouds::file_name_assign(
+                    e,
+                    crate::word_as(sky_property),
+                    crate::word_as(EMPTY_FIXED_STRING_OBJECT)
+                )
             );
         }
     }

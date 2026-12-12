@@ -25,15 +25,8 @@ const NI_PROPERTY_RTTI: u32 = 0x011f_4420;
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_ca80;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00a5d7f0
-/// `NiProperty::LoadBinary` (Xbox PDB): `NiObjectNET::LoadBinary`, then, for files before
-/// version `0x0A000102`, reads the 2-byte property flags through the input stream's
-/// `m_pfnRead` (`(istr, buffer, 2, &component size = 2, 1)`), advances the stream's position
-/// by the bytes read and keeps the flags in the stream's `m_usNiPropertyFlags` (+0x288).
-/// The buffer is the stack word of the stream argument (its low half is kept), the
-/// component size a local.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(NI_OBJECT_NET_LOAD_BINARY, &args![this, stream]);
     if e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION)) >= FLAGS_IN_SUBCLASS_VERSION {
@@ -59,11 +52,6 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 }
 
 // Typed from 00a5d850
-/// `NiProperty::GetViewerStrings` (Xbox PDB): runs the parent class's `GetViewerStrings`
-/// (`00a5ca80`) on `strings`, then appends the class name (the first word of the
-/// `NiRTTI` record at `011f4420`, passed through `NiGetViewerString`) to the viewer-string
-/// array: when the 16-bit size (`+0xA`) has reached the capacity (`+0x8`) the array is
-/// grown by the step (`+0xE`) plus the size first, then the string is stored at the old size.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.global::<u32>(NI_PROPERTY_RTTI);
@@ -75,7 +63,16 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
+        engine_core::typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(size),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 

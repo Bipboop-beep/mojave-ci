@@ -58,8 +58,11 @@ pub fn fn_005a7130(e: &mut Engine, this: Ptr) -> u32 {
 /// +0x50 and 3 at +0x54. Returns `this`.
 pub fn fn_005a71d0(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    fn_005a7220(e, Ptr::new(base + 4));
-    fn_005a7220(e, Ptr::new(base + 0x2c));
+    e.call(0x005a_7220, &engine_core::args![Ptr::<()>::new(base + 4)]);
+    e.call(
+        0x005a_7220,
+        &engine_core::args![Ptr::<()>::new(base + 0x2c)],
+    );
     e.mem.set_u32(base, 0);
     e.mem.set_u32(base + 0x50, 4);
     e.mem.set_u32(base + 0x54, 3);

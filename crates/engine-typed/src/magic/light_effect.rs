@@ -24,11 +24,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `LightEffect`'s vtable (`0107a2cc`).
 const LIGHT_EFFECT_VTABLE: u32 = 0x0107_a2cc;
-/// The `ActiveEffect` constructor `00803d30` (`thiscall`, `RET 0xC`: caster, spell, effect
-/// item).
-const ACTIVE_EFFECT_CONSTRUCTOR: u32 = 0x0080_3d30;
-/// The `ActiveEffect` destructor body `00803ed0` (`thiscall`).
-const ACTIVE_EFFECT_DESTRUCTOR: u32 = 0x0080_3ed0;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_LIGHT_EFFECT: u32 = 0x011a_116c;
 /// `TESObjectREFR::KillLight` (`00572a50`, `thiscall`, `RET 4`).
@@ -54,9 +49,6 @@ const SETTING_LIGHT: u32 = 0x004f_d380;
 const EDITOR_WARNING: u32 = 0x005b_5e40;
 /// `"EDITOR: Light Effect has no Light object associated with it. ..."` (`0107a328`).
 const TEXT_NO_LIGHT: u32 = 0x0107_a328;
-const POINT_LIGHT_CONSTRUCTOR: u32 = 0x00a7_d670;
-/// `005e3fc0` (`thiscall`): the light form's colour (bytes red, green, blue).
-const LIGHT_COLOR: u32 = 0x005e_3fc0;
 /// `255.0` (`float`, `01023cd8`).
 const COLOR_SCALE: u32 = 0x0102_3cd8;
 const LIGHT_SET_RADIUS: u32 = 0x0050_dd50;
@@ -101,9 +93,16 @@ fn point_light_size(e: &mut Engine) -> u32 {
 
 // Typed from 0080e610
 pub fn fn_0080e610(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u32) -> Ptr {
-    e.call(
-        ACTIVE_EFFECT_CONSTRUCTOR,
-        &args![this, caster, spell, effect],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3d30,
+        crate::magic::active_effect_lifetime::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(effect)
+        )
     );
     e.mem.set_u32(this.addr(), LIGHT_EFFECT_VTABLE);
     let slot = this.addr().wrapping_add(0x48);
@@ -143,7 +142,11 @@ pub fn fn_0080e6d0(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(this.addr().wrapping_add(0x48)))
     );
-    e.call(ACTIVE_EFFECT_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_3ed0,
+        crate::magic::active_effect_lifetime::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0080e730
@@ -303,7 +306,12 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
         crate::crt::ni_file::allocate(e, crate::word_as(size))
     );
     let new_light = if block != 0 {
-        e.call(POINT_LIGHT_CONSTRUCTOR, &args![block]).u32()
+        typed_call!(
+            crate::geometry::FAMILY,
+            0x00a7_d670,
+            crate::geometry::nimain_objects::point_light_construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -313,7 +321,11 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
         0x0066_b0d0,
         crate::scene::helpers::pointer_assign(e, crate::word_as(slot), crate::word_as(new_light))
     );
-    let color = e.call(LIGHT_COLOR, &args![light_form]).u32();
+    let color = typed_call!(
+        crate::forms::FAMILY,
+        0x005e_3fc0,
+        crate::forms::run_005e::impact_set_id(e, crate::word_as(light_form))
+    );
     let red = x87_store32(f64::from(color & 0xff));
     let green = x87_store32(f64::from((color & 0xffff) >> 8 & 0xff));
     let blue = x87_store32(f64::from(color >> 16 & 0xff));

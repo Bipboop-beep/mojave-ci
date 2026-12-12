@@ -107,7 +107,7 @@ pub fn fn_00639d40(e: &mut Engine, this: Ptr) -> Ptr {
     let value = float_from(e, setting);
     e.mem.set_u32(base + 0x10c, value);
     e.mem.set_u32(base + 0x118, 0);
-    fn_0063a030(e, base, true);
+    e.call(0x0063_a030, &engine_core::args![base, true]);
     let noon = float_from(e, INITIAL_HIGH_NOON);
     e.mem.set_u32(base + 0x12c, noon);
     let value = float_from(e, INITIAL_FLOAT_130);

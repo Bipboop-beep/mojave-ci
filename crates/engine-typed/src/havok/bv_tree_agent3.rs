@@ -48,7 +48,7 @@ fn load_bits(e: &Engine, at: u32) -> [u32; 4] {
     [0, 4, 8, 12].map(|offset| e.mem.u32(at + offset))
 }
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
+pub(super) fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
     std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
@@ -96,10 +96,6 @@ fn rows_times(v: Vec4, r0: Vec4, r1: Vec4, r2: Vec4) -> Vec4 {
 }
 
 // Typed from 00d2d430
-/// `hkBvTreeAgent3::calcStatistics` (engine map): cdecl, four words (the first never read).
-/// Gives the collector (the fourth word) the name `"hkBvTreeAgent3"` (slot `0x18`), calls
-/// `calc1nStatistics` with the second and third words and the collector, then jumps to the
-/// collector's slot `0x1C` with no arguments.
 pub fn calc_statistics(e: &mut Engine, _unused: u32, second: u32, third: u32, collector: Ptr) {
     e.vcall(collector.addr(), 0x18, &args![AGENT_NAME]);
     e.call(CALC_1N_STATISTICS, &args![second, third, collector]);
@@ -133,18 +129,12 @@ pub fn table_entry_24(
 }
 
 // Typed from 00d2d4b0
-/// A jump through the object's first word (no engine-map name; cdecl, two words, the object
-/// and an output): `this` is the pointer stored at `[object]`; its vtable's slot `0x10` is
-/// called with the same two stack words. Returns what that returns.
 pub fn jump_through_first(e: &mut Engine, object: Ptr, output: u32) -> u32 {
     let inner = e.mem.u32(object.addr());
     e.vcall(inner, 0x10, &args![object, output]).u32()
 }
 
 // Typed from 00d2d4c0
-/// Picks a pointer out of the shape behind `[collidable]` by its type at `+0xC` (no
-/// engine-map name; cdecl, one word): type 8 with the byte 1 at `+0x10` gives the word at
-/// `+0x18`, type 10 the word at `+0x34`, everything else 0.
 pub fn shape_type_word(e: &mut Engine, collidable: Ptr) -> u32 {
     let shape = e.mem.u32(collidable.addr());
     match e.mem.u32(shape + 0xc) {
@@ -198,9 +188,6 @@ fn quick_sort_u32(e: &mut Engine, array: u32, first: i32, last: i32, _functor: u
 }
 
 // Typed from 00d2da70
-/// `hkAlgorithm::quickSortRecursive<unsigned int, less<unsigned int>>` (engine map): cdecl;
-/// the array, the first and last index (signed), and the empty comparison object (a word the
-/// code never reads).
 pub fn quick_sort_recursive_u32(e: &mut Engine, array: u32, first: i32, last: i32, functor: u32) {
     quick_sort_u32(e, array, first, last, functor);
 }
@@ -350,9 +337,6 @@ pub fn calc_aabb_and_query_tree(
 }
 
 // Typed from 00d2d9d0
-/// Fills an agent function table (no engine-map name; cdecl, one word): `+0` and `+4` the two
-/// shared entries `00da6fa0` and `00da6dc0`, `+8` to `+0x14` and `+0x28` zero, `+0x18` to
-/// `+0x24` the four agent functions, `+0x2C` the `process` function and the byte 1 at `+0x30`.
 pub fn fill_table(e: &mut Engine, table: Ptr) {
     let table = table.addr();
     e.mem.set_u32(table, TABLE_FIRST);
@@ -370,10 +354,6 @@ pub fn fill_table(e: &mut Engine, table: Ptr) {
 }
 
 // Typed from 00d2da20
-/// Registers the agent with the dispatcher (no engine-map name; cdecl, one word: the
-/// dispatcher): builds the function table on the stack (`00d2d9d0` after clearing the bytes
-/// `+0x30` to `+0x32` and the words `+0x18` to `+0x28`) and calls `00cfbd60` on the dispatcher
-/// with the table, -1 and 8.
 pub fn register_agent(e: &mut Engine, dispatcher: u32) {
     e.with_stack(0x40, |e, table| {
         for offset in [0x30, 0x31, 0x32] {

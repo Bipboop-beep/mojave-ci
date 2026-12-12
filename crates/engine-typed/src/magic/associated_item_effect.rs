@@ -27,9 +27,6 @@ image! {
     }
 }
 
-/// `00806c20` (thiscall on a new 0x4c-byte block: caster, spell, effect item; unnamed):
-/// the `AssociatedItemEffect` constructor `Copy` uses.
-const CONSTRUCTOR: u32 = 0x0080_6c20;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl: object, vfDelta, source type, target type, isReference).
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `ActiveEffect`'s RTTI type descriptor (`.?AVActiveEffect@@`).
@@ -58,8 +55,18 @@ pub fn associated_item_effect_copy(e: &mut Engine, this: Ptr<AssociatedItemEffec
         let item = e.mem.u32(base + 0xc);
         let spell = e.mem.u32(base + 8);
         let caster = e.mem.u32(base + 0x28);
-        e.call(CONSTRUCTOR, &args![block, caster, spell, item])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_6c20,
+            crate::magic::effect_classes::associated_item_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(item)
+            )
+        )
+        .addr()
     };
     e.vcall(this.addr(), 0x44, &args![copy]);
     copy

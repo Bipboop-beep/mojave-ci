@@ -129,7 +129,6 @@ const ADD_EAT_DRINK_ITEM: u32 = 0x0095_d0b0;
 const SPELL_LIST_ADD: u32 = 0x0048_d170;
 const SPELL_LIST_HAS: u32 = 0x0048_d830;
 const SPELL_LIST_REMOVE: u32 = 0x0048_d8d0;
-const DEFAULT_OBJECT: u32 = 0x0058_db10;
 const FIRST_NODE: u32 = 0x0071_7e50;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
 const WORN_ITEM: u32 = 0x004c_8c10;
@@ -285,7 +284,11 @@ fn for_each_worn_enchantment(
 
 /// The default object 0x13 cast to a spell item, 0 for none.
 fn default_spell(e: &mut Engine) -> u32 {
-    let object = e.call(DEFAULT_OBJECT, &args![0x13u32]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x0058_db10,
+        crate::forms::bgs_default_object_manager::get_default_object(e, 0x13u32)
+    );
     if object == 0 {
         return 0;
     }
@@ -306,7 +309,16 @@ pub fn cast_worn_item(e: &mut Engine, this: Ptr, worn_item: Ptr) -> bool {
         0
     };
     let form = word_at_8(e, worn_item.addr());
-    e.call(0x0080_f7d0, &args![this, form, value]).bool()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_f7d0,
+        crate::magic::projectiles::answers_true(
+            e,
+            crate::word_as(this),
+            crate::word_as(form),
+            crate::word_as(value)
+        )
+    )
 }
 
 // Typed from 008c1de0
@@ -679,7 +691,11 @@ pub fn cast_permanent_magic(e: &mut Engine, this: Ptr, from_worn_items: bool) {
             }
         }
     }
-    let object = e.call(DEFAULT_OBJECT, &args![0x13u32]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x0058_db10,
+        crate::forms::bgs_default_object_manager::get_default_object(e, 0x13u32)
+    );
     if object != 0 {
         let spell = runtime_cast(e, object, TYPE_FORM, TYPE_SPELL_ITEM);
         if spell != 0
@@ -1474,7 +1490,11 @@ pub fn target_apply_effect(
                 movement::word_at_34(e, Ptr::new(enchantment))
             ) == 2
         {
-            let holder = e.call(0x0063_9b40, &args![effect]).u32();
+            let holder = typed_call!(
+                crate::sky::FAMILY,
+                0x0063_9b40,
+                crate::sky::precipitation::word_at_3c(e, crate::word_as(effect))
+            );
             // The exe reads the holder's type a second time only when the first read passes.
             apply = holder != 0
                 && i32::from(typed_call!(

@@ -38,21 +38,12 @@ const WIND_ANGLE_PERIOD: u32 = 0x011b_02e0;
 const WIND_SECOND_SAMPLE: u32 = 0x0106_4f60;
 const WIND_TIME_DIVISOR: u32 = 0x010c_4b20;
 const WIND_QUARTER: u32 = 0x0102_90b0;
-/// `_ftol2` (`00ec62c0`, the value in `ST0`, a leading `f64`), `hkRotation::setAxisAngle`
-/// (`00cb2e30`, `this` = the 0x30-byte rotation, `(axis, angle)`), `hkVector4::setRotatedDir`
-/// (`00c7f700`, `this` = the result, `(rotation, vector)`) and `hkpEntity::activate`
-/// (`00c9c1d0`).
-const FTOL: u32 = 0x00ec_62c0;
 const ROTATION_SET_AXIS_ANGLE: u32 = 0x00cb_2e30;
-const VECTOR_SET_ROTATED_DIR: u32 = 0x00c7_f700;
-const ENTITY_ACTIVATE: u32 = 0x00c9_c1d0;
 
 /// `Update`'s frame under the 16-byte boundary: `SUB ESP,0x84` and three pushes.
 const UPDATE_FRAME_BELOW: u32 = 0x90;
 
 // Typed from 00c74760
-/// `bhkWindListener` constructor (RTTI of vtable `010c4b2c`): clears `+0xc` and `+0x10`, sets
-/// the word at `+4` and the byte at `+8` to 1, stores the vtable. Answers `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let me = this.addr();
     e.mem.set_u32(me + 0xc, 0);
@@ -76,18 +67,6 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 }
 
 // Typed from 00c74570
-/// `bhkWindListener::Update` (Xbox PDB), thiscall with one float stack word, the time step.
-/// Does nothing when the byte at `+8` is 0 or the strength `01267c14` is 0. Otherwise, with
-/// `k = 1 - trunc(dt / 0x010c4b20)` as a float, for each node of the list starting at `+0xc`
-/// (the list ends at a node whose first word is 0; the second word links to the next): `body` is
-/// the word at +8 of the object the node's first word points to; the strength plus the noise of
-/// virtual slot 0x28 (called with the strength) times 0.25 is limited to `[0, 011b02dc]` and
-/// multiplied by `k`; the phase `01267c18` plus the noise of slot 0x28 (called with the float at
-/// `01064f60`) is wrapped into `[0, 011b02e0]` by one subtraction or addition of that period.
-/// Then the rotation of that angle about (0, 0, 1) (`setAxisAngle`) turns the direction (0, the
-/// limited strength, 0, 0) (`setRotatedDir`) and, when `body` is not null, the body is activated
-/// and its motion (`body + 0xe0`) gets virtual slot 0x5c called with the time step and the
-/// rotated direction.
 pub fn update(e: &mut Engine, this: Ptr, dt: f32) {
     let this = this.addr();
     if e.mem.u8(this + 8) == 0 {
@@ -100,7 +79,12 @@ pub fn update(e: &mut Engine, this: Ptr, dt: f32) {
     }
     let divisor: f64 = e.global(WIND_TIME_DIVISOR);
     let quotient = x87_div(x87_load32(dt.to_bits()), divisor);
-    let truncated = e.call(FTOL, &args![quotient]).i32();
+    let truncated = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, quotient)
+    ))
+    .i32();
     let scale = x87_store32(f64::from(1i32.wrapping_sub(truncated)));
     let quarter: f64 = e.global(WIND_QUARTER);
     // The exe's frame (aligned: `SUB ESP,0x84` and three pushes under the boundary) holds the
@@ -144,9 +128,22 @@ pub fn update(e: &mut Engine, this: Ptr, dt: f32) {
                 e.mem.set_f32(axis + 4 * lane, value);
             }
             e.call(ROTATION_SET_AXIS_ANGLE, &args![rotation, axis, angle]);
-            e.call(VECTOR_SET_ROTATED_DIR, &args![rotated, rotation, vector]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_f700,
+                crate::havok::maths::set_rotated_dir(
+                    e,
+                    crate::word_as(rotated),
+                    crate::word_as(rotation),
+                    crate::word_as(vector)
+                )
+            );
             if body != 0 {
-                e.call(ENTITY_ACTIVATE, &args![body]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_c1d0,
+                    crate::havok::bodies::activate(e, crate::word_as(body))
+                );
                 e.vcall(
                     body + 0xe0,
                     0x5c,

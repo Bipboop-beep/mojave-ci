@@ -24,20 +24,10 @@ use crate::native::Real;
 const SIMPLE_SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eec0;
 const SIMPLE_SHAPE_PHANTOM_INIT: u32 = 0x00c9_f050;
 const SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f270;
-/// `bhkWorldObject::Add` (`00c85810`, thiscall: the world; answers a bool), `GetAVObject`
-/// (`00c85c80`, thiscall on the owner: a word) and `SetAVObject` (`00c85c10`, thiscall: the
-/// object and a word).
-const WORLD_OBJECT_ADD: u32 = 0x00c8_5810;
-const WORLD_OBJECT_GET_AV_OBJECT: u32 = 0x00c8_5c80;
-const WORLD_OBJECT_SET_AV_OBJECT: u32 = 0x00c8_5c10;
 /// `hkColor::rgbFromChars` (`00cabb00`, cdecl: four bytes) and `bhkWorld::SetDebugObjectColor`
 /// (`00c68e30`, thiscall on the world: the object and the color).
 const COLOR_FROM_CHARS: u32 = 0x00ca_bb00;
 const WORLD_SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
-/// The character controller's position (`00621a40`, thiscall: a 16-byte vector) and the
-/// function that takes a position vector (`006230f0`, thiscall on the box).
-const CONTROLLER_GET_POSITION: u32 = 0x0062_1a40;
-const SET_POSITION: u32 = 0x0062_30f0;
 /// `NiGetViewerString` (`00a7d330`, cdecl: name) and the string array's resize (`0096ad30`)
 /// and store (`0096ae90`).
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -94,7 +84,11 @@ pub fn bhk_collision_box_add(e: &mut Engine, this: Ptr<BhkCollisionBox>, world: 
     if e.get(this, BhkCollisionBox::bDisabled) {
         return 0;
     }
-    let added = e.call(WORLD_OBJECT_ADD, &args![this, world]).u8();
+    let added = u8::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5810,
+        crate::havok::world_object::add(e, crate::word_as(this), crate::word_as(world))
+    ));
     if added != 0 {
         let color = e
             .call(
@@ -132,8 +126,11 @@ pub fn bhk_collision_box_update(e: &mut Engine, this: Ptr<BhkCollisionBox>) {
     }
     let owner = e.mem.u32(controller.addr() + 0x594);
     let object = if owner != 0 {
-        e.call(WORLD_OBJECT_GET_AV_OBJECT, &args![owner, 0u32])
-            .u32()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5c80,
+            crate::havok::world_object::get_av_object(e, crate::word_as(owner), 0u32)
+        )
     } else {
         0
     };
@@ -150,7 +147,7 @@ pub fn bhk_collision_box_update(e: &mut Engine, this: Ptr<BhkCollisionBox>) {
             }
             load_quiet(e, source + 0xc)
         } else {
-            let position = e.call(CONTROLLER_GET_POSITION, &args![controller]).u32();
+            let position = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_1a40, crate::havok::camera_caster::character_proxy_hk_position(e, crate::word_as(controller)));
             for lane in 0..4 {
                 let word = e.mem.u32(position + 4 * lane);
                 e.mem.set_u32(base + 4 * lane, word);
@@ -179,7 +176,7 @@ pub fn bhk_collision_box_update(e: &mut Engine, this: Ptr<BhkCollisionBox>) {
         let factor = load_quiet(e, RADIUS_FACTOR);
         let radius = at_precision!((R::load(factor.to_bits()) * R::load(weight.to_bits())).store());
         e.mem.set_u32(shape + 0x10, radius);
-        e.call(SET_POSITION, &args![this, vector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x0062_30f0, crate::havok::decal_caster::consume_record(e, crate::word_as(this), crate::word_as(vector)));
     });
 }
 
@@ -202,12 +199,24 @@ pub fn bhk_collision_box_init(
     }
     let owner = e.mem.u32(controller.addr() + 0x594);
     let object = if owner != 0 {
-        e.call(WORLD_OBJECT_GET_AV_OBJECT, &args![owner, 0u32])
-            .u32()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5c80,
+            crate::havok::world_object::get_av_object(e, crate::word_as(owner), 0u32)
+        )
     } else {
         0
     };
-    e.call(WORLD_OBJECT_SET_AV_OBJECT, &args![this, object, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5c10,
+        crate::havok::world_object::set_av_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(object),
+            0u32
+        )
+    );
 }
 
 // Typed from 00cbea40

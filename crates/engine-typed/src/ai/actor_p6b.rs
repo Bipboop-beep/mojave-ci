@@ -645,7 +645,11 @@ fn animating(e: &mut Engine, actor: u32) -> bool {
         crate::animation::anim_object::sequence_group(e, crate::word_as(sub))
     )
     .addr();
-    if e.call(0x005f_4d60, &args![state]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x005f_4d60,
+        crate::forms::run_005e::challenge_group_1(e, crate::word_as(state))
+    ) {
         return true;
     }
     let sub = typed_call!(
@@ -1019,7 +1023,11 @@ fn cast_ray(e: &mut Engine, ray: u32) {
 
 /// The hit array of the ray's collector (`008cdd90`, `00460140`).
 fn ray_hits(e: &mut Engine, ray: u32) -> u32 {
-    let collector = e.call(0x008c_dd90, &args![ray]).u32();
+    let collector = typed_call!(
+        FAMILY,
+        0x008c_dd90,
+        super::run_008caa70::word_at_a8(e, crate::word_as(ray))
+    );
     typed_call!(
         dispatch::FAMILY,
         0x0046_0140,

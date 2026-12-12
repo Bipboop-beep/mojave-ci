@@ -27,7 +27,6 @@ const CONTACT_LISTENER_VTABLE: u32 = 0x0104_dd7c;
 /// body's object.
 const BODY_FROM_ENTITY: u32 = 0x004b_59f0;
 const BODY_NODE: u32 = 0x004b_5a20;
-const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const BODY_OBJECT: u32 = 0x004b_5a80;
 /// Settings: `fMinSoundVel:Audio` (read through `00450410`) and
 /// `fPhysicsDamageSpeedMin` (through `00403e20`).
@@ -42,8 +41,6 @@ const DEFAULT_MASS: u32 = 0x0102_2958;
 const PLAYER_DAMAGE: u32 = 0x0102_918c;
 /// The player character (`PlayerCharacter *`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// The free (`00401030`, cdecl, one word).
-const FREE: u32 = 0x0040_1030;
 /// The destructor bodies of the `hkpContactListener` base (`006234f0`) and
 /// of the next base (`006234d0`), not this task's.
 const CONTACT_LISTENER_DESTRUCTOR: u32 = 0x0062_34f0;
@@ -52,24 +49,8 @@ const LISTENER_BASE_DESTRUCTOR: u32 = 0x0062_34d0;
 const LISTENER_VTABLE: u32 = 0x0104_dd38;
 /// The word the destructor clears (`011cc224`).
 const LISTENER_WORD: u32 = 0x011c_c224;
-/// `0063f7b0` (`ECX` the list): removes the list's first item;
-/// `0046ffb0` (`ECX`): the list's destructor.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-const LIST_DESTRUCT: u32 = 0x0046_ffb0;
-/// The damage record's members: the `NiPointer` constructor (`00633c90`)
-/// and destructor (`0045cec0`), the `NiPointer` assignment (`0066b0d0`)
-/// and the cause pointer at +8 (`0042f730` constructor, `0042f760`
-/// destructor, `NiPointer<ActorCause>::operator=` `0042f780`).
-const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const POINTER_DESTRUCT: u32 = 0x0045_cec0;
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const CAUSE_CONSTRUCT: u32 = 0x0042_f730;
-const CAUSE_DESTRUCT: u32 = 0x0042_f760;
-const CAUSE_ASSIGN: u32 = 0x0042_f780;
 
 // Typed from 00623510
-/// `hkpContactListener` scalar deleting destructor (engine map; `RET 4`):
-/// the body (`006234f0`), then the free when bit 0 is set. Returns `this`.
 pub fn hkp_contact_listener_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr,
@@ -77,26 +58,29 @@ pub fn hkp_contact_listener_scalar_deleting_destructor(
 ) -> Ptr {
     e.call(CONTACT_LISTENER_DESTRUCTOR, &args![this]);
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00623540
-/// The listener base's scalar deleting destructor (`RET 4`; the engine map
-/// has no name): the body (`006234d0`), then the free when bit 0 is set.
-/// Returns `this`.
 pub fn listener_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(LISTENER_BASE_DESTRUCTOR, &args![this]);
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00623570
-/// The `hkpContactListener` base's constructor: stores its vtable
-/// (`0104dd7c`) and returns `this`.
 pub fn contact_listener_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), CONTACT_LISTENER_VTABLE);
     this
@@ -117,7 +101,11 @@ pub fn fo_collision_listener_scalar_deleting_destructor(
         fo_collision_listener_destructor(e, this)
     );
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -132,23 +120,15 @@ pub fn fo_collision_listener_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), LISTENER_VTABLE);
     e.set_global(LISTENER_WORD, 0u32);
     typed_call!(FAMILY, 0x0062_3c50, clear_records(e, this));
-    e.call(LIST_DESTRUCT, &args![this.addr().wrapping_add(4)]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(this.addr().wrapping_add(4)))
+    );
     e.call(LISTENER_BASE_DESTRUCTOR, &args![this]);
 }
 
 // Typed from 00623640
-/// Works off the queued collision damage in the `BSSimpleList` at `+4`:
-/// takes each record off the list (`0063f7b0`); a record with a body and a
-/// positive amount (`+4`) finds its reference (`bhkCharacterProxy`'s
-/// operator `004ae750`, `004b5a20`, `0044ddc0`,
-/// `TESObjectREFR::FindReferenceFor3D`), tells it about the cause (its
-/// vtable +0x164 with the record's `+8` object) and applies the amount:
-/// directly (vtable +0x144 with the amount and 0) unless `008c7aa0` says
-/// to queue it with the task queue (`0087af50` on the queue from
-/// `004537b0`, with the reference, the amount and 0). A reference that is
-/// flagged (`00477ba0`) and whose cause is the player gets the player's
-/// `00963eb0` (10, the `float` at `0102918c`, 0). Each record is then
-/// deleted (`00623820` with flag 1).
 pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
     let list = this.addr().wrapping_add(4);
     // The code tests the (unchanging) list address for null before every
@@ -162,12 +142,20 @@ pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
         }
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let record = e.mem.u32(slot);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, record)) != 0
             && x87_load32(e.mem.u32(record.wrapping_add(4))) > e.global::<f64>(ZERO)
         {
             let proxy = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, record));
-            let entity = e.call(0x004a_e750, &args![proxy]).u32();
+            let entity = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_e750,
+                crate::dispatch::scene::character_proxy(e, crate::word_as(proxy))
+            );
             let node = if entity != 0 {
                 e.call(BODY_NODE, &args![entity]).u32()
             } else {
@@ -179,7 +167,11 @@ pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
                 0
             };
             let reference = if object != 0 {
-                e.call(FIND_REFERENCE_FOR_3D, &args![object]).u32()
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0056_f930,
+                    crate::scene::helpers::reference_for_3d(e, crate::word_as(object))
+                )
             } else {
                 0
             };
@@ -191,11 +183,30 @@ pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
                 );
                 e.vcall(reference, 0x164, &args![cause]);
                 let amount = x87_quiet_bits(e.mem.u32(record.wrapping_add(4)));
-                if e.call(0x008c_7aa0, &[]).u8() == 0 {
+                if u8::from(typed_call!(
+                    crate::ai::FAMILY,
+                    0x008c_7aa0,
+                    crate::ai::actor_update::thread_is_special(e)
+                )) == 0
+                {
                     e.vcall(reference, 0x144, &args![amount, 0u32]);
                 } else {
-                    let queue = e.call(0x0045_37b0, &[]).u32();
-                    e.call(0x0087_af50, &args![queue, reference, amount, 0u32]);
+                    let queue = typed_call!(
+                        crate::ai::FAMILY,
+                        0x0045_37b0,
+                        crate::ai::actor_update::current_object(e)
+                    );
+                    typed_call!(
+                        crate::task_queue::FAMILY,
+                        0x0087_af50,
+                        crate::task_queue::interface::fn_0087af50(
+                            e,
+                            crate::word_as(queue),
+                            crate::word_as(reference),
+                            crate::word_as(amount),
+                            0u8
+                        )
+                    );
                 }
                 if e.call(0x0047_7ba0, &args![reference]).u8() != 0
                     && typed_call!(
@@ -214,7 +225,17 @@ pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
                     let player: u32 = e.global(PLAYER);
                     if cause_object == player {
                         let damage = x87_quiet_bits(e.mem.u32(PLAYER_DAMAGE));
-                        e.call(0x0096_3eb0, &args![player, 0xau32, damage, 0u32]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x0096_3eb0,
+                            crate::ai::playercharacter_p3::fn_00963eb0(
+                                e,
+                                crate::word_as(player),
+                                0xau32,
+                                crate::word_as(damage),
+                                0u32
+                            )
+                        );
                     }
                 }
             }
@@ -236,7 +257,11 @@ pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
 pub fn damage_record_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0062_3850, damage_record_destructor(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -246,8 +271,19 @@ pub fn damage_record_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 /// name): the cause pointer at +8 (`0042f760`), then the `NiPointer` at +0
 /// (`0045cec0`). The FS:[0] exception frame is not modelled.
 pub fn damage_record_destructor(e: &mut Engine, this: Ptr) {
-    e.call(CAUSE_DESTRUCT, &args![this.addr().wrapping_add(8)]);
-    e.call(POINTER_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_f760,
+        crate::extra_data::arrays::actor_cause_handle_drop(
+            e,
+            crate::word_as(this.addr().wrapping_add(8))
+        )
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this))
+    );
 }
 
 /// One direction of [`contact_damage`]: queues damage for `target` when it is a
@@ -291,7 +327,12 @@ fn queue_damage(
     if x87_load32(amount) <= e.global::<f64>(ZERO) || x87_load32(amount).is_nan() {
         return;
     }
-    let block = e.call(0x0040_1000, &args![0xcu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xcu32)
+    )
+    .addr();
     let record = if block != 0 {
         typed_call!(
             FAMILY,
@@ -303,7 +344,11 @@ fn queue_damage(
         0
     };
     let object = e.call(BODY_OBJECT, &args![object_body]).u32();
-    e.call(0x0066_b0d0, &args![record, object]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, crate::word_as(record), crate::word_as(object))
+    );
     e.mem
         .set_u32(record.wrapping_add(4), x87_quiet_bits(amount));
     let cause = if other != 0 {
@@ -311,7 +356,15 @@ fn queue_damage(
     } else {
         0
     };
-    e.call(0x0042_f780, &args![record.wrapping_add(8), cause]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_f780,
+        crate::extra_data::arrays::actor_cause_assign(
+            e,
+            crate::word_as(record.wrapping_add(8)),
+            crate::word_as(cause)
+        )
+    );
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), record);
         e.call(0x005a_e3d0, &args![this.addr().wrapping_add(4), local]);
@@ -334,8 +387,12 @@ pub fn contact_damage(
     second: u32,
 ) {
     let speed = x87_store32(
-        e.call(0x0040_8820, &args![x87_quiet_bits(speed.to_bits())])
-            .st0,
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::animation::FAMILY,
+            0x0040_8820,
+            crate::animation::bone::abs_of(e, crate::word_as(x87_quiet_bits(speed.to_bits())))
+        ))
+        .st0,
     );
     let minimum = e
         .call(0x0040_3e20, &args![F_PHYSICS_DAMAGE_SPEED_MIN])
@@ -357,11 +414,35 @@ pub fn contact_damage(
 /// modelled.
 pub fn damage_record_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(POINTER_CONSTRUCT, &args![this, 0u32]);
-    e.call(CAUSE_CONSTRUCT, &args![base.wrapping_add(8), 0u32]);
-    e.call(POINTER_ASSIGN, &args![this, 0u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, crate::word_as(this), engine_core::Ptr::new(0))
+    );
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_f730,
+        crate::extra_data::arrays::actor_cause_handle_new(
+            e,
+            crate::word_as(base.wrapping_add(8)),
+            0u32
+        )
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, crate::word_as(this), engine_core::Ptr::new(0))
+    );
     e.mem.set_u32(base.wrapping_add(4), 0.0f32.to_bits());
-    e.call(CAUSE_ASSIGN, &args![base.wrapping_add(8), 0u32]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_f780,
+        crate::extra_data::arrays::actor_cause_assign(
+            e,
+            crate::word_as(base.wrapping_add(8)),
+            0u32
+        )
+    );
     this
 }
 
@@ -382,7 +463,11 @@ pub fn clear_records(e: &mut Engine, this: Ptr) {
                 damage_record_scalar_deleting_destructor(e, Ptr::new(item), 1)
             );
         }
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 
@@ -403,7 +488,11 @@ fn entity_reference(e: &mut Engine, entity: u32) -> (u32, u32) {
         0
     };
     let reference = if object != 0 {
-        e.call(FIND_REFERENCE_FOR_3D, &args![object]).u32()
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0056_f930,
+            crate::scene::helpers::reference_for_3d(e, crate::word_as(object))
+        )
     } else {
         0
     };
@@ -435,8 +524,22 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
         let sound = sound.addr();
         e.call(0x0062_40d0, &args![sound]);
         let approach = x87_quiet_bits(e.mem.u32(event.wrapping_add(0x1c)));
-        let scaled = x87_store32(e.call(0x0045_87d0, &args![approach]).st0);
-        let speed = x87_store32(e.call(0x0040_8820, &args![scaled]).st0);
+        let scaled = x87_store32(
+            engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_87d0,
+                crate::cell_refs::tes_p2::fn_004587d0(e, crate::word_as(approach))
+            ))
+            .st0,
+        );
+        let speed = x87_store32(
+            engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::animation::FAMILY,
+                0x0040_8820,
+                crate::animation::bone::abs_of(e, crate::word_as(scaled))
+            ))
+            .st0,
+        );
         e.mem.set_u32(sound.wrapping_add(0xc), speed);
         let first_entity = e.mem.u32(event);
         let first_root = e.call(0x0062_4020, &args![first_entity]).u32();
@@ -449,17 +552,55 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
         if loud_enough && first_root != 0 && second_root != 0 {
             play = e.with_stack(8, |e, flags| {
                 let (first_flags, second_flags) = (flags.addr(), flags.addr().wrapping_add(4));
-                let kind = e.call(0x0043_b540, &args![first_root]).u32();
-                e.call(0x008c_71b0, &args![first_flags, kind]);
-                let kind = e.call(0x0043_b540, &args![second_root]).u32();
-                e.call(0x008c_71b0, &args![second_flags, kind]);
+                let kind = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b540,
+                    crate::dispatch::scene::handle_3d(e, crate::word_as(first_root))
+                );
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x008c_71b0,
+                    crate::dispatch::refs::store_word(
+                        e,
+                        crate::word_as(first_flags),
+                        crate::word_as(kind)
+                    )
+                );
+                let kind = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b540,
+                    crate::dispatch::scene::handle_3d(e, crate::word_as(second_root))
+                );
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x008c_71b0,
+                    crate::dispatch::refs::store_word(
+                        e,
+                        crate::word_as(second_flags),
+                        crate::word_as(kind)
+                    )
+                );
                 let first_kind = e.call(0x004a_3a20, &args![first_flags]).u32();
                 let second_kind = e.call(0x004a_3a20, &args![second_flags]).u32();
                 if first_kind == second_kind {
-                    e.call(0x0062_4070, &args![first_flags]).u8() == 0
-                } else if e.call(0x0062_4070, &args![first_flags]).u8() != 0 {
+                    u8::from(typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_4070,
+                        crate::havok::filter::biped_layer(e, crate::word_as(first_flags))
+                    )) == 0
+                } else if u8::from(typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_4070,
+                    crate::havok::filter::biped_layer(e, crate::word_as(first_flags))
+                )) != 0
+                {
                     e.call(0x0062_40b0, &args![first_flags]).u32() != 0x11
-                } else if e.call(0x0062_4070, &args![second_flags]).u8() != 0 {
+                } else if u8::from(typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_4070,
+                    crate::havok::filter::biped_layer(e, crate::word_as(second_flags))
+                )) != 0
+                {
                     e.call(0x0062_40b0, &args![second_flags]).u32() != 0x11
                 } else {
                     true
@@ -473,7 +614,15 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
         if play {
             let point = e.mem.u32(event.wrapping_add(0x10));
             let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
-            e.call(0x0045_8620, &args![sound, point]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8620,
+                crate::cell_refs::tes_p2::fn_00458620(
+                    e,
+                    crate::word_as(sound),
+                    crate::word_as(point)
+                )
+            );
             let property = e.mem.u32(event.wrapping_add(0x18));
             let level = if property != 0 {
                 let level = typed_call!(
@@ -540,20 +689,24 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
 }
 
 // Typed from 00624050
-/// Thin wrapper: calls `00577bf0` with `ECX` = `this + 0x4` and passes on its `float` result
-/// (`ST0`).
 pub fn impact_sound_level(e: &mut Engine, this: Ptr) -> f32 {
     e.call(PROPERTY_SOUND_LEVEL, &args![this.byte_add(4)]).f32()
 }
 
 // Typed from 006240f0
-/// Offers a contact event to a reference: one that answers its vtable
-/// +0x224 and whose +0x304 gives 3 gets `009b4950` with the event.
 pub fn offer_contact(e: &mut Engine, _this: Ptr, reference: u32, event: Ptr) {
     if reference != 0
         && e.vcall(reference, 0x224, &[]).u8() != 0
         && e.vcall(reference, 0x304, &[]).u32() == 3
     {
-        e.call(0x009b_4950, &args![reference, event]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009b_4950,
+            crate::ai::run_009b36f0::contact_callback(
+                e,
+                crate::word_as(reference),
+                crate::word_as(event)
+            )
+        );
     }
 }

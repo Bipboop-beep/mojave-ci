@@ -96,8 +96,6 @@ const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-/// `007b78a0` (`thiscall` on the menu, a byte answer: whether the menu's tiles are there).
-const ALL_TILES_SET: u32 = 0x007b_78a0;
 /// The debug message printer (`005b5e40`, `cdecl`).
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 /// The audio object (`00453a70` in place: the word at `011f6d98`).
@@ -125,7 +123,6 @@ const FLOAT_FORWARD: u32 = 0x005d_c330;
 /// `TESForm::GetFormByEditorID` (`00483a00`, `cdecl`, one word) and
 /// `BGSDefaultObjectManager::GetDefaultObject` (`0058db10`, `cdecl`, one word).
 const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
-const GET_DEFAULT_OBJECT: u32 = 0x0058_db10;
 /// `TESForm` and `TESBoundObject` type descriptors.
 const TYPE_TESFORM: u32 = 0x0118_3028;
 const TYPE_TESBOUNDOBJECT: u32 = 0x0118_3108;
@@ -253,7 +250,7 @@ fn tile_at(e: &Engine, menu: u32, index: u32) -> u32 {
 
 /// A game setting's string (`00403df0`).
 #[inline]
-fn setting_string(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn setting_string(e: &mut Engine, setting: u32) -> u32 {
     in_place::setting_text(e, setting)
 }
 
@@ -338,7 +335,11 @@ fn values_of(companion: u32) -> u32 {
 /// `TESForm` to `TESBoundObject`) and the player's inventory entry for it
 /// (`GetInventoryItem(object, 0)`); 0 when either is missing.
 fn stimpak_entry(e: &mut Engine) -> u32 {
-    let object = e.call(GET_DEFAULT_OBJECT, &args![0u32]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x0058_db10,
+        crate::forms::bgs_default_object_manager::get_default_object(e, 0u32)
+    );
     let object = typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -869,7 +870,11 @@ pub fn companion_wheel_menu_create(e: &mut Engine, companion: u32) -> u32 {
     let menu = open_wheel(e);
     e.call(MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
     let menu = open_wheel(e);
-    if !e.call(ALL_TILES_SET, &args![menu]).bool() {
+    if !typed_call!(
+        crate::interface::FAMILY,
+        0x007b_78a0,
+        crate::interface::repair_services_menu::fn_007b78a0(e, crate::word_as(menu))
+    ) {
         e.call(DEBUG_MESSAGE, &args![CREATION_FAILED_TEXT]);
         return 0;
     }
@@ -1460,7 +1465,6 @@ const TOPIC_CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
 /// (`005c90d0`, one word).
 const TOPIC_BIT_0: u32 = 0x0061_9df0;
 const REFERENCE_SAY_TOPIC: u32 = 0x0057_b7c0;
-const DIALOGUE_ITEM_DELETE: u32 = 0x005c_90d0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const SPRINTF: u32 = 0x00ec_623a;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
@@ -1611,7 +1615,15 @@ pub fn fn_00756980(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
         TalkTo::Done => {}
         TalkTo::DeleteItem(item) => {
             if item != 0 {
-                e.call(DIALOGUE_ITEM_DELETE, &args![item, 1u32]);
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005c_90d0,
+                    crate::scripts::dialogue::dialogue_item_scalar_deleting_destructor(
+                        e,
+                        crate::word_as(item),
+                        1u32
+                    )
+                );
             }
         }
     }

@@ -105,8 +105,6 @@ const EFFECT_TARGET: u32 = 0x0059_bb30;
 const EFFECT_SET_DISPLACEMENT: u32 = 0x008d_8040;
 /// An effect item's actor value (thiscall), [`NO_ACTOR_VALUE`] without one.
 const ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
-/// The update of the displaced effects (thiscall on the target).
-const UPDATE_DISPLACED: u32 = 0x0082_55a0;
 /// `SpellDispelData`'s constructor (thiscall).
 const DISPEL_DATA_CONSTRUCT: u32 = 0x0082_4340;
 /// Lists (thiscall): the removal of an item (its address), and the address `+4`.
@@ -123,9 +121,6 @@ const TYPE_IMAGE_SPACE_MODIFIER: u32 = 0x0118_62b8;
 const SHOW_HUD_MESSAGE: u32 = 0x0070_52f0;
 /// Cdecl: the random number and the count of a misc stat.
 const COUNT_MISC_STAT: u32 = 0x004d_5c60;
-/// The default object of an index, and an image space modifier's `Trigger` and `TriggerIfNotActive`
-/// (modifier, strength, word), all cdecl.
-const DEFAULT_OBJECT: u32 = 0x0058_db10;
 const MODIFIER_TRIGGER: u32 = 0x0052_99a0;
 const MODIFIER_TRIGGER_IF_NOT_ACTIVE: u32 = 0x0052_9ae0;
 
@@ -697,7 +692,14 @@ fn show_wear_off(e: &mut Engine, target: u32, spell: u32) {
         if alchemy == 0 || alchemy_item::addiction(e, Ptr::new(alchemy)) == 0 {
             return;
         }
-        let form = e.call(DEFAULT_OBJECT, &args![WEAR_OFF_MODIFIER]).u32();
+        let form = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_db10,
+            crate::forms::bgs_default_object_manager::get_default_object(
+                e,
+                crate::word_as(WEAR_OFF_MODIFIER)
+            )
+        );
         let modifier = cast(e, form, TYPE_TES_FORM, TYPE_IMAGE_SPACE_MODIFIER);
         if modifier != 0 {
             e.call(
@@ -1080,7 +1082,14 @@ pub fn check_addiction(e: &mut Engine, this: Ptr<MagicTarget>, item: u32) -> boo
         let chance = x87_load32(e.mem.u32(local.addr()));
         // A chance that is no number addicts, as the exe's comparison has it.
         if f64::from(roll) >= x87_mul(chance, e.mem.f64(HUNDRED_DOUBLE)) {
-            e.call(UPDATE_DISPLACED, &args![this]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0082_55a0,
+                crate::magic::magic_target_base::evaluate_effect_conditions(
+                    e,
+                    crate::word_as(this)
+                )
+            );
             return false;
         }
         true

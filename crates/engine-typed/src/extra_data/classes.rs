@@ -135,7 +135,7 @@ fn delete_by(e: &mut Engine, this: u32, flags: u32, drop: u32) -> u32 {
 
 /// `BSExtraData`'s destructor (`0040ecb0`, the cell references family's).
 #[inline]
-fn extra_drop(e: &mut Engine, this: u32) {
+pub(super) fn extra_drop(e: &mut Engine, this: u32) {
     typed_call!(
         cell_refs::FAMILY,
         0x0040_ecb0,

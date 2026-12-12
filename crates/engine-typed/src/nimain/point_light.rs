@@ -1,5 +1,6 @@
 //! `NiPointLight`: equality, RTTI, clone, binary load and save, and viewer strings.
 
+use super::particles_data::append_viewer_string;
 use engine_core::extend::jip_patches;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
@@ -30,13 +31,8 @@ const NI_LIGHT_LOAD_BINARY: u32 = 0x00a7_2080;
 const STREAM_INPUT: u32 = 0x24c;
 /// `NiLight::IsEqual` (Xbox PDB, `thiscall`, the other object).
 const NI_LIGHT_IS_EQUAL: u32 = 0x00a7_2160;
-/// `00aa13e0` (`cdecl`, one word): allocates a block of that size.
-const ALLOCATE: u32 = 0x00aa_13e0;
 /// `00a71f60` (`thiscall`, the light unit): the light base constructor.
 const NI_LIGHT_CONSTRUCTOR: u32 = 0x00a7_1f60;
-/// `00a71ec0` (`thiscall`, (clone, cloning process); unnamed in the engine map): the light
-/// base's member copy.
-const NI_LIGHT_COPY_MEMBERS: u32 = 0x00a7_1ec0;
 /// `NiPointLight`'s vtable (its RTTI names `NiPointLight`).
 const NI_POINT_LIGHT_VTABLE: u32 = 0x0109_dd0c;
 /// `NiLight::SaveBinary` (Xbox PDB, `thiscall`, stream).
@@ -49,19 +45,12 @@ const NI_LIGHT_GET_VIEWER_STRINGS: u32 = 0x00a7_21e0;
 /// `NiGetViewerString_ov9` (`cdecl`, name and the float's bits).
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
-/// `0096ad30` (`thiscall`, new capacity) and `0096ae90` (`thiscall`, index, pointer to the
-/// element): the viewer-string array's set-size and set-at.
-const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// `"m_fAtten0"`, `"m_fAtten1"`, `"m_fAtten2"`.
 const NAME_ATTEN0: u32 = 0x0109_de00;
 const NAME_ATTEN1: u32 = 0x0109_ddf4;
 const NAME_ATTEN2: u32 = 0x0109_dde8;
 
 // Typed from 00a7d730
-/// `NiPointLight::IsEqual` (Xbox PDB): `NiLight::IsEqual`, then the three attenuations
-/// (+0xF0, +0xF4, +0xF8) compared in turn (`FUCOMPP`, equal only when ordered and equal, so
-/// a NaN is never equal).
 pub fn is_equal(e: &mut Engine, this: Ptr<NiPointLight>, other: Ptr<NiPointLight>) -> bool {
     if !e.call(NI_LIGHT_IS_EQUAL, &args![this, other]).bool() {
         return false;
@@ -99,7 +88,11 @@ pub fn create_clone(
     } else {
         0xfc
     };
-    let block = e.call(ALLOCATE, &args![size]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(size))
+    );
     let clone = if block == 0 {
         0
     } else {
@@ -111,7 +104,16 @@ pub fn create_clone(
         e.mem.set_u32(block + 0xf8, 0.0f32.to_bits());
         block
     };
-    e.call(NI_LIGHT_COPY_MEMBERS, &args![this, clone, cloning_process]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00a7_1ec0,
+        crate::geometry::nimain_objects::light_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(cloning_process)
+        )
+    );
     for offset in [0xf0u32, 0xf4, 0xf8] {
         let value = engine_core::x87::x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(offset)));
         e.mem.set_u32(clone.wrapping_add(offset), value);
@@ -120,12 +122,6 @@ pub fn create_clone(
 }
 
 // Typed from 00a7d840
-/// `NiPointLight::LoadBinary` (Xbox PDB name in the engine map):
-/// `NiLight::LoadBinary`, then reads the three 4-byte attenuations
-/// (+0xF0, +0xF4, +0xF8) through the stream input's read function (cdecl:
-/// file, destination, 4, byte-count word, 1), each adding the bytes read to
-/// the input's position. The stream argument's stack word is the
-/// byte-count word.
 pub fn load_binary(e: &mut Engine, this: Ptr<NiPointLight>, stream: Ptr) {
     e.call(NI_LIGHT_LOAD_BINARY, &args![this, stream]);
     e.with_stack(4, |e, count| {
@@ -144,10 +140,6 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPointLight>, stream: Ptr) {
 }
 
 // Typed from 00a7d8d0
-/// `NiPointLight::SaveBinary` (Xbox PDB): `NiLight::SaveBinary`, then writes the three
-/// 4-byte attenuations (+0xF0, +0xF4, +0xF8) through the stream output's write function
-/// (cdecl: file, source, 4, byte-count word, 1), each adding the answer to the output's
-/// position. The stream argument's stack word is the byte-count word.
 pub fn save_binary(e: &mut Engine, this: Ptr<NiPointLight>, stream: Ptr) {
     e.call(NI_LIGHT_SAVE_BINARY, &args![this, stream]);
     e.with_stack(4, |e, count| {
@@ -165,26 +157,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiPointLight>, stream: Ptr) {
     });
 }
 
-/// Appends the string pointer held in the word at `slot` to the viewer-string array: when
-/// the count (`m_usSize`, +0xa) is not below the capacity (`m_usMaxSize`, +8) the array first
-/// grows to count + `m_usGrowBy` (+0xe, `0096ad30`); then `0096ae90` stores it at the old
-/// count.
-fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32) {
-    let count = u32::from(e.mem.u16(strings.addr() + 0xa));
-    let capacity = u32::from(e.mem.u16(strings.addr() + 8));
-    if count >= capacity {
-        let grow_by = u32::from(e.mem.u16(strings.addr() + 0xe));
-        e.call(ARRAY_SET_SIZE, &args![strings, grow_by + count]);
-    }
-    e.call(ARRAY_SET_AT, &args![strings, count, slot]);
-}
-
 // Typed from 00a7d960
-/// `NiPointLight::GetViewerStrings` (Xbox PDB): `NiLight::GetViewerStrings`, then four
-/// strings appended to `strings`: `NiGetViewerString` of the class name (the first word of
-/// `NiPointLight::ms_RTTI`, `011f4a98`) and `m_fAtten0`..`m_fAtten2` (`NiGetViewerString_ov9`
-/// of each attenuation, pushed through `FLD`/`FSTP`). Each string pointer is kept in the
-/// `strings` argument's stack word, whose address is what the array's set-at receives.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPointLight>, strings: Ptr) {
     e.call(NI_LIGHT_GET_VIEWER_STRINGS, &args![this, strings]);
     e.with_stack(4, |e, slot| {

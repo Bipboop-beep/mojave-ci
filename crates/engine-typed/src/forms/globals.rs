@@ -50,8 +50,6 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_SIZE: u32 = 0x25c;
 /// JIP LN NVSE's G52 seam in the reader (a fix row): the address the translation checks.
 const G52_SITE: u32 = 0x005a_64d7;
-/// The player's list of [form, value] items (`004f2770`).
-const PLAYER_LIST: u32 = 0x004f_2770;
 /// The form data `00504e60` gives, its threshold at +0x28.
 const FORM_DATA: u32 = 0x0050_4e60;
 const THRESHOLD: u32 = 0x28;
@@ -124,7 +122,11 @@ pub fn count_steps(e: &mut Engine, _reference: Ptr, form: Ptr, _param2: u32, res
 pub fn find_form(e: &mut Engine, _reference: Ptr, form: Ptr, _param2: u32, result: Ptr) -> bool {
     e.mem.set_f64(result.addr(), 0.0);
     let player = e.global::<u32>(PLAYER);
-    let mut node = e.call(PLAYER_LIST, &args![player]).u32();
+    let mut node = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_2770,
+        crate::forms::region::player_region_list(e, crate::word_as(player))
+    );
     while node != 0 {
         let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node + 4));
         if e.mem.u32(at) == 0 {
@@ -171,7 +173,11 @@ pub fn set_editor_id(e: &mut Engine, this: Ptr, id: Ptr) -> bool {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x005a_63f0, destruct(e, this));
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -182,7 +188,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 pub fn destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, TES_GLOBAL_VTABLE);
-    e.call(0x0048_3710, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this))
+    );
     e.call(STRING_DESTROY, &args![base + EDITOR_ID]);
     typed_call!(FAMILY, 0x0048_3630, tesform::destructor(e, base));
 }

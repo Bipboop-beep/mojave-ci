@@ -41,36 +41,21 @@ const INFO_GENERATION: u32 = 0x18;
 /// The data's `AddParticle` slot (+0xa8) and the `u16` `INVALID_PARTICLE` (`010be248`).
 const ADD_PARTICLE_SLOT: u32 = 0xa8;
 const NO_PARTICLE: u32 = 0x010b_e248;
-/// `InitializeNewParticle` (`00c1aee0`).
-const INITIALIZE_NEW_PARTICLE: u32 = 0x00c1_aee0;
 /// The class's vtable and its `NiRTTI` record.
 const VTABLE: u32 = 0x010b_e124;
 const RTTI: u32 = 0x0120_2550;
-/// The Ni allocation (`00aa13e0`), the modifier's constructor (`00c31720`), member copy
-/// (`00c31780`) and `LoadBinary` (`00c318b0`), `IsEqual` (`00c31830`), `SaveBinary`
-/// (`00c31950`) and `GetViewerStrings` (`00c319e0`).
-const NI_NEW: u32 = 0x00aa_13e0;
 const MODIFIER_CONSTRUCTOR: u32 = 0x00c3_1720;
 const MODIFIER_COPY_MEMBERS: u32 = 0x00c3_1780;
 const MODIFIER_LOAD_BINARY: u32 = 0x00c3_18b0;
 const MODIFIER_IS_EQUAL: u32 = 0x00c3_1830;
 const MODIFIER_SAVE_BINARY: u32 = 0x00c3_1950;
 const MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_19e0;
-/// `_rand` (`00ecadb8`), `_ftol2` (`00ec62c0`), the square-root helper (`00ec6040`) and `_CIfmod`
-/// (`00ec913a`).
-const RAND: u32 = 0x00ec_adb8;
-const FTOL: u32 = 0x00ec_62c0;
-const SQRT: u32 = 0x00ec_6040;
-const CI_FMOD: u32 = 0x00ec_913a;
 /// `NiMatrix3::operator*(NiPoint3)` (`00524c40`), `NiMatrix3::operator*(float)` (`00a85520`),
 /// `NiMatrix3::operator*(NiMatrix3)` (`0043f8d0`) and the matrix-from-three-points builder
 /// (`00476980`).
 const MATRIX_TIMES_POINT: u32 = 0x0052_4c40;
 const MATRIX_TIMES_SCALAR: u32 = 0x00a8_5520;
 const MATRIX_TIMES_MATRIX: u32 = 0x0043_f8d0;
-const MATRIX_FROM_POINTS: u32 = 0x0047_6980;
-/// `NiTransform::Invert` (`004b4880`).
-const TRANSFORM_INVERT: u32 = 0x004b_4880;
 /// `double` constants: 32767.0, 1.0, 0.5, 0.0, π, 512.0; `float` constants: 0.5, 2π,
 /// 0.0001 and -1.0.
 const RAND_MAX: u32 = 0x0102_9790;
@@ -113,7 +98,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 /// fails), the modifier constructor, then the vtable, a percentage of 1, zero chaos and life span,
 /// one generation and one to one particles.
 pub fn factory(e: &mut Engine) -> Ptr {
-    let block = e.call(NI_NEW, &args![0x34u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x34u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -210,7 +199,11 @@ fn matrix3_subtract_in<R: Real>(e: &mut Engine, r: u32, o: u32) {
 /// the defaults, or null when it fails), the modifier member copy into it (which still runs for a
 /// null clone), then every field (the floats quieted). Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
-    let block = e.call(NI_NEW, &args![0x34u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x34u32)
+    );
     if block != 0 {
         e.call(MODIFIER_CONSTRUCTOR, &args![block]);
         let zero = 0.0f32.to_bits();
@@ -333,7 +326,7 @@ fn low_u16(value: i32) -> u16 {
 
 /// `rand() / 32767.0` stored as a float, in `R`.
 fn random_unit<R: Real>(e: &mut Engine) -> u32 {
-    let r = e.call(RAND, &args![]).i32();
+    let r = typed_call!(crate::crt::FAMILY, 0x00ec_adb8, crate::crt::math::rand(e));
     let rand_max = R::narrow(e.global::<f64>(RAND_MAX));
     (R::narrow(f64::from(r)) / rand_max).store()
 }
@@ -381,7 +374,11 @@ fn spawn_particles_in<R: Real>(
     let scaled = (R::narrow(f64::from(range)) * R::load(roll)).store();
     let scaled = R::load(scaled);
     let mut extra = u32::from(low_u16(engine_core::x87::fistp_chop(scaled.wide())));
-    let fraction = e.call(CI_FMOD, &args![scaled.wide(), 1.0f64]).f64();
+    let fraction = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_913a,
+        crate::crt::math::ci_fmod(e, scaled.wide(), 1.0f64)
+    );
     let fraction = R::load(R::narrow(fraction).store());
     let half = R::load(e.global::<u32>(HALF_FLOAT));
     if fraction > half {
@@ -479,7 +476,15 @@ fn spawn_particle_in<R: Real>(
             put(e, 0x1c, y);
             let z = (v0 * r(e, 6) + v1 * r(e, 7)) + v2 * m32(e, 0xf0);
             put(e, 0x20, z);
-            e.call(TRANSFORM_INVERT, &args![f + 0x128, f + 0xd0]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004b_4880,
+                crate::dispatch::math::invert_non_uniform(
+                    e,
+                    crate::word_as(f + 0x128),
+                    crate::word_as(f + 0xd0)
+                )
+            );
             let turned = e
                 .call(MATRIX_TIMES_POINT, &args![f + 0xd0, f + 0x4c, f + 0x3c])
                 .u32();
@@ -517,7 +522,11 @@ fn spawn_particle_in<R: Real>(
         let planar = v1 * v1 + v0 * v0;
         e.mem.set_u64(f + 0x7c, planar.wide().to_bits());
         put(e, 0x30, planar + v2 * v2);
-        let root = e.call(SQRT, &args![ld(e, 0x30).wide()]).f64();
+        let root = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6040,
+            crate::crt::math::ci_sqrt(e, ld(e, 0x30).wide())
+        );
         put(e, 0x30, R::narrow(root));
         let speed_roll = random_unit::<R>(e);
         let speed_chaos = R::load(e.mem.u32(this.addr() + SPAWN_SPEED_CHAOS));
@@ -536,11 +545,23 @@ fn spawn_particle_in<R: Real>(
         let two_pi = R::load(e.global::<u32>(TWO_PI));
         let table_size = R::narrow(e.global::<f64>(TABLE_SIZE));
         let scale = table_size / two_pi;
-        let first = e.call(FTOL, &args![(ld(e, 0x48) * scale).wide()]).u32() & 0x1ff;
+        let first = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, (ld(e, 0x48) * scale).wide())
+        ))
+        .u32()
+            & 0x1ff;
         let a_first = super::data::quiet(e.global::<u32>(TABLE_A + 4 * first));
         e.mem.set_u32(f + 0x14, a_first);
         put(e, 0x48, two_pi * R::load(turn_roll));
-        let second = e.call(FTOL, &args![(scale * m32(e, 0x48)).wide()]).u32() & 0x1ff;
+        let second = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, (scale * m32(e, 0x48)).wide())
+        ))
+        .u32()
+            & 0x1ff;
         let b_second = R::load(e.global::<u32>(TABLE_B + 4 * second));
         let a1 = ld(e, 0x14);
         put(e, 0x18, b_second * a1);
@@ -634,11 +655,18 @@ fn spawn_particle_in<R: Real>(
             for off in [0x24, 0x2c, 0x80, 0x84] {
                 e.mem.set_u32(f + off, 0);
             }
-            e.call(
-                MATRIX_FROM_POINTS,
-                &args![f + 0xd0, f + 0x7c, f + 0x24, f + 0x4c],
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0047_6980,
+                crate::dispatch::math::set_columns(
+                    e,
+                    crate::word_as(f + 0xd0),
+                    crate::word_as(f + 0x7c),
+                    crate::word_as(f + 0x24),
+                    crate::word_as(f + 0x4c)
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };
@@ -703,6 +731,14 @@ fn spawn_particle_in<R: Real>(
         let last_update = R::load(time) - R::load(e.mem.u32(new_info + 0xc));
         e.mem.set_u32(new_info + 0x14, last_update.store());
         let target = e.mem.u32(this.addr() + MODIFIER_TARGET);
-        e.call(INITIALIZE_NEW_PARTICLE, &args![target, new_index]);
+        typed_call!(
+            crate::particles::FAMILY,
+            0x00c1_aee0,
+            crate::particles::emitters::initialize_new_particle(
+                e,
+                crate::word_as(target),
+                crate::word_as(new_index)
+            )
+        );
     });
 }

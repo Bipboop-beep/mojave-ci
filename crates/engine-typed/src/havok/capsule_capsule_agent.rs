@@ -8,6 +8,7 @@
 //! matrix (three rotation rows and the translation). The vector maths is SSE (`f32` lane by
 //! lane); the few x87 steps are computed in `f64` and rounded where the exe stores a `float`.
 
+use super::bv_tree_agent3::zip_with;
 use super::sdk;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
@@ -22,9 +23,6 @@ pub(super) const LABEL_END: u32 = 0x010c_41f8;
 /// answer 0 when they found contacts.
 const MANIFOLD_CAPS_VS_CAPS: u32 = 0x00cd_58b0;
 const CLOSEST_POINT_CAPS_VS_CAPS: u32 = 0x00cd_6260;
-/// `hkLineSegmentUtil::closestLineSegLineSeg` (cdecl: start A, direction A, start B,
-/// direction B, result); the result's `+0x20` is the squared distance.
-const CLOSEST_LINE_SEG_LINE_SEG: u32 = 0x00d2_2e40;
 /// `hkpCollisionDispatcher` agent registration (`00cfbbe0`, `this` = dispatcher, `RET 0xC`).
 const REGISTER_AGENT: u32 = 0x00cf_bbe0;
 
@@ -34,10 +32,6 @@ type Vec4 = sdk::Lanes;
 #[allow(clippy::cast_possible_truncation)]
 pub(super) fn low_id(id: u32) -> u16 {
     id as u16
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 /// The four rows of the matrix at the start of a motion.
@@ -78,9 +72,6 @@ pub(super) fn store_ends(e: &mut Engine, at: u32, ends: [Vec4; 2]) {
 }
 
 // Typed from 00d3b3d0
-/// `hkpCapsuleCapsuleAgent::cleanup` (Xbox PDB): gives every contact point id that is not
-/// `0xFFFF` back to the contact manager (`[this + 8]`, slot `0x14`, with the id and `param`),
-/// then runs the agent's deleting destructor (slot 0, argument 1).
 pub fn cleanup(e: &mut Engine, this: Ptr, param: u32) {
     let this = this.addr();
     for index in 0..3 {
@@ -120,15 +111,17 @@ pub fn static_get_penetrations(
         sdk::store4(e, frame + 0x10, direction_a);
         sdk::store4(e, frame + 0x20, b[0]);
         sdk::store4(e, frame + 0x30, direction_b);
-        e.call(
-            CLOSEST_LINE_SEG_LINE_SEG,
-            &args![
-                frame,
-                frame + 0x10,
-                frame + 0x20,
-                frame + 0x30,
-                frame + 0x40
-            ],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_2e40,
+            crate::havok::gsk::closest_segments(
+                e,
+                crate::word_as(frame),
+                crate::word_as(frame + 0x10),
+                crate::word_as(frame + 0x20),
+                crate::word_as(frame + 0x30),
+                crate::word_as(frame + 0x40)
+            )
         );
         e.mem.f32(frame + 0x60)
     });
@@ -146,8 +139,6 @@ pub fn static_get_penetrations(
 }
 
 // Typed from 00d3b6d0
-/// `hkpCapsuleCapsuleAgent::getPenetrations` (Xbox PDB): `this` is not read; passes the four
-/// stack words (two bodies, input, collector) to the static version `00d3b420`.
 pub fn get_penetrations(
     e: &mut Engine,
     _unused_this: Ptr,
@@ -156,7 +147,17 @@ pub fn get_penetrations(
     input: u32,
     collector: Ptr,
 ) {
-    e.call(0x00d3_b420, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d3_b420,
+        crate::havok::capsule_capsule_agent::static_get_penetrations(
+            e,
+            crate::word_as(body_a),
+            crate::word_as(body_b),
+            crate::word_as(input),
+            crate::word_as(collector)
+        )
+    );
 }
 
 // Typed from 00d3b6f0
@@ -236,12 +237,6 @@ fn get_closest_points(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, coll
 }
 
 // Typed from 00d3baf0
-/// `hkpCapsuleCapsuleAgent::getClosestPoints` (Xbox PDB): `this` is not read; the two bodies,
-/// the input and the collector are the stack words. Profiled (`"TtCapsCaps"`). Moves both
-/// capsules to world space, asks `hkCollideCapsuleUtilClostestPointCapsVsCaps` (`00cd6260`)
-/// with the radii, the input's tolerance (`+8`) and the contact of an `hkpCdPoint` on the
-/// stack (the bodies at `+0x20`, `+0x24`), and gives the point to the collector (slot 4) when
-/// the status is 0.
 pub fn get_closest_points_agent(
     e: &mut Engine,
     _unused_this: Ptr,
@@ -285,16 +280,6 @@ pub fn register_agent(e: &mut Engine, dispatcher: Ptr) {
 }
 
 // Typed from 00d3c060
-/// `hkpCapsuleCapsuleAgent::processCollision` (Xbox PDB): profiled (`"TtCapsCaps"`). Fills the
-/// distance lane (`+0x1C`) of three 32-byte contacts with the input's tolerance (`+8`, an x87
-/// load and store), moves the capsules to world space and asks
-/// `hkCollideCapsuleUtilManifoldCapsVsCaps` (`00cd58b0`) for contacts. For each contact `i`
-/// with its id at `this + 0xC + 2 * i`: when its distance is below the tolerance (ordered
-/// compare) the contact is added to the output (`[output]` is the next free 0x30-byte slot:
-/// the 32 bytes, then the id as a word at `+0x20`), first asking the contact manager
-/// (`[this + 8]`, slot `0xC`, with the bodies, input, output, 0 and the contact) for an id
-/// when there is none; otherwise an existing id is given back to the manager (slot `0x14`,
-/// with the id and `[output + 4]`) and cleared.
 pub fn process_collision(
     e: &mut Engine,
     this: Ptr,

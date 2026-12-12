@@ -27,7 +27,7 @@ pub mod skytexturemanager;
 pub mod stars;
 pub mod sun;
 
-pub const FAMILY: FamilyId = FamilyId::new(63);
+pub const FAMILY: FamilyId = FamilyId::new(41);
 
 pub static SKY: Family = Family {
     name: "sky",

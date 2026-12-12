@@ -53,21 +53,11 @@ const WORD_SIZE: u32 = 4;
 const BYTE_SIZE: u32 = 1;
 const SEGMENT_WORDS: u32 = SEGMENT_SIZE / WORD_SIZE;
 
-/// The jump targets of the resizable shape's thunks (`LinkObject`, `RegisterStreamables`,
-/// `IsEqual`; the engine map names them `NiParticleMeshes`', folded code).
-const LINK_OBJECT: u32 = 0x00a9_8eb0;
-const REGISTER_STREAMABLES: u32 = 0x00a7_4500;
-const IS_EQUAL: u32 = 0x00a7_4510;
 /// `NiTriShape`'s `RenderImmediate`, destructor body, constructor with data, default constructor,
 /// member copy and `GetViewerStrings`; the base `SaveBinary` and `LoadBinary`.
 const TRI_SHAPE_RENDER_IMMEDIATE: u32 = 0x00a7_45c0;
-const TRI_SHAPE_DESTRUCT: u32 = 0x00a8_9760;
 const TRI_SHAPE_NEW_WITH_DATA: u32 = 0x00a7_4480;
-const TRI_SHAPE_NEW: u32 = 0x00a7_44a0;
-const TRI_SHAPE_COPY_MEMBERS: u32 = 0x00a7_44c0;
 const TRI_SHAPE_VIEWER_STRINGS: u32 = 0x00a7_4690;
-const BASE_SAVE_BINARY: u32 = 0x00a7_1d10;
-const BASE_LOAD_BINARY: u32 = 0x00a9_8ea0;
 /// `NiObject`'s destructor body.
 const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
 /// `NiNew`'s allocator (`cdecl(size)`) and the sized free (`cdecl(block, size)`); the
@@ -124,7 +114,15 @@ pub fn resizable_world_bound(_e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 00a86d40
 /// `BSResizableTriShape::LinkObject` (Xbox PDB), `thiscall(this, stream)`: a jump to `00a98eb0`.
 pub fn resizable_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_8eb0,
+        crate::nimain::particle_meshes::link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00a86d50
@@ -148,7 +146,11 @@ pub fn resizable_set_local_bound(e: &mut Engine, this: Ptr, x: u32, y: u32, z: u
 /// `BSResizableTriShape`'s scalar deleting destructor (Xbox PDB), `thiscall(this, flags)`, `RET 4`.
 pub fn resizable_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), RESIZABLE_VTABLE);
-    e.call(TRI_SHAPE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a8_9760,
+        crate::geometry::nimain_objects::tri_based_geom_destruct(e, crate::word_as(this))
+    );
     free_if_asked(e, this, flags, RESIZABLE_SIZE)
 }
 
@@ -202,11 +204,24 @@ pub fn resizable_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> u32 {
     let clone = if block == 0 {
         0
     } else {
-        e.call(TRI_SHAPE_NEW, &args![block]);
+        typed_call!(
+            crate::geometry::FAMILY,
+            0x00a7_44a0,
+            crate::geometry::nimain_objects::tri_shape_construct(e, crate::word_as(block))
+        );
         e.mem.set_u32(block, RESIZABLE_VTABLE);
         block
     };
-    e.call(TRI_SHAPE_COPY_MEMBERS, &args![this, clone, cloning]);
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a7_44c0,
+        crate::geometry::nimain_objects::tri_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(cloning)
+        )
+    );
     let count = e.mem.u32(this.addr() + NUM_PRIMITIVES);
     e.mem.set_u32(clone.wrapping_add(NUM_PRIMITIVES), count);
     clone
@@ -233,7 +248,15 @@ fn stream_move(e: &mut Engine, stream: Ptr, side: Side, buffer: u32, size: u32, 
 /// `BSResizableTriShape::SaveBinary` (Xbox PDB), `thiscall(this, stream)`, `RET 4`: the base save,
 /// then `uiNumPrimitives`, its element size held in the argument's stack word.
 pub fn resizable_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_1d10,
+        crate::nimain::particle_meshes::save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     e.with_stack(WORD_SIZE, |e, sizes| {
         stream_move(
             e,
@@ -250,7 +273,15 @@ pub fn resizable_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `BSResizableTriShape::LoadBinary` (Xbox PDB), `thiscall(this, stream)`, `RET 4`: the base load,
 /// then `uiNumPrimitives`, its element size held in the argument's stack word.
 pub fn resizable_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_8ea0,
+        crate::nimain::particle_meshes::load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     e.with_stack(WORD_SIZE, |e, sizes| {
         stream_move(
             e,
@@ -314,13 +345,25 @@ pub fn resizable_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 /// `BSResizableTriShape::RegisterStreamables` (Xbox PDB), `thiscall(this, stream)`: a jump to
 /// `00a74500`.
 pub fn resizable_register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(REGISTER_STREAMABLES, &args![this, stream]).bool()
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_4500,
+        crate::nimain::particle_meshes::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    )
 }
 
 // Typed from 00a877f0
 /// `BSResizableTriShape::IsEqual` (Xbox PDB), `thiscall(this, other)`: a jump to `00a74510`.
 pub fn resizable_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(IS_EQUAL, &args![this, other]).bool()
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_4510,
+        crate::nimain::particle_meshes::is_equal(e, crate::word_as(this), crate::word_as(other))
+    )
 }
 
 // Typed from 00c1a4a0
@@ -414,7 +457,11 @@ pub fn segmented_new(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(TRI_SHAPE_NEW, &args![block]);
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a7_44a0,
+        crate::geometry::nimain_objects::tri_shape_construct(e, crate::word_as(block))
+    );
     clear_new_segmented(e, Ptr::new(block));
     block
 }
@@ -429,7 +476,16 @@ pub fn segmented_copy_members(
     clone: Ptr<BSSegmentedTriShape>,
     cloning: Ptr,
 ) {
-    e.call(TRI_SHAPE_COPY_MEMBERS, &args![this, clone, cloning]);
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a7_44c0,
+        crate::geometry::nimain_objects::tri_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(cloning)
+        )
+    );
     let old = e.get(clone, BSSegmentedTriShape::pSegments);
     if old != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, old]);
@@ -465,7 +521,11 @@ pub fn segmented_delete(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, flags: u
     let segments = e.get(this, BSSegmentedTriShape::pSegments);
     e.mem.set_u32(this.addr(), SEGMENTED_VTABLE);
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, segments]);
-    e.call(TRI_SHAPE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a8_9760,
+        crate::geometry::nimain_objects::tri_based_geom_destruct(e, crate::word_as(this))
+    );
     free_if_asked(e, Ptr::new(this.addr()), flags, SEGMENTED_SIZE)
 }
 
@@ -500,7 +560,11 @@ pub fn segmented_create_clone(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, cl
     let block = e.call(NI_ALLOCATE, &args![SEGMENTED_SIZE]).u32();
     let clone = Ptr::<BSSegmentedTriShape>::new(block);
     if block != 0 {
-        e.call(TRI_SHAPE_NEW, &args![block]);
+        typed_call!(
+            crate::geometry::FAMILY,
+            0x00a7_44a0,
+            crate::geometry::nimain_objects::tri_shape_construct(e, crate::word_as(block))
+        );
         clear_new_segmented(e, clone);
     }
     typed_call!(
@@ -518,7 +582,15 @@ pub fn segmented_create_clone(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, cl
 /// its own (and the start 0 with no primitives). Marked changed. The count's element size is held
 /// in the argument word; the three per-segment reads share one local size word.
 pub fn segmented_load_binary(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, stream: Ptr) {
-    e.call(BASE_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_8ea0,
+        crate::nimain::particle_meshes::load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let old = e.get(this, BSSegmentedTriShape::pSegments);
     if old != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, old]);
@@ -562,7 +634,15 @@ pub fn segmented_load_binary(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, str
 /// the count, then per segment a zero byte (the argument word's low byte, its size in a local
 /// word), the start index and the primitive count (their size in the argument word).
 pub fn segmented_save_binary(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, stream: Ptr) {
-    e.call(BASE_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_1d10,
+        crate::nimain::particle_meshes::save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     // The local word (+0) and the argument word (+4).
     e.with_stack(2 * WORD_SIZE, |e, frame| {
         let local = frame.addr();

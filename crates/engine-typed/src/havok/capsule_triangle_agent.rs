@@ -32,8 +32,6 @@ const LABEL_END: u32 = 0x010c_41f8;
 const CAPS_VS_TRI: u32 = 0x00cd_6520;
 /// Makes the cache of a triangle (cdecl: the triangle's vertices, the cache).
 const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
-/// Replaces the normal's first three lanes of a contact (`this` = the contact, the vector).
-const SET_NORMAL: u32 = 0x00ca_ad60;
 /// The linear cast of the bounding-volume pair (cdecl: two bodies, input, two collectors).
 const LINEAR_CAST: u32 = 0x00da_f8e0;
 /// `hkpCollisionDispatcher` agent registrations (`this` = dispatcher, `RET 0xC`).
@@ -73,7 +71,7 @@ struct Pair {
     cache: u32,
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
     for lane in 0..4 {
         let word = e.mem.u32(from + 4 * lane);
         e.mem.set_u32(to + 4 * lane, word);
@@ -174,7 +172,15 @@ fn pick_contact(e: &mut Engine, frame: u32, pair: Pair) -> Option<u32> {
         match ask_feature(e, frame, index, pair, contact) {
             0 => return None,
             1 => {
-                e.call(SET_NORMAL, &args![contact, frame + TEMP]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00ca_ad60,
+                    crate::havok::capsule_shape::fn_00caad60(
+                        e,
+                        crate::word_as(contact),
+                        crate::word_as(frame + TEMP)
+                    )
+                );
             }
             _ => {}
         }
@@ -254,11 +260,16 @@ fn penetrations(
 }
 
 // Typed from 00d39930
-/// `hkpCapsuleTriangleAgent::cleanup` (Xbox PDB): gives every contact point id that is not
-/// `0xFFFF` back to the contact manager (`[this + 8]`, slot `0x14`, with the id and `param`),
-/// then runs the agent's deleting destructor (slot 0, argument 1).
 pub fn cleanup(e: &mut Engine, this: Ptr, param: u32) {
-    e.call(0x00d3_b3d0, &args![this, param]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d3_b3d0,
+        crate::havok::capsule_capsule_agent::cleanup(
+            e,
+            crate::word_as(this),
+            crate::word_as(param)
+        )
+    );
 }
 
 // Typed from 00d399f0
@@ -350,9 +361,6 @@ pub fn closest_point_fragment(
 }
 
 // Typed from 00d39ef0
-/// `hkpCapsuleTriangleAgent::getClosestPoints` (Xbox PDB): profiled; the capsule of body A
-/// against the triangle of body B with the agent's cache (`this + 0x14`); the picked contact
-/// goes to the collector (see `closest_points`).
 pub fn get_closest_points(
     e: &mut Engine,
     this: Ptr,
@@ -386,9 +394,6 @@ pub fn closest_points_static(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Pt
 }
 
 // Typed from 00d3a620
-/// `hkpCapsuleTriangleAgent::getPenetrations` (Xbox PDB): profiled; the capsule of body A
-/// against the triangle of body B with the agent's cache (`this + 0x14`); the collector is
-/// told when a gap is below 0 (see `penetrations`).
 pub fn get_penetrations(
     e: &mut Engine,
     this: Ptr,
@@ -737,10 +742,6 @@ pub fn process_collision(
 }
 
 // Typed from 00d3b160
-/// `hkpSymmetricAgentLinearCast<hkpCapsuleTriangleAgent>::getPenetrations` (Xbox PDB): runs
-/// `hkpCapsuleTriangleAgent::getPenetrations` with the bodies swapped and, in place of the
-/// caller's collector word `output`, a flip-body collector (vtable `010ce81c`, byte 0 at
-/// `+4`, the caller's word at `+8`). `this` goes on in `ECX`.
 pub fn symmetric_get_penetrations(
     e: &mut Engine,
     this: Ptr,
@@ -779,10 +780,6 @@ pub fn symmetric_penetrations_static(
 }
 
 // Typed from 00d3b1e0
-/// `hkpSymmetricAgentLinearCast<hkpCapsuleTriangleAgent>::getClosestPoints` (Xbox PDB): runs
-/// `hkpCapsuleTriangleAgent::getClosestPoints` with the bodies swapped and a flip collector
-/// (vtable `010ce7fc`, the large float through `FLD`/`FSTP` at `+4`, the caller's word
-/// `output` at `+8`). `this` goes on in `ECX`.
 pub fn symmetric_get_closest_points(
     e: &mut Engine,
     this: Ptr,
@@ -821,9 +818,6 @@ pub fn symmetric_closest_points_static(
 }
 
 // Typed from 00d3b260
-/// `hkpSymmetricAgentLinearCast<hkpCapsuleTriangleAgent>::processCollision` (Xbox PDB): runs
-/// `hkpCapsuleTriangleAgent::processCollision` with the bodies swapped, then turns what it
-/// appended to the output around, as `00d46220` does for the bounding-volume pair.
 pub fn symmetric_process_collision(
     e: &mut Engine,
     this: Ptr,

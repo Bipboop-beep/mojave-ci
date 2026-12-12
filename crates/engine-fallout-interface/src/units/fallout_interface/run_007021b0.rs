@@ -40,7 +40,7 @@ pub fn fn_007021b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
         }
         return Ptr::new(base.wrapping_sub(4));
     }
-    fn_00702220(e, this);
+    e.call(0x0070_2220, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![base]);
     }

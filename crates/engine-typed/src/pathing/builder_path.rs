@@ -24,7 +24,6 @@ const SOLUTION_LAST_CURRENT_NODE: u32 = 0x006b_05a0;
 const VIRTUAL_NODE_DOOR: u32 = 0x0055_b980;
 const REQUEST_BYTE_99: u32 = 0x0050_5c00;
 const REQUEST_BYTE_9B: u32 = 0x006a_9560;
-const REQUEST_WORD_A8: u32 = 0x008c_dd90;
 const SOLUTION_CURRENT_NODE_COUNT: u32 = 0x008b_6800;
 const REFERENCE_LINKED_DOOR_POSITION: u32 = 0x0056_8fa0;
 const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
@@ -731,7 +730,11 @@ pub fn build_navmesh_part(
         );
         let mut incomplete = false;
         let tries = f.at(-0x24);
-        let value = e.call(REQUEST_WORD_A8, &args![req]).u32();
+        let value = typed_call!(
+            crate::ai::FAMILY,
+            0x008c_dd90,
+            crate::ai::run_008caa70::word_at_a8(e, crate::word_as(req))
+        );
         e.mem.set_u32(tries, value);
         e.call(CLAMP_INTEGER, &args![tries, 1, 10]);
         e.call(ARRAY_CLEAR, &args![this.addr() + DETAILED_INFOS, 0]);

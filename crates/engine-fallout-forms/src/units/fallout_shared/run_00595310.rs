@@ -123,7 +123,7 @@ pub fn fn_00595310(e: &mut Engine, this: Ptr) -> Ptr {
 /// `005960a0`, then frees the object through `00401030` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn fn_00595530(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_005960a0(e, this);
+    e.call(0x0059_60a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -177,7 +177,7 @@ const PICK_MEDIA_SET: u32 = 0x0059_5560;
 fn drop_current(e: &mut Engine, this: Ptr) {
     let current = e.mem.u32(this.addr() + 0x50);
     if current != 0 {
-        fn_00595cb0(e, Ptr::new(current));
+        e.call(0x0059_5cb0, &engine_core::args![Ptr::<()>::new(current)]);
     }
     e.mem.set_u32(this.addr() + 0x50, 0);
 }
@@ -282,7 +282,9 @@ pub fn fn_00595600(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
         ratio = (f64::from(distance_squared) / f64::from(radius_squared)) as f32;
     }
 
-    let mut node = fn_00595d10(e, Ptr::new(player));
+    let mut node = e
+        .call(0x0059_5d10, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     let mut counted_members = false;
     let had_members = e.mem.u32(base + 0x44) != 0;
     e.mem.set_u32(base + 0x44, 0);
@@ -311,15 +313,16 @@ pub fn fn_00595600(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
 
     let mut members_changed = had_members != (e.mem.u32(base + 0x44) != 0);
     let stored_media = e.mem.u8(base + 0x37);
-    let media_changed = stored_media != u8::from(fn_00595d30(e, this));
+    let media_changed =
+        stored_media != u8::from(e.call(0x0059_5d30, &engine_core::args![this]).bool());
     let kind_changed = e.mem.u32(base + 0x48) != kind;
-    if kind == fn_00595cf0(e, this) {
+    if kind == e.call(0x0059_5cf0, &engine_core::args![this]).u32() {
         members_changed = false;
     }
     e.mem.set_u8(base + 0x36, flag);
     let any_flagged = e.mem.u32(base + 0x40) != 0;
     e.mem.set_u8(base + 0x35, u8::from(any_flagged));
-    let media = fn_00595d30(e, this);
+    let media = e.call(0x0059_5d30, &engine_core::args![this]).bool();
     e.mem.set_u8(base + 0x37, u8::from(media));
     e.mem.set_u32(base + 0x48, kind);
     e.mem.set_f32(base + 0x3c, x87_quiet(ratio));
@@ -351,7 +354,7 @@ pub fn fn_00595600(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
             if counted_members {
                 pick_for_kind(e, this, kind, &[0x88, 0xa0, 0x90, 0x98]);
             } else {
-                let selected = fn_00595cf0(e, this);
+                let selected = e.call(0x0059_5cf0, &engine_core::args![this]).u32();
                 pick_for_kind(e, this, selected, &[0x88, 0xa0, 0x90, 0x98, 0xa8]);
             }
         }
@@ -453,21 +456,33 @@ pub fn fn_00595d10(e: &mut Engine, this: Ptr) -> u32 {
 pub fn fn_00595d30(e: &mut Engine, this: Ptr) -> bool {
     let owner = e.global::<u32>(OWNER_POINTER_011DEA10);
     let target = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, owner));
-    if fn_00595e80(e, this) {
+    if e.call(0x0059_5e80, &engine_core::args![this]).bool() {
         if target == 0 {
             return true;
         }
         let two = e.global::<f64>(TWO_01011590);
-        let first = f64::from(fn_00595ea0(e, Ptr::new(target)));
-        let second = f64::from(fn_00595f50(e, Ptr::new(target)));
+        let first = f64::from(
+            e.call(0x0059_5ea0, &engine_core::args![Ptr::<()>::new(target)])
+                .f32(),
+        );
+        let second = f64::from(
+            e.call(0x0059_5f50, &engine_core::args![Ptr::<()>::new(target)])
+                .f32(),
+        );
         let low = (second + first) / two;
         let value = e.call(0x0096_6a20, &args![target]).f64();
         if fcom(value, low) & 0x01 != 0 {
             return false;
         }
         let value = e.call(0x0096_6a20, &args![target]).f64();
-        let third = f64::from(fn_00595fc0(e, Ptr::new(target)));
-        let fourth = f64::from(fn_00596030(e, Ptr::new(target)));
+        let third = f64::from(
+            e.call(0x0059_5fc0, &engine_core::args![Ptr::<()>::new(target)])
+                .f32(),
+        );
+        let fourth = f64::from(
+            e.call(0x0059_6030, &engine_core::args![Ptr::<()>::new(target)])
+                .f32(),
+        );
         let high = (fourth + third) / two;
         fcom(high, value) & 0x01 == 0
     } else {
@@ -501,7 +516,12 @@ fn cached_level(e: &mut Engine, this: Ptr, dirty: u32, index: i32, cache: u32) -
     let flags = e.mem.u32(base + 0x118);
     let source = e.mem.u32(base + 0xc);
     if flags & dirty != 0 && source != 0 {
-        let level = fn_00595f10(e, Ptr::new(source), index);
+        let level = e
+            .call(
+                0x0059_5f10,
+                &engine_core::args![Ptr::<()>::new(source), index],
+            )
+            .u8();
         let level = f64::from(level) / e.global::<f64>(DIVISOR_01034208);
         e.set_global(cache, level as f32);
         let flags = e.mem.u32(base + 0x118);

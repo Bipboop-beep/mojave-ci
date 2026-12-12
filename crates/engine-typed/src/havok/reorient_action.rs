@@ -12,67 +12,27 @@
 //! steps of the turn run at the running thread's precision (`at_precision!`); the x87 copies
 //! are moves that only quiet a signalling NaN (`x87_quiet`).
 
+use super::bounds::load;
+use super::bounds::store;
+use super::bv_tree_agent3::zip_with as zip;
+use super::contacts::shufps;
+use super::ragdoll::copy_vec;
+use super::ragdoll::inverse_length;
 use super::{agents, bodies, FAMILY};
 use crate::native::Real;
 use engine_core::ptr::Ptr;
-use engine_core::x87::{rsqrt_estimate, x87_quiet};
+use engine_core::x87::x87_quiet;
 use engine_core::{args, typed_call, Engine};
 
 type Vec4 = [f32; 4];
-
-fn load(e: &Engine, at: u32) -> Vec4 {
-    [0u32, 4, 8, 12].map(|lane| e.mem.f32(at.wrapping_add(lane)))
-}
-
-fn store(e: &mut Engine, at: u32, v: Vec4) {
-    for (lane, value) in (0u32..).zip(v) {
-        e.mem.set_f32(at.wrapping_add(4 * lane), value);
-    }
-}
-
-fn zip(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-/// `SHUFPS dst, src, imm`: lanes 0 and 1 from `dst`, lanes 2 and 3 from `src`.
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
 
 /// `z + (y + x)`: the `SHUFPS`/`ADDSS` sum of the first three lanes.
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-/// A 16-byte copy (`MOVAPS` load and store), bit for bit.
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from.wrapping_add(4 * lane));
-        e.mem.set_u32(to.wrapping_add(4 * lane), word);
-    }
-}
-
-/// The `RSQRTSS` estimate refined once, with the zero guard: `(0.5 r) (3 - (s r) r)`, 0 when
-/// `s == 0`.
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
 /// `hkpUnaryAction::hkpUnaryAction` (`00d2b260`, `this`, then the entity and a word).
 const UNARY_ACTION_CONSTRUCT: u32 = 0x00d2_b260;
-/// `acos` (`00eca1d0`, the argument in ST0 as a leading `f64`).
-const ACOS: u32 = 0x00ec_a1d0;
 /// The vtable of the action.
 const VTABLE: u32 = 0x010e_6834;
 /// Four `-0.5` (the `(w * w - 0.5)` term), four `0x7fffffff` (the absolute-value mask), the
@@ -81,11 +41,6 @@ const MINUS_HALF_VECTOR: u32 = 0x010c_71e0;
 const ABS_MASK: u32 = 0x0101_7d10;
 const ONE_F32: u32 = 0x0101_2068;
 const PI_F32: u32 = 0x0102_b3c8;
-/// The shared zero, three and half of the inverse length.
-const ZERO_F32: u32 = 0x0101_1d78;
-const THREE_F32: u32 = 0x0101_7718;
-const HALF_F32: u32 = 0x0101_6248;
-
 /// Which of the three lanes is the largest, the way the x87 compares pick it: lane 1 beats lane
 /// 0 only when strictly greater (a NaN never wins), and lane 2 beats the leader only when
 /// strictly greater.
@@ -123,10 +78,6 @@ fn rotate_by_quaternion(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
 }
 
 // Typed from 00e444f0
-/// `hkpReorientAction::hkpReorientAction` (Xbox PDB), `RET 0x14`: the base constructor
-/// (`hkpUnaryAction`, with the entity and 0), the vtable, the 16 bytes at `axis_a` to `+0x20`,
-/// the 16 bytes at `axis_b` to `+0x30` and the two floats (through the x87 stack, so a
-/// signalling NaN is quieted) to `+0x40` and `+0x44`. Answers `this`.
 pub fn reorient_action_construct(
     e: &mut Engine,
     this: Ptr,
@@ -147,11 +98,6 @@ pub fn reorient_action_construct(
 }
 
 // Typed from 00e44540
-/// `hkpReorientAction::clone` (Xbox PDB), `RET 8`: answers 0 unless the array at `first` has
-/// exactly one entry (`+4` = 1) and the one at `second` none (`+4` = 0). Otherwise a 0x50-byte
-/// block comes from the memory router's allocator (slot 4), its size field (`+4`, 16 bits) is
-/// set to 0x50, and it is constructed as a copy (the entity is the first word of the first
-/// word of `first`; both axes and both floats are this action's) with `+0x10` copied over.
 pub fn reorient_action_clone(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) -> Ptr {
     if e.mem.u32(first.addr().wrapping_add(4)) != 1 || e.mem.u32(second.addr().wrapping_add(4)) != 0
     {
@@ -185,15 +131,6 @@ pub fn reorient_action_clone(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr)
 }
 
 // Typed from 00e445b0
-/// `hkpReorientAction::applyAction` (Xbox PDB), `RET 4` (the step info; its float at `+0xC` is
-/// the time step): turns the entity's body-space axes (`+0x20` and `+0x30`) by its rotation
-/// (`R1` and `R0` below), takes the part of `+0x30` perpendicular to `R1` and normalised
-/// (`RSQRTSS`, one refinement, 0 when the squared length is 0), the angle between it and `R0`
-/// (`acos` of their dot product, or pi / 0 when its absolute value is not below 1.0; a NaN
-/// takes the `acos` path), the sign of that angle from the signs of the largest-magnitude
-/// lanes of their cross product and of `R1`, then activates the entity and applies, through
-/// slot `0x54` of the motion at `entity + 0xE0`, the vector `strength * angle * dt * R1 -
-/// damping * dt * angularVelocity` (the products through the x87 stack, in `f64`).
 pub fn reorient_action_apply_action(e: &mut Engine, this: Ptr, info: Ptr) {
     let me = this.addr();
     let entity = e.mem.u32(me.wrapping_add(0x18));
@@ -224,7 +161,12 @@ pub fn reorient_action_apply_action(e: &mut Engine, this: Ptr, info: Ptr) {
         Some(std::cmp::Ordering::Less) | None
     );
     let mut angle = if below {
-        e.call(ACOS, &args![f64::from(dot)]).f32()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_a1d0,
+            crate::crt::math_a::ci_acos(e, f64::from(dot))
+        ))
+        .f32()
     } else {
         // `FLDZ; FCOM; TEST AH,5; JP`: pi unless zero is below the dot product (a NaN has
         // already gone to `acos` above).

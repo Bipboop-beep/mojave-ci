@@ -17,6 +17,7 @@
 
 use super::interface_cpp::in_place;
 use super::interface_cpp_p3;
+use super::menu_manager_p2::child_by_name as get_child_by_name;
 use crate::dispatch;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -53,38 +54,28 @@ const TRAIT_STRING: i32 = 0xfc4;
 /// The calls no family types (the strings, the inventory changes, the models, the menu buttons).
 const STRING_DESTROY: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const STRING_SET: u32 = 0x0043_8390;
 const STRING_APPEND: u32 = 0x0040_4820;
 const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const CHECK_MENU_BUTTON: u32 = 0x0071_7a40;
-const GAMEPAD_IN_USE: u32 = 0x004b_71d0;
-const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 /// The tick count's field in the tick object (the word at +0x14, `00825c00`), done in place.
 const TICK_COUNT_FIELD: u32 = 0x14;
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const HOTKEY_ENTRY: u32 = 0x004b_f4b0;
 const HOTKEY_ENTRIES: u32 = 0x004b_f660;
-const FREE_ARRAY: u32 = 0x0040_1030;
 const REMOVE_HOTKEY_ITEM: u32 = 0x004b_f330;
 const SET_HOTKEY_ITEM: u32 = 0x004b_f800;
 const ITEM_FULL_NAME: u32 = 0x004b_e2d0;
 const ITEM_GET_WORN: u32 = 0x004b_ddd0;
 const ENTRY_DESTROY: u32 = 0x0044_59e0;
 const GET_EQUIP_TYPE_ICON_FILENAME: u32 = 0x0047_9540;
-const GET_EQUIP_TYPE: u32 = 0x0047_9430;
 const GET_BIPED_MODEL: u32 = 0x0048_1090;
-const MODEL_RELEASE: u32 = 0x0045_a5e0;
 const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const FORM_IS_USABLE: u32 = 0x004c_0bf0;
-const ACTOR_GET_ANIM_ACTION: u32 = 0x008a_7570;
-const GET_DEFAULT_OBJECT: u32 = 0x0058_db10;
 const QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
 const QUEUE_UNEQUIP_OBJECT: u32 = 0x0088_c790;
 const UPDATE_PLAYER_3D: u32 = 0x0095_0030;
-const AFTER_ASSIGN: u32 = 0x008a_ded0;
 const MESSAGE_SETTING: u32 = 0x011d_2af0;
 const MESSAGE_TEXT: u32 = 0x004c_69f0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
@@ -130,7 +121,7 @@ fn hotkey_tile(e: &Engine, this: Ptr, index: u32) -> u32 {
 
 /// `Tile::SetInt` (the dispatch family's).
 #[inline]
-fn set_trait_from_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
+pub(super) fn set_trait_from_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
     typed_call!(
         dispatch::FAMILY,
         0x0070_0320,
@@ -140,7 +131,7 @@ fn set_trait_from_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
 
 /// `Tile::SetString` with the flag 1 (the dispatch family's).
 #[inline]
-fn set_string(e: &mut Engine, tile: u32, trait_id: i32, text: u32) {
+pub(super) fn set_string(e: &mut Engine, tile: u32, trait_id: i32, text: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x00a0_1350,
@@ -169,17 +160,6 @@ fn is_trait_true(e: &mut Engine, tile: u32, trait_id: i32) -> bool {
     )
 }
 
-/// `Tile::GetChildByName` (the dispatch family's).
-#[inline]
-fn get_child_by_name(e: &mut Engine, tile: u32, name: u32) -> u32 {
-    typed_call!(
-        dispatch::FAMILY,
-        0x00a0_3da0,
-        dispatch::tile::child_by_name(e, Ptr::new(tile), Ptr::new(name))
-    )
-    .addr()
-}
-
 /// `InterfaceManager::CheckMenuButton` (cdecl: button, flag).
 fn check_menu_button(e: &mut Engine, button: u32) -> i32 {
     e.call(CHECK_MENU_BUTTON, &args![button, 0u32]).i32()
@@ -206,19 +186,21 @@ fn biped_model(e: &mut Engine, entry: u32) -> u32 {
         return model;
     }
     let form = e.mem.u32(entry.wrapping_add(8));
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![form, 0i32, TYPE_BOUND_OBJECT, TYPE_MODEL_TEXTURE_SWAP, 0i32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            crate::word_as(0i32),
+            crate::word_as(TYPE_BOUND_OBJECT),
+            crate::word_as(TYPE_MODEL_TEXTURE_SWAP),
+            crate::word_as(0i32)
+        )
     )
-    .u32()
 }
 
 // Typed from 00701610
-/// `HotKeysWheel::Initialize` (Xbox PDB): with a parent tile, stores it, finds its eight children
-/// `HK_Item_0` to `HK_Item_7` (a null pointer for a missing one), registers the user traits
-/// `_SelectedHotkey` and `_SelectedText`, clears the selecting flag, and sets the first trait to
-/// -1 and the second to the empty string on the parent. Without a parent it prints a warning and
-/// leaves the object untouched.
 pub fn hotkeys_wheel_initialize(e: &mut Engine, this: Ptr, parent: Ptr) {
     // The exe's frame (`SUB ESP,0x10` under the exception record, then the record link): the
     // text at `EBP-0x14` (+0xc).
@@ -265,16 +247,12 @@ pub fn hotkeys_wheel_initialize(e: &mut Engine, this: Ptr, parent: Ptr) {
 }
 
 // Typed from 00701740
-/// `HotKeysWheel::GetVisible` (Xbox PDB): whether the parent tile's visible trait (`0xfa3`) is
-/// set.
 pub fn hotkeys_wheel_get_visible(e: &mut Engine, this: Ptr) -> bool {
     let wheel = e.mem.u32(this.addr().wrapping_add(P_WHEEL));
     is_trait_true(e, wheel, TRAIT_VISIBLE)
 }
 
 // Typed from 00701760
-/// `HotKeysWheel::SetVisible` (Xbox PDB): showing first refreshes the hotkey list; then sets the
-/// parent tile's visible trait to 1 or 0.
 pub fn hotkeys_wheel_set_visible(e: &mut Engine, this: Ptr, visible: bool) {
     if visible {
         typed_call!(
@@ -314,9 +292,21 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                 let entry = e.mem.u32(entries.wrapping_add(4 * index));
                 let tile = hotkey_tile(e, this, index);
                 if entry != 0 {
-                    e.call(STRING_SET, &args![text, ICON_DIRECTORY]);
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0043_8390,
+                        crate::extra_data::object_templates::fn_00438390(
+                            e,
+                            crate::word_as(text),
+                            crate::word_as(ICON_DIRECTORY)
+                        )
+                    );
                     let form = e.mem.u32(entry.wrapping_add(8));
-                    let equip_type = e.call(GET_EQUIP_TYPE, &args![form]).u32();
+                    let equip_type = typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_9430,
+                        crate::forms::bgs_equip_type::get_equip_type(e, crate::word_as(form))
+                    );
                     let icon = e
                         .call(GET_EQUIP_TYPE_ICON_FILENAME, &args![equip_type])
                         .u32();
@@ -336,7 +326,15 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                         );
                     } else {
                         let name = e.call(ITEM_FULL_NAME, &args![entry]).u32();
-                        e.call(STRING_SET, &args![text, name]);
+                        typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0043_8390,
+                            crate::extra_data::object_templates::fn_00438390(
+                                e,
+                                crate::word_as(text),
+                                crate::word_as(name)
+                            )
+                        );
                     }
                     let shown = e.mem.u32(text);
                     set_string(e, tile, TRAIT_STRING, shown);
@@ -352,23 +350,17 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                     e.call(ENTRY_DESTROY, &args![entry, 1u32]);
                 }
             }
-            e.call(FREE_ARRAY, &args![entries]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(entries))
+            );
         }
         e.call(STRING_DESTROY, &args![text]);
     });
 }
 
 // Typed from 007019e0
-/// Assigns an inventory entry to the hotkey being selected (a virtual-slot handler of the wheel's
-/// menu, called with the clicked entry). Needs a non-null entry, the selecting flag and inventory
-/// changes for the player.
-///
-/// The entry currently on that hotkey (`004bf4b0`) is removed first (`RemoveHotKeyItem`), and the
-/// model path of its object (biped model, or the object cast to `TESModelTextureSwap`; virtual
-/// slot `+0x14`) goes to the model object `0045a5e0`. The new entry and its first extra data list
-/// are set on the hotkey (`SetHotKeyItem`) and its model path is loaded (`ModelLoader::LoadFile`,
-/// path then 0, 1, 0, 0, 0). The wheel's list is refreshed, the player is told (`008aded0` with
-/// the object, 1, 0), the selecting flag is cleared and the removed entry destroyed.
 pub fn fn_007019e0(e: &mut Engine, this: Ptr, entry: u32) {
     let player: u32 = e.global(PLAYER);
     let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
@@ -386,7 +378,15 @@ pub fn fn_007019e0(e: &mut Engine, this: Ptr, entry: u32) {
             if model != 0 {
                 let path = e.vcall(model, 0x14, &args![]).u32();
                 let loader: u32 = e.global(MODEL_OBJECT);
-                e.call(MODEL_RELEASE, &args![loader, path]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_a5e0,
+                    crate::cell_refs::tes_p2::fn_0045a5e0(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(path)
+                    )
+                );
             }
         }
     }
@@ -409,7 +409,17 @@ pub fn fn_007019e0(e: &mut Engine, this: Ptr, entry: u32) {
         hotkeys_wheel_update_hotkey_list(e, this)
     );
     let form = e.mem.u32(entry.wrapping_add(8));
-    e.call(AFTER_ASSIGN, &args![player, form, 1u32, 0u32]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008a_ded0,
+        crate::ai::actor_melee::play_pickup_sound(
+            e,
+            crate::word_as(player),
+            crate::word_as(form),
+            1u8,
+            0u8
+        )
+    );
     e.mem
         .set_u8(this.addr().wrapping_add(B_SELECTING_HOTKEY), 0);
     if old != 0 {
@@ -430,7 +440,11 @@ pub fn hotkeys_wheel_move_highlight(e: &mut Engine, this: Ptr, hotkey: i32) -> i
     if hotkey == SKIPPED_HOTKEY {
         return -1;
     }
-    if !e.call(GAMEPAD_IN_USE, &args![]).bool() {
+    if !typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_71d0,
+        crate::game_update::readers::platform_swap(e)
+    ) {
         if hotkey >= 0 {
             result = hotkey;
         }
@@ -475,7 +489,12 @@ pub fn hotkeys_wheel_move_highlight(e: &mut Engine, this: Ptr, hotkey: i32) -> i
         0x00a0_11b0,
         dispatch::tile::get_float(e, Ptr::new(wheel), highlighted_trait)
     );
-    let current = e.call(FLOAT_TO_INT, &args![f64::from(highlighted)]).i32();
+    let current = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, f64::from(highlighted))
+    ))
+    .i32();
     if result != current {
         if result != e.global::<i32>(LAST_ASKED) {
             e.set_global(LAST_ASKED, result);
@@ -497,10 +516,6 @@ pub fn hotkeys_wheel_move_highlight(e: &mut Engine, this: Ptr, hotkey: i32) -> i
 }
 
 // Typed from 00701e00
-/// `HotKeysWheel::HighlightHotkey` (Xbox PDB): sets the highlighted-hotkey user trait of the
-/// parent tile to `hotkey`, and the highlighted-text trait to the hotkey tile's string (the empty
-/// string for a negative hotkey or hotkey 1). A non-negative hotkey also becomes the last
-/// highlighted one and sets the selecting flag.
 pub fn hotkeys_wheel_highlight_hotkey(e: &mut Engine, this: Ptr, hotkey: i32) {
     let wheel = e.mem.u32(this.addr().wrapping_add(P_WHEEL));
     let highlighted_trait = e.mem.i32(this.addr().wrapping_add(UT_HIGHLIGHTED_HOTKEY));
@@ -553,7 +568,12 @@ pub fn fn_00701e80(e: &mut Engine, this: Ptr) {
         return;
     }
     for form_type in [0x18u32, 0x28] {
-        if e.call(ACTOR_GET_ANIM_ACTION, &args![player]).i32() != -1 {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008a_7570,
+            crate::ai::actor_steps::anim_action(e, crate::word_as(player))
+        ) != -1
+        {
             let form = e.mem.u32(entry.wrapping_add(8));
             if u32::from(e.mem.u8(form.wrapping_add(4))) == form_type {
                 return;
@@ -561,7 +581,11 @@ pub fn fn_00701e80(e: &mut Engine, this: Ptr) {
         }
     }
     let form = e.mem.u32(entry.wrapping_add(8));
-    let default_object = e.call(GET_DEFAULT_OBJECT, &args![0u32]).u32();
+    let default_object = typed_call!(
+        crate::forms::FAMILY,
+        0x0058_db10,
+        crate::forms::bgs_default_object_manager::get_default_object(e, 0u32)
+    );
     if form == default_object {
         let slots = player.wrapping_add(0xa4);
         let first = e.vcall(slots, 8, &args![0x10u32]).u32();

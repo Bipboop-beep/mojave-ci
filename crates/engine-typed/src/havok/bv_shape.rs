@@ -33,10 +33,6 @@ const OUT_SHAPE_KEY_INDEX: u32 = 0x40;
 const OUT_SHAPE_KEYS: u32 = 0x20;
 
 // Typed from 00c9d8c0
-/// `hkpSingleShapeContainer`'s scalar deleting destructor (engine map): `ECX` = container,
-/// one stack word (the flags, which the code never reads and which free nothing). Sets the
-/// live vtable `010c6fd0`, releases the shape at `+4` when there is one, then sets the
-/// destroyed vtable `010c6fb0`. Returns `this`.
 pub fn container_scalar_deleting_destructor(e: &mut Engine, this: Ptr, _flags: u32) -> Ptr {
     let shape = e.mem.u32(this.addr() + 4);
     e.mem.set_u32(this.addr(), CONTAINER_VTABLE);
@@ -48,10 +44,6 @@ pub fn container_scalar_deleting_destructor(e: &mut Engine, this: Ptr, _flags: u
 }
 
 // Typed from 00c9d8f0
-/// `hkpBvShape::calcContentStatistics` (engine map): `ECX` = shape, the collector and one
-/// more word (never read) on the stack. Calls the collector's slot `0xC` with the label at
-/// `010c6fec`, the shape at `+0x18` and 0, then `hkReferencedObject::calcContentStatistics`
-/// with the class at `01268910`.
 pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: u32, _unused_1: u32) {
     let child = e.mem.u32(this.addr() + 0x18);
     e.vcall(collector, 0xc, &args![CONTAINER_LABEL, child, 0u32]);
@@ -62,16 +54,11 @@ pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: u32, _unuse
 }
 
 // Typed from 00c9d920
-/// `hkpBvShape::getContainer` (engine map): the shape container sub-object, `this + 0x14`.
 pub fn get_container(_e: &mut Engine, this: Ptr) -> u32 {
     this.addr() + 0x14
 }
 
 // Typed from 00c9d930
-/// The destructor of the bounding-volume shape (no engine-map name; `ECX` = shape): sets the
-/// vtable `010c6ff8`, releases the shape at `+0x10` (the code does not test it for null),
-/// sets the container vtable at `+0x14` to `010c6fd0`, releases the shape at `+0x18` when
-/// there is one, then sets the container vtable `010c6fb0` and the shape vtable `0102e388`.
 pub fn destructor(e: &mut Engine, this: Ptr) {
     let shape = this.addr();
     let bounding = e.mem.u32(shape + 0x10);
@@ -87,20 +74,12 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00c9d970
-/// `hkpBvShape::getAabbImpl` (engine map): `ECX` = shape, three stack words (the transform,
-/// the tolerance as a `float` loaded and stored on the x87 stack, the output). Calls the
-/// bounding shape's (the one at `+0x10`) slot `0x1C` with them.
 pub fn get_aabb_impl(e: &mut Engine, this: Ptr, transform: u32, tolerance: f32, out: u32) {
     let bounding = e.mem.u32(this.addr() + 0x10);
     e.vcall(bounding, 0x1c, &args![transform, x87_quiet(tolerance), out]);
 }
 
 // Typed from 00c9d990
-/// The constructor of the bounding-volume shape (no engine-map name; `ECX` = shape, the
-/// bounding shape and the contained shape on the stack): stores the bounding shape at
-/// `+0x10`, the reference count word `+6` = 1, user data 0, type `0x1b`, the vtable, the
-/// container vtable `010c6fd0` at `+0x14` and the contained shape at `+0x18`, then takes
-/// a reference on each (the contained shape first). Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr, bounding: u32, child: u32) -> Ptr {
     let shape = this.addr();
     e.mem.set_u32(shape + 0x10, bounding);
@@ -116,11 +95,6 @@ pub fn construct(e: &mut Engine, this: Ptr, bounding: u32, child: u32) -> Ptr {
 }
 
 // Typed from 00c9d9e0
-/// `hkpBvShape::castRayImpl` (engine map): `ECX` = shape, three stack words (the hit flag
-/// byte pointer, the input, the output). Between profiling records `"TtrcBvShape"` and `"Et"`
-/// it counts a level in the output (`+0x40`), calls the contained shape's (`+0x18`) slot
-/// `0x20` with the three words, drops the level and, when the flag byte is set, clears the
-/// shape key at the new level (`+0x20 + level * 4`). Returns the flag byte pointer.
 pub fn cast_ray_impl(e: &mut Engine, this: Ptr, hit: Ptr, input: u32, output: Ptr) -> Ptr {
     sdk::monitor_record(e, PROFILE_BEGIN_BV_SHAPE);
     let output_address = output.addr();
@@ -147,11 +121,6 @@ pub fn cast_ray_impl(e: &mut Engine, this: Ptr, hit: Ptr, input: u32, output: Pt
 }
 
 // Typed from 00c9da80
-/// `hkpBvShape::castRayWithCollectorImpl` (engine map): `ECX` = shape, three stack words
-/// (`result`, `collector`, `third`). Between profiling records `"TtrcBvShape"` and `"Et"` it
-/// calls the contained shape's (`+0x18`) slot `0x24` with `result`, the address of a 16-byte
-/// record on the stack (the contained shape, 0, the word at `+8` of `collector`, `collector`)
-/// and `third`.
 pub fn cast_ray_with_collector_impl(
     e: &mut Engine,
     this: Ptr,
@@ -173,13 +142,18 @@ pub fn cast_ray_with_collector_impl(
 }
 
 // Typed from 00c9db30
-/// Deleting destructor: runs the base destructor (`0x00c9_d930`) on `this` and, when bit 0 of
-/// `flags` is set, returns the block to the memory router's allocator (slot `8`) with the
-/// 16-bit size kept at `this + 4`. Returns `this`. The class is unconfirmed.
 pub fn deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(0x00c9_d930, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_d930,
+        crate::havok::bv_shape::destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
-        let router = e.call(0x00c8_5750, &args![]).u32();
+        let router = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5750,
+            crate::havok::agents::memory_router(e)
+        );
         let allocator = e.mem.u32(router + 0x10);
         let size = u32::from(e.mem.u16(this.addr() + 4));
         e.vcall(allocator, 8, &args![this, size]);

@@ -65,8 +65,6 @@ const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 const CARD_LIST_ADD: u32 = 0x005a_e3d0;
 /// `Controls::ClearUserActions` (`this` only).
 const CONTROLS_CLEAR_USER_ACTIONS: u32 = 0x00a2_53d0;
-/// The word at `*list + 8` lookup of a tile's child list (`0073ac90`).
-const LIST_HEAD_DATA: u32 = 0x0073_ac90;
 /// The word at +0xb4 of a card (`008d80e0`, `this` only).
 const CARD_WORD_B4: u32 = 0x008d_80e0;
 /// Sets an object's local translation (`this`, x, y, z): `004bc1f0`.
@@ -162,7 +160,6 @@ const MODEL_LOADER: u32 = 0x011c_3b3c;
 const ROOT_RELEASE: u32 = 0x0057_2160;
 const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 const ARRAY_LAST_SLOT: u32 = 0x006f_2270;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// `TESDataHandler::ClearBarterContainer` (`this` = data handler).
 const CLEAR_BARTER_CONTAINER: u32 = 0x0046_faf0;
 /// `pCamera` (`011d91a8`): cleared by the destructor.
@@ -592,7 +589,11 @@ fn delete_animation_list(e: &mut Engine, menu: u32, offset: u32) {
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         e.mem.u32(data);
         let list = word_at(e, menu, offset);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
     let list = word_at(e, menu, offset);
     if list != 0 {
@@ -971,7 +972,11 @@ pub fn fn_0074a000(e: &mut Engine, _this: Ptr<CaravanMenu>, index: u32, value: u
         if node == 0 || list == 0 {
             break;
         }
-        let head = e.call(LIST_HEAD_DATA, &args![list]).u32();
+        let head = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0073_ac90,
+            crate::interface::interface_ranges::fn_0073ac90(e, crate::word_as(list))
+        );
         if e.mem.u32(head) == 0 {
             break;
         }
@@ -2882,7 +2887,11 @@ pub fn caravan_menu_update_tile_alpha(e: &mut Engine, this: Ptr<CaravanMenu>, in
                 };
                 let bits = x87_quiet_bits(e.global::<u32>(alpha));
                 let list = tile(e, this, index as u32).wrapping_add(4);
-                let head = e.call(LIST_HEAD_DATA, &args![list]).u32();
+                let head = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0073_ac90,
+                    crate::interface::interface_ranges::fn_0073ac90(e, crate::word_as(list))
+                );
                 let child = e.mem.u32(head);
                 set_float_bits(e, child, 0xfa9, bits);
             }

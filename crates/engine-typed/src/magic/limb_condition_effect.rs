@@ -15,8 +15,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `LimbConditionEffect`'s vtable (`0107a3fc`).
 const LIMB_CONDITION_EFFECT_VTABLE: u32 = 0x0107_a3fc;
-/// The `ValueModifierEffect` constructor body `0082ba60` (`thiscall`, `RET 0xC`).
-const VALUE_MODIFIER_EFFECT_CONSTRUCTOR: u32 = 0x0082_ba60;
 /// `ValueModifierEffect::CopyData` (`0082bbe0`, `thiscall`, `RET 4`).
 const VALUE_MODIFIER_EFFECT_COPY_DATA: u32 = 0x0082_bbe0;
 /// `ValueModifierEffect::ModifyActorValue` (`0082ca50`, `thiscall`, `RET 0xC`:
@@ -37,9 +35,16 @@ const END_LIMB_VALUE: u32 = 0x20;
 
 // Typed from 0080f060
 pub fn fn_0080f060(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u32) -> Ptr {
-    e.call(
-        VALUE_MODIFIER_EFFECT_CONSTRUCTOR,
-        &args![this, caster, spell, effect],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_ba60,
+        crate::magic::value_modifier_effect::value_modifier_effect_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(effect)
+        )
     );
     e.mem.set_u32(this.addr(), LIMB_CONDITION_EFFECT_VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(0x4c), 0xffff_ffff);

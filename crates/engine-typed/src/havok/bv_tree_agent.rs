@@ -17,11 +17,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet};
 use engine_core::{args, typed_call, Engine};
 
-/// `hkTransform::setMulInverseMul` (`this` = result, `(a, b)`).
-const TRANSFORM_SET_MUL_INVERSE_MUL: u32 = 0x00cb_22f0;
-/// `004b4ab0` (`this` = a vector result, `(body motion, input + 0x50)`) produces the sweep
-/// displacement.
-const SWEEP_DISPLACEMENT: u32 = 0x004b_4ab0;
 /// Timer labels: `"LtBvTree"`, `"StQueryTree"`, `"StNarrowPhase"` and the end label.
 const LABEL_BV_TREE: u32 = 0x010c_ea04;
 const LABEL_QUERY_TREE: u32 = 0x010c_e7e0;
@@ -29,12 +24,7 @@ const LABEL_NARROW_PHASE: u32 = 0x010c_e9f4;
 const LABEL_END: u32 = 0x0107_6f38;
 /// `hkpNullAgent::getNullAgent` (no arguments).
 const NULL_AGENT: u32 = 0x00d1_07a0;
-/// `hkArrayUtil::_reserve` (`00c908c0`), `hkMemUtil::memMove` (`00d2cc70`), the unsigned
-/// word sort (`00d2da70`), the out-of-memory state setter (`00d88040`) and
-/// `hkStatisticsCollector::getAllocatedSize` (`00d06f80`).
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 const MEM_MOVE: u32 = 0x00d2_cc70;
-const QUICK_SORT: u32 = 0x00d2_da70;
 const SET_OUT_OF_MEMORY_STATE: u32 = 0x00d8_8040;
 const STATISTICS_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
 /// `hkpCollisionDispatcher` agent registration.
@@ -301,7 +291,17 @@ fn insert_missing_agents(
                 } else {
                     new_count
                 };
-                e.call(ARRAY_RESERVE, &args![allocator, this + 0xc, wanted, 12u32]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_08c0,
+                    crate::havok::world::reserve(
+                        e,
+                        crate::word_as(allocator),
+                        crate::word_as(this + 0xc),
+                        crate::word_as(wanted),
+                        crate::word_as(12u32)
+                    )
+                );
             }
             let source = e.mem.u32(this + 0xc).wrapping_add(index.wrapping_mul(12));
             e.call(
@@ -344,9 +344,16 @@ fn merge_sorted_agents(
     let key_count = e.mem.u32(keys + 4);
     if (key_count as i32) > 1 {
         let keys_data = e.mem.u32(keys);
-        e.call(
-            QUICK_SORT,
-            &args![keys_data, 0u32, key_count.wrapping_sub(1), 0u32],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_da70,
+            crate::havok::bv_tree_agent3::quick_sort_recursive_u32(
+                e,
+                crate::word_as(keys_data),
+                crate::word_as(0u32),
+                crate::word_as(key_count.wrapping_sub(1)),
+                0u32
+            )
         );
     }
     let key_count = e.mem.u32(keys + 4);
@@ -377,7 +384,17 @@ fn merge_sorted_agents(
             } else {
                 key_count
             };
-            e.call(ARRAY_RESERVE, &args![allocator, temp, wanted, 12u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_08c0,
+                crate::havok::world::reserve(
+                    e,
+                    crate::word_as(allocator),
+                    crate::word_as(temp),
+                    crate::word_as(wanted),
+                    crate::word_as(12u32)
+                )
+            );
         }
         e.mem.set_u32(temp + 4, key_count);
         let mut out = e.mem.u32(temp);
@@ -449,7 +466,17 @@ fn merge_sorted_agents(
             } else {
                 doubled
             };
-            e.call(ARRAY_RESERVE, &args![allocator, this + 0xc, wanted, 12u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_08c0,
+                crate::havok::world::reserve(
+                    e,
+                    crate::word_as(allocator),
+                    crate::word_as(this + 0xc),
+                    crate::word_as(wanted),
+                    crate::word_as(12u32)
+                )
+            );
         }
         let data = e.mem.u32(this + 0xc);
         let temp_data = e.mem.u32(temp);
@@ -529,8 +556,6 @@ pub fn cleanup(e: &mut Engine, this: Ptr, param: u32) {
 }
 
 // Typed from 00d2f5a0
-/// `hkpBvTreeAgent::invalidateTim` (Xbox PDB): calls slot 0x24 of every child agent in the
-/// entry array that has one with the argument.
 pub fn invalidate_tim(e: &mut Engine, this: Ptr, param: u32) {
     let mut entry = e.mem.u32(this.addr() + 0xc);
     let end = entry.wrapping_add(e.mem.u32(this.addr() + 0x10).wrapping_mul(12));
@@ -544,9 +569,6 @@ pub fn invalidate_tim(e: &mut Engine, this: Ptr, param: u32) {
 }
 
 // Typed from 00d2f5e0
-/// `hkpBvTreeAgent::warpTime` (Xbox PDB): calls slot 0x28 of every child agent in the entry
-/// array that has one with the two times (floats, copied through `FLD`/`FSTP`) and the third
-/// word.
 pub fn warp_time(e: &mut Engine, this: Ptr, old_time: f32, new_time: f32, third: u32) {
     let mut entry = e.mem.u32(this.addr() + 0xc);
     let end = entry.wrapping_add(e.mem.u32(this.addr() + 0x10).wrapping_mul(12));
@@ -564,27 +586,34 @@ pub fn warp_time(e: &mut Engine, this: Ptr, old_time: f32, new_time: f32, third:
 }
 
 // Typed from 00d2f690
-/// `hkpBvTreeAgent::calcAabbLinearCast` (Xbox PDB): asks the shape (`*first`, vtable slot
-/// 0x1C) for the AABB of the cast, using the relative transform of the two bodies' motions
-/// (`00cb22f0`) and the float at `input + 8`, writing it to the `aabb` (min at +0, max at
-/// +0x10); then widens it by the sweep displacement `d` (`004b4ab0` with `input + 0x50`): the
-/// minimum gains `min(0, d)` and the maximum `max(0, d)` in each of the four lanes.
 pub fn calc_aabb_linear_cast(e: &mut Engine, first: Ptr, second: Ptr, input: Ptr, aabb: Ptr) {
     let first_motion = e.mem.u32(first.addr() + 8);
     let second_motion = e.mem.u32(second.addr() + 8);
     let shape_owner = e.mem.u32(first.addr());
     e.with_stack(0x40, |e, transform| {
-        e.call(
-            TRANSFORM_SET_MUL_INVERSE_MUL,
-            &args![transform, second_motion, first_motion],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_22f0,
+            crate::havok::maths::set_mul_inverse_mul(
+                e,
+                crate::word_as(transform),
+                crate::word_as(second_motion),
+                crate::word_as(first_motion)
+            )
         );
         let distance = x87_quiet(e.mem.f32(input.addr() + 8));
         e.vcall(shape_owner, 0x1c, &args![transform, distance, aabb]);
     });
     e.with_stack(0x10, |e, displacement| {
-        e.call(
-            SWEEP_DISPLACEMENT,
-            &args![displacement, second_motion, input.addr() + 0x50],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x004b_4ab0,
+            crate::havok::maths::rows_times_vector(
+                e,
+                crate::word_as(displacement),
+                crate::word_as(second_motion),
+                crate::word_as(input.addr() + 0x50)
+            )
         );
         let moved = load4(e, displacement.addr());
         let lower = load4(e, aabb.addr());
@@ -612,9 +641,15 @@ pub fn aabb_of_pair(e: &mut Engine, first: Ptr, second: Ptr, input: Ptr, aabb: P
     let first_motion = e.mem.u32(first.addr() + 8);
     let second_motion = e.mem.u32(second.addr() + 8);
     e.with_stack(0x40, |e, transform| {
-        e.call(
-            TRANSFORM_SET_MUL_INVERSE_MUL,
-            &args![transform, second_motion, first_motion],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_22f0,
+            crate::havok::maths::set_mul_inverse_mul(
+                e,
+                crate::word_as(transform),
+                crate::word_as(second_motion),
+                crate::word_as(first_motion)
+            )
         );
         let shape_owner = e.mem.u32(first.addr());
         let distance = x87_quiet(e.mem.f32(input.addr() + 8));
@@ -694,11 +729,6 @@ pub fn update_shape_collection_filter(
 }
 
 // Typed from 00d2f8f0
-/// `hkpBvTreeAgent::calcContentStatistics` (Xbox PDB): reports the agent array to the
-/// collector (slot 0x14 with 3, `"AgentPtrs"`, the data, the used bytes, and the allocated
-/// size from `00d06f80`) when the array's storage is on the heap (capacity word non-negative)
-/// or the collector's byte at +0x10 is set, then reports every child agent that exists
-/// (collector slot 0xC with `"Agent"`, the agent, 0). The second stack word is never read.
 pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: Ptr, _unused_2: u32) {
     let this = this.addr();
     let capacity = e.mem.u32(this + 0x14);
@@ -780,9 +810,15 @@ pub fn prepare_collision_partners(
         let transform = frame + 0x490;
         let aabb = frame + 0x40;
         let keys = frame + 0x280;
-        e.call(
-            TRANSFORM_SET_MUL_INVERSE_MUL,
-            &args![transform, second_motion, first_motion],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_22f0,
+            crate::havok::maths::set_mul_inverse_mul(
+                e,
+                crate::word_as(transform),
+                crate::word_as(second_motion),
+                crate::word_as(first_motion)
+            )
         );
         let half: f64 = e.global(HALF_F64);
         let distance = e.mem.f32(input.addr() + 8);
@@ -867,9 +903,15 @@ pub fn process_collision(
         e.mem.set_u32(keys + 8, 0x8000_0080);
         let state_a = e.mem.u32(first.addr() + 8);
         let state_b = e.mem.u32(second.addr() + 8);
-        e.call(
-            TRANSFORM_SET_MUL_INVERSE_MUL,
-            &args![transform, state_b, state_a],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_22f0,
+            crate::havok::maths::set_mul_inverse_mul(
+                e,
+                crate::word_as(transform),
+                crate::word_as(state_b),
+                crate::word_as(state_a)
+            )
         );
         let step = x87_quiet(e.mem.f32(input_address + 0x58));
         let a_scale = to_float(f64::from(x87_quiet(e.mem.f32(state_a + 0x5c))) * f64::from(step));
@@ -1174,9 +1216,6 @@ pub fn static_get_closest_points(
 }
 
 // Typed from 00d312f0
-/// `hkpBvTreeAgent::staticGetPenetrations` (Xbox PDB; cdecl, four words): as
-/// `staticGetClosestPoints` (`00d31110`) with the function at `0x9A4 + 0x14 * kind`, and the
-/// loop ends as soon as the byte at `collector + 4` is non-zero after a call.
 pub fn static_get_penetrations(
     e: &mut Engine,
     first: Ptr,
@@ -1248,8 +1287,6 @@ pub fn linear_cast(
 }
 
 // Typed from 00d315d0
-/// `hkpBvTreeAgent::getClosestPoints` (Xbox PDB): hands its four stack words on to the static
-/// query `00d31110`; `this` is not used.
 pub fn get_closest_points(
     e: &mut Engine,
     _unused_this: Ptr,
@@ -1266,8 +1303,6 @@ pub fn get_closest_points(
 }
 
 // Typed from 00d315f0
-/// `hkpBvTreeAgent::getPenetrations` (Xbox PDB): hands its four stack words on to the static
-/// query `00d312f0`; `this` is not used.
 pub fn get_penetrations(
     e: &mut Engine,
     _unused_this: Ptr,

@@ -103,10 +103,6 @@ const MAP_HAS: u32 = 0x006e_2050;
 const CLOSED_DOOR_INFO: u32 = 0x0069_9af0;
 /// `004839c0` (cdecl): the door's lock.
 const DOOR_LOCK: u32 = 0x0048_39c0;
-/// `DoorLock::DoorLock` (`00501d20`), `DoorLock::~DoorLock` (`00501e50`),
-/// `DoorLock::CanActorUnlockDoorLock` (`00502450`, `RET 0xC`).
-const DOOR_LOCK_CTOR: u32 = 0x0050_1d20;
-const DOOR_LOCK_DTOR: u32 = 0x0050_1e50;
 const CAN_UNLOCK: u32 = 0x0050_2450;
 /// `006c9900`: the request's actor.
 const REQUEST_ACTOR: u32 = 0x006c_9900;
@@ -492,7 +488,15 @@ fn los_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: u
         e.mem.set_u32(ebp - 0x4c, lock);
         if lock != 0 {
             let temp_lock = ebp - 0x70;
-            e.call(DOOR_LOCK_CTOR, &args![temp_lock, lock]);
+            typed_call!(
+                crate::door_lock::FAMILY,
+                0x0050_1d20,
+                crate::door_lock::door_lock_door_lock(
+                    e,
+                    crate::word_as(temp_lock),
+                    crate::word_as(lock)
+                )
+            );
             let request = e.mem.u32(this + CURRENT_REQUEST);
             let actor = e.call(REQUEST_ACTOR, &args![request]).u32();
             e.mem.set_u32(ebp - 0x54, actor);
@@ -500,7 +504,11 @@ fn los_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: u
                 .call(CAN_UNLOCK, &args![temp_lock, actor, lock, ebp - 0x55])
                 .u8();
             if can == 0 {
-                e.call(DOOR_LOCK_DTOR, &args![temp_lock]);
+                typed_call!(
+                    crate::door_lock::FAMILY,
+                    0x0050_1e50,
+                    crate::door_lock::door_lock_destructor(e, crate::word_as(temp_lock))
+                );
                 return;
             }
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, lock));
@@ -508,7 +516,11 @@ fn los_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: u
                 let factor = x87_quiet_bits(e.global::<u32>(DOOR_COST));
                 e.mem.set_u32(ebp - 0x48, factor);
             }
-            e.call(DOOR_LOCK_DTOR, &args![temp_lock]);
+            typed_call!(
+                crate::door_lock::FAMILY,
+                0x0050_1e50,
+                crate::door_lock::door_lock_destructor(e, crate::word_as(temp_lock))
+            );
         }
     }
     let request = e.mem.u32(this + CURRENT_REQUEST);

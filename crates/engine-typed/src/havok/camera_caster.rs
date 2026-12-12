@@ -45,18 +45,6 @@ const WORLD_LOCK: u32 = 0x0126_820c;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-/// `NiPointer` constructor from a raw pointer (`00633c90`).
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-/// `NiPointer` destructor (`0045cec0`).
-const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-/// `NiPointer` assignment (`0066b0d0`).
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// The game heap allocation (`00aa13e0`, cdecl `(size)`).
-const ALLOCATE: u32 = 0x00aa_13e0;
-/// The memory router (`00c85750`) and its allocator getter (`0044edb0`).
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-const ROUTER_ALLOCATOR: u32 = 0x0044_edb0;
-
 fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
     for i in 0..words {
         let word = e.mem.u32(from.wrapping_add(4 * i));
@@ -69,13 +57,19 @@ fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
 /// (`00620930` with `radius` and `filter`). Returns `this`. The FS:[0] exception frame is not
 /// modelled.
 pub fn camera_caster_construct(e: &mut Engine, this: Ptr, radius: f32, filter: u32) -> Ptr {
-    e.call(NI_POINTER_CONSTRUCT, &args![this, 0u32]);
-    e.call(
-        NI_POINTER_CONSTRUCT,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_add(HORSE_PHANTOM)),
-            0u32
-        ],
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, crate::word_as(this), engine_core::Ptr::new(0))
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(HORSE_PHANTOM))),
+            engine_core::Ptr::new(0)
+        )
     );
     typed_call!(
         FAMILY,
@@ -89,11 +83,19 @@ pub fn camera_caster_construct(e: &mut Engine, this: Ptr, radius: f32, filter: u
 /// `CameraCaster::~CameraCaster` (Xbox PDB): releases the horse phantom, then the player's. The
 /// FS:[0] exception frame is not modelled.
 pub fn camera_caster_release(e: &mut Engine, this: Ptr) {
-    e.call(
-        NI_POINTER_DESTRUCT,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(HORSE_PHANTOM))],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(HORSE_PHANTOM)))
+        )
     );
-    e.call(NI_POINTER_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this))
+    );
 }
 
 /// One phantom of `00620930`: fills the construction info at `info` (0x60 bytes: shape
@@ -104,16 +106,28 @@ fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: 
     let shape_filter = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, filter_info));
     e.mem.set_u32(info, shape_filter);
     // `bhkCharacterProxy::operatorP` (Xbox PDB name of `004ae750`).
-    let shape = e.call(0x004a_e750, &args![sphere]).u32();
+    let shape = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_e750,
+        crate::dispatch::scene::character_proxy(e, crate::word_as(sphere))
+    );
     e.mem.set_u32(info.wrapping_add(4), shape);
     e.call(0x0056_e120, &args![info.wrapping_add(0x20)]);
-    let block = e.call(ALLOCATE, &args![0x18u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x18u32)
+    );
     let phantom = if block == 0 {
         0
     } else {
         e.call(0x0056_e2d0, &args![block, info]).u32()
     };
-    e.call(NI_POINTER_ASSIGN, &args![slot, phantom]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, crate::word_as(slot), crate::word_as(phantom))
+    );
 }
 
 // Typed from 00620930
@@ -124,7 +138,11 @@ fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: 
 /// `0056ea90`; the filter words with `008c71b0(0)`, `004a39f0(0x23)` and `0059ce80`. The FS:[0]
 /// exception frame is not modelled.
 pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32) {
-    let block = e.call(ALLOCATE, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     let sphere = if block == 0 {
         0
     } else {
@@ -142,13 +160,37 @@ pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32)
         let horse_filter = frame.addr().wrapping_add(0xc4);
         e.call(0x0056_e090, &args![player_info]);
         e.call(0x0056_e090, &args![horse_info]);
-        e.call(0x008c_71b0, &args![player_filter, 0u32]);
-        e.call(0x008c_71b0, &args![horse_filter, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x008c_71b0,
+            crate::dispatch::refs::store_word(e, crate::word_as(player_filter), 0u32)
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x008c_71b0,
+            crate::dispatch::refs::store_word(e, crate::word_as(horse_filter), 0u32)
+        );
         e.call(0x004a_39f0, &args![player_filter, 0x23u32]);
-        e.call(0x0059_ce80, &args![player_filter, filter]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_ce80,
+            crate::scripts::conditions::fn_0059ce80(
+                e,
+                crate::word_as(player_filter),
+                crate::word_as(filter)
+            )
+        );
         e.call(0x004a_39f0, &args![horse_filter, 0x23u32]);
         let horse = e.call(0x005d_be10, &[]).u32();
-        e.call(0x0059_ce80, &args![horse_filter, horse]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_ce80,
+            crate::scripts::conditions::fn_0059ce80(
+                e,
+                crate::word_as(horse_filter),
+                crate::word_as(horse)
+            )
+        );
         make_phantom(
             e,
             player_filter,
@@ -172,7 +214,15 @@ pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32)
 /// Hands `value` to `00c85ce0` on the object the `NiPointer` at `this` holds.
 pub fn world_object_value(e: &mut Engine, this: u32, value: u32) {
     let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
-    e.call(0x00c8_5ce0, &args![object, value]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5ce0,
+        crate::havok::world_object::set_filter_group(
+            e,
+            crate::word_as(object),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 00620bc0
@@ -199,8 +249,16 @@ pub fn camera_caster_pick(e: &mut Engine, this: Ptr, from: u32, to: u32, hit: u3
             all_cd_point_collector_construct(e, collector)
         );
         typed_call!(FAMILY, 0x0062_1290, linear_cast_input_init(e, input));
-        e.call(0x004a_3e00, &args![start, from]);
-        e.call(0x004a_3e00, &args![input, to]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3e00,
+            crate::dispatch::math::havok_vector(e, crate::word_as(start), crate::word_as(from))
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3e00,
+            crate::dispatch::math::havok_vector(e, crate::word_as(input), crate::word_as(to))
+        );
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
         typed_call!(
             FAMILY,
@@ -229,21 +287,64 @@ pub fn camera_caster_pick(e: &mut Engine, this: Ptr, from: u32, to: u32, hit: u3
                 }
             }
             while !found {
-                let hits = e.call(0x0046_0140, &args![collector]).u32();
+                let hits = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0046_0140,
+                    crate::dispatch::refs::at_10(e, crate::word_as(collector))
+                )
+                .addr();
                 let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, hits)) as i32;
                 if index >= count {
                     break;
                 }
-                let hits = e.call(0x0046_0140, &args![collector]).u32();
-                let point = e.call(0x0080_7770, &args![hits, index]).u32();
+                let hits = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0046_0140,
+                    crate::dispatch::refs::at_10(e, crate::word_as(collector))
+                )
+                .addr();
+                let point = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0080_7770,
+                    crate::magic::telekinesis::element_at(
+                        e,
+                        crate::word_as(hits),
+                        crate::word_as(index)
+                    )
+                );
                 let collidable = e.mem.u32(point.wrapping_add(0x48));
-                let info = e.call(0x0043_b540, &args![collidable]).u32();
-                e.call(0x008c_71b0, &args![filter, info]);
-                let layer = e.call(0x0043_b4d0, &args![filter]).u32();
+                let info = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b540,
+                    crate::dispatch::scene::handle_3d(e, crate::word_as(collidable))
+                );
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x008c_71b0,
+                    crate::dispatch::refs::store_word(
+                        e,
+                        crate::word_as(filter),
+                        crate::word_as(info)
+                    )
+                );
+                let layer = typed_call!(
+                    crate::havok::FAMILY,
+                    0x0043_b4d0,
+                    crate::havok::filter::layer_of(e, crate::word_as(filter))
+                );
                 // `bhkUtilFunctions::GetNiAVObject` (Xbox PDB), cdecl.
-                let object = e.call(0x00c7_fa90, &args![collidable]).u32();
-                let counts =
-                    layer == 0x11 || (object != 0 && !e.call(0x0045_6610, &args![object]).bool());
+                let object = typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c7_fa90,
+                    crate::havok::world::scene_object_of(e, crate::word_as(collidable))
+                );
+                let counts = layer == 0x11
+                    || (object != 0
+                        && !typed_call!(
+                            crate::forms::FAMILY,
+                            0x0045_6610,
+                            crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(object))
+                        ));
                 if !counts {
                     index += 1;
                     continue;
@@ -257,13 +358,24 @@ pub fn camera_caster_pick(e: &mut Engine, this: Ptr, from: u32, to: u32, hit: u3
                 };
                 if check && object != 0 {
                     // `TESObjectREFR::FindReferenceFor3D` (Xbox PDB), cdecl.
-                    let reference = e.call(0x0056_f930, &args![object]).u32();
+                    let reference = typed_call!(
+                        crate::scene::FAMILY,
+                        0x0056_f930,
+                        crate::scene::helpers::reference_for_3d(e, crate::word_as(object))
+                    );
                     if reference != 0 {
                         if in_vats && reference == target {
                             found = false;
                         } else if e.vcall(reference, 0xfc, &[]).bool() {
                             // `MobileObject::GetCharController` (Xbox PDB).
-                            let controller = e.call(0x0093_06d0, &args![reference]).u32();
+                            let controller = typed_call!(
+                                crate::ai::FAMILY,
+                                0x0093_06d0,
+                                crate::ai::mobile_object::char_controller(
+                                    e,
+                                    crate::word_as(reference)
+                                )
+                            );
                             if controller != 0
                                 && typed_call!(FAMILY, 0x0062_1240, controller_flag(e, controller))
                             {
@@ -276,16 +388,50 @@ pub fn camera_caster_pick(e: &mut Engine, this: Ptr, from: u32, to: u32, hit: u3
                     index += 1;
                 } else if in_vats {
                     // The code reads the hit's root collidable B into a local it does not use.
-                    let hits = e.call(0x0046_0140, &args![collector]).u32();
-                    e.call(0x0080_7770, &args![hits, index]);
+                    let hits = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0046_0140,
+                        crate::dispatch::refs::at_10(e, crate::word_as(collector))
+                    )
+                    .addr();
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0080_7770,
+                        crate::magic::telekinesis::element_at(
+                            e,
+                            crate::word_as(hits),
+                            crate::word_as(index)
+                        )
+                    );
                 }
             }
             if found {
-                let hits = e.call(0x0046_0140, &args![collector]).u32();
-                let point = e.call(0x0080_7770, &args![hits, index]).u32();
+                let hits = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0046_0140,
+                    crate::dispatch::refs::at_10(e, crate::word_as(collector))
+                )
+                .addr();
+                let point = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0080_7770,
+                    crate::magic::telekinesis::element_at(
+                        e,
+                        crate::word_as(hits),
+                        crate::word_as(index)
+                    )
+                );
                 typed_call!(FAMILY, 0x0062_12c0, root_cd_point_assign(e, hit, point));
                 let position = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, hit));
-                e.call(0x0045_8620, &args![to, position]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_8620,
+                    crate::cell_refs::tes_p2::fn_00458620(
+                        e,
+                        crate::word_as(to),
+                        crate::word_as(position)
+                    )
+                );
             } else {
                 result = false;
             }
@@ -316,8 +462,6 @@ pub fn all_cd_point_collector_construct(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 00621060
-/// The `hkpCdPointCollector` constructor (vtable `0104da3c`, RTTI), then `reset`. Returns
-/// `this`.
 pub fn cd_point_collector_construct(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(this, CD_POINT_COLLECTOR_VTABLE);
     typed_call!(FAMILY, 0x0062_1080, cd_point_collector_reset(e, this));
@@ -325,15 +469,12 @@ pub fn cd_point_collector_construct(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 00621080
-/// `hkpCdPointCollector::reset` (Xbox PDB): `m_earlyOutDistance` (+0x04) back to `0104da48`.
 pub fn cd_point_collector_reset(e: &mut Engine, this: u32) {
     let distance = x87_quiet(e.global::<f32>(EARLY_OUT));
     e.mem.set_f32(this.wrapping_add(4), distance);
 }
 
 // Typed from 006210a0
-/// `hkpCdPointCollector`'s scalar deleting destructor: the destructor, then, with bit 0 of
-/// `flags`, `006210d0`. Returns `this`.
 pub fn cd_point_collector_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0062_1100, cd_point_collector_destructor(e, this));
     if flags & 1 != 0 {
@@ -347,14 +488,20 @@ fn free_sized(e: &mut Engine, block: u32, size: u32) {
     if block == 0 {
         return;
     }
-    let router = e.call(MEMORY_ROUTER, &[]).u32();
-    let allocator = e.call(ROUTER_ALLOCATOR, &args![router]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
+    let allocator = typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(router))
+    );
     e.vcall(allocator, 8, &args![block, size]);
 }
 
 // Typed from 006210d0
-/// Frees an 8-byte `hkpCdPointCollector` (cdecl): the memory router's allocator (`0044edb0`),
-/// slot 8 `(block, 8)`; nothing for null.
 pub fn cd_point_collector_free(e: &mut Engine, block: u32) {
     free_sized(e, block, 8);
 }
@@ -366,10 +513,12 @@ pub fn cd_point_collector_destructor(e: &mut Engine, this: u32) {
 }
 
 // Typed from 00621120
-/// `hkpAllCdPointCollector::reset` (Xbox PDB): empties the hits (`00626870` on +0x10) and
-/// resets the base.
 pub fn all_cd_point_collector_reset(e: &mut Engine, this: u32) {
-    e.call(0x0062_6870, &args![this.wrapping_add(0x10)]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_6870,
+        crate::havok::bodies::clear_count(e, crate::word_as(this.wrapping_add(0x10)))
+    );
     typed_call!(FAMILY, 0x0062_1080, cd_point_collector_reset(e, this));
 }
 
@@ -412,8 +561,6 @@ pub fn all_cd_point_collector_destructor(e: &mut Engine, this: u32) {
 }
 
 // Typed from 00621210
-/// Writes into the `hkBool` at `result` whether the collector has hits (`00726070` on +0x10
-/// greater than 0, through `00622570`); returns `result`.
 pub fn has_hits(e: &mut Engine, this: u32, result: u32) -> u32 {
     let count = typed_call!(
         leaf::FAMILY,
@@ -425,7 +572,6 @@ pub fn has_hits(e: &mut Engine, this: u32, result: u32) -> u32 {
 }
 
 // Typed from 00621240
-/// Whether bit 0x800 is set in the flags of the controller part at +0x410 (`00621270`).
 pub fn controller_flag(e: &mut Engine, this: u32) -> bool {
     typed_call!(
         FAMILY,
@@ -435,8 +581,6 @@ pub fn controller_flag(e: &mut Engine, this: u32) -> bool {
 }
 
 // Typed from 00621290
-/// Initializes a linear cast input: the vector (`006815c0`) and both tolerances at +0x10 and
-/// +0x14 to `FLT_EPSILON` (`0104da4c`). Returns `this`.
 pub fn linear_cast_input_init(e: &mut Engine, this: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
     let tolerance = x87_quiet(e.global::<f32>(CAST_TOLERANCE));
@@ -446,10 +590,12 @@ pub fn linear_cast_input_init(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 006212c0
-/// `hkpRootCdPoint::operator=` (Xbox PDB): the contact (`006281a0`), then the root collidables,
-/// shape keys and key paths word by word. Returns `this`.
 pub fn root_cd_point_assign(e: &mut Engine, this: u32, other: u32) -> u32 {
-    e.call(0x0062_81a0, &args![this, other]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_81a0,
+        crate::havok::area_bound::copy_box(e, crate::word_as(this), crate::word_as(other))
+    );
     copy_words(e, other.wrapping_add(0x20), this.wrapping_add(0x20), 2);
     copy_words(e, other.wrapping_add(0x28), this.wrapping_add(0x28), 8);
     copy_words(e, other.wrapping_add(0x48), this.wrapping_add(0x48), 2);
@@ -458,16 +604,18 @@ pub fn root_cd_point_assign(e: &mut Engine, this: u32, other: u32) -> u32 {
 }
 
 // Typed from 00621a40
-/// `bhkCharacterProxy::GethkPosition` (Xbox PDB): the Havok proxy's position
-/// (`hkpCharacterProxy::getPosition`) between two calls of the proxy's slot 0x94
-/// (`00c89720`), or `00458b20()` when there is no Havok proxy (`00620b80`).
 pub fn character_proxy_hk_position(e: &mut Engine, this: u32) -> u32 {
     let proxy = typed_call!(
         dispatch::FAMILY,
         0x0062_0b80,
         dispatch::scene::word_8(e, this)
     );
-    let mut position = e.call(0x0045_8b20, &[]).u32();
+    let mut position = typed_call!(
+        crate::scene::FAMILY,
+        0x0045_8b20,
+        crate::scene::frame::zero_vector(e)
+    )
+    .addr();
     if proxy != 0 {
         e.call(0x00c8_9720, &args![this]);
         position = e.call(0x00ca_c910, &args![proxy]).u32();
@@ -492,9 +640,16 @@ pub fn hit_array_construct(e: &mut Engine, this: u32, value: u32) -> u32 {
         0x0062_e230,
         &args![this, this.wrapping_add(0x10), value, 8u32],
     );
-    e.call(
+    typed_call!(
+        crate::dispatch::FAMILY,
         0x0040_1050,
-        &args![this.wrapping_add(0x10), 0x70u32, 8u32, 0x0062_1c40u32],
+        crate::dispatch::math::construct_array(
+            e,
+            crate::word_as(this.wrapping_add(0x10)),
+            0x70u32,
+            crate::word_as(8u32),
+            0x0062_1c40u32
+        )
     );
     this
 }
@@ -519,8 +674,8 @@ pub fn world_linear_cast(
         return;
     }
     e.call(ENTER_CRITICAL_SECTION, &args![WORLD_LOCK]);
-    e.call(0x00a2_9680, &args![this]);
+    typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     e.vcall(world, 0x38, &args![start, input, collector, extra]);
-    e.call(0x00a2_9680, &args![this]);
+    typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     e.call(LEAVE_CRITICAL_SECTION, &args![WORLD_LOCK]);
 }

@@ -28,16 +28,10 @@ const TARGET_RESET: u32 = 0xd8;
 /// compared with (`010241b0`): no time yet.
 const NO_TIME_FLOAT: u32 = 0x0101_5f5c;
 const NO_TIME_DOUBLE: u32 = 0x0102_41b0;
-/// The Ni allocation (`00aa13e0`), the time controller's constructor (`00a6d220`), member copy
-/// (`00a6cfe0`), destructor body (`00a6d290`) and viewer strings (`00a6d830`), the sized delete
-/// (`00aa1460`), `DontDoUpdate` (`00a36250`) and the class name reader (`00a7d330`).
-const NI_NEW: u32 = 0x00aa_13e0;
 const TIME_CONTROLLER_CONSTRUCTOR: u32 = 0x00a6_d220;
 const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a6_cfe0;
 const TIME_CONTROLLER_DESTRUCTOR: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
-const SIZED_DELETE: u32 = 0x00aa_1460;
-const DONT_DO_UPDATE: u32 = 0x00a3_6250;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
 // Typed from 00a2f8b0
@@ -80,7 +74,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(TIME_CONTROLLER_DESTRUCTOR, &args![this]);
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x38u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x38u32)
+        );
     }
     this
 }
@@ -91,7 +89,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 /// (when the allocation fails, none of that), then the time controller's member copy into it
 /// (which still runs for a null clone). Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
-    let block = e.call(NI_NEW, &args![0x38u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x38u32)
+    );
     if block != 0 {
         e.call(TIME_CONTROLLER_CONSTRUCTOR, &args![block]);
         let no_time = super::data::quiet(e.global::<u32>(NO_TIME_FLOAT));
@@ -114,7 +116,11 @@ pub fn update(e: &mut Engine, this: Ptr<NiTimeController>, time: Ptr) {
         return;
     }
     let now = super::data::quiet(e.mem.u32(time.addr()));
-    if e.call(DONT_DO_UPDATE, &args![this, now]).bool() {
+    if engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a3_6250,
+        crate::animation::controllers::dont_do_update(e, crate::word_as(this), crate::word_as(now))
+    ) {
         return;
     }
     let no_time = e.global::<f64>(NO_TIME_DOUBLE);

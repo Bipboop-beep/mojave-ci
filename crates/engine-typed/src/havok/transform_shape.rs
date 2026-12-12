@@ -11,15 +11,15 @@
 //! Runs on the main and AI threads. The x87 multiply rounds to a float at its store; the
 //! 16-byte vector moves are plain byte copies.
 
+use super::actions::count_up as increment_count;
 use super::bshavok::{add_viewer_string, copy_bytes, enter_scope, leave_scope};
+use super::convex_shape::cinfo_of;
+use super::convex_vertices_shape::x87_mul_bits;
 use engine_core::ptr::Ptr;
-use engine_core::x87::{x87_load32, x87_mul, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 /// The jump target of `00c8bf40`.
 const SHAPE_IS_EQUAL: u32 = 0x00c8_4dc0;
-/// `operator new` (`00aa13e0`, cdecl, size).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 /// The pooled allocator object at `011f6238` and its allocate method `(size)` (`00aa3e40`).
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
@@ -54,20 +54,11 @@ const COPY_VECTOR: u32 = 0x004b_4db0;
 /// Two unnamed cdecl helpers: `(out, matrix)` writes 36 bytes (nine floats) for the 4x4
 /// matrix (`00624b10`), and `(out, source)` writes 12 bytes (three floats, `00458620`).
 const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
-const COPY_POINT: u32 = 0x0045_8620;
 /// The Havok transform shape constructor (`00cf5990`, `ECX` = the block, two stack words:
 /// the child, the address of the four transform rows) and `hkReferencedObject::
 /// removeReference` (`00c905b0`).
 const HK_TRANSFORM_CONSTRUCT: u32 = 0x00cf_5990;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// The construction info constructor (`0066d550`, `ECX` = the 16-byte aligned block,
-/// answers it).
-const CINFO_CONSTRUCT: u32 = 0x0066_d550;
-/// The display node: constructor `(0)` (`00a5ecb0`, `this` is the 0xAC-byte block), the
-/// fixed string maker (`00a5b690`, cdecl) and `SetName` (`00a5b950`, takes the address of the
-/// fixed string). The fixed string `0109b220` holds is the empty string, which is not
-/// released.
-const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const SET_NAME: u32 = 0x00a5_b950;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
@@ -94,17 +85,6 @@ const DEFAULT_TRANSFORM: u32 = 0x0126_8370;
 /// The names the position and rotation viewer strings are made under.
 const POSITION_NAME: u32 = 0x010c_6050;
 const ROTATION_NAME: u32 = 0x010c_604c;
-
-fn increment_count(e: &mut Engine, counter: u32) {
-    let value: u32 = e.global(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
-/// The construction info of `this`: virtual slot `0xB4` fills a flag byte and answers it.
-fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
-    e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]))
-        .u32()
-}
 
 /// The wrapped child's Havok object: `this`, its Havok shape (`+8`), the child wrapper
 /// (`+0x14`) and its Havok object (`+8`) in turn; 0 when any link is missing.
@@ -137,12 +117,6 @@ fn transform_of(e: &Engine, this: Ptr) -> u32 {
     }
 }
 
-/// `FLD`/`FMUL`/`FSTP` of two floats through the x87 stack: both operands are quieted when
-/// loaded, a NaN operand wins, otherwise the product rounded to a float.
-fn x87_mul_bits(first: u32, second: u32) -> u32 {
-    x87_store32(x87_mul(x87_load32(first), x87_load32(second)))
-}
-
 /// Byte-swaps the four words at `cinfo + 0x40` in place, then hands `cinfo + 0x10` to
 /// `bhkStream::Endian`.
 fn swap_transform(e: &mut Engine, cinfo: u32) {
@@ -167,9 +141,6 @@ fn construct(e: &mut Engine, block: u32) {
 }
 
 // Typed from 00c8bed0
-/// `bhkTransformShape::~bhkTransformShape` (Xbox PDB): sets the class vtable, runs
-/// `bhkSerializable::Kill`, decrements the live-object count at `012681b0` and runs the
-/// `bhkShape` destructor body (`00c84c50`).
 pub fn destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_TRANSFORM_SHAPE);
     e.call(SERIALIZABLE_KILL, &args![this]);
@@ -186,10 +157,6 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
 }
 
 // Typed from 00c8bf50
-/// `bhkMatrix3::Renormalize` (Xbox PDB), `ECX` = `this` (three rows of four floats at `+0`,
-/// `+0x10` and `+0x20`): copies the rows to a stack block, hands the block to the
-/// renormalizing helper (`00cb2fc0`, `ECX` = the block) and copies the three rows back
-/// (`004b4db0`).
 pub fn matrix3_renormalize(e: &mut Engine, this: Ptr) {
     e.with_stack(0x30, |e, rows| {
         copy_bytes(e, rows.addr(), this.addr(), 0x30);
@@ -204,8 +171,6 @@ pub fn matrix3_renormalize(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00c8c020
-/// `bhkStream::Endian` (Xbox PDB), cdecl: byte-swaps the twelve words at `transform` in
-/// place (the first three rows of a 4x4 transform).
 pub fn endian(e: &mut Engine, transform: u32) {
     for index in 0..12 {
         let word = e.mem.u32(transform + 4 * index);
@@ -218,7 +183,11 @@ pub fn endian(e: &mut Engine, transform: u32) {
 /// 0x14-byte block (`operator new`) and constructs a `bhkTransformShape` in it. Answers the
 /// object, or 0 when the allocation fails.
 pub fn allocate_and_construct(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -227,14 +196,6 @@ pub fn allocate_and_construct(e: &mut Engine) -> Ptr {
 }
 
 // Typed from 00c8c130
-/// `bhkTransformShape::CopyMembers` (Xbox PDB), `(this, source, process)`: takes the cinfo
-/// (virtual slot `0xB4`) and its child's Havok object (`+8` of the wrapper at `+4`). With the
-/// float at `process + 0x10` (through the x87 stack) equal to 1.0 the child is cloned
-/// (virtual slot `0x48` with `process`) only when it exists and its virtual slot `0xD0`
-/// (with `process`) answers false; otherwise the four floats at the cinfo's `+0x40` are
-/// multiplied by that float and the child is always cloned (a missing child reads through
-/// address 0). A clone replaces the cinfo's `+4` with its Havok object (`+8`), 0 when there
-/// is no clone. Then `bhkShape::CopyMembers`.
 pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
     let cinfo = cinfo_of(e, this);
     let wrapper = e.mem.u32(cinfo + 4);
@@ -263,11 +224,6 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
 }
 
 // Typed from 00c8c1e0
-/// `bhkTransformShape::LoadBinary` (Xbox PDB): calls the stream's unnamed method `00a645b0`
-/// (result unused), runs `bhkShape::LoadBinary`, takes the cinfo and clears its `+4`; when
-/// the stream's byte at `+0x1E5` is not 1 swaps the transform's four words at `+0x40` and
-/// runs `bhkStream::Endian` on `cinfo + 0x10`; when the stream's version (`+4`) is below
-/// 0x32 runs `bhkMatrix3::Renormalize` on `cinfo + 0x10`.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     e.call(STREAM_UNNAMED_READ, &args![stream]);
     e.call(SHAPE_LOAD_BINARY, &args![this, stream]);
@@ -286,11 +242,6 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 }
 
 // Typed from 00c8c260
-/// `bhkTransformShape::SaveBinary` (Xbox PDB): hands the child's Havok object (0 without
-/// one) to the stream's virtual slot `0x30`, takes the cinfo and clears its `+4`, swaps its
-/// transform (see `LoadBinary`) when the stream's byte at `+0x1E4` is not 1, runs
-/// `bhkShape::SaveBinary`, clears the cinfo's `+4` again and swaps the transform back under
-/// the same condition.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let child = child_object(e, this);
     e.vcall(stream, 0x30, &args![child]);
@@ -307,9 +258,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 }
 
 // Typed from 00c8c330
-/// `bhkTransformShape::LinkObject` (Xbox PDB): takes the cinfo, the next linked object of
-/// the stream (`00a63430`) and stores that object's Havok object (`+8`, 0 when there is
-/// none) at the cinfo's `+4`; then `bhkShape::LinkObject`.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let cinfo = cinfo_of(e, this);
     let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
@@ -323,10 +271,6 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
 }
 
 // Typed from 00c8c390
-/// `bhkTransformShape::RegisterStreamables` (Xbox PDB; a `bool` there): registers the
-/// child's Havok object through its virtual slot `0x54` with the stream, when there is one;
-/// then `NiObject::RegisterStreamables` (through `00aa0ad0`), whose answer it answers (the
-/// exe ends on that call and leaves its `EAX`).
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u8 {
     let child = child_object(e, this);
     if child != 0 {
@@ -336,9 +280,6 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u8 {
 }
 
 // Typed from 00c8c3d0
-/// `bhkTransformShape::CanShare` (Xbox PDB): `bhkShape::CanShare`, and while that answers
-/// true and the child's Havok object exists, that object's virtual slot `0xD0` with `other`
-/// decides.
 pub fn can_share(e: &mut Engine, this: Ptr, other: u32) -> u8 {
     if e.call(SHAPE_CAN_SHARE, &args![this, other]).u8() == 0 {
         return 0;
@@ -351,10 +292,6 @@ pub fn can_share(e: &mut Engine, this: Ptr, other: u32) -> u8 {
 }
 
 // Typed from 00c8c410
-/// `bhkTransformShape::CopyCinfo` (Xbox PDB): `bhkShape::CopyCinfo`, then the Havok shape's
-/// child wrapper pointer (`+0x14`, 0 without a Havok shape) into the cinfo's `+4` and the
-/// 64-byte transform (the Havok shape's `+0x30`, or the default at `01268370`) into the
-/// cinfo's `+0x10`, a row at a time through the vector copy (`004b4db0`).
 pub fn copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
     e.call(SHAPE_COPY_CINFO, &args![this, cinfo]);
     let shape = if this.is_null() {
@@ -381,14 +318,14 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
 }
 
 // Typed from 00c8c4d0
-/// `bhkTransformShape::CreateClone` (Xbox PDB): in the Havok allocation scope and between
-/// the clone lock and unlock (`00c876f0`, `00c87700`), makes a new 0x14-byte shape
-/// (`operator new` and the constructor, inline; null stays null) and calls this shape's
-/// virtual slot `0xC4` with `(clone, process)`. Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let saved = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block != 0 {
         construct(e, block);
     }
@@ -399,12 +336,6 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
 }
 
 // Typed from 00c8c5b0
-/// `bhkTransformShape::Init` (Xbox PDB): in the Havok allocation scope builds a 0x70-byte
-/// Havok transform shape from the cinfo's child (`+4`) and a stack copy of its transform
-/// rows (`+0x10` to `+0x4F`) with `00cf5990`, hands it to virtual slot `0x8C`, releases it,
-/// then calls virtual slot `0xBC` with the cinfo. When the shape now has a Havok shape whose
-/// child's Havok object exists, the shape's material (`+0x10`) becomes that object's
-/// material (`+0x10`) in the low five bits.
 pub fn init(e: &mut Engine, this: Ptr, cinfo: u32) {
     let saved = enter_scope(e);
     let block = super::bshavok::havok_allocate(e, 0x70);
@@ -428,9 +359,6 @@ pub fn init(e: &mut Engine, this: Ptr, cinfo: u32) {
 }
 
 // Typed from 00c8c770
-/// Release of the child (unnamed in the engine map): in the Havok allocation scope lowers
-/// the reference count (`+4`, `InterlockedDecrement`) of the child's Havok object and runs
-/// that object's virtual slot 1 (`+4`) when it reaches zero.
 pub fn release_child(e: &mut Engine, this: Ptr) {
     let saved = enter_scope(e);
     let child = child_object(e, this);
@@ -444,9 +372,6 @@ pub fn release_child(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00c8c810
-/// `bhkTransformShape::Link` (Xbox PDB): when the low byte of `flag` is set raises the
-/// reference count (`+4`, `InterlockedIncrement`) of the child's Havok object (when it
-/// exists), otherwise releases it (`00c8c770`); then `bhkShape::Link` with the same word.
 pub fn link(e: &mut Engine, this: Ptr, flag: u32) {
     if flag & 0xff != 0 {
         let child = child_object(e, this);
@@ -460,16 +385,6 @@ pub fn link(e: &mut Engine, this: Ptr, flag: u32) {
 }
 
 // Typed from 00c8c860
-/// `bhkTransformShape::BuildDisplayGeometry` (Xbox PDB), `(this, parent, extra)`: in the
-/// Havok allocation scope copies the 64-byte transform (the Havok shape's `+0x30`, or the
-/// default at `01268370`), derives the nine-float rotation (`00624b10`) and the three-float
-/// translation row (`00458620`, from the transform's `+0x30`), makes a 0xAC-byte node
-/// (constructor `00a5ecb0` with 0; a failed allocation leaves the node null, which the
-/// stores below then fault on) named with the text at `010c3f4c` (`00a5b690`, `SetName`;
-/// the name is released unless it is the empty string at `0109b220`), attaches it to
-/// `parent` (virtual slot `0xDC` with `(node, 1)`), stores the translation at the node's
-/// `+0x58` and the rotation at its `+0x34`, and, when the child's Havok object exists, calls
-/// its virtual slot `0xD4` with `(node, extra)`.
 pub fn build_display_geometry(e: &mut Engine, this: Ptr, parent: u32, extra: u32) {
     let saved = enter_scope(e);
     let source = transform_of(e, this);
@@ -479,10 +394,27 @@ pub fn build_display_geometry(e: &mut Engine, this: Ptr, parent: u32, extra: u32
         let translation = matrix + 0x64;
         copy_bytes(e, matrix, source, 0x40);
         e.call(MATRIX_TO_ROTATION, &args![rotation, matrix]);
-        e.call(COPY_POINT, &args![translation, matrix + 0x30]);
-        let block = e.call(OPERATOR_NEW, &args![0xacu32]).u32();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(translation),
+                crate::word_as(matrix + 0x30)
+            )
+        );
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0xacu32)
+        );
         let node = if block != 0 {
-            e.call(NODE_CONSTRUCT, &args![block, 0u32]).u32()
+            typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_ecb0,
+                crate::scene::node::node_new(e, crate::word_as(block), 0u32)
+            )
+            .addr()
         } else {
             0
         };
@@ -506,13 +438,6 @@ pub fn build_display_geometry(e: &mut Engine, this: Ptr, parent: u32, extra: u32
 }
 
 // Typed from 00c8ca60
-/// `bhkTransformShape::CreateCinfo` (Xbox PDB), `(this, created)`: in the Havok allocation
-/// scope stores into the byte at `created` whether the shape had no cinfo (`+0xC` null). In
-/// that case it takes 0x60 bytes from the pool at `011f6238` (no null check), moves forward
-/// to the next 16-byte boundary (1 to 16 bytes, recorded in the byte before the block),
-/// constructs the cinfo there (`0066d550`, `ECX` = the block, answers it), stores it at
-/// `+0xC` and, when the shape has a Havok shape, fills it with `CopyCinfo` (`00c8c410`).
-/// Answers the cinfo at `+0xC`.
 pub fn create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
     let saved = enter_scope(e);
     let missing = e.mem.u32(this.addr() + 0xc) == 0;
@@ -523,7 +448,12 @@ pub fn create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
         let aligned = raw.wrapping_add(adjust);
         #[allow(clippy::cast_possible_truncation)] // The alignment is 1 to 16.
         e.mem.set_u8(aligned.wrapping_sub(1), adjust as u8);
-        let cinfo = e.call(CINFO_CONSTRUCT, &args![aligned]).u32();
+        let cinfo = typed_call!(
+            crate::scene::FAMILY,
+            0x0066_d550,
+            crate::scene::tree_collision::construct_transform_info(e, crate::word_as(aligned))
+        )
+        .addr();
         let has_shape = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_shape {
@@ -536,13 +466,6 @@ pub fn create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
 }
 
 // Typed from 00c8cb20
-/// `bhkTransformShape::GetViewerStrings` (Xbox PDB): in the Havok allocation scope runs
-/// `bhkShape::GetViewerStrings`, appends the viewer string of the text in the global at
-/// `012681b4`, derives the rotation (`00624b10`) and translation row (`00458620`) of the
-/// transform as `BuildDisplayGeometry` does, appends the viewer string of the translation
-/// under the name at `010c6050` and of the rotation under the name at `010c604c`, and
-/// finally calls the child's Havok object's virtual slot `0x60` with the list, when it
-/// exists.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
     let saved = enter_scope(e);
     e.call(SHAPE_GET_VIEWER_STRINGS, &args![this, list]);
@@ -554,7 +477,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
         let rotation = local.addr();
         let translation = rotation + 0x24;
         e.call(MATRIX_TO_ROTATION, &args![rotation, source]);
-        e.call(COPY_POINT, &args![translation, source + 0x30]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(translation),
+                crate::word_as(source + 0x30)
+            )
+        );
         let text = e
             .call(POINT3_VIEWER_STRING, &args![translation, POSITION_NAME])
             .u32();

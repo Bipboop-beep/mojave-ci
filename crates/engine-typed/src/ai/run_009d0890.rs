@@ -24,8 +24,6 @@ const VTABLE: u32 = 0x0109_0ed4;
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `00906f60` (unnamed): stores 0.0 in the two floats at `this` (`ECX` only).
 const CLEAR_TWO_FLOATS: u32 = 0x0090_6f60;
-/// `operator delete` (`00401030`, `cdecl`, one word).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 // Typed from 009d0980
 /// Unnamed in the engine map (`thiscall`, no stack word): stores the vtable at +0 of `this`,
@@ -61,7 +59,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x009d_0980, destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

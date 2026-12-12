@@ -59,14 +59,19 @@ pub fn fn_007315e0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x28, 0xa);
     e.mem.set_u32(base + 0x7c, 0);
     let casino = e.global::<u32>(CASINO_011D9058);
-    if fn_007316d0(e, Ptr::new(casino)) != 0 {
+    if e.call(0x0073_16d0, &engine_core::args![Ptr::<()>::new(casino)])
+        .u32()
+        != 0
+    {
         let casino = e.global::<u32>(CASINO_011D9058);
-        let chip = fn_007316d0(e, Ptr::new(casino));
+        let chip = e
+            .call(0x0073_16d0, &engine_core::args![Ptr::<()>::new(casino)])
+            .u32();
         let player = e.global::<u32>(PLAYER);
         let chips = e.call(GET_ITEM_COUNT, &args![player, chip]).u32();
         e.mem.set_u32(base + 0x74, chips);
     }
-    fn_007316f0(e, this);
+    e.call(0x0073_16f0, &engine_core::args![this]);
     this
 }
 

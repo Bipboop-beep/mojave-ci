@@ -23,7 +23,6 @@ const STRSTR: u32 = 0x00ec_7750;
 /// element of its hits.
 const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
 const COLLECTOR_DESTRUCT: u32 = 0x0062_d4b0;
-const COLLECT_PENETRATIONS: u32 = 0x0062_3150;
 const HIT: u32 = 0x0062_e150;
 /// A collidable's phantom and its rigid body (both `cdecl`, null when it is the other).
 const COLLIDABLE_PHANTOM: u32 = 0x004b_5950;
@@ -203,7 +202,15 @@ pub fn update(e: &mut Engine, this: Ptr<BSTreeNode>, time: f32) {
     e.with_stack(FRAME_SIZE, |e, frame| {
         let collector = frame.addr() + COLLECTOR;
         e.call(COLLECTOR_CONSTRUCT, &args![collector]);
-        e.call(COLLECT_PENETRATIONS, &args![leaves, collector]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_3150,
+            crate::havok::decal_caster::target_pointer_slot(
+                e,
+                crate::word_as(leaves),
+                crate::word_as(collector)
+            )
+        );
         let hits = typed_call!(
             extra_data::FAMILY,
             0x0041_3f40,

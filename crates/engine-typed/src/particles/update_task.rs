@@ -49,18 +49,12 @@ const POOL_FREE_COUNT: u32 = 0x011a_eba0;
 const POOL_REFILL_SIZE: u32 = 0x011a_eba8;
 const POOL_OBJECT: u32 = 0x011a_eba4;
 const POOL_SOURCE: u32 = 0x011a_ebac;
-/// The pool's add (`00e7ec00`, `thiscall` on the pool, one word: the address of the task).
-const POOL_ADD: u32 = 0x00e7_ec00;
 /// The memory manager (`011f6238`), its allocate (`00aa3e40`) and free (`00aa4060`), the array
 /// allocate (`00aa1420`) and the two sized deletes (`00aa1460`, `00aa1490`), the vector constructor
 /// iterator (`00401050`), and the set reallocation (`00a311e0`).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
-const ARRAY_ALLOCATE: u32 = 0x00aa_1420;
-const SIZED_DELETE: u32 = 0x00aa_1460;
-const ARRAY_SIZED_DELETE: u32 = 0x00aa_1490;
-const VECTOR_CONSTRUCTOR: u32 = 0x0040_1050;
 const SET_REALLOC: u32 = 0x00a3_11e0;
 /// `00e7f900` (unnamed, `thiscall`, one word): the D3D pass release of the object at +8 of the
 /// pool's.
@@ -70,8 +64,6 @@ const SKIP_UPDATE: u32 = 0x011f_5b08;
 /// The target's update slot (+0xf4) and the task's own slot +0x94.
 const SYSTEM_UPDATE_SLOT: u32 = 0xf4;
 const TASK_AFTER_SLOT: u32 = 0x94;
-/// The Ni allocation (`00aa13e0`) and the particle system's constructor (`00c1b5c0`).
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const PARTICLE_SYSTEM_CONSTRUCTOR: u32 = 0x00c1_b5c0;
 /// The `BSStripParticleSystem` and `BSStripPSysData` vtables.
 const STRIP_PARTICLE_SYSTEM_VTABLE: u32 = 0x010b_e35c;
@@ -170,16 +162,27 @@ pub fn array_new(e: &mut Engine, count: u32) -> u32 {
         e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 4u32]).u32()
     } else {
         let size = count.saturating_mul(0x14).saturating_add(4);
-        e.call(ARRAY_ALLOCATE, &args![size]).u32()
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1420,
+            crate::crt::ni_file::allocate_kind_2(e, crate::word_as(size))
+        )
     };
     if block == 0 {
         return 0;
     }
     let tasks = block + 4;
     e.mem.set_u32(block, count);
-    e.call(
-        VECTOR_CONSTRUCTOR,
-        &args![tasks, 0x14u32, count, UPDATE_TASK_CONSTRUCTOR],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1050,
+        crate::dispatch::math::construct_array(
+            e,
+            crate::word_as(tasks),
+            0x14u32,
+            crate::word_as(count),
+            crate::word_as(UPDATE_TASK_CONSTRUCTOR)
+        )
     );
     tasks
 }
@@ -195,7 +198,11 @@ pub fn vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> u32 
     if flags & 2 == 0 {
         typed_call!(FAMILY, 0x00c2_5880, destructor(e, this));
         if flags & 1 != 0 {
-            e.call(SIZED_DELETE, &args![t, 0x14u32]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_1460,
+                crate::crt::ni_file::free_sized(e, crate::word_as(t), 0x14u32)
+            );
         }
         return t;
     }
@@ -212,7 +219,7 @@ pub fn vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> u32 
         destroy_task(e, task);
     }
     if flags & 1 != 0 {
-        e.call(ARRAY_SIZED_DELETE, &args![block, 0x14u32]);
+        typed_call!(crate::crt::FAMILY, 0x00aa_1490, crate::crt::ni_file::free(e, crate::word_as(block)); words block, 0x14u32);
     }
     block
 }
@@ -309,7 +316,15 @@ pub fn clear(e: &mut Engine, this: Ptr) -> bool {
     e.call(ENTER_CRITICAL_SECTION, &args![POOL_LOCK]);
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), t);
-        e.call(POOL_ADD, &args![POOL, local]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x00e7_ec00,
+            crate::animation::sequence_update::add_unique(
+                e,
+                crate::word_as(POOL),
+                crate::word_as(local)
+            )
+        );
     });
     e.call(LEAVE_CRITICAL_SECTION, &args![POOL_LOCK]);
     true
@@ -319,7 +334,11 @@ pub fn clear(e: &mut Engine, this: Ptr) -> bool {
 /// The `BSStripParticleSystem` creation function: a 0x110-byte block from the Ni allocator (null
 /// when it fails), the particle system's constructor on it and the class's vtable.
 pub fn strip_particle_system(e: &mut Engine) -> Ptr {
-    let block = e.call(NI_ALLOCATE, &args![0x110u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x110u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -367,7 +386,11 @@ pub fn take_from_pool(e: &mut Engine) -> u32 {
 /// The `BSStripPSysData` creation function: a 0x90-byte block from the Ni allocator (null when it
 /// fails), constructed as an `NiPSysData`, with the class's vtable and the word at +0x7c cleared.
 pub fn strip_psys_data(e: &mut Engine) -> Ptr {
-    let block = e.call(NI_ALLOCATE, &args![0x90u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x90u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }

@@ -11,9 +11,6 @@ use engine_core::{args, Engine};
 
 /// The clip rounds byte.
 const CLIP_ROUNDS: u32 = 4;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words) and the type descriptors it casts between
-/// (`01183040`, `011868d4`).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_BGS_CLIP_ROUNDS_FORM: u32 = 0x0118_68d4;
 /// `004f15a0` (`ECX` = object): stores the low byte of its argument at +4. JIP LN may replace it,
@@ -22,17 +19,18 @@ const SET_BYTE_AT_4: u32 = 0x004f_15a0;
 
 /// `other` cast to a `BGSClipRoundsForm`, 0 when it is not one.
 fn cast(e: &mut Engine, other: u32) -> u32 {
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![
-            other,
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
             0u32,
-            TYPE_BASE_FORM_COMPONENT,
-            TYPE_BGS_CLIP_ROUNDS_FORM,
+            crate::word_as(TYPE_BASE_FORM_COMPONENT),
+            crate::word_as(TYPE_BGS_CLIP_ROUNDS_FORM),
             0u32
-        ],
+        )
     )
-    .u32()
 }
 
 // Typed from 00475100

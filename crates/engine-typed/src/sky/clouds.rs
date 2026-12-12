@@ -17,7 +17,6 @@ const CLOUDS_VTABLE: u32 = 0x0104_ec08;
 /// The compiler's array helpers: `eh vector constructor iterator` (`00ec782f`), `vector
 /// constructor iterator` (`00401050`) and `eh vector destructor iterator` (`00ec5fce`).
 const EH_VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
-const EH_VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
 /// The `NiPointer` element constructor and destructor the arrays use (`006694e0`,
 /// `0045cec0`).
 const NI_POINTER_CONSTRUCT: u32 = 0x0066_94e0;
@@ -33,27 +32,20 @@ const STREAM_LOAD: u32 = 0x00c3_a8a0;
 const STREAM_SIZE: u32 = 0x5d4;
 const MODEL_CONSTRUCT: u32 = 0x0043_aaf0;
 const MODEL_DESTRUCT: u32 = 0x0043_ab70;
-const MODEL_ROOT: u32 = 0x0043_b230;
 const MODEL_SIZE: u32 = 0x1c;
 /// `"Meshes\\Sky\\Clouds.nif"`.
 const CLOUDS_PATH: u32 = 0x0104_ec18;
-/// The base update `008d0600` (`thiscall`: the sky, the time; a bare `RET 8`).
-const BASE_UPDATE: u32 = 0x008d_0600;
 /// `Sky` accessors the update calls: `fCurrentWeatherPct` (`006447d0`, `+0xf4`, in `ST0`)
 /// and `fWindSpeed` (`004536e0`, `+0xcc`, in `ST0`).
 const SKY_WEATHER_PERCENT: u32 = 0x0064_47d0;
-const SKY_WIND_SPEED: u32 = 0x0045_36e0;
 /// A geometry's property state address (`0050d100`, `+0x9c`); on it `0043b230` answers the
 /// `NiPointer` at +0xc (the shade property).
 const GEOMETRY_PROPERTY_STATE: u32 = 0x0050_d100;
-/// `NiAVObject::GetProperty` (`00a59d30`, `thiscall`, one word).
-const GET_PROPERTY: u32 = 0x00a5_9d30;
 /// `SkyShaderProperty::ms_RTTI` (`012005b8`).
 const SKY_SHADER_PROPERTY_RTTI: u32 = 0x0120_05b8;
 /// `SkyShaderProperty::SetBlendTexture` (`00bae930`, one word) and the blend value setter
 /// (`0051b8c0`, `+0x84`, one `float`); its base map (`009c8680`, the `NiPointer` at +0x70).
 const SET_BLEND_TEXTURE: u32 = 0x00ba_e930;
-const SET_BLEND_VALUE: u32 = 0x0051_b8c0;
 const SKY_PROPERTY_BASE_MAP: u32 = 0x009c_8680;
 /// The setting object (`011cca6c`) whose `float` value accessor (`00403e20`) gives the cloud
 /// speed scale.
@@ -66,10 +58,7 @@ const ONE_OVER_255: u32 = 0x0102_31e8;
 /// append (`00404820`).
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
-const STRING_SET: u32 = 0x0043_8390;
 const STRING_APPEND: u32 = 0x0040_4820;
-/// A `TESTexture`'s name test (`0048cee0`) and the path helper `00408da0`.
-const TEXTURE_HAS_NAME: u32 = 0x0048_cee0;
 const TEXTURE_PATH: u32 = 0x0040_8da0;
 /// `BSShaderManager::GetTexture` (`00b55840`, `cdecl`, five words).
 const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
@@ -182,9 +171,16 @@ pub fn clouds_destructor(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x0063_3d90, clouds_zero_geo(e, this));
     typed_call!(FAMILY, 0x0063_4930, clouds_clear_trans_textures(e, this));
     for offset in [0x18u32, 8] {
-        e.call(
-            EH_VECTOR_DESTRUCT,
-            &args![base + offset, 4u32, 4u32, NI_POINTER_DESTRUCT],
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_5fce,
+            crate::crt::runtime::eh_vector_destructor_iterator(
+                e,
+                crate::word_as(base + offset),
+                4u32,
+                crate::word_as(4u32),
+                crate::word_as(NI_POINTER_DESTRUCT)
+            )
         );
     }
     typed_call!(
@@ -216,7 +212,12 @@ pub fn clouds_initialize(e: &mut Engine, this: Ptr, parent: u32) {
             MODEL_CONSTRUCT,
             &args![model, CLOUDS_PATH, stream, 0u32, 0u32],
         );
-        let node = e.call(MODEL_ROOT, &args![model]).u32();
+        let node = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b230,
+            crate::dispatch::scene::first_controller(e, crate::word_as(model))
+        )
+        .addr();
         let root = pointer_get(e, base + 4);
         e.vcall(parent, 0xdc, &args![root, 1u32]);
         let mut count = 0u32;
@@ -280,9 +281,15 @@ pub fn set_layer_count(e: &mut Engine, this: Ptr, count: i32) {
 /// unless it has a sky shader property with a base map.
 pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
     let base = this.addr();
-    e.call(
-        BASE_UPDATE,
-        &args![base, sky, x87_quiet_bits(time.to_bits())],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_0600,
+        crate::ai::process_lists::print_lists(
+            e,
+            crate::word_as(base),
+            crate::word_as(sky),
+            crate::word_as(x87_quiet_bits(time.to_bits()))
+        )
     );
     let current = typed_call!(
         facegen::FAMILY,
@@ -331,9 +338,26 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                 let string = e.mem.alloc(8);
                 e.call(STRING_CONSTRUCT, &args![string]);
                 let geometry = pointer_get(e, cloud_slot(base, layer));
-                e.call(GET_PROPERTY, &args![geometry, 3u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x00a5_9d30,
+                    crate::cell_refs::scenegraph::get_property(
+                        e,
+                        crate::word_as(geometry),
+                        crate::word_as(3u32)
+                    )
+                );
                 let texture = typed_call!(FAMILY, 0x0063_47a0, cloud_texture(e, current, layer));
-                if texture != 0 && e.call(TEXTURE_HAS_NAME, &args![texture]).u32() != 0 {
+                if texture != 0
+                    && typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_cee0,
+                        crate::forms::component_parts::string_part_length(
+                            e,
+                            crate::word_as(texture)
+                        )
+                    ) != 0
+                {
                     texture_path(e, string, texture);
                     let _ = typed_call!(FAMILY, 0x0063_4890, sky_texture_field(e, sky));
                     let path = pointer_get(e, string);
@@ -360,7 +384,15 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
     let mut layer = 0i32;
     while below_layers(e, base, layer) {
         let geometry = pointer_get(e, cloud_slot(base, layer));
-        let property = e.call(GET_PROPERTY, &args![geometry, 3u32]).u32();
+        let property = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(geometry),
+                crate::word_as(3u32)
+            )
+        );
         let sky_property = typed_call!(
             dispatch::FAMILY,
             0x0065_3270,
@@ -371,7 +403,15 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                 let texture = pointer_get(e, trans_slot(base, layer));
                 e.call(SET_BLEND_TEXTURE, &args![sky_property, texture]);
                 let percent = e.call(SKY_WEATHER_PERCENT, &args![sky]).f64();
-                e.call(SET_BLEND_VALUE, &args![sky_property, x87_store32(percent)]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_b8c0,
+                    crate::forms::fallout_shared::set_float_84(
+                        e,
+                        crate::word_as(sky_property),
+                        crate::word_as(x87_store32(percent))
+                    )
+                );
             }
             if last == 0 {
                 let texture = pointer_get(e, trans_slot(base, layer));
@@ -382,7 +422,15 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                 );
                 pointer_set(e, trans_slot(base, layer), 0);
                 e.call(SET_BLEND_TEXTURE, &args![sky_property, 0u32]);
-                e.call(SET_BLEND_VALUE, &args![sky_property, 0.0f32.to_bits()]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_b8c0,
+                    crate::forms::fallout_shared::set_float_84(
+                        e,
+                        crate::word_as(sky_property),
+                        crate::word_as(0.0f32.to_bits())
+                    )
+                );
             }
         }
         let shown =
@@ -401,7 +449,15 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
 /// the local string, `00408da0`'s text appended.
 fn texture_path(e: &mut Engine, string: u32, texture: u32) {
     let text = e.vcall(texture, 0x18, &args![]).u32();
-    e.call(STRING_SET, &args![string, text]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8390,
+        crate::extra_data::object_templates::fn_00438390(
+            e,
+            crate::word_as(string),
+            crate::word_as(text)
+        )
+    );
     let more = e.call(TEXTURE_PATH, &args![texture]).u32();
     e.call(STRING_APPEND, &args![string, more]);
 }
@@ -497,7 +553,11 @@ fn update_layer_motion(
             x87_m32(speed),
         ));
     }
-    let wind = e.call(SKY_WIND_SPEED, &args![sky]).f64();
+    let wind = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_36e0,
+        crate::cell_refs::tes::fn_004536e0(e, crate::word_as(sky))
+    ));
     let offset = x87_store32(x87_mul(
         x87_mul(wind, x87_m32(time.to_bits())),
         x87_m32(speed),
@@ -514,9 +574,23 @@ fn set_layer_base_map(e: &mut Engine, base: u32, current: u32, layer: i32) {
     let string = e.mem.alloc(8);
     e.call(STRING_CONSTRUCT, &args![string]);
     let geometry = pointer_get(e, cloud_slot(base, layer));
-    let property = e.call(GET_PROPERTY, &args![geometry, 3u32]).u32();
+    let property = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(
+            e,
+            crate::word_as(geometry),
+            crate::word_as(3u32)
+        )
+    );
     let texture = typed_call!(FAMILY, 0x0063_47a0, cloud_texture(e, current, layer));
-    if texture != 0 && e.call(TEXTURE_HAS_NAME, &args![texture]).u32() != 0 {
+    if texture != 0
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cee0,
+            crate::forms::component_parts::string_part_length(e, crate::word_as(texture))
+        ) != 0
+    {
         texture_path(e, string, texture);
         let pointer = e.mem.alloc(4);
         typed_call!(
@@ -546,9 +620,21 @@ fn set_layer_base_map(e: &mut Engine, base: u32, current: u32, layer: i32) {
             );
             e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
             e.mem.free(fixed);
-            e.call(SET_BLEND_VALUE, &args![property, 0.0f32.to_bits()]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0051_b8c0,
+                crate::forms::fallout_shared::set_float_84(
+                    e,
+                    crate::word_as(property),
+                    crate::word_as(0.0f32.to_bits())
+                )
+            );
         }
-        e.call(NI_POINTER_DESTRUCT, &args![pointer]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(pointer))
+        );
         e.mem.free(pointer);
     }
     e.call(STRING_DESTRUCT, &args![string]);
@@ -628,7 +714,15 @@ pub fn base_map_assign(e: &mut Engine, this: Ptr, texture: u32) {
 /// `TextureFilename` (`+0x74`) set from the fixed string's text.
 pub fn file_name_assign(e: &mut Engine, this: Ptr, name: u32) {
     let text = e.call(FIXED_STRING_TEXT, &args![name]).u32();
-    e.call(STRING_SET, &args![this.addr().wrapping_add(0x74), text]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8390,
+        crate::extra_data::object_templates::fn_00438390(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x74)),
+            crate::word_as(text)
+        )
+    );
 }
 
 // Typed from 00634930
@@ -642,7 +736,15 @@ pub fn clouds_clear_trans_textures(e: &mut Engine, this: Ptr) {
         pointer_set(e, trans_slot(base, layer), 0);
         if pointer_get(e, cloud_slot(base, layer)) != 0 {
             let geometry = pointer_get(e, cloud_slot(base, layer));
-            let property = e.call(GET_PROPERTY, &args![geometry, 3u32]).u32();
+            let property = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x00a5_9d30,
+                crate::cell_refs::scenegraph::get_property(
+                    e,
+                    crate::word_as(geometry),
+                    crate::word_as(3u32)
+                )
+            );
             let sky_property = typed_call!(
                 dispatch::FAMILY,
                 0x0065_3270,
@@ -650,7 +752,15 @@ pub fn clouds_clear_trans_textures(e: &mut Engine, this: Ptr) {
             );
             if sky_property != 0 {
                 e.call(SET_BLEND_TEXTURE, &args![sky_property, 0u32]);
-                e.call(SET_BLEND_VALUE, &args![sky_property, 0.0f32.to_bits()]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_b8c0,
+                    crate::forms::fallout_shared::set_float_84(
+                        e,
+                        crate::word_as(sky_property),
+                        crate::word_as(0.0f32.to_bits())
+                    )
+                );
             }
         }
         layer += 1;
@@ -667,7 +777,15 @@ pub fn clouds_remove_textures(e: &mut Engine, this: Ptr) {
     while below_layers(e, base, layer) {
         if pointer_get(e, cloud_slot(base, layer)) != 0 {
             let geometry = pointer_get(e, cloud_slot(base, layer));
-            let property = e.call(GET_PROPERTY, &args![geometry, 3u32]).u32();
+            let property = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x00a5_9d30,
+                crate::cell_refs::scenegraph::get_property(
+                    e,
+                    crate::word_as(geometry),
+                    crate::word_as(3u32)
+                )
+            );
             let sky_property = typed_call!(
                 dispatch::FAMILY,
                 0x0065_3270,

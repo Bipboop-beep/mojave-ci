@@ -21,20 +21,52 @@ fn element(base: u32, stride: u32, a: u32, size: u32, b: u32) -> u32 {
 /// vtable pointers and sets the fields to their start values.
 pub fn race_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x0048_3370, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3370,
+        crate::forms::tesform::construct(e, crate::word_as(this))
+    );
     e.call(0x0040_2d00, &args![base + 0x18]);
-    e.call(0x0048_2c50, &args![base + 0x24]);
-    e.call(0x0048_cfe0, &args![base + 0x2c]);
-    e.call(0x0048_ba00, &args![base + 0x40]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2c50,
+        crate::forms::component_members::construct_description(e, crate::word_as(base + 0x24))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cfe0,
+        crate::forms::component_parts::spell_list_construct(e, crate::word_as(base + 0x2c))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_ba00,
+        crate::forms::component_parts::reaction_form_construct(e, crate::word_as(base + 0x40))
+    );
     e.mem.set_u32(base, 0x0104_b4bc);
     e.mem.set_u32(base + 0x18, 0x0104_b4a4);
     e.mem.set_u32(base + 0x24, 0x0104_b48c);
     e.mem.set_u32(base + 0x2c, 0x0104_b46c);
     e.mem.set_u32(base + 0x40, 0x0104_b458);
-    e.call(0x0047_ff70, &args![base + 0x74]);
-    e.call(0x0047_ff70, &args![base + 0x80]);
-    e.call(0x0096_a2d0, &args![base + 0x8c]);
-    e.call(0x0096_a2d0, &args![base + 0xa8]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_ff70,
+        crate::forms::component_members::construct_attributes(e, crate::word_as(base + 0x74))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_ff70,
+        crate::forms::component_members::construct_attributes(e, crate::word_as(base + 0x80))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + 0x8c))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + 0xa8))
+    );
     e.call(
         0x00ec_782f,
         &args![base + 0xb0, 0x18, 0x10, 0x0048_8f50, 0x0048_9070],
@@ -75,14 +107,16 @@ pub fn race_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// it): the `TESModel` constructor (`00488f50`), then the vtable `0104b5f8`. Returns `this`
 /// (`ECX`, no stack words). The engine map gives it no name.
 pub fn body_model_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0048_8f50, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8f50,
+        crate::forms::component_parts::model_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), 0x0104_b5f8);
     this
 }
 
 // Typed from 00610430
-/// The text of the string at `this + 0x50c` (`00559450`), or the empty string at `01011584`
-/// when it has none (`ECX`, no stack words). The engine map gives it no name.
 pub fn race_text(e: &mut Engine, this: Ptr) -> u32 {
     let text = this.addr() + 0x50c;
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text)) != 0 {
@@ -93,11 +127,6 @@ pub fn race_text(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 00610ac0
-/// The `ClearData` slot (+0x18, `TESForm`'s order in the Xbox PDB) of the `TESRace` vtable
-/// (`0104b4bc`, its RTTI name `.?AVTESRace@@`): empties the hair and eye lists (`00613850`,
-/// `00613950`), then calls virtual slot +4 (`ClearDataComponent`) of every head part model and
-/// texture (8 per sex), every body part texture and model (3 per sex) and both body models.
-/// `ECX`, no stack words.
 pub fn race_clear_data(e: &mut Engine, this: Ptr) {
     let race = this.addr();
     e.call(0x0061_3850, &args![this]);
@@ -126,18 +155,18 @@ const BODY_PART_PATHS: u32 = 0x0119_a080;
 const BODY_MODEL_PATHS: u32 = 0x0119_9fbc;
 
 // Typed from 006106a0
-/// The `InitializeData` slot (+0x14) of the `TESRace` vtable: clears the 0x24 bytes of data at
-/// +0x50 and sets its seven skill bytes (every other byte from +0x50) to 0xff, the four floats
-/// at +0x60..+0x6c to 1.0, the default hair (+0x94, +0x98) to none, the voices to the defaults
-/// (`[011cb298]`, `[011cb29c]`), the floats at +0xa0, +0xa4 to 0.0 and the bytes at +0x9c, +0x9d
-/// to 0; copies the default face coordinates into the race's set for each sex (`005d9fb0`,
-/// `CopyFaceGenCoord`) and initializes it (`InitFaceGenCoord`); clears the word at +0x4f8;
-/// resets every head part, body part and body model to its default path (slot 0, then slot 0x18
-/// or `TESSoundFile::SetSoundFile` with the path tables); and clears the older and younger races
-/// (+0x504, +0x508). `ECX`, no stack words.
 pub fn race_initialize_data(e: &mut Engine, this: Ptr) {
     let race = this.addr();
-    e.call(0x0040_3d30, &args![race + 0x50, 0u32, 0x24u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(race + 0x50),
+            crate::word_as(0u32),
+            0x24u32
+        )
+    );
     for i in 0..7 {
         e.mem.set_u8(race + 0x50 + 2 * i, 0xff);
     }
@@ -159,10 +188,28 @@ pub fn race_initialize_data(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(race + 0x9d, 0);
     for sex in 0..2u32 {
         let coord = e.call(0x005d_9fb0, &args![this, sex]).u32();
-        let default = e.call(0x0065_21e0, &args![]).u32();
-        e.call(0x0065_29a0, &args![default, coord, 0u32, 0u32]);
+        let default = typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_21e0,
+            crate::facegen::coords::face_coordinates(e)
+        );
+        typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_29a0,
+            crate::facegen::coords::copy_coordinates(
+                e,
+                crate::word_as(default),
+                crate::word_as(coord),
+                0u8,
+                0u8
+            )
+        );
         let coord = e.call(0x005d_9fb0, &args![this, sex]).u32();
-        e.call(0x0065_21f0, &args![coord]);
+        typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_21f0,
+            crate::facegen::coords::init_coordinates(e, crate::word_as(coord))
+        );
     }
     e.mem.set_u16(race + 0x4f8, 0);
     for sex in 0..2 {
@@ -226,16 +273,58 @@ pub fn race_destructor(e: &mut Engine, this: Ptr) {
         (0xb0, 0x18, 0x10, 0x0048_9070),
     ];
     for (offset, size, count, destructor) in arrays {
-        e.call(0x00ec_5fce, &args![race + offset, size, count, destructor]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_5fce,
+            crate::crt::runtime::eh_vector_destructor_iterator(
+                e,
+                crate::word_as(race + offset),
+                crate::word_as(size),
+                crate::word_as(count),
+                crate::word_as(destructor)
+            )
+        );
     }
-    e.call(0x0046_ffb0, &args![race + 0xa8]);
-    e.call(0x0046_ffb0, &args![race + 0x8c]);
-    e.call(0x0047_ffa0, &args![race + 0x80]);
-    e.call(0x0047_ffa0, &args![race + 0x74]);
-    e.call(0x0048_ba70, &args![race + 0x40]);
-    e.call(0x0048_d060, &args![race + 0x2c]);
-    e.call(0x0059_1300, &args![race + 0x18]);
-    e.call(0x0048_3630, &args![this]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(race + 0xa8))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(race + 0x8c))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_ffa0,
+        crate::forms::component_members::destruct_attributes(e, crate::word_as(race + 0x80))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_ffa0,
+        crate::forms::component_members::destruct_attributes(e, crate::word_as(race + 0x74))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_ba70,
+        crate::forms::component_parts::reaction_form_destruct(e, crate::word_as(race + 0x40))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d060,
+        crate::forms::component_parts::spell_list_destruct(e, crate::word_as(race + 0x2c))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(e, crate::word_as(race + 0x18))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3630,
+        crate::forms::tesform::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00610470
@@ -245,7 +334,11 @@ pub fn race_destructor(e: &mut Engine, this: Ptr) {
 pub fn race_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0061_04c0, race_destructor(e, this));
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

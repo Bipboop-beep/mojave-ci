@@ -120,10 +120,8 @@ const CELL_SET_LAND: u32 = 0x0054_70a0;
 const CELL_DROP_TYPE_23: u32 = 0x0055_8ba0;
 /// The list's removal of an item (`(node, &item)`) and of its head.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 /// The loaded references (a global) and their removal of one.
 const LOADED_REFERENCES: u32 = 0x011c_95c8;
-const LOADED_REFERENCES_REMOVE: u32 = 0x0052_70b0;
 /// The actor's leave of its process.
 /// `TESObjectREFR::MoveToEditorLocation` (Xbox PDB) `(reference, cell)`.
 const MOVE_TO_EDITOR_LOCATION: u32 = 0x0056_1ef0;
@@ -604,7 +602,11 @@ pub fn unload_temp_data(e: &mut Engine, this: u32) {
             });
             node = node_next(e, previous);
         } else {
-            e.call(LIST_POP_FRONT, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
         }
         unload_reference(e, this, reference);
     }
@@ -637,7 +639,15 @@ pub fn unload_temp_data(e: &mut Engine, this: u32) {
 /// One reference of [`unload_temp_data`]'s walk, once it left the cell's list.
 fn unload_reference(e: &mut Engine, cell: u32, reference: u32) {
     let loaded = e.global::<u32>(LOADED_REFERENCES);
-    e.call(LOADED_REFERENCES_REMOVE, &args![loaded, reference]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0052_70b0,
+        crate::dispatch::loaded_refs::collection_remove(
+            e,
+            crate::word_as(loaded),
+            crate::word_as(reference)
+        )
+    );
     if is_actor(e, reference)
         && typed_call!(
             ai::FAMILY,

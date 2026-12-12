@@ -20,6 +20,10 @@
 
 use super::interface_cpp::{in_place, interface_get_top_menu_id};
 use super::interface_cpp_p2::interface_play_menu_sound;
+use super::map_menu_p2::set_text as set_string;
+use super::map_menu_p3::get_float64;
+use super::map_menu_p3::set_int;
+use super::menu_manager_p2::child_by_name;
 use crate::{animation, dispatch, draw_f};
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -63,7 +67,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// empty destructor (`00483710`, done in place).
 const AUDIO: u32 = 0x011f_6d98;
 const INT_PAIR_CLAMP: u32 = 0x0064_7b70;
-const FLOAT_TO_INT: u32 = 0x0040_6d90;
 const MENU_INSTANT_FADE_OUT: u32 = 0x00a1_d9e0;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 
@@ -79,22 +82,6 @@ fn quantity_tile(e: &Engine, offset: u32) -> u32 {
     e.mem.u32(quantity_me(e).wrapping_add(offset))
 }
 
-/// A tile's float trait (`Tile::GetFloat`, the dispatch family's).
-#[inline]
-fn get_float(e: &mut Engine, tile: u32, id: i32) -> f32 {
-    typed_call!(
-        dispatch::FAMILY,
-        0x00a0_11b0,
-        dispatch::tile::get_float(e, Ptr::new(tile), id)
-    )
-}
-
-/// [`get_float`] as the double on the x87 stack.
-#[inline]
-fn get_float64(e: &mut Engine, tile: u32, id: i32) -> f64 {
-    f64::from(get_float(e, tile, id))
-}
-
 /// `Tile::SetFloat` with the flag 1 (the dispatch family's), the float's bits.
 #[inline]
 fn set_float(e: &mut Engine, tile: u32, id: i32, bits: u32) {
@@ -103,37 +90,6 @@ fn set_float(e: &mut Engine, tile: u32, id: i32, bits: u32) {
         0x00a0_12d0,
         dispatch::tile::set_float(e, Ptr::new(tile), id, f32::from_bits(bits), 1)
     );
-}
-
-/// `Tile::SetInt` (the dispatch family's).
-#[inline]
-fn set_int(e: &mut Engine, tile: u32, id: i32, value: u32) {
-    typed_call!(
-        dispatch::FAMILY,
-        0x0070_0320,
-        dispatch::tile::set_int(e, Ptr::new(tile), id, value as i32)
-    );
-}
-
-/// `Tile::SetString` with the flag 1 (the dispatch family's).
-#[inline]
-fn set_string(e: &mut Engine, tile: u32, id: i32, text: u32) {
-    typed_call!(
-        dispatch::FAMILY,
-        0x00a0_1350,
-        dispatch::tile::set_string(e, Ptr::new(tile), id, Ptr::new(text), 1)
-    );
-}
-
-/// `Tile::GetChildByName` (the dispatch family's).
-#[inline]
-fn child_by_name(e: &mut Engine, tile: u32, name: u32) -> u32 {
-    typed_call!(
-        dispatch::FAMILY,
-        0x00a0_3da0,
-        dispatch::tile::child_by_name(e, Ptr::new(tile), Ptr::new(name))
-    )
-    .addr()
 }
 
 /// `004a8f20`: the smaller of two signed words (the second when they are equal).
@@ -290,9 +246,6 @@ pub fn quantity_menu_create(e: &mut Engine, count: i32, callback: u32, maximum: 
 }
 
 // Typed from 007abdf0
-/// `QuantityMenu::Close` (Xbox PDB, no arguments): with an open menu, gives its tile trait
-/// `0x1772` the value 1 and fades it out, at once (`Menu::InstantFadeOut`) when
-/// `Interface::GetCurrentRenderedMenu` answers, else `Menu::StartFadeOut`.
 pub fn quantity_menu_close(e: &mut Engine) {
     if quantity_me(e) == 0 {
         return;
@@ -300,7 +253,12 @@ pub fn quantity_menu_close(e: &mut Engine) {
     let tile = e.mem.u32(quantity_me(e).wrapping_add(4));
     set_int(e, tile, 0x1772, 1);
     let menu = quantity_me(e);
-    if e.call(0x0070_7ad0, &args![]).u32() != 0 {
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0070_7ad0,
+        crate::interface::interface_cpp_p2::interface_get_current_rendered_menu(e)
+    ) != 0
+    {
         e.call(MENU_INSTANT_FADE_OUT, &args![menu]);
     } else {
         e.call(MENU_START_FADE_OUT, &args![menu]);
@@ -328,11 +286,6 @@ fn step_value(e: &mut Engine, this: Ptr, current: u32, maximum: u32, delta: u32)
 }
 
 // Typed from 007abe40
-/// `QuantityMenu::DoClick` (Xbox PDB; `RET 8`: id, tile; without a tile an id below 6 reads
-/// `pTiles[id]`, unused). Reads the current value (`0xfc4` of the tile at +0x34) first. The
-/// switch (table `007abf6c`): ids 1 and 2 step the value down and up by 1 (`-1.0` from
-/// `01012054`); ids 4 and 5 call the callback (when there is one) with the value converted
-/// by `00406d90` for 4 and 0 for 5, then close the menu; id 3 and others do nothing.
 pub fn quantity_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     let field = e.mem.u32(this.addr() + 0x34);
     let current = x87_store32(get_float64(e, field, 0xfc4));
@@ -345,7 +298,15 @@ pub fn quantity_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         4 | 5 => {
             if e.global::<u32>(RESULT_CALLBACK) != 0 {
                 let chosen = if id == 4 {
-                    e.call(FLOAT_TO_INT, &args![x87_quiet_bits(current)]).u32()
+                    engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_6d90,
+                        crate::crt::game_wrappers::round_to_int(
+                            e,
+                            crate::word_as(x87_quiet_bits(current))
+                        )
+                    ))
+                    .u32()
                 } else {
                     0
                 };
@@ -396,9 +357,6 @@ fn gamepad_step(e: &mut Engine, this: Ptr, step_trait: i32, up: bool) {
 }
 
 // Typed from 007abf80
-/// `QuantityMenu::DoGamepad` (Xbox PDB; `RET 8`: a button code and an unused word). The
-/// switch (table `007ac120`): codes 13 and 14 step the value down and up by trait `0x1008`,
-/// codes 15 and 16 by trait `0x1007`. Returns whether the code was handled.
 pub fn quantity_menu_do_gamepad(e: &mut Engine, this: Ptr, code: u32, _unused_2: u32) -> bool {
     match code {
         13 | 14 => {
@@ -414,8 +372,6 @@ pub fn quantity_menu_do_gamepad(e: &mut Engine, this: Ptr, code: u32, _unused_2:
 }
 
 // Typed from 007ac130
-/// `QuantityMenu::DoGamepadUpEvent` (Xbox PDB; `RET 8`: a button code and an unused word):
-/// code 10 clicks (vtable +0xc) id 5. Returns whether it did.
 pub fn quantity_menu_do_gamepad_up_event(
     e: &mut Engine,
     this: Ptr,
@@ -430,9 +386,6 @@ pub fn quantity_menu_do_gamepad_up_event(
 }
 
 // Typed from 007ac170
-/// `QuantityMenu::DoIdle` (Xbox PDB): when `00408820` of the change of the value (`0xfc4` of
-/// the tile at +0x34) since `fPrevQuantity` (+0x40) is at or above the step (`0x1007` of
-/// the tile at +0x28), plays menu sound 4 and takes the value as `fPrevQuantity`.
 pub fn quantity_menu_do_idle(e: &mut Engine, this: Ptr) {
     // `0x7AC179` (JIP LN NVSE's `QttMenuEnableWheelHook`, G69, with the fix row on): a moved
     // mouse wheel clicks the plus or minus button (the menu's slot +0xC) first; the answer is

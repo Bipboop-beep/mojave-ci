@@ -2,7 +2,7 @@
 //! the two helpers that keep the low 31 bits of a word at `+0x18`.
 
 use engine_core::typed::leaf;
-use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
+use engine_core::{entry, typed_call, AbiFn, Engine, Ptr};
 
 use super::{pointer_make, pointer_set, FAMILY};
 use crate::{crt, dispatch, game_update};
@@ -18,8 +18,6 @@ const INITIAL_HIGH_NOON: u32 = 0x0101_8f7c;
 const INITIAL_FLOAT_130: u32 = 0x0104_ede4;
 /// The `NiColor` every sky colour starts as (`011a9b7c`, three words).
 const INITIAL_COLOR: u32 = 0x011a_9b7c;
-/// The sound list's constructor (`0096a2d0`; 8 bytes).
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 /// The setting (`011ccca8`) whose `float` (`00403e20`) is the initial `+0x10c`.
 const SUN_GLARE_SETTING: u32 = 0x011c_cca8;
 
@@ -87,7 +85,12 @@ pub fn sky_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_f32(base + 0x110, 0.0);
     let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 8u32)).addr();
     let list = if block != 0 {
-        e.call(LIST_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };

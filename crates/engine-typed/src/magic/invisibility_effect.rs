@@ -17,9 +17,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `InvisibilityEffect`'s vtable (`0107a21c`).
 const INVISIBILITY_EFFECT_VTABLE: u32 = 0x0107_a21c;
-/// The `ValueModifierEffect` constructor body `0082ba60` (`thiscall`, `RET 0xC`: caster,
-/// spell, effect item).
-const VALUE_MODIFIER_EFFECT_CONSTRUCTOR: u32 = 0x0082_ba60;
 /// `0059bb30` (`thiscall`): the effect's magic target.
 const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
 /// `ValueModifierEffect::Start` (`0082c000`, `thiscall`).
@@ -95,9 +92,16 @@ fn is_player_fade(e: &mut Engine, actor: u32) -> bool {
 
 // Typed from 0080e030
 pub fn fn_0080e030(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u32) -> Ptr {
-    e.call(
-        VALUE_MODIFIER_EFFECT_CONSTRUCTOR,
-        &args![this, caster, spell, effect],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_ba60,
+        crate::magic::value_modifier_effect::value_modifier_effect_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(caster),
+            crate::word_as(spell),
+            crate::word_as(effect)
+        )
     );
     e.mem.set_u32(this.addr(), INVISIBILITY_EFFECT_VTABLE);
     this

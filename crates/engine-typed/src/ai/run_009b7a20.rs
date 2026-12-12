@@ -20,26 +20,11 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_add, x87_div, x87_m32, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// `operator delete` (`00401030`, `cdecl`, one word).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `009bbef0` (`thiscall`, `RET 0x20`; unit `fallout/ai/combat/projectile`): the base
-/// constructor the constructor runs first.
-const BASE_CONSTRUCTOR: u32 = 0x009b_bef0;
-/// `009bc470` (`thiscall`, no stack word; unit `fallout/ai/combat/projectile`): the base
-/// destructor the destructor runs last.
-const BASE_DESTRUCTOR: u32 = 0x009b_c470;
 /// `004f15a0` (`thiscall`, `RET 4`).
 const SET_KIND: u32 = 0x004f_15a0;
 /// The class's two vtables (+0 and +0x18), set by the constructor and the destructor.
 const VTABLE: u32 = 0x0108_fa44;
 const SECOND_VTABLE: u32 = 0x0108_fa38;
-/// `004181e0` (`thiscall`, no stack word; unit `fallout shared/extradatalist`): the object
-/// the next call is made on.
-const BASE_OBJECT: u32 = 0x0041_81e0;
-/// `0043fcd0` (`thiscall`, no stack word; unit `fallout shared/modelloader`).
-const GET_NODE: u32 = 0x0043_fcd0;
-/// `009611e0` (`thiscall`, no stack word; unit `fallout/ai/playercharacter`).
-const GET_OWNER: u32 = 0x0096_11e0;
 /// `004fd420` (`thiscall`, `RET 4`).
 const HAS_FLAG: u32 = 0x004f_d420;
 
@@ -50,17 +35,16 @@ const HAS_FLAG: u32 = 0x004f_d420;
 pub fn deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x009b_7bc0, destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 009b7af0
-/// Unnamed in the engine map (`thiscall`, `RET 0x20`): a constructor. Runs the base
-/// constructor `009bbef0` with the eight words as they came (three words, three words passed
-/// by value, two floats copied through the x87 stack), sets the vtables `0108fa44` (+0) and
-/// `0108fa38` (+0x18), calls `004f15a0(0x3d)`, clears the word at +0x150 and the byte at
-/// +0x154, and sets the floats at +0x158 and +0x15c to 0.0. Returns `this`.
 #[allow(clippy::too_many_arguments)]
 pub fn construct_with(
     e: &mut Engine,
@@ -74,19 +58,21 @@ pub fn construct_with(
     first_float: f32,
     second_float: f32,
 ) -> Ptr {
-    e.call(
-        BASE_CONSTRUCTOR,
-        &args![
-            this,
-            first,
-            second,
-            third,
-            point_x,
-            point_y,
-            point_z,
-            engine_core::x87::x87_quiet_bits(first_float.to_bits()),
-            engine_core::x87::x87_quiet_bits(second_float.to_bits())
-        ],
+    typed_call!(
+        super::FAMILY,
+        0x009b_bef0,
+        super::projectile::fn_009bbef0(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third),
+            crate::word_as(point_x),
+            crate::word_as(point_y),
+            crate::word_as(point_z),
+            crate::word_as(engine_core::x87::x87_quiet_bits(first_float.to_bits())),
+            crate::word_as(engine_core::x87::x87_quiet_bits(second_float.to_bits()))
+        )
     );
     let base = this.addr();
     e.mem.set_u32(base, VTABLE);
@@ -110,24 +96,45 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base.wrapping_add(0x18), SECOND_VTABLE);
-    let object = e.call(BASE_OBJECT, &args![this]).u32();
+    let object = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(this))
+    );
     if typed_call!(FAMILY, 0x009b_7c90, flag_test(e, Ptr::new(object))) & 0xff != 0
-        && e.call(GET_NODE, &args![this]).u32() != 0
+        && typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_fcd0,
+            crate::dispatch::scene::reference_3d(e, crate::word_as(this))
+        )
+        .addr()
+            != 0
     {
-        let node = e.call(GET_NODE, &args![this]).u32();
+        let node = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_fcd0,
+            crate::dispatch::scene::reference_3d(e, crate::word_as(this))
+        )
+        .addr();
         let key = typed_call!(FAMILY, 0x009b_7cb0, global_key(e));
         let entry = e.vcall(node, 0x9c, &args![key]).u32();
         if entry != 0 {
-            let owner = e.call(GET_OWNER, &args![entry]).u32();
+            let owner = typed_call!(
+                super::FAMILY,
+                0x0096_11e0,
+                super::actor_frame::word_at_18(e, crate::word_as(entry))
+            );
             e.vcall(owner, 0xe8, &args![entry]);
         }
     }
-    e.call(BASE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x009b_c470,
+        super::projectile::fn_009bc470(e, crate::word_as(this))
+    );
 }
 
 // Typed from 009b7c90
-/// Unnamed in the engine map (`thiscall`, no stack word): `004fd420(0x100)` on `this`; its
-/// `EAX` is passed on (callers test the low byte).
 pub fn flag_test(e: &mut Engine, this: Ptr) -> u32 {
     e.call(HAS_FLAG, &args![this, 0x100u32]).u32()
 }
@@ -136,17 +143,11 @@ pub fn flag_test(e: &mut Engine, this: Ptr) -> u32 {
 const STATE_OWNER: u32 = 0x011f_2250;
 /// `004fdf60` (`thiscall`, no stack word; unit `fallout shared/bgsprojectile`).
 const FIRST_TEST: u32 = 0x004f_df60;
-/// `009a7f80` (`thiscall`, no stack word; unit `fallout/ai/combat/combatutilities`).
-const SECOND_TEST: u32 = 0x009a_7f80;
-/// `00966980` (`thiscall`, no stack word; returns a float in ST0).
-const AMOUNT: u32 = 0x0096_6980;
 /// `0.0` (`double`) the amount is compared with.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// `005de0a0` (`thiscall`, `RET 8`: a flag mask and a value; unit
 /// `fallout shared/tesscriptfunctions`).
 const SET_FLAG: u32 = 0x005d_e0a0;
-/// `009bda10` (`thiscall`, no stack word; unit `fallout/ai/combat/projectile`).
-const AFTER_FLAGS: u32 = 0x009b_da10;
 
 // Typed from 009b7cc0
 /// Unnamed in the engine map (`thiscall`, no stack word): sets nine flags through
@@ -160,16 +161,36 @@ const AFTER_FLAGS: u32 = 0x009b_da10;
 pub fn set_nine_flags(e: &mut Engine, this: Ptr) {
     let in_state_four =
         typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, STATE_OWNER)) == 4;
-    let object = e.call(BASE_OBJECT, &args![this]).u32();
+    let object = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(this))
+    );
     let first = e.call(FIRST_TEST, &args![object]).u8();
     let second = if in_state_four {
         0u8
     } else {
-        let object = e.call(BASE_OBJECT, &args![this]).u32();
-        e.call(SECOND_TEST, &args![object]).u8()
+        let object = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_81e0,
+            crate::extra_data::access::save_form(e, crate::word_as(this))
+        );
+        u8::from(typed_call!(
+            super::FAMILY,
+            0x009a_7f80,
+            super::combat_utilities::los::is_projectile_lobbed(e, crate::word_as(object))
+        ))
     };
-    let object = e.call(BASE_OBJECT, &args![this]).u32();
-    let amount = e.call(AMOUNT, &args![object]).f64();
+    let object = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(this))
+    );
+    let amount = f64::from(typed_call!(
+        super::FAMILY,
+        0x0096_6980,
+        super::playercharacter_p3::fn_00966980(e, crate::word_as(object))
+    ));
     let zero: f64 = e.global(ZERO_DOUBLE);
     let positive = amount > zero;
     let flags: [(u32, u32); 9] = [
@@ -195,82 +216,100 @@ pub fn set_nine_flags(e: &mut Engine, this: Ptr) {
         }
         e.call(SET_FLAG, &args![this, mask, value]);
     }
-    e.call(AFTER_FLAGS, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x009b_da10,
+        super::projectile::fn_009bda10(e, crate::word_as(this))
+    );
 }
 
-/// `0043b300` (`cdecl`, two words; unit `fallout shared/modelloader`): tests the node
-/// against the word given (`011f4428`).
-const NODE_TEST: u32 = 0x0043_b300;
 const NODE_TEST_KEY: u32 = 0x011f_4428;
-/// `00450f90` (`thiscall`, `RET 4`; unit `fallout shared/tes`).
-const NODE_SET: u32 = 0x0045_0f90;
-/// `006a78f0` (`thiscall`, no stack word; returns a float in ST0).
-const BASE_AMOUNT: u32 = 0x006a_78f0;
-/// `0045bc00` (`thiscall`, `RET 4`; unit `fallout shared/tes`).
-const NODE_CHILD_PRESENT: u32 = 0x0045_bc00;
 /// `00444d00` (`thiscall`, `RET 4`; unit `fallout shared/modelloader`): a flag test
 /// (low byte of `EAX`).
 const TEST_FLAG: u32 = 0x0044_4d00;
-/// `0043b4a0` (`thiscall`, `RET 4`; unit `fallout shared/modelloader`).
-const NODE_CHILD: u32 = 0x0043_b4a0;
 /// `0043c490` (`thiscall`, no stack word; unit `fallout shared/modelloader`).
 const NODE_TRANSFORM: u32 = 0x0043_c490;
-/// `00439ef0` (`thiscall`, `RET 8`; unit `fallout shared/multiboundmarkerdata`).
-const TRANSFORM_APPLY: u32 = 0x0043_9ef0;
-/// `00457990` (`thiscall`, no stack word; returns a float in ST0).
-const LOCAL_LENGTH: u32 = 0x0045_7990;
-/// `0084d030` (`thiscall`, no stack word; returns a float in ST0).
-const BOUND_RADIUS: u32 = 0x0084_d030;
-/// `009669c0` (`thiscall`, no stack word; returns a float in ST0).
-const DIVISOR: u32 = 0x0096_69c0;
-/// `009bf370` (`thiscall`, `RET 0x10`: a float and a point by value).
-const SET_SCALED_POINT: u32 = 0x009b_f370;
-/// `009bf470` (`thiscall`, `RET 8`; engine map `Projectile::Sync3DWithReference`).
-const SYNC_WITH_REFERENCE: u32 = 0x009b_f470;
-/// `0043d410` (`thiscall`, `RET 0xc`: a float and two words): builds the 0xc-byte local
-/// passed to the node.
-const MAKE_UPDATE: u32 = 0x0043_d410;
 /// `00508070` and `00979260` (`thiscall`, no stack word; floats in ST0): compared at the
 /// end.
 const LIMIT: u32 = 0x0050_8070;
 const ELAPSED: u32 = 0x0097_9260;
 
 // Typed from 009b7e40
-/// Unnamed in the engine map (`thiscall`, no stack word). Gets a node from vtable slot
-/// +0x1d0; with a node that passes `0043b300(011f4428, node)`: `00450f90(0)` on it; when the
-/// amount `006a78f0` gives on the base object (`004181e0`) is above the `double` at
-/// `01012060` (ordered), for child 0 and child 1 present (`0045bc00`) sets the child
-/// (`0043b4a0`, then `00450f90`) to `00444d00(0x10)` (child 0) or its negation (child 1).
-/// Then, when `00444d00(0x10)` answers nonzero: copies the node's world bound (`0043d450`,
-/// four words), applies the node's transform (`0043c490`, `00439ef0` with a local and the
-/// bound's centre `006815c0`), computes `size = (float)(radius + length)` from `0084d030` on
-/// the bound and `00457990` on the local (x87, rounded to `float`) and
-/// `scale = (float)(size / 009669c0())`, calls `009bf370(scale, point(0, size, 0))` (the
-/// point from `00416870`), `009bf470(0, 1)`, builds a local with `0043d410(0.0, 0, 0)` and
-/// passes it to the node's vtable slot +0xb8; last, when the value `00979260` gives is below
-/// the one `00508070` gives (ordered), `00450f90(1)` on the node.
 pub fn update_node(e: &mut Engine, this: Ptr) {
     let node = e.vcall(this.addr(), 0x1d0, &args![]).u32();
     if node == 0 {
         return;
     }
-    if e.call(NODE_TEST, &args![NODE_TEST_KEY, node]).u8() == 0 {
+    if u8::from(typed_call!(
+        crate::draw_f::FAMILY,
+        0x0043_b300,
+        crate::draw_f::helpers::is_kind_of(e, crate::word_as(NODE_TEST_KEY), crate::word_as(node))
+    )) == 0
+    {
         return;
     }
-    e.call(NODE_SET, &args![node, 0u32]);
-    let object = e.call(BASE_OBJECT, &args![this]).u32();
-    let amount = e.call(BASE_AMOUNT, &args![object]).f64();
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0045_0f90,
+        crate::scene::trees::set_app_culled(e, crate::word_as(node), 0u8)
+    );
+    let object = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(this))
+    );
+    let amount = f64::from(typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_78f0,
+        crate::pathing::navmesh_search::center_radius(e, crate::word_as(object))
+    ));
     let zero: f64 = e.global(ZERO_DOUBLE);
     if amount > zero {
-        if e.call(NODE_CHILD_PRESENT, &args![node, 0u32]).u32() != 0 {
+        if typed_call!(
+            crate::multibound::FAMILY,
+            0x0045_bc00,
+            crate::multibound::getters::node_child(e, crate::word_as(node), 0u32)
+        ) != 0
+        {
             let value = u32::from(e.call(TEST_FLAG, &args![this, 0x10u32]).u8());
-            let child = e.call(NODE_CHILD, &args![node, 0u32]).u32();
-            e.call(NODE_SET, &args![child, value]);
+            let child = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4a0,
+                crate::dispatch::scene::child(e, crate::word_as(node), 0u32)
+            )
+            .addr();
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0045_0f90,
+                crate::scene::trees::set_app_culled(
+                    e,
+                    crate::word_as(child),
+                    crate::word_as(value)
+                )
+            );
         }
-        if e.call(NODE_CHILD_PRESENT, &args![node, 1u32]).u32() != 0 {
+        if typed_call!(
+            crate::multibound::FAMILY,
+            0x0045_bc00,
+            crate::multibound::getters::node_child(e, crate::word_as(node), 1u32)
+        ) != 0
+        {
             let value = u32::from(e.call(TEST_FLAG, &args![this, 0x10u32]).u8() == 0);
-            let child = e.call(NODE_CHILD, &args![node, 1u32]).u32();
-            e.call(NODE_SET, &args![child, value]);
+            let child = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4a0,
+                crate::dispatch::scene::child(e, crate::word_as(node), 1u32)
+            )
+            .addr();
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0045_0f90,
+                crate::scene::trees::set_app_culled(
+                    e,
+                    crate::word_as(child),
+                    crate::word_as(value)
+                )
+            );
         }
     }
     if e.call(TEST_FLAG, &args![this, 0x10u32]).u8() == 0 {
@@ -286,11 +325,32 @@ pub fn update_node(e: &mut Engine, this: Ptr) {
         }
         let center = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x1c)));
         let transform = e.call(NODE_TRANSFORM, &args![node]).u32();
-        e.call(TRANSFORM_APPLY, &args![transform, at(0x28), center]);
-        let length = e.call(LOCAL_LENGTH, &args![at(0x28)]).f64();
-        let radius = e.call(BOUND_RADIUS, &args![at(0x1c)]).f64();
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(transform),
+                crate::word_as(at(0x28)),
+                crate::word_as(center)
+            )
+        );
+        let length = f64::from(typed_call!(
+            crate::pathing::FAMILY,
+            0x0045_7990,
+            crate::pathing::point::length(e, crate::word_as(at(0x28)))
+        ));
+        let radius = typed_call!(
+            crate::scripts::FAMILY,
+            0x0084_d030,
+            crate::scripts::run::float_at_c(e, crate::word_as(at(0x1c)))
+        );
         let size = x87_store32(x87_add(radius, length));
-        let divisor = e.call(DIVISOR, &args![this]).f64();
+        let divisor = f64::from(typed_call!(
+            super::FAMILY,
+            0x0096_69c0,
+            super::playercharacter_p3::fn_009669c0(e, crate::word_as(this))
+        ));
         let scale = x87_store32(x87_div(x87_m32(size), divisor));
         let point = typed_call!(
             leaf::FAMILY,
@@ -300,34 +360,58 @@ pub fn update_node(e: &mut Engine, this: Ptr) {
         let point_x = e.mem.u32(point);
         let point_y = e.mem.u32(point.wrapping_add(4));
         let point_z = e.mem.u32(point.wrapping_add(8));
-        e.call(
-            SET_SCALED_POINT,
-            &args![this, scale, point_x, point_y, point_z],
+        typed_call!(
+            super::FAMILY,
+            0x009b_f370,
+            super::projectile::fn_009bf370(
+                e,
+                crate::word_as(this),
+                crate::word_as(scale),
+                crate::word_as(point_x),
+                crate::word_as(point_y),
+                crate::word_as(point_z)
+            )
         );
-        e.call(SYNC_WITH_REFERENCE, &args![this, 0u32, 1u32]);
-        e.call(MAKE_UPDATE, &args![at(0x38), 0u32, 0u32, 0u32]);
+        typed_call!(
+            super::FAMILY,
+            0x009b_f470,
+            super::projectile::projectile_sync_3d_with_reference(e, crate::word_as(this), 0u8, 1u8)
+        );
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(at(0x38)),
+                crate::word_as(0u32),
+                0u8,
+                0u8
+            )
+        );
         e.vcall(node, 0xb8, &args![at(0x38)]);
     });
     let limit = e.call(LIMIT, &args![this]).f64();
     let elapsed = e.call(ELAPSED, &args![this]).f64();
     if elapsed < limit {
-        e.call(NODE_SET, &args![node, 1u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0045_0f90,
+            crate::scene::trees::set_app_culled(e, crate::word_as(node), 1u8)
+        );
     }
 }
 
-/// `Projectile::Projectile` (`009bbc70`, Xbox PDB): `thiscall`, one word (`RET 4`).
-const PROJECTILE_CONSTRUCT: u32 = 0x009b_bc70;
 /// The word [`global_key`] returns (`0x011c6278`).
 const GLOBAL_KEY: u32 = 0x011c_6278;
 
 // Typed from 009b7a50
-/// Unnamed in the engine map (`thiscall`, `RET 4`): the other constructor of this class.
-/// `Projectile::Projectile` (`009bbc70`) with the byte `flag`, the vtables `0108fa44`
-/// (+0) and `0108fa38` (+0x18), `004f15a0(0x3d)`, the word at +0x150 and the byte at
-/// +0x154 cleared and the floats at +0x158 and +0x15c set to 0.0. Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr, flag: u8) -> Ptr {
     let p = this.addr();
-    e.call(PROJECTILE_CONSTRUCT, &args![this, u32::from(flag)]);
+    typed_call!(
+        super::FAMILY,
+        0x009b_bc70,
+        super::projectile::projectile_ctor(e, crate::word_as(this), u32::from(flag))
+    );
     e.mem.set_u32(p, VTABLE);
     e.mem.set_u32(p.wrapping_add(0x18), SECOND_VTABLE);
     e.call(SET_KIND, &args![this, 0x3du32]);

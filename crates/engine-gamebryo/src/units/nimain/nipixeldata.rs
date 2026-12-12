@@ -137,7 +137,8 @@ pub fn ni_pixel_data_ni_pixel_data(
         e.mem.set_u32(base + 0x8 + 4 * i, word);
     }
     let levels = if levels == 0 {
-        fn_00a7be30(e, width, height)
+        e.call(0x00a7_be30, &engine_core::args![width, height])
+            .u32()
     } else {
         levels
     };

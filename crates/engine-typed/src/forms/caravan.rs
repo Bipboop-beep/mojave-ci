@@ -39,32 +39,20 @@ const CARD_BLOCK_SIZE: u32 = 8;
 /// The vtable slots the card's two member passes call: 4 (release) and 0 (init).
 const SLOT_RELEASE: u32 = 4;
 const SLOT_INIT: u32 = 0;
-/// `operator delete` (cdecl), as the deleting destructors call it.
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `__RTDynamicCast` (cdecl), `TESForm`'s type descriptor and `TESCaravanDeck`'s.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TESFORM_TYPE: u32 = 0x0118_3028;
 const CARAVAN_DECK_TYPE: u32 = 0x0118_643c;
 /// The deck's list head (`0059bb30`) and the list operations: pop a node (`0063f7b0`), count
 /// (`005ae380`), add an item (`005ae3d0`), insert after a node (`00726c60`), find an item
 /// (`005f65d0`).
 const LIST_HEAD: u32 = 0x0059_bb30;
-const LIST_POP: u32 = 0x0063_f7b0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_INSERT: u32 = 0x0072_6c60;
 const LIST_FIND: u32 = 0x005f_65d0;
-/// The 4 bytes at +0x28 read through `004610d0` (a pointer to them), the form type's getter
-/// (`00401170`) and `_memcmp` (`00ec4835`).
-const VALUE_AT_28: u32 = 0x0046_10d0;
-const FORM_TYPE: u32 = 0x0040_1170;
-const MEMCMP: u32 = 0x00ec_4835;
 /// The thunks' targets: the card base's deleting destructor, and the functions its other base
 /// sub-objects' slots hold (a two-word function, a one-word one, the 16-bit sum and the flag test).
 const CARD_BASE_DELETING_DESTRUCTOR: u32 = 0x0059_af90;
 const TWO_WORD_THUNK_TARGET: u32 = 0x0061_6640;
 const VALUE_THUNK_TARGET: u32 = 0x0059_adb0;
-const SUM_THUNK_TARGET: u32 = 0x005a_7770;
 const FLAG_THUNK_TARGET: u32 = 0x0059_b850;
 
 // Typed from 0059a370
@@ -75,17 +63,33 @@ pub fn card_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x0050_e820, object::bound_object_construct(e, base));
     e.call(0x0040_2d00, &args![base + 0x30]);
-    e.call(0x0048_a3d0, &args![base + 0x3c]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a3d0,
+        crate::forms::component_parts::texture_swap_construct(e, crate::word_as(base + 0x3c))
+    );
     e.call(0x0040_2c20, &args![base + 0x5c]);
     e.call(0x0047_a130, &args![base + 0x68]);
-    e.call(0x0048_e7a0, &args![base + 0x78]);
-    e.call(0x0048_cc50, &args![base + 0x80]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e7a0,
+        crate::forms::component_parts::value_form_construct(e, crate::word_as(base + 0x78))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cc50,
+        crate::forms::component_parts::scriptable_form_construct(e, crate::word_as(base + 0x80))
+    );
     e.call(0x0047_b4f0, &args![base + 0x8c]);
     for (offset, vtable) in CARD_VTABLES {
         e.mem.set_u32(base + offset, vtable);
     }
     for member in CARD_MEMBERS {
-        e.call(0x0048_e270, &args![base + member]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_e270,
+            crate::forms::component_parts::texture_construct(e, crate::word_as(base + member))
+        );
     }
     e.call(0x004f_15a0, &args![this, 0x73u32]);
     typed_call!(FAMILY, 0x0059_a670, card_init_members(e, this));
@@ -99,9 +103,15 @@ fn members_pass(e: &mut Engine, this: Ptr, slot: u32) {
     for member in CARD_MEMBERS {
         e.vcall(base + member, slot, &args![]);
     }
-    e.call(
+    typed_call!(
+        crate::crt::FAMILY,
         0x0040_3d30,
-        &args![base + CARD_BLOCK, 0u32, CARD_BLOCK_SIZE],
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(base + CARD_BLOCK),
+            crate::word_as(0u32),
+            crate::word_as(CARD_BLOCK_SIZE)
+        )
     );
 }
 
@@ -127,14 +137,26 @@ pub fn card_destruct(e: &mut Engine, this: Ptr) {
     }
     typed_call!(FAMILY, 0x0059_a620, card_release_members(e, this));
     for member in [0xa8u32, 0x9c] {
-        e.call(0x0048_e2e0, &args![base + member]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_e2e0,
+            crate::forms::component_parts::texture_destruct(e, crate::word_as(base + member))
+        );
     }
     e.call(0x0047_b520, &args![base + 0x8c]);
-    e.call(0x0048_e7d0, &args![base + 0x78]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e7d0,
+        crate::forms::component_parts::value_form_destruct(e, crate::word_as(base + 0x78))
+    );
     e.call(0x0047_a1a0, &args![base + 0x68]);
     e.call(0x0040_2c40, &args![base + 0x5c]);
     e.call(0x0048_a490, &args![base + 0x3c]);
-    e.call(0x0059_1300, &args![base + 0x30]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(e, crate::word_as(base + 0x30))
+    );
     typed_call!(FAMILY, 0x0050_e9f0, object::bound_object_destruct(e, base));
 }
 
@@ -144,18 +166,29 @@ pub fn card_destruct(e: &mut Engine, this: Ptr) {
 pub fn card_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0059_a4f0, card_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 /// Casts a `TESForm` to a `TESCaravanDeck` (`__RTDynamicCast`).
 fn cast_to_deck(e: &mut Engine, form: u32) -> u32 {
-    e.call(
-        DYNAMIC_CAST,
-        &args![form, 0u32, TESFORM_TYPE, CARAVAN_DECK_TYPE, 0u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(TESFORM_TYPE),
+            crate::word_as(CARAVAN_DECK_TYPE),
+            0u32
+        )
     )
-    .u32()
 }
 
 // Typed from 0059bd50
@@ -178,7 +211,11 @@ pub fn deck_copy(e: &mut Engine, this: Ptr, form: u32) {
         if list == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
             break;
         }
-        e.call(LIST_POP, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
     e.with_stack(4, |e, item| {
         let mut node = e.call(LIST_HEAD, &args![source]).u32();
@@ -193,7 +230,15 @@ pub fn deck_copy(e: &mut Engine, this: Ptr, form: u32) {
             let list = e.mem.u32(base + 0x24);
             if list == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
                 let list = e.mem.u32(base + 0x24);
-                e.call(LIST_INSERT, &args![list, item]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6c60,
+                    crate::interface::small_units::fn_00726c60(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(item)
+                    )
+                );
             } else {
                 let list = e.mem.u32(base + 0x24);
                 e.call(LIST_ADD, &args![list, item]);
@@ -201,10 +246,18 @@ pub fn deck_copy(e: &mut Engine, this: Ptr, form: u32) {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
     });
-    let value = e.call(VALUE_AT_28, &args![source]).u32();
+    let value = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_10d0,
+        crate::forms::unplaced_members::member_28(e, crate::word_as(source))
+    );
     let word = e.mem.u32(value);
     e.mem.set_u32(base + 0x28, word);
-    let id = e.call(FORM_TYPE, &args![source]).u32();
+    let id = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(source))
+    ));
     e.call(0x004f_15a0, &args![this, id]);
 }
 
@@ -245,9 +298,22 @@ pub fn deck_differs(e: &mut Engine, this: Ptr, form: u32) -> bool {
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    let value = e.call(VALUE_AT_28, &args![other]).u32();
-    e.call(MEMCMP, &args![this.addr() + 0x28, value, 4u32])
-        .u32()
+    let value = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_10d0,
+        crate::forms::unplaced_members::member_28(e, crate::word_as(other))
+    );
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_4835,
+        crate::crt::mem::memcmp(
+            e,
+            crate::word_as(this.addr() + 0x28),
+            crate::word_as(value),
+            4u32
+        )
+    ))
+    .u32()
         != 0
 }
 
@@ -296,11 +362,15 @@ pub fn card_base_scalar_deleting_destructor_thunk(e: &mut Engine, this: Ptr, fla
 // Typed from 0059bf80
 /// Thunk: `this` moved back by 0x78, jumping to `005a7770`.
 pub fn card_base_sum_thunk(e: &mut Engine, this: Ptr, value: u32) -> u32 {
-    e.call(
-        SUM_THUNK_TARGET,
-        &args![this.addr().wrapping_sub(0x78), value],
-    )
-    .u32()
+    u32::from(typed_call!(
+        crate::forms::FAMILY,
+        0x005a_7770,
+        crate::forms::load_screen::one_term_sum(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x78)),
+            crate::word_as(value)
+        )
+    ))
 }
 
 // Typed from 0059bf90

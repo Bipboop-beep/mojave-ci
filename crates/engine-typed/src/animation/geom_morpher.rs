@@ -108,8 +108,6 @@ const INTERP_ITEM_CONSTRUCT: u32 = 0x00a3_a940;
 /// The base class's `RegisterStreamables`, `IsEqual` and `SaveBinary` (`00a2f8b0`,
 /// `00c283f0`, `00c27120`).
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a2_f8b0;
-const BASE_IS_EQUAL: u32 = 0x00c2_83f0;
-const BASE_SAVE_BINARY: u32 = 0x00c2_7120;
 /// `NiFloatInterpolator::NiFloatInterpolator(float)` (`00a3c390`) and
 /// `NiFloatInterpolator::SetPoseValue` (`00a3c500`).
 const FLOAT_INTERPOLATOR_CONSTRUCT_VALUE: u32 = 0x00a3_c390;
@@ -721,7 +719,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: u32) {
 /// count (`008d3ed0`, asked again after each): both or neither interpolator, the other's
 /// interpolator `IsEqual` this one's, and equal weights (unordered is unequal).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        crate::particles::FAMILY,
+        0x00c2_83f0,
+        crate::particles::reset_on_loop::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return false;
     }
     let this = this.addr();
@@ -966,7 +968,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// byte (written from the argument's own stack word, its low byte), the target count (4 bytes; 0
 /// without morph data), then per item its interpolator's link ID and its weight (4 bytes).
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00c2_7120,
+        crate::particles::reset_on_loop::save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let this = this.addr();
     let stream = stream.addr();
     // Frame: the count +0, the component size word +4, the argument word +8.

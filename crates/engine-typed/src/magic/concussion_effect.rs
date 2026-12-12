@@ -35,8 +35,6 @@ image! {
     }
 }
 
-/// The `ConcussionEffect` constructor `0080bc70` (`thiscall`, three words).
-const CONCUSSION_EFFECT_CONSTRUCTOR: u32 = 0x0080_bc70;
 /// `0059bb30` (`thiscall`): the effect's magic target.
 const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
 /// The `Setting` whose value the timer must exceed (`011d1ba4`).
@@ -88,11 +86,18 @@ pub fn concussion_effect_copy(e: &mut Engine, this: Ptr<ConcussionEffect>) -> u3
         let caster = e.get(this, ConcussionEffect::pCaster);
         let spell = e.get(this, ConcussionEffect::pSpell);
         let effect = e.get(this, ConcussionEffect::pEffect);
-        e.call(
-            CONCUSSION_EFFECT_CONSTRUCTOR,
-            &args![block, caster, spell, effect],
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_bc70,
+            crate::magic::effect_classes::concussion_effect_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(caster),
+                crate::word_as(spell),
+                crate::word_as(effect)
+            )
         )
-        .u32()
+        .addr()
     } else {
         0
     };

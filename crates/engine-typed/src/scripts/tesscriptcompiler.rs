@@ -168,9 +168,6 @@ const CONSOLE_END_OPCODE: u32 = 0x0119_08f0;
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
-const STRING_ASSIGN: u32 = 0x0043_8390;
-/// The list helpers: remove the first item, add at the tail, construct, destruct.
-const LIST_POP_FIRST: u32 = 0x0063_f7b0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 /// The addresses of a compile data's lists: variables (+0x3C), referenced objects (+0x44) and
 /// lines (+0x50).
@@ -304,7 +301,11 @@ fn empty_list_with(e: &mut Engine, this: u32, list_of: u32, how: ItemDelete) {
                 }
             }
         }
-        e.call(LIST_POP_FIRST, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
 }
 
@@ -856,7 +857,15 @@ pub fn script_compiler_compile_partial_script(
             let compiler_name = e
                 .mem
                 .u32(COMPILER_NAMES.wrapping_add(index.wrapping_mul(4)));
-            e.call(STRING_ASSIGN, &args![base + 0xc, compiler_name]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_8390,
+                crate::extra_data::object_templates::fn_00438390(
+                    e,
+                    crate::word_as(base + 0xc),
+                    crate::word_as(compiler_name)
+                )
+            );
         }
         let text = typed_call!(
             crate::ai_queries::FAMILY,
@@ -1801,8 +1810,6 @@ const EXPRESSION_ERRORS: u32 = 0x0118_c594;
 const BLOCK_TYPES: u32 = 0x0118_e2f0;
 /// The output offset of the jump word of the `begin` block being compiled (`011cadbc`).
 const BLOCK_JUMP: u32 = 0x011c_adbc;
-/// `005e28b0`: constructs a `ScriptVariable` in a new 0x20-byte block.
-const VARIABLE_CONSTRUCT: u32 = 0x005e_28b0;
 /// The 0x4000-byte limit of a compiled script.
 const MAX_SCRIPT_SIZE: u32 = 0x4000;
 
@@ -2094,7 +2101,12 @@ pub fn script_compiler_compile_line(
                 )
                 .addr();
                 let variable = if block != 0 {
-                    e.call(VARIABLE_CONSTRUCT, &args![block]).u32()
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_28b0,
+                        crate::forms::run_005e::construct_script_variable(e, crate::word_as(block))
+                    )
+                    .addr()
                 } else {
                     0
                 };

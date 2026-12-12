@@ -60,7 +60,6 @@ const MOTOR1_LOAD: u32 = 0x00cf_41c0;
 const MOTOR1_SAVE: u32 = 0x00cf_4260;
 const MOTOR2_CONSTRUCT: u32 = 0x00cf_43b0;
 const MOTOR2_LOAD: u32 = 0x00cf_4400;
-const MOTOR2_SAVE: u32 = 0x00cf_4490;
 const MOTOR3_CONSTRUCT: u32 = 0x00cf_45d0;
 const MOTOR3_LOAD: u32 = 0x00cf_4600;
 const MOTOR3_SAVE: u32 = 0x00cf_4670;
@@ -790,7 +789,15 @@ pub fn hk_constraint_cinfo_save_motor(e: &mut Engine, motor: Ptr, stream: u32) {
     stream_transfer(e, writer, 0xc, motor.addr() + 8, 1);
     match e.mem.i8(motor.addr() + 8) {
         1 => e.call(MOTOR1_SAVE, &args![motor, stream]),
-        2 => e.call(MOTOR2_SAVE, &args![motor, stream]),
+        2 => engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_4490,
+            crate::havok::velocity_constraint_motor::save_binary(
+                e,
+                crate::word_as(motor),
+                crate::word_as(stream)
+            )
+        )),
         3 => e.call(MOTOR3_SAVE, &args![motor, stream]),
         _ => engine_core::Ret::default(),
     };

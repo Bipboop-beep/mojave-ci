@@ -51,7 +51,6 @@ const WORLD_OBJECT_VTABLE: u32 = 0x0103_0394;
 const WORLD_OBJECT_WORD_10: u32 = 0x10;
 const WORLD_OBJECT_COUNT: u32 = 0x0126_810c;
 const WORLD_OBJECT_RTTI: u32 = 0x0126_8110;
-const WORLD_OBJECT_DESTRUCT: u32 = 0x00c8_5790;
 const WORLD_OBJECT_SIZE: u32 = 0x14;
 /// `bhkEntity`: its vtable, instance counter, `NiRTTI`, destructor and size.
 const ENTITY_VTABLE: u32 = 0x0103_02bc;
@@ -63,7 +62,6 @@ const ENTITY_SIZE: u32 = 0x14;
 /// creation info, its instance counter, `NiRTTI`, destructor and size.
 const RIGID_BODY_VTABLE: u32 = 0x0103_01b4;
 const RIGID_BODY_MEMBER: u32 = 0x14;
-const RIGID_BODY_MEMBER_NEW: u32 = 0x004e_e810;
 const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const RIGID_BODY_COUNT: u32 = 0x0126_81bc;
 const RIGID_BODY_RTTI: u32 = 0x0126_81c0;
@@ -206,7 +204,11 @@ pub fn rigid_body_new(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0056_d410, entity_new(e, this));
     e.mem.set_u32(this.addr(), RIGID_BODY_VTABLE);
     let member = this.addr().wrapping_add(RIGID_BODY_MEMBER);
-    e.call(RIGID_BODY_MEMBER_NEW, &args![member]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_e810,
+        crate::dispatch::decal_node::list_node_construct(e, crate::word_as(member))
+    );
     e.call(RIGID_BODY_INIT, &args![this, cinfo]);
     count_up(e, RIGID_BODY_COUNT);
     this
@@ -251,7 +253,11 @@ pub fn world_object_force_add(e: &mut Engine, this: Ptr, world: u32) -> u32 {
 // Typed from 0056d4c0
 /// `bhkWorldObject`'s scalar deleting destructor (`thiscall(this, flags)`, `RET 4`).
 pub fn world_object_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(WORLD_OBJECT_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5790,
+        crate::havok::world_object::destruct(e, crate::word_as(this))
+    );
     free_if_asked(e, this, flags, WORLD_OBJECT_SIZE)
 }
 

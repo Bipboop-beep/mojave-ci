@@ -60,8 +60,6 @@ const TASK_MAP_CTOR: u32 = 0x006c_60a0;
 const TASK_MAP_DTOR: u32 = 0x006c_6b80;
 const RIGID_BODY_MAP_CTOR: u32 = 0x006c_6070;
 const RIGID_BODY_MAP_DTOR: u32 = 0x006c_6a80;
-const UPDATE_LIST_CTOR: u32 = 0x004e_e810;
-const UPDATE_LIST_DTOR: u32 = 0x004e_e840;
 const QUEUE_CTOR: u32 = 0x006c_6450;
 const QUEUE_DTOR: u32 = 0x006c_6680;
 const TASK_ARRAY_CTOR: u32 = 0x006c_6c10;
@@ -530,7 +528,14 @@ pub fn manager_new(e: &mut Engine, this: Ptr) -> Ptr {
         0x0096_a2d0,
         crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + QUEUED_REFS_TO_REMOVE))
     );
-    e.call(UPDATE_LIST_CTOR, &args![base + OBSTACLES_UPDATE_LIST]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_e810,
+        crate::dispatch::decal_node::list_node_construct(
+            e,
+            crate::word_as(base + OBSTACLES_UPDATE_LIST)
+        )
+    );
     e.call(QUEUE_CTOR, &args![base + QUEUE_ADD, 7u32, 8u32]);
     e.call(QUEUE_CTOR, &args![base + QUEUE_REMOVE, 7u32, 8u32]);
     e.call(
@@ -657,7 +662,11 @@ pub fn manager_delete(e: &mut Engine, this: Ptr) {
     );
     e.call(QUEUE_DTOR, &args![base + QUEUE_REMOVE]);
     e.call(QUEUE_DTOR, &args![base + QUEUE_ADD]);
-    e.call(UPDATE_LIST_DTOR, &args![base + OBSTACLES_UPDATE_LIST]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_e840,
+        crate::dispatch::decal_node::destroy_list(e, crate::word_as(base + OBSTACLES_UPDATE_LIST))
+    );
     typed_call!(
         scene::FAMILY,
         0x0046_ffb0,

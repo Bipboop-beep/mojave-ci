@@ -386,7 +386,7 @@ pub fn roulette_menu_scalar_deleting_destructor(
     this: Ptr<RouletteMenu>,
     flags: u32,
 ) -> Ptr<RouletteMenu> {
-    fn_007b9020(e, this);
+    e.call(0x007b_9020, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -590,8 +590,8 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<RouletteMenu>
         }
     }
     e.set(this, RouletteMenu::iNextModelIndex, 3);
-    roulette_menu_reset_bet_chips(e, this);
-    roulette_menu_set_bet_chip(e, this);
+    e.call(0x007b_f7a0, &engine_core::args![this]);
+    e.call(0x007b_f840, &engine_core::args![this]);
     reset_model_translate(e);
     let table = e.get(this, RouletteMenu::pRouletteTableGeometry);
     let manager = e
@@ -643,7 +643,7 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<RouletteMenu>
     let node = model(e);
     let scene = e.call(SCENE_00450B80, &args![1u32]).u32();
     e.call(ADD_ALL_LIGHTS_FROM_NODE, &args![scene, node, radius]);
-    roulette_menu_prepare_bet_tiles(e, this);
+    e.call(0x007b_9c40, &engine_core::args![this]);
 }
 
 /// Appends a number to a bet tile record's list (`005ae3d0` given the address of a local
@@ -1663,8 +1663,8 @@ fn play_sound(e: &mut Engine, name: u32) {
 /// with `FLD`).
 fn tile_alpha(e: &mut Engine, index: u32, alpha_at: u32) {
     let alpha = x87_quiet_bits(e.global::<u32>(alpha_at));
-    let menu = Ptr::new(roulette_menu(e));
-    roulette_menu_set_tile_text_alpha(e, menu, index, alpha);
+    let menu: Ptr = Ptr::new(roulette_menu(e));
+    e.call(0x007b_f710, &engine_core::args![menu, index, alpha]);
 }
 
 /// `Tile::Poke(trait, 1.0)` then `SetInt(trait, value)` on the open menu's tile at an offset
@@ -1907,7 +1907,7 @@ pub fn roulette_menu_create(
     let created = roulette_menu(e) != 0 && {
         let menu = roulette_menu(e);
         let class = e.vcall(menu, 0x34, &args![]).u32();
-        class == fn_007bc820(e)
+        class == e.call(0x007b_c820, &[]).u32()
     };
     if !created {
         let menu = roulette_menu(e);
@@ -1938,7 +1938,7 @@ pub fn roulette_menu_create(
     e.set(me, RouletteMenu::iLuckValue, luck);
     e.set(me, RouletteMenu::iTotalBet, 0);
     e.call(MENU_SET_MENU_TILE, &args![me, tile, 0u32]);
-    if !fn_007bc830(e, me) {
+    if !e.call(0x007b_c830, &engine_core::args![me]).bool() {
         e.call(DEBUG_MESSAGE, &args![CREATION_FAILED_TEXT]);
         e.set(me, RouletteMenu::eRouletteState, 5);
         return 0;
@@ -2023,7 +2023,7 @@ pub fn roulette_menu_create(
         .u32();
     e.call(TILE_ADD_NEEDS_UPDATE, &args![child, 8u32]);
     let me = Ptr::<RouletteMenu>::new(roulette_menu(e));
-    fn_007bf9e0(e, me);
+    e.call(0x007b_f9e0, &engine_core::args![me]);
     for (offset, setting) in CREATE_LABELS {
         let text = e.call(SETTING_STRING, &args![setting]).u32();
         let target = e.mem.u32(roulette_menu(e) + offset);
@@ -2040,7 +2040,7 @@ pub fn roulette_menu_create(
         tile_alpha(e, index, HIDDEN_ALPHA_0101E704);
     }
     let me = Ptr::<RouletteMenu>::new(roulette_menu(e));
-    roulette_menu_prepare_3d_elements(e, me);
+    e.call(0x007b_94c0, &engine_core::args![me]);
     let me = roulette_menu(e);
     e.call(MENU_PREP_FOR_VISIBILITY, &args![me, 0u32]);
     tile
@@ -2064,10 +2064,10 @@ pub fn roulette_menu_do_click(e: &mut Engine, this: Ptr<RouletteMenu>, id: u32, 
     }
     match id.wrapping_sub(3) {
         0 => {
-            let index = roulette_menu_get_bet_index(e, this);
+            let index = e.call(0x007b_f390, &engine_core::args![this]).u32();
             if (index as i32) >= 0x9f
                 || e.get(this, RouletteMenu::iTotalBet) >= e.get(this, RouletteMenu::iMaxBet)
-                || !roulette_menu_set_bet(e, this, index)
+                || !e.call(0x007b_ed70, &engine_core::args![this, index]).bool()
             {
                 return;
             }
@@ -2103,8 +2103,10 @@ pub fn roulette_menu_do_click(e: &mut Engine, this: Ptr<RouletteMenu>, id: u32, 
             }
         }
         1 => {
-            let index = roulette_menu_get_bet_index(e, this);
-            if (index as i32) >= 0x9f || !roulette_menu_remove_bet(e, this, index) {
+            let index = e.call(0x007b_f390, &engine_core::args![this]).u32();
+            if (index as i32) >= 0x9f
+                || !e.call(0x007b_f150, &engine_core::args![this, index]).bool()
+            {
                 return;
             }
             play_sound(e, SOUND_REMOVE_01076294);
@@ -2130,7 +2132,7 @@ pub fn roulette_menu_do_click(e: &mut Engine, this: Ptr<RouletteMenu>, id: u32, 
             if list == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
                 return;
             }
-            fn_007bf670(e, this);
+            e.call(0x007b_f670, &engine_core::args![this]);
             for index in [5u32, 4, 3, 6, 7, 8] {
                 tile_alpha(e, index, HIDDEN_ALPHA_0101E704);
             }
@@ -2180,7 +2182,9 @@ pub fn roulette_menu_do_click(e: &mut Engine, this: Ptr<RouletteMenu>, id: u32, 
             tile_alpha(e, 6, CURSOR_FADE_01023CD8);
             finish_bet_change(e, this, previous, false);
         }
-        5 => roulette_menu_close(e),
+        5 => {
+            e.call(0x007b_9480, &[]);
+        }
         _ => {}
     }
 }
@@ -2227,7 +2231,7 @@ fn finish_bet_change(e: &mut Engine, this: Ptr<RouletteMenu>, previous: i32, rai
         }
     }
     if e.get(this, RouletteMenu::iNumBetsSet) != 10 {
-        roulette_menu_set_bet_chip(e, this);
+        e.call(0x007b_f840, &engine_core::args![this]);
     }
     if previous != e.get(this, RouletteMenu::iCurrentBet) {
         play_sound(e, SOUND_CHANGE_0107627C);
@@ -2519,7 +2523,7 @@ fn idle_spin(e: &mut Engine, this: Ptr<RouletteMenu>) {
         );
         e.set(this, RouletteMenu::bCleanTable, true);
         let result = e.get(this, RouletteMenu::iResultValue) as u32;
-        roulette_menu_shift_wheel_texture(e, this, result);
+        e.call(0x007b_f570, &engine_core::args![this, result]);
     }
     e.with_stack(0xc, |e, point| {
         let time = x87_quiet_bits(e.global::<u32>(SPIN_TIME_011DA904));
@@ -2535,7 +2539,7 @@ fn idle_spin(e: &mut Engine, this: Ptr<RouletteMenu>) {
     let half = x87_div(length, two);
     let time = x87_load32(e.global::<u32>(SPIN_TIME_011DA904));
     if time > half && e.get(this, RouletteMenu::bCleanTable) {
-        roulette_menu_reset_bet_chips(e, this);
+        e.call(0x007b_f7a0, &engine_core::args![this]);
         e.set(this, RouletteMenu::iNextModelIndex, 3);
         let cursor = model_child(e, 2);
         let translate = e.call(LOCAL_TRANSLATE_0043C490, &args![cursor]).u32();
@@ -2550,7 +2554,7 @@ fn idle_spin(e: &mut Engine, this: Ptr<RouletteMenu>) {
             x87_quiet_bits(y),
             0.0f32.to_bits(),
         );
-        roulette_menu_set_bet_chip(e, this);
+        e.call(0x007b_f840, &engine_core::args![this]);
         e.set(this, RouletteMenu::bCleanTable, false);
     }
     let sequence = animation(e);
@@ -2665,7 +2669,7 @@ fn idle_payout(e: &mut Engine, this: Ptr<RouletteMenu>, other: i32) {
     let data = e.global::<u32>(CASINO_DATA_011DA87C);
     let won_total = (e.mem.u32(data.wrapping_add(4)) as i32).wrapping_add(winnings);
     e.mem.set_u32(data.wrapping_add(4), won_total as u32);
-    fn_007bf9e0(e, this);
+    e.call(0x007b_f9e0, &engine_core::args![this]);
     e.with_stack(0x104, |e, buffer| {
         let buffer = buffer.addr();
         if winnings > 0 {
@@ -2756,7 +2760,7 @@ fn idle_payout(e: &mut Engine, this: Ptr<RouletteMenu>, other: i32) {
         }
     }
     if e.get(this, RouletteMenu::bRunScriptOnExit) {
-        roulette_menu_close(e);
+        e.call(0x007b_9480, &[]);
     }
     tile_alpha(e, 6, CURSOR_FADE_01023CD8);
 }
@@ -2848,7 +2852,7 @@ fn idle_betting(e: &mut Engine, this: Ptr<RouletteMenu>, x: u32, y: u32) {
             let next = e.get(this, RouletteMenu::iNextModelIndex) as u32;
             reset_child_translate(e, next.wrapping_add(10));
         }
-        let index = roulette_menu_get_bet_index(e, this);
+        let index = e.call(0x007b_f390, &engine_core::args![this]).u32();
         if (index as i32) < 0x9f {
             let face = e.get(this, RouletteMenu::pCurrentBetFace);
             if face != 0 {
@@ -2944,7 +2948,7 @@ fn idle_betting(e: &mut Engine, this: Ptr<RouletteMenu>, x: u32, y: u32) {
     }
     if e.get(this, RouletteMenu::iChipCount) < e.get(this, RouletteMenu::iMinBet) {
         refuse(e, 0x011d_2424);
-        roulette_menu_close(e);
+        e.call(0x007b_9480, &[]);
     }
 }
 
@@ -3009,7 +3013,7 @@ pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr<RouletteMenu>, index: u32
             e.call(LIST_APPEND, &args![list, bet_slot]);
         }
     });
-    roulette_menu_set_bet_chip(e, this);
+    e.call(0x007b_f840, &engine_core::args![this]);
     let count = e.get(this, RouletteMenu::iNumBetsSet).wrapping_add(1);
     e.set(this, RouletteMenu::iNumBetsSet, count);
     let next = e.get(this, RouletteMenu::iNextModelIndex).wrapping_add(1);
@@ -3024,7 +3028,9 @@ pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr<RouletteMenu>, index: u32
     }
     loop {
         let next = e.get(this, RouletteMenu::iNextModelIndex) as u32;
-        if fn_007bf530(e, this, next) || e.get(this, RouletteMenu::iNumBetsSet) >= 10 {
+        if e.call(0x007b_f530, &engine_core::args![this, next]).bool()
+            || e.get(this, RouletteMenu::iNumBetsSet) >= 10
+        {
             break;
         }
         let next = e.get(this, RouletteMenu::iNextModelIndex).wrapping_add(1);
@@ -3051,7 +3057,7 @@ pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr<RouletteMenu>, index: u32
                 0.0f32.to_bits(),
             );
         }
-        roulette_menu_set_bet_chip(e, this);
+        e.call(0x007b_f840, &engine_core::args![this]);
     }
     if e.get(this, RouletteMenu::iTotalBet)
         .wrapping_add(e.get(this, RouletteMenu::iCurrentBet))
@@ -3092,12 +3098,12 @@ pub fn roulette_menu_remove_bet(e: &mut Engine, this: Ptr<RouletteMenu>, index: 
             e.set(this, RouletteMenu::iTotalBet, total);
             let bet = node_item(e, node);
             let model_index = e.mem.u32(bet.wrapping_add(8));
-            fn_007bf480(e, this, model_index);
+            e.call(0x007b_f480, &engine_core::args![this, model_index]);
             if e.get(this, RouletteMenu::iNumBetsSet) == 10 {
                 let bet = node_item(e, node);
                 let model_index = e.mem.u32(bet.wrapping_add(8)) as i32;
                 e.set(this, RouletteMenu::iNextModelIndex, model_index);
-                roulette_menu_set_bet_chip(e, this);
+                e.call(0x007b_f840, &engine_core::args![this]);
                 let next = e.get(this, RouletteMenu::iNextModelIndex) as u32;
                 let chip = model_child(e, next);
                 let translate = e.call(LOCAL_TRANSLATE_0043C490, &args![chip]).u32();

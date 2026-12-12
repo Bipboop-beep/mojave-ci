@@ -28,7 +28,6 @@ const MODEL_SAVE: u32 = 0x0048_a520;
 const TEXTURE_SAVE: u32 = 0x0048_e370;
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
-const EQUIP_TYPE_SAVE: u32 = 0x0047_9350;
 /// The chunk tags `MODL`, `MODT`, `MODS` and `ICON`.
 const TAG_MODL: u32 = 0x4c44_4f4d;
 const TAG_MODT: u32 = 0x5444_4f4d;
@@ -57,7 +56,11 @@ pub fn save_components(e: &mut Engine, this: u32) {
     e.call(TEXTURE_SAVE, &args![this.wrapping_add(0x3c), TAG_ICON]);
     e.call(SCRIPT_SAVE, &args![this.wrapping_add(0x48)]);
     e.call(DESTRUCTIBLE_SAVE, &args![this.wrapping_add(0x64)]);
-    e.call(EQUIP_TYPE_SAVE, &args![this.wrapping_add(0x5c)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_9350,
+        crate::forms::bgs_equip_type::save(e, crate::word_as(this.wrapping_add(0x5c)))
+    );
     typed_call!(
         forms::FAMILY,
         0x0048_5e00,

@@ -269,7 +269,13 @@ fn forget_flee_target(e: &mut Engine, high: u32, target: u32) {
     if package != 0 && package_type(e, package) == 0x16 {
         flee = package;
     }
-    if flee != 0 && e.call(0x005e_3fc0, &args![flee]).u32() == target {
+    if flee != 0
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x005e_3fc0,
+            crate::forms::run_005e::impact_set_id(e, crate::word_as(flee))
+        ) == target
+    {
         e.call(0x0099_4ef0, &args![flee, 0u32]);
     }
     typed_call!(
@@ -603,8 +609,17 @@ pub fn null_out_target_ref(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
                 e.mem.set_u32(other.wrapping_add(0xfc), 0);
             }
             if high == 0 {
-                if e.call(0x005e_3fa0, &args![object]).u32() != 0
-                    && target == e.call(0x005e_3fa0, &args![object]).u32()
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_3fa0,
+                    crate::forms::run_005e::explosion_id(e, crate::word_as(object))
+                ) != 0
+                    && target
+                        == typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_3fa0,
+                            crate::forms::run_005e::explosion_id(e, crate::word_as(object))
+                        )
                 {
                     e.vcall(object, 0x288, &[]);
                 }

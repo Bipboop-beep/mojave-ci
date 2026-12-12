@@ -21,7 +21,6 @@ const QUERY_PERFORMANCE_COUNTER: u32 = 0x00fd_f0a0;
 /// Whether the interface's debug text is shown (the profiler runs then).
 const DEBUG_TEXT_SHOWN: u32 = 0x0070_2fc0;
 const DELETE_LOCALS: u32 = 0x0041_af70;
-const ADD_PROFILER_TIME: u32 = 0x005e_1140;
 const ALLOCATE: u32 = 0x0040_1000;
 /// `CExpression`'s destructor.
 const EXPRESSION_DESTRUCT: u32 = 0x0048_3710;
@@ -32,8 +31,6 @@ const EVALUATE_LINE: u32 = 0x005e_1550;
 /// parser and the operand reader (`overridable.tsv`).
 const SCRIPT_LOG: u32 = 0x005b_5e40;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
-const REPORT_ERROR: u32 = 0x005e_2410;
-const SET_ERROR_CODE: u32 = 0x005e_24b0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 const READ_OPERAND: u32 = 0x005a_c7a0;
@@ -341,7 +338,15 @@ pub fn run_lines(
                         (e.mem.u64(now.addr()) as i64).wrapping_sub(e.mem.u64(start.addr()) as i64);
                     let frequency = e.mem.u64(PROFILER_FREQUENCY) as i64;
                     let seconds = seconds_of(ticks, frequency);
-                    e.call(ADD_PROFILER_TIME, &args![script, seconds]);
+                    typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005e_1140,
+                        crate::scripts::run_manager::profiler_add_seconds(
+                            e,
+                            crate::word_as(script),
+                            crate::word_as(seconds)
+                        )
+                    );
                 });
             }
             let changed = e.mem.u8(me + 0xa1);
@@ -532,20 +537,22 @@ pub fn read_line(
             let script_name = name_of(e, script.addr());
             if descriptor != 0 {
                 let command_name = e.mem.u32(descriptor);
-                e.call(
-                    REPORT_ERROR,
-                    &args![
-                        this,
-                        script,
-                        REFERENCE_COMMAND_UNKNOWN,
-                        command_name,
-                        script_name
-                    ],
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005e_2410,
+                    crate::scripts::run_manager::report_error(
+                        e, this.cast(), script.cast(), REFERENCE_COMMAND_UNKNOWN,
+                        crate::scripts::run_manager::VarArgs(vec![command_name, script_name])
+                    ); words this, script, REFERENCE_COMMAND_UNKNOWN, command_name, script_name
                 );
             } else {
-                e.call(
-                    REPORT_ERROR,
-                    &args![this, script, REFERENCE_UNKNOWN, script_name],
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005e_2410,
+                    crate::scripts::run_manager::report_error(
+                        e, this.cast(), script.cast(), REFERENCE_UNKNOWN,
+                        crate::scripts::run_manager::VarArgs(vec![script_name])
+                    ); words this, script, REFERENCE_UNKNOWN, script_name
                 );
             }
             return false;
@@ -1042,7 +1049,16 @@ fn evaluate_condition(e: &mut Engine, at: &Line) -> bool {
         }
         let succeeded =
             if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, expression)) != 0 {
-                e.call(SET_ERROR_CODE, &args![this, at.script, 6u32]);
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005e_24b0,
+                    crate::scripts::run_manager::set_error_code(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(at.script),
+                        6u32
+                    )
+                );
                 let name = name_of(e, at.script.addr());
                 e.call(SCRIPT_LOG, &args![CONDITION_ERROR, name, at.line]);
                 // 005e1f0b: JIP LN NVSE's O7 seam jumps past the clear.

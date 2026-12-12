@@ -31,43 +31,19 @@ const LIST_NODE_SIZE: u32 = 8;
 /// The node's fields.
 const DECAL_LIST: u32 = 0xac;
 const SKINNED: u32 = 0xb0;
-/// The `NiNode` base's constructor (`00a5ecb0`) and destructor body (`00a5e930`).
-const NI_NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-const NI_NODE_DESTRUCT: u32 = 0x00a5_e930;
 /// List operations: an add (`005ae3d0`), a removal of an entry (`00905330`), a node's emptiness
 /// (`004a4460`), the list's clear (`004ee920`), a holder's object removal (`00631620`) and the
 /// head removal (`004ee8a0`, this module's).
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_REMOVE_ENTRY: u32 = 0x0090_5330;
-const LIST_NODE_IS_EMPTY: u32 = 0x004a_4460;
 const LIST_CLEAR: u32 = 0x004e_e920;
-const LIST_REMOVE: u32 = 0x0063_1620;
-/// Pointer holders: construct (`00633c90`), release (`0045cec0`), assign a raw word (`0066b0d0`)
-/// and assign another holder (`006e5cc0`).
-const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const POINTER_DESTRUCT: u32 = 0x0045_cec0;
-const POINTER_ASSIGN_RAW: u32 = 0x0066_b0d0;
-const POINTER_ASSIGN: u32 = 0x006e_5cc0;
-/// The game's allocator (`00401000`) and its free (`00401030`), and `NiMemObject`'s new and
-/// sized delete (`00aa13e0`, `00aa1460`).
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
-const NI_OPERATOR_NEW: u32 = 0x00aa_13e0;
-const NI_OPERATOR_DELETE: u32 = 0x00aa_1460;
 /// A test on the node (`004b2960`), the update data's constructor (`0043d410`), the object's
 /// set from a struct (`00a59c60`), its property getter (`00a59d30`), the child attach and detach
 /// (`00a5ed10`, `00a5e780`), its cull (`00a59e00`), the set from a pointed word (`00a5b950`),
 /// the skinned node's value (`004a2c60`) and the child count (`0043b480`).
 const NODE_IS_ACTIVE: u32 = 0x004b_2960;
-const SMALL_STRUCT_CONSTRUCT: u32 = 0x0043_d410;
-const SET_FROM_STRUCT: u32 = 0x00a5_9c60;
-const GET_PROPERTY: u32 = 0x00a5_9d30;
-const NODE_ATTACH_CHILD: u32 = 0x00a5_ed10;
-const NODE_DETACH_CHILD: u32 = 0x00a5_e780;
-const OBJECT_CULL: u32 = 0x00a5_9e00;
 const SET_FROM_POINTED_WORD: u32 = 0x00a5_b950;
 const SKINNED_NODE_VALUE: u32 = 0x004a_2c60;
-const NODE_CHILD_COUNT: u32 = 0x0043_b480;
 /// The slot a child answers its node with.
 const SLOT_CHILD_NODE: u32 = 0x98;
 
@@ -88,7 +64,11 @@ fn add_to_node_list(e: &mut Engine, node: u32) {
 /// children, the class's vtable, the decal list, and the node added to the global list. Answers
 /// `this`.
 pub fn construct(e: &mut Engine, this: u32) -> u32 {
-    e.call(NI_NODE_CONSTRUCT, &args![this, 0u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_ecb0,
+        crate::scene::node::node_new(e, crate::word_as(this), 0u32)
+    );
     e.mem.set_u32(this, DECAL_NODE_VTABLE);
     typed_call!(FAMILY, 0x004e_e390, make_decal_list(e, this));
     add_to_node_list(e, this);
@@ -108,7 +88,15 @@ pub fn get_rtti(_e: &mut Engine, _this: u32) -> u32 {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x004e_e1e0, destructor(e, this));
     if flags & 1 != 0 {
-        e.call(NI_OPERATOR_DELETE, &args![this, DECAL_NODE_SIZE]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(
+                e,
+                crate::word_as(this),
+                crate::word_as(DECAL_NODE_SIZE)
+            )
+        );
     }
     this
 }
@@ -119,17 +107,32 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 
 /// 12-byte struct (`0043d410`) passed to `00a59c60` on `source`, and the node added to the global
 /// list. Answers `this`.
 pub fn construct_from(e: &mut Engine, this: u32, source: u32, skinned: u8) -> u32 {
-    e.call(NI_NODE_CONSTRUCT, &args![this, 0u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_ecb0,
+        crate::scene::node::node_new(e, crate::word_as(this), 0u32)
+    );
     e.mem.set_u32(this, DECAL_NODE_VTABLE);
     e.mem.set_u8(at(this, SKINNED), skinned);
     typed_call!(FAMILY, 0x004e_e390, make_decal_list(e, this));
     e.vcall(source, 0xdc, &args![this, 1u32]);
     e.with_stack(12, |e, zero| {
-        e.call(
-            SMALL_STRUCT_CONSTRUCT,
-            &args![zero.addr(), 0.0f32.to_bits(), 0u32, 0u32],
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                zero.addr(),
+                crate::word_as(0.0f32.to_bits()),
+                0u8,
+                0u8
+            )
         );
-        e.call(SET_FROM_STRUCT, &args![source, zero.addr()]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(source), zero.addr())
+        );
     });
     add_to_node_list(e, this);
     this
@@ -147,7 +150,11 @@ pub fn destructor(e: &mut Engine, this: u32) {
     });
     let list = e.mem.u32(at(this, DECAL_LIST));
     if list != 0 {
-        while !e.call(LIST_NODE_IS_EMPTY, &args![list]).bool() {
+        while !typed_call!(
+            crate::scene::FAMILY,
+            0x004a_4460,
+            crate::scene::frame::list_is_empty(e, crate::word_as(list))
+        ) {
             let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
             typed_call!(FAMILY, 0x004e_e2e0, release_object(e, object));
@@ -156,7 +163,11 @@ pub fn destructor(e: &mut Engine, this: u32) {
         typed_call!(FAMILY, 0x004e_e360, free_list(e, Ptr::new(list), 1));
         e.mem.set_u32(at(this, DECAL_LIST), 0);
     }
-    e.call(NI_NODE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_e930,
+        crate::scene::node::node_drop(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004ee2e0
@@ -164,9 +175,29 @@ pub fn destructor(e: &mut Engine, this: u32) {
 /// then lowers the counter.
 pub fn release_object(e: &mut Engine, object: u32) {
     e.with_stack(4, |e, holder| {
-        e.call(POINTER_CONSTRUCT, &args![holder.addr(), object]);
-        e.call(LIST_REMOVE, &args![RELEASED_LIST, holder.addr()]);
-        e.call(POINTER_DESTRUCT, &args![holder.addr()]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(holder.addr()),
+                crate::word_as(object)
+            )
+        );
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0063_1620,
+            crate::pathing::obstacle_containers::obstacle_list_remove(
+                e,
+                crate::word_as(RELEASED_LIST),
+                crate::word_as(holder.addr())
+            )
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(holder.addr()))
+        );
     });
     let count = e.mem.u32(RELEASED_COUNT);
     e.mem.set_u32(RELEASED_COUNT, count.wrapping_sub(1));
@@ -178,7 +209,11 @@ pub fn release_object(e: &mut Engine, object: u32) {
 pub fn free_list(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x004e_e840, destroy_list(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -188,7 +223,11 @@ pub fn free_list(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// released (`0045cec0`).
 pub fn destroy_list(e: &mut Engine, this: Ptr) {
     e.call(LIST_CLEAR, &args![this]);
-    e.call(POINTER_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004ee390
@@ -196,11 +235,21 @@ pub fn destroy_list(e: &mut Engine, this: Ptr) {
 /// fails), stores it in the node and calls `00a5b950` on the node with the skinned node's value
 /// for a skinned node, else the word at `011c61d4`.
 pub fn make_decal_list(e: &mut Engine, this: u32) {
-    let block = e.call(ALLOCATE, &args![LIST_NODE_SIZE]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(LIST_NODE_SIZE))
+    )
+    .addr();
     let list = if block == 0 {
         0
     } else {
-        e.call(0x004e_e810, &args![block]).u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004e_e810,
+            crate::dispatch::decal_node::list_node_construct(e, crate::word_as(block))
+        )
+        .addr()
     };
     e.mem.set_u32(at(this, DECAL_LIST), list);
     let value = if e.mem.u8(at(this, SKINNED)) != 0 {
@@ -223,12 +272,25 @@ pub fn default_node_value(e: &mut Engine) -> u32 {
 /// (`004ee4b0`); then the node the slot returns is attached with `flag`.
 pub fn attach_child(e: &mut Engine, this: u32, child: u32, flag: u8) {
     let node = e.vcall(child, SLOT_CHILD_NODE, &args![]).u32();
-    let property = e.call(GET_PROPERTY, &args![node, 3u32]).u32();
+    let property = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(e, crate::word_as(node), crate::word_as(3u32))
+    );
     if property != 0 {
         typed_call!(FAMILY, 0x004e_e4b0, set_property_float(e, property, 1.0));
     }
     let node = e.vcall(child, SLOT_CHILD_NODE, &args![]).u32();
-    e.call(NODE_ATTACH_CHILD, &args![this, node, u32::from(flag)]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_ed10,
+        crate::scene::children::attach_child(
+            e,
+            crate::word_as(this),
+            crate::word_as(node),
+            u32::from(flag)
+        )
+    );
 }
 
 // Typed from 004ee4b0
@@ -240,7 +302,16 @@ pub fn set_property_float(e: &mut Engine, this: u32, value: f32) {
 // Typed from 004ee4d0
 /// `BGSDecalNode::AttachChild_ov2` (`thiscall(this, child, flag)`): `NiNode::AttachChild`.
 pub fn attach_child_ov2(e: &mut Engine, this: u32, child: u32, flag: u8) {
-    e.call(NODE_ATTACH_CHILD, &args![this, child, u32::from(flag)]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_ed10,
+        crate::scene::children::attach_child(
+            e,
+            crate::word_as(this),
+            crate::word_as(child),
+            u32::from(flag)
+        )
+    );
 }
 
 // Typed from 004ee4f0
@@ -249,9 +320,29 @@ pub fn attach_child_ov2(e: &mut Engine, this: u32, child: u32, flag: u8) {
 pub fn remove_object(e: &mut Engine, this: u32, object: u32) {
     let list = e.mem.u32(at(this, DECAL_LIST));
     e.with_stack(4, |e, holder| {
-        e.call(POINTER_CONSTRUCT, &args![holder.addr(), object]);
-        e.call(LIST_REMOVE, &args![list, holder.addr()]);
-        e.call(POINTER_DESTRUCT, &args![holder.addr()]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(holder.addr()),
+                crate::word_as(object)
+            )
+        );
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0063_1620,
+            crate::pathing::obstacle_containers::obstacle_list_remove(
+                e,
+                crate::word_as(list),
+                crate::word_as(holder.addr())
+            )
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(holder.addr()))
+        );
     });
 }
 
@@ -260,13 +351,25 @@ pub fn remove_object(e: &mut Engine, this: u32, object: u32) {
 /// null, released afterwards.
 pub fn detach_with_holder(e: &mut Engine, this: u32, object: u32) {
     e.with_stack(4, |e, holder| {
-        e.call(POINTER_CONSTRUCT, &args![holder.addr(), 0u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(holder.addr()),
+                engine_core::Ptr::new(0)
+            )
+        );
         typed_call!(
             FAMILY,
             0x004e_e5d0,
             detach_object(e, this, object, holder.addr())
         );
-        e.call(POINTER_DESTRUCT, &args![holder.addr()]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(holder.addr()))
+        );
     });
 }
 
@@ -277,7 +380,16 @@ pub fn detach_with_holder(e: &mut Engine, this: u32, object: u32) {
 pub fn detach_object(e: &mut Engine, this: u32, object: u32, holder: u32) {
     typed_call!(FAMILY, 0x004e_e4f0, remove_object(e, this, object));
     let node = e.vcall(object, SLOT_CHILD_NODE, &args![]).u32();
-    e.call(NODE_DETACH_CHILD, &args![this, node, holder]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_e780,
+        crate::scene::children::detach_child_out(
+            e,
+            crate::word_as(this),
+            crate::word_as(node),
+            crate::word_as(holder)
+        )
+    );
 }
 
 // Typed from 004ee610
@@ -290,19 +402,45 @@ pub fn on_visible(e: &mut Engine, this: u32, argument: u32) {
         return;
     }
     let mut cursor = e.mem.u32(at(this, DECAL_LIST));
-    while cursor != 0 && !e.call(LIST_NODE_IS_EMPTY, &args![cursor]).bool() {
+    while cursor != 0
+        && !typed_call!(
+            crate::scene::FAMILY,
+            0x004a_4460,
+            crate::scene::frame::list_is_empty(e, crate::word_as(cursor))
+        )
+    {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, cursor));
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
         let node = e.vcall(object, SLOT_CHILD_NODE, &args![]).u32();
         e.with_stack(4, |e, holder| {
-            e.call(POINTER_CONSTRUCT, &args![holder.addr(), node]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0063_3c90,
+                crate::animation::queued::pointer_init(
+                    e,
+                    crate::word_as(holder.addr()),
+                    crate::word_as(node)
+                )
+            );
             if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder.addr())) != 0 {
                 let target =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder.addr()));
-                e.call(OBJECT_CULL, &args![target, argument]);
+                typed_call!(
+                    crate::culling::FAMILY,
+                    0x00a5_9e00,
+                    crate::culling::visible::cull(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(argument)
+                    )
+                );
             }
             cursor = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, cursor));
-            e.call(POINTER_DESTRUCT, &args![holder.addr()]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0045_cec0,
+                crate::dispatch::refs::release_held(e, crate::word_as(holder.addr()))
+            );
         });
     }
 }
@@ -312,7 +450,11 @@ pub fn on_visible(e: &mut Engine, this: u32, argument: u32) {
 /// `operator new` and a default node built in them (null when the allocation fails). The
 /// argument is never read.
 pub fn create_clone(e: &mut Engine, _this: u32, _unused: u32) -> u32 {
-    let block = e.call(NI_OPERATOR_NEW, &args![DECAL_NODE_SIZE]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(DECAL_NODE_SIZE))
+    );
     if block == 0 {
         0
     } else {
@@ -329,7 +471,13 @@ pub fn clear_and_detach(e: &mut Engine, this: u32) {
         e.call(LIST_CLEAR, &args![list]);
     }
     let mut index = 0u32;
-    while index < e.call(NODE_CHILD_COUNT, &args![this]).u32() {
+    while index
+        < u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b480,
+            crate::dispatch::scene::child_count(e, crate::word_as(this))
+        ))
+    {
         e.vcall(this, 0xf0, &args![index]);
         index = index.wrapping_add(1);
     }
@@ -354,7 +502,11 @@ pub fn clear_all_nodes(e: &mut Engine) {
 /// Builds an empty list node: its item holder from null (`00633c90`) and the next link cleared.
 /// Answers `this`.
 pub fn list_node_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(POINTER_CONSTRUCT, &args![this, 0u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, crate::word_as(this), engine_core::Ptr::new(0))
+    );
     e.mem.set_u32(this.addr().wrapping_add(4), 0);
     this
 }
@@ -368,10 +520,22 @@ pub fn remove_head(e: &mut Engine, this: Ptr) {
     if second != 0 {
         let after = e.mem.u32(second.wrapping_add(4));
         e.mem.set_u32(this.addr().wrapping_add(4), after);
-        e.call(POINTER_ASSIGN, &args![this, second]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006e_5cc0,
+            crate::ai::movement::ni_pointer_assign(e, crate::word_as(this), crate::word_as(second))
+        );
         e.mem.set_u32(second.wrapping_add(4), 0);
         typed_call!(FAMILY, 0x004e_e360, free_list(e, Ptr::new(second), 1));
     } else {
-        e.call(POINTER_ASSIGN_RAW, &args![this, 0u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(this),
+                engine_core::Ptr::new(0)
+            )
+        );
     }
 }

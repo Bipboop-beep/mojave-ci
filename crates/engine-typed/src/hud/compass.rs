@@ -126,11 +126,9 @@ const EVENT: u32 = 0x005f_5950;
 const STAT_INCREMENT: u32 = 0x004d_5c60;
 const MARKER_HELPER: u32 = 0x0077_2aa0;
 const TARGET_LIST: u32 = 0x0095_2ba0;
-const TARGET_REFERENCE: u32 = 0x005c_bb70;
 const CLAMP: u32 = 0x0040_ebd0;
 const TILE_MENU: u32 = 0x00a0_3c90;
 const MENU_SHOWN: u32 = 0x0059_bb30;
-const VATS_TARGETS: u32 = 0x0059_5d10;
 const ACTOR_MODE: u32 = 0x0042_5fd0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_SORT: u32 = 0x0083_fd60;
@@ -728,7 +726,11 @@ pub fn update_compass(
         }
         let record = element_of(e, target_node);
         target_node = next_node(e, target_node);
-        let target = e.call(TARGET_REFERENCE, &args![record]).u32();
+        let target = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_bb70,
+            crate::scripts::commands::c::fn_005cbb70(e, crate::word_as(record))
+        );
         let actor_marker = target != 0
             && u32::from(typed_call!(
                 crate::dispatch::FAMILY,
@@ -841,7 +843,11 @@ pub fn update_compass(
         leaf::word_at_0(e, actor_ticks.addr() + 4)
     );
     let me = player(e);
-    let mut vats = e.call(VATS_TARGETS, &args![me]).u32();
+    let mut vats = typed_call!(
+        crate::forms::FAMILY,
+        0x0059_5d10,
+        crate::forms::media::media_list(e, crate::word_as(me))
+    );
     let me = player(e);
     let process = tick_process(e, me);
     let actor_mode = e.call(ACTOR_MODE, &args![process]).u8() != 0;

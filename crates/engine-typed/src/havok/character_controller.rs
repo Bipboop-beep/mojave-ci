@@ -604,7 +604,7 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 /// `NiPointer` release: `InterlockedDecrement(&object->m_uiRefCount)`, then
 /// `DeleteThis` (slot 4) when it reached 0.
-fn release_ni_object(e: &mut Engine, object: u32) {
+pub(super) fn release_ni_object(e: &mut Engine, object: u32) {
     let count = e
         .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
         .i32();
@@ -721,9 +721,6 @@ pub fn fn_00c6d4b0(e: &mut Engine, this: Ptr<Ctl>, height: f32) {
 
 /// The 16-byte vector at `01267e30` (zero in the exe).
 const ZERO_VECTOR: u32 = 0x0126_7e30;
-/// `bhkWorldObject::SetAVObject` (`00c85c10`) and the `bhkworldobject` pass (`00c85ce0`).
-const SET_AV_OBJECT: u32 = 0x00c8_5c10;
-const WORLD_OBJECT_PASS: u32 = 0x00c8_5ce0;
 /// `bhkshape` layer getter (`00c84f10`) and the layer-filter callback pointer.
 const SHAPE_LAYER: u32 = 0x00c8_4f10;
 const LAYER_CALLBACK: u32 = 0x0126_7bc8;
@@ -783,11 +780,27 @@ pub fn fn_00c6d670(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 pub fn fn_00c6d770(e: &mut Engine, this: Ptr<Ctl>, value: u32) {
     let phantom = e.get(this, Ctl::spShapePhantom);
     if phantom != 0 {
-        e.call(WORLD_OBJECT_PASS, &args![phantom, value]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5ce0,
+            crate::havok::world_object::set_filter_group(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(value)
+            )
+        );
     }
     let collision_box = e.get(this, Ctl::spCollisionBox);
     if collision_box != 0 {
-        e.call(WORLD_OBJECT_PASS, &args![collision_box, value]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5ce0,
+            crate::havok::world_object::set_filter_group(
+                e,
+                crate::word_as(collision_box),
+                crate::word_as(value)
+            )
+        );
     }
 }
 
@@ -795,11 +808,29 @@ pub fn fn_00c6d770(e: &mut Engine, this: Ptr<Ctl>, value: u32) {
 pub fn bhk_character_controller_set_ni_object(e: &mut Engine, this: Ptr<Ctl>, object: u32) {
     let phantom = e.get(this, Ctl::spShapePhantom);
     if phantom != 0 {
-        e.call(SET_AV_OBJECT, &args![phantom, object, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5c10,
+            crate::havok::world_object::set_av_object(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(object),
+                0u32
+            )
+        );
     }
     let collision_box = e.get(this, Ctl::spCollisionBox);
     if collision_box != 0 {
-        e.call(SET_AV_OBJECT, &args![collision_box, object, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5c10,
+            crate::havok::world_object::set_av_object(
+                e,
+                crate::word_as(collision_box),
+                crate::word_as(object),
+                0u32
+            )
+        );
     }
 }
 
@@ -1049,11 +1080,7 @@ pub fn fn_00c71120(e: &mut Engine, this: Ptr) {
     free_hk_array(e, this.addr() + 4, 4);
 }
 
-/// `hkpShapePhantom::linearCast` (`00c9eba0`), `hkpAllCdPointCollector::sortHits`
-/// (`00cabab0`) and its destructor (`006211b0`).
-const PHANTOM_LINEAR_CAST: u32 = 0x00c9_eba0;
 const ALL_COLLECTOR_SORT_HITS: u32 = 0x00ca_bad0;
-const ALL_COLLECTOR_DESTRUCT: u32 = 0x0062_11b0;
 /// `hkpAllCdPointCollector`'s vtable.
 const VTABLE_ALL_CD_POINT_COLLECTOR: u32 = 0x0104_da28;
 /// `float` start-point tolerance of the projectile cast (written twice).
@@ -1092,9 +1119,17 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
         let target: [f32; 4] = std::array::from_fn(|lane| p[lane] + velocity[lane] * time);
         store4(e, input, target);
         let phantom = e.get(this, Ctl::spShapePhantom);
-        e.call(
-            PHANTOM_LINEAR_CAST,
-            &args![phantom, position, input, collector, 0u32],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_eba0,
+            crate::havok::camera_caster::world_linear_cast(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(position),
+                crate::word_as(input),
+                crate::word_as(collector),
+                0u32
+            )
         );
         if e.mem.i32(collector + 0x14) > 0 {
             e.call(ALL_COLLECTOR_SORT_HITS, &args![collector]);
@@ -1112,7 +1147,14 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
             }
         }
         bhk_character_controller_set_position_ov2(e, this, Ptr::new(input));
-        e.call(ALL_COLLECTOR_DESTRUCT, &args![collector]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_11b0,
+            crate::havok::camera_caster::all_cd_point_collector_destructor(
+                e,
+                crate::word_as(collector)
+            )
+        );
     });
 }
 
@@ -1280,9 +1322,6 @@ pub fn fn_00c6df60(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
     info
 }
 
-/// `bhkCharacterProxy::GethkPosition` (`00621a40`): a pointer to a vector.
-const GET_HK_POSITION: u32 = 0x0062_1a40;
-
 // Typed from 00c70830
 pub fn bhk_character_controller_set_shape_type(e: &mut Engine, this: Ptr<Ctl>, shape_type: i32) {
     if e.get(this, Ctl::eShapeType) == shape_type || shape_type >= 2 {
@@ -1297,7 +1336,11 @@ pub fn bhk_character_controller_set_shape_type(e: &mut Engine, this: Ptr<Ctl>, s
         bhk_character_controller_kill_display_geometry(e, this);
     }
     e.set(this, Ctl::eShapeType, shape_type);
-    let position = e.call(GET_HK_POSITION, &args![this]).u32();
+    let position = typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1a40,
+        crate::havok::camera_caster::character_proxy_hk_position(e, crate::word_as(this))
+    );
     let shape = bhk_character_controller_get_shape(e, this);
     bhk_character_controller_set_shape(e, this, shape, position);
     if displayed {
@@ -2022,8 +2065,6 @@ const CAPSULE_SHAPE_RTTI: u32 = 0x0126_832c;
 const NODE_RTTI: u32 = 0x011f_4428;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const DISPLAY_NAME: u32 = 0x010c_43d8;
-/// `bhkWorldObject::GetAVObject` (`00c85c80`).
-const GET_AV_OBJECT: u32 = 0x00c8_5c80;
 /// The empty fixed-string handle the string releases compare against.
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 
@@ -2062,7 +2103,11 @@ fn find_display_child(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
     if phantom == 0 {
         return 0;
     }
-    let object = e.call(GET_AV_OBJECT, &args![phantom, 0u32]).u32();
+    let object = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5c80,
+        crate::havok::world_object::get_av_object(e, crate::word_as(phantom), 0u32)
+    );
     if object == 0 {
         return 0;
     }
@@ -2425,7 +2470,11 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
         if phantom == 0 {
             return;
         }
-        let object = e.call(GET_AV_OBJECT, &args![phantom, 0u32]).u32();
+        let object = typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5c80,
+            crate::havok::world_object::get_av_object(e, crate::word_as(phantom), 0u32)
+        );
         if object == 0 {
             return;
         }
@@ -2929,7 +2978,11 @@ pub fn bhk_character_controller_character_interaction_callback(
 
         // The contact point relative to the other character, horizontal.
         let point = load4(e, event);
-        let position_at = e.call(GET_HK_POSITION, &args![other]).u32();
+        let position_at = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1a40,
+            crate::havok::camera_caster::character_proxy_hk_position(e, crate::word_as(other))
+        );
         let position = load4(e, position_at);
         let mut offset: [f32; 4] = std::array::from_fn(|lane| point[lane] - position[lane]);
         offset[2] = 0.0;

@@ -30,18 +30,12 @@ const SYSTEM_DATA: u32 = 0xb8;
 const VTABLE: u32 = 0x010b_daec;
 const RTTI: u32 = 0x0120_2528;
 const DEFAULT_AXIS: u32 = 0x011a_946c;
-/// The Ni allocation (`00aa13e0`), the modifier's constructor (`00c31720`), member copy
-/// (`00c31780`), `LoadBinary` (`00c318b0`), `IsEqual` (`00c31830`), `SaveBinary` (`00c31950`) and
-/// `GetViewerStrings` (`00c319e0`), the base post-link step (`00a89af0`), `NiColor::LoadBinary`
-/// (`00a59be0`) and `SaveBinary` (`00a69780`), and the point comparison (`00439090`).
-const NI_NEW: u32 = 0x00aa_13e0;
 const MODIFIER_CONSTRUCTOR: u32 = 0x00c3_1720;
 const MODIFIER_COPY_MEMBERS: u32 = 0x00c3_1780;
 const MODIFIER_LOAD_BINARY: u32 = 0x00c3_18b0;
 const MODIFIER_IS_EQUAL: u32 = 0x00c3_1830;
 const MODIFIER_SAVE_BINARY: u32 = 0x00c3_1950;
 const MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_19e0;
-const BASE_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
 const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
 const POINT_DIFFERS: u32 = 0x0043_9090;
@@ -117,7 +111,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
 /// (null when it fails), the modifier constructor and the class's fields; null when the
 /// allocation fails.
 pub fn factory(e: &mut Engine) -> Ptr {
-    let block = e.call(NI_NEW, &args![0x38u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x38u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -132,7 +130,11 @@ pub fn factory(e: &mut Engine) -> Ptr {
 /// does, then the member copy into it; when the allocation fails the member copy still runs, into a
 /// null `dest`, and 0 comes back.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
-    let block = e.call(NI_NEW, &args![0x38u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x38u32)
+    );
     if block == 0 {
         typed_call!(
             FAMILY,
@@ -153,7 +155,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
 /// when the target system's data has rotation speeds, every active particle's speed becomes the
 /// initial speed (the data and its count re-read through the target each time round).
 pub fn post_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_POST_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a8_9af0,
+        crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
+    );
     if e.mem.u32(stream.addr() + STREAM_VERSION) >= VERSION_ROTATION_FIELDS {
         return;
     }

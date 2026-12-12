@@ -147,9 +147,6 @@ const IOS_BASE_VTABLE: u32 = 0x010a_2f9c;
 /// length error (no words; it throws in the game).
 const ITERATORS_DIFFER: u32 = 0x00ac_0460;
 const VECTOR_TOO_LONG: u32 = 0x00ac_0b00;
-/// The container proxy's allocation (cdecl: 1 and 0; answers a word or 0) and its free
-/// (`thiscall` on the container).
-const FREE_PROXY: u32 = 0x0070_2220;
 /// The byte helpers: the fill (cdecl: destination, count, the character's address), the
 /// allocation of characters (`thiscall` on the allocator: the count), the uninitialised copy
 /// (cdecl: first, last, destination, allocator) and the backward move (cdecl: first, last,
@@ -878,7 +875,11 @@ pub fn read_csv_file(e: &mut Engine, path: u32, table: u32) -> u8 {
         );
         let destroy_row = |e: &mut Engine| {
             typed_call!(super::FAMILY, 0x00ac_ede0, strings_tidy(e, Ptr::new(row)));
-            e.call(FREE_PROXY, &args![row]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2220,
+                crate::interface::interface_ranges::fn_00702220(e, crate::word_as(row))
+            );
         };
         if !e.call(FILE_EXISTS, &args![path]).bool() {
             set_last_error_copy(e, 3, path);
@@ -2675,7 +2676,11 @@ pub fn table_insert_n(e: &mut Engine, this: Ptr, _proxy: u32, at: u32, count: u3
             strings_tidy(e, Ptr::new(copied))
         );
         if passes_end {
-            e.call(FREE_PROXY, &args![copied]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2220,
+                crate::interface::interface_ranges::fn_00702220(e, crate::word_as(copied))
+            );
         } else {
             let proxy = e.mem.u32(copied);
             e.call(OPERATOR_DELETE, &args![proxy]);

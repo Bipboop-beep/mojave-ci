@@ -69,8 +69,6 @@ const REQUEST_SET_RADIUS: u32 = 0x0050_7610;
 const LOCATION_TYPE: u32 = 0x0067_8ca0;
 const BLOCK_TEST_A: u32 = 0x0043_7bf0;
 const BLOCK_TEST_B: u32 = 0x0043_7bd0;
-const LAST_SEEN_INTERVAL: u32 = 0x0052_6100;
-const ENCOUNTER_ZONE_FLAG: u32 = 0x0052_6320;
 const BODY_PART_CONDITION: u32 = 0x0064_6800;
 /// JIP LN NVSE's "AI Z fix" seam in `00881860`: the move direction's height set to 0.
 const Z_FLATTEN_SEAM: u32 = 0x0088_1a9c;
@@ -752,13 +750,24 @@ pub fn may_be_seen_again(e: &mut Engine, this: Ptr, time: u32) -> bool {
     }
     if time > last_seen {
         let elapsed = time.wrapping_sub(last_seen);
-        if elapsed > e.call(LAST_SEEN_INTERVAL, &[]).u32() {
+        if elapsed
+            > typed_call!(
+                crate::forms::FAMILY,
+                0x0052_6100,
+                crate::forms::bgs_encounter_zone::reset_time_setting(e)
+            )
+        {
             let zone = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_7d20,
                 crate::cell_refs::refr_ownership::encounter_zone(e, crate::word_as(actor))
             );
-            return zone == 0 || !e.call(ENCOUNTER_ZONE_FLAG, &args![zone]).bool();
+            return zone == 0
+                || !typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_6320,
+                    crate::forms::bgs_encounter_zone::flag_bit_0(e, crate::word_as(zone))
+                );
         }
     }
     false

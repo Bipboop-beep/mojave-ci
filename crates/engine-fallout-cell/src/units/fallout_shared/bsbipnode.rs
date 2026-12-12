@@ -262,7 +262,7 @@ pub fn ni_av_object_update_object_controllers(
 /// updates its controllers (`UpdateObjectControllers` with properties) with
 /// update data for `time` (second word 1); the state goes back to 0.
 pub fn bs_bip_node_update_bip_only(e: &mut Engine, this: Ptr, time: f32, node: Ptr) {
-    fn_004f0020(e, 3);
+    e.call(0x004f_0020, &engine_core::args![3u32]);
     let time_bits = x87_quiet_bits(time.to_bits());
     let mut controller = e.call(FIRST_CONTROLLER, &args![this]).u32();
     while controller != 0 {
@@ -287,7 +287,7 @@ pub fn bs_bip_node_update_bip_only(e: &mut Engine, this: Ptr, time: f32, node: P
             e.call(0x004e_ff50, &args![node, data, 1u32]);
         });
     }
-    fn_004f0020(e, 0);
+    e.call(0x004f_0020, &engine_core::args![0u32]);
 }
 
 // Translated from 004f0040 (decompiled, FalloutNV.exe 1.4.0.525)

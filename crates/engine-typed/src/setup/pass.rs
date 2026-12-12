@@ -390,7 +390,11 @@ fn push_shared(
     }
     if cursor != 0
         && typed_call!(FAMILY, 0x0087_4480, word_fc(e, Ptr::new(item))) != 0
-        && e.call(0x009b_4440, &args![item]).u32() != 0
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x009b_4440,
+            crate::ai::run_009b36f0::attached_reference(e, crate::word_as(item))
+        ) != 0
     {
         let frustum = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
         let node = scene_node(e, 0);
@@ -704,7 +708,11 @@ fn extra_pass(e: &mut Engine, this: u32, world_target: u32, second: bool) {
     typed_call!(FAMILY, 0x0087_46c0, clear_f0f0(e));
     let root = root(e);
     let target = scene_target(e, root);
-    e.call(0x004f_b0b0, &args![target, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_b0b0,
+        crate::forms::bgs_explosion::set_word_90(e, crate::word_as(target), 1u32)
+    );
     let root_pointer = held(e, ROOT);
     let root_child = child(e, root_pointer);
     e.call(0x00b8_03b0, &args![root_child]);
@@ -741,7 +749,11 @@ fn extra_pass(e: &mut Engine, this: u32, world_target: u32, second: bool) {
         0x004a_0fd0,
         scene::frame::set_accumulator(e, Ptr::new(world_target), Ptr::new(0))
     );
-    e.call(0x004f_b0b0, &args![target, 0u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_b0b0,
+        crate::forms::bgs_explosion::set_word_90(e, crate::word_as(target), 0u32)
+    );
 }
 
 /// `body` timed into the step `column` (off, one load).
@@ -857,7 +869,11 @@ pub fn world_pass(
         timed(Column::ExtraPass2, || extra_pass(e, this, target, true));
         // `0043d4d0`: the setting's value at +4.
         if e.mem.i32(SETTING_THREADS.wrapping_add(4)) > 1 {
-            e.call(0x008c_80e0, &args![0u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008c_80e0,
+                crate::ai::run_008c7790::set_second_flag(e, 0u8)
+            );
         }
         if e.global::<u8>(MOTION_TEST) != 0 {
             let root_child = child(e, root);

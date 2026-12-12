@@ -130,7 +130,6 @@ const AABB_CONSTRUCT: u32 = 0x0043_7c10;
 const WORLD_LOCK: u32 = 0x0055_33c0;
 const WORLD_INNER: u32 = 0x0054_1c80;
 const WORD_AT_58: u32 = 0x0062_86d0;
-const CACHE_FREE: u32 = 0x005e_0b60;
 const PICK_RESULT_RESET: u32 = 0x0062_a2b0;
 const COLLECTOR_RESET: u32 = 0x0062_a290;
 const PICK_DATA_SET_FROM: u32 = 0x004a_3da0;
@@ -726,7 +725,11 @@ pub fn build_cache(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
 /// Unnamed in the engine map: frees the cache (`005e0b60`) and clears `cache`.
 pub fn free_cache(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
     let cache = e.get(this, PathingSearchRayCast::cache);
-    e.call(CACHE_FREE, &args![cache]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_0b60,
+        crate::forms::run_005e::hand_block_to_router(e, crate::word_as(cache))
+    );
     e.set(this, PathingSearchRayCast::cache, Ptr::NULL);
 }
 

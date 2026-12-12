@@ -8,6 +8,8 @@
 //!
 //! No float maths: the float stored is an `FLD`/`FSTP` copy, `x87_quiet_bits`.
 
+use super::bs_shader::assign_pointer;
+use super::bs_shader::release_reference;
 use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
@@ -24,9 +26,6 @@ const PROPERTY_RTTI: u32 = 0x0120_05fc;
 const SHADER_PROPERTY_CONSTRUCT: u32 = 0x00ba_8e50;
 const SHADER_PROPERTY_COPY: u32 = 0x00ba_8b10;
 const PROPERTY_VTABLE: u32 = 0x010b_9008;
-/// The sized free (`00aa1460`) and the interlocked imports.
-const NI_FREE: u32 = 0x00aa_1460;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 image! {
@@ -50,17 +49,6 @@ image! {
         /// A byte as a word, and a word.
         0x98 flag_98: u32,
         0x9c word_9c: u32,
-    }
-}
-
-/// A reference-counted object released: `InterlockedDecrement` on its count at +4, and deleted
-/// through its vtable slot +4 when that answers 0.
-fn release_reference(e: &mut Engine, object: u32) {
-    let left = e
-        .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32();
-    if left == 0 {
-        e.vcall(object, 4, &args![]);
     }
 }
 
@@ -180,7 +168,11 @@ pub fn get_reference(e: &mut Engine, this: Ptr) -> u32 {
 pub fn delete_object(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x00bb_0de0, destroy(e, this));
     if flags & 1 != 0 {
-        e.call(NI_FREE, &args![this, 0xa0u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0xa0u32)
+        );
     }
     this
 }
@@ -227,7 +219,6 @@ const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 const VIEWER_STRING_FLAG: u32 = 0x00a7_d370;
 const VIEWER_STRING_WORD: u32 = 0x00a7_db60;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const TEXTURE_NAME: u32 = 0x00c4_bb40;
 /// The labels: the word at +0x60's, the reference's, the flag's and the +0x98's.
 const LABEL_60: u32 = 0x010b_90ec;
@@ -237,21 +228,6 @@ const LABEL_98: u32 = 0x010b_90dc;
 /// `00654640` and `RenderPassArray::Add` (`00ba9ee0`).
 const GEOMETRY_CALL: u32 = 0x0065_4640;
 const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
-/// An `NiPointer` assignment: nothing when the slot already holds the object; else the old one
-/// released, the slot set and the new object's count incremented.
-fn assign_pointer(e: &mut Engine, slot: u32, object: u32) {
-    let old = e.mem.u32(slot);
-    if old == object {
-        return;
-    }
-    if old != 0 {
-        release_reference(e, old);
-    }
-    e.mem.set_u32(slot, object);
-    if object != 0 {
-        e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
-    }
-}
 
 /// Adds `text` at the end of the viewer-string array, grown first when full.
 fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
@@ -262,7 +238,16 @@ fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     }
     e.with_stack(4, |e, element| {
         e.mem.set_u32(element.addr(), text);
-        e.call(ARRAY_SET_AT, &args![strings, index, element.addr()]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(index),
+                crate::word_as(element.addr())
+            )
+        );
     });
 }
 
@@ -320,7 +305,11 @@ pub fn rebuild_passes(
 /// this property is copied into it (a null block is passed as it is). Answers the new property.
 pub fn create_clone(e: &mut Engine, this: Ptr, word: u32) -> u32 {
     in_context(e, 0x29, |e| {
-        let block = e.call(0x00aa_13e0, &args![0xa0u32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0xa0u32)
+        );
         if block != 0 {
             e.call(SHADER_PROPERTY_CONSTRUCT, &args![block]);
             e.mem.set_u32(block + ShaderProperty::float_68.off, 0);
@@ -445,7 +434,11 @@ fn point_entry(name: u32, register: u32, data: u32) -> [u32; 10] {
 /// constructed in them with the shader's word +0x18 and `kind` (null when the allocation
 /// failed), assigned to the pointer at `this + slot`.
 fn make_constant_map(e: &mut Engine, this: u32, slot: u32, kind: u32) {
-    let block = e.call(0x00aa_13e0, &args![0x44u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x44u32)
+    );
     let map = if block != 0 {
         let renderer = e.mem.u32(this + 0x18);
         e.call(CONSTANT_MAP_CONSTRUCT, &args![block, renderer, kind])

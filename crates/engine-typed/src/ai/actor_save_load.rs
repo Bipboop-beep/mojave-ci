@@ -115,7 +115,6 @@ const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 /// The form list's count, its add, its head's removal and the removal after a node.
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// A form's type (`thiscall`, an int).
 /// The package flag test (0x200000) that clears the worn items' second flag, and the NPC's and
@@ -854,7 +853,11 @@ pub fn revert_game(e: &mut Engine, this: Ptr, flags: u32) {
                 0x0040_1030,
                 draw_f::memory::operator_delete(e, Ptr::new(item))
             );
-            e.call(LIST_REMOVE_HEAD, &args![head]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(head))
+            );
         }
     }
     if flags & SAVES_MODIFIERS != 0 {
@@ -907,7 +910,11 @@ fn drop_unresolved(
             continue;
         }
         if kept == 0 {
-            e.call(LIST_REMOVE_HEAD, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
         } else {
             e.call(LIST_REMOVE_AFTER, &args![kept, entry_at]);
             node = list_next(e, kept);

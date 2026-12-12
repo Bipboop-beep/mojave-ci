@@ -21,16 +21,11 @@ const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `~bhkShapePhantom` (`00c9eb30`) and its `GetViewerStrings` (`00c9ed30`).
 const SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eb30;
 const SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_ed30;
-/// `bhkWorldObject::CopyMembers` (`00c85900`).
-const WORLD_OBJECT_COPY_MEMBERS: u32 = 0x00c8_5900;
 /// The base constructor of the 0x10-byte serializable part (`00c87c30`).
 const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable::CloneCritLock` / `CloneCritUnlock`.
 const CLONE_LOCK: u32 = 0x00c8_76f0;
 const CLONE_UNLOCK: u32 = 0x00c8_7700;
-/// Constructor of the Havok phantom (`00d4ce10`): `(new block, cinfo's +4, transform copy,
-/// cinfo's first word)`.
-const HAVOK_PHANTOM_CONSTRUCT: u32 = 0x00d4_ce10;
 /// Reference count decrement of a Havok object (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` and the string array's resize and store.
@@ -221,7 +216,16 @@ pub fn bhk_caching_shape_phantom_create_clone(
     } else {
         Ptr::new(0)
     };
-    e.call(WORLD_OBJECT_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5900,
+        crate::havok::world_object::copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     e.call(CLONE_UNLOCK, &args![]);
     leave_scope(e, scope);
     clone
@@ -249,11 +253,18 @@ pub fn bhk_caching_shape_phantom_init(
         }
         let first = e.mem.u32(cinfo.addr());
         let second = e.mem.u32(cinfo.addr() + 4);
-        e.call(
-            HAVOK_PHANTOM_CONSTRUCT,
-            &args![block, second, matrix, first],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_ce10,
+            crate::havok::hkp_caching_shape_phantom::construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(second),
+                crate::word_as(matrix),
+                crate::word_as(first)
+            )
         )
-        .u32()
+        .addr()
     });
     e.vcall(this.addr(), 0x8c, &args![created]);
     e.call(REMOVE_REFERENCE, &args![created]);

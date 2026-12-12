@@ -225,10 +225,6 @@ const LOCATION_TRIANGLE: u32 = 0x006d_f760;
 const NAV_MESH_TRIANGLE_CELLS: u32 = 0x0069_1350;
 /// `006df780` (`thiscall`, `RET 8`): a cell's update for a location and a flag.
 const CELL_UPDATE_LOCATION: u32 = 0x006d_f780;
-/// The `BSSimpleArray<unsigned int,1024>` (by its constructor's vtable) constructor (`00438660`)
-/// and destructor (`00438690`), both `thiscall`.
-const INDEX_ARRAY_CONSTRUCT: u32 = 0x0043_8660;
-const INDEX_ARRAY_DESTRUCT: u32 = 0x0043_8690;
 const TES_SINGLETON: u32 = 0x011d_ea10;
 /// `BSSimpleArray<TESObjectWEAP *,1024>::SetSize` (engine map; folded), `thiscall`, `RET 8`:
 /// (size, shrink).
@@ -494,7 +490,11 @@ pub fn update_location(e: &mut Engine, this: Ptr<LosGrid>, location: Ptr, flag: 
             return false;
         }
         let any = e.with_stack(0x10, |e, cells| {
-            e.call(INDEX_ARRAY_CONSTRUCT, &args![cells]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_8660,
+                crate::extra_data::object_templates::fn_00438660(e, crate::word_as(cells))
+            );
             let triangle = e.call(LOCATION_TRIANGLE, &args![location]).u16();
             let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, nav_mesh));
             e.call(
@@ -525,7 +525,11 @@ pub fn update_location(e: &mut Engine, this: Ptr<LosGrid>, location: Ptr, flag: 
                 }
                 i = i.wrapping_add(1);
             }
-            e.call(INDEX_ARRAY_DESTRUCT, &args![cells]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_8690,
+                crate::extra_data::object_templates::fn_00438690(e, crate::word_as(cells))
+            );
             any
         });
         e.call(NI_POINTER_DESTRUCT, &args![nav_mesh]);

@@ -11,10 +11,6 @@ use engine_core::prelude::*;
 /// The placement call `006e6da0` (`cdecl`: element size 4, the element's address) and the
 /// pointer constructor `00633c90` (`thiscall`: the object, 0).
 const PLACE_ELEMENT: u32 = 0x006e_6da0;
-const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-/// The `NiPointer` destructor body `0045cec0` (`thiscall`) and the free `00401030`.
-const POINTER_DESTRUCT: u32 = 0x0045_cec0;
-const FREE: u32 = 0x0040_1030;
 
 /// Builds `count` elements at `block`: each placed by `006e6da0(4, address)` and, when it
 /// answers an object, constructed by `00633c90(object, 0)`.
@@ -27,7 +23,15 @@ fn build_elements(e: &mut Engine, block: u32, count: u32) {
             )
             .u32();
         if object != 0 {
-            e.call(POINTER_CONSTRUCT, &args![object, 0u32]);
+            engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x0063_3c90,
+                crate::animation::queued::pointer_init(
+                    e,
+                    crate::word_as(object),
+                    engine_core::Ptr::new(0)
+                )
+            );
         }
     }
 }
@@ -71,9 +75,17 @@ pub fn array_object_construct(e: &mut Engine, this: Ptr, size: u32, used: u32) {
 /// The element's scalar deleting destructor body: the pointer destructor, then the free when
 /// bit 0 of `flags` is set.
 fn delete_element(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(POINTER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

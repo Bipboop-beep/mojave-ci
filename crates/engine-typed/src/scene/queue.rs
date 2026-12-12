@@ -16,8 +16,6 @@ use engine_core::{args, typed_call, Engine};
 /// The pending list and its lock.
 const PENDING_LIST: u32 = 0x011c_a174;
 const PENDING_LOCK: u32 = 0x011c_a1a0;
-/// The list's `IsEmpty` (`004a4460`) and `RemoveHead` (`004ee8a0`), both `thiscall`, no words.
-const LIST_REMOVE_HEAD: u32 = 0x004e_e8a0;
 /// The reference's parent cell (`008d6f30`, `thiscall`) and the cell's update for a reference
 /// (`0054a070`, `thiscall(cell, reference, 1, 0)`); the smart pointer's copy (`00559a40`) and
 /// `TESObjectREFR::FindReferenceFor3D` (`0056f930`) are [`helpers`].
@@ -62,7 +60,11 @@ pub fn run_queued(e: &mut Engine) {
                 0x0055_9a40,
                 helpers::pointer_copy(e, slot, Ptr::new(head))
             );
-            e.call(LIST_REMOVE_HEAD, &args![PENDING_LIST]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004e_e8a0,
+                crate::dispatch::decal_node::remove_head(e, crate::word_as(PENDING_LIST))
+            );
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
             update_geometries(e, Ptr::new(node));
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));

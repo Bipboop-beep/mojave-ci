@@ -187,7 +187,10 @@ pub fn ni_particle_meshes_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) 
         e.mem.set_u32(clone, NI_PARTICLE_MESHES_VTABLE);
         e.mem.set_u8(clone + UPDATE_FLAG, 1);
     }
-    ni_particle_meshes_copy_members(e, this, Ptr::new(clone), cloning);
+    e.call(
+        0x00a9_b140,
+        &engine_core::args![this, Ptr::<()>::new(clone), cloning],
+    );
     Ptr::new(clone)
 }
 

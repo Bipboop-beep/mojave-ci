@@ -16,21 +16,8 @@ const OBJECT: u32 = 0x011d_fecc;
 const VALUE: u32 = 0x011d_fed4;
 const TIME_LEFT: u32 = 0x011d_fed8;
 const ZERO: u32 = 0x0101_2060;
-/// The object's first entry (`0043b230`), the float that entry answers (`0047c860`), the 12-byte
-/// local's constructor (`0043d410`), the object's setter (`00a59c60`), the object's rotation
-/// (`006a9540`), `NiMatrix3::Inverse` (`004b45b0`), the matrix product (`0043f8d0`), the frame
-/// time (`0084d030` on `011f6394`) and the setting whose float bounds the time (`00403e20` on
-/// `011d08b0`).
-const FIRST_ENTRY: u32 = 0x0043_b230;
-const ENTRY_FLOAT: u32 = 0x0047_c860;
-const LOCAL_CONSTRUCTOR: u32 = 0x0043_d410;
-const OBJECT_SET: u32 = 0x00a5_9c60;
-const OBJECT_ROTATION: u32 = 0x006a_9540;
-const MATRIX_INVERSE: u32 = 0x004b_45b0;
 const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
-const FRAME_TIME: u32 = 0x0084_d030;
 const FRAME_TIME_OWNER: u32 = 0x011f_6394;
-const SETTING_VALUE: u32 = 0x0040_3e20;
 const TIME_SETTING: u32 = 0x011d_08b0;
 
 fn global_float(e: &Engine, address: u32) -> f64 {
@@ -70,29 +57,73 @@ pub fn timed_rotation(e: &mut Engine, angle: f32, rotation: Ptr) -> f32 {
         let kept = frame + 0x54;
         let first_local = frame + 0x80;
         let second_local = frame + 0x8c;
-        let entry = e.call(FIRST_ENTRY, &args![object]).u32();
-        let entry_value = x87_store32(e.call(ENTRY_FLOAT, &args![entry]).f64());
-        e.call(
-            LOCAL_CONSTRUCTOR,
-            &args![first_local, entry_value, 1u32, 0u32],
+        let entry = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b230,
+            crate::dispatch::scene::first_controller(e, crate::word_as(object))
+        )
+        .addr();
+        let entry_value = x87_store32(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_c860,
+            crate::forms::actor_base_data::karma(e, crate::word_as(entry))
+        )));
+        engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(first_local),
+                crate::word_as(entry_value),
+                1u8,
+                0u8
+            )
         );
         let object = e.global::<u32>(OBJECT);
-        e.call(OBJECT_SET, &args![object, first_local]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(object), crate::word_as(first_local))
+        );
         let object = e.global::<u32>(OBJECT);
-        let current = e.call(OBJECT_ROTATION, &args![object]).u32();
+        let current = engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_9540,
+            crate::pathing::search::at_34(e, crate::word_as(object))
+        );
         for i in 0..9 {
             let value = e.mem.u32(current + 4 * i);
             e.mem.set_u32(kept + 4 * i, value);
         }
-        e.call(
-            LOCAL_CONSTRUCTOR,
-            &args![second_local, x87_quiet_bits(angle.to_bits()), 1u32, 0u32],
+        engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(second_local),
+                crate::word_as(x87_quiet_bits(angle.to_bits())),
+                1u8,
+                0u8
+            )
         );
         let object = e.global::<u32>(OBJECT);
-        e.call(OBJECT_SET, &args![object, second_local]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(object), crate::word_as(second_local))
+        );
         let object = e.global::<u32>(OBJECT);
-        let current = e.call(OBJECT_ROTATION, &args![object]).u32();
-        let inverted = e.call(MATRIX_INVERSE, &args![kept, inverse]).u32();
+        let current = engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_9540,
+            crate::pathing::search::at_34(e, crate::word_as(object))
+        );
+        let inverted = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_45b0,
+            crate::scene::maths::inverse(e, crate::word_as(kept), crate::word_as(inverse))
+        )
+        .addr();
         let result = e
             .call(MATRIX_PRODUCT, &args![inverted, product, current])
             .u32();
@@ -101,7 +132,11 @@ pub fn timed_rotation(e: &mut Engine, angle: f32, rotation: Ptr) -> f32 {
             e.mem.set_u32(rotation.addr().wrapping_add(4 * i), value);
         }
     });
-    let frame_time = e.call(FRAME_TIME, &args![FRAME_TIME_OWNER]).f64();
+    let frame_time = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x0084_d030,
+        crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIME_OWNER))
+    );
     let left = x87_store32(x87_sub(x87_m32(e.global::<u32>(TIME_LEFT)), frame_time));
     e.set_global(TIME_LEFT, left);
     let left = global_float(e, TIME_LEFT);
@@ -110,11 +145,19 @@ pub fn timed_rotation(e: &mut Engine, angle: f32, rotation: Ptr) -> f32 {
         e.set_global(VALUE, 0.0f32);
         return f32::from_bits(x87_quiet_bits(e.global::<u32>(VALUE)));
     }
-    let bound = e.call(SETTING_VALUE, &args![TIME_SETTING]).u32();
+    let bound = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(TIME_SETTING))
+    );
     let bound = x87_load32(e.mem.u32(bound));
     if bound > left {
         let scaled = x87_mul(global_float(e, VALUE), x87_m32(e.global::<u32>(TIME_LEFT)));
-        let bound = e.call(SETTING_VALUE, &args![TIME_SETTING]).u32();
+        let bound = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3e20,
+            crate::game_update::readers::setting_float(e, crate::word_as(TIME_SETTING))
+        );
         let bound = x87_load32(e.mem.u32(bound));
         let answer = x87_store32(x87_div(scaled, bound));
         return f32::from_bits(x87_quiet_bits(answer));
@@ -135,8 +178,6 @@ pub fn time_left(e: &mut Engine) -> f32 {
 }
 
 // Typed from 008d1d10
-/// Stores the two floats (cdecl) in the globals at `011dfed4` and `011dfed8` (`FLD`/`FSTP`, so a
-/// signalling NaN is stored quiet).
 pub fn set_values(e: &mut Engine, value: f32, time_left: f32) {
     e.mem.set_u32(VALUE, x87_quiet_bits(value.to_bits()));
     e.mem

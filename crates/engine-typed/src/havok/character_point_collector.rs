@@ -65,8 +65,6 @@ const SCOPE_WORD: u32 = 0x2b4;
 /// removed from (`00c905b0`) the touched objects.
 const REFERENCE_ADD: u32 = 0x00c9_0510;
 const REFERENCE_REMOVE: u32 = 0x00c9_05b0;
-/// `hkpAllCdPointCollector::~hkpAllCdPointCollector` (Xbox PDB).
-const ALL_COLLECTOR_DESTRUCT: u32 = 0x0062_11b0;
 
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
@@ -340,7 +338,11 @@ pub fn bhk_character_point_collector_dtor(e: &mut Engine, this: Ptr<BhkCharacter
     clear_array(e, t + POINTS, POINT_SIZE);
     clear_array(e, t + STATES, 4);
     clear_array(e, t + OBJECTS, 4);
-    e.call(ALL_COLLECTOR_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_11b0,
+        crate::havok::camera_caster::all_cd_point_collector_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cd36a0

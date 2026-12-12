@@ -53,7 +53,6 @@ const TES_CONTAINER_DESTRUCT: u32 = 0x0048_1680;
 const TES_CONTAINER_SIZE: u32 = 0x0c;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const ATEXIT: u32 = 0x00ec_658f;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_COUNT_ITEMS: u32 = 0x005a_e380;
 const LIST_TAKE_HEAD: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x0090_5820;
@@ -241,7 +240,7 @@ fn base_flag(e: &mut Engine, this: u32, mask: u32) -> bool {
 }
 
 /// `fistp_chop`'s integer's low half: a float made a `u16` field as the exe stores it.
-fn chopped_half(value: f64) -> u16 {
+pub(super) fn chopped_half(value: f64) -> u16 {
     let whole = fistp_chop(value);
     low_half(u32::from_ne_bytes(whole.to_ne_bytes()))
 }
@@ -360,7 +359,11 @@ pub fn clear_faction_list(e: &mut Engine, this: u32) {
     while head != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {
         let item = node_item(e, head);
         e.call(OPERATOR_DELETE, &args![item]);
-        e.call(LIST_REMOVE_HEAD, &args![head]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(head))
+        );
     }
 }
 
@@ -923,7 +926,11 @@ pub fn set_faction_rank(e: &mut Engine, this: u32, faction: u32, rank: i8) {
         let entry = node_item(e, node);
         if entry != 0 && e.mem.u32(entry) == faction {
             if rank == -1 {
-                e.call(LIST_REMOVE_HEAD, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             } else {
                 e.mem.set_i8(entry.wrapping_add(4), rank);
             }
@@ -1036,7 +1043,11 @@ pub fn init_item(e: &mut Engine, this: u32, form: u32) {
         if e.mem.u32(entry) != 0 {
             node = node_next(e, node);
         } else {
-            e.call(LIST_REMOVE_HEAD, &args![node]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(node))
+            );
         }
     }
     resolve_field(e, this, VOICE_TYPE, file, Some(RTTI_VOICE_TYPE), None);

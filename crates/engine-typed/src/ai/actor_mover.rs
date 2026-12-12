@@ -180,8 +180,6 @@ const PRINT_LINE: u32 = 0x005b_5e40;
 /// `ActorPathingMessage`'s constructor and destructor.
 const MESSAGE_CONSTRUCT: u32 = 0x006e_9bd0;
 const MESSAGE_DESTRUCT: u32 = 0x0080_0190;
-/// `InitLoadGame`'s object holder, its value and the request's attach.
-const SLOT_OBJECT_HOLDER: u32 = 0x004f_b070;
 const SLOT_OBJECT_VALUE: u32 = 0x009d_9f20;
 const REQUEST_ATTACH: u32 = 0x009d_9ec0;
 
@@ -3123,8 +3121,18 @@ pub fn init_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     if e.vcall(request(e, m), 0x10, &[]).u32() == 5 {
         let held = request(e, m);
         let object = e.vcall(actor, 0x428, &[]).u32();
-        if object != 0 && e.call(SLOT_OBJECT_HOLDER, &args![object]).u32() != 0 {
-            let holder = e.call(SLOT_OBJECT_HOLDER, &args![object]).u32();
+        if object != 0
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x004f_b070,
+                crate::forms::bgs_explosion::word_at_80(e, crate::word_as(object))
+            ) != 0
+        {
+            let holder = typed_call!(
+                crate::forms::FAMILY,
+                0x004f_b070,
+                crate::forms::bgs_explosion::word_at_80(e, crate::word_as(object))
+            );
             let value = e.call(SLOT_OBJECT_VALUE, &args![holder]).u32();
             e.with_stack(0x28, |e, frame| {
                 let temporary = frame.addr() + 0x10;

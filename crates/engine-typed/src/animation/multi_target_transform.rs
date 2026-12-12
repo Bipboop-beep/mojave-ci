@@ -65,8 +65,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
 const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a2_f8a0;
-const TIME_CONTROLLER_IS_EQUAL: u32 = 0x00c2_83f0;
-const TIME_CONTROLLER_SAVE_BINARY: u32 = 0x00c2_7120;
 const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a2_f8c0;
 const INTERP_CONTROLLER_RESET_TIME_EXTREMA: u32 = 0x00a2_f8f0;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
@@ -226,7 +224,11 @@ pub fn guarantee_time_range(e: &mut Engine, this: Ptr, start: f32, end: f32) {
 /// null or both set, and for two set ones the other's `IsEqual` (slot +0x5c) must answer true for
 /// this one's. The count is read again after each index.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(TIME_CONTROLLER_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        crate::particles::FAMILY,
+        0x00c2_83f0,
+        crate::particles::reset_on_loop::is_equal(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return false;
     }
     let object = this.addr();
@@ -791,7 +793,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// writes the 16-bit count through the stream's output stream (sizes word 2, the byte count added
 /// to its position) and then the stream's `SaveLinkID` (slot +0x30) for each target, in order.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00c2_7120,
+        crate::particles::reset_on_loop::save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let output = e.mem.u32(stream.addr().wrapping_add(STREAM_OUTPUT));
     e.with_stack(4, |e, sizes| {
         e.mem.set_u32(sizes.addr(), 2);

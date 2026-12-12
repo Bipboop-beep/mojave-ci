@@ -10,16 +10,14 @@
 //! either control word. The probe asks the host's `CPUID` (the real instruction on x86, the
 //! fixed x86-64 answer elsewhere); a fault is modelled as the instruction answering `None`.
 
+use super::pick::ld as load;
+use super::pick::st as store;
 use engine_core::ptr::Ptr;
-use engine_core::x87::{
-    x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
-};
+use engine_core::x87::{x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_sub};
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `_ftol2` (`00ec62c0`): the value in ST0 as an integer.
-const FTOL: u32 = 0x00ec_62c0;
 /// The `float` 2π.
 const TWO_PI: u32 = 0x011a_b590;
 /// The `double` 512.0.
@@ -42,19 +40,9 @@ const MATRIX_DIRTY: u32 = 0x1c;
 const MATRIX: u32 = 0x20;
 const METHOD: u32 = 0x44;
 
-/// `FLD dword` of the float at `address`.
-fn load(e: &Engine, address: u32) -> f64 {
-    x87_load32(e.mem.u32(address))
-}
-
 /// A `float` memory operand of an x87 arithmetic instruction at `address`.
 fn operand(e: &Engine, address: u32) -> f64 {
     x87_m32(e.mem.u32(address))
-}
-
-/// `FSTP dword` of `value` to `address`.
-fn store(e: &mut Engine, address: u32, value: f64) {
-    e.mem.set_u32(address, x87_store32(value));
 }
 
 // Typed from 00a88cd0
@@ -70,7 +58,13 @@ pub fn matrix_update(e: &mut Engine, this: Ptr) {
         x87_load32(e.mem.u32(TWO_PI)),
     );
     let angle = x87_mul(per_turn, operand(e, base + ROTATE));
-    let index = e.call(FTOL, &args![angle]).u32() & 0x1ff;
+    let index = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, angle)
+    ))
+    .u32()
+        & 0x1ff;
     let a_bits = x87_quiet_bits(e.mem.u32(TABLE_A + index * 4));
     let b_bits = x87_quiet_bits(e.mem.u32(TABLE_B + index * 4));
     let a = x87_load32(a_bits);

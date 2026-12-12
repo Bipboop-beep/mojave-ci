@@ -137,7 +137,7 @@ fn sum3(lanes: Vec4) -> f32 {
 
 /// The `RSQRTSS` estimate refined once, with the `CMPEQSS`/`ANDNPS` zero guard:
 /// `(half * r) * (three - (sum * r) * r)`, `+0.0` when `sum == zero`.
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
+pub(super) fn inverse_length(e: &Engine, sum: f32) -> f32 {
     let zero: f32 = e.global(ZERO);
     let three: f32 = e.global(THREE);
     let half: f32 = e.global(HALF);

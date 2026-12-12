@@ -6,12 +6,15 @@
 //! each holding the radius, and `m_radius` (+0x10). The vector maths is SSE (`f32` lane by
 //! lane); the x87 steps are computed in `f64` and rounded where the exe stores a `float`.
 
+use super::bv_tree_agent3::zip_with;
+use super::capsule_shape::inverse_length;
+use super::capsule_triangle_agent::copy_vec;
 use super::sdk;
 use super::FAMILY;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::sse;
-use engine_core::x87::{rsqrt_estimate, x87_div, x87_load32, x87_quiet, x87_store32};
+use engine_core::x87::{x87_div, x87_load32, x87_quiet, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 /// `m_vertexA` and `m_vertexB` of the shape.
@@ -30,15 +33,11 @@ const CLOSEST_POINTS: u32 = 0x00d2_31b0;
 /// `hkpSphereUtil::castRayUtil` (cdecl `(result, radius, rays, output)`, returns the result
 /// pointer).
 const SPHERE_CAST_RAY_UTIL: u32 = 0x00cd_85c0;
-/// The CRT square root (`00ec6040`, argument in ST0).
-const X87_SQRT: u32 = 0x00ec_6040;
 /// Profiling labels: `"TtrcCapsule"` and `"Et"`.
 const PROFILE_BEGIN_CAPSULE: u32 = 0x010c_e2a4;
 const PROFILE_END: u32 = 0x010c_41f8;
 /// `float` constants: 0.5, 0.0, 3.0 (the `RSQRTSS` refinement), -1.0 and the epsilon `2^-23`.
 const HALF: u32 = 0x0101_6248;
-const ZERO: u32 = 0x0101_1d78;
-const THREE: u32 = 0x0101_7718;
 const MINUS_ONE: u32 = 0x0101_2054;
 const EPSILON: u32 = 0x0104_da4c;
 /// Vector constants: four 1.0 and four 0.0.
@@ -66,18 +65,6 @@ fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
     sdk::store4(e, addr, v);
 }
 
-/// A 16-byte copy (`MOVAPS` load and store), bit for bit.
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 /// `z + (y + x)`: the `SHUFPS`/`ADDSS` sum of the first three lanes.
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
@@ -85,22 +72,6 @@ fn sum3(v: Vec4) -> f32 {
 
 fn dot3(a: Vec4, b: Vec4) -> f32 {
     sum3(zip_with(a, b, |x, y| x * y))
-}
-
-/// The `RSQRTSS` estimate refined once, with the `CMPEQSS`/`ANDNPS` zero guard:
-/// `(half * r) * (three - (sum * r) * r)`, `+0.0` when `sum == zero`.
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO);
-    let three: f32 = e.global(THREE);
-    let half: f32 = e.global(HALF);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
 }
 
 /// `(1 - fraction) * start + end * fraction` in every lane, the `SUBPS`, `MULPS`, `ADDPS`
@@ -116,9 +87,6 @@ pub fn get_num_collision_spheres_impl(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00d22360
-/// `hkpCapsuleShape::calcContentStatistics` (Xbox PDB): tail-calls
-/// `hkReferencedObject::calcContentStatistics` with the collector and the capsule's own
-/// `hkClass` (`01268940`) in place of the second argument, which it never reads.
 pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: u32, _unused_1: u32) {
     e.call(
         REFERENCED_OBJECT_CALC_CONTENT_STATISTICS,
@@ -127,10 +95,6 @@ pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: u32, _unuse
 }
 
 // Typed from 00d22370
-/// `hkpCapsuleShape::getSupportingVertexImpl` (Xbox PDB): writes the end point that lies
-/// further along `direction` into `out`, its `w` lane holding the vertex id as a float with
-/// the bits `0x3f000000 | id` (id 0 for `m_vertexA`, 0x10 for `m_vertexB`). `m_vertexA` is
-/// chosen when `(B - A) . direction` is below zero; zero and NaN choose `m_vertexB`.
 pub fn get_supporting_vertex_impl(e: &mut Engine, this: Ptr, direction: Ptr, out: Ptr) {
     let a = load_vec(e, this.addr() + VERTEX_A);
     let b = load_vec(e, this.addr() + VERTEX_B);
@@ -147,9 +111,6 @@ pub fn get_supporting_vertex_impl(e: &mut Engine, this: Ptr, direction: Ptr, out
 }
 
 // Typed from 00d223f0
-/// `hkpCapsuleShape::convertVertexIdsToVerticesImpl` (Xbox PDB): for each of `count` 16-bit
-/// vertex ids, writes the 16-byte vector at `this + 0x20 + id` to `out` and replaces its `w`
-/// lane by the bits `0x3f000000 | id`.
 pub fn convert_vertex_ids_to_vertices_impl(
     e: &mut Engine,
     this: Ptr,
@@ -196,9 +157,6 @@ pub fn get_collision_spheres_impl(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 }
 
 // Typed from 00d224c0
-/// The closest point to `point` on the segment from `a` to `b` (all four-lane vectors, cdecl;
-/// no Xbox PDB name). With `t = -((a - point) . (b - a))` and `l = (b - a) . (b - a)`: `a` when
-/// `t <= 0`, `b` when `l <= t`, else `a + (t / l) * (b - a)`. NaN takes the last case.
 pub fn closest_point_on_segment(e: &mut Engine, point: Ptr, a: Ptr, b: Ptr, out: Ptr) {
     // The SSE arithmetic with its NaN rules (the destination operand first).
     let dot = |x: Vec4, y: Vec4| {
@@ -230,9 +188,6 @@ pub fn closest_point_on_segment(e: &mut Engine, point: Ptr, a: Ptr, b: Ptr, out:
 }
 
 // Typed from 00d22590
-/// `hkpCapsuleShape::hkpCapsuleShape` (Xbox PDB): sets the reference count to 1, `m_userData`
-/// to 0, `m_type` to 5 and the vtable, copies the end points `vertex_a` and `vertex_b` and
-/// stores `radius` in `m_radius` and in the `w` lanes of both. Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr, vertex_a: Ptr, vertex_b: Ptr, radius: f32) -> Ptr {
     let radius = x87_quiet(radius);
     let me = this.addr();
@@ -249,10 +204,6 @@ pub fn construct(e: &mut Engine, this: Ptr, vertex_a: Ptr, vertex_b: Ptr, radius
 }
 
 // Typed from 00d22700
-/// A cdecl wrapper of the closest-points helper `00d231b0` (no Xbox PDB name): runs it on the
-/// four inputs and distributes its 0x30-byte result: the floats at +0, +4 and +8 go to
-/// `out_0`, `out_1` and `out_2` (through x87, which quiets signalling NaNs), the vectors at
-/// +0x10 and +0x20 to `out_vec_a` and `out_vec_b`.
 #[allow(clippy::too_many_arguments)]
 pub fn closest_points_wrapper(
     e: &mut Engine,
@@ -280,17 +231,6 @@ pub fn closest_points_wrapper(
 }
 
 // Typed from 00d22760
-/// `hkpCapsuleShape::castRayImpl` (Xbox PDB): casts the ray `input` (`hkpShapeRayCastInput`:
-/// `m_from`, `m_to`) against the capsule and updates `output` (`hkpShapeRayCastOutput`) when
-/// it hits closer than `output.m_hitFraction`. Writes the hit flag (`hkBool`) to `result` and
-/// returns `result`; a profiling record `"TtrcCapsule"` is written first and `"Et"` last.
-///
-/// A ray that starts inside the capsule (`r*r > |from - closest|^2`) misses. Otherwise the
-/// closest points between the ray and the capsule axis (`00d22700`) give the entry fraction
-/// on the infinite cylinder; when it lies within the segment the hit is on the cylinder
-/// (`m_extraInfo` 2), else the end cap is tested with `hkpSphereUtil::castRayUtil` on the
-/// nearer end point (`m_extraInfo` 0 or 1). The normal is normalised with the refined
-/// `RSQRTSS`; the shape key slot `m_shapeKeyIndex` is set to -1.
 pub fn cast_ray_impl(e: &mut Engine, this: Ptr, result: Ptr, input: Ptr, output: Ptr) -> Ptr {
     sdk::monitor_record(e, PROFILE_BEGIN_CAPSULE);
     let hit = e.with_stack(0x90, |e, scratch| {
@@ -402,7 +342,11 @@ fn cast_ray_against_capsule(
             (f64::from(radius) * f64::from(radius) - f64::from(distance_squared))
                 / f64::from(perpendicular_squared),
         );
-        let root = to_float(e.call(X87_SQRT, &args![f64::from(quotient)]).f64());
+        let root = to_float(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6040,
+            crate::crt::math::ci_sqrt(e, f64::from(quotient))
+        ));
         to_float(parameter - f64::from(root))
     };
     // A hit has to be nearer than the one already in the output.

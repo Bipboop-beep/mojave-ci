@@ -346,7 +346,11 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
                 0x0084_d030,
                 scripts::run::float_at_c(e, Ptr::new(bound_copy))
             );
-            e.call(0x008d_01e0, &args![weapon_node]);
+            typed_call!(
+                FAMILY,
+                0x008d_01e0,
+                super::run_008cfbc0::speed(e, crate::word_as(weapon_node))
+            );
             let node_position = translation_of(e, weapon_node);
             new_vector(e, bound_copy);
             subtract(e, bound_copy, at(0x114), node_position);
@@ -510,7 +514,11 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         let value = x87_store32(e.call(0x004a_40e0, &args![entry]).f64());
         e.mem.set_u32(record + 0x54, value);
         e.mem.set_u8(record + 0x72, 0);
-        let value = x87_store32(e.call(0x0059_8040, &args![entry]).f64());
+        let value = x87_store32(f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0059_8040,
+            crate::forms::media::level_float(e, crate::word_as(entry))
+        )));
         e.mem.set_u32(record + 0x5c, value);
         let value = super::decal_float_at_38(e, entry).to_bits();
         e.mem.set_u32(record + 0x58, value);

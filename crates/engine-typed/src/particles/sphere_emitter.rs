@@ -16,13 +16,9 @@ const RADIUS: u32 = 0x58;
 /// The class's vtable and `NiRTTI` record.
 const VTABLE: u32 = 0x010b_d974;
 const RTTI: u32 = 0x0120_2510;
-/// The Ni allocation (`00aa13e0`), the volume emitter's constructor part (`00c31af0`) and member
-/// copy (`00c31b10`), the destructor body (`00c31750`) and the sized delete (`00aa1460`).
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const VOLUME_EMITTER_CONSTRUCT: u32 = 0x00c3_1af0;
 const VOLUME_EMITTER_COPY_MEMBERS: u32 = 0x00c3_1b10;
 const DESTRUCTOR_BODY: u32 = 0x00c3_1750;
-const SIZED_DELETE: u32 = 0x00aa_1460;
 /// `NiGetViewerString` (`00a7d330`) and its float overload (`00a7d550`), and "Radius".
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
@@ -42,7 +38,11 @@ fn construct(e: &mut Engine, block: u32) -> Ptr {
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(DESTRUCTOR_BODY, &args![this]);
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x5cu32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x5cu32)
+        );
     }
     this
 }
@@ -58,7 +58,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 /// allocation fails, then used anyway as the exe does), the emitter members copied, the radius
 /// copied (quieted). Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
-    let block = e.call(NI_ALLOCATE, &args![0x5cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x5cu32)
+    );
     let clone = if block == 0 {
         Ptr::NULL
     } else {
@@ -73,7 +77,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
 // Typed from 00c1fff0
 /// The class's creation function: 0x5c bytes constructed as a sphere emitter, or null.
 pub fn factory(e: &mut Engine) -> Ptr {
-    let block = e.call(NI_ALLOCATE, &args![0x5cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x5cu32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }

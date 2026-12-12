@@ -79,7 +79,6 @@ const FIND_NODE: u32 = 0x004a_ae30;
 const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 const TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 const FROM_EULER_ANGLES: u32 = 0x00a5_9540;
-const SET_ROTATION: u32 = 0x004f_0110;
 
 /// A slot of the actor's process, the process fetched through `008d8520` first.
 fn process_slot(e: &mut Engine, actor: u32, slot: u32, words: &[u32]) -> u32 {
@@ -1081,6 +1080,14 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
             let value = e.mem.u32(result + 4 * word);
             e.mem.set_u32(constant + 4 * word, value);
         }
-        e.call(SET_ROTATION, &args![blend, constant]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x004f_0110,
+            crate::animation::bip::copy_bip_matrix(
+                e,
+                crate::word_as(blend),
+                crate::word_as(constant)
+            )
+        );
     });
 }

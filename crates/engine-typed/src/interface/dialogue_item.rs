@@ -34,7 +34,6 @@ layout! {
 }
 
 const LIST_ADD: u32 = 0x0090_5820;
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// The response-list iterator constructor `0044dee0` and destructor `0061f440`
 /// (thiscall).
 const ITERATOR_CONSTRUCTOR: u32 = 0x0044_dee0;
@@ -211,7 +210,11 @@ pub fn dialogue_item_destructor(e: &mut Engine, this: Ptr<DialogueItem>) {
                 fn_0083c720(e, Ptr::new(response), 1)
             );
         }
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
     typed_call!(
         crate::scene::FAMILY,

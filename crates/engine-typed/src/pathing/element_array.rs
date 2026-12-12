@@ -38,10 +38,6 @@ const CLAMP_UINT: u32 = 0x0064_7bd0;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// The compare function the sort (`0069aeb0`) takes.
 const COMPARE_TRIANGLES: u32 = 0x0069_ae60;
-/// `00438660(array)` / `00438690(array)`: constructor and destructor of a
-/// `BSSimpleArray<unsigned int>` (the local list of duplicate indexes).
-const INDEX_ARRAY_CONSTRUCTOR: u32 = 0x0043_8660;
-const INDEX_ARRAY_DESTRUCTOR: u32 = 0x0043_8690;
 /// `007cb2e0(array, &value)`: appends a word.
 const INDEX_ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `00ec782f(array, element size, count, constructor, destructor)`: the compiler's vector
@@ -293,7 +289,11 @@ pub fn grid_collect_triangles(
             0x0069_aeb0,
             super::simple_arrays::sort_words(e, list, Ptr::new(COMPARE_TRIANGLES))
         );
-        e.call(INDEX_ARRAY_CONSTRUCTOR, &args![duplicates]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8660,
+            crate::extra_data::object_templates::fn_00438660(e, crate::word_as(duplicates))
+        );
         let mut index = 0u32;
         while index
             < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list)).wrapping_sub(1)
@@ -333,7 +333,11 @@ pub fn grid_collect_triangles(
                 position -= 1;
             }
         }
-        e.call(INDEX_ARRAY_DESTRUCTOR, &args![duplicates]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8690,
+            crate::extra_data::object_templates::fn_00438690(e, crate::word_as(duplicates))
+        );
     });
 }
 

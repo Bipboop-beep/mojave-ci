@@ -790,7 +790,6 @@ const UPDATE_PLAYER_3D: u32 = 0x0095_0030;
 const GET_TOPIC: u32 = 0x0061_a2d0;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
-const QUANTITY_MENU_CREATE: u32 = 0x007a_ba00;
 const INVENTORY_GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// `_snprintf`-like formatter (`00406d00`, cdecl, variadic) and copier (`00406d30`,
 /// cdecl, three words).
@@ -827,7 +826,6 @@ const TYPE_29_TEST: u32 = 0x004c_94d0;
 /// `TESValueForm::GetFormValue` (`0048e8a0`, cdecl) and `BGSEquipType::GetEquipType`
 /// (`00479430`, cdecl).
 const GET_FORM_VALUE: u32 = 0x0048_e8a0;
-const GET_EQUIP_TYPE: u32 = 0x0047_9430;
 /// `TESObjectREFR`'s constructor (`0055a2f0`) and destructor (`0055a430`), the setters
 /// `00567ad0`, `TESObjectREFR::SetGlobal` (`00567b50`), `00567bd0`,
 /// `TESObjectREFR::SetObjectReference` (`00575690`), and `TESObjectREFR::IsAnOwner`
@@ -1496,9 +1494,15 @@ pub fn barter_menu_do_click(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
                     );
                     let list = e.get(this, BarterMenu::plbCurrListbox);
                     e.vcall(list, 0, &args![0u32]);
-                    e.call(
-                        QUANTITY_MENU_CREATE,
-                        &args![remaining, 0x0072_f6f0u32, 0x7fff_ffffu32],
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x007a_ba00,
+                        crate::interface::quantity_menu::quantity_menu_create(
+                            e,
+                            crate::word_as(remaining),
+                            0x0072_f6f0u32,
+                            0x7fff_ffffu32
+                        )
                     );
                 } else {
                     typed_call!(
@@ -2134,7 +2138,11 @@ pub fn barter_menu_vendor_first_pass_filter_func(e: &mut Engine, item: u32) -> b
             }
             0x2f => {
                 let found = item_object(e, item);
-                match e.call(GET_EQUIP_TYPE, &args![found]).u32() {
+                match typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_9430,
+                    crate::forms::bgs_equip_type::get_equip_type(e, crate::word_as(found))
+                ) {
                     10 => filtered = vendor_refuses(e, vendor, 0x20),
                     11 => filtered = vendor_refuses(e, vendor, 0x40),
                     12 => filtered = vendor_refuses(e, vendor, 0x10),

@@ -18,42 +18,14 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// `009c5870` (unnamed in the engine map): the base body the wrapper forwards to;
-/// `thiscall`, `this` plus one stack word (`RET 4`).
-const PROJECTILE_LOAD_GAME: u32 = 0x009c_5870;
-/// `009c58e0` (unnamed in the engine map): the base body the wrapper forwards to;
-/// `thiscall`, `this` plus one stack word (`RET 4`).
-const PROJECTILE_INIT_LOAD: u32 = 0x009c_58e0;
-/// `004181e0` (unnamed, `extradatalist` per the engine map): `thiscall`, a word.
-const PROJECTILE_OWNER: u32 = 0x0041_81e0;
-/// `009c2c80` (unnamed, `projectile`): `cdecl`, four words; a `bool`.
-const IMPACT_ALLOWED: u32 = 0x009c_2c80;
 /// `00444d00` (unnamed, `modelloader`): `thiscall`, one word (`RET 4`); a `bool` (a
 /// flag test, given 0x20).
 const HAS_FLAG: u32 = 0x0044_4d00;
-/// `Projectile::AddImpact` (`009bf5a0`, Xbox PDB): `thiscall`, six words (`RET 0x18`).
-const ADD_IMPACT: u32 = 0x009b_f5a0;
-/// `00470470` (unnamed): `thiscall`, no stack words; called on `+0x88` when the byte at
-/// `+0x90` is set.
-const RELEASE_0X88: u32 = 0x0047_0470;
-/// `00439ef0` (unnamed, `multiboundmarkerdata`): `thiscall`, two words (`RET 8`): an
-/// out point and a word; returns the point.
-const POINT_FROM: u32 = 0x0043_9ef0;
-/// `00457990` (unnamed, `tes`): `thiscall` on a point; a float in `ST0`.
-const POINT_LENGTH: u32 = 0x0045_7990;
 /// `009795c0` (unnamed): `thiscall`, one float (`RET 4`).
 const SET_LENGTH: u32 = 0x0097_95c0;
 
-/// `00537b10` (unnamed, `tesland`): `thiscall`; the node's local transform (its scale
-/// float at `+0xc`).
-const LOCAL_TRANSFORM: u32 = 0x0053_7b10;
-/// `00439180` (unnamed, `multiboundmarkerdata`): `thiscall`, one float (`RET 4`).
-const SCALE_BY: u32 = 0x0043_9180;
 /// `005495f0` (unnamed, `tesobjectcell`): `thiscall`; the geometry's data.
 const GEOMETRY_DATA: u32 = 0x0054_95f0;
-/// `0043b300` (unnamed, `modelloader`): `cdecl` (an `NiRTTI`, an object); whether the
-/// object is of that class.
-const IS_KIND_OF: u32 = 0x0043_b300;
 /// The `NiRTTI` objects of `NiPSysData` (`0x01202558`), `NiParticleSystem`
 /// (`0x012024e0`), `NiPSysCylinderEmitter` (`0x01202508`) and `NiGeometry` (`0x011f4acc`),
 /// by the names their static initializers give them.
@@ -65,48 +37,23 @@ const RTTI_NI_GEOMETRY: u32 = 0x011f_4acc;
 /// modifier `index` (`RET 4`).
 const MODIFIER_COUNT: u32 = 0x004d_7d50;
 const MODIFIER_AT: u32 = 0x004d_7d70;
-/// `00639b20` (unnamed, `precipitation`): `thiscall`; the emitter's float in `ST0`.
-const EMITTER_RADIUS: u32 = 0x0063_9b20;
-/// `004ee4b0` (unnamed, `bgsdecalnode`): `thiscall`, one float (`RET 4`).
-const SET_EMITTER_RADIUS: u32 = 0x004e_e4b0;
-/// `004a8a90` (unnamed): `thiscall`; an object of the data with a slot `+0x8c` test.
-const DATA_OWNER: u32 = 0x004a_8a90;
-/// `00534550` (unnamed, `tesland`): constructs the 0x14-byte stack local (`ECX` only).
-const LOCK_CONSTRUCT: u32 = 0x0053_4550;
 /// `00a67360` / `00a67410` / `00a673d0` (unnamed, `nigeometrydata`): `thiscall`; a
 /// lock test (one word, `RET 4`), fills the local (one word, `RET 4`), and unlocks.
 const DATA_LOCK: u32 = 0x00a6_7360;
 const DATA_FILL: u32 = 0x00a6_7410;
 const DATA_UNLOCK: u32 = 0x00a6_73d0;
-/// `0047d370` (unnamed, `tesactorbasedata`): `thiscall`; a 16-bit count.
-const VERTEX_COUNT: u32 = 0x0047_d370;
 /// The three words copied into the point before each vertex is read (`0x011f426c`).
 const ZERO_POINT: u32 = 0x011f_426c;
-/// `00534570` / `0065b390` (unnamed): `thiscall`, two words (`RET 8`): read and write
-/// point `index` of the local.
-const READ_POINT: u32 = 0x0053_4570;
-const WRITE_POINT: u32 = 0x0065_b390;
-/// `0055b980` (unnamed; a folded getter): `thiscall`; an array of the data (8-byte
-/// elements).
-const SECOND_ARRAY: u32 = 0x0055_b980;
-/// `004a8ae0` (named `TESActorBaseData::GetFatigue`; a folded getter): `thiscall`; a
-/// 16-bit count.
-const ARRAY_LENGTH: u32 = 0x004a_8ae0;
 /// `0043c4b0` (unnamed, `modelloader`): no words; a word for the node's slot `+0xd8`.
 const UPDATE_ARGUMENT: u32 = 0x0043_c4b0;
 
 /// `0043c490` (unnamed, `modelloader`): `thiscall`, returns `this + 0x58` (the local
 /// translation); `00440460` sets it from a point (`RET 4`).
 const LOCAL_TRANSLATE: u32 = 0x0043_c490;
-const SET_LOCAL_TRANSLATE: u32 = 0x0044_0460;
 /// `0.0` (`double`, `0x01012060`).
 const ZERO: u32 = 0x0101_2060;
 /// `00979840` (unnamed): `thiscall`, one word (`RET 4`); a float in `ST0`.
 const GEOMETRY_SIZE: u32 = 0x0097_9840;
-/// `0043b480` / `0043b4a0` (unnamed, `modelloader`): `thiscall`; the node's child count
-/// and child `index` (`RET 4`).
-const CHILD_COUNT: u32 = 0x0043_b480;
-const CHILD_AT: u32 = 0x0043_b4a0;
 /// `NiGeometryData::SetConsistency` (`00a67050`, Xbox PDB): `thiscall`, one word (`RET 4`).
 const SET_CONSISTENCY: u32 = 0x00a6_7050;
 
@@ -118,12 +65,6 @@ fn scale_float(e: &mut Engine, address: u32, factor: f32) {
 }
 
 // Typed from 009ab9c0
-/// Unnamed in the engine map (`thiscall`, `RET 0x18`; a beam projectile's impact): when
-/// `009c2c80` allows it (`first`, `fourth`, `this`, `004181e0`'s word), the flag 0x20 is
-/// clear (`00444d00`) and `Projectile::AddImpact` takes the six words, it releases `+0x88`
-/// (`00470470`) when the byte at `+0x90` is set, clears that byte and sets the length
-/// (`009795c0`) to the length (`00457990`) of the point `00439ef0` makes from `second` and
-/// slot `+0x1f4`'s word; true then, false otherwise.
 #[allow(clippy::too_many_arguments)]
 pub fn beam_impact(
     e: &mut Engine,
@@ -136,33 +77,71 @@ pub fn beam_impact(
     sixth: u32,
 ) -> bool {
     let p = this.addr();
-    let word = e.call(PROJECTILE_OWNER, &args![this]).u32();
-    if e.call(IMPACT_ALLOWED, &args![first, fourth, this, word])
-        .u8()
-        == 0
+    let word = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(this))
+    );
+    if u8::from(typed_call!(
+        super::FAMILY,
+        0x009c_2c80,
+        super::projectile::fn_009c2c80(
+            e,
+            crate::word_as(first),
+            crate::word_as(fourth),
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    )) == 0
     {
         return false;
     }
     if e.call(HAS_FLAG, &args![this, 0x20u32]).u8() != 0 {
         return false;
     }
-    if e.call(
-        ADD_IMPACT,
-        &args![this, first, second, third, fourth, fifth, sixth],
-    )
-    .u8()
-        == 0
+    if u8::from(typed_call!(
+        super::FAMILY,
+        0x009b_f5a0,
+        super::projectile::projectile_add_impact(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third),
+            crate::word_as(fourth),
+            crate::word_as(fifth),
+            crate::word_as(sixth)
+        )
+    )) == 0
     {
         return false;
     }
     if e.mem.u8(p.wrapping_add(0x90)) != 0 {
-        e.call(RELEASE_0X88, &args![p.wrapping_add(0x88)]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(p.wrapping_add(0x88)))
+        );
     }
     e.mem.set_u8(p.wrapping_add(0x90), 0);
     let target = e.vcall(p, 0x1f4, &[]).u32();
     e.with_stack(0xc, |e, point| {
-        let made = e.call(POINT_FROM, &args![second, point, target]).u32();
-        let length = e.call(POINT_LENGTH, &args![made]).f64();
+        let made = typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9ef0,
+            crate::pathing::point::subtract(
+                e,
+                crate::word_as(second),
+                crate::word_as(point),
+                crate::word_as(target)
+            )
+        )
+        .addr();
+        let length = f64::from(typed_call!(
+            crate::pathing::FAMILY,
+            0x0045_7990,
+            crate::pathing::point::length(e, crate::word_as(made))
+        ));
         e.call(SET_LENGTH, &args![this, x87_store32(length)]);
     });
     true
@@ -173,7 +152,11 @@ pub fn beam_impact(
 /// forwards `this` and one pointer to `009c5870` (`projectile` per the engine map), which
 /// calls `00932d60` and a virtual call on the word, then walks the list at `this+0x88`.
 pub fn forward_projectile_first(e: &mut Engine, this: Ptr, argument: Ptr) {
-    e.call(PROJECTILE_LOAD_GAME, &args![this, argument]);
+    typed_call!(
+        super::FAMILY,
+        0x009c_5870,
+        super::projectile::fn_009c5870(e, crate::word_as(this), crate::word_as(argument))
+    );
 }
 
 // Typed from 009abf10
@@ -181,58 +164,107 @@ pub fn forward_projectile_first(e: &mut Engine, this: Ptr, argument: Ptr) {
 /// pointer to `009c58e0` (`projectile` per the engine map), which calls `00932f60` and
 /// fills fields from the list at `this+0x88`.
 pub fn forward_projectile_second(e: &mut Engine, this: Ptr, argument: Ptr) {
-    e.call(PROJECTILE_INIT_LOAD, &args![this, argument]);
+    typed_call!(
+        super::FAMILY,
+        0x009c_58e0,
+        super::projectile::fn_009c58e0(e, crate::word_as(this), crate::word_as(argument))
+    );
 }
 
 // Typed from 009aba90
-/// Unnamed in the engine map (`thiscall`, `RET 8`; `this` unread): scales the geometry
-/// `node` by `factor`: its local scale (`00537b10` `+0xc`) and `00439180` on the local
-/// transform; then, with geometry data (`005495f0`): for `NiPSysData` (`0043b300`), when
-/// the node is an `NiParticleSystem`, the float of each `NiPSysCylinderEmitter` modifier
-/// (`00639b20`, `004ee4b0`); otherwise, when the data's owner (`004a8a90`) passes its slot
-/// `+0x8c` test and the data locks (`00a67360` with 1), the second float of every point
-/// (`00534570`, `0065b390`, starting from the words at `0x011f426c`; then `00a673d0`);
-/// otherwise, with the data's first array (`007af430`), the float at `+4` of each of its
-/// 12-byte and 8-byte elements (`0055b980`), then the node's slot `+0xd8` with
-/// `0043c4b0`'s word.
 pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
     if node == 0 {
         return;
     }
-    let transform = e.call(LOCAL_TRANSFORM, &args![node]).u32();
+    let transform = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7b10,
+        crate::cell_refs::tesland::fn_00537b10(e, crate::word_as(node))
+    );
     scale_float(e, transform.wrapping_add(0xc), factor);
-    let transform = e.call(LOCAL_TRANSFORM, &args![node]).u32();
-    e.call(
-        SCALE_BY,
-        &args![transform, x87_quiet_bits(factor.to_bits())],
+    let transform = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7b10,
+        crate::cell_refs::tesland::fn_00537b10(e, crate::word_as(node))
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0043_9180,
+        crate::pathing::point::scale_by(
+            e,
+            crate::word_as(transform),
+            crate::word_as(x87_quiet_bits(factor.to_bits()))
+        )
     );
     let data = e.call(GEOMETRY_DATA, &args![node]).u32();
     if data == 0 {
         return;
     }
-    if e.call(IS_KIND_OF, &args![RTTI_NI_PSYS_DATA, data]).u8() != 0 {
-        if e.call(IS_KIND_OF, &args![RTTI_NI_PARTICLE_SYSTEM, node])
-            .u8()
-            != 0
+    if u8::from(typed_call!(
+        crate::draw_f::FAMILY,
+        0x0043_b300,
+        crate::draw_f::helpers::is_kind_of(
+            e,
+            crate::word_as(RTTI_NI_PSYS_DATA),
+            crate::word_as(data)
+        )
+    )) != 0
+    {
+        if u8::from(typed_call!(
+            crate::draw_f::FAMILY,
+            0x0043_b300,
+            crate::draw_f::helpers::is_kind_of(
+                e,
+                crate::word_as(RTTI_NI_PARTICLE_SYSTEM),
+                crate::word_as(node)
+            )
+        )) != 0
         {
             let mut index = 0u32;
             while index < e.call(MODIFIER_COUNT, &args![node]).u32() {
                 let modifier = e.call(MODIFIER_AT, &args![node, index]).u32();
-                if e.call(IS_KIND_OF, &args![RTTI_NI_PSYS_CYLINDER_EMITTER, modifier])
-                    .u8()
-                    != 0
+                if u8::from(typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0043_b300,
+                    crate::draw_f::helpers::is_kind_of(
+                        e,
+                        crate::word_as(RTTI_NI_PSYS_CYLINDER_EMITTER),
+                        crate::word_as(modifier)
+                    )
+                )) != 0
                 {
-                    let radius = e.call(EMITTER_RADIUS, &args![modifier]).f64();
+                    let radius = f64::from(typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_9b20,
+                        crate::sky::precipitation::float_at_5c(e, crate::word_as(modifier))
+                    ));
                     let scaled = x87_store32(x87_mul(radius, x87_m32(factor.to_bits())));
-                    e.call(SET_EMITTER_RADIUS, &args![modifier, x87_quiet_bits(scaled)]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x004e_e4b0,
+                        crate::dispatch::decal_node::set_property_float(
+                            e,
+                            crate::word_as(modifier),
+                            crate::word_as(x87_quiet_bits(scaled))
+                        )
+                    );
                 }
                 index = index.wrapping_add(1);
             }
         }
         return;
     }
-    let owner_passes = if e.call(DATA_OWNER, &args![data]).u32() != 0 {
-        let owner = e.call(DATA_OWNER, &args![data]).u32();
+    let owner_passes = if typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_8a90,
+        crate::dispatch::scene::next_controller(e, crate::word_as(data))
+    ) != 0
+    {
+        let owner = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_8a90,
+            crate::dispatch::scene::next_controller(e, crate::word_as(data))
+        );
         e.vcall(owner, 0x8c, &[]).u8() != 0
     } else {
         false
@@ -241,19 +273,51 @@ pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
         e.with_stack(0x20, |e, frame| {
             let lock = frame.addr();
             let point = frame.addr().wrapping_add(0x14);
-            e.call(LOCK_CONSTRUCT, &args![lock]);
-            let owner = e.call(DATA_OWNER, &args![data]).u32();
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_4550,
+                crate::cell_refs::tesland::fn_00534550(e, crate::word_as(lock))
+            );
+            let owner = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_8a90,
+                crate::dispatch::scene::next_controller(e, crate::word_as(data))
+            );
             if e.call(DATA_LOCK, &args![data, 1u32]).u8() != 0 {
                 e.call(DATA_FILL, &args![data, lock]);
                 let mut index = 0i32;
-                while index < i32::from(e.call(VERTEX_COUNT, &args![owner]).u16()) {
+                while index
+                    < i32::from(typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_d370,
+                        crate::forms::actor_base_data::level(e, crate::word_as(owner))
+                    ))
+                {
                     for word in 0..3 {
                         let value = e.mem.u32(ZERO_POINT.wrapping_add(4 * word));
                         e.mem.set_u32(point.wrapping_add(4 * word), value);
                     }
-                    e.call(READ_POINT, &args![lock, index as u32, point]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0053_4570,
+                        crate::cell_refs::tesland::fn_00534570(
+                            e,
+                            crate::word_as(lock),
+                            crate::word_as(index as u32),
+                            crate::word_as(point)
+                        )
+                    );
                     scale_float(e, point.wrapping_add(4), factor);
-                    e.call(WRITE_POINT, &args![lock, index as u32, point]);
+                    typed_call!(
+                        crate::facegen::FAMILY,
+                        0x0065_b390,
+                        crate::facegen::model::strided_set(
+                            e,
+                            crate::word_as(lock),
+                            index as u32,
+                            crate::word_as(point)
+                        )
+                    );
                     index = index.wrapping_add(1);
                 }
                 e.call(DATA_UNLOCK, &args![data]);
@@ -265,13 +329,23 @@ pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
         return;
     }
     let mut index = 0i32;
-    while index < i32::from(e.call(ARRAY_LENGTH, &args![data]).u16()) {
+    while index
+        < i32::from(typed_call!(
+            crate::forms::FAMILY,
+            0x004a_8ae0,
+            crate::forms::actor_base_data::fatigue(e, crate::word_as(data))
+        ))
+    {
         let first = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, data));
         let element = first
             .wrapping_add((index as u32).wrapping_mul(0xc))
             .wrapping_add(0x4);
         scale_float(e, element, factor);
-        let second = e.call(SECOND_ARRAY, &args![data]).u32();
+        let second = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0055_b980,
+            crate::ai_queries::queries::word_at_2c(e, crate::word_as(data))
+        );
         let element = second
             .wrapping_add((index as u32).wrapping_mul(8))
             .wrapping_add(0x4);
@@ -305,11 +379,36 @@ pub fn fit_tree(e: &mut Engine, this: Ptr, node: u32, length: f32, size: f32) {
         let words = e.mem.bytes(translate, 0xc);
         e.with_stack(0xc, |e, point| {
             e.mem.write(point.addr(), &words);
-            e.call(SCALE_BY, &args![point, x87_quiet_bits(ratio)]);
-            e.call(SET_LOCAL_TRANSLATE, &args![node, point]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9180,
+                crate::pathing::point::scale_by(
+                    e,
+                    crate::word_as(point),
+                    crate::word_as(x87_quiet_bits(ratio))
+                )
+            );
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0044_0460,
+                crate::animation::bone::set_translate(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(point)
+                )
+            );
         });
     }
-    if e.call(IS_KIND_OF, &args![RTTI_NI_GEOMETRY, node]).u8() != 0 {
+    if u8::from(typed_call!(
+        crate::draw_f::FAMILY,
+        0x0043_b300,
+        crate::draw_f::helpers::is_kind_of(
+            e,
+            crate::word_as(RTTI_NI_GEOMETRY),
+            crate::word_as(node)
+        )
+    )) != 0
+    {
         let divisor = if x87_load32(size.to_bits()) > zero {
             x87_quiet_bits(size.to_bits())
         } else {
@@ -334,8 +433,19 @@ pub fn fit_tree(e: &mut Engine, this: Ptr, node: u32, length: f32, size: f32) {
         return;
     }
     let mut index = 0u32;
-    while index < e.call(CHILD_COUNT, &args![children]).u32() {
-        let child = e.call(CHILD_AT, &args![children, index]).u32();
+    while index
+        < u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b480,
+            crate::dispatch::scene::child_count(e, crate::word_as(children))
+        ))
+    {
+        let child = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(children), crate::word_as(index))
+        )
+        .addr();
         typed_call!(
             FAMILY,
             0x009a_bd00,
@@ -352,15 +462,20 @@ pub fn fit_tree(e: &mut Engine, this: Ptr, node: u32, length: f32, size: f32) {
 }
 
 // Typed from 009abe40
-/// Unnamed in the engine map (`thiscall`, `RET 4`): marks the geometry data of `node` and
-/// of every geometry below it changed: for an `NiGeometry` (`0043b300`) its data
-/// (`005495f0`) gets `NiGeometryData::SetConsistency(0)`; any other node passes each child
-/// of its slot `+0xc` node on (`0043b480`, `0043b4a0`).
 pub fn mark_changed(e: &mut Engine, this: Ptr, node: u32) {
     if node == 0 {
         return;
     }
-    if e.call(IS_KIND_OF, &args![RTTI_NI_GEOMETRY, node]).u8() != 0 {
+    if u8::from(typed_call!(
+        crate::draw_f::FAMILY,
+        0x0043_b300,
+        crate::draw_f::helpers::is_kind_of(
+            e,
+            crate::word_as(RTTI_NI_GEOMETRY),
+            crate::word_as(node)
+        )
+    )) != 0
+    {
         let data = e.call(GEOMETRY_DATA, &args![node]).u32();
         if data != 0 {
             e.call(SET_CONSISTENCY, &args![data, 0u32]);
@@ -372,8 +487,19 @@ pub fn mark_changed(e: &mut Engine, this: Ptr, node: u32) {
         return;
     }
     let mut index = 0u32;
-    while index < e.call(CHILD_COUNT, &args![children]).u32() {
-        let child = e.call(CHILD_AT, &args![children, index]).u32();
+    while index
+        < u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b480,
+            crate::dispatch::scene::child_count(e, crate::word_as(children))
+        ))
+    {
+        let child = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(children), crate::word_as(index))
+        )
+        .addr();
         typed_call!(FAMILY, 0x009a_be40, mark_changed(e, this, child));
         index = index.wrapping_add(1);
     }

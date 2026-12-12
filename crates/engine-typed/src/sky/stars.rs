@@ -12,8 +12,6 @@ use crate::{dispatch, draw_f, pathing, scene};
 
 /// `Stars`' vtable (the one the destructor sets).
 const STARS_VTABLE: u32 = 0x0104_f1d8;
-/// A node's flag setter `00635fe0` (node, flag).
-const NODE_SET_FLAG_635FE0: u32 = 0x0063_5fe0;
 /// `BSStringT` constructor and destructor; cdecl format into one.
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTROY: u32 = 0x0040_37d0;
@@ -36,26 +34,15 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `Model::Model`, `Model::~Model` and the model's root.
 const MODEL_CONSTRUCT: u32 = 0x0043_aaf0;
 const MODEL_DESTROY: u32 = 0x0043_ab70;
-/// The new stars node's flag setter `004902f0`.
-const NODE_SET_FLAG_4902F0: u32 = 0x0049_02f0;
-/// `NiAVObject::UpdateProperties`.
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 /// The root's vtable slots: detach a child (+0xE8, one word) and attach a child (+0xDC,
 /// child and 1).
 const NODE_SLOT_DETACH_CHILD: u32 = 0xe8;
 const NODE_SLOT_ATTACH_CHILD: u32 = 0xdc;
-/// The sky: a value `Update` returns early on when 0 (`0044edb0`) and the hour (`+0xEC`).
-const SKY_CHECK_44EDB0: u32 = 0x0044_edb0;
 const SKY_HOUR: u32 = 0x0096_6a20;
 /// The guard word (bit 0) and the `NiPoint3` of `Update`'s function-local static: the last
 /// position given to the stars.
 const LAST_POSITION_GUARD: u32 = 0x011c_ce48;
 const LAST_POSITION: u32 = 0x011c_ce3c;
-/// The base update (`008d0600`), the sky's mode (`00476c90`) and the root's visibility
-/// test (`006366b0`).
-const BASE_UPDATE: u32 = 0x008d_0600;
-const SKY_MODE: u32 = 0x0047_6c90;
-const ROOT_SHOWABLE: u32 = 0x0063_66b0;
 /// The four hours of the stars' fade, in the order `Update` reads them.
 const SKY_HOUR_595FC0: u32 = 0x0059_5fc0;
 const SKY_HOUR_63BA30: u32 = 0x0063_ba30;
@@ -67,24 +54,15 @@ const FADE_FRACTION: u32 = 0x0101_1588;
 const VISIBLE_ALPHA: u32 = 0x0101_2060;
 /// A pointer to the position (three floats) on the sky.
 const SKY_POSITION: u32 = 0x0057_eef0;
-/// A node's child count and child.
-const NODE_CHILD_COUNT: u32 = 0x0045_3470;
-const NODE_CHILD: u32 = 0x0043_b4a0;
 /// The child's vtable slot answering its geometry (+0x18, no words).
 const CHILD_SLOT_GEOMETRY: u32 = 0x18;
-/// `NiAVObject::GetProperty`.
-const GET_PROPERTY: u32 = 0x00a5_9d30;
 /// `thiscall (point, other)`: a comparison of two points (the negation of `004390c0`'s
 /// answer).
 const POINTS_DIFFER: u32 = 0x0043_9090;
-/// The calendar (`011de7b8`) and its days passed.
-const CALENDAR_DAYS_PASSED: u32 = 0x0086_7de0;
 const CALENDAR: u32 = 0x011d_e7b8;
 /// The `double` 24.0 (hours per day) and the `double` factor of the rotation.
 const HOURS_PER_DAY: u32 = 0x0103_56d8;
 const ROTATION_FACTOR: u32 = 0x0101_ff48;
-/// A game setting's `float` address; the rotation period and the axis settings.
-const SETTING_FLOAT: u32 = 0x0040_3e20;
 const SETTING_PERIOD: u32 = 0x011c_ce0c;
 const SETTING_AXIS_X: u32 = 0x011c_cdc4;
 const SETTING_AXIS_Y: u32 = 0x011c_ce30;
@@ -92,8 +70,6 @@ const SETTING_AXIS_Z: u32 = 0x011c_cddc;
 /// A float remainder (`004b1520`), the point normalisation (`004a0c10`) and the stars
 /// node's rotation (`006404b0`).
 const FLOAT_REMAINDER: u32 = 0x004b_1520;
-const POINT_NORMALIZE: u32 = 0x004a_0c10;
-const NODE_ROTATE: u32 = 0x0064_04b0;
 
 /// `spStars` of `this` (a `NiPointer` read).
 fn stars_node(e: &mut Engine, this: u32) -> u32 {
@@ -128,7 +104,11 @@ pub fn stars_initialize(e: &mut Engine, this: Ptr, root: Ptr) {
 /// `Stars`' scalar deleting destructor: runs the destructor and, when bit 0 of the flags is
 /// set, frees the object. Answers `this`.
 pub fn stars_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0063_fd20, &args![this]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_fd20,
+        crate::sky::stars::stars_destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             draw_f::FAMILY,
@@ -174,7 +154,11 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
     let base = this.addr();
     if name == 0 || e.mem.u8(name) == 0 {
         let root = root_node(e, base);
-        e.call(NODE_SET_FLAG_635FE0, &args![root, 0u32]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_5fe0,
+            crate::sky::moon::moon_set_object_flag(e, crate::word_as(root), 0u8)
+        );
         return;
     }
     e.with_stack(8, |e, path| {
@@ -201,7 +185,11 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
             if !loaded {
                 e.call(PRINT_MESSAGE, &args![LOAD_FAILED_MESSAGE]);
                 let root = root_node(e, base);
-                e.call(NODE_SET_FLAG_635FE0, &args![root, 0u32]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_5fe0,
+                    crate::sky::moon::moon_set_object_flag(e, crate::word_as(root), 0u8)
+                );
             } else {
                 e.with_stack(0x10, |e, model| {
                     let text =
@@ -211,7 +199,11 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
                         &args![model.addr(), text, stream.addr(), 1u32, 0u32],
                     );
                     let root = root_node(e, base);
-                    e.call(NODE_SET_FLAG_635FE0, &args![root, 1u32]);
+                    typed_call!(
+                        crate::sky::FAMILY,
+                        0x0063_5fe0,
+                        crate::sky::moon::moon_set_object_flag(e, crate::word_as(root), 1u8)
+                    );
                     let root = root_node(e, base);
                     let old = stars_node(e, base);
                     e.vcall(root, NODE_SLOT_DETACH_CHILD, &args![old]);
@@ -231,12 +223,20 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
                         )
                     );
                     let node = stars_node(e, base);
-                    e.call(NODE_SET_FLAG_4902F0, &args![node, 1u32]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_02f0,
+                        crate::animation::anim_object::node_set_flag(e, crate::word_as(node), 1u8)
+                    );
                     let root = root_node(e, base);
                     let node = stars_node(e, base);
                     e.vcall(root, NODE_SLOT_ATTACH_CHILD, &args![node, 1u32]);
                     let node = stars_node(e, base);
-                    e.call(UPDATE_PROPERTIES, &args![node]);
+                    typed_call!(
+                        crate::scene::FAMILY,
+                        0x00a5_a040,
+                        crate::scene::properties::update_properties(e, crate::word_as(node))
+                    );
                     e.call(MODEL_DESTROY, &args![model.addr()]);
                 });
             }
@@ -266,7 +266,12 @@ fn float_result(e: &mut Engine, callee: u32, object: u32) -> u32 {
 /// root.
 pub fn stars_update(e: &mut Engine, this: Ptr, sky: u32, seconds: u32) {
     let base = this.addr();
-    if e.call(SKY_CHECK_44EDB0, &args![sky]).u32() == 0 {
+    if typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(sky))
+    ) == 0
+    {
         return;
     }
     let hour = float_result(e, SKY_HOUR, sky);
@@ -280,12 +285,37 @@ pub fn stars_update(e: &mut Engine, this: Ptr, sky: u32, seconds: u32) {
             leaf::point3_new(e, LAST_POSITION, 0u32, 0u32, 0u32)
         );
     }
-    e.call(BASE_UPDATE, &args![base, sky, x87_quiet_bits(seconds)]);
-    if e.call(SKY_MODE, &args![sky]).u32() != 3 && e.call(SKY_MODE, &args![sky]).u32() != 2 {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_0600,
+        crate::ai::process_lists::print_lists(
+            e,
+            crate::word_as(base),
+            crate::word_as(sky),
+            crate::word_as(x87_quiet_bits(seconds))
+        )
+    );
+    if typed_call!(
+        crate::scene::FAMILY,
+        0x0047_6c90,
+        crate::scene::frame::word_at_f8(e, crate::word_as(sky))
+    ) != 3
+        && typed_call!(
+            crate::scene::FAMILY,
+            0x0047_6c90,
+            crate::scene::frame::word_at_f8(e, crate::word_as(sky))
+        ) != 2
+    {
         return;
     }
     let root = root_node(e, base);
-    if !e.call(ROOT_SHOWABLE, &args![root]).bool() {
+    if !engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::sky::FAMILY,
+        0x0063_66b0,
+        crate::sky::runs::test_flag_0x20(e, crate::word_as(root))
+    ))
+    .bool()
+    {
         let root = root_node(e, base);
         typed_call!(
             scene::FAMILY,
@@ -369,14 +399,23 @@ fn fade_alpha(hour: u32, b: u32, d: u32, from_b: u32, from_c: u32) -> u32 {
 fn update_children(e: &mut Engine, base: u32, position: u32) {
     let count = if stars_node(e, base) != 0 {
         let node = stars_node(e, base);
-        e.call(NODE_CHILD_COUNT, &args![node]).u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_3470,
+            crate::dispatch::scene::esize_of_children(e, crate::word_as(node))
+        )
     } else {
         0
     };
     let mut index = 0u32;
     while index < count {
         let node = stars_node(e, base);
-        let child = e.call(NODE_CHILD, &args![node, index]).u32();
+        let child = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(node), crate::word_as(index))
+        )
+        .addr();
         if child != 0 {
             let geometry = e.vcall(child, CHILD_SLOT_GEOMETRY, &args![]).u32();
             if geometry != 0 {
@@ -401,10 +440,27 @@ fn update_children(e: &mut Engine, base: u32, position: u32) {
 
 /// The geometry's property of type 3 when its kind is 0xD, else 0.
 fn matching_property(e: &mut Engine, geometry: u32) -> u32 {
-    if e.call(GET_PROPERTY, &args![geometry, 3u32]).u32() == 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(
+            e,
+            crate::word_as(geometry),
+            crate::word_as(3u32)
+        )
+    ) == 0
+    {
         return 0;
     }
-    let property = e.call(GET_PROPERTY, &args![geometry, 3u32]).u32();
+    let property = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(
+            e,
+            crate::word_as(geometry),
+            crate::word_as(3u32)
+        )
+    );
     if typed_call!(
         pathing::FAMILY,
         0x0044_1110,
@@ -413,29 +469,65 @@ fn matching_property(e: &mut Engine, geometry: u32) -> u32 {
     {
         return 0;
     }
-    e.call(GET_PROPERTY, &args![geometry, 3u32]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(
+            e,
+            crate::word_as(geometry),
+            crate::word_as(3u32)
+        )
+    )
 }
 
 /// The rotation of [`stars_update`].
 fn rotate_stars(e: &mut Engine, base: u32, sky: u32) {
-    let days = f64::from(e.call(CALENDAR_DAYS_PASSED, &args![CALENDAR]).u32());
-    let hour = e.call(SKY_HOUR, &args![sky]).f64();
+    let days = f64::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7de0,
+        crate::dispatch::misc_018::fn_00867de0(e, crate::word_as(CALENDAR))
+    ));
+    let hour = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0096_6a20,
+        crate::ai::playercharacter_p3::fn_00966a20(e, crate::word_as(sky))
+    ));
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
     let day = x87_store32(x87_add(x87_div(hour, hours_per_day), days));
-    let period_at = e.call(SETTING_FLOAT, &args![SETTING_PERIOD]).u32();
+    let period_at = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_PERIOD))
+    );
     let period = x87_quiet_bits(e.mem.u32(period_at));
     let remainder = e
         .call(FLOAT_REMAINDER, &args![x87_quiet_bits(day), period])
         .f64();
     let factor: f64 = e.global(ROTATION_FACTOR);
     let scaled = x87_mul(remainder, factor);
-    let period_at = e.call(SETTING_FLOAT, &args![SETTING_PERIOD]).u32();
+    let period_at = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_PERIOD))
+    );
     let angle = x87_store32(x87_div(scaled, x87_load32(e.mem.u32(period_at))));
-    let z_at = e.call(SETTING_FLOAT, &args![SETTING_AXIS_Z]).u32();
+    let z_at = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_AXIS_Z))
+    );
     let z = x87_quiet_bits(e.mem.u32(z_at));
-    let y_at = e.call(SETTING_FLOAT, &args![SETTING_AXIS_Y]).u32();
+    let y_at = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_AXIS_Y))
+    );
     let y = x87_quiet_bits(e.mem.u32(y_at));
-    let x_at = e.call(SETTING_FLOAT, &args![SETTING_AXIS_X]).u32();
+    let x_at = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_AXIS_X))
+    );
     let x = x87_quiet_bits(e.mem.u32(x_at));
     e.with_stack(0xc, |e, axis| {
         typed_call!(
@@ -443,7 +535,11 @@ fn rotate_stars(e: &mut Engine, base: u32, sky: u32) {
             0x0041_6870,
             leaf::point3_new(e, axis.addr(), x, y, z)
         );
-        e.call(POINT_NORMALIZE, &args![axis.addr()]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_0c10,
+            crate::dispatch::math::normalize(e, crate::word_as(axis.addr()))
+        );
         if stars_node(e, base) != 0 {
             let axis = axis.addr();
             let (x, y, z) = (
@@ -452,7 +548,18 @@ fn rotate_stars(e: &mut Engine, base: u32, sky: u32) {
                 x87_quiet_bits(e.mem.u32(axis + 8)),
             );
             let node = stars_node(e, base);
-            e.call(NODE_ROTATE, &args![node, x87_quiet_bits(angle), x, y, z]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0064_04b0,
+                crate::sky::runs::extra_data_floats(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(x87_quiet_bits(angle)),
+                    crate::word_as(x),
+                    crate::word_as(y),
+                    crate::word_as(z)
+                )
+            );
         }
     });
 }

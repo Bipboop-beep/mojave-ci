@@ -116,16 +116,13 @@ const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
 const COUNT_FOR_CLIPS: u32 = 0x004a_8f20;
 const AMMO_NOTIFY_LEVEL: u32 = 0x0057_0f60;
-const AMMO_NOTIFY: u32 = 0x008c_e180;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const BOOK_SKILL_NUMBER: u32 = 0x0051_4fd0;
 const BOOK_READ: u32 = 0x0051_5040;
 const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
-const GET_DEFAULT_OBJECT: u32 = 0x0058_db10;
 const POTION_NOTIFY: u32 = 0x005f_5950;
 const PLAYER_POISON_CHOICE: u32 = 0x0095_e6f0;
 const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
-const ACTOR_CAN_USE_FORM: u32 = 0x0080_f7d0;
 const PLAYER_NOTIFY_EQUIPPED: u32 = 0x0095_ea30;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const PIPBOY_REFRESH: u32 = 0x007f_a990;
@@ -435,7 +432,16 @@ fn count_potion_statistic(e: &mut Engine, potion: u32) {
         return;
     }
     for (default_object, statistic) in [(0u32, 6u32), (3, 8), (2, 7), (0x15, 0x1a)] {
-        if potion == e.call(GET_DEFAULT_OBJECT, &args![default_object]).u32() {
+        if potion
+            == typed_call!(
+                crate::forms::FAMILY,
+                0x0058_db10,
+                crate::forms::bgs_default_object_manager::get_default_object(
+                    e,
+                    crate::word_as(default_object)
+                )
+            )
+        {
             e.call(MISC_STAT_INCREMENT, &args![statistic]);
             return;
         }
@@ -639,7 +645,18 @@ pub fn equip_object(
                 count = e.call(COUNT_FOR_CLIPS, &args![rounds, count]).i32();
             }
             if e.call(AMMO_NOTIFY_LEVEL, &[]).i32() > 0 {
-                e.call(AMMO_NOTIFY, &args![form, count, actor, 1u32, 1u32]);
+                typed_call!(
+                    FAMILY,
+                    0x008c_e180,
+                    super::run_008ce180::remove_arrows(
+                        e,
+                        crate::word_as(form),
+                        crate::word_as(count),
+                        crate::word_as(actor),
+                        true,
+                        true
+                    )
+                );
             }
             let storage = typed_call!(
                 crate::crt::FAMILY,
@@ -743,7 +760,16 @@ pub fn equip_object(
         _ => unsupported = true,
     }
     if equip_step {
-        if e.call(ACTOR_CAN_USE_FORM, &args![actor, form, list]).bool() {
+        if typed_call!(
+            crate::magic::FAMILY,
+            0x0080_f7d0,
+            crate::magic::projectiles::answers_true(
+                e,
+                crate::word_as(actor),
+                crate::word_as(form),
+                crate::word_as(list)
+            )
+        ) {
             if count > 1 {
                 count = 1;
             }

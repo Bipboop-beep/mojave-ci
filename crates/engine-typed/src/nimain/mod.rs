@@ -39,7 +39,7 @@ pub mod property;
 pub mod quaternion;
 
 /// This family's bit: what each `typed_call!` of it names.
-pub const FAMILY: FamilyId = FamilyId::new(61);
+pub const FAMILY: FamilyId = FamilyId::new(37);
 
 /// `NV_TYPED=nimain:off` turns it off. On by default, proved by its differential tests (each
 /// planted mutant caught) and review.

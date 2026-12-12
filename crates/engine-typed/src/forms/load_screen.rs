@@ -34,9 +34,6 @@ const CATEGORY_TYPE: u32 = 0x0118_6490;
 const FILE_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPPED: u32 = 0x299;
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// The copy and compare helpers (`00401460`, `_memcmp` `00ec4835`).
-const COPY_BYTES: u32 = 0x0040_1460;
-const COMPARE_BYTES: u32 = 0x00ec_4835;
 /// The load screen type's data size at +0x18 and the words `005a7400` swaps, in order.
 const LOAD_SCREEN_SIZE: u32 = 0x58;
 const SWAPPED_WORDS: [u32; 22] = [
@@ -87,7 +84,11 @@ pub fn load_screen_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn load_screen_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x005a_72d0, load_screen_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -187,9 +188,15 @@ pub fn load_screen_copy(e: &mut Engine, this: Ptr, source: u32) {
     if other == 0 {
         return;
     }
-    e.call(
-        COPY_BYTES,
-        &args![base + 0x18, other + 0x18, LOAD_SCREEN_SIZE],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(base + 0x18),
+            crate::word_as(other + 0x18),
+            crate::word_as(LOAD_SCREEN_SIZE)
+        )
     );
     typed_call!(
         FAMILY,
@@ -213,9 +220,22 @@ pub fn load_screen_compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if other == 0 {
         return true;
     }
-    let data = e.call(0x0050_0940, &args![other]).u32();
-    if e.call(COMPARE_BYTES, &args![base + 0x18, data, LOAD_SCREEN_SIZE])
-        .u32()
+    let data = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(other))
+    );
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_4835,
+        crate::crt::mem::memcmp(
+            e,
+            crate::word_as(base + 0x18),
+            crate::word_as(data),
+            crate::word_as(LOAD_SCREEN_SIZE)
+        )
+    ))
+    .u32()
         != 0
     {
         return true;
@@ -232,7 +252,11 @@ pub fn load_screen_compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
 /// result.
 pub fn one_term_sum(e: &mut Engine, this: Ptr, word: u32) -> u16 {
     let sum = 0u16;
-    let term = e.call(0x0048_4bf0, &args![this, word]).u16();
+    let term = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4bf0,
+        crate::forms::tesform::flags_save_size(e, crate::word_as(this), crate::word_as(word))
+    );
     sum.wrapping_add(term)
 }
 
@@ -282,7 +306,11 @@ pub fn clear_flag_bits(e: &mut Engine, this: Ptr, flags: u8) {
 pub fn category_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x005a_78a0, category_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -293,7 +321,11 @@ pub fn category_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Pt
 pub fn recipe_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x005a_7d40, recipe_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -308,10 +340,22 @@ pub fn recipe_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x18, RECIPE_COMPONENT_VTABLE);
     e.call(0x005a_80a0, &args![this]);
     for list in [0x4cu32, 0x44, 0x3c] {
-        e.call(0x0046_ffb0, &args![base + list]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0046_ffb0,
+            crate::scene::containers::list_destruct(e, crate::word_as(base + list))
+        );
     }
-    e.call(0x0068_08b0, &args![base + 0x34]);
-    e.call(0x0059_1300, &args![base + 0x18]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_08b0,
+        crate::forms::conditions::destruct(e, crate::word_as(base + 0x34))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(e, crate::word_as(base + 0x18))
+    );
     typed_call!(FAMILY, 0x0048_3630, tesform::destructor(e, base));
 }
 
@@ -322,7 +366,11 @@ pub fn category_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, CATEGORY_VTABLE);
     e.mem.set_u32(base + 0x18, CATEGORY_COMPONENT_VTABLE);
-    e.call(0x0059_1300, &args![base + 0x18]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(e, crate::word_as(base + 0x18))
+    );
     typed_call!(FAMILY, 0x0048_3630, tesform::destructor(e, base));
 }
 
@@ -360,7 +408,11 @@ pub fn category_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     tesform::load_data(e, base, file.addr(), base + 0x24, 1)
                 );
                 if e.mem.u8(file.addr() + FILE_SWAPPED) != 0 {
-                    e.call(0x0048_3710, &args![base + 0x24]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0048_3710,
+                        crate::dispatch::refs::nothing_1(e, crate::word_as(base + 0x24))
+                    );
                 }
             }
             // EDID
@@ -374,7 +426,15 @@ pub fn category_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             // FULL
             0x4c4c_5546 => {
                 let full = if this.is_null() { 0 } else { base + 0x18 };
-                e.call(0x0048_7050, &args![full, file]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_7050,
+                    crate::forms::form_components::load_full_name(
+                        e,
+                        crate::word_as(full),
+                        crate::word_as(file)
+                    )
+                );
             }
             _ => {}
         }
@@ -394,7 +454,11 @@ pub fn category_save(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, base));
     e.call(0x0048_7010, &args![base + 0x18]);
     if e.mem.u8(BIG_ENDIAN) != 0 {
-        e.call(0x0048_3710, &args![base + 0x24]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(base + 0x24))
+        );
     }
     typed_call!(
         FAMILY,
@@ -402,7 +466,11 @@ pub fn category_save(e: &mut Engine, this: Ptr) {
         tesform::save_data_chunk(e, base, base + 0x24, 1u32)
     );
     if e.mem.u8(BIG_ENDIAN) != 0 {
-        e.call(0x0048_3710, &args![base + 0x24]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(base + 0x24))
+        );
     }
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, base));
 }
@@ -410,7 +478,15 @@ pub fn category_save(e: &mut Engine, this: Ptr) {
 // Typed from 005a7be0
 /// Constructor of a recipe's 8-byte entry: `00537e90(0)` on it. Answers `this`.
 pub fn recipe_entry_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0053_7e90, &args![this, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0053_7e90,
+        crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+            e,
+            crate::word_as(this),
+            0u32
+        )
+    );
     this
 }
 
@@ -428,7 +504,16 @@ pub fn category_copy(e: &mut Engine, this: Ptr, source: u32) {
     if other == 0 {
         return;
     }
-    e.call(COPY_BYTES, &args![base + 0x24, other + 0x24, 1u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(base + 0x24),
+            crate::word_as(other + 0x24),
+            1u32
+        )
+    );
     typed_call!(
         FAMILY,
         0x0048_51b0,
@@ -451,8 +536,19 @@ pub fn category_compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if other == 0 {
         return true;
     }
-    let data = e.call(0x0043_0830, &args![other]).u32();
-    if e.call(COMPARE_BYTES, &args![base + 0x24, data, 1u32]).u32() != 0 {
+    let data = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_0830,
+        crate::extra_data::objects::angles_of(e, crate::word_as(other))
+    );
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_4835,
+        crate::crt::mem::memcmp(e, crate::word_as(base + 0x24), crate::word_as(data), 1u32)
+    ))
+    .u32()
+        != 0
+    {
         return true;
     }
     typed_call!(

@@ -27,10 +27,6 @@ const CURRENT_ITEM: u32 = 0x8;
 
 /// `TESTopic::CreateConversation` (engine map), cdecl (four words).
 const TOPIC_CREATE_CONVERSATION: u32 = 0x0061_b440;
-/// thiscall on a list: removes the head node.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-/// The `DialogueItem` deleting destructor (`005c90d0`, thiscall (item, flags)).
-const DIALOGUE_ITEM_DELETING_DESTRUCTOR: u32 = 0x005c_90d0;
 /// cdecl (text): prints a message.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The message `GetDialogueItemIndex` prints when the item is not in the list.
@@ -234,9 +230,21 @@ pub fn fn_0083b930(e: &mut Engine, this: Ptr<Conversation>) {
     while list != 0 && !node_is_empty(e, list) {
         let item = node_item(e, list);
         if item != 0 {
-            e.call(DIALOGUE_ITEM_DELETING_DESTRUCTOR, &args![item, 1u32]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_90d0,
+                crate::scripts::dialogue::dialogue_item_scalar_deleting_destructor(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
+            );
         }
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
     }
     e.mem.set_u32(list.wrapping_add(CURRENT_ITEM), 0);
 }

@@ -11,8 +11,6 @@ use super::{tesform, FAMILY};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `004013e0`: when true, `InitItem` does nothing.
-const FORM_SKIPS_INIT: u32 = 0x0040_13e0;
 /// `TESObjectMISC::InitItem` (`0051a9a0`).
 const MISC_INIT_ITEM: u32 = 0x0051_a9a0;
 /// `__RTDynamicCast` (`00ec43fb`, five words).
@@ -36,10 +34,6 @@ const NEXT_CHUNK: u32 = 0x0047_26f0;
 const CHUNK_SIZE: u32 = 0x0040_1660;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-/// The file's word, given to the texture swap unpacking.
-const FILE_WORD: u32 = 0x0040_3570;
-/// The full name's reader.
-const LOAD_FULL_NAME: u32 = 0x0048_7050;
 /// `TESModel::LoadModelChunk`.
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
@@ -54,8 +48,6 @@ const SET_WORD_4: u32 = 0x006e_cd40;
 const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 /// `BGSDestructibleObjectForm::LoadChunk`.
 const LOAD_DESTRUCTIBLE_CHUNK: u32 = 0x0047_81e0;
-/// `TESForm::LoadData`.
-const FORM_LOAD_DATA: u32 = 0x0048_61f0;
 
 /// `TESFullName::Save`, `TESModelTextureSwap::Save`, `TESTexture::Save`, `BGSMessageIcon::Save`,
 /// `TESScriptableForm::Save`, `BGSDestructibleObjectForm::Save` and `TESForm::SaveData`.
@@ -65,7 +57,6 @@ const TEXTURE_SAVE: u32 = 0x0048_e370;
 const MESSAGE_ICON_SAVE: u32 = 0x0047_a240;
 const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
-const FORM_SAVE_DATA: u32 = 0x0048_5e00;
 
 /// Chunk signatures, as the little-endian words of their four letters.
 const CHUNK_EDID: u32 = 0x4449_4445;
@@ -143,7 +134,12 @@ fn resolve_form_id(e: &mut Engine, this: Ptr, offset: u32, target_type: u32, for
 /// item id (+0xB0, a `TESBoundObject`), each adjusted to the form's file, looked up and cast,
 /// with a `MASTERFILE` warning naming the object when one is not found, and sets form flag 0x8.
 pub fn init_item(e: &mut Engine, this: Ptr) {
-    if e.call(FORM_SKIPS_INIT, &args![this]).u8() != 0 {
+    if u8::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    )) != 0
+    {
         return;
     }
     e.call(MISC_INIT_ITEM, &args![this]);
@@ -215,13 +211,31 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 });
             }
             CHUNK_DATA => {
-                e.call(FORM_LOAD_DATA, &args![this, file, 0u32, 0u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_61f0,
+                    crate::forms::tesform::load_data(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(file),
+                        0u32,
+                        crate::word_as(0u32)
+                    )
+                );
             }
             CHUNK_OBND => {
                 e.vcall(object, SLOT_LOAD_BOUNDS, &args![file]);
             }
             CHUNK_FULL => {
-                e.call(LOAD_FULL_NAME, &args![component(FULL_NAME_OFFSET), file]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_7050,
+                    crate::forms::form_components::load_full_name(
+                        e,
+                        crate::word_as(component(FULL_NAME_OFFSET)),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODL | CHUNK_MODD | CHUNK_MOSD | CHUNK_MODT => {
                 e.call(LOAD_MODEL_CHUNK, &args![component(MODEL_OFFSET), file]);
@@ -231,7 +245,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 let reserved = size.wrapping_add(15) & !15;
                 e.with_stack(reserved, |e, buffer| {
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, buffer, size]);
-                    let word = e.call(FILE_WORD, &args![file]).u16();
+                    let word = typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_3570,
+                        crate::magic::alchemy_item::form_version(e, crate::word_as(file))
+                    );
                     e.call(
                         UNPACK_TEXTURE_SWAP,
                         &args![
@@ -310,7 +328,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
     );
     e.call(SCRIPTABLE_SAVE, &args![object + SCRIPTABLE_OFFSET]);
     e.call(DESTRUCTIBLE_SAVE, &args![object + DESTRUCTIBLE_OFFSET]);
-    e.call(FORM_SAVE_DATA, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5e00,
+        crate::forms::tesform::save_data(e, crate::word_as(this))
+    );
     save_form_id(e, this, ITEM_LIST_OFFSET, CHUNK_RNAM);
     save_form_id(e, this, CREATED_ITEM_OFFSET, CHUNK_CNAM);
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, object));

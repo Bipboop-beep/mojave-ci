@@ -322,7 +322,8 @@ pub fn fn_00a98d30(e: &mut Engine) -> Ptr {
     let object = if block == 0 {
         0
     } else {
-        fn_00a98b10(e, Ptr::new(block)).addr()
+        e.call(0x00a9_8b10, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     };
     e.mem.set_u8(object.wrapping_add(OLD_ROTATING), 1);
     Ptr::new(object)

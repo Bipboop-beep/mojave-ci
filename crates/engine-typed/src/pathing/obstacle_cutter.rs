@@ -1319,7 +1319,11 @@ pub fn collect_outer_portals(e: &mut Engine, this: Ptr, list: Ptr) {
         let entry = first + 0x1c;
         let slot = first + 0x28;
         let indices = first + 0x2c;
-        e.call(0x0043_8660, &args![indices]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8660,
+            crate::extra_data::object_templates::fn_00438660(e, crate::word_as(indices))
+        );
         let mut index = 0u32;
         while index < array_count(e, edges) {
             let edge = array_word(e, edges, index);
@@ -1347,7 +1351,11 @@ pub fn collect_outer_portals(e: &mut Engine, this: Ptr, list: Ptr) {
             index += 1;
         }
         remove_listed_portals(e, list.addr(), indices);
-        e.call(0x0043_8690, &args![indices]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8690,
+            crate::extra_data::object_templates::fn_00438690(e, crate::word_as(indices))
+        );
     });
 }
 
@@ -2000,7 +2008,11 @@ pub fn undo_nav_mesh_from_obstacle_undo_data(
         let flag = first + 0x18;
         let slot = first + 0x1c;
         let indices = first + 0x20;
-        e.call(0x0043_8660, &args![indices]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8660,
+            crate::extra_data::object_templates::fn_00438660(e, crate::word_as(indices))
+        );
         let mut index = 0u32;
         loop {
             let undo = e.mem.u32(base + 8);
@@ -2121,7 +2133,11 @@ pub fn undo_nav_mesh_from_obstacle_undo_data(
         e.call(0x006b_e6f0, &args![this]);
         let undo = e.mem.u32(base + 8);
         e.mem.set_u32(undo + 8, 3);
-        e.call(0x0043_8690, &args![indices]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_8690,
+            crate::extra_data::object_templates::fn_00438690(e, crate::word_as(indices))
+        );
     });
     true
 }

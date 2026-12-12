@@ -16,9 +16,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const THUNK_SLOT_94: u32 = 0x00c8_9720;
 /// `hkpCharacterProxy::getLinearVelocity` (Xbox PDB, `00cac950`, `this` = the Havok proxy).
 const HKP_GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
-/// `00807770` (thiscall on the first argument: an index; returns an object whose +0x48
-/// the loop below reads).
-const ENTRY_OBJECT: u32 = 0x0080_7770;
 /// `004b59f0` (cdecl, one word; unnamed, `globalfunc`).
 const WORD_TEST: u32 = 0x004b_59f0;
 /// `004a3f10` (thiscall, one word; unnamed).
@@ -26,8 +23,6 @@ const SET_VALUE: u32 = 0x004a_3f10;
 /// `005532a0` (thiscall on a stack block, four `float`s; returns a pointer; unnamed,
 /// `tesobjectcell`).
 const VECTOR: u32 = 0x0055_32a0;
-/// `00807730` (thiscall: one word; unnamed).
-const OWNER: u32 = 0x0080_7730;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 
@@ -95,7 +90,15 @@ pub fn fn_00806f20(e: &mut Engine, this: Ptr, source: u32, table: u32) {
         let mut index = 0i32;
         while index < count {
             let entry = ((index as u32) << 6).wrapping_add(e.mem.u32(table + 0x48));
-            let object = e.call(ENTRY_OBJECT, &args![source, index]).u32();
+            let object = typed_call!(
+                crate::magic::FAMILY,
+                0x0080_7770,
+                crate::magic::telekinesis::element_at(
+                    e,
+                    crate::word_as(source),
+                    crate::word_as(index)
+                )
+            );
             let word = e.mem.u32(object + 0x48);
             let test = e.call(WORD_TEST, &args![word]).u32();
             let word = e.mem.u32(object + 0x48);
@@ -124,7 +127,15 @@ pub fn fn_00806f20(e: &mut Engine, this: Ptr, source: u32, table: u32) {
                 }
             } else {
                 let word = e.mem.u32(object + 0x48);
-                let owner = e.call(OWNER, &args![this, word]).u32();
+                let owner = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0080_7730,
+                    crate::magic::telekinesis::reference_of_body_entry(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(word)
+                    )
+                );
                 if owner != 0 {
                     let player = e.global::<u32>(PLAYER_POINTER);
                     if owner

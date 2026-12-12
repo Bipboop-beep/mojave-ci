@@ -261,7 +261,6 @@ const MAKE_ITERATOR: u32 = 0x0065_da80;
 const ITERATORS_DIFFER: u32 = 0x0065_dfd0;
 const DEREFERENCE: u32 = 0x0064_dbd0;
 const DEREFERENCE_CONST: u32 = 0x0064_dda0;
-const ITERATOR_HAS_CONTAINER: u32 = 0x005c_a4f0;
 const ITERATORS_COMPATIBLE: u32 = 0x004b_0460;
 const ITERATOR_CONTAINER: u32 = 0x0060_b980;
 /// `00401460` (`cdecl`: destination, source, bytes), `memcpy` (`00ec44d0`) and `memcmp`
@@ -373,8 +372,11 @@ pub fn insert(
 /// pointers' (+4) difference shifted right by 2 (signed), after `_invalid_parameter_noinfo` when
 /// this one has no container (`005ca4f0`) or the two are not compatible (`004b0460`).
 pub fn iterator_distance(e: &mut Engine, this: Ptr, other: Ptr) -> i32 {
-    if !e.call(ITERATOR_HAS_CONTAINER, &args![this]).bool()
-        || !e.call(ITERATORS_COMPATIBLE, &args![this, other]).bool()
+    if !typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_a4f0,
+        crate::scripts::commands::a::fn_005ca4f0(e, crate::word_as(this))
+    ) || !e.call(ITERATORS_COMPATIBLE, &args![this, other]).bool()
     {
         e.call(INVALID_PARAMETER, &args![]);
     }
@@ -710,7 +712,12 @@ pub fn pre_increment_returning(e: &mut Engine, this: Ptr) -> Ptr {
 /// `0060b980`); a failed check calls `_invalid_parameter_noinfo` and goes on. The pointer moves by
 /// 4. Answers `this`.
 pub fn pre_increment(e: &mut Engine, this: Ptr) -> Ptr {
-    if e.call(ITERATOR_HAS_CONTAINER, &args![this]).u8() == 0 {
+    if u8::from(typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_a4f0,
+        crate::scripts::commands::a::fn_005ca4f0(e, crate::word_as(this))
+    )) == 0
+    {
         e.call(INVALID_PARAMETER, &args![]);
     }
     let container = e.call(ITERATOR_CONTAINER, &args![this]).u32();

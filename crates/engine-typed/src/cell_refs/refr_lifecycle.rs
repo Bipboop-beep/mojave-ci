@@ -70,13 +70,7 @@ const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const NAME_TEXT: u32 = 0x0043_b1b0;
 const SEQUENCE_OFFSET_TIME: u32 = 0x0075_9450;
 const SEQUENCE_LIMIT_TIME: u32 = 0x0050_8100;
-const SEQUENCE_DURATION: u32 = 0x0063_9aa0;
 const SEQUENCE_SET_OFFSET: u32 = 0x0098_adb0;
-const SEQUENCE_SAVE: u32 = 0x004e_fc90;
-const SEQUENCE_LOAD: u32 = 0x004e_fd10;
-/// A `BSAnimGroupSequence` on the stack that takes an entry without a sequence: constructor,
-/// destructor and size.
-const SEQUENCE_DESTRUCT: u32 = 0x004e_eb00;
 const SEQUENCE_SIZE: u32 = 0x84;
 /// The load's buffer of a name (`0x104` bytes).
 const NAME_SIZE: u32 = 0x104;
@@ -139,9 +133,6 @@ const SHADOW_SCENE_NODE_INDEX: u32 = 0;
 const SLOT_BASE_A8: u32 = 0xa8;
 const SLOT_BASE_B0: u32 = 0xb0;
 const SLOT_IS_ACTOR: u32 = 0x100;
-/// The extra data list's lookup by type (`00527080`, the type a byte) and the type 0x92, whose
-/// word at +0xc has the flag 4.
-const EXTRA_BY_TYPE: u32 = 0x0052_7080;
 const EXTRA_TYPE_92: u32 = 0x92;
 const EXTRA_92_FLAG: u32 = 4;
 
@@ -352,7 +343,16 @@ pub fn save_controller_manager(e: &mut Engine, manager: u32, buffer: u32, blend:
                         0u32
                     )
                 );
-                e.call(SEQUENCE_SAVE, &args![sequence, buffer, blend]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x004e_fc90,
+                    crate::animation::anim_group_sequence::save_game(
+                        e,
+                        crate::word_as(sequence),
+                        crate::word_as(buffer),
+                        crate::word_as(blend)
+                    )
+                );
                 saved = saved.wrapping_add(1);
             }
             index = index.wrapping_add(1);
@@ -435,7 +435,16 @@ pub fn load_controller_manager(e: &mut Engine, manager: u32, buffer: u32, blend:
                         continue;
                     }
                     activate_unless_generic(e, manager, sequence);
-                    e.call(SEQUENCE_LOAD, &args![sequence, buffer, blend]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x004e_fd10,
+                        crate::animation::anim_group_sequence::load_from_buffer(
+                            e,
+                            crate::word_as(sequence),
+                            crate::word_as(buffer),
+                            crate::word_as(blend)
+                        )
+                    );
                     if node != 0 && e.call(IS_ACTOR_3D, &args![node]).bool() {
                         if float_precision() {
                             update_run::<f32>(e, node, sequence, blend);
@@ -456,8 +465,24 @@ pub fn load_controller_manager(e: &mut Engine, manager: u32, buffer: u32, blend:
                         0x0049_baa0,
                         animation::bs_group::fn_0049baa0(e, Ptr::new(temporary))
                     );
-                    e.call(SEQUENCE_LOAD, &args![temporary, buffer, blend]);
-                    e.call(SEQUENCE_DESTRUCT, &args![temporary]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x004e_fd10,
+                        crate::animation::anim_group_sequence::load_from_buffer(
+                            e,
+                            crate::word_as(temporary),
+                            crate::word_as(buffer),
+                            crate::word_as(blend)
+                        )
+                    );
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x004e_eb00,
+                        crate::animation::anim_group_sequence::destructor(
+                            e,
+                            crate::word_as(temporary)
+                        )
+                    );
                 });
             }
             entry = entry.wrapping_add(1);
@@ -473,7 +498,11 @@ pub fn load_controller_manager(e: &mut Engine, manager: u32, buffer: u32, blend:
 /// `blend`, by `total / 20` (at least `0.0166666`), `total` the sequence's duration plus `blend`.
 fn update_run<R: Real>(e: &mut Engine, node: u32, sequence: u32, blend: f32) {
     let blend_bits = blend.to_bits();
-    let duration = R::narrow(e.call(SEQUENCE_DURATION, &args![sequence]).f64());
+    let duration = R::narrow(f64::from(typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9aa0,
+        crate::sky::precipitation::float_at_48(e, crate::word_as(sequence))
+    )));
     let total = (duration + R::load(blend_bits)).store();
     let mut start = (R::load(blend_bits) - R::load(total)).store();
     if R::load(start).wide() < e.global::<f64>(ZERO_DOUBLE) {
@@ -795,7 +824,15 @@ pub fn set_targeted(e: &mut Engine, this: u32, targeted: u8) {
 /// `thiscall(reference)`: whether its extra data of type 0x92 (`00527080`) has flag 4 in its word
 /// at +0xc; false without one.
 pub fn extra_92_flag_4(e: &mut Engine, this: u32) -> bool {
-    let extra = e.call(EXTRA_BY_TYPE, &args![this, EXTRA_TYPE_92]).u32();
+    let extra = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0052_7080,
+        crate::dispatch::loaded_refs::extra_data_lookup(
+            e,
+            crate::word_as(this),
+            crate::word_as(EXTRA_TYPE_92)
+        )
+    );
     extra != 0
         && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, extra)) & EXTRA_92_FLAG != 0
 }

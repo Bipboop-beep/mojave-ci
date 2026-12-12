@@ -19,7 +19,6 @@ const FRUSTUM_PLANES: u32 = 0x011c_6330;
 const FRUSTUM_GUARD: u32 = 0x011c_6394;
 const FRUSTUM_CAMERA: u32 = 0x011c_632c;
 const FRUSTUM_STAMP: u32 = 0x0118_90e0;
-const FRUSTUM_PLANES_SET: u32 = 0x00a7_55d0;
 /// The camera state stamp's owner (`011f6394`; the stamp is its word at +0x14, `00825c00`).
 const CAMERA_STAMP_OWNER: u32 = 0x011f_6394;
 /// The thread's reference whose 3D is being built, and that 3D, in its thread block.
@@ -569,7 +568,15 @@ pub fn in_frustum(e: &mut Engine, bound: Ptr, camera: Ptr) -> bool {
         current = e.global::<u32>(FRUSTUM_STAMP) == stamp;
     }
     if !current {
-        e.call(FRUSTUM_PLANES_SET, &args![FRUSTUM_PLANES, camera]);
+        typed_call!(
+            crate::geometry::FAMILY,
+            0x00a7_55d0,
+            crate::geometry::nimain_objects::frustum_planes_set(
+                e,
+                crate::word_as(FRUSTUM_PLANES),
+                crate::word_as(camera)
+            )
+        );
         let stamp = typed_call!(
             crate::scene::FAMILY,
             0x0082_5c00,

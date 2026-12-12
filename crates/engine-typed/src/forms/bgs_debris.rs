@@ -130,12 +130,26 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         &args![NO_LAST_DATA_WARNING, editor_id, form_id],
                     );
                     e.with_stack(8, |e, list| {
-                        e.call(0x0048_8fd0, &args![list]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0048_8fd0,
+                            crate::forms::component_parts::counted_words_construct(
+                                e,
+                                crate::word_as(list)
+                            )
+                        );
                         e.call(
                             TES_TEXTURE_LIST_LOAD,
                             &args![list, file, this, UNKNOWN_NAME],
                         );
-                        e.call(0x0048_8ff0, &args![list]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0048_8ff0,
+                            crate::forms::component_parts::counted_words_destruct(
+                                e,
+                                crate::word_as(list)
+                            )
+                        );
                     });
                 }
             }

@@ -50,8 +50,6 @@ const SHADER_CANOPY_SHADOW: u32 = 0x011f_95e4;
 /// The path of the canopy shadow's texture, and the name of the white texture made without it.
 const CANOPY_SHADOW_PATH: u32 = 0x0106_63fc;
 const CANOPY_SHADOW_NAME: u32 = 0x0106_63e8;
-/// `NiPixelData`'s constructor, pixels and `MarkAsChanged`, and the RGB24 `NiPixelFormat`.
-const PIXEL_DATA_CONSTRUCT: u32 = 0x00a7_c190;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
 const PIXEL_FORMAT_RGB24: u32 = 0x011a_a2e8;
 /// `NiSourceTexture::Create` from pixel data, and the default `FormatPrefs`.
@@ -745,11 +743,20 @@ fn share_canopy_shadow(e: &mut Engine) {
 fn make_white_canopy_shadow(e: &mut Engine) {
     const SIDE: u32 = 0x10;
     let data = new_object(e, 0x74, |e, at| {
-        e.call(
-            PIXEL_DATA_CONSTRUCT,
-            &args![at, SIDE, SIDE, PIXEL_FORMAT_RGB24, 1u32, 1u32],
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_c190,
+            crate::nimain::pixel_data::sized_constructor(
+                e,
+                crate::word_as(at),
+                crate::word_as(SIDE),
+                crate::word_as(SIDE),
+                crate::word_as(PIXEL_FORMAT_RGB24),
+                1u32,
+                1u32
+            )
         )
-        .u32()
+        .addr()
     });
     let pixels = e.call(PIXEL_DATA_PIXELS, &args![data, 0u32, 0u32]).u32();
     e.mem.write(pixels, &[0xff; (SIDE * SIDE * 3) as usize]);

@@ -160,12 +160,6 @@ fn build_blocks(
 }
 
 // Typed from 00dd0660
-/// `buildConstraintMatrixLuDecompositionForBallAndSocketChain` (name from the engine map,
-/// unconfirmed; cdecl, `rows` in `ECX`, so the register comes first): for `count` blocks (none
-/// when `count <= 0`) of the `matrices` array it fills the output `rows` (`0x90` bytes a
-/// block) as described at `build_blocks`: `diagonal` is added to the diagonal of each
-/// block's matrix, `links` has the byte offsets of the bodies in `bodies`. Calls `0x00cd5530`
-/// and `0x00cd55a0` for the matrix products.
 pub fn build_constraint_matrix_lu_decomposition_for_ball_and_socket_chain(
     e: &mut Engine,
     rows: Ptr,

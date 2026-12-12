@@ -36,9 +36,6 @@ const ANIMATION_VTABLE: u32 = 0x0101_bf50;
 const SLOT_CLEAR_DATA_COMPONENT: u32 = 4;
 /// The KF file names' list head.
 const NAMES: u32 = 4;
-/// The list's operations: the first item's removal, the append of the item a
-/// word holds (`ECX` = the list).
-const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const LIST_APPEND: u32 = 0x0090_5820;
 /// The case-blind compare (cdecl: zero when
 /// equal). The strings' length is the `strlen` wrapper `0044a670`, this family's.
@@ -113,7 +110,11 @@ pub fn clear_data_component(e: &mut Engine, this: u32) {
     let list = at(this, NAMES);
     while !is_empty(e, list) {
         let name = name_of(e, list);
-        e.call(LIST_POP_FRONT, &args![list]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(list))
+        );
         e.call(OPERATOR_DELETE, &args![name]);
     }
 }

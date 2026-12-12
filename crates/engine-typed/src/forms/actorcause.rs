@@ -40,8 +40,6 @@ const GAME_STATE: u32 = 0x011d_df38;
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `FLT_MAX` (`float`); the constructor stores its negation.
 const FLOAT_MAX: u32 = 0x0106_73a0;
-/// `0063f7b0` (`thiscall`): removes a list's head.
-const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// `DetectionState::SaveGame` (engine map), `thiscall`, `RET 4`.
 const DETECTION_STATE_SAVE: u32 = 0x008d_7070;
 /// `004300a0` (unit `run_00430000`): sets a float to 0.
@@ -85,7 +83,11 @@ pub fn fn_0066df40(e: &mut Engine, this: Ptr) {
             crate::draw_f::memory::operator_delete(e, crate::word_as(item))
         );
         let witnesses = e.mem.u32(at(this.addr(), WITNESSES));
-        e.call(LIST_REMOVE_HEAD, &args![witnesses]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(witnesses))
+        );
     }
     let witnesses = e.mem.u32(at(this.addr(), WITNESSES));
     if witnesses != 0 {
@@ -306,7 +308,13 @@ pub fn actor_cause_clear_actor(e: &mut Engine, actor: u32) {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let cause = e.mem.u32(item);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-        if cause == 0 || !e.call(0x005c_a4f0, &args![cause]).bool() {
+        if cause == 0
+            || !typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_a4f0,
+                crate::scripts::commands::a::fn_005ca4f0(e, crate::word_as(cause))
+            )
+        {
             continue;
         }
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, cause)) == actor {
@@ -363,7 +371,11 @@ pub fn fn_0066e200(e: &mut Engine, this: Ptr) {
             crate::draw_f::memory::operator_delete(e, crate::word_as(item))
         );
         let witnesses = e.mem.u32(at(this.addr(), WITNESSES));
-        e.call(LIST_REMOVE_HEAD, &args![witnesses]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_f7b0,
+            crate::sky::runs::pop_first_node(e, crate::word_as(witnesses))
+        );
     }
     let witnesses = e.mem.u32(at(this.addr(), WITNESSES));
     if witnesses != 0 {
@@ -617,7 +629,11 @@ pub fn actor_cause_init_load_actor_causes_list(e: &mut Engine, word: u32) {
                 e.call(LIST_REMOVE_ITEM, &args![previous, item]);
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
             } else {
-                e.call(LIST_REMOVE_HEAD, &args![node]);
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0063_f7b0,
+                    crate::sky::runs::pop_first_node(e, crate::word_as(node))
+                );
             }
         } else {
             previous = node;

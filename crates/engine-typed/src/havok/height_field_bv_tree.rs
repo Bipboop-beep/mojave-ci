@@ -6,37 +6,23 @@
 //! Runs on the main and AI threads. `collideSpheres` is SSE lane maths, plus x87 steps for the
 //! grid fractions, the plane height and the distance, each rounded to a float at its store.
 
+use super::actions::count_up as increment_count;
 use super::bshavok::{add_viewer_string, enter_scope, havok_allocate, leave_scope};
+use super::convex_shape::cinfo_of;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     rsqrt_estimate, x87_add, x87_load32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
 use engine_core::{args, Engine};
 
-/// The base class's methods (`00ca4xxx`, the `bhkBvTreeShape` family): destructor body
-/// (`ECX`), `CopyCinfo` `(cinfo)`, `CopyMembers` `(source, process)`, `LoadBinary`
-/// `(stream)`, `SaveBinary` `(stream)` and `GetViewerStrings` `(list)`.
-const BASE_DESTRUCT: u32 = 0x00ca_4da0;
-const BASE_COPY_CINFO: u32 = 0x00ca_4e10;
-const BASE_COPY_MEMBERS: u32 = 0x00ca_4e50;
-const BASE_LOAD_BINARY: u32 = 0x00ca_4ec0;
-const BASE_SAVE_BINARY: u32 = 0x00ca_4f80;
-const BASE_GET_VIEWER_STRINGS: u32 = 0x00ca_5190;
 /// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 const CLONE_LOCK: u32 = 0x00c8_76f0;
 const CLONE_UNLOCK: u32 = 0x00c8_7700;
-/// `00d26450` (`ECX` = the Havok shape's child at `+0x18`): answers the child's description,
-/// which `CopyCinfo` reads its values from.
-const CHILD_SOURCE: u32 = 0x00d2_6450;
 /// The construction info constructor (`00622490`, `ECX` = the block).
 const CINFO_CONSTRUCT: u32 = 0x0062_2490;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `hkMemoryRouter` lookup (`00c85750`): its `+0x10` is the allocator.
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-/// `operator new` (`00aa13e0`, cdecl, size).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 /// The base constructor the object constructor starts with (`00c87c30`).
 const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// The Havok constructors `Init` uses, all with `ECX` = the block: the height field
@@ -45,8 +31,6 @@ const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 const HK_HEIGHT_FIELD_CONSTRUCT: u32 = 0x00d2_48a0;
 const HK_COLLECTION_CONSTRUCT: u32 = 0x00d2_6700;
 const HK_TREE_CONSTRUCT: u32 = 0x00d2_6b50;
-/// `00ec62c0`: the truncating float to integer helper, the value passed in `ST0`.
-const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 /// `NiGetViewerString` (`00a7d330`, cdecl).
 const VIEWER_STRING: u32 = 0x00a7_d330;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed) and their
@@ -75,17 +59,6 @@ const THREE: u32 = 0x0101_7718;
 const HALF: u32 = 0x0101_6248;
 
 type Vec4 = [u32; 4];
-
-fn increment_count(e: &mut Engine, counter: u32) {
-    let value: u32 = e.global(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
-/// The construction info of `this`: virtual slot `0xB4` fills a flag byte and answers it.
-fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
-    e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]))
-        .u32()
-}
 
 /// Byte-swaps the eight words at `cinfo + 0x10` in place and clears `cinfo + 0x40`.
 fn swap_words(e: &mut Engine, cinfo: u32) {
@@ -175,40 +148,53 @@ fn corner(e: &mut Engine, shape: u32, x: i32, z: i32) -> u32 {
 
 /// The memory router's allocator (`00c85750`, `+0x10`).
 fn allocator(e: &mut Engine) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     e.mem.u32(router + 0x10)
 }
 
 // Typed from 00caff80
-/// `bhkTriSampledHeightFieldBvTreeShape::~bhkTriSampledHeightFieldBvTreeShape` (Xbox PDB):
-/// sets the class vtable, runs `bhkSerializable::Kill`, decrements the live-object count at
-/// `0126834c` and runs the base destructor body (`00ca4da0`).
 pub fn destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_TRI_SAMPLED_HEIGHT_FIELD);
     e.call(SERIALIZABLE_KILL, &args![this]);
     let count = e.global::<u32>(COUNT_TRI_SAMPLED_HEIGHT_FIELD);
     e.set_global(COUNT_TRI_SAMPLED_HEIGHT_FIELD, count.wrapping_sub(1));
-    e.call(BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_4da0,
+        crate::havok::bv_tree_shape::bhk_bv_tree_shape_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cafff0
-/// `bhkTriSampledHeightFieldBvTreeShape::CopyMembers` (Xbox PDB), `(this, source, process)`:
-/// asks for the cinfo (virtual slot `0xB4`, which makes one when there is none; the answer is
-/// not used), then runs the base `CopyMembers` (`00ca4e50`) with `(source, process)`.
 pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
     cinfo_of(e, this);
-    e.call(BASE_COPY_MEMBERS, &args![this, source, process]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_4e50,
+        crate::havok::bv_tree_shape::bhk_bv_tree_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(source),
+            crate::word_as(process)
+        )
+    );
 }
 
 // Typed from 00cb0030
-/// `bhkTriSampledHeightFieldBvTreeShape::CopyCinfo` (Xbox PDB): the base `CopyCinfo`
-/// (`00ca4e10`), then, when the shape has a Havok shape whose child (`+0x18`) gives a
-/// description (`00d26450`): the cinfo's `+0x2C` is that description's `+0x58` plus its
-/// `+0x18` and the cinfo's `+0x28` its `+0x18` minus its `+0x58` (through the x87 stack),
-/// the 16 bytes at `+0x20` go to the cinfo's `+0x10`, the words at `+0x10` and `+0x14` to the
-/// cinfo's `+0x20` and `+0x24`, and the word at `+0x60` to the cinfo's `+0x40`.
 pub fn copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
-    e.call(BASE_COPY_CINFO, &args![this, cinfo]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_4e10,
+        crate::havok::bv_tree_shape::bhk_bv_tree_shape_copy_cinfo(
+            e,
+            crate::word_as(this),
+            crate::word_as(cinfo)
+        )
+    );
     let shape = e.mem.u32(this.addr() + 8);
     if shape == 0 {
         return;
@@ -217,7 +203,12 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
     if child == 0 {
         return;
     }
-    let source = e.call(CHILD_SOURCE, &args![child]).u32();
+    let source = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_6450,
+        crate::havok::height_field::height_field_of(e, crate::word_as(child))
+    )
+    .addr();
     if source == 0 {
         return;
     }
@@ -240,11 +231,16 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
 }
 
 // Typed from 00cb00a0
-/// `bhkTriSampledHeightFieldBvTreeShape::LoadBinary` (Xbox PDB): the base `LoadBinary`
-/// (`00ca4ec0`), then, when the stream's byte at `+0x1E5` is not 1, takes the cinfo,
-/// byte-swaps its eight words at `+0x10` to `+0x2F` and clears its `+0x40`.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(BASE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_4ec0,
+        crate::havok::bv_tree_shape::bhk_bv_tree_shape_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     if e.mem.u8(stream + 0x1e5) != 1 {
         let cinfo = cinfo_of(e, this);
         swap_words(e, cinfo);
@@ -252,39 +248,26 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 }
 
 // Typed from 00cb0120
-/// `bhkTriSampledHeightFieldBvTreeShape::SaveBinary` (Xbox PDB): takes the cinfo, swaps its
-/// eight words at `+0x10` and clears its `+0x40` when the stream's byte at `+0x1E4` is not
-/// 1, runs the base `SaveBinary` (`00ca4f80`) and swaps and clears again under the same
-/// condition.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let cinfo = cinfo_of(e, this);
     if e.mem.u8(stream + 0x1e4) != 1 {
         swap_words(e, cinfo);
     }
-    e.call(BASE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_4f80,
+        crate::havok::bv_tree_shape::bhk_bv_tree_shape_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     if e.mem.u8(stream + 0x1e4) != 1 {
         swap_words(e, cinfo);
     }
 }
 
 // Typed from 00cb01f0
-/// `hkBSHeightFieldShape::collideSpheres` (Xbox PDB), `this` = the height field,
-/// `(input, output)`: `input` holds a pointer to the spheres (4 floats each) and their count,
-/// `output` receives 4 floats per sphere: the contact normal and the signed distance.
-///
-/// Each result starts as `(0, 1, 0, 3.4e38)`. A sphere's position times the field's scale
-/// (`this + 0x30`), plus the field's offset (`+0x40`) times the scale, plus a magic bias,
-/// packs the grid cell (`x` from lane 0, `z` from lane 2, bits 6 to 21 of the float); a
-/// sphere outside the grid (index not below the width `+0x10` or depth `+0x14` minus one)
-/// keeps the default. Otherwise the cell fractions `fx`, `fz` come from the scaled position,
-/// virtual slot `0x38` fills a flag byte, and the corner heights come from virtual slot
-/// `0x34` `(x, z)` (answered in `ST0`) on the triangle half the flag and fractions select;
-/// the two slopes make the plane's normal `(-slope_x, 1, -slope_z)`, scaled by the field's
-/// `+0x30` and normalized with the `RSQRTSS` estimate refined once (zero for a zero length),
-/// and the fourth lane is the distance: with the byte at `this + 0x1C` zero
-/// `(scaled y - height) * this[0x24] - sphere[3]`, otherwise the dot product of the scaled
-/// position minus the corner `(x, corner height, z)` with `this[+0x20..]` and the normal,
-/// minus `sphere[3]`.
 pub fn collide_spheres(e: &mut Engine, this: Ptr, input: u32, output: u32) {
     let shape = this.addr();
     let zero = e.mem.u32(ZERO);
@@ -425,14 +408,14 @@ pub fn collide_spheres(e: &mut Engine, this: Ptr, input: u32, output: u32) {
 }
 
 // Typed from 00cb05d0
-/// `bhkTriSampledHeightFieldBvTreeShape::CreateClone` (Xbox PDB): in the Havok allocation
-/// scope and between the clone lock and unlock (`00c876f0`, `00c87700`), makes a new
-/// 0x14-byte shape (`operator new` and the inline constructor; null stays null) and calls
-/// this shape's virtual slot `0xC4` with `(clone, process)`. Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let saved = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block != 0 {
         construct(e, block);
     }
@@ -443,12 +426,6 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
 }
 
 // Typed from 00cb06c0
-/// `bhkTriSampledHeightFieldBvTreeShape::CreateCinfo` (Xbox PDB), `(this, created)`: in the
-/// Havok allocation scope stores into the byte at `created` whether the shape had no cinfo
-/// (`+0xC` null). In that case it takes 0x50 bytes from the memory router's allocator
-/// (virtual slot 4; no size word), constructs the cinfo in it (`00622490`; a failed
-/// allocation leaves null), stores it at `+0xC` and, when the shape has a Havok shape,
-/// fills it with `CopyCinfo` (`00cb0030`). Answers the cinfo at `+0xC`.
 pub fn create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
     let saved = enter_scope(e);
     let missing = e.mem.u32(this.addr() + 0xc) == 0;
@@ -473,11 +450,6 @@ pub fn create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
 }
 
 // Typed from 00cb0780
-/// `bhkTriSampledHeightFieldBvTreeShape::KillCinfo` (Xbox PDB), `(this, flag)` with only the
-/// low byte of `flag` used: in the Havok allocation scope, when that byte is not 0 gives the
-/// cinfo at `+0xC` (when there is one) back to the memory router's allocator (virtual slot
-/// 8, `(pointer, 0x30)`: the code frees 0x30 bytes of the 0x50 it allocated) and clears
-/// `+0xC`.
 pub fn kill_cinfo(e: &mut Engine, this: Ptr, flag: u32) {
     let saved = enter_scope(e);
     if flag & 0xff != 0 {
@@ -492,15 +464,6 @@ pub fn kill_cinfo(e: &mut Engine, this: Ptr, flag: u32) {
 }
 
 // Typed from 00cb0820
-/// `bhkTriSampledHeightFieldBvTreeShape::Init` (Xbox PDB): in the Havok allocation scope
-/// builds the `hkBSHeightFieldShape` in a 0x70-byte block (`00d248a0` with the cinfo's
-/// `+0x10` address, 0 for no cinfo, and 2), puts its vtable in, copies the cinfo's word at
-/// `+0x40` to `+0x60`, stores the truncation (`00ec62c0`) of its `+0x14` minus 1.0 at `+0x64`
-/// and the cinfo's float at `+0x44` at `+0x68`; then builds the sampled collection in a
-/// 0x40-byte block (`00d26700` with the height field and the float at `01016248`) and the
-/// tree shape in a 0x30-byte block (`00d26b50` with the collection and 0). Hands the tree
-/// shape to virtual slot `0x8C`, releases all three (`00c905b0`: tree shape, collection,
-/// height field) and calls virtual slot `0xBC` with the cinfo.
 pub fn init(e: &mut Engine, this: Ptr, cinfo: u32) {
     let saved = enter_scope(e);
     let field = havok_allocate(e, 0x70);
@@ -511,7 +474,12 @@ pub fn init(e: &mut Engine, this: Ptr, cinfo: u32) {
     let word = e.mem.u32(source + 0x30);
     let rows_less_one = rows - e.global::<f64>(ONE_DOUBLE);
     e.mem.set_u32(field + 0x60, word);
-    let truncated = e.call(FLOAT_TO_INT, &args![rows_less_one]).u32();
+    let truncated = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, rows_less_one)
+    ))
+    .u32();
     e.mem.set_u32(field + 0x64, truncated);
     let extent = x87_quiet_bits(e.mem.u32(source + 0x34));
     e.mem.set_u32(field + 0x68, extent);
@@ -536,12 +504,17 @@ pub fn init(e: &mut Engine, this: Ptr, cinfo: u32) {
 }
 
 // Typed from 00cb09b0
-/// `bhkTriSampledHeightFieldBvTreeShape::GetViewerStrings` (Xbox PDB): in the Havok
-/// allocation scope runs the base `GetViewerStrings` (`00ca5190`) and appends the viewer
-/// string of the text in the global at `01268350`.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
     let saved = enter_scope(e);
-    e.call(BASE_GET_VIEWER_STRINGS, &args![this, list]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_5190,
+        crate::havok::bv_tree_shape::bhk_bv_tree_shape_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(list)
+        )
+    );
     let class_text = e.global::<u32>(CLASS_TEXT);
     let text = e.call(VIEWER_STRING, &args![class_text]).u32();
     add_viewer_string(e, list, text);

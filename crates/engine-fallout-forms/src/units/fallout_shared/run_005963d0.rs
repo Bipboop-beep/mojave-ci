@@ -227,7 +227,7 @@ pub fn fn_005974f0(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_u32(base + 0x80, 0x40);
     e.mem.set_u32(base + 0x84, 0x150);
-    fn_005975b0(e, this);
+    e.call(0x0059_75b0, &engine_core::args![this]);
     e.mem.set_u32(base + 0x60, 0);
     e.mem.set_u32(base + 0x64, 1);
     e.mem.set_u32(base + 0x68, 0);
@@ -301,7 +301,10 @@ pub fn fn_00597990(e: &mut Engine, this: Ptr, time: u32, flag: u8, location: u32
             0 => e
                 .call(0x0059_8550, &args![this, u32::from(flag), time, 4u32])
                 .u8(),
-            1 => u8::from(fn_00597a60(e, this, time, flag, location)),
+            1 => u8::from(
+                e.call(0x0059_7a60, &engine_core::args![this, time, flag, location])
+                    .bool(),
+            ),
             2 => e
                 .call(0x0059_8060, &args![this, time, u32::from(flag), location])
                 .u8(),
@@ -415,17 +418,27 @@ pub fn fn_00597a60(e: &mut Engine, this: Ptr, time: u32, flag: u8, location: u32
             let millis = e.call(FTOL, &args![fade]).u32();
             e.call(MEDIA_FADE_OUT, &args![millis, 2u32]);
             e.mem.set_u32(base + 0x2c, time);
-            if fn_00598000(e, Ptr::new(location)) != 0 {
+            if e.call(0x0059_8000, &engine_core::args![Ptr::<()>::new(location)])
+                .u32()
+                != 0
+            {
                 return false;
             }
             restarted = true;
         }
     }
-    let level = x87_load32(fn_00598040(e, Ptr::new(location)).to_bits());
+    let level = x87_load32(
+        e.call(0x0059_8040, &engine_core::args![Ptr::<()>::new(location)])
+            .f32()
+            .to_bits(),
+    );
     let hundred = e.global::<f64>(HUNDRED);
     let level = x87_load32(x87_store32(x87_mul(level, hundred)));
     let mut limit = x87_quiet_bits(e.global::<u32>(THOUSAND_FLOAT));
-    let first_set = fn_00598020(e, Ptr::new(location)) != 0;
+    let first_set = e
+        .call(0x0059_8020, &engine_core::args![Ptr::<()>::new(location)])
+        .u8()
+        != 0;
     let tests: [(u8, u32); 3] = if first_set {
         [(1, 0x54), (2, 0x64), (4, 0x74)]
     } else {
@@ -436,13 +449,19 @@ pub fn fn_00597a60(e: &mut Engine, this: Ptr, time: u32, flag: u8, location: u32
     }
     let unchanged = playing != 0
         && e.mem.u8(base + 0x31) == flag
-        && e.mem.u8(base + 0x33) == fn_00598020(e, Ptr::new(location))
+        && e.mem.u8(base + 0x33)
+            == e.call(0x0059_8020, &engine_core::args![Ptr::<()>::new(location)])
+                .u8()
         && e.mem.i8(base + 0x34) == choice as i8;
     let due = !unchanged && e.global::<u32>(NEXT_TRACK_TIME) < time;
     if !due && !restarted {
         return result;
     }
-    let tracks: [u32; 3] = if fn_00598020(e, Ptr::new(location)) != 0 {
+    let tracks: [u32; 3] = if e
+        .call(0x0059_8020, &engine_core::args![Ptr::<()>::new(location)])
+        .u8()
+        != 0
+    {
         [0x48, 0x58, 0x68]
     } else {
         [0x78, 0x88, 0x98]
@@ -470,7 +489,11 @@ pub fn fn_00597a60(e: &mut Engine, this: Ptr, time: u32, flag: u8, location: u32
             offset = time.wrapping_sub(position);
         }
         let volume = x87_quiet_bits(e.mem.u32(track + 8));
-        let fresh = u32::from(fn_00598000(e, Ptr::new(location)) == 0);
+        let fresh = u32::from(
+            e.call(0x0059_8000, &engine_core::args![Ptr::<()>::new(location)])
+                .u32()
+                == 0,
+        );
         let fade = fistp_chop_low(fade_millis(e));
         let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, track));
         e.call(
@@ -481,7 +504,9 @@ pub fn fn_00597a60(e: &mut Engine, this: Ptr, time: u32, flag: u8, location: u32
         e.mem.set_u32(base + 0x2c, time);
     }
     e.mem.set_u8(base + 0x31, flag);
-    let byte = fn_00598020(e, Ptr::new(location));
+    let byte = e
+        .call(0x0059_8020, &engine_core::args![Ptr::<()>::new(location)])
+        .u8();
     e.mem.set_u8(base + 0x33, byte);
     e.mem.set_u8(base + 0x34, choice);
     result
@@ -771,7 +796,10 @@ pub fn fn_00598060(e: &mut Engine, this: Ptr, time: u32, flag: u8, location: u32
     let base = this.addr();
     let playing = e.call(MEDIA_IS_PLAYING, &args![3u32, 1u32]).u8();
     let mut result = true;
-    let level = f64::from(fn_00598040(e, Ptr::new(location)));
+    let level = f64::from(
+        e.call(0x0059_8040, &engine_core::args![Ptr::<()>::new(location)])
+            .f32(),
+    );
     let hundred = e.global::<f64>(HUNDRED);
     // FCOMP; TEST AH,5; JP: low only when level < 100.
     let low = u8::from(level < hundred);
@@ -790,7 +818,10 @@ pub fn fn_00598060(e: &mut Engine, this: Ptr, time: u32, flag: u8, location: u32
             let millis = e.call(FTOL, &args![fade]).u32();
             e.call(MEDIA_FADE, &args![millis, 2u32]);
             e.mem.set_u32(base + 0x2c, time);
-            if fn_00598000(e, Ptr::new(location)) != 0 {
+            if e.call(0x0059_8000, &engine_core::args![Ptr::<()>::new(location)])
+                .u32()
+                != 0
+            {
                 return false;
             }
             restarted = true;

@@ -20,7 +20,11 @@ pub fn scrap_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
     .addr();
     let heap = e.call(0x00aa_42e0, &args![manager]).u32();
     e.mem.set_u32(this.addr() + 0x10, heap);
-    e.call(0x0082_2860, &args![this, 0u32, 0u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2860,
+        crate::magic::arrays::array_object_construct(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -117,7 +121,11 @@ pub fn fn_0087d3d0(e: &mut Engine, _unused_this: Ptr, buffer: Ptr, count: u32) {
 // Typed from 0087d420
 pub fn fn_0087d420(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), 0x0108_40e4);
-    e.call(0x0082_2860, &args![this, 0u32, 0u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2860,
+        crate::magic::arrays::array_object_construct(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 

@@ -23,8 +23,6 @@ const LIST_CONTAINS: u32 = 0x005f_65d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 /// `0058cba0` (`RET 4`): whether the object has the flag.
 const HAS_FLAG: u32 = 0x0058_cba0;
-/// `Interface::IsConsoleVisible` (`00703d50`) and the console print (`00703c00`).
-const IS_CONSOLE_VISIBLE: u32 = 0x0070_3d50;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 
 /// 1.0 or 0.0 from a byte test, as the code builds it (`FLD1`/`FLDZ`, a `float` local, then
@@ -203,7 +201,11 @@ pub fn get_vats_value_condition_function(
         }
         answered = true;
     }
-    if e.call(IS_CONSOLE_VISIBLE, &args![]).bool() {
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3d50,
+        crate::interface::interface_cpp::interface_is_console_visible(e)
+    ) {
         let shown = x87_load64(e.mem.u64(result));
         e.call(CONSOLE_PRINT, &args![DEBUG_FORMAT, value, form, shown]);
     }
@@ -218,9 +220,15 @@ pub fn get_vats_value_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([value, form]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
-    e.call(
+    typed_call!(
+        crate::scripts::FAMILY,
         0x0059_4e40,
-        &args![a.this_obj.addr(), value as i32, form, a.result],
+        crate::scripts::vats::get_vats_value_condition_function(
+            e,
+            a.this_obj.addr(),
+            crate::word_as(value as i32),
+            crate::word_as(form),
+            crate::word_as(a.result)
+        )
     )
-    .bool()
 }

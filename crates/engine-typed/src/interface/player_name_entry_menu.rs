@@ -11,11 +11,8 @@ use engine_core::prelude::*;
 
 /// The menu's vtable (`010757fc`, RTTI `.?AVPlayerNameEntryMenu@@`).
 const VTABLE: u32 = 0x0107_57fc;
-/// `operator delete` (`cdecl`, one word).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// The entered name (`011daed8`, a string) and its clear (`thiscall`, one word).
 const ENTERED_NAME: u32 = 0x011d_aed8;
-const STRING_CLEAR: u32 = 0x0043_8390;
 /// The menu base's set-up (thiscall), the entered name's characters getter (no words) and the
 /// taker of a name (thiscall).
 const MENU_BASE: u32 = 0x00a1_c520;
@@ -41,16 +38,22 @@ pub fn player_name_entry_menu_scalar_deleting_destructor(
 ) -> Ptr {
     typed_call!(super::FAMILY, 0x007a_b7a0, fn_007ab7a0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 007ab7c0
-/// Unnamed in the engine map (no words): clears the entered name at `011daed8` (`00438390` with
-/// 0).
 pub fn fn_007ab7c0(e: &mut Engine) {
-    e.call(STRING_CLEAR, &args![ENTERED_NAME, 0u32]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8390,
+        crate::extra_data::object_templates::fn_00438390(e, crate::word_as(ENTERED_NAME), 0u32)
+    );
 }
 
 // Typed from 007ab7e0

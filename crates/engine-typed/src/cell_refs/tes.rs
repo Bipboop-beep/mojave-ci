@@ -1511,7 +1511,11 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
         );
     }
     let listener = typed_call!(FAMILY, 0x0045_3720, fn_00453720(e));
-    e.call(0x0062_3640, &args![listener]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_3640,
+        crate::havok::collision_listener::process_damage_queue(e, crate::word_as(listener))
+    );
     if setting_uint(e, SETTING_NUM_HW_THREADS) as i32 == 1 {
         let mut seconds = delta as f64;
         if (typed_call!(
@@ -1914,7 +1918,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
     }
     let list = e.call(0x0054_6c20, &args![cell]).u32();
     if list != 0 {
-        e.call(0x0052_6270, &args![list]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_6270,
+            crate::forms::bgs_encounter_zone::set_level_once(e, crate::word_as(list))
+        );
     }
     let value = e.call(0x0054_7610, &args![cell]).u32();
     e.call(0x0058_eeb0, &args![value]);
@@ -2202,7 +2210,14 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
         }
         e.call(0x00b6_2a20, &args![]);
         let grid_cells = e.get(this, TES::pGridCellA);
-        e.call(0x004b_aec0, &args![grid_cells]);
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_aec0,
+            crate::game_update::grid_cell_array::grid_cell_array_clear_canopy_shadow_mask_texture(
+                e,
+                crate::word_as(grid_cells)
+            )
+        );
     }
     if typed_call!(
         crate::game_update::FAMILY,
@@ -2613,7 +2628,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         e.call(0x00c3_dfa0, &args![io_manager, 4u32]);
     }
     let value = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
-    e.call(0x004b_a7d0, &args![value]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_a7d0,
+        crate::game_update::grid_cell_array::fn_004ba7d0(e, crate::word_as(value))
+    );
     typed_call!(
         crate::game_update::FAMILY,
         0x0045_c840,
@@ -4487,7 +4506,11 @@ pub fn fn_004571c0(
     if target.is_null() || flag == 0 {
         return false;
     }
-    e.call(0x0070_5fc0, &args![target, 0u32]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5fc0,
+        crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(target), 0u32)
+    );
     e.call(
         0x00e9_8e20,
         &args![target, NI_POINT3_ZERO, NI_POINT3_ZERO, 0u32],

@@ -14,13 +14,6 @@ use engine_core::typed::leaf;
 
 /// `MagicTarget`'s vtable (`0107bc28`, RTTI `.?AVMagicTarget@@`).
 const MAGIC_TARGET_VTABLE: u32 = 0x0107_bc28;
-/// The list's constructor (`0096a2d0`, thiscall: the address of the list).
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-/// The list's emptying (`00470470`) and destructor body (`0046ffb0`).
-const LIST_CLEAR: u32 = 0x0047_0470;
-const LIST_DESTRUCT: u32 = 0x0046_ffb0;
-/// The free `00401030` (`cdecl`, one word).
-const FREE: u32 = 0x0040_1030;
 /// `MagicProjectile::~MagicProjectile` (`0081de70`).
 const MAGIC_PROJECTILE_DESTRUCT: u32 = 0x0081_de70;
 /// The `double` `CheckResistance` compares its argument with (`01012060`).
@@ -28,12 +21,6 @@ const COMPARED_DOUBLE: u32 = 0x0101_2060;
 /// The magic target's vtable slot +8 (`GetActiveEffectList`): the first node of its effect
 /// list.
 const SLOT_ACTIVE_EFFECT_LIST: u32 = 0x8;
-/// `007df210` (`thiscall`): 1 when bit 0x80 of the effect's `iFlags` (+0x18) is set.
-const EFFECT_FLAG_80: u32 = 0x007d_f210;
-/// `008041a0` (`thiscall`): the effect's word at +0x44 (`pDisplacementSpell`).
-const EFFECT_WORD_44: u32 = 0x0080_41a0;
-/// `008043f0` (`thiscall`, two words: seconds, a byte): re-evaluates the effect's conditions.
-const EFFECT_EVALUATE_CONDITIONS: u32 = 0x0080_43f0;
 
 /// The forwarder body of `00822a00`: runs the projectile destructor on `this`.
 fn projectile_destruct(e: &mut Engine, this: Ptr) {
@@ -51,7 +38,11 @@ pub fn magic_projectile_destruct_forward(e: &mut Engine, this: Ptr) {
 /// (`0096a2d0`), and `bShowTargetStats` (+4) and `bUpdating` (+5) cleared. Returns `this`.
 pub fn magic_target_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), MAGIC_TARGET_VTABLE);
-    e.call(LIST_CONSTRUCT, &args![this.byte_add(8)]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.byte_add(8)))
+    );
     e.mem.set_u8(this.addr() + 4, 0);
     e.mem.set_u8(this.addr() + 5, 0);
     this
@@ -69,12 +60,24 @@ pub fn magic_target_destruct(e: &mut Engine, this: Ptr) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
         if item != 0 {
-            e.call(FREE, &args![item]);
+            engine_core::typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(item))
+            );
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    e.call(LIST_CLEAR, &args![list]);
-    e.call(LIST_DESTRUCT, &args![list]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(list))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(list))
+    );
 }
 
 // Typed from 008229d0
@@ -87,7 +90,11 @@ pub fn magic_target_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
         magic_projectile_destruct_forward(e, this)
     );
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -127,10 +134,23 @@ pub fn evaluate_effect_conditions(e: &mut Engine, this: Ptr) {
         let effect = e.mem.u32(slot);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if effect != 0
-            && (e.call(EFFECT_FLAG_80, &args![effect]).bool()
-                || e.call(EFFECT_WORD_44, &args![effect]).u32() != 0)
+            && (engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007d_f210,
+                crate::interface::stats_menu::fn_007df210(e, crate::word_as(effect))
+            ))
+            .bool()
+                || engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0080_41a0,
+                    crate::ai::actor_frame::generic_location(e, crate::word_as(effect))
+                ) != 0)
         {
-            e.call(EFFECT_EVALUATE_CONDITIONS, &args![effect, 0.0f32, 1u32]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0080_43f0,
+                crate::magic::active_effect::fn_008043f0(e, crate::word_as(effect), 0.0f32, true)
+            );
         }
     }
 }
