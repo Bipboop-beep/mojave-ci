@@ -596,7 +596,7 @@ fn members_message_icon_text() {
         .setup(|e, case| {
             world(e);
             name_test(e, case, 1);
-            answered(e, 0x0047_a300, 7);
+            answered(e, 0x0040_8da0, 7);
             e.mem.set_u32(answer_at(7), 0x0202_0000 ^ case.word(1));
             vec![component(e, 0xdc), case.word(0)]
         })

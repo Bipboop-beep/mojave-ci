@@ -6,15 +6,15 @@ engine_core::layout! {
     struct BSStringT: 0x8 {
         0x6 sMaxLen: u16,
     }
-struct BSTempEffect: 0x18 {
-0x14 bInitialized: u8,
-}
-struct MagicHitEffect: 0x28 {
-0x1c pTarget: u32,
-}
-struct SettingCollectionMap: 0x120 {
-0x108 pHandle: Ptr,
-}
+    struct BSTempEffect: 0x18 {
+        0x14 bInitialized: u8,
+    }
+    struct MagicHitEffect: 0x28 {
+        0x1c pTarget: u32,
+    }
+    struct SettingCollectionMap: 0x120 {
+        0x108 pHandle: Ptr,
+    }
 }
 
 // Typed from 004039a0

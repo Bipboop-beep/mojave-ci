@@ -614,7 +614,7 @@ fn bgs_005899f0_acoustic_space_init_item() {
 const FILE_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
+const ACTUAL_CHUNK_SIZE: u32 = 0x25c;
 const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const FILE_SWAPS_ENDIAN: u32 = 0x0040_1680;
@@ -629,6 +629,12 @@ const FORM_CLOSE_FORM: u32 = 0x0048_5680;
 
 /// A record of `chunks` read through doubles of the file functions; the chunk data goes to the
 /// address the reader gives (a sized read fills `swap` words when asked for 8 bytes).
+fn file_with_chunk(e: &mut Engine, size: u32) -> u32 {
+    let file = e.mem.alloc(ACTUAL_CHUNK_SIZE + 4);
+    e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, size);
+    file
+}
+
 fn file_world(e: &mut Engine, form_type: u32, chunks: Vec<u32>) {
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -647,7 +653,6 @@ fn file_world(e: &mut Engine, form_type: u32, chunks: Vec<u32>) {
         q.remove(0);
         ret(u32::from(!q.is_empty()))
     });
-    e.register_double(FILE_CHUNK_SIZE, |_, _| ret(6));
     e.register_double(FILE_CHUNK_DATA, |e, a| {
         e.mem.set_u32(a[1], 0x0101_0101);
         Ret::default()
@@ -747,7 +752,7 @@ fn bgs_004f8d50_addon_node_reader() {
             _ => vec![u32::from_le_bytes(*b"DNAM")],
         };
         file_world(e, if w0 == 3 { 0x59 } else { 0x58 }, chunks);
-        let file = e.mem.alloc(0x40);
+        let file = file_with_chunk(e, 6);
         vec![this, file]
     })
     .run()
@@ -1109,7 +1114,6 @@ fn bgs_00474fc0_biped_list_compare() {
 const BYTE_SWAP: u32 = 0x0040_1080;
 const STRING_SET: u32 = 0x0040_37f0;
 const CHUNK_TAG: u32 = 0x0047_26b0;
-const CHUNK_SIZE: u32 = 0x0040_1660;
 const CHUNK_DATA: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const IS_BYTE_SWAPPED: u32 = 0x0040_1680;
@@ -1186,7 +1190,6 @@ fn body_part_file(e: &mut Engine, version: u32, swapped: bool, tags: Vec<u32>) {
     e.register_double(CHUNK_TAG, move |_, _| {
         ret(q.borrow().first().copied().unwrap_or(0))
     });
-    e.register_double(CHUNK_SIZE, |_, _| ret(8));
     e.register_double(CHUNK_DATA, |e, a| {
         if a[2] == 0 {
             e.mem.set_u32(a[1], 0x1111_1111);
@@ -1236,7 +1239,7 @@ fn bp_005e4100_load_reads_the_chunks() {
         .setup(|e, case| {
             let w0 = case.word(0);
             let this = e.mem.alloc(0xb0);
-            let file = e.mem.alloc(0x40);
+            let file = file_with_chunk(e, 8);
             // A non-zero scale stays on odd scripts, so the replacement is skipped there.
             if w0 % 2 == 1 {
                 e.mem.set_f32(this + 0x5c + 0x50, 1.0);
@@ -1633,7 +1636,6 @@ fn bd_file(e: &mut Engine, form_type: u32, tags: Vec<u32>, part_loads: bool, war
         e.mem.set_u32(a[1], 0x1234);
         Ret::default()
     });
-    e.register_double(FILE_CHUNK_SIZE, |_, _| ret(8));
     e.register_double(FORM_LOAD_FORM, |_, _| Ret::default());
     e.register_double(MODEL_LOAD_MODEL_CHUNK, |_, _| Ret::default());
     let w = warnings;
@@ -1676,7 +1678,7 @@ fn bd_005e4d80_load() {
         .setup(|e, case| {
             let w0 = case.word(0);
             let this = bd_form(e);
-            let file = e.mem.alloc(0x40);
+            let file = file_with_chunk(e, 8);
             match w0 {
                 0 => bd_file(e, 0x56, vec![], true, vec![]),
                 1 => bd_file(e, 0x57, vec![], true, vec![]),

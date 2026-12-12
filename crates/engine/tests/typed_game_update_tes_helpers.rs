@@ -315,7 +315,8 @@ fn tes_setting_011c3c90() {
 
 #[test]
 fn tes_reset() {
-    const PINNED: u32 = 0x0055_7090;
+    const PIN_COUNT: u32 = 0x80;
+    const UNLOAD: usize = 4;
     const INTERIOR: u32 = 0x34;
     const INSIDE: u32 = 0x38;
     const OUTSIDE: u32 = 0x3c;
@@ -353,7 +354,14 @@ fn tes_reset() {
             let tes = tes(e, cells[0]);
             let inside = e.mem.alloc(SLOT);
             let outside = e.mem.alloc(SLOT);
-            let cell = e.mem.alloc(STATE + 1);
+            let cell = e.mem.alloc(PIN_COUNT + SLOT);
+            e.mem.set_u32(cell + PIN_COUNT, 0);
+            for inside_cell in [OTHER, cells[1]] {
+                if inside_cell != 0 {
+                    e.map(inside_cell + PIN_COUNT, SLOT);
+                    e.mem.set_u32(inside_cell + PIN_COUNT, 0);
+                }
+            }
             e.mem.set_u8(cell + STATE, UNLOADED);
             e.mem.set_u32(outside, cell);
             e.mem
@@ -363,11 +371,11 @@ fn tes_reset() {
             e.mem.set_u32(tes + INSIDE, inside);
             e.mem.set_u32(tes + OUTSIDE, outside);
             e.mem.set_u32(tes + WORLD, 0);
-            e.register_double(PINNED, move |e, args| {
-                if args[0] == cell {
+            e.register_double(STAND_INS[UNLOAD], move |e, args| {
+                if args[1] == cell {
                     e.mem.set_u32(tes + INTERIOR, cells[1]);
                 }
-                ret(0)
+                stand_in::<{ UNLOAD as u32 }>(e, args)
             });
             // `004539a0`'s list at +0x8c, empty.
             e.mem.set_u32(tes + 0x90, 0);

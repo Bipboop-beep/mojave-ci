@@ -51590,7 +51590,7 @@ fn oc_cutter_dtor() {
             oc_array_doubles(e);
             // The scrap-array base destructors `006bf870`/`006bfab0` are pathing members: they run
             // for real over the release `008454f0`, which stands in.
-            for address in [0x0084_54f0u32, 0x0098_2610, 0x0045_cec0] {
+            for address in [0x0084_54f0u32, 0x0098_2610, 0x00aa_5460] {
                 e.register(address, |_, _| ret(0));
             }
             e.register(0x0040_1970, |_, _| ret(0));

@@ -6,11 +6,11 @@ engine_core::layout! {
     struct PlayerCharacter: 0xe50 {
         0x698 fEyeHeight: f32,
     }
-struct TESSound: 0x68 {
-0x44 iMin: u8,
-0x4c iAttenuation: u16,
-0x5a iReverbAttenuation: u16,
-}
+    struct TESSound: 0x68 {
+        0x44 iMin: u8,
+        0x4c iAttenuation: u16,
+        0x5a iReverbAttenuation: u16,
+    }
 }
 
 // Typed from 0070c3b0

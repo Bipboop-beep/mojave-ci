@@ -7,15 +7,15 @@ engine_core::layout! {
         0x14 count: u32,
         0x24 element_type: u32,
     }
-struct HkSystemMemoryBlockServer: 0x14 {
-0xc m_memoryLimit: u32,
-}
-struct HkgpConvexHull: 0x14 {
-0x8 implementation: Ptr,
-}
-struct HkpMultiSphereShape: 0xa0 {
-0x10 m_numSpheres: i32,
-}
+    struct HkSystemMemoryBlockServer: 0x14 {
+        0xc m_memoryLimit: u32,
+    }
+    struct HkgpConvexHull: 0x14 {
+        0x8 implementation: Ptr,
+    }
+    struct HkpMultiSphereShape: 0xa0 {
+        0x10 m_numSpheres: i32,
+    }
 }
 
 // Typed from 00d2a5f0

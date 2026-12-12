@@ -31,13 +31,11 @@ const L_CONTROL: u32 = 0x0350_0000;
 const NOW: u32 = L_CONTROL;
 /// The counts: the finish slot, the clone thread's call, the map's add, removal and find.
 const C_FINISH: u32 = L_CONTROL + 0x10;
-const C_CLONE: u32 = L_CONTROL + 0x14;
 const C_ADD: u32 = L_CONTROL + 0x18;
 const C_REMOVE: u32 = L_CONTROL + 0x1c;
 const C_FIND: u32 = L_CONTROL + 0x20;
 /// The last word each stand-in was handed.
 const LAST_FINISHED: u32 = L_CONTROL + 0x30;
-const LAST_CLONE: u32 = L_CONTROL + 0x34;
 const LAST_NAME: u32 = L_CONTROL + 0x38;
 const LAST_POINTER: u32 = L_CONTROL + 0x3c;
 const LAST_THIRD: u32 = L_CONTROL + 0x40;
@@ -76,7 +74,6 @@ const INTERFACE_POP: u32 = 0x0044_cec0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const LOCK_ENTER: u32 = 0x0040_fbf0;
 const LOCK_LEAVE: u32 = 0x0040_fba0;
-const CLONE_THREAD_CALL: u32 = 0x0044_2630;
 const INCREMENT: u32 = 0x0040_b460;
 const DECREMENT: u32 = 0x0040_19a0;
 const COMPARE_EXCHANGE: u32 = 0x0043_b460;
@@ -141,11 +138,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(L_MAP_FN + 0x14, |e, a| {
         bump(e, C_REMOVE);
         e.mem.set_u32(LAST_NAME, a[1]);
-        ret(0)
-    });
-    e.register(CLONE_THREAD_CALL, |e, a| {
-        bump(e, C_CLONE);
-        e.mem.set_u32(LAST_CLONE, a[0]);
         ret(0)
     });
     e.register(INCREMENT, |e, a| {
@@ -269,8 +261,11 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     };
     e.mem.set_u32(map + M_OBJECT, object);
     e.mem.set_u32(this + TEXTURE_MAP, map);
-    e.mem
-        .set_u32(this + CLONE_THREAD, 0x0c00_0000 + d.next(0x100));
+    const THREAD_SIZE: u32 = 0x3c;
+    const EXIT: u32 = 0x30;
+    let thread = block(e, THREAD_SIZE);
+    e.mem.set_u8(thread + EXIT, d.next(0x100) as u8);
+    e.mem.set_u32(this + CLONE_THREAD, thread);
     e.mem.set_u32(
         LIVE_TASKS,
         [0, 1, 0x7fff_ffff, u32::MAX][d.next(4) as usize],

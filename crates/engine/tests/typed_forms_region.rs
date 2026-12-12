@@ -66,7 +66,7 @@ const COPY_VALUE: u32 = 0xc;
 const FULL_MASK: u32 = 0x011c_7f0c;
 const OTHER_MASK: u32 = 0x011c_7ef8;
 const GET_CHUNK: u32 = 0x0047_26b0;
-const CHUNK_SIZE: u32 = 0x0040_1660;
+const ACTUAL_CHUNK_SIZE: u32 = 0x25c;
 const READ_CHUNK: u32 = 0x0047_2890;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
@@ -180,16 +180,10 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
             e.register_double(0x0047_26f0, move |e, a| {
                 let index = e.mem.u32(a[0] + MEMBER) + 1;
                 e.mem.set_u32(a[0] + MEMBER, index);
+                e.mem.set_u32(a[0] + ACTUAL_CHUNK_SIZE, 0);
                 (mode != 3 && index < TAGS.len() as u32).into_ret()
             });
-            e.register_double(CHUNK_SIZE, |e, a| {
-                (if e.mem.u32(a[0] + MEMBER) == 0 {
-                    32u32
-                } else {
-                    0
-                })
-                .into_ret()
-            });
+            e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, 32);
             e.register(READ_CHUNK, |e, a| {
                 if a[2] != 0 {
                     e.mem.write(a[1], b"DryRegion\0");
@@ -538,7 +532,7 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
             2 => SOUND_RECORD_SIZE,
             _ => SOUND_RECORD_SIZE * 3 + 1,
         };
-        e.register_double(CHUNK_SIZE, move |_, _| size.into_ret());
+        e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, size);
         e.register_double(READ_WORD, move |e, a| {
             e.mem.set_u32(a[1], if mode == 0 { 0 } else { 0x45aa_1234 });
             Ret::default()
@@ -1029,7 +1023,7 @@ fn grass_data_loading_checks_tag_size_and_allocation_and_keeps_only_valid_object
                 4 => POINT_SIZE,
                 _ => 3 * POINT_SIZE,
             };
-            e.register_double(CHUNK_SIZE, move |_, _| size.into_ret());
+
             e.register_double(READ_CHUNK, move |e, a| {
                 for index in 0..a[2] / POINT_SIZE {
                     e.mem.set_u32(a[1] + index * POINT_SIZE, e.mem.u32(record));
@@ -1056,7 +1050,7 @@ fn grass_data_loading_checks_tag_size_and_allocation_and_keeps_only_valid_object
                     dirty_region(e, a[1]).into_ret()
                 }
             });
-            let file = dirty_region(e, 0x28);
+            let file = region_file(e, size);
             e.mem.set_u32(file + 0x20, 0x1234_5678);
             vec![this, if case.word(0) == 0 { 0 } else { file }]
         })
@@ -1514,11 +1508,11 @@ fn point_loader_checks_size_and_updates_all_four_bounds() {
             for offset in [0x18, 0x1c] {
                 e.mem.set_f32(this + offset, -1.25);
             }
-            let file = dirty_region(e, RECORD_SIZE);
+
             let size = case.word(0);
             let tag = if case.word(1) == 2 { 0 } else { 0x444c_5052u32 };
             e.register_double(GET_CHUNK, move |_, _| tag.into_ret());
-            e.register_double(CHUNK_SIZE, move |_, _| size.into_ret());
+            let file = region_file(e, size);
             let mode = case.word(1);
             e.register_double(READ_CHUNK, move |e, a| {
                 for (index, (x, y)) in [(-7.0f32, 9.0f32), (2.5, -1.25), (11.0, -13.0)]
@@ -1602,6 +1596,7 @@ fn weather_update_clears_stale_weather_before_lookup_and_cast() {
             e.mem.set_u32(list + WORD_SIZE, 0);
             e.mem
                 .set_u32(this + REGION_DATA, if case.word(0) == 0 { 0 } else { list });
+            e.register(0x0058_27d0, |_, _| 0x1234_5678u32.into_ret());
             vec![this]
         })
         .run()
@@ -1764,7 +1759,7 @@ fn imposter_insert_and_load_walk_ids_and_preserve_duplicates() {
                     }
                     return vec![this, 0x1234_abcd];
                 }
-                let file = dirty_region(e, RECORD_SIZE);
+
                 let size = case.word(0) * WORD_SIZE;
                 let tag = if case.word(1) == 1 {
                     MAP_CHUNK
@@ -1772,7 +1767,7 @@ fn imposter_insert_and_load_walk_ids_and_preserve_duplicates() {
                     IMPOSTER_CHUNK
                 };
                 e.register_double(GET_CHUNK, move |_, _| tag.into_ret());
-                e.register_double(CHUNK_SIZE, move |_, _| size.into_ret());
+                let file = region_file(e, size);
                 e.register(READ_CHUNK, |e, a| {
                     for index in 0..a[2] / WORD_SIZE {
                         e.mem
@@ -2723,7 +2718,7 @@ fn map_and_landscape_loaders_keep_their_different_unknown_chunk_results() {
             .setup(|e, case| {
                 install_record_resources(e, 0);
                 e.register(GET_CHUNK, |e, a| e.mem.u32(a[0]).into_ret());
-                e.register(CHUNK_SIZE, |e, a| e.mem.u32(a[0] + WORD_SIZE).into_ret());
+
                 e.register(READ_CHUNK, |e, a| {
                     assert_eq!(a[2], 0);
                     let size = e.mem.u32(a[0] + WORD_SIZE);
@@ -2737,9 +2732,8 @@ fn map_and_landscape_loaders_keep_their_different_unknown_chunk_results() {
                     Ret::default()
                 });
                 let this = record_source(e);
-                let file = dirty_region(e, RECORD_SIZE);
+                let file = region_file(e, case.word(1));
                 e.mem.set_u32(file, case.word(0));
-                e.mem.set_u32(file + WORD_SIZE, case.word(1));
                 vec![
                     this,
                     if case.word(0) == 0 && case.word(1) == 0 {
@@ -3859,6 +3853,12 @@ fn map_name_getter_writes_the_result_and_setter_preserves_equal_names() {
         })
         .run()
         .assert_same();
+}
+
+fn region_file(e: &mut Engine, size: u32) -> u32 {
+    let file = dirty_region(e, ACTUAL_CHUNK_SIZE + WORD_SIZE);
+    e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, size);
+    file
 }
 
 fn dirty_region(e: &mut Engine, size: u32) -> u32 {

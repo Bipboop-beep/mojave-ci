@@ -6,19 +6,19 @@ engine_core::layout! {
     struct AnimatingText: 0x2c {
         0x28 ucAnimationTypes: u8,
     }
-struct FORenderedMenu: 0xd8 {
-0xb9 bMenuRendering: u8,
-}
-struct InterfaceManager: 0x580 {
-0xf0 pPickRef: u32,
-0x14c iModifierKeys: i32,
-}
-struct MessageMenuEntry: 0x50 {
-0x38 bIsModal: u8,
-}
-struct TextEntry: 0x24 {
-0x21 active: u8,
-}
+    struct FORenderedMenu: 0xd8 {
+        0xb9 bMenuRendering: u8,
+    }
+    struct InterfaceManager: 0x580 {
+        0xf0 pPickRef: u32,
+        0x14c iModifierKeys: i32,
+    }
+    struct MessageMenuEntry: 0x50 {
+        0x38 bIsModal: u8,
+    }
+    struct TextEntry: 0x24 {
+        0x21 active: u8,
+    }
 }
 
 // Typed from 007000f0

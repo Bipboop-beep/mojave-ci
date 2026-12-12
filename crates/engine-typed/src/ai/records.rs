@@ -6,57 +6,57 @@ engine_core::layout! {
     struct CombatGroup: 0x15c {
         0x154 cCombatMusicState: i8,
     }
-struct CombatMovementRestrictions: 0x24 {
-0x0 bReset: bool,
-0x8 sRestrictedMoves: u16,
-}
-struct HighProcess: 0x46c {
-0x2b4 fPackageEvalTimer: f32,
-0x2c7 bSkippedUpdate: u8,
-0x2f0 pAnimSeq: Ptr,
-0x370 pDialogTarget: Ptr,
-0x39c iNumberGuardsPersuing: u32,
-0x41c pLastTarget: Ptr,
-0x420 bForceRotate: u8,
-0x440 fHighestRadiation: f32,
-0x450 fAvoidWaitTimer: f32,
-}
-struct LowProcess: 0xb4 {
-0x30 m_uFlags: u8,
-0x34 pItemBeingUsed: Ptr,
-0x44 pGenericLocation: Ptr,
-0xa4 fEssentialDownTimer: f32,
-}
-struct MagicCasterBase: 0x194 {
-0x18c pCurrentSpell: u32,
-0x190 pDesiredTarget: u32,
-}
-struct MagicTargetBase: 0x180 {
-0x17c pActiveEffectList: Ptr,
-}
-struct MiddleHighProcess: 0x25c {
-0x160 pCurrentSpell: Ptr,
-0x1b8 pActiveEffectList: Ptr,
-0x1bc pDesiredTarget: Ptr,
-0x234 fRadiationDelta: f32,
-}
-struct ModifierList: 0x10 {
-0x8 bZeroValuesAllowed: u8,
-}
-struct PlayerCharacter: 0xe50 {
-0x1f4 fTimeSinceLastAmmoRegenTick: f32,
-0x6ec pSelectedSpell: Ptr,
-0x734 iNumAdvance: u32,
-0x738 eskilladvance: u32,
-0x75c bChargen: u8,
-0x760 pOccupiedRegion: Ptr,
-0xd44 pPlayersTargetActor: Ptr,
-0xd64 pCombatGroup: Ptr,
-0xe28 fCounterAttackTimer: f32,
-}
-struct VirtualActorPathHandler: 0x20 {
-0x18 fDistanceTraveled: f32,
-}
+    struct CombatMovementRestrictions: 0x24 {
+        0x0 bReset: bool,
+        0x8 sRestrictedMoves: u16,
+    }
+    struct HighProcess: 0x46c {
+        0x2b4 fPackageEvalTimer: f32,
+        0x2c7 bSkippedUpdate: u8,
+        0x2f0 pAnimSeq: Ptr,
+        0x370 pDialogTarget: Ptr,
+        0x39c iNumberGuardsPersuing: u32,
+        0x41c pLastTarget: Ptr,
+        0x420 bForceRotate: u8,
+        0x440 fHighestRadiation: f32,
+        0x450 fAvoidWaitTimer: f32,
+    }
+    struct LowProcess: 0xb4 {
+        0x30 m_uFlags: u8,
+        0x34 pItemBeingUsed: Ptr,
+        0x44 pGenericLocation: Ptr,
+        0xa4 fEssentialDownTimer: f32,
+    }
+    struct MagicCasterBase: 0x194 {
+        0x18c pCurrentSpell: u32,
+        0x190 pDesiredTarget: u32,
+    }
+    struct MagicTargetBase: 0x180 {
+        0x17c pActiveEffectList: Ptr,
+    }
+    struct MiddleHighProcess: 0x25c {
+        0x160 pCurrentSpell: Ptr,
+        0x1b8 pActiveEffectList: Ptr,
+        0x1bc pDesiredTarget: Ptr,
+        0x234 fRadiationDelta: f32,
+    }
+    struct ModifierList: 0x10 {
+        0x8 bZeroValuesAllowed: u8,
+    }
+    struct PlayerCharacter: 0xe50 {
+        0x1f4 fTimeSinceLastAmmoRegenTick: f32,
+        0x6ec pSelectedSpell: Ptr,
+        0x734 iNumAdvance: u32,
+        0x738 eskilladvance: u32,
+        0x75c bChargen: u8,
+        0x760 pOccupiedRegion: Ptr,
+        0xd44 pPlayersTargetActor: Ptr,
+        0xd64 pCombatGroup: Ptr,
+        0xe28 fCounterAttackTimer: f32,
+    }
+    struct VirtualActorPathHandler: 0x20 {
+        0x18 fDistanceTraveled: f32,
+    }
 }
 
 // Typed from 004a7bd0

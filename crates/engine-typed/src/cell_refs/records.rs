@@ -6,38 +6,38 @@ engine_core::layout! {
     struct BackgroundCloneThread: 0x3c {
         0x30 bExit: u8,
     }
-struct ExtraSayToTopicInfo: 0x1c {
-0x10 pTopic: Ptr,
-}
-struct TESObjectCELL: 0xe0 {
-0x8 iFormFlags: u32,
-0x24 cCellFlags: u8,
-0xa0 iCriticalQueuedRefCount: i32,
-0xa4 iQueuedRefCount: i32,
-0xd8 pLightingTemplate: Ptr,
-0xdc iLightingTemplateInheritanceFlags: u32,
-}
-struct TESWaterForm: 0x194 {
-0x9c fFresnelAmount: f32,
-0xe8 fNoiseWindDirection0: f32,
-0xf0 fNoiseWindDirection2: f32,
-0xf8 fNoiseWindSpeed1: f32,
-0x108 fFogAmount: f32,
-0x114 fUnderwaterFogDistNear: f32,
-0x128 fLightRadius: f32,
-0x12c fLightBrightness: f32,
-0x130 fHeightUVScale0: f32,
-0x190 bResetNoiseTexture: u8,
-}
-struct TESWorldSpace: 0xec {
-0x4c cFlags: u8,
-0x70 pParentWorld: Ptr,
-0x7c fLODWaterHeight: f32,
-0x9c pMusicType: Ptr,
-0xc8 fDefaultLandHeight: f32,
-0xcc fDefaultWaterHeight: f32,
-0xd0 pEncounterZone: Ptr,
-}
+    struct ExtraSayToTopicInfo: 0x1c {
+        0x10 pTopic: Ptr,
+    }
+    struct TESObjectCELL: 0xe0 {
+        0x8 iFormFlags: u32,
+        0x24 cCellFlags: u8,
+        0xa0 iCriticalQueuedRefCount: i32,
+        0xa4 iQueuedRefCount: i32,
+        0xd8 pLightingTemplate: Ptr,
+        0xdc iLightingTemplateInheritanceFlags: u32,
+    }
+    struct TESWaterForm: 0x194 {
+        0x9c fFresnelAmount: f32,
+        0xe8 fNoiseWindDirection0: f32,
+        0xf0 fNoiseWindDirection2: f32,
+        0xf8 fNoiseWindSpeed1: f32,
+        0x108 fFogAmount: f32,
+        0x114 fUnderwaterFogDistNear: f32,
+        0x128 fLightRadius: f32,
+        0x12c fLightBrightness: f32,
+        0x130 fHeightUVScale0: f32,
+        0x190 bResetNoiseTexture: u8,
+    }
+    struct TESWorldSpace: 0xec {
+        0x4c cFlags: u8,
+        0x70 pParentWorld: Ptr,
+        0x7c fLODWaterHeight: f32,
+        0x9c pMusicType: Ptr,
+        0xc8 fDefaultLandHeight: f32,
+        0xcc fDefaultWaterHeight: f32,
+        0xd0 pEncounterZone: Ptr,
+    }
 }
 
 // Typed from 00437730

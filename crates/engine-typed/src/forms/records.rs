@@ -6,59 +6,59 @@ engine_core::layout! {
     struct BGSAcousticSpace: 0x54 {
         0x4c eEnvType: u32,
     }
-struct BGSTerminal: 0xa8 {
-0xa0 pPassword: u32,
-0xa5 cFlags: u8,
-}
-struct DestructibleObjectStage: 0x18 {
-0x2 cFlags: u8,
-}
-struct PackageLocation: 0xc {
-0x0 eLocType: i8,
-}
-struct TESClass: 0x60 {
-0x54 cClassFlags: u8,
-}
-struct TESCreature: 0x160 {
-0x144 pBodyPartData: u32,
-}
-struct TESDataHandler: 0x63c {
-0x630 pSpotterShader: Ptr,
-0x634 pItemDetectedShader: Ptr,
-0x638 pCateyeMobileShader: Ptr,
-}
-struct TESFile: 0x42c {
-0x25c m_actualChunkSize: u32,
-0x3fc iMasterCount: u32,
-0x40c cCompileIndex: u8,
-}
-struct TESFurniture: 0x94 {
-0x90 iFurnFlags: u32,
-}
-struct TESModel: 0x18 {
-0x14 cFlags: u8,
-}
-struct TESNPC: 0x20c {
-0x1b8 pHair: Ptr,
-0x1bc fHairLength: f32,
-0x1c0 pEyeColor: Ptr,
-0x1d4 pCombatStyle: Ptr,
-0x1f8 fWeight: f32,
-}
-struct TESSaveLoadGame: 0x1c8 {
-0x88 m_pCurrentlySavingFormHeader: Ptr,
-}
-struct TESWaterForm: 0x194 {
-0x71 cFlags: u8,
-0x178 pSpellItem: u32,
-}
-struct TesIdleForm: 0x54 {
-0x38 cAnimData: u8,
-}
-struct TesResponse: 0x2c {
-0xc ucResponseID: u8,
-0x28 pNext: u32,
-}
+    struct BGSTerminal: 0xa8 {
+        0xa0 pPassword: u32,
+        0xa5 cFlags: u8,
+    }
+    struct DestructibleObjectStage: 0x18 {
+        0x2 cFlags: u8,
+    }
+    struct PackageLocation: 0xc {
+        0x0 eLocType: i8,
+    }
+    struct TESClass: 0x60 {
+        0x54 cClassFlags: u8,
+    }
+    struct TESCreature: 0x160 {
+        0x144 pBodyPartData: u32,
+    }
+    struct TESDataHandler: 0x63c {
+        0x630 pSpotterShader: Ptr,
+        0x634 pItemDetectedShader: Ptr,
+        0x638 pCateyeMobileShader: Ptr,
+    }
+    struct TESFile: 0x42c {
+        0x25c m_actualChunkSize: u32,
+        0x3fc iMasterCount: u32,
+        0x40c cCompileIndex: u8,
+    }
+    struct TESFurniture: 0x94 {
+        0x90 iFurnFlags: u32,
+    }
+    struct TESModel: 0x18 {
+        0x14 cFlags: u8,
+    }
+    struct TESNPC: 0x20c {
+        0x1b8 pHair: Ptr,
+        0x1bc fHairLength: f32,
+        0x1c0 pEyeColor: Ptr,
+        0x1d4 pCombatStyle: Ptr,
+        0x1f8 fWeight: f32,
+    }
+    struct TESSaveLoadGame: 0x1c8 {
+        0x88 m_pCurrentlySavingFormHeader: Ptr,
+    }
+    struct TESWaterForm: 0x194 {
+        0x71 cFlags: u8,
+        0x178 pSpellItem: u32,
+    }
+    struct TesIdleForm: 0x54 {
+        0x38 cAnimData: u8,
+    }
+    struct TesResponse: 0x2c {
+        0xc ucResponseID: u8,
+        0x28 pNext: u32,
+    }
 }
 
 // Typed from 00401660
