@@ -3249,6 +3249,7 @@ fn animation_text_keys() {
     ))
     .family(&animation::ANIMATION)
     .goes_by_address(&[0x0044_a670])
+    .goes_by_address(&[0x0070_0300])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         animation_world(e);
@@ -3269,6 +3270,7 @@ fn animation_text_keys() {
     ))
     .family(&animation::ANIMATION)
     .goes_by_address(&[0x0044_a670])
+    .goes_by_address(&[0x0059_8040, 0x0070_0300])
     .inputs(&[Input::Of(&[0, 1, 4]), Input::Word])
     .setup(|e, case| {
         animation_world(e);

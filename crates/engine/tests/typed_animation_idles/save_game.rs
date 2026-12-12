@@ -4,15 +4,12 @@
 //! read back of all of that, the reset of the whole animation, the two functions `SaveAnimation`
 //! wraps it all in and the reader of an arbitrary block of bytes.
 //!
-//! The save game's writer, reader, skip, block test, record read and byte 80 stand in as in
-//! `idle_save`, and so do the sequence's save, load, size and base size. The saved sequence tests
-//! follow the manager’s palette to the first child and its controller. The
-//! force of a section, the group clear and kill, the manager's deactivate-all, the bip update
-//! and the arbitrary-byte consumer stand in, logging their calls.
+//! Saved sequence lookups follow the manager's palette to the first child and its controller.
+//! The sequence reads and writes through the same stream fixture as the idle.
 
 use super::{
     actor_at, dirty, idle_at, log_call, ret, vtable, Runtime, BYTE_80_ANSWER, CTRL,
-    SEQUENCE_SAVE_SIZE_ANSWER, USES_BLOCKS_ANSWER, VT_FN,
+    USES_BLOCKS_ANSWER, VT_FN,
 };
 use super::{clear, idle_save};
 use engine_core::prelude::*;
@@ -22,7 +19,6 @@ use engine_typed::animation::{helpers::Animation, save_game};
 /// The group clear (`00496080`), the group kill (`00496280`), the force of a section
 /// (`004955c0`), the manager's deactivate-all (`0048fef0`), the bip update (`004efe80`) and the
 /// arbitrary-byte consumer (`0085f010`): none of them native here.
-const BIP_NODE_UPDATE_BIP_ONLY: u32 = 0x004e_fe80;
 const SAVE_GAME_CONSUME: u32 = 0x0085_f010;
 
 /// The cells past the idle save's: the actor's owner test's answer, the sequence the force of a
@@ -48,10 +44,6 @@ fn world_for(e: &mut Engine) {
         log_call(e, VT_FN + 0x22c, a);
         ret(e.mem.u8(FLAG_22C_ANSWER) as u32)
     });
-    e.register(BIP_NODE_UPDATE_BIP_ONLY, |e, a| {
-        log_call(e, BIP_NODE_UPDATE_BIP_ONLY, a);
-        ret(0)
-    });
     e.register(SAVE_GAME_CONSUME, |e, a| {
         log_call(e, SAVE_GAME_CONSUME, a);
         ret(0)
@@ -68,6 +60,9 @@ fn animation_for(e: &mut Engine) -> u32 {
     for slot in 0..8u32 {
         e.mem.set_u16(animation + 0x4c + 2 * slot, 0xffff);
     }
+    const ANIMATION_ROOT: u32 = 8;
+    let root = clear::node_at(e, 0, &[]);
+    e.mem.set_u32(animation + ANIMATION_ROOT, root);
     super::containers::install_sequence_map(e, animation, &[]);
     animation
 }
@@ -122,8 +117,6 @@ fn saved_controller(e: &mut Engine, stage: u32, version: u32) -> Vec<u32> {
     clear::controller_stand_ins(e);
     e.mem.set_u32(BYTE_80_ANSWER, version);
     e.mem.set_u32(HAS_SAVED_SEQUENCE, 1);
-    e.mem.set_u32(SEQUENCE_SAVE_SIZE_ANSWER, 19);
-    e.mem.set_u32(super::SEQUENCE_BASE_SIZE_ANSWER, 13);
     e.mem.set_f64(FADE_SCALE, 0.75);
     let animation = animation_for(e);
     let actor = actor_for(e, animation);
@@ -134,7 +127,10 @@ fn saved_controller(e: &mut Engine, stage: u32, version: u32) -> Vec<u32> {
     let controller = if stage == NO_CONTROLLER {
         0
     } else {
-        clear::controller_at(e, SAVED_CONTROLLER)
+        const ACTIVE_COUNT: u32 = 0x44 + 8;
+        let controller = clear::controller_at(e, SAVED_CONTROLLER);
+        e.mem.set_u32(controller + ACTIVE_COUNT, 0);
+        controller
     };
     let child = clear::node_at(e, controller, &[]);
     let node = clear::node_at(e, 0, &[if stage == NO_CHILD { 0 } else { child }]);
@@ -266,9 +262,6 @@ fn save_size_of_an_empty_animation() {
     .assert_same();
 }
 
-/// A used slot with a sequence, blocks on and a queued idle with a form take 83 bytes at
-/// version 0x40: 6 for the block, 26 base, 17 for the slot plus the sequence's 7, 25 for the
-/// queued idle, then 1 and 1.
 #[test]
 fn save_size_of_an_animation_with_a_slot_and_a_queued_idle() {
     Diff::new(entry!(
@@ -282,7 +275,6 @@ fn save_size_of_an_animation_with_a_slot_and_a_queued_idle() {
         idle_save::save_game_at(e);
         e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
         e.mem.set_u32(BYTE_80_ANSWER, 0x40);
-        e.mem.set_u32(SEQUENCE_SAVE_SIZE_ANSWER, 7);
         let animation = animation_for(e);
         e.mem.set_u16(animation + 0x4c, 5);
         e.mem.set_u32(animation + 0x5c, 0x1111);
@@ -371,7 +363,6 @@ fn save_game_of_a_full_animation_in_a_block() {
         idle_save::save_game_at(e);
         e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
         e.mem.set_u32(BYTE_80_ANSWER, 0x40);
-        e.mem.set_u32(SEQUENCE_SAVE_SIZE_ANSWER, 7);
         e.mem.set_u8(idle_save::DIAGNOSTICS_BYTE, 1);
         e.mem.set_u32(idle_save::ENTRY_INDEX_ANSWER, 3);
         let animation = animation_for(e);

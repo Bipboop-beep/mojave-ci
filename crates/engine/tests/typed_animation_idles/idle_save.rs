@@ -8,7 +8,7 @@
 //! (the word at +0x14, kept inside the `SAVE_STREAM` page) and moves it, the reader writes the
 //! next word of the test's list and moves the position the same way, so the positions, the
 //! patched block lengths and the end-versus-length checks see the same stream on both sides. The
-//! sequence's own save, load, size and base size stand in, logging their calls. The map entry's
+//! sequence itself uses this stream. The map entry's
 //! two slots (the sequence it holds at 0x10, the index of a sequence in it at 0x18) and the
 //! actor's type name slot answer from cells, and the form id lookup finds nothing (the forms'
 //! map stays empty), so a load that reads a form id takes the unknown-form path.
@@ -16,7 +16,7 @@
 use super::{
     actor_at, animation_at, block, dirty, idle_at, log_call, ret, vtable, words, Runtime,
     BYTE_80_ANSWER, CTRL, FORM_ID_FOUND, RECORD_ANSWER, SAVE_GAME_OBJECT, SAVE_STREAM,
-    SEQUENCE_BASE_SIZE_ANSWER, SEQUENCE_SAVE_SIZE_ANSWER, USES_BLOCKS_ANSWER, VT_FN,
+    USES_BLOCKS_ANSWER, VT_FN,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -28,8 +28,7 @@ use engine_typed::animation::{
 /// The save game's writer, reader and skip (`008579b0`, `008579e0`, `00857bd0`), the form id
 /// write and read (`00857a10`, `00857aa0`), the block test (`00862110`), the record being
 /// written or read (`004fd3c0`), the byte at +0x80 of the save (`008df040`), the buffer forms'
-/// field write and read (`00865e50`, `00864980`) and the sequence's save size, save, load and
-/// base size (`004efb10`, `004efb20`, `004efbc0`, `004efaa0`): none of them native.
+/// field write and read (`00865e50`, `00864980`).
 const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
 const SAVE_SKIP: u32 = 0x0085_7bd0;
@@ -40,10 +39,6 @@ const SAVE_RECORD_READ: u32 = 0x004f_d3c0;
 const SAVE_BYTE_80: u32 = 0x008d_f040;
 const SAVE_BUFFER_FIELD: u32 = 0x0086_5e50;
 const LOAD_BUFFER_FIELD: u32 = 0x0086_4980;
-const SEQUENCE_SAVE_SIZE: u32 = 0x004e_fb10;
-const SEQUENCE_SAVE: u32 = 0x004e_fb20;
-const SEQUENCE_LOAD: u32 = 0x004e_fbc0;
-const SEQUENCE_SAVE_BASE_SIZE: u32 = 0x004e_faa0;
 
 /// The cells past the runtime's: the reads the load stand-ins hand out, the map entry's two
 /// answers and the actor's type name.
@@ -154,23 +149,6 @@ pub(super) fn world_with_buffers(e: &mut Engine) {
     e.register(SAVE_BYTE_80, |e, a| {
         log_call(e, SAVE_BYTE_80, a);
         ret(e.mem.u32(BYTE_80_ANSWER))
-    });
-    // The sequence's own save, load, size and base size, logged.
-    e.register(SEQUENCE_SAVE_SIZE, |e, a| {
-        log_call(e, SEQUENCE_SAVE_SIZE, a);
-        ret(e.mem.u32(SEQUENCE_SAVE_SIZE_ANSWER))
-    });
-    e.register(SEQUENCE_SAVE, |e, a| {
-        log_call(e, SEQUENCE_SAVE, a);
-        ret(0)
-    });
-    e.register(SEQUENCE_LOAD, |e, a| {
-        log_call(e, SEQUENCE_LOAD, a);
-        ret(0)
-    });
-    e.register(SEQUENCE_SAVE_BASE_SIZE, |e, a| {
-        log_call(e, SEQUENCE_SAVE_BASE_SIZE, a);
-        ret(e.mem.u32(SEQUENCE_BASE_SIZE_ANSWER))
     });
     // The map entry's two slots: the sequence it holds and the index of a sequence in it.
     e.register(VT_FN + 0x10, |e, a| {
@@ -337,7 +315,6 @@ fn size_of_an_idle_with_a_sequence_logs_when_asked() {
         world_for(e);
         save_game_at(e);
         e.mem.set_u8(DIAGNOSTICS_BYTE, 1);
-        e.mem.set_u32(SEQUENCE_SAVE_SIZE_ANSWER, 7);
         let sequence = dirty(e, 0x78);
         let idle = idle_at(e, 2, 1, sequence, 0);
         vec![0, idle]
@@ -360,7 +337,6 @@ fn save_size_counts_the_state_and_the_sequence() {
     .setup(|e, case| {
         world_for(e);
         save_game_at(e);
-        e.mem.set_u32(SEQUENCE_SAVE_SIZE_ANSWER, 7);
         let sequence = match case.word(0) {
             0 => 0,
             _ => dirty(e, 0x78),
@@ -523,7 +499,6 @@ fn load_state_skips_the_sequence_bytes_when_the_add_fails() {
     .setup(|e, _case| {
         world_for(e);
         save_game_at(e);
-        e.mem.set_u32(SEQUENCE_BASE_SIZE_ANSWER, 8);
         reads(e, &[1, 0x5566_7788, 0x99aa_bbcc, 1, 0]);
         let idle = idle_at(e, 1, 0, 0, 0);
         let kf = kf_model_at(e, 0);
@@ -549,7 +524,6 @@ fn load_state_in_state_2_starts_the_entrys_sequence() {
         save_game_at(e);
         let group = block(e, 0x40, &[]);
         e.mem.set_u16(group + 0x10, 5);
-        e.mem.set_u32(SEQUENCE_BASE_SIZE_ANSWER, 8);
         let animation = animation_at(e);
         let idle = idle_at(e, 2, 1, 0, 0);
         let kf = super::installed_model(e, animation, group);
@@ -575,7 +549,6 @@ fn load_state_in_state_3_keeps_the_entrys_sequence() {
         save_game_at(e);
         let group = block(e, 0x40, &[]);
         e.mem.set_u16(group + 0x10, 5);
-        e.mem.set_u32(SEQUENCE_BASE_SIZE_ANSWER, 8);
         let animation = animation_at(e);
         let idle = idle_at(e, 3, 1, 0, 0);
         let kf = super::installed_model(e, animation, group);

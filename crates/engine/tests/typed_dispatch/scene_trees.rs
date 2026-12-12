@@ -607,7 +607,7 @@ fn trees_update_passes() {
     // bit, so the NiNode passes reach the scene walk's tree arms for it; both trees' +0x144 the
     // logging stand-in, or `UpdateBSTreeNode`, which sets the timer and finds no leaf node.
     let check = |d: Diff| {
-        d.translation_calls_plainly(&[0x004b_5ff0, 0x004b_6100, 0x004f_0000])
+        d.translation_calls_plainly(&[0x004b_5ff0, 0x004b_6100])
             // `UpdateBSTreeNode` reads its counted pointers in place.
             .ignore_calls(&[0x0055_9450])
             .inputs(&[

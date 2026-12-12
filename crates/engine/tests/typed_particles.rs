@@ -452,15 +452,9 @@ fn families(d: Diff) -> Diff {
         .family(&leaf::LEAVES)
         // The square root, and `DontDoUpdate` (the animation family's, which these tests leave out).
         .goes_by_address(&[0x00ec_6040, 0x00a3_6250])
-        // What the translations of the dispatch family's matrix functions and of the controller walk
+        // What the translations of the dispatch family's matrix functions
         // call plainly (its PLAIN list).
-        .translation_calls_plainly(&[
-            0x0040_19d0,
-            0x0047_6930,
-            0x0047_6980,
-            0x0047_69c0,
-            0x004f_0000,
-        ])
+        .translation_calls_plainly(&[0x0040_19d0, 0x0047_6930, 0x0047_6980, 0x0047_69c0])
         .goes_by_address(&[0x00ec_6054])
         // The modifiers inline FSQRT at the _CIsqrt call sites.
         .ignore_calls(&[0x00ec_6040])

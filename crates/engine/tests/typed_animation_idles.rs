@@ -17,6 +17,9 @@
 //! Floats compare bit for bit.
 
 use engine as _;
+#[path = "typed_anim_group/sequence.rs"]
+mod group_data;
+
 #[path = "typed_animation/containers.rs"]
 mod containers;
 
@@ -146,8 +149,6 @@ pub const LOAD_IDLE_KF_ANSWER: u32 = CTRL + 0x24; // the idle path's
 pub const IDLE_SEQUENCE_ANSWER: u32 = CTRL + 0x30; // Animation::IdleSequence's
 pub const USES_BLOCKS_ANSWER: u32 = CTRL + 0x34; // the save's block test
 pub const FORM_ID_FOUND: u32 = CTRL + 0x38; // the load form id's found byte
-pub const SEQUENCE_SAVE_SIZE_ANSWER: u32 = CTRL + 0x3c;
-pub const SEQUENCE_BASE_SIZE_ANSWER: u32 = CTRL + 0x40;
 pub const RECORD_ANSWER: u32 = CTRL + 0x44; // the record being written or read
 pub const BYTE_80_ANSWER: u32 = CTRL + 0x48; // the byte at +0x80 of the save
 pub const IDLE_FORM_BYTE_ANSWER: u32 = CTRL + 0x4c;
@@ -271,7 +272,8 @@ pub fn idle_world(e: &mut Engine) {
         (0x011f_9000, 0x1000),
         (0x0120_2000, 0x1000),
         (0x0123_4000, 0x1000),
-        (0x0102_4000, 0x1000),
+        (0x0102_3000, 0x2000),
+        (0x0109_b000, 0x1000),
         (0x00fd_f000, 0x1000),
     ] {
         e.map(page, size);
@@ -284,6 +286,8 @@ pub fn idle_world(e: &mut Engine) {
     words(e, VTABLE_REF_OBJECT, &[0x0049_68e0, REF_OBJECT_DESTRUCTOR]);
     words(e, ZERO_VECTOR, &[0, 0, 0]);
     e.mem.set_u32(0x0101_5f5c, 0xff7f_ffff);
+    e.mem.set_f32(0x0102_3850, f32::MAX);
+    e.mem.set_u32(0x0109_b220, 0);
     e.mem.set_u64(0x0102_41b0, f64::from(f32::MIN).to_bits());
     e.mem.set_f64(0x0101_7b70, 1000.0);
     // The import table: each slot its own address, so the indirect calls land on the
@@ -423,11 +427,6 @@ pub fn runtime_stand_ins(e: &mut Engine) {
     });
     e.register(0x0087_ac60, |e, a| {
         log_call(e, 0x0087_ac60, a);
-        ret(0)
-    });
-    // The idle's sequence release helper (`004eecb0`).
-    e.register(0x004e_ecb0, |e, a| {
-        log_call(e, 0x004e_ecb0, a);
         ret(0)
     });
     // The two-byte strings: the constructor puts the text cell's address in the string, the
