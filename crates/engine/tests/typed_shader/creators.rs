@@ -64,6 +64,7 @@ fn creators_texture_set_create() {
     ))
     .common()
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x0051_d0d0])
     .inputs(&[Input::Flag, Input::Of(&[0x4000, 0])])
     .setup(|e, case| {
         let block = if case.word(0) != 0 { case.word(1) } else { 0 };

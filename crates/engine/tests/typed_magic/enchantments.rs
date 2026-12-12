@@ -250,6 +250,7 @@ fn magic_enchantment_magic_item_form_destroy() {
         ench::magic_item_form_destroy(Ptr<EnchantmentItem>)
     ))
     .form_life()
+    .goes_by_address(&[0x0040_1030, 0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 0x4000])])
     .setup(|e, c| vec![dying(e, c.word(0), c.word(1))])
     .run()
@@ -266,6 +267,7 @@ fn magic_enchantment_magic_item_form_deleting_destructor() {
         ) -> Ptr<EnchantmentItem>
     ))
     .form_life()
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(DELETE_FLAGS)])
     .setup(|e, c| vec![dying(e, 1, 0), c.word(0)])
     .run()

@@ -1783,6 +1783,7 @@ fn speedtree_expand_extents() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .frond()
+    .goes_by_address(&[0x005c_a4f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1916,6 +1917,7 @@ fn rounding_leaf_corners_wind_and_extents() {
             Diff::new(entry)
                 .goes_by_address(LOCKFREE_HELPERS)
                 .frond()
+                .goes_by_address(&[0x005c_a4f0])
                 .control_words(&[word])
                 .float_sweep(0)
                 .inputs(&[Input::Flag])
@@ -2013,6 +2015,7 @@ fn leaf_empty_ranges_and_cached_corners() {
         Diff::new(entry)
             .goes_by_address(LOCKFREE_HELPERS)
             .frond()
+            .goes_by_address(&[0x005c_a4f0])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(move |e, c| {
                 world(e);
@@ -2229,6 +2232,7 @@ fn invalid_texture_and_wrapped_lod() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .frond()
+    .goes_by_address(&[0x005c_a4f0])
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         world(e);

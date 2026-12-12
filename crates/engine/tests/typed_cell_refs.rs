@@ -6515,6 +6515,7 @@ fn xd_add_extra_copy() {
     .goes_by_address(&[0x0053_7e90, 0x0096_a2d0])
     .goes_by_address(&[0x0040_1030, 0x0063_f7b0, 0x0066_b0d0])
     .goes_by_address(&[0x0040_48e0])
+    .goes_by_address(&[0x0047_1c20, 0x0063_3c90, 0x006f_4ed0])
     .max_cases(1600)
     .inputs(&[Input::Of(XD_COPY_KINDS), Input::Of(EXTRA_SEEDS)])
     .setup(|e, case| {
@@ -6648,6 +6649,7 @@ fn xd_copy_list() {
         .goes_by_address(BATCH_NATIVES)
         .extra_data_case()
         .goes_by_address(&[0x0096_a2d0])
+        .goes_by_address(&[0x0047_1c20, 0x0053_7e90, 0x006f_4ed0])
         .inputs(&[Input::Of(EXTRA_SEEDS), Input::Flag])
         .setup(|e, case| {
             let w = xd_world(e, case.word(0));
@@ -6670,6 +6672,7 @@ fn xd_copy_list_for_container() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_copy_lists(true)
+    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -6682,6 +6685,7 @@ fn xd_duplicate_for_container() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_copy_lists(false)
+    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -6695,6 +6699,7 @@ fn xd_copy_list_for_reference() {
     .goes_by_address(BATCH_NATIVES)
     .xd_copy_lists(true)
     .goes_by_address(&[0x005a_bf60])
+    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -7401,6 +7406,13 @@ fn xf_load_chunk() {
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0060_ce80])
     .goes_by_address(&[0x0067_c690])
+    .goes_by_address(&[
+        0x0047_26b0,
+        0x0047_26f0,
+        0x0047_27f0,
+        0x0063_3c90,
+        0x0066_b0d0,
+    ])
     .max_cases(XF_LOAD_SEEDS.len() * XF_CHUNKS.len())
     .inputs(&[Input::Of(XF_LOAD_SEEDS), Input::Of(XF_CHUNKS)])
     .setup(|e, case| xf_load_world(e, case.word(0), case.word(1)))
@@ -7522,6 +7534,7 @@ fn xf_init_item() {
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0040_48e0])
+    .goes_by_address(&[0x0047_1c20])
     .inputs(&[Input::Of(XF_LIST_SEEDS)])
     .setup(|e, case| {
         let words = xf_list_world(e, case.word(0));
@@ -8996,6 +9009,7 @@ fn xe_set_reference_pointer() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_reference_setter(0x1c)
+    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -11452,6 +11466,7 @@ fn xp_set_portal() {
     Diff::new(entry!(0x0042_0e00, extra_data::rooms::set_portal(u32, u32)))
         .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x78, XD_VALUES)
+        .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
         .run()
         .assert_same();
 }
@@ -11470,6 +11485,7 @@ fn xp_set_room() {
     Diff::new(entry!(0x0042_0f00, extra_data::rooms::set_room(u32, u32)))
         .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x79, XD_VALUES)
+        .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
         .run()
         .assert_same();
 }
@@ -11572,6 +11588,7 @@ fn xp_add_guard() {
     Diff::new(entry!(0x0042_1310, extra_data::rooms::add_guard(u32, u32)))
         .goes_by_address(BATCH_NATIVES)
         .extra_data_case()
+        .goes_by_address(&[0x007c_b2e0])
         .max_cases(EXTRA_SEEDS.len() * 3)
         .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -12169,6 +12186,7 @@ fn xq_set_multi_bound() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x61, XD_VALUES)
+    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -12190,6 +12208,7 @@ fn xq_set_occlusion_plane() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x71, XD_VALUES)
+    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -13952,6 +13971,7 @@ fn xs_save_game() {
     // The persistent cell's interior bit (the game update family's), under `GetWorldSpace`.
     .goes_by_address(&[0x0042_5fd0])
     .goes_by_address(&[0x0083_f3e0])
+    .goes_by_address(&[0x0085_79b0])
     .run()
     .assert_same();
 }
@@ -13965,6 +13985,7 @@ fn xs_load_game() {
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
     .goes_by_address(&[0x0042_5ff0, 0x0083_f680])
+    .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
     .max_cases(XS_SEEDS.len() * 3)
     .inputs(&[Input::Of(XS_SEEDS), Input::Of(&[0, 0x1002_1010, u32::MAX])])
     .setup(|e, case| {
@@ -14023,6 +14044,7 @@ fn xs_load_game_buffered() {
     ])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
+    .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
     .run()
     .assert_same();
 }
@@ -14215,6 +14237,7 @@ fn xs_load_game_buffered_jip_arm() {
     ])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
+    .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14452,6 +14475,7 @@ fn xs_load_game_persistent_cell() {
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
     .goes_by_address(&[0x0042_5ff0, 0x0083_f680])
+    .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14489,6 +14513,7 @@ fn xs_load_game_buffered_leveled_creature() {
     ])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
+    .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -17134,6 +17159,7 @@ fn xo_limbs_dismember() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0410)
+    .goes_by_address(&[0x007c_b2e0])
     .max_cases(4 * 4 * 3 * 2 * 2)
     .inputs(&[
         Input::Of(&EXTRA_SEEDS[..4]),
@@ -17347,6 +17373,7 @@ fn xo_lock_level() {
     .goes_by_address(BATCH_NATIVES)
     .xo_lock_levels(0x0043_09e0)
     .goes_by_address(&[0x0052_6190])
+    .goes_by_address(&[0x0042_5fd0, 0x0046_10d0])
     .run()
     .assert_same();
 }
@@ -17360,6 +17387,7 @@ fn xo_lock_base_level() {
     .goes_by_address(BATCH_NATIVES)
     .xo_lock_levels(0x0043_0a10)
     .goes_by_address(&[0x0052_6190])
+    .goes_by_address(&[0x0042_5fd0, 0x0046_10d0])
     .run()
     .assert_same();
 }
@@ -17540,6 +17568,7 @@ fn xo_guarded_add_guard() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_10d0)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0x11, 0x33, 0x55]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         xo_world(e, 3);
@@ -19626,6 +19655,7 @@ fn xr_reflector_init_item() {
     .xr_init_item(0x0043_3ed0, 0x5b, 8)
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -19640,6 +19670,7 @@ fn xr_lit_water_init_item() {
     .xr_init_item(0x0043_4050, 0x5d, 0)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }

@@ -115,6 +115,7 @@ fn save_size() {
         fog_projectile::save_size(Ptr, u32) -> u16
     ))
     .goes_by_address(&[super::SAVE_VERSION])
+    .goes_by_address(&[0x0081_e830])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Word])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -156,6 +157,7 @@ fn add_debug_sphere() {
         ])
         .goes_by_address(&[0x009c_dae0])
         .goes_by_address(&[super::SETTING_ACTOR_VALUE])
+        .goes_by_address(&[0x0040_4420, 0x0043_81b0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);

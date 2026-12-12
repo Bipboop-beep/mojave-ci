@@ -373,6 +373,7 @@ fn ua_init_loaded() {
     .goes_by_address(&[0x0067_77b0])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x008d_f040])
+    .goes_by_address(&[0x0096_a2d0])
     .max_cases(3 * 2 * 2 * 5 * 3 * 3)
     .inputs(&[
         Input::Of(&[0, 1, 2]),

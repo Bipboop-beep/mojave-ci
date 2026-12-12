@@ -2019,6 +2019,7 @@ fn global_data_0084c5a0() {
             0x00ec_8d08,
         ])
         .goes_by_address(&[0x0058_6260, 0x0061_cc40])
+        .goes_by_address(&[0x0095_f530])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             global_singletons(e);

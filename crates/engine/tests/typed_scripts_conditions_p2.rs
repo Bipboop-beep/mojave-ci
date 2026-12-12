@@ -1201,6 +1201,7 @@ fn script_get_heading_angle_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0043_9ef0])
+    .goes_by_address(&[0x004b_13c0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1774,6 +1775,7 @@ fn script_is_in_my_owned_cell_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x008d_6f30])
+    .goes_by_address(&[0x0054_6ca0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1827,6 +1829,7 @@ fn script_can_have_flames_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x00a5_bdd0])
+    .goes_by_address(&[0x0044_8a40])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -2383,6 +2386,7 @@ fn script_get_vats_target_height_condition_function_is_the_translation() {
     .common()
     .family(&dispatch::DISPATCH)
     .goes_by_address(&[0x0041_81e0, 0x0066_dde0])
+    .goes_by_address(&[0x009c_71c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         world(e);

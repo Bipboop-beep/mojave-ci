@@ -171,6 +171,7 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c450, quest::fn_0060c450(Ptr<_>, u32) -> u16))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0060_8da0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8da0, |_, a| ret(a[0] ^ a[1]));
@@ -623,6 +624,7 @@ fn scripts_quest_lists() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005e_c5d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let quest = quest_world(e);
@@ -643,6 +645,7 @@ fn scripts_quest_lists() {
 fn scripts_quest_change_flag() {
     Diff::new(entry!(0x0060_ca30, quest::fn_0060ca30(Ptr, u8)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004d_5c60])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 0xfd, 0xff])])
         .setup(|e, case| {
             let quest = quest_world(e);

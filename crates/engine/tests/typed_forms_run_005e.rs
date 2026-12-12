@@ -963,6 +963,7 @@ fn idle_marker_load_reads_every_chunk() {
         0x0048_5110,
     ])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0047_26b0, 0x0047_26f0])
     .setup(|e, _| {
         load_world(e, vec![(0x434c_4449, vec![1]), (0, vec![])]);
         let this = e.mem.alloc(0x48);
@@ -1319,6 +1320,7 @@ fn note_load_reads_the_common_chunks() {
         .assert_same();
     // Another record type: false.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2660])
         .setup(|e, _| {
             note_load_world(e, 0x30, vec![]);
             let this = e.mem.alloc(0x80);
@@ -1356,6 +1358,7 @@ fn note_load_reads_the_typed_chunks() {
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0048_e3b0])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x005e_9160])
         .setup(|e, _| {
             note_load_world(
                 e,

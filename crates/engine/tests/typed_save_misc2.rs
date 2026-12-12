@@ -849,6 +849,7 @@ fn record_00867890_folds_the_hour_into_days() {
 fn array_00845230_scalar_deleting_destructor() {
     Diff::new(entry!(0x00845230, run_00845230::fn_00845230(Ptr, u32) -> Ptr))
         .goes_by_address(&[0x0040_1030])
+        .goes_by_address(&[0x0084_4ff0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             e.register_double(0x0084_4ff0, |_, _| Ret::default());
@@ -1032,6 +1033,7 @@ fn header_0084dda0_loads_the_screenshot() {
     ])
     .goes_by_address(&[0x0043_b1b0])
     .goes_by_address(&[0x0043_8170])
+    .goes_by_address(&[0x0043_81b0])
     .setup(|e, _| {
         e.map(0x011a_a2e8, 0x44);
         e.mem.set_u32(0x011a_a2e8, 0xdead_beef);
@@ -1072,6 +1074,7 @@ fn header_0084dda0_skips_construction_when_the_allocation_fails() {
     ])
     .goes_by_address(&[0x0043_b1b0])
     .goes_by_address(&[0x0043_8170])
+    .goes_by_address(&[0x0043_81b0])
     .setup(|e, _| {
         e.map(0x011a_a2e8, 0x44);
         let log: Log = Default::default();
@@ -1517,6 +1520,7 @@ fn history_0084e020_adds_a_formatted_note() {
     ))
     .goes_by_address(&[0x0040_1000, 0x0040_6d30, 0x0040_8d60])
     .goes_by_address(&[0x0040_7000])
+    .goes_by_address(&[0x007c_b2e0])
     .setup(|e, _| {
         let enabled = e.mem.alloc(4);
         e.mem.set_u8(enabled, 1);
@@ -1615,6 +1619,7 @@ fn history_0084e190_loads_the_notes() {
         0x0086_4980,
         0x0086_49a0,
     ])
+    .goes_by_address(&[0x007c_b2e0])
     .setup(|e, _| {
         for addr in [0x0086_46b0, 0x0086_4740, 0x007c_b2e0, 0x0086_46f0] {
             e.register_double(addr, |_, _| Ret::default());
@@ -2626,6 +2631,7 @@ fn initial_0084f330_loads_the_initial_data() {
         0x0084_a810,
         0x008d_6f30,
     ])
+    .goes_by_address(&[0x0057_5700])
     .setup(|e, _| {
         initial_engine(e);
         e.set_global(0x011d_df38, 0x011dd100u32);
@@ -2702,6 +2708,7 @@ fn initial_0084f8e0_creates_the_reference() {
     .goes_by_address(&[0x007a_f430])
     .goes_by_address(&[0x0040_1170, 0x0046_9860, 0x0048_39c0, 0x0056_5480])
     .goes_by_address(&[0x0046_a010])
+    .goes_by_address(&[0x0057_5690])
     .setup(|e, _| {
         initial_engine(e);
         e.set_global(0x011c3f2c, 0x0c00_0000u32);
@@ -2767,6 +2774,7 @@ fn misc_small_00840f70_builds_the_form_flag_word() {
         .goes_by_address(&[0x0084_e3a0, 0x0055_9450])
         .goes_by_address(&[0x0040_1170, 0x0042_80f0, 0x0046_9860, 0x0084_1100])
         .goes_by_address(&[0x0044_dee0])
+        .goes_by_address(&[0x0057_b790])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             let types = [0x3au32, 0x3b, 0x3c, 0x39, 0x47, 0x69, 0x40, 0x68];

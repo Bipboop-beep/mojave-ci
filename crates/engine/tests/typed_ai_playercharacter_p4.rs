@@ -1149,6 +1149,7 @@ fn pc_p4_rockit_add() {
         playercharacter_p4::player_character_add_rock_it_ammo(Ptr<_>, u32, u32, i32)
     ))
     .common()
+    .goes_by_address(&[0x0072_6bf0, 0x0076_1540])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x1000, 0x2000]),

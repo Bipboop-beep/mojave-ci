@@ -60,6 +60,7 @@ fn start_locks_the_reference_or_dispels() {
     Diff::new(entry!(0x0080_f470, effect::lock_effect_start(Ptr)))
         .goes_by_address(&[0x0080_4210, 0x00ec_62c0])
         .family(&engine_typed::animation::ANIMATION)
+        .goes_by_address(&[0x0056_9160, 0x0056_9250, 0x0057_89b0])
         .control_words(&super::ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Flag,

@@ -888,6 +888,7 @@ fn manager_canopy_shadow() {
         .manager()
         .goes_by_address(&[0x00a7_c190])
         .goes_by_address(&[0x0043_8170])
+        .goes_by_address(&[0x0043_81b0])
         .inputs(&[Input::Of(SHADOWS), Input::Of(&[0, 0x74])])
         .setup(|e, case| {
             canopy_world(e, case.word(0), case.word(1));

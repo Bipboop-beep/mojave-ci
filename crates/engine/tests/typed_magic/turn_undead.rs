@@ -282,6 +282,7 @@ fn save_and_load_the_turned_byte() {
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])
         .goes_by_address(&[super::SAVE_VERSION])
+        .goes_by_address(&[0x0085_79b0])
         .inputs(&[])
         .setup(setup)
         .run()

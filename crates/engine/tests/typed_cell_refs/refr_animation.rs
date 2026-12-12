@@ -648,6 +648,7 @@ fn must_ref_persist() {
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .goes_by_address(&[0x0046_1580, 0x0051_94d0])
+        .goes_by_address(&[0x004f_ede0])
         .run()
         .assert_same();
 }

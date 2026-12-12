@@ -1098,6 +1098,7 @@ fn scripts_read_operand() {
     .goes_by_address(&[0x0056_73e0])
     .goes_by_address(&[FORM_TYPE_OF, FORM_FLAG_BIT_3])
     .goes_by_address(&[0x0044_59e0])
+    .goes_by_address(&[0x0057_6260])
     .inputs(&[
         Input::Of(operands),
         Input::Flag,
@@ -1470,6 +1471,7 @@ fn script_commands_p4_show_map() {
     // The marker's state (0: none, 1: hidden without travel, 2: visible with travel) and the flag.
     Diff::new(entry!(0x005c_8620, commands::a::script_show_map(commands::ScriptArgs) -> bool))
         .goes_by_address(&[0x0040_3df0])
+        .goes_by_address(&[0x0043_8ed0, 0x0043_8ef0, 0x0044_de40, 0x0044_de80])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             c4_map_world(e);
@@ -1704,6 +1706,7 @@ fn script_commands_p4_hdr_accessors() {
     // The manager accessors reach the direct index readers through the family.
     Diff::new(entry!(0x005c_9b30, commands::a::fn_005c9b30(Ptr<_>) -> f32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004e_bbc0])
         .setup(|e, _| {
             let (manager, _) = c4_hdr_world(e);
             vec![manager]
@@ -1818,6 +1821,7 @@ fn script_commands_p4_print_hdr_params() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x004e_3270])
+    .goes_by_address(&[0x004e_bbc0])
     .setup(|e, _| {
         for page in [0x011f_9000, 0x011a_d000] {
             e.map(page, 0x1000);
@@ -1905,6 +1909,7 @@ fn script_commands_p4_controls() {
     // 0: the presets stay (the parser writes nothing); 1: every flag parsed as non-zero;
     // 2: parameters that do not parse.
     Diff::new(entry!(0x005c_ad20, commands::b::fn_005cad20(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x0095_f530])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             c4_player_world(e);
@@ -2811,6 +2816,7 @@ fn script_commands_p4_lock_and_unlock() {
         // The level: inside the clamp, above it, and negative.
         .goes_by_address(&[0x0040_1170, 0x0043_0a90, 0x0057_2d30])
         .goes_by_address(&[0x0050_18b0])
+        .goes_by_address(&[0x0043_a210, 0x0050_1a80, 0x0056_9160, 0x0057_89b0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0x10, 0x17]),
@@ -3216,6 +3222,7 @@ fn script_commands_p4_move_base() {
         0x0097_2840,
     ])
     .goes_by_address(&[0x0057_5770])
+    .goes_by_address(&[0x0057_57d0, 0x0093_be30])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let player = c4_move_world(e);
@@ -3278,6 +3285,7 @@ fn script_commands_p4_move_to_commands() {
         0x008d_6f30,
     ])
     .goes_by_address(&[0x0057_5770])
+    .goes_by_address(&[0x0057_57d0])
     .inputs(&[
         Input::Of(&[0, 2, 1]),
         Input::Flag,
@@ -3355,6 +3363,7 @@ fn script_commands_p4_move_to_fade() {
             0x0097_2840,
         ])
         .goes_by_address(&[0x0057_5770])
+        .goes_by_address(&[0x0057_57d0])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -3426,6 +3435,7 @@ fn script_commands_p4_move_to_quest_target() {
         0x008d_6f30,
     ])
     .goes_by_address(&[0x0095_2ba0])
+    .goes_by_address(&[0x0093_be30])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         let player = c4_move_world(e);
@@ -3850,6 +3860,7 @@ fn scripts_script_variable_load_reads_slsd() {
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0040_1080])
     .goes_by_address(&[0x0040_1680])
+    .goes_by_address(&[0x0047_26b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         swap_doubles(e);
@@ -4439,6 +4450,7 @@ fn scripts_quest_target_loads_a_qsta_chunk() {
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0040_3d30])
     .goes_by_address(&[0x0040_1680])
+    .goes_by_address(&[0x0047_26b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let target = e.mem.alloc(0x48);
@@ -4708,6 +4720,7 @@ fn scripts_condition_load_reads_one_ctda_chunk() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0040_3d30, 0x0067_e420])
     .goes_by_address(&[0x0040_1680])
+    .goes_by_address(&[0x0047_26b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x0040_3d30, real_memset);
@@ -5063,6 +5076,7 @@ fn scripts_condition_item_loads_a_ctda_chunk() {
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0040_1080, 0x0068_1110])
     .goes_by_address(&[0x0040_1680])
+    .goes_by_address(&[0x0047_26b0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 2, 8, 0xa]),
@@ -5300,6 +5314,7 @@ fn scripts_stage_item_load_reads_each_chunk_kind() {
     .goes_by_address(&[0x0046_7bb0])
     .goes_by_address(&[0x0040_1660, 0x0046_7bb0])
     .goes_by_address(&[0x0040_1660, 0x0040_1680, 0x0050_0910])
+    .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Flag])
     .setup(|e, case| {
         let kind = case.word(0);
@@ -5416,6 +5431,7 @@ fn scripts_stage_item_set_done_logs_and_runs() {
         0x0086_7d60,
     ])
     .goes_by_address(&[0x0095_29d0])
+    .goes_by_address(&[0x004b_0fc0, 0x004d_5c60])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 5]), Input::Flag])
     .setup(|e, case| {
         for (address, delta) in [(0x00fd_f1c0, 1u32), (0x00fd_f1c4, u32::MAX)] {
@@ -5517,6 +5533,7 @@ fn scripts_stage_item_log_entry_walks_the_record() {
     .goes_by_address(&[0x0040_1170, 0x0048_4e60])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
     .setup(|e, case| {
         e.map(0x011c_b000, 0x2000);
@@ -5763,6 +5780,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         0x006e_cd40,
     ])
     .goes_by_address(&[0x0040_1660, 0x0040_1680, 0x0043_7730])
+    .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
         Input::Flag,
@@ -6001,6 +6019,7 @@ fn scripts_quest_stage_constructs() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0047_26b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let chunks: Vec<(u32, Vec<u8>)> = match case.word(0) {
@@ -6194,6 +6213,7 @@ fn scripts_vats_value_condition_covers_the_values() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0070_3d50])
     .goes_by_address(&[0x0044_6390, 0x0058_cba0])
+    .goes_by_address(&[0x007f_5280])
     .inputs(&[
         Input::Of(&[
             0,
@@ -6769,6 +6789,7 @@ fn scripts_race_construct_builds_the_object() {
             0x0096_a2d0,
         ])
         .goes_by_address(&[0x0040_2d00, 0x0040_37b0, 0x0048_9100])
+        .goes_by_address(&[0x0060_b9e0])
         .setup(|e, _| {
             let race = race_world(e);
             for addr in [
@@ -6997,6 +7018,7 @@ fn scripts_say_to_says_or_runs_the_line() {
     ])
     .goes_by_address(&[0x0057_bd60])
     .goes_by_address(&[0x0057_bd60])
+    .goes_by_address(&[0x0057_ace0, 0x0057_ad20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -7077,6 +7099,7 @@ fn scripts_say_handler_runs_or_says() {
         0x0093_1850,
         0x0094_df60,
     ])
+    .goes_by_address(&[0x0057_5690, 0x0057_ace0, 0x0057_ad20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, case| {
         let mode = case.word(0);

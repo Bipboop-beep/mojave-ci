@@ -239,7 +239,6 @@ fn world(e: &mut Engine) {
     e.map(LOG, 0x2000);
     e.register(0x0040_1030, |_, _| ret(0));
     e.map(PAGE, 0x1000);
-    e.map(PTD, 0x1000);
     for page in [
         0x0101_2000,
         0x0118_3000,
@@ -398,6 +397,11 @@ fn world(e: &mut Engine) {
     e.map(EMPTY_VALUE, 4);
     e.register(0x0040_9060, |e, a| logged(e, 0x9060, a));
     e.register(0x0046_ffb0, |e, a| logged(e, 0xffb0, a));
+    thread_data(e);
+}
+
+pub(super) fn thread_data(e: &mut Engine) {
+    e.map(PTD, 0x1000);
     // The C runtime's thread data, as `__getptd_noexit` (the crt family's) finds it: the FLS getter
     // in the TLS slot (`TlsGetValue`) hands it back, and `GetLastError` and `SetLastError` keep the
     // last error.
@@ -513,6 +517,7 @@ fn magic_save() {
         .goes_by_address(&[0x0040_1500])
         .goes_by_address(&[0x0048_7010, 0x0048_e370])
         .goes_by_address(&[0x0048_7010, 0x0048_e370])
+        .goes_by_address(&[0x0048_2cb0, 0x0048_91d0])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 0x55, 0xaa, 0xff]),
@@ -654,6 +659,7 @@ fn magic_load() {
         .goes_by_address(&[0x0040_1680])
         .goes_by_address(&[0x0048_2d50])
         .goes_by_address(&[0x0048_2d50])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[
             Input::Of(&[0x10, 0x11]),
             Input::Flag,

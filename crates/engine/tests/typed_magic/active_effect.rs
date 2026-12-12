@@ -1041,6 +1041,7 @@ fn save_game_writes_the_effect_and_its_hit_effects() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0082_5c00, 0x00ec_43fb])
     .goes_by_address(&[super::SAVE_VERSION])
+    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = [0x29u8, 0x2a, 0x41, 0x48][c.word(0) as usize];
@@ -1074,6 +1075,7 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
     .goes_by_address(&[0x0040_1000, 0x0047_0440, 0x00aa_13e0])
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .goes_by_address(&[0x0044_dee0, super::SAVE_VERSION])
+    .goes_by_address(&[0x0085_79e0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -1212,6 +1214,7 @@ fn save_active_effect_writes_its_size_id_and_index() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[super::SAVE_VERSION])
+    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1240,6 +1243,7 @@ fn load_active_effect_makes_it_or_skips_it() {
     .goes_by_address(&[super::SAVE_VERSION])
     .goes_by_address(&[0x0085_7bd0])
     .goes_by_address(&[0x0085_7bd0])
+    .goes_by_address(&[0x0085_79e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, if c.word(0) != 0 { 0x2a } else { 0x29 }, false);
@@ -1296,6 +1300,7 @@ fn save_effect_list_writes_a_block_and_a_count() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004f_d3e0, 0x0082_5c00])
         .goes_by_address(&[super::SAVE_VERSION])
+        .goes_by_address(&[0x0085_79b0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             save_world(e, 0x2a, c.word(0) & 1 != 0);
@@ -1316,6 +1321,7 @@ fn load_effect_list_reverts_then_inserts() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0047_0470, 0x0082_5c00])
         .goes_by_address(&[0x004f_d3c0, super::SAVE_VERSION])
+        .goes_by_address(&[0x0085_79e0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let blocks = c.word(0) != 0;

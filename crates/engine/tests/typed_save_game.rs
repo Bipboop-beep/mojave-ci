@@ -2037,6 +2037,7 @@ fn game_00849b10() {
         0x0084_9c80,
         0x0085_2d20,
     ])
+    .goes_by_address(&[0x0084_33d0, 0x0084_34d0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);

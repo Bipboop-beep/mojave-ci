@@ -352,6 +352,7 @@ fn destructor_releases_everything() {
         0x0066_b0d0,
         0x0096_11e0,
     ])
+    .goes_by_address(&[0x0091_85e0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let caster_is_player = case.word(0) != 0;
@@ -404,6 +405,7 @@ fn constructor_builds_the_bolt() {
     Diff::new(entry!(0x0081_1980, bolt::magic_bolt_projectile_constructor(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr))
     .goes_by_address(&[0x0040_3e20, 0x0041_a250, 0x0043_6aa0, 0x0043_d4d0, 0x0045_6610, 0x0045_cec0, 0x0057_0f70, 0x0063_3c90, 0x0066_b0d0, 0x0080_fae0, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0, 0x0095_0bb0])
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
+    .goes_by_address(&[0x0091_85e0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let caster_is_player = case.word(0) != 0;
@@ -535,6 +537,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
     .goes_by_address(&[0x004f_00e0])
     .goes_by_address(&[0x0044_8a80])
     .goes_by_address(&[0x0081_26e0])
+    .goes_by_address(&[0x0051_9230])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let shader = case.word(0) != 0;
@@ -627,6 +630,7 @@ fn post_process_needs_magic_node_controller_and_node() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0093_06d0])
+        .goes_by_address(&[0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Of(&[0, 1])])
         .max_cases(48)
         .setup(|e, case| {
@@ -816,6 +820,7 @@ fn hit_targets_and_makes_the_effect() {
     .goes_by_address(&[0x0081_f000, 0x008c_e390])
     .goes_by_address(&[0x0043_c490, 0x004f_d400, 0x0081_2870])
     .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
+    .goes_by_address(&[0x0040_4420, 0x0043_81b0, 0x0091_85e0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -906,6 +911,7 @@ fn chaining_makes_a_segment_in_front() {
         ])
         .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
         .goes_by_address(&[0x0081_26e0])
+        .goes_by_address(&[0x0043_81b0, 0x0054_97a0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_item = case.word(0) != 0;
@@ -1043,6 +1049,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
         .goes_by_address(&[0x0057_b1d0])
         .goes_by_address(&[0x004a_3a20])
         .goes_by_address(&[0x004a_3a20])
+        .goes_by_address(&[0x0055_3300])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -1154,6 +1161,7 @@ fn save_writes_the_segment_ids() {
             0x0082_5c00,
         ])
         .goes_by_address(&[0x0043_c490, super::SAVE_VERSION])
+        .goes_by_address(&[0x0085_79b0])
         .inputs(&[Input::Of(&[0x2f, 0x30, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1201,6 +1209,7 @@ fn load_reads_the_record_and_the_ids() {
         .goes_by_address(&[0x0081_4aa0])
         .goes_by_address(&[0x0040_1000, 0x0048_4d00, 0x0048_4d40])
         .goes_by_address(&[super::SAVE_VERSION])
+        .goes_by_address(&[0x0085_79e0])
         .inputs(&[Input::Of(&[0x2f, 0x30]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1268,6 +1277,7 @@ fn init_load_game_finds_the_target_and_restarts_the_sound() {
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400])
     .goes_by_address(&[0x0081_ea40])
     .goes_by_address(&[0x0081_ea40])
+    .goes_by_address(&[0x0043_81b0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_id = case.word(0) != 0;

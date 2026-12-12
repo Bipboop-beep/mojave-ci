@@ -451,6 +451,7 @@ fn contact() {
         ])
         .goes_by_address(&[0x004a_3a40])
         .goes_by_address(&[0x004a_3a40])
+        .goes_by_address(&[0x004b_5950, 0x004b_59f0, 0x004b_5a80, 0x0091_85e0])
         .inputs(&[Input::Flag, Input::Of(MASKS)])
         .setup(|e, c| {
             let bits = c.word(1);

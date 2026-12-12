@@ -557,6 +557,7 @@ fn save_writes_the_fields_in_order() {
     Diff::new(entry!(0x0081_1110, projectile::fn_00811110(Ptr, u32)))
         .goes_by_address(&[0x0048_4ce0])
         .goes_by_address(&[super::SAVE_VERSION])
+        .goes_by_address(&[0x0085_79b0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -584,6 +585,7 @@ fn load_reads_the_fields_in_order() {
     Diff::new(entry!(0x0081_11e0, projectile::fn_008111e0(Ptr, u32, u32)))
         .goes_by_address(&[0x0040_1460, 0x0048_4d00])
         .goes_by_address(&[super::SAVE_VERSION])
+        .goes_by_address(&[0x0085_79e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -631,6 +633,7 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
     ])
     .goes_by_address(&[0x0043_8170])
     .goes_by_address(&[0x0043_8170])
+    .goes_by_address(&[0x0043_81b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -785,6 +788,7 @@ fn controller_setup_reuses_or_builds_one() {
         .goes_by_address(&[0x0057_b1d0])
         .goes_by_address(&[0x004a_3a20])
         .goes_by_address(&[0x004a_3a20])
+        .goes_by_address(&[0x0055_3300, 0x0056_e950])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
@@ -821,6 +825,7 @@ fn update_flies_and_stops_beyond_the_distance() {
         .goes_by_address(&[0x0050_8100, 0x0050_8120])
         .goes_by_address(&[0x0043_8170])
         .goes_by_address(&[0x0043_8170])
+        .goes_by_address(&[0x0043_81b0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::F32])
         .setup(|e, case| {
             world(e);
@@ -905,6 +910,7 @@ fn explode_scales_moves_and_finds_targets() {
     .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
     .goes_by_address(&[0x0043_8170])
     .goes_by_address(&[0x0043_8170])
+    .goes_by_address(&[0x0040_4420, 0x0043_81b0, 0x0091_85e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .goes_by_address(&[
         0x0081_0f90,
@@ -1139,6 +1145,7 @@ fn finish_init_load_game_sets_the_collision_filter() {
     ])
     .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
     .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
+    .goes_by_address(&[0x0091_85e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         world(e);
@@ -1213,6 +1220,7 @@ fn constructor_initialises_fields_and_counts_other_casters() {
         0x0093_06d0,
     ])
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
+    .goes_by_address(&[0x0081_c4a0, 0x0091_85e0])
     .inputs(&[Input::Of(&[0, 0x99]), Input::Of(&[0, 0x4400])])
     .goes_by_address(&[0x0080_fcf0, 0x0080_feb0, 0x0080_fb00, 0x0080_fae0])
     .setup(|e, case| {

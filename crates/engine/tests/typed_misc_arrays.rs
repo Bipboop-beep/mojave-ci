@@ -484,6 +484,7 @@ fn misc_arrays_window_procedure() {
         ])
         .goes_by_address(&[0x0043_c4b0])
         .goes_by_address(&[0x0086_7090])
+        .goes_by_address(&[0x0070_ad30, 0x0078_d050])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             world(e);

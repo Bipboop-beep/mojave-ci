@@ -331,7 +331,13 @@ fn cast(e: &mut Engine) {
 }
 
 /// An effect setting: its flags, actor value (and whether it has one), archetype and script word.
-fn setting(e: &mut Engine, flags: u32, actor_value: u32, has_value: u32, archetype: u32) -> u32 {
+pub(super) fn setting(
+    e: &mut Engine,
+    flags: u32,
+    actor_value: u32,
+    has_value: u32,
+    archetype: u32,
+) -> u32 {
     let s = e.mem.alloc(0xb0);
     e.mem.set_u32(s, SETTING_MARK);
     e.mem.set_u32(s + 0x58, flags);
@@ -344,7 +350,7 @@ fn setting(e: &mut Engine, flags: u32, actor_value: u32, has_value: u32, archety
 
 /// An effect item (magnitude, area, duration, range, actor value), its setting, its first
 /// condition word and its cost (a double at `+0x28`, past the item).
-fn item(e: &mut Engine, data: [u32; 5], setting: u32, condition: u32, cost: f64) -> u32 {
+pub(super) fn item(e: &mut Engine, data: [u32; 5], setting: u32, condition: u32, cost: f64) -> u32 {
     let i = e.mem.alloc(0x30);
     for (k, w) in data.iter().enumerate() {
         e.mem.set_u32(i + 4 * k as u32, *w);
@@ -557,6 +563,13 @@ fn magic_effect_list_load() {
     .goes_by_address(&[0x0048_5d50, 0x0048_39c0])
     .goes_by_address(&[super::SETTING_ACTOR_VALUE])
     .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
+    .goes_by_address(&[
+        0x0040_3e60,
+        0x0047_26b0,
+        0x0047_26f0,
+        0x0047_27f0,
+        0x0068_0890,
+    ])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),
@@ -596,6 +609,7 @@ fn magic_effect_list_add_effect() {
         list::add_effect(Ptr<list::EffectItemList>, u32)
     ))
     .magic()
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Of(&[0, 1, 2, 5]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let (x, list) = the_list(e, case);

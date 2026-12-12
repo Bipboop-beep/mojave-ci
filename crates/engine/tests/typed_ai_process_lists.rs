@@ -1037,6 +1037,7 @@ fn process_lists_slot_350_pass_and_task() {
     Diff::new(entry!(0x0096_cda0, process_lists::update_slot_350(Ptr<_>)))
         .common()
         .ignore_calls(&[0x008d_6f30, 0x0044_ddc0])
+        .goes_by_address(&[0x0072_6bf0, 0x0076_1540])
         .inputs(&[Input::Of(&SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1359,9 +1360,10 @@ fn with_factions(e: &mut Engine, lists: u32) {
 /// The new passes' calls, on the translations: some seed reaches each.
 #[test]
 fn process_lists_passes_reach_their_calls() {
+    const PUSH_ACTOR: u32 = 0x007c_b2e0;
     let rows: [(&str, u32, u32); 10] = [
         ("0096cda0: slot 0x350", 0x0096_cda0, 0x8000 | 0x350),
-        ("0096cda0: the scrap array pushed", 0x0096_cda0, 0x62),
+        ("0096cda0: the scrap array pushed", 0x0096_cda0, PUSH_ACTOR),
         ("0096cda0: the task run", 0x0096_cda0, 0x0f),
         ("0096cb50: the ragdoll update", 0x0096_cb50, 0x22),
         ("0096cb50: the controller's byte", 0x0096_cb50, 0x0096_cc80),
@@ -1392,7 +1394,14 @@ fn process_lists_passes_reach_their_calls() {
                 e.register(0x0096_cc80, logged::<0x39>);
             }
             let words: &[u32] = if row.1 == 0x0096_d520 { &[] } else { &[lists] };
+            if row.2 == PUSH_ACTOR {
+                e.call_log = Some(Vec::new());
+            }
             e.call(row.1, words);
+            if let Some(log) = e.call_log.take() {
+                *t += u32::from(log.iter().any(|(target, _)| *target == PUSH_ACTOR));
+                continue;
+            }
             let tag = if row.2 == 0x0096_cc80 { 0x39 } else { row.2 };
             *t += u32::from(count(&e, tag) > 0);
         }
@@ -2134,6 +2143,7 @@ fn process_lists_destroy() {
     Diff::new(entry!(0x0096_d290, process_lists::destroy(Ptr)))
         .common()
         .goes_by_address(&[0x004e_e840, 0x0063_f7b0])
+        .goes_by_address(&[0x004e_de70, 0x0096_a930, 0x00ec_5fce])
         .inputs(&[])
         .setup(|e, _case| {
             log_ready(e);
@@ -3414,6 +3424,12 @@ fn process_lists_p2_place_actors_in_beds_or_chairs() {
 /// A world of temporary effects: the two effect lists of a world (some effect objects in each,
 /// their slots answered), and the `NiPointer` list stand-ins the effect sweeps reach.
 fn effect_world(e: &mut Engine, seed: u32) -> u32 {
+    const DECAL_MANAGER: u32 = 0x011c_57f8;
+    const MANAGER_SIZE: u32 = 0x28;
+    map(e, DECAL_MANAGER);
+    let manager = e.mem.alloc(MANAGER_SIZE);
+    e.mem.set_u32(DECAL_MANAGER, manager);
+
     let lists = world(e, seed);
     p2_callees(e);
     let mut r = Rng(0xfeed_face ^ u64::from(seed));
@@ -4097,6 +4113,7 @@ fn process_lists_p3_muzzle_flash_list() {
     // 00978660: a flash of the wanted reference is removed and deleted.
     Diff::new(entry!(0x0097_8660, process_lists::fn_00978660(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x0045_cec0, 0x0048_cee0, 0x0066_b0d0])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             muzzle_flash_callees(e);
@@ -4832,11 +4849,6 @@ fn process_lists_p3_effect_task_and_shutdown() {
             let lists = effect_world(e, case.word(0));
             array_callees(e);
             no_nulls(e, lists);
-            const DECAL_MANAGER: u32 = 0x011c_57f8;
-            const MANAGER_SIZE: u32 = 0x28;
-            map(e, DECAL_MANAGER);
-            let manager = e.mem.alloc(MANAGER_SIZE);
-            e.mem.set_u32(DECAL_MANAGER, manager);
             // The scrap arrays' vtables: their slot 4 (the allocator) is the stand-in.
             e.map(0x0108_c000, 0x1000);
             for vtable in [0x0108_c264u32, 0x0108_c278] {

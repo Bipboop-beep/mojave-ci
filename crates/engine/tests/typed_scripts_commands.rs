@@ -565,6 +565,7 @@ fn scripts_preload_magic_effect() {
     )
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0048_cee0, 0x0063_3c90])
+    .goes_by_address(&[0x0040_c110])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -643,6 +644,7 @@ fn scripts_actor_flag_command() {
 fn scripts_entity_calls() {
     Diff::new(entry!(0x005d_3c20, commands::fn_005d3c20(Ptr<_>, f32)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x00c6_8ec0])
         .inputs(&[Input::F32])
         .setup(|e, case| {
             world(e);
@@ -932,6 +934,7 @@ fn scripts_quest_walkers() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0045_5600])
         .goes_by_address(&[0x005a_8080])
+        .goes_by_address(&[0x005e_c5d0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -1067,6 +1070,7 @@ fn scripts_actor_commands() {
     Diff::new(entry!(0x005d_3b90, commands::fn_005d3b90(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x0043_d4d0, 0x0045_37b0])
+        .goes_by_address(&[0x00c6_8ec0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e);

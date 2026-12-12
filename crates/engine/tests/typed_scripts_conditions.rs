@@ -406,6 +406,7 @@ fn script_get_in_zone_condition_function_is_the_translation() {
         conditions::script_get_in_zone_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0054_6c20])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -991,6 +992,7 @@ fn script_get_locked_condition_function_is_the_translation() {
         conditions::script_get_locked_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0056_9160])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2, 3]),
@@ -1030,6 +1032,7 @@ fn script_get_lock_level_condition_function_is_the_translation() {
         conditions::script_get_lock_level_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0056_9160])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1]),
@@ -1066,6 +1069,7 @@ fn script_get_is_lock_broken_condition_function_is_the_translation() {
         conditions::script_get_is_lock_broken_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0056_9160])
     .inputs(&[Input::Flag, Input::Of(&[0, 1]), Input::Flag])
     .setup(move |e, case| {
         world(e);
@@ -2534,6 +2538,7 @@ fn script_get_is_voice_type_condition_function_is_the_translation() {
         conditions::script_get_is_voice_type_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0091_85e0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2, 3]),

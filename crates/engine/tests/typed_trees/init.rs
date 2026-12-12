@@ -294,6 +294,7 @@ fn init_as_instance() {
     .manager()
     .speed_trees()
     .goes_by_address(&[0x0082_f1f0])
+    .goes_by_address(&[0x004a_d050, 0x004a_d270])
     .inputs(&[
         Input::Of(&[5, 0, 1, 2, 3, 4]),
         Input::Of(&[3, 0, 1]),

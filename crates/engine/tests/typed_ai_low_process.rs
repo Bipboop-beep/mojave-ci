@@ -1621,6 +1621,10 @@ impl World {
         for reference in [self.resolve(ACTOR), self.resolve(TARGET), form, record] {
             e.mem.set_u32(reference + EXTRA_HEAD, 0);
         }
+        const BODY_CONTROL_WORD: u32 = 0x010f_2a98;
+        e.map(BODY_CONTROL_WORD, 4);
+        e.mem.set_u16(BODY_CONTROL_WORD, 0x137f);
+        e.mem.set_u16(BODY_CONTROL_WORD + 2, 0x137f);
         e.map(SAY_TO_VTABLE, 4);
         e.mem.set_u32(SAY_TO_VTABLE, DELETE_SAY_TO);
         e.register_double(DELETE_SAY_TO, |_, _| ret(0));
@@ -1712,6 +1716,9 @@ impl World {
             }
         }
         let kind = self.pick2(&[0, 1, 2, 2]);
+        const LOCATION_REFERENCE: u32 = 8;
+        e.mem
+            .set_u32(LOCATION_2 + LOCATION_REFERENCE, self.resolve(TARGET));
         e.mem.set_u8(LOCATION_2, kind as u8);
     }
 
@@ -3095,6 +3102,7 @@ fn packages() {
         low_process::update_package_target_for_combat(Ptr, u32, u32) -> bool
     ))
     .in_world(&MOST, |w| w.process_actor_package())
+    .goes_by_address(&[0x0067_5920, 0x0076_b610])
     .run()
     .assert_same();
 }
@@ -3103,6 +3111,7 @@ fn packages() {
 fn doors() {
     Diff::new(entry!(0x0090_d570, low_process::unlock_door(Ptr, Ptr) -> bool))
         .in_world(&MOST, |w| w.door_actor())
+        .goes_by_address(&[0x0056_9140])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_d480, low_process::lock_door(Ptr, Ptr) -> bool))
@@ -3139,6 +3148,13 @@ fn targets_greetings_and_schedules() {
         words
     })
     .goes_by_address(&[0x004b_c4a0])
+    .goes_by_address(&[
+        0x0040_fba0,
+        0x0040_fbf0,
+        0x0042_ec70,
+        0x0042_ee00,
+        0x004f_1540,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4172,6 +4188,7 @@ fn acquire_ambush_and_guard() {
     .local_at(0x0090_5820, 1, 4)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x007b_3fa0])
+    .goes_by_address(&[0x0042_5fd0, 0x0046_10d0, 0x0056_9140])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_8f70, low_process::process_acquire(Ptr, Ptr)))
@@ -4793,6 +4810,7 @@ fn escort_activate_acquire_and_missed_packages() {
         low_process::acquire_callback(u32, u32) -> bool
     ))
     .in_world_6(&MOST, callback_words)
+    .goes_by_address(&[0x0041_d460, 0x0042_5fd0])
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));
         w.seed_part_5(e);

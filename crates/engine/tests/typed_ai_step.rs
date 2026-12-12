@@ -1178,6 +1178,13 @@ fn step_update_flashes() {
     Diff::new(entry!(0x0097_8890, actor_step::update_flashes(Ptr<_>, f32)))
         .common()
         .goes_by_address(&[0x0040_1030, 0x0050_7e10, 0x0052_4d10])
+        .goes_by_address(&[
+            0x0048_cee0,
+            0x004f_d420,
+            0x0066_b0d0,
+            0x0087_ac60,
+            0x00b5_eed0,
+        ])
         .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES[..2])])
         .max_cases(96)
         .setup(|e, case| {
@@ -1479,6 +1486,8 @@ fn count(e: &Engine, tag: u32) -> u32 {
 /// translations, with real slots or not: the Diffs above compare those branches.
 #[test]
 fn step_bodies_reach_their_branches() {
+    const DELETE_FLASH: u32 = 0x009b_adc0;
+    const PLAYER_3D: u32 = 0x0095_0be0;
     // (row, function, which words: 0 actor, 1 process and actor, 2 flash and the time and actor,
     // 3 flash and actor, 4 the process lists and the time, 5 process, 6 actor and 0, 7 process and
     // actor and 0; the tag that shows it)
@@ -1557,10 +1566,10 @@ fn step_bodies_reach_their_branches() {
         ("009bb240: the player's update", 0x009b_b240, 3, 0x81),
         ("009bb240: the warning", 0x009b_b240, 3, 0x80),
         ("009bb240: the weapon's fire node", 0x009b_b240, 3, 0x7f),
-        ("00978890: a flash deleted", 0x0097_8890, 4, 0x75),
+        ("00978890: a flash deleted", 0x0097_8890, 4, DELETE_FLASH),
         ("008be0a0: the weapon's fire node", 0x008b_e0a0, 0, 0x7f),
         ("008be0a0: the node by name", 0x008b_e0a0, 0, 0x83),
-        ("008be0a0: the player's 3D", 0x008b_e0a0, 0, 0x82),
+        ("008be0a0: the player's 3D", 0x008b_e0a0, 0, PLAYER_3D),
         ("008fec10: the alpha", 0x008f_ec10, 1, 0x8000 | 0x41c),
         ("008fec10: moved", 0x008f_ec10, 1, 0x90),
         ("008fec10: activated", 0x008f_ec10, 1, 0x91),
@@ -1606,10 +1615,18 @@ fn step_bodies_reach_their_branches() {
                     4 => vec![w.lists, 0x3c88_8889],
                     _ => vec![w.process],
                 };
+                e.call_log = Some(Vec::new());
                 e.call(function, &words);
+                let calls = e.call_log.take().unwrap();
                 for (row, t) in rows.iter().zip(taken.iter_mut()) {
                     if (row.1, row.2) == (function, kind) {
-                        *t += u32::from(count(&e, row.3) > 0);
+                        let hit = match row.3 {
+                            DELETE_FLASH | PLAYER_3D => {
+                                calls.iter().any(|(target, _)| *target == row.3)
+                            }
+                            tag => count(&e, tag) > 0,
+                        };
+                        *t += u32::from(hit);
                     }
                 }
             }

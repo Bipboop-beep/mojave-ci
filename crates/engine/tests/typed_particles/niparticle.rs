@@ -1107,6 +1107,7 @@ fn rotation_is_equal_compares_fields_in_order() {
         rotation::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
     .ni_particle()
+    .goes_by_address(&[0x0043_9090])
     .inputs(&[
         Input::Flag,
         Input::Flag,

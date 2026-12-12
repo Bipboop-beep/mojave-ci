@@ -942,6 +942,7 @@ const SEEDS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 fn collision_fn_0056ea40() {
     Diff::new(entry!(0x0056_ea40, collision::fn_0056ea40(Ptr) -> Ptr))
         .in_world()
+        .goes_by_address(&[0x0056_e8d0])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -969,6 +970,7 @@ fn collision_bhk_sphere_shape_scalar_deleting_destructor() {
 fn collision_fn_0056ea90() {
     Diff::new(entry!(0x0056_ea90, collision::fn_0056ea90(Ptr)))
         .in_world()
+        .goes_by_address(&[0x0056_d730])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1118,6 +1120,13 @@ fn collision_primitive_uses_the_world_and_layer() {
     Diff::new(entry!(0x0056_eab0, collision::fn_0056eab0(Ptr)))
         .in_world()
         .goes_by_address(&[0x00c8_5c10])
+        .goes_by_address(&[
+            0x0051_9230,
+            0x0056_d730,
+            0x0056_e610,
+            0x0056_e950,
+            0x00c8_f510,
+        ])
         .inputs(&[
             Input::Of(&[BOX, SPHERE, PLANE, 0]),
             Input::Of(&[DEFAULT_LAYER, OTHER_LAYER]),
@@ -1136,6 +1145,7 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
     Diff::new(entry!(0x0056_f140, collision::fn_0056f140(Ptr)))
         .in_world()
         .goes_by_address(&[0x00c8_5c10, 0x00c9_d990])
+        .goes_by_address(&[0x0051_9230, 0x0056_d610, 0x0056_d730, 0x00c8_f510])
         .inputs(&[Input::Of(&[0, BOX_BYTES, COMPANION_BYTES, WRAPPER_BYTES])])
         .setup(|e, c| {
             let r = collision_world(e, BOX, DEFAULT_LAYER, true);
@@ -1193,6 +1203,7 @@ fn collision_fn_0056f140() {
 fn collision_fn_0056f690() {
     Diff::new(entry!(0x0056_f690, collision::fn_0056f690(Ptr) -> Ptr))
         .in_world()
+        .goes_by_address(&[0x0056_d610])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1396,6 +1407,7 @@ fn set_3d_tes_object_refr_set_3d() {
     .in_world()
     .goes_by_address(&[0x0045_23e0])
     .goes_by_address(&[0x0057_84b0])
+    .goes_by_address(&[0x0057_a3c0])
     .inputs(&[Input::Of(SEEDS), Input::Flag, Input::Of(&[0u32, 1, 2])])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1971,6 +1983,7 @@ fn queries_fn_00572b60() {
         queries::fn_00572b60(Ptr, u32, u32, u32)
     ))
     .in_world()
+    .goes_by_address(&[0x0043_9090])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -2121,6 +2134,7 @@ fn creature_model_attachments_walk_the_package_and_select_a_parent() {
         .family(&engine_typed::crt::CRT)
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .goes_by_address(&[0x0043_8170, 0x005f_a0a0])
+        .goes_by_address(&[0x0043_81b0, 0x004a_d050, 0x004a_d270])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, CONTROL])])
         .setup(|e, case| vec![creature_models(e, case.word(0), case.word(1))])
         .run()

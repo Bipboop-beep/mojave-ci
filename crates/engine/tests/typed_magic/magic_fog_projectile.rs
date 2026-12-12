@@ -258,6 +258,7 @@ fn constructor_initialises_the_fog() {
 .goes_by_address(&[0x0058_6150])
 .goes_by_address(&[0x0081_c470])
 .goes_by_address(&[0x0081_c470])
+.goes_by_address(&[0x0081_c4a0, 0x0091_85e0])
 .control_words(&super::ROUNDING_BY_THREAD)
     .goes_by_address(&[0x0040_3e20, 0x0041_8900, 0x0041_a250, 0x0048_3710, 0x0057_0f70, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
@@ -329,6 +330,7 @@ fn destructor_releases_everything() {
     Diff::new(entry!(0x0081_96e0, fog::fn_008196e0(Ptr)))
         .goes_by_address(&[0x0081_9830])
         .goes_by_address(&[0x0040_3e20, 0x0048_3710, 0x0080_fcc0])
+        .goes_by_address(&[0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let sound_valid = case.word(0) != 0;
@@ -464,6 +466,7 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
         .goes_by_address(&[0x0098_adb0])
         .goes_by_address(&[0x0043_8170])
         .goes_by_address(&[0x0043_8170])
+        .goes_by_address(&[0x0043_81b0, 0x0047_aab0])
         .control_words(&super::ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -545,6 +548,7 @@ fn controller_setup_asks_the_reference_first() {
         .goes_by_address(&[0x0057_b1d0])
         .goes_by_address(&[0x004a_3a20, 0x005d_be10])
         .goes_by_address(&[0x004a_3a20, 0x005d_be10])
+        .goes_by_address(&[0x0055_3300, 0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -695,6 +699,7 @@ fn save_and_load_the_records() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_4ce0, 0x0048_4d20, 0x0081_0fd0, 0x0082_5c00])
     .goes_by_address(&[super::SAVE_VERSION])
+    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let version_old = case.word(0) != 0;
@@ -737,6 +742,7 @@ fn load_reads_the_records() {
         .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0048_4d00, 0x0048_4d40])
         .goes_by_address(&[0x0081_aa80])
         .goes_by_address(&[super::SAVE_VERSION])
+        .goes_by_address(&[0x0085_79e0])
         .inputs(&[Input::Of(&[0x2f, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -806,6 +812,7 @@ fn init_load_game_resolves_the_records() {
     .goes_by_address(&[0x004f_d380])
     .goes_by_address(&[0x0081_c470, 0x0081_ea40])
     .goes_by_address(&[0x0081_c470, 0x0081_ea40])
+    .goes_by_address(&[0x0081_bf80])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_node = case.word(0) != 0;
@@ -874,6 +881,7 @@ fn finish_init_load_game_sets_the_filter() {
     ])
     .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
     .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
+    .goes_by_address(&[0x0091_85e0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_controller = case.word(0) != 0;

@@ -733,6 +733,7 @@ fn blade_geometry_reaches_first_interior_and_last_pairs() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .frond()
+    .goes_by_address(&[0x005c_a4f0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(geometry_args)
@@ -750,6 +751,7 @@ fn cross_section_rings_and_length_corrected_uvs() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .frond()
+    .goes_by_address(&[0x005c_a4f0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {

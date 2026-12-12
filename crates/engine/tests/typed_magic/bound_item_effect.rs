@@ -669,6 +669,7 @@ fn save_game_writes_presence_bytes_and_the_state() {
     ))
     .goes_by_address(&[0x0080_6de0, 0x0082_5c00])
     .goes_by_address(&[super::SAVE_VERSION])
+    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -703,6 +704,7 @@ fn load_game_reads_the_items_and_drops_formless_ones() {
     .goes_by_address(&[super::SAVE_VERSION])
     .goes_by_address(&[super::DELETE_ITEM])
     .goes_by_address(&[0x0076_b630])
+    .goes_by_address(&[0x0085_79e0])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e30, ok);

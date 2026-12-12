@@ -116,9 +116,9 @@ const COMPONENT_TYPES: [u32; 8] = [
     0x0118_6c74,
     0x0118_68d4,
 ];
-const SLOTS: [u32; 22] = [
-    0, 8, 0x10, 0x28, 0x2c, 0x48, 0x4c, 0x60, 0x64, 0x68, 0xc8, 0xdc, 0xf0, 0xf8, 0xfc, 0x100,
-    0x108, 0x130, 0x134, 0x1a4, 0x1cc, 0x244,
+const SLOTS: [u32; 24] = [
+    0, 8, 0x10, 0x14, 0x28, 0x2c, 0x48, 0x4c, 0x60, 0x64, 0x68, 0xc8, 0xdc, 0xf0, 0xf8, 0xfc,
+    0x100, 0x108, 0x128, 0x130, 0x134, 0x1a4, 0x1cc, 0x244,
 ];
 
 // The unit's globals.
@@ -150,7 +150,7 @@ const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
 
 // Callees answered by a word.
-const FILE_ADD_FORM: u32 = 0x0047_2fe0;
+const FILE_WRITE: u32 = 0x0047_3110;
 const COMPONENTS_COMPARE: u32 = 0x0047_c670;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const FILE_GET_INDEX_FILE: u32 = 0x0047_1a10;
@@ -208,13 +208,12 @@ const SAVE_KIND_AT: u32 = 0x17;
 const HANDLER_NO_IDS: u32 = 0x620;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 86] = [
+const ANSWERED: [u32; 82] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
     0x0047_0140, // its add
     0x0086_3db0, // its clear
-    0x0048_6ab0, // the editor id map's
     0x0043_8af0, // a map's clear
     0x0040_5430, // a map's remove
     0x0084_4700, // a map's set
@@ -225,18 +224,16 @@ const ANSWERED: [u32; 86] = [
     0x0084_a690, // its add-change
     0x0084_a780, // and that one's sibling
     0x0047_2e60, // TESFile::StartForm
-    FILE_ADD_FORM,
-    0x0047_3090,        // the file's call after a deleted form's start
+    FILE_WRITE,
+    0x0047_36c0,
     0x0047_c070,        // its fill
     COMPONENTS_COMPARE, // what the fill's component answers to `CompareComponent`
     0x0040_37f0,        // type 0x39's clear's text setter
     0x005b_5e40,        // the log
-    0x0085_79b0,        // SaveGameDataOLD
     0x0085_7a10,        // SaveNumericID
     0x0085_7aa0,        // LoadNumericID
     0x0086_5e50,        // the save buffer's write
     STRING_COMPARE,
-    0x0047_2f60, // TESFile::LoadForm
     FILE_GET_INDEX_FILE,
     0x0046_9800, // its next id
     0x00b4_6360, // deflateInit_
@@ -311,8 +308,9 @@ fn answer_at(addr: u32) -> u32 {
     ANSWERS + 4 * index as u32
 }
 
-fn answer<const A: u32>(e: &mut Engine, _: &[u32]) -> Ret {
-    ret(e.mem.u32(answer_at(A)))
+fn register_answer(e: &mut Engine, address: u32) {
+    let source = answer_at(address);
+    e.register_double(address, move |e, _| ret(e.mem.u32(source)));
 }
 
 /// The component the collection's fill (`0047c070`) puts in slot 0 and its vtable's stand-ins:
@@ -375,17 +373,17 @@ fn pop_node(e: &mut Engine, node: u32) {
     }
 }
 
-macro_rules! answered {
-    ($e:expr, $($addr:expr),* $(,)?) => {
-        $( $e.register($addr, answer::<{ $addr }>); )*
-    };
-}
-
 /// The world every case starts from.
 fn world(e: &mut Engine) {
     const WARNINGS: u32 = 0x0120_2d6c;
     e.map(WARNINGS, 4);
     locks::install(e);
+    const SEEK_MODE: u32 = 0x010a_2480;
+    const SEEK_END: u32 = 0x010a_2488;
+    e.map(SEEK_MODE, 12);
+    e.mem.set_u32(SEEK_END, 2);
+    e.register(VT_FN + 0x14, slot_answer::<0x14>);
+    e.register(VT_FN + 0x128, slot_answer::<0x128>);
     for page in [
         0x011c_5000,
         0x011c_3000,
@@ -447,14 +445,12 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(SEAMS_SEEN + 4, a[0]);
         None
     });
-    answered!(
-        e,
+    for address in [
         0x0047_0470,
         0x0046_ffb0,
         0x0048_6b80,
         0x0047_0140,
         0x0086_3db0,
-        0x0048_6ab0,
         0x0043_8af0,
         0x0040_5430,
         0x0084_4700,
@@ -465,16 +461,14 @@ fn world(e: &mut Engine) {
         0x0084_a690,
         0x0084_a780,
         0x0047_2e60,
-        0x0047_2fe0,
-        0x0047_3090,
+        0x0047_3110,
+        0x0047_36c0,
         0x0040_37f0,
         0x005b_5e40,
-        0x0085_79b0,
         0x0085_7a10,
         0x0085_7aa0,
         0x0086_5e50,
         0x0040_4dc0,
-        0x0047_2f60,
         0x0047_1a10,
         0x0046_9800,
         0x00b4_6360,
@@ -488,7 +482,9 @@ fn world(e: &mut Engine) {
         0x0048_6dc0,
         0x0048_6d60,
         0x0048_6ca0,
-    );
+    ] {
+        register_answer(e, address);
+    }
     fill_with_component(e);
     e.register(ALLOCATE, |e, a| {
         if e.mem.u32(NEW_FAILS) != 0 {
@@ -784,7 +780,11 @@ fn form(e: &mut Engine, kind: u32, flags: u32, id: u32) -> u32 {
 /// A file `TESFile::GetMaster` accepts (`master`: bit 0 of its flags) or not, with no next file, an
 /// empty master list, compile index 0 and no chunk.
 fn file(e: &mut Engine, master: bool) -> u32 {
+    const STREAM: u32 = 0x10;
     let f = e.mem.alloc(0x410);
+    let stream = e.mem.alloc(4);
+    e.mem.set_u32(stream, VTABLE);
+    e.mem.set_u32(f + STREAM, stream);
     e.mem.set_u32(f + FILE_FLAGS, 0x40 | u32::from(master));
     f
 }
@@ -846,6 +846,9 @@ fn registries(e: &mut Engine, map: bool, listed: u32, handler: bool, save_games:
     }
     if save_games {
         let s = e.mem.alloc(0x20);
+        const WRITE_BUFFER: u32 = 0x14;
+        let output = e.mem.alloc(0x40);
+        e.mem.set_u32(s + WRITE_BUFFER, output);
         e.mem.set_u32(SAVE_LOAD_GAME, s);
         let b = e.mem.alloc(0x20);
         e.mem.set_u32(BGS_SAVE_LOAD_GAME, b);
@@ -1128,7 +1131,7 @@ fn save() {
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[0, 1, 0x100])])
         .setup(|e, case| {
             world(e);
-            set_answer(e, FILE_ADD_FORM, case.word(1));
+            set_answer(e, FILE_WRITE, case.word(1));
             let f = form(e, 0x20, case.word(0), 0x14);
             vec![f, file(e, true)]
         })
@@ -1541,7 +1544,17 @@ fn save_game_data_old() {
         tesform::save_game_data_old(u32, u32, u32)
     ))
     .goes_by_address(LOCKFREE_HELPERS)
-    .forwarder()
+    .forms()
+    .inputs(&[Input::Of(WORDS), Input::Of(&[0, 1, 3, 4, 8])])
+    .setup(|e, case| {
+        world(e);
+        let f = form(e, 0x20, 0, 0x14);
+        registries(e, false, 0, false, true, f);
+        let buffer = e.mem.alloc(8);
+        e.mem.set_u32(buffer, case.word(0));
+        e.mem.set_u32(buffer + 4, !case.word(0));
+        vec![f, buffer, case.word(1)]
+    })
     .run()
     .assert_same();
 }
@@ -2791,8 +2804,7 @@ fn actor_world(e: &mut Engine) {
     for page in ACTOR_PAGES {
         e.map(page, 0x1000);
     }
-    answered!(
-        e,
+    for address in [
         0x0041_8520,
         0x0041_aeb0,
         0x0041_af50,
@@ -2818,7 +2830,9 @@ fn actor_world(e: &mut Engine) {
         0x006e_bd10,
         0x0087_f9f0,
         0x0084_a6d0,
-    );
+    ] {
+        register_answer(e, address);
+    }
     // `atexit` (the crt family's, which runs) answers 0: `__onexit` takes the function.
     crt_onexit(e);
     e.register(0x0040_eb10, |_, a| {
@@ -4421,8 +4435,7 @@ fn ab_world(e: &mut Engine) {
     for page in [0x011c_a000, 0x0101_6000] {
         e.map(page, 0x1000);
     }
-    answered!(
-        e,
+    for address in [
         0x0084_a620,
         0x0084_a740,
         0x0048_72e0,
@@ -4440,7 +4453,9 @@ fn ab_world(e: &mut Engine) {
         0x0048_04d0,
         0x0048_0570,
         0x0048_9070,
-    );
+    ] {
+        register_answer(e, address);
+    }
     e.register(FLOAT_CALLEES[0], float_answer::<0>);
     e.register(FLOAT_CALLEES[1], float_answer::<1>);
     e.register(FLOAT_CALLEES[2], float_answer::<2>);
@@ -5989,7 +6004,7 @@ fn ai_mark_changed() {
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[8, 0xffff_ffff])])
         .setup(|e, case| {
             ai_world(e);
-            answered!(e, 0x0084_a620);
+            register_answer(e, 0x0084_a620);
             set_answer(e, 0x0084_a620, 1);
             let bgs = e.mem.alloc(0x40);
             e.mem.set_u32(BGS_SAVE_LOAD_GAME, bgs);
@@ -6697,7 +6712,7 @@ fn ai_mark_changed_goes_direct() {
         .inputs(&[Input::Of(&[4, 5]), Input::Of(&[8, 0xffff_ffff])])
         .setup(|e, case| {
             ai_world(e);
-            answered!(e, 0x0084_a620);
+            register_answer(e, 0x0084_a620);
             set_answer(e, 0x0084_a620, 1);
             let bgs = e.mem.alloc(0x40);
             e.mem.set_u32(BGS_SAVE_LOAD_GAME, bgs);
@@ -6909,12 +6924,6 @@ fn ob_scale(e: &mut Engine, a: &[u32]) -> Ret {
     }
 }
 
-macro_rules! ob_answered {
-    ($e:expr, $($addr:expr),* $(,)?) => {
-        $( $e.register($addr, ob_answer::<{ $addr }>); )*
-    };
-}
-
 /// The JIP LN seam's handler: notes the three words and answers [`OB_SEAM`].
 fn ob_seam(e: &mut Engine, a: &[u32]) -> Option<u32> {
     let seen = a[0] ^ a[1].rotate_left(8) ^ a[2].rotate_left(16);
@@ -6965,8 +6974,7 @@ fn ob_world(e: &mut Engine) {
         e.mem.set_u32(OB_CLONE_VTABLE + slot, word);
     }
     e.mem.set_u32(OB_CLONE_VTABLE + 0x14c, 0x0050_ee50);
-    ob_answered!(
-        e,
+    for address in [
         0x0064_df10,
         0x0051_0130,
         0x0048_95b0,
@@ -7005,7 +7013,10 @@ fn ob_world(e: &mut Engine) {
         0x0043_fa80,
         0x0044_0460,
         0x0096_11e0,
-    );
+    ] {
+        let source = ob_answer_at(address);
+        e.register_double(address, move |e, _| ret(e.mem.u32(source)));
+    }
     ob_allocator(e);
     e.register(0x0056_7400, ob_scale);
     e.register(0x009c_dae0, ob_scale);

@@ -7,6 +7,8 @@
 //! objects it follows are allocated with their fields written, and every callee it hands work to
 //! is either a stand-in registered in the setup or a translation that runs as itself.
 
+#[path = "typed_ai/locks.rs"]
+mod locks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -40,6 +42,7 @@ fn one(_: &mut Engine, _: &[u32]) -> Ret {
 
 /// Maps every page of this unit's globals, constants, strings and vtables.
 fn map_unit(e: &mut Engine) {
+    locks::install(e);
     for page in [
         0x0101_1000,
         0x0101_2000,
@@ -1101,6 +1104,7 @@ fn fn_00534390_reads_a_vertex_normal() {
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0043_b4a0, 0x0045_cb90])
+    .goes_by_address(&[0x004a_8030])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1166,6 +1170,7 @@ fn fn_005345c0_reads_a_vertex_colour() {
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0043_b4a0, 0x0045_cb90, 0x004a_8a90])
+    .goes_by_address(&[0x004a_8030])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1744,6 +1749,7 @@ fn hkp_mopp_code_scalar_deleting_destructor_frees() {
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
+    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1974,6 +1980,7 @@ fn fn_00538fb0_destructs_the_mopp_code() {
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
+        .goes_by_address(&[0x0048_3710])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -2049,6 +2056,7 @@ fn fn_00539500_allocates_the_loaded_data() {
             0x0054_4c30,
             0x0054_4c60,
         ])
+        .goes_by_address(&[0x0042_5fd0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);
@@ -2095,6 +2103,7 @@ fn fn_005348c0_copies_another_land() {
             0x0054_4c60,
             0x00ec_43fb,
         ])
+        .goes_by_address(&[0x0042_5fd0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -2491,6 +2500,7 @@ fn tes_object_land_load_reads_the_record() {
         0x0054_4c60,
     ])
     .goes_by_address(&[0x0040_1680])
+    .goes_by_address(&[0x0047_1d60, 0x0047_2660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
@@ -2607,6 +2617,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
     .goes_by_address(&[0x0046_7bb0])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1680, 0x0054_1540])
+    .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);

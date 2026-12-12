@@ -631,6 +631,7 @@ fn animation_destructors() {
     .assert_same();
     Diff::new(entry!(0x0064_9ce0, animation::destructor(Ptr<_>)))
         .faces()
+        .goes_by_address(&[0x004a_1a30])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(move |e, case: &Case| vec![setup(e, case)])
         .run()
@@ -1360,6 +1361,7 @@ fn animation_eyes() {
         animation::update_eye_tracking(Ptr<_>, f32, u32) -> u8
     ))
     .faces()
+    .goes_by_address(&[0x0047_6b70])
     .inputs(&[
         Input::Of(&TIMES),
         Input::Flag,

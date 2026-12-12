@@ -1060,6 +1060,7 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
     Diff::new(entry!(0x004f_2ee0, region::default_full_mask() -> Ptr))
         .record()
         .goes_by_address(&[0x00a7_c190])
+        .goes_by_address(&[0x0043_81b0])
         .control_words(&ROUNDING_BY_THREAD)
         .max_calls(100_000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])

@@ -1041,6 +1041,7 @@ fn save_00850c20() {
         ])
         .goes_by_address(&[0x005b_4940])
         .goes_by_address(&[0x005b_b4d0])
+        .goes_by_address(&[0x0093_e770])
         .setup(|e, _| {
             ops_world(e);
             e.mem.set_u32(OPS + 4, 0);
@@ -1085,6 +1086,7 @@ fn save_00850d60() {
         ])
         .goes_by_address(&[0x004b_a8d0])
         .goes_by_address(&[0x007d_0bb0, 0x007d_0bd0])
+        .goes_by_address(&[0x0078_cfc0, 0x00a2_5920])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             ops_world(e);
@@ -1932,6 +1934,7 @@ fn save_00852080() {
         0x007d_6970,
         0x0085_2700,
     ])
+    .goes_by_address(&[0x004d_e2d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         ops_world(e);

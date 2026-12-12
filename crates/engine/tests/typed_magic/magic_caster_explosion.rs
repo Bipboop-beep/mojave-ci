@@ -57,6 +57,13 @@ fn settings(e: &mut Engine, values: &[(u32, f32)]) {
 
 /// The constants at their addresses: the doubles `0.0`, `0.5`, `2.0`, `0.75`, the float `4.0`,
 /// the default point and the explosion offset.
+fn explosion_item(e: &mut Engine) -> u32 {
+    const AREA: u32 = 10;
+    const RANGE: u32 = 1;
+    let setting = super::effect_lists::setting(e, 0, 0, 0, 0);
+    super::effect_lists::item(e, [0, AREA, 0, RANGE, 0], setting, 0, 0.0)
+}
+
 fn constants(e: &mut Engine) {
     for page in [
         0x0101_1000,
@@ -144,9 +151,7 @@ const DURATION_PART: u32 = 0x0040_4010;
 const DURATION_SCALE: u32 = 0x0040_ebd0;
 const ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
 const ACTIVE_EFFECT_SETTING: u32 = 0x007d_f1d0;
-const SETTING_USES_OWN_VALUE: u32 = 0x0040_3e80;
 const SETTING_ACTOR_VALUE: u32 = 0x0058_6150;
-const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 const ACTIVE_EFFECT_MAGNITUDE: u32 = 0x0049_5460;
 const ACTIVE_EFFECT_DURATION: u32 = 0x007d_f1f0;
 
@@ -162,6 +167,7 @@ fn check_will_kill_adds_up_the_spells_effects() {
     .goes_by_address(&[SETTING_HAS_FLAG])
     .goes_by_address(&[0x0040_3e80])
     .goes_by_address(&[0x0040_3e80])
+    .goes_by_address(&[0x0040_3ea0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -194,12 +200,15 @@ fn check_will_kill_adds_up_the_spells_effects() {
         e.register_double(0x0300_01d0, move |_, _| ret(u32::from(w >= 3)));
         e.register_double(EFFECT_LIST_IS_HOSTILE, move |_, _| ret(u32::from(w >= 4)));
         e.register_double(ACTOR_HEALTH, |_, _| st0(10.0));
-        e.register_double(ACTIVE_EFFECT_SETTING, |_, _| ret(0x8888));
-        e.register_double(SETTING_USES_OWN_VALUE, move |_, _| {
-            ret(u32::from(w & 8 != 0))
+        const ITEM: u32 = 0xc;
+        const HEALTH: u32 = 0x10;
+        let item = e.mem.alloc(0x20);
+        e.mem.set_u32(effect + ITEM, item);
+        let setting = super::item_setting(e, item, HEALTH);
+        e.register_double(ACTIVE_EFFECT_SETTING, move |_, _| ret(setting));
+        e.register_double(SETTING_ACTOR_VALUE, move |_, _| {
+            ret(if w & 8 != 0 { HEALTH } else { u32::MAX })
         });
-        e.register_double(SETTING_ACTOR_VALUE, |_, _| ret(0x10));
-        e.register_double(EFFECT_ITEM_ACTOR_VALUE, |_, _| ret(0x10));
         e.register_double(SETTING_HAS_FLAG, |_, a| ret(u32::from(a[1] == 4)));
         e.register_double(ACTIVE_EFFECT_MAGNITUDE, |_, _| st0(2.0));
         e.register_double(ACTIVE_EFFECT_DURATION, move |_, _| {
@@ -317,7 +326,15 @@ fn a_body_gets_the_explosions_impulse() {
         e.register_double(HKP_ENTITY_MOTION, move |_, _| ret(motion));
         e.register_double(0x0300_004c, ok);
         let body = object(e, &[]);
-        vec![body, 0x1000, 1, 2, 3, 0x44, case.f32(1).to_bits()]
+        vec![
+            body,
+            0x1000,
+            1,
+            2,
+            3,
+            explosion_item(e),
+            case.f32(1).to_bits(),
+        ]
     })
     .run()
     .assert_same();
@@ -422,7 +439,7 @@ fn an_actor_explosion_pushes_or_knocks_down() {
         e.register_double(CONSOLE_ENABLED, move |_, _| ret(u32::from(w & 4 != 0)));
         e.register_double(ACTOR_NAME, |_, _| ret(0x1234));
         e.register_double(CONSOLE_PRINT, ok);
-        vec![this, actor, 1, 2, 3, 0x44, 1.5f32.to_bits()]
+        vec![this, actor, 1, 2, 3, explosion_item(e), 1.5f32.to_bits()]
     })
     .run()
     .assert_same();
@@ -488,7 +505,7 @@ fn an_explosion_makes_its_phantom_and_tests_the_actors() {
         e.register_double(PHANTOM_INFO_DESTRUCT, ok);
         let this = object(e, &[(0x2c, 0x0300_002c)]);
         e.register_double(0x0300_002c, |_, _| ret(0));
-        let effect = e.mem.alloc(0x20);
+        let effect = explosion_item(e);
         vec![
             this,
             1,

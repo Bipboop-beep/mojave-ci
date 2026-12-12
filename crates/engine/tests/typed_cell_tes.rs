@@ -1439,6 +1439,7 @@ fn fn_004572e0_reads_the_land_height() {
     .family(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1465,6 +1466,7 @@ fn fn_004573f0_reads_a_land_point() {
     .family(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1490,6 +1492,7 @@ fn fn_00457520_asks_the_land_with_one_output() {
     .family(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1514,6 +1517,7 @@ fn fn_00457620_asks_the_land() {
     .family(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1858,6 +1862,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
     .goes_by_address(&[0x008d_7dc0])
     .goes_by_address(&[0x00ec_7d40])
     .goes_by_address(&[0x0042_1c30, 0x0042_5fd0, 0x0046_10d0])
+    .goes_by_address(&[0x0045_34f0, 0x0046_0140, 0x0047_c850])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = grid_world(e);

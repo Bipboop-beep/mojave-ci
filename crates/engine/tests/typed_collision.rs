@@ -597,6 +597,7 @@ fn collision_ni_to_hk() {
         .common()
         .goes_by_address(&[0x00c8_d0f0])
         .goes_by_address(&[0x00c8_cce0])
+        .goes_by_address(&[0x0047_b470])
         .inputs(&inputs(&[
             &[
                 Input::Flag,

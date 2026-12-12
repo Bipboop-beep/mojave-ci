@@ -2130,6 +2130,7 @@ fn matching_edge_held() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0068_f3b0)
+    .goes_by_address(&[0x0046_4fc0])
     .inputs(&[Input::Of(TRIANGLES), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let w = world(e);
@@ -10450,6 +10451,7 @@ fn pathfind_compute_path() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .family(&engine_typed::extra_data::EXTRA_DATA)
+    .goes_by_address(&[0x005e_0510, 0x005e_0540])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -11146,6 +11148,7 @@ fn collect_navmeshes_misc() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006d_8a00)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         stand_ins(e);
@@ -14396,6 +14399,7 @@ fn door_opened() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_0dc0)
+        .goes_by_address(&[0x0051_8080])
         .inputs(&[
             Input::Of(&[0, 0x1c]),
             Input::Of(&[0, 1]),
@@ -14423,6 +14427,7 @@ fn door_gone() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_1060)
+        .goes_by_address(&[0x0051_8080])
         .inputs(&[
             Input::Of(&[0, 0x1c]),
             Input::Of(&[0, 1]),
@@ -14688,6 +14693,7 @@ fn info_new() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_46a0)
+        .goes_by_address(&[0x005e_04c0])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             stand_ins(e);
@@ -16460,6 +16466,7 @@ fn array_drop_with_base() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .array_dtor(0x006c_f340, |e| logged_stubs!(e, [0x005e_0540]))
+    .goes_by_address(&[0x005e_0540])
     .run()
     .assert_same();
 }
@@ -17274,6 +17281,7 @@ fn bounds_new() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .reached()
+        .goes_by_address(&[0x0049_f990])
         .setup(|e, _| {
             bounds_stubs(e);
             vec![e.mem.alloc(0x38)]
@@ -21350,6 +21358,7 @@ fn sm_dtor_d220() {
         .goes_by_address(&[0x0084_54f0])
         .plain(0x006e_d220)
         .goes_by_address(&[0x009a_4320])
+        .goes_by_address(&[0x006f_25d0, 0x006f_26f0, 0x006f_2810])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             stand_ins(e);
@@ -22205,6 +22214,7 @@ fn ns_quantize() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006a_d3b0)
+    .goes_by_address(&[0x004e_4430])
     .inputs(&[
         Input::Of(&[0x3f86_6666, 0x3f99_999a, 0x4220_0000, 0xc040_0000]),
         Input::Of(&[0, 1]),
@@ -22664,6 +22674,7 @@ fn pb_new() {
     // The detailed-meshes array constructor `0042f800` (extra-data family) goes by address.
     .goes_by_address(&[0x0042_f800])
     .plain(0x006c_8d30)
+    .goes_by_address(&[0x005e_0510])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         stand_ins(e);
@@ -22767,6 +22778,7 @@ fn pb_build() {
     .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
     .goes_by_address(&[0x0073_cb80])
     .goes_by_address(&[0x0050_1cd0])
+    .goes_by_address(&[0x005e_04c0, 0x005e_04f0, 0x005e_0540])
     .inputs(&[
         Input::Of(&[0, 7]),    // from info
         Input::Of(&[0, 7]),    // to info
@@ -23284,6 +23296,7 @@ fn rc_build_path() {
             0x0055_33c0,
             0x0062_86d0,
         ])
+        .goes_by_address(&[0x0054_1c80])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),                               // the request's type
             Input::Of(&[0, 1]),                                     // a cast hits
@@ -23370,6 +23383,7 @@ fn rc_build_cache() {
     .goes_by_address(&[0x004a_3e00])
     .plain(0x006e_6ae0)
     .goes_by_address(&[0x0043_7c10, 0x0055_33c0, 0x0062_86d0])
+    .goes_by_address(&[0x0054_1c80])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         rc_ins(e);
@@ -23421,6 +23435,7 @@ fn rc_init_ray_casts() {
     .plain(0x006e_6c00)
     .goes_by_address(&[0x0059_ce80, 0x0059_ceb0])
     .goes_by_address(&[0x0043_7c10, 0x004a_39f0, 0x0055_33c0, 0x0062_86d0])
+    .goes_by_address(&[0x0054_1c80])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 1, 2]), // the origin's cell: none, without a world, with one
@@ -25005,6 +25020,7 @@ fn slp_test_c8b0() {
     // what the typed code models and the translation does not).
     .goes_by_address(&[0x0045_78c0])
     .goes_by_address(&[0x0046_4ff0])
+    .goes_by_address(&[0x0046_4fc0])
     .control_words(&[OTHER_THREADS])
     // The holder and the dispatch/crt `typed_call!`s go by address (`0042_fa20` and
     // `0042_f4c0` are extra_data's, which this test does not name).
@@ -25055,6 +25071,7 @@ fn slp_is_goal_c3f0() {
         // rounding is what the typed code models and the translation does not).
         .goes_by_address(&[0x0045_78c0, 0x0045_7910, 0x0053_2fd0])
         .goes_by_address(&[0x0046_4ff0])
+        .goes_by_address(&[0x0046_4fc0])
         .control_words(&[OTHER_THREADS])
         // The holder and the dispatch/crt `typed_call!`s go by address (`0042_fa20` and
         // `0042_f4c0` are extra_data's, which this test does not name).
@@ -27586,6 +27603,7 @@ fn tds_search_new() {
     .goes_by_address(&[0x0040_3d30])
     .plain(0x006f_33b0)
     .translation_calls_plainly(&tds_plain(0x006f_33b0))
+    .goes_by_address(&[0x005e_04c0])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         tds_stand_ins(e);
@@ -27606,6 +27624,7 @@ fn tds_search_dtor() {
     .plain(0x006f_3460)
     .translation_calls_plainly(&tds_plain(0x006f_3460))
     .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
+    .goes_by_address(&[0x005e_04f0])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         tds_stand_ins(e);
@@ -27879,6 +27898,7 @@ fn tds_get_node_connections() {
         .plain(0x006f_36d0)
         .translation_calls_plainly(&tds_plain(0x006f_36d0))
         .goes_by_address(&[0x005f_36f0])
+        .goes_by_address(&[0x0051_8000, 0x007c_b2e0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::F32Swept(0x4080_0000),
@@ -27953,6 +27973,7 @@ fn tds_search_delete_3430() {
     .common()
     .plain(0x006f_3430)
     .translation_calls_plainly(&tds_plain(0x006f_3430))
+    .goes_by_address(&[0x005e_04f0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         tds_stand_ins(e);
@@ -28374,6 +28395,7 @@ fn r6f5_distant_block_dtor() {
         .family(&DISTANT_TERRAIN)
         .plain(0x006f_5370)
         .goes_by_address(&[0x00a6_1cd0])
+        .goes_by_address(&[0x004e_a9c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
         .setup(|e, case| {
             r6f5_stand_ins(e);
@@ -29398,6 +29420,7 @@ fn losm_add_to_key_array() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[
         Input::Of(&[1, 2]),
         Input::Of(&[0x55, 0x66]),
@@ -30246,6 +30269,7 @@ fn losg_location_update() {
     // typed ones `typed_call!` them.
     .translation_calls_plainly(&[0x006d_fe90, 0x0068_f0a0])
     .goes_by_address(&[0x0040_3940, 0x0046_4ff0])
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let args = losg_location_setup(e, case);
@@ -31128,6 +31152,7 @@ fn infos_get_node_connections() {
     .plain(0x006b_8490)
     .allow_nan_payloads()
     .goes_by_address(&[0x0045_af00])
+    .goes_by_address(&[0x0051_8000, 0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let (this, node, out) = infos_connections_case(e, case);
@@ -32602,6 +32627,7 @@ fn fn_006d12a0_flee_fallback() {
         .ignore_calls(&[0x0042_fd70])
         .goes_by_address(&[0x0045_af00])
         .goes_by_address(&[0x0047_6c00, 0x0055_47c0])
+        .goes_by_address(&[0x004e_4470, 0x004e_44b0])
         .inputs(&inputs(&[
             &SOLVER_POINTS,
             &[
@@ -32898,6 +32924,7 @@ fn fn_006d2c80_covered_move() {
     ])
     .ignore_calls(&[0x0042_fd70])
     .goes_by_address(&[0x005a_4320, 0x0073_cb80])
+    .goes_by_address(&[0x005e_04c0, 0x005e_04f0, 0x005e_0510, 0x005e_0540])
     .inputs(&inputs(&[
         &SOLVER_POINTS,
         &[
@@ -34164,6 +34191,7 @@ fn pathfind_paths_build_low_path() {
     .translation_calls_plainly(&[0x006f_3bd0, 0x006f_4320, 0x006f_3c80])
     .goes_by_address(&[0x0097_8bc0])
     .goes_by_address(&[0x0050_1cd0])
+    .goes_by_address(&[0x005e_04c0, 0x005e_04f0, 0x005e_0510, 0x005e_0540])
     .inputs(&inputs1(&[
         Input::Of(&[1, 0]),
         Input::Of(&[1, 0]),
@@ -34361,6 +34389,7 @@ fn pathfind_paths_navmesh_path_5490() {
     // inside it, while the typed version does that work in its own body.
     .ignore_calls(&[0x0042_fd70])
     .plain(0x006d_5490)
+    .goes_by_address(&[0x005e_0510, 0x005e_0540])
     .inputs(&inputs1(&[
         Input::Of(&[1, 0]),
         Input::Of(&[1, 0]),
@@ -34891,6 +34920,7 @@ fn find_point_on_nav_mesh() {
         // navmesh_ptr_null initializes the holder in place.
         .ignore_calls(&[0x0042_fd70])
         .local_at(0x0046_4ff0, 0, 0x10)
+        .goes_by_address(&[0x0047_6b70])
         .inputs(&inputs(&[
             &[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 9, 13])],
             &P3,
@@ -35053,6 +35083,7 @@ fn check_line_of_sight_walk() {
     .plain(0x006d_74c0)
     .goes_by_address(&[0x0053_2fd0])
     .goes_by_address(&[0x0046_4ff0])
+    .goes_by_address(&[0x0046_4fc0])
     .inputs(&inputs(&[
         &[Input::Of(&[
             0, 1, 2, 3, 4, 8, 0x10, 0x20, 0x21, 0x22, 0x24, 0x28, 0x2c, 0x30, 0x38, 0x3f,
@@ -35386,6 +35417,7 @@ fn entity_deactivated() {
     .plain(0x006c_0190)
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0044_fae0])
+    .goes_by_address(&[0x004b_5a80])
     .inputs(&[Input::Of(&[0, 0x5000]), Input::Of(&[0, 1])])
     .setup(|e, case| callback_setup(e, case, false))
     .run()
@@ -35403,6 +35435,7 @@ fn entity_activated() {
     .plain(0x006c_01d0)
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0044_fae0])
+    .goes_by_address(&[0x004b_5a80])
     .inputs(&[Input::Of(&[0, 0x5000]), Input::Of(&[0, 1])])
     .setup(|e, case| callback_setup(e, case, false))
     .run()
@@ -35420,6 +35453,7 @@ fn entity_removed() {
     .plain(0x006c_0280)
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0044_fae0])
+    .goes_by_address(&[0x004b_5a80])
     .inputs(&[
         Input::Of(&[0, 0x5000]),
         Input::Of(&[0, 1]),
@@ -35924,6 +35958,7 @@ fn handle_queued_refs_to_add() {
     // family's member, doubled by `obstacle_manager_stubs` here.
     .goes_by_address(&[0x0042_fb00])
     .goes_by_address(&[0x0046_4ff0, 0x006c_6200])
+    .goes_by_address(&[0x005e_04c0, 0x005e_04f0, 0x007c_b2e0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1, 2]),
@@ -36236,6 +36271,7 @@ fn hand_tasks_on() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_4ec0)
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             batch24c_stubs(e);
@@ -36519,6 +36555,7 @@ fn prepare_obstacle() {
         .plain(0x006c_2650)
         .goes_by_address(&[0x0045_8620])
         .goes_by_address(&[0x0043_7c10])
+        .goes_by_address(&[0x004b_1500])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             batch24c_stubs(e);
@@ -36635,6 +36672,7 @@ fn manager_update() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_3640)
+        .goes_by_address(&[0x005e_04c0, 0x005e_04f0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1, 2]),
@@ -36669,6 +36707,7 @@ fn run_update_cycle() {
             0x00a5_9c60,
             0x00a5_a040,
         ])
+        .goes_by_address(&[0x005e_04c0, 0x005e_04f0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word, Input::Flag])
         .setup(|e, case| {
             batch24c_stubs(e);
@@ -36989,6 +37028,7 @@ fn queue_task() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_5ce0)
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             batch24c_stubs(e);
@@ -38501,6 +38541,7 @@ fn pb26_build_nav_mesh_info_path() {
     .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
     .goes_by_address(&[0x0073_cb80])
     .goes_by_address(&[0x0050_1cd0])
+    .goes_by_address(&[0x005e_0540])
     .inputs(&[
         Input::Of(&[0, 0x2222]), // the start info
         Input::Of(&[0, 0x3333]), // the goal info
@@ -38539,6 +38580,7 @@ fn pb26_build_teleport_door_path() {
     .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
     .goes_by_address(&[0x0045_af00, 0x0073_cb80])
     .goes_by_address(&[0x0050_1cd0])
+    .goes_by_address(&[0x005e_04c0, 0x005e_04f0, 0x005e_0540])
     .inputs(&[Input::Of(&[1, 0])]) // the door search's answer
     .setup(|e, case| {
         let (this, request, _) = pb26_builder(e, &[0, 0], 0, 1);
@@ -38566,6 +38608,7 @@ fn pb26_add_virtual_pathing_node() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006c_e7e0)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Word, Input::Word, Input::Of(&[0, 0x555])]) // the door
     .setup(|e, case| {
         let (_, request, solution) = pb26_builder(e, &[0, 0], 0, 1);
@@ -38604,6 +38647,7 @@ fn pb26_build_nav_mesh_info_path_in_space() {
     .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
     .goes_by_address(&[0x0045_af00])
     .goes_by_address(&[0x0050_1cd0])
+    .goes_by_address(&[0x005e_0540, 0x007c_b2e0])
     .inputs(&[
         Input::Of(&[1, 0]),     // the info search's answer
         Input::Of(&[0, 9]),     // the request's byte +0x9B
@@ -38783,6 +38827,7 @@ fn pb26_segment_end_location() {
     // constructor, add and clear), doubled by `pb26_search` here.
     .goes_by_address(&[0x0042_f800, 0x0042_f830, 0x0070_ec90])
     .goes_by_address(&[0x005a_4320])
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2])]) // the virtual node index
     .setup(|e, case| {
         let (this, request, solution) = pb26_builder(e, &[0, 0, 0], 0, 2);
@@ -38818,6 +38863,7 @@ fn pb26_build_path_to_valid_triangle() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006c_b050)
+    .goes_by_address(&[0x005e_0510, 0x005e_0540])
     .inputs(&[
         Input::Of(&[0, 1]), // the edge search's answer
         Input::Of(&[0, 1]), // the flag
@@ -39185,6 +39231,7 @@ fn pb26_smooth() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006c_d8a0)
+    .goes_by_address(&[0x006f_25d0, 0x006f_26f0, 0x006f_2810])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -39230,6 +39277,7 @@ fn pb26_closest_triangle_point() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006c_db40)
+    .goes_by_address(&[0x005e_0510, 0x005e_0540])
     .inputs(&[
         Input::Word, // this
         Input::Word, // the location's 10 words
@@ -40184,6 +40232,7 @@ fn pb_info_scrap_array_delete() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006c_fcb0)
+    .goes_by_address(&[0x005e_0540])
     .inputs(PB_DELETE_INPUTS)
     .setup(pb_delete_args)
     .run()
@@ -40738,6 +40787,7 @@ fn navmesh_check_neighbour_cells() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .cell_refs()
+    .goes_by_address(&[0x0046_4f60])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
@@ -41015,6 +41065,7 @@ fn navmesh_cells_touching_triangle() {
     .common()
     .plain(0x0069_1350)
     .goes_by_address(&[0x0040_3940])
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 9])])
     .setup(|e, case| {
         stand_ins(e);
@@ -41240,6 +41291,7 @@ fn navmesh_avoid_nodes_for_triangle() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0069_1660)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[1, 2, 3, 9])])
     .setup(|e, case| {
         stand_ins(e);
@@ -42877,6 +42929,7 @@ fn collect_navmeshes() {
         .by(base)
         .plain(0x006d_8a40)
         .goes_by_address(&[0x0046_4ff0])
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1]), Input::F32, Input::Flag, Input::Flag])
         .max_cases(32)
         .float_sweep(FLOAT_SWEEP)
@@ -43334,6 +43387,7 @@ fn profile_pathing() {
         .plain(0x006d_a7c0)
         // Modes 0 and 3 only: modes 1 and 2 launch the cover search and the base solve, whose
         // real translations need the memory manager (covered by their own units' tests).
+        .goes_by_address(&[0x0047_6b70, 0x0049_f990])
         .inputs(&inputs(&[
             &[Input::Of(&[0, 3])],
             &[Input::Of(&[1, 2, 3])],
@@ -45257,6 +45311,7 @@ fn loc_nav_mesh_infos() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006d_d5c0)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         stand_ins(e);
@@ -45447,6 +45502,7 @@ fn loc_resolve_by_position() {
     .by(loc_mesh_branch)
     .family(&EXTRA_DATA)
     .goes_by_address(&[0x0046_4ff0, 0x0062_86d0, 0x009a_4320])
+    .goes_by_address(&[0x005e_0510, 0x005e_0540, 0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         stand_ins(e);
@@ -45501,6 +45557,7 @@ fn loc_neighbours_reach_all() {
     .translation_calls_plainly(&[0x006d_f180])
     .plain(0x006d_e490)
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x005e_0540, 0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -45752,6 +45809,7 @@ fn loc_scrap_array_new() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006d_f180)
+        .goes_by_address(&[0x005e_0510])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             stand_ins(e);
@@ -47562,6 +47620,7 @@ fn slos_get_node_connections() {
     .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -47840,6 +47899,7 @@ fn sflee_get_node_connections() {
     .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -47963,6 +48023,7 @@ fn fix_portals_from_nav_mesh_deletion() {
     .local_at(0x0042_fda0, 0, 4)
     .goes_by_address(&[0x0045_8b50, 0x0045_af00])
     .goes_by_address(&[0x0046_4ff0, 0x006b_f8f0])
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         let w = world(e);
@@ -48559,6 +48620,7 @@ fn util_query_portal_triangles() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0069_7590)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let w = world(e);
@@ -48788,6 +48850,7 @@ fn util_query_random_point() {
         // The translation computes the disc's `radius² - x²` in plain `f64`, so under the main
         // thread's 24-bit word it parts from the exe by more than a ulp in the extreme cases (a
         // `MAIN_WORD_DIFFERS` function): run under the other threads' word only.
+        .goes_by_address(&[0x0047_6b70])
         .control_words(&[OTHER_THREADS])
         // The translation reaches `00697670` and `00697d40` by address (`e.call`), but through them
         // `00696a50` and `006971e0` plainly, and `0068f040`'s translation reaches `0068efd0`
@@ -49060,6 +49123,7 @@ fn ensure_info() {
     // would fault there too.
     .expect_stops(|case| case.word(0) & 3 == 3)
     .goes_by_address(&[0x0045_af00])
+    .goes_by_address(&[0x005e_04c0, 0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = world(e);
@@ -49128,6 +49192,7 @@ fn add_obstacle() {
     .goes_by_address(&[0x0040_1050, 0x004b_4500, 0x0045_2dc0, 0x0045_bb20])
     .goes_by_address(&[0x0097_8bc0])
     .goes_by_address(&[0x0051_9270, 0x0099_0a60, 0x009a_4320])
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = world(e);
@@ -51262,6 +51327,7 @@ fn oc_cutter_add_obstacle() {
         .by(base)
         .plain(0x006b_d040)
         .goes_by_address(&[0x0097_8bc0])
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&inputs(&[
             &[Input::F32, Input::F32Swept(ONE), Input::F32Swept(TEN)],
             &[Input::F32, Input::F32Swept(FOUR)],
@@ -52110,6 +52176,7 @@ fn oc_join_flagged_vertices() {
     .common()
     .reached()
     .plain(0x006b_de50)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -52182,6 +52249,7 @@ fn oc_close_triangles() {
     .common()
     .reached()
     .plain(0x006b_df50)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -52269,6 +52337,7 @@ fn oc_build_border_edges() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_cc60)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -52324,6 +52393,7 @@ fn oc_collect_outer_portals() {
     .plain(0x006b_e950)
     .goes_by_address(&[0x0097_8bc0])
     .goes_by_address(&[0x0072_9970])
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -52567,6 +52637,7 @@ fn oc_split_edges() {
             .plain(0x006b_d540)
             .goes_by_address(&[0x0097_8bc0])
             .goes_by_address(&[0x006b_f8f0])
+            .goes_by_address(&[0x007c_b2e0])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, case| {
                 stand_ins(e);
@@ -53313,6 +53384,7 @@ fn b28_build_pov_list() {
     .goes_by_address(&[0x0084_54f0, 0x0040_3d30])
     .goes_by_address(&[0x0084_5460])
     .goes_by_address(&[0x0049_faf0, 0x006b_f8f0])
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, case| {
         stand_ins(e);
@@ -53383,6 +53455,7 @@ fn b28_check_arc2() {
         .common()
         .by(base)
         .plain(0x006a_0c50)
+        .goes_by_address(&[0x004e_4470, 0x004e_44b0])
         .inputs(&[
             Input::Flag,
             Input::F32,
@@ -53513,6 +53586,7 @@ fn b28_draw_arc() {
         // The native stores the rotation's products as floats where the exe keeps the x87's
         // double in the local: 1 ulp apart under the other threads' 53 bits.
         .float_ulps(1)
+        .goes_by_address(&[0x004e_4470, 0x004e_44b0])
         .inputs(&[
             Input::F32,
             Input::F32,
@@ -54034,6 +54108,7 @@ fn b28_run_pov_search() {
         .goes_by_address(&[0x0084_54f0, 0x0040_3d30])
         .goes_by_address(&[0x0084_5460])
         .goes_by_address(&[0x0049_faf0])
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Flag, Input::F32, Input::Word])
         .float_sweep(FLOAT_SWEEP)
         .setup(|e, case| {
@@ -55408,6 +55483,7 @@ fn pov29_avoid_node_povs() {
         // The array constructor reaches `006b3eb0` plainly in the translation (PLAIN's
         // `006b_3800` entry) while the typed one `typed_call!`s it.
         .translation_calls_plainly(&[0x006b_3eb0])
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
@@ -55446,6 +55522,7 @@ fn pov29_build_povs() {
         // `side_povs` reaches the navmesh arrays' constructor and destructor
         // (`0042f800`/`0042f830`) with `typed_call!`s.
         .family(&engine_typed::extra_data::EXTRA_DATA)
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
@@ -55527,6 +55604,7 @@ fn pov29_corner_pov() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006a_eba0)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&inputs(&[
         &[Input::F32],
         &[Input::F32],
@@ -55569,6 +55647,7 @@ fn pov29_edge_verts() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006a_e370)
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
@@ -55615,6 +55694,7 @@ fn pov29_get_node_connections() {
         0x0068_f230,
     ])
     .goes_by_address(&[0x0045_7910, 0x0049_41c0])
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&inputs(&[
         &[Input::F32],
         &[Input::F32],
@@ -55715,6 +55795,7 @@ fn pov29_goal_pov() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006a_e280)
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
@@ -55859,6 +55940,7 @@ fn pov29_link_to_goal_under_water() {
         .common()
         .plain(0x006b_1970)
         .goes_by_address(&[0x0045_78c0, 0x0049_41c0, 0x0097_8bc0])
+        .goes_by_address(&[0x004e_4470, 0x004e_44b0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
@@ -56004,6 +56086,7 @@ fn pov29_obstacle_povs() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006a_efc0)
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
@@ -56072,6 +56155,7 @@ fn pov29_run() {
     // `side_povs` reaches the navmesh arrays' constructor and destructor
     // (`0042f800`/`0042f830`) with `typed_call!`s.
     .family(&engine_typed::extra_data::EXTRA_DATA)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&inputs(&[
         &[Input::F32],
         &[Input::F32],
@@ -56370,6 +56454,7 @@ fn pov29_start_pov() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006a_e190)
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
@@ -56604,6 +56689,7 @@ fn pov29_try_connection() {
     // (a denormal loses bits the exe's x87 keeps); ADR-0014's per-thread rule makes this the
     // other threads' word.
     .goes_by_address(&[0x0045_7910, 0x0049_41c0])
+    .goes_by_address(&[0x007c_b2e0])
     .control_words(&[OTHER_THREADS])
     .ignore_calls(&[
         0x0068_f0a0,
@@ -56705,6 +56791,7 @@ fn pov29_walk_arc_fits() {
             0x0068_15c0,
             0x0068_f230,
         ])
+        .goes_by_address(&[0x004e_4470, 0x004e_44b0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
@@ -58134,6 +58221,7 @@ fn nls_nav_mesh_load() {
         0x006b_f8f0,
         0x006c_6200,
     ])
+    .goes_by_address(&[0x0047_1c20, 0x0047_2660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]), // the case: load, flag 0x20 on entry, wrong form type, unresolved
         Input::Of(&[0, 1]),       // byte-swap the file
@@ -58653,6 +58741,7 @@ fn nls_set_flag_20() {
     .plain(0x0069_3fe0)
     .goes_by_address(&[0x0045_af00])
     .goes_by_address(&[0x0046_4ff0, 0x006b_f8f0])
+    .goes_by_address(&[0x0047_1c20, 0x007c_b2e0])
     .inputs(&[
         Input::Of(&[0, 1]),    // value
         Input::Of(&[0, 0x20]), // the current flag 0x20
@@ -59676,6 +59765,7 @@ fn im_add_to_cell_key_map() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_7980)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[
         Input::Of(&[0x0100_0001, 0]), // the worldspace id at info + 4
         Input::Of(&[0, 1]),           // the worldspace flag byte
@@ -59888,6 +59978,7 @@ fn im_init_item() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_63c0)
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1])]) // the byte at +0x3C (InitDoorPointers runs when clear)
         .setup(|e, case| {
             let this = im_filing(e);
@@ -59969,6 +60060,7 @@ fn im_add_nav_mesh_info() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_6940)
+    .goes_by_address(&[0x007c_b2e0])
     .setup(|e, _| {
         let this = im_filing(e);
         let info = im_info(e, 0x77, 0);
@@ -60144,6 +60236,7 @@ fn im_delete_nav_mesh_info() {
     .common()
     .plain(0x006b_6a00)
     .goes_by_address(&[0x0046_4ff0])
+    .goes_by_address(&[0x0047_1c20])
     .inputs(&[
         Input::Of(&[0x77, 0x78]), // the id
         Input::Of(&[0, 1]),       // the file is a master
@@ -60274,6 +60367,7 @@ fn im_list_all() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_7910)
+        .goes_by_address(&[0x007c_b2e0])
         .setup(|e, _| {
             let this = im_world(e);
             e.register(0x006f_2290, |_, _| ret(0));
@@ -60487,6 +60581,7 @@ fn im_check_map() {
         .goes_by_address(&[0x0084_54f0])
         .plain(0x006b_6c60)
         .goes_by_address(&[0x0046_4ff0, 0x006b_f8f0, 0x0084_4160])
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = im_check_map_world(e);
@@ -60557,6 +60652,7 @@ fn im_update() {
         .local_at(0x0085_3130, 2, 4)
         .goes_by_address(&[0x0045_af00])
         .goes_by_address(&[0x0046_4ff0])
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[
             Input::Of(&[0x42, 0x43]), // the listed form's type
             Input::Of(&[0, 1]),       // 0047c850's answer on an info
@@ -60681,6 +60777,7 @@ fn pathfind_solve_base() {
     .common()
     .goes_by_address(&[0x0042_f800])
     .goes_by_address(&[0x005a_4320])
+    .goes_by_address(&[0x005e_0510, 0x005e_0540])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let (_, request, solution) = pb26_builder(e, &[0, 0], 0, 1);
@@ -60702,6 +60799,7 @@ fn pathfind_base_solver_destruct() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
+    .goes_by_address(&[0x005e_0540])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         stand_ins(e);
@@ -60803,6 +60901,7 @@ fn pathfind_solve_base_with_arguments() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .goes_by_address(&[0x0042_f800])
+    .goes_by_address(&[0x005e_0510, 0x005e_0540])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -60829,6 +60928,7 @@ fn pathfind_solve_base_no_arguments() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .goes_by_address(&[0x0042_f800])
+    .goes_by_address(&[0x005e_0510, 0x005e_0540])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let (_, request, solution) = pb26_builder(e, &[0, 0], 0, 1);
@@ -60905,6 +61005,7 @@ fn base_solver_run_with_word() {
     .common()
     .goes_by_address(&[0x0042_f800])
     .plain(0x006d_5420)
+    .goes_by_address(&[0x005e_0510, 0x005e_0540])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let (_, request, solution) = pb26_builder(e, &[0, 0], 0, 1);
@@ -60935,6 +61036,7 @@ fn fill_navmesh_list() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .goes_by_address(&[0x0045_9470])
+    .goes_by_address(&[0x0046_4f60])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -61114,6 +61216,7 @@ fn build_teleport_door_path() {
     // and `typed_call!`s here; the queue's memset (`00403d30`) is the C runtime's, no family holds it.
     .translation_calls_plainly(&[0x006f_3bd0, 0x006f_3c80, 0x006f_4320])
     .goes_by_address(&[0x0040_3d30])
+    .goes_by_address(&[0x005e_04c0, 0x005e_04f0])
     .inputs(&[
         Input::Of(&[0]),
         Input::Of(&[0]),
@@ -61229,6 +61332,7 @@ fn random_point_near_origin() {
         .by(base)
         .plain(0x006d_33c0)
         .goes_by_address(&[0x0055_47c0])
+        .goes_by_address(&[0x0047_6b70, 0x004a_4240])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             stand_ins(e);
@@ -61334,6 +61438,7 @@ fn solver_compute_teleport_door_path_length() {
     .translation_calls_plainly(&[0x006f_3bd0, 0x006f_3c80, 0x006f_4320])
     .goes_by_address(&[0x0040_3d30])
     .plain(0x006d_4eb0)
+    .goes_by_address(&[0x005e_04c0, 0x005e_04f0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -61389,6 +61494,7 @@ fn solver_compute_low_path_distance() {
     .translation_calls_plainly(&[0x006f_3bd0, 0x006f_3c80, 0x006f_4320])
     .goes_by_address(&[0x0040_3d30])
     .plain(0x006d_6200)
+    .goes_by_address(&[0x005e_04c0, 0x005e_04f0])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -62021,6 +62127,7 @@ fn navmeshrender_point_array_constructor() {
         navmeshrender::point_array_new(Ptr, u32) -> Ptr
     ))
     .common()
+    .goes_by_address(&[0x0049_f990])
     .inputs(&[Input::Of(&[0, 1, 3, 0x25])])
     .setup(|e, case| {
         e.register(0x0049_f990, |e, a| {
@@ -62324,6 +62431,7 @@ fn navmeshrender_render_constructor() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x0068_c9f0])
+    .goes_by_address(&[0x0043_91c0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         navmeshrender_doubles(e, case.word(0) == 0);
@@ -62348,6 +62456,7 @@ fn navmeshrender_init_sdm() {
             0x00aa_13e0,
         ])
         .goes_by_address(&[0x0068_c9f0])
+        .goes_by_address(&[0x0043_91c0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             navmeshrender_doubles(e, false);
@@ -62724,6 +62833,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x0043_8170, 0x0046_4ff0, 0x0099_0a60])
+    .goes_by_address(&[0x0043_81b0, 0x0049_f990])
     .inputs(&[
         Input::Flag,            // the cell already has a node
         Input::Flag,            // update
@@ -63849,6 +63959,7 @@ fn navmesh_search_get_node_connections_expands_edges() {
         0x006a_7af0,
     ])
     .goes_by_address(&[0x004f_5d90, 0x0053_30e0, 0x0073_cb80])
+    .goes_by_address(&[0x004b_13c0, 0x0051_8000, 0x007c_b2e0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
     ])])

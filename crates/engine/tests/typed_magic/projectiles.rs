@@ -120,6 +120,7 @@ fn magic_ball_projectile_construct() {
     .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0092_eb50])
     .goes_by_address(&[0x0046_a010])
     .goes_by_address(&[0x0046_a010])
+    .goes_by_address(&[0x0057_5690])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0);
@@ -166,6 +167,7 @@ fn magic_bolt_projectile_construct() {
     ])
     .goes_by_address(&[0x0046_a010])
     .goes_by_address(&[0x0046_a010])
+    .goes_by_address(&[0x0057_5690])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0);
@@ -262,6 +264,7 @@ fn magic_fog_projectile_construct() {
     .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0092_eb50])
     .goes_by_address(&[0x0046_a010])
     .goes_by_address(&[0x0046_a010])
+    .goes_by_address(&[0x0057_5690])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0);
@@ -338,6 +341,7 @@ fn magic_projectile_construct() {
     .goes_by_address(&[0x0040_1000, 0x0092_eb50])
     .goes_by_address(&[0x0046_a010])
     .goes_by_address(&[0x0046_a010])
+    .goes_by_address(&[0x0057_5690])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0x0081_dbb0);

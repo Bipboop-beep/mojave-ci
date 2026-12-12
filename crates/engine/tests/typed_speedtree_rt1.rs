@@ -373,6 +373,7 @@ fn compute() {
     .goes_by_address(LOCKFREE_HELPERS)
     .compute_cases(&[0, 1, 2, 3, 4, 5, 6], None)
     .family(&scene::SCENE)
+    .goes_by_address(&[0x005c_a4f0])
     .run()
     .assert_same();
 

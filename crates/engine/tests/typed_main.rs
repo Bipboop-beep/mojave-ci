@@ -757,6 +757,7 @@ fn parallel_arrays() {
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0065_8930])
+        .goes_by_address(&[0x009e_98d0])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -1018,6 +1019,7 @@ fn shader_settings_apply() {
         .family(&main_unit::MAIN)
         .goes_by_address(&[0x0040_3e20, 0x004e_3270])
         .goes_by_address(&[0x0045_0410, 0x005b_9f80])
+        .goes_by_address(&[0x004e_bbc0])
         .setup(|e, _| {
             world(e);
             e.mem.set_u8(0x011f_941e, 0);
@@ -1415,6 +1417,13 @@ fn main_entry() {
             0x006e_cd40,
         ])
         .goes_by_address(&[0x008a_8150])
+        .goes_by_address(&[
+            0x0044_f560,
+            0x0049_ff80,
+            0x004d_e490,
+            0x005e_01b0,
+            0x0099_0ff0,
+        ])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -2332,6 +2341,7 @@ fn idle_init_tes() {
             .goes_by_address(&[0x0052_6e10])
             .goes_by_address(&[0x0086_d490])
             .goes_by_address(&[0x0045_03f0])
+            .goes_by_address(&[0x0057_5690])
             .inputs(&[Input::Word])
             .goes_by_address(&[
                 0x0086_d470,
@@ -2461,6 +2471,7 @@ fn idle_init_scene_graph() {
         .goes_by_address(&[0x0049_ed90, 0x0054_67c0])
         .goes_by_address(&[0x0049_ed90, 0x0054_67c0])
         .goes_by_address(&[0x0043_8170, 0x004b_c3f0, 0x004b_c400])
+        .goes_by_address(&[0x0043_81b0, 0x004d_c5c0, 0x004d_c650])
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(ANSWER, 0);
@@ -2813,6 +2824,7 @@ fn idle_poll_controls() {
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0070_9bc0])
             .goes_by_address(&[0x0070_2680])
+            .goes_by_address(&[0x004a_4040])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, case & 1);
@@ -2928,6 +2940,7 @@ fn idle_ai_tasks() {
         ])
         .goes_by_address(&[0x0045_37b0, 0x0055_2570, 0x0096_c970])
         .goes_by_address(&[0x007f_a990])
+        .goes_by_address(&[0x0076_24d0])
         .setup(move |e, _| {
             world(e);
             e.mem.set_u32(0x011c_3ea4, processors);
@@ -3089,6 +3102,7 @@ fn idle_frame_update() {
                 0x0095_0090,
             ])
             .goes_by_address(&[0x004e_1610, 0x0052_4c90, 0x0071_4a00])
+            .goes_by_address(&[0x0049_fef0, 0x0049_fff0, 0x0086_8d10])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, 0);
@@ -4317,6 +4331,7 @@ fn main_p2_draw() {
             0x00ba_3390,
             0x00c5_2020,
         ])
+        .goes_by_address(&[0x004e_bbc0, 0x008d_80e0])
         .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
         .max_cases(4)
         .setup(|e, _| {
@@ -4602,6 +4617,7 @@ fn main_p2_world_pass() {
         0x00ba_3130,
         0x00c5_2020,
     ])
+    .goes_by_address(&[0x008d_80e0])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 1]),
@@ -4781,6 +4797,7 @@ fn main_p2_setup() {
         0x00b9_88e0,
     ])
     .goes_by_address(&[0x004a_0e90, 0x00b4_f510])
+    .goes_by_address(&[0x004e_bbc0, 0x008d_80e0])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 1]),
@@ -5374,6 +5391,7 @@ fn misc_018_screenshot() {
             0x00aa_13e0,
         ])
         .goes_by_address(&[0x00a7_c190, 0x00a7_cca0])
+        .goes_by_address(&[0x004d_e490])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             m18_screen_world(e);
@@ -5689,6 +5707,7 @@ fn misc_018_take_save_game_screenshot() {
         ])
         .goes_by_address(&[0x004d_c020, 0x004e_a970])
         .goes_by_address(&[0x0043_8170, 0x004b_c3f0])
+        .goes_by_address(&[0x0043_81b0])
         .control_words(&[engine_core::typed::OTHER_THREADS])
         .inputs(&[])
         .setup(move |e, _| {

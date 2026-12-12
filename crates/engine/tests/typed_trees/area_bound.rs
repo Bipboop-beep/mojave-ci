@@ -691,6 +691,7 @@ fn area_bound_loaded_bounds() {
     .local_at(0x0045_89c0, 0, 0x10)
     .goes_by_address(&[0x0045_89c0, 0x0053_7b30, 0x0062_9ab0])
     .goes_by_address(&[0x0043_7c10, 0x0045_1010, 0x004a_3a40, 0x0062_86d0])
+    .goes_by_address(&[0x0054_1c80])
     .inputs(BOX_INPUTS)
     .float_sweep(4 * FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)

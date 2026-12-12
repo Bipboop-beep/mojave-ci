@@ -226,6 +226,7 @@ fn save_carries_the_started_byte() {
         effect::frenzy_effect_save_game(Ptr, u32)
     ))
     .goes_by_address(&[0x0080_2db0])
+    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -248,6 +249,7 @@ fn load_carries_the_started_byte() {
         effect::frenzy_effect_load_game(Ptr, u32)
     ))
     .goes_by_address(&[0x0080_2dd0])
+    .goes_by_address(&[0x0085_79e0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);

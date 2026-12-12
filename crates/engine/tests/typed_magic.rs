@@ -19,6 +19,21 @@ impl SavedEffect for Diff {
 
 const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
+fn item_setting(e: &mut Engine, item: u32, actor_value: u32) -> u32 {
+    const FLAGS_BY_ARCHETYPE: u32 = 0x0118_3328;
+    const USES_ACTOR_VALUE: u32 = 2;
+    const ACTOR_VALUE: u32 = 0x10;
+    const EFFECT_SETTING: u32 = 0x14;
+    if !e.mem.is_mapped(FLAGS_BY_ARCHETYPE) {
+        e.map(FLAGS_BY_ARCHETYPE, 4);
+    }
+    e.mem.set_u32(FLAGS_BY_ARCHETYPE, USES_ACTOR_VALUE);
+    let setting = effect_lists::setting(e, 0, actor_value, 1, 0);
+    e.mem.set_u32(item + ACTOR_VALUE, actor_value);
+    e.mem.set_u32(item + EFFECT_SETTING, setting);
+    setting
+}
+
 fn reference_counter(e: &mut Engine) {
     const REF_OBJECT_COUNT: u32 = 0x011f_4400;
     const INCREMENT: u32 = 0x00fd_f1c0;
@@ -141,8 +156,10 @@ fn base_effect(e: &mut Engine) {
     e.mem.set_u32(BASE_SPELL_VTABLE + 0x18, BASE_SPELL_TYPE_FN);
     e.register_double(BASE_SPELL_TYPE_FN, |_, _| ret(6));
     e.mem.set_u32(BASE_EFFECT + 0x1c, BASE_EFFECT_LIST);
-    e.register_double(0x0040_4390, |_, _| ret(25));
-    e.register_double(0x0040_44d0, |_, _| ret((-3i32) as u32));
+    const DURATION: u32 = 8;
+    e.mem.set_u32(BASE_EFFECT, 25);
+    e.mem.set_i32(BASE_EFFECT + DURATION, -3);
+    item_setting(e, BASE_EFFECT, 0);
     e.register_double(0x0041_a250, |_, _| Ret::default());
 }
 

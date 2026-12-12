@@ -109,6 +109,7 @@ fn start_damages_a_worn_armor_and_reports_it() {
     .goes_by_address(&[0x0082_2b40])
     .goes_by_address(&[0x005b_6f70])
     .goes_by_address(&[super::DELETE_ITEM])
+    .goes_by_address(&[0x004b_e2d0])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::F32])
     .max_cases(64)
@@ -171,6 +172,7 @@ fn save_game_writes_the_first_filled_slot() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0080_50d0])
     .goes_by_address(&[super::SAVE_VERSION])
+    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_armor = case.word(0) != 0;
@@ -209,6 +211,7 @@ fn load_game_finds_the_worn_item_of_the_slot() {
     .goes_by_address(&[0x0080_5330])
     .goes_by_address(&[0x005d_43c0, super::SAVE_VERSION])
     .goes_by_address(&[super::DELETE_ITEM])
+    .goes_by_address(&[0x0085_79e0])
     .inputs(&[Input::Of(&[0xffff_ffff, 5]), Input::Flag])
     .setup(|e, case| {
         let saved = case.word(0);

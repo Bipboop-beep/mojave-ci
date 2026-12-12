@@ -522,6 +522,7 @@ fn magic_alchemy_item_load_chunk() {
     .goes_by_address(&[0x006e_cd40])
     .goes_by_address(&[super::CHUNK_SIZE])
     .goes_by_address(&[0x0047_a290])
+    .goes_by_address(&[0x0047_27f0])
     .inputs(&[Input::Of(TAGS), Input::Of(&[0, 0x21, 0x40])])
     .setup(|e, c| {
         world(e);

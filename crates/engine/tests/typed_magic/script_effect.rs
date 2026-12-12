@@ -128,6 +128,7 @@ fn constructor_and_factory() {
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250])
     .goes_by_address(&[0x0082_5c00])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[
         Input::Word,
         Input::Of(&[SPELL_PTR]),
@@ -199,6 +200,7 @@ fn copy_constructs_a_copy_and_lets_it_take_the_data() {
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
         .goes_by_address(&[0x0040_1000, 0x0041_a250])
         .goes_by_address(&[0x0082_5c00])
+        .goes_by_address(&[0x0040_3e60])
         .inputs(&[Input::Flag])
         .setup(|e, _c| {
             world(e, false, 0x50);
@@ -316,6 +318,7 @@ fn save_size_save_and_load_by_version() {
         Diff::new(entry!(0x0082_7ca0, script::script_save_game(Ptr, u32)))
             .with_save_version()
             .goes_by_address(&[0x005a_94f0, 0x005a_9670, 0x0082_5c00])
+            .goes_by_address(&[0x0085_79b0])
             .inputs(&[Input::Flag])
             .setup(setup)
             .run()

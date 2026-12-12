@@ -1183,6 +1183,7 @@ fn setup_world_frame() {
             0x008d_6f50,
             0x00b4_f540,
         ])
+        .goes_by_address(&[0x004e_bbc0, 0x005b_ac20, 0x005b_ac50])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 8, 0x18, 0x1f, 0x48, 0x2a, 0x7f, 0xc5]),
@@ -1222,6 +1223,7 @@ fn setup_world_parts() {
         .goes_by_address(&[0x00a8_1a80])
         .goes_by_address(&[0x0068_3a60])
         .goes_by_address(&[0x0071_4a00])
+        .goes_by_address(&[0x0071_4960])
         .inputs(&inputs)
         .setup(first_only)
         .run()
@@ -1444,6 +1446,7 @@ fn setup_world_pass() {
     .goes_by_address(&[0x0045_7070, 0x0045_c4c0, 0x0048_f200])
     .goes_by_address(&[0x004f_b0b0, 0x008c_80e0, 0x009b_4440])
     .goes_by_address(&[0x004a_0eb0, 0x009d_9f20])
+    .goes_by_address(&[0x004a_1a30, 0x004e_bbc0, 0x005b_ac50])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -1718,6 +1721,7 @@ fn setup_overlay_passes() {
     };
     Diff::new(entry!(0x0087_46d0, overlay::first_person_node(Ptr<_>, u32)))
         .common()
+        .goes_by_address(&[0x004e_bbc0])
         .inputs(&inputs)
         .setup(main_and(2))
         .run()

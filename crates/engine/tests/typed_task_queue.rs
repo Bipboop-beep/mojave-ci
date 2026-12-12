@@ -420,6 +420,7 @@ fn task_queue_scrap_array_construct_and_destruct() {
     Diff::new(entry!(0x0087_d230, arrays::scrap_array_destruct(Ptr)))
         .family(&task_queue::TASK_QUEUE)
         .goes_by_address(&[0x006c_6200])
+        .goes_by_address(&[0x0082_25b0])
         .setup(|e, _| {
             world(e);
             array_world(e);
@@ -740,6 +741,7 @@ fn task_queue_deleting_destructors() {
     .family(&task_queue::TASK_QUEUE)
     .goes_by_address(&[0x0040_1030])
     .goes_by_address(&[0x006c_6200])
+    .goes_by_address(&[0x0082_25b0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);

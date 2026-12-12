@@ -831,6 +831,7 @@ fn script_get_map_marker_visible_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0043_8ed0, 0x0043_8ef0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1363,6 +1364,7 @@ fn fn_005a5c40_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0040_8da0])
+    .goes_by_address(&[0x0061_6a60])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x3fc0_0000]), Input::Flag])
     .setup(|e, case| {
         world(e);

@@ -229,6 +229,7 @@ fn scripts_water_switches() {
     Diff::new(entry!(0x005d_29d0, water::script_toggle_water_system(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x0070_ec90])
+        .goes_by_address(&[0x004e_65d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             water_world(e);
@@ -368,6 +369,7 @@ fn scripts_modify_water_shader() {
         .family(&leaf::LEAVES)
         .family(&crt::CRT)
         .goes_by_address(&[0x0040_8d60, 0x0045_7070, 0x0070_ec90, 0x00a5_9d30])
+        .goes_by_address(&[0x004d_e2d0, 0x004e_65d0])
         .inputs(&[Input::Of(cases), Input::Flag, Input::Flag])
         .setup(|e, case| {
             water_world(e);

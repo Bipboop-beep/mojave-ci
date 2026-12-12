@@ -1110,6 +1110,7 @@ fn scripts_load_pending_references() {
         0x0086_48a0,
         0x0086_4a60,
     ])
+    .goes_by_address(&[0x0055_a2f0])
     .inputs(&[Input::Of(&[0, 0x40])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1736,6 +1737,7 @@ fn scripts_script_load() {
     .goes_by_address(&[0x005e_28b0])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1680, 0x0050_0910])
+    .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, case| {
         second_half_world(e);
@@ -2354,6 +2356,7 @@ fn scripts_old_save_format() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1460, 0x0082_5c00])
+    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         save_world(e, case.word(0) != 0, 0x75, case.word(1) != 0);
@@ -2395,6 +2398,7 @@ fn scripts_old_load_format() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0048_39c0, 0x0082_5c00])
     .goes_by_address(&[0x004f_d3c0, 0x008d_f040])
+    .goes_by_address(&[0x0085_79e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let variant = case.word(0);

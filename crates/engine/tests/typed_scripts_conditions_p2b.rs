@@ -429,6 +429,7 @@ fn script_get_cell_ownership_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0048_2720])
+    .goes_by_address(&[0x0054_6a40])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -724,6 +725,7 @@ fn script_is_in_dangerous_water_condition_function_is_the_translation() {
     .common()
     .goes_by_address(&[0x008d_6f30])
     .goes_by_address(&[0x0058_0060])
+    .goes_by_address(&[0x0054_7770])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1088,6 +1090,7 @@ fn script_get_causeof_death_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0057_30d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1111,6 +1114,7 @@ fn script_is_limb_gone_condition_function_is_the_translation() {
         conditions_p2::script_is_limb_gone_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0057_3090])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -1134,6 +1138,7 @@ fn script_get_killing_blow_limb_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0057_3110])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);

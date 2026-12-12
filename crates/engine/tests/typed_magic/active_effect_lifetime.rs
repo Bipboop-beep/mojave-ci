@@ -34,6 +34,7 @@ fn world(e: &mut Engine, list_word: u32) {
     e.mem.map(HIT, 0x1000);
     install_spell(e, 6);
     // `00409140` is a family member: it runs, answering the item's +0x1c.
+    super::item_setting(e, EFFECT, 0);
     e.mem.set_u32(EFFECT + 0x1c, LIST);
     e.mem.set_u32(LIST, list_word);
     e.mem.set_u32(LIST + 4, 0);
@@ -52,8 +53,7 @@ pub(super) fn spell_and_item(e: &mut Engine, kind: u32, actor_value: u32) -> (u3
         e.mem.map(base, 0x1000);
     }
     install_spell(e, kind);
-    let setting = e.mem.alloc(0x80);
-    e.mem.set_u32(EFFECT + 0x14, setting);
+    super::item_setting(e, EFFECT, actor_value);
     e.mem.set_u32(EFFECT + 0x1c, actor_value);
     let override_value = if actor_value & 1 == 0 {
         u32::MAX
@@ -61,7 +61,6 @@ pub(super) fn spell_and_item(e: &mut Engine, kind: u32, actor_value: u32) -> (u3
         actor_value
     };
     e.register_double(0x0058_6150, move |_, _| ret(override_value));
-    e.register_double(0x0040_3ea0, move |_, _| ret(actor_value));
     (SPELL, EFFECT)
 }
 

@@ -527,6 +527,7 @@ fn simple_array(e: &mut Engine, seed: u32) -> u32 {
 fn point_array_new() {
     Diff::new(entry!(0x0049_f1c0, containers::point_array_new(Ptr) -> Ptr))
         .families()
+        .goes_by_address(&[0x0049_f990])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             stand_ins(e);

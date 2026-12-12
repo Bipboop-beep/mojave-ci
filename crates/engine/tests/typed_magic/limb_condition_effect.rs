@@ -85,6 +85,7 @@ fn copy_data_copies_the_body_part_into_limb_effects_only() {
         0x0080_f150,
         effect::limb_condition_effect_copy_data(Ptr, u32)
     ))
+    .goes_by_address(&[0x0082_bbe0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let cast = case.word(0) != 0;

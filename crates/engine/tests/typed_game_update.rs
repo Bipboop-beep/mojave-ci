@@ -1069,6 +1069,7 @@ fn game_update_grid_passes() {
         .goes_by_address(CF_OTHER)
         .goes_by_address(&[0x0045_1010])
         .ignore_calls(CF_IN_PLACE)
+        .goes_by_address(&[0x0054_97a0])
         .inputs(&[
             Input::Of(&[0xff, 0xe4, 0x10]),
             Input::Of(&[1, 2, 3]),
@@ -5902,6 +5903,7 @@ fn game_update_steps_controller_bodies() {
     Diff::new(entry!(0x0096_78a0, player_steps::standing_on_furniture(u32) -> bool))
         .player_steps()
         .goes_by_address(&[0x0056_8680])
+        .goes_by_address(&[0x004b_5a20])
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])
         .run()

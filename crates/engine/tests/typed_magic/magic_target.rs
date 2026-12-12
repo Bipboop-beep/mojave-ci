@@ -186,6 +186,7 @@ fn answers<const WORD: u32>(e: &mut Engine, function: u32) {
 
 /// The exe's pages and words, the vtables and the stand-ins.
 fn world(e: &mut Engine) {
+    super::settings::thread_data(e);
     for page in [
         0x0101_2000,
         0x0101_3000,
@@ -1143,6 +1144,7 @@ fn magic_target_check_addiction() {
     .goes_by_address(&[0x0064_4a50])
     .goes_by_address(&[0x0040_8da0])
     .goes_by_address(&[0x0040_8da0])
+    .goes_by_address(&[0x004d_5c60])
     .inputs(&[
         // The item, a withdrawal effect, a chance, an actor: one missing, or none.
         Input::Of(&[0, 1, 2, 3, 4]),
