@@ -10,6 +10,10 @@
 //! thread (the family says `Threads::Both`): the doubles are computed as the translation does and
 //! rounded where it stores a float.
 
+pub mod a;
+pub mod b;
+pub mod c;
+
 use super::run::{list_is_empty, list_item, list_next};
 use super::FAMILY;
 use crate::crt;
@@ -1339,4 +1343,140 @@ pub fn script_is_player_moving_into_new_space_function(e: &mut Engine, a: Script
         IS_PLAYER_MOVING_INTO_NEW_SPACE_CONDITION,
         MSG_PLAYER_MOVING_TO_NEW_AREA,
     )
+}
+
+const DYNAMIC_CAST: u32 = 0x00ec_43fb;
+
+/// A small count (a loop step, a parameter number) as the word the exe's index arithmetic uses.
+#[allow(clippy::cast_possible_truncation)] // Counts far below 2^32.
+#[inline]
+pub(crate) fn index(i: usize) -> u32 {
+    i as u32
+}
+
+/// The low byte of a word, as the exe's byte store keeps it.
+#[allow(clippy::cast_possible_truncation)] // A byte store keeps the low byte.
+#[inline]
+pub(crate) fn low_byte(word: u32) -> u8 {
+    word as u8
+}
+
+/// `Script::ParseParameters` with `N` word-sized locals (the stack slots the game passes by
+/// address) initialised to `init`: `None` when the parameters do not parse, otherwise the values
+/// left in the locals.
+pub(crate) fn parse_into<const N: usize>(
+    e: &mut Engine,
+    a: ScriptArgs,
+    init: [u32; N],
+) -> Option<[u32; N]> {
+    let (ok, values) = parse_into_unchecked(e, a, init);
+    ok.then_some(values)
+}
+
+/// [`parse_into`] for the commands that ignore the parser's answer: whether it parsed, and the
+/// values left in the locals either way.
+pub(crate) fn parse_into_unchecked<const N: usize>(
+    e: &mut Engine,
+    a: ScriptArgs,
+    init: [u32; N],
+) -> (bool, [u32; N]) {
+    // The locals are on the stack, as the game's are.
+    e.with_stack(4 * index(N), |e, block| {
+        let block = block.addr();
+        let mut outs = [0u32; N];
+        for (i, value) in init.iter().enumerate() {
+            outs[i] = block + 4 * index(i);
+            e.mem.set_u32(outs[i], *value);
+        }
+        let mut words = args![
+            a.param_info,
+            a.script_data,
+            a.opcode_offset,
+            a.this_obj,
+            a.containing_obj,
+            a.script_obj,
+            a.event_list
+        ];
+        words.extend_from_slice(&outs);
+        let ok = e.call(PARSE_PARAMETERS, &words).bool();
+        let mut values = init;
+        for (i, value) in values.iter_mut().enumerate() {
+            *value = e.mem.u32(outs[i]);
+        }
+        (ok, values)
+    })
+}
+
+/// `__RTDynamicCast(object, TESObjectREFR -> Actor)`: the actor, or 0.
+pub(crate) fn cast_to_actor(e: &mut Engine, object: Ptr) -> u32 {
+    e.call(
+        DYNAMIC_CAST,
+        &args![object, 0u32, RTTI_TES_OBJECT_REFR, RTTI_ACTOR, 0u32],
+    )
+    .u32()
+}
+
+/// The actor's process (`MiddleHighProcess::GetSavedAcquireObject`).
+pub(crate) fn saved_acquire_object(e: &mut Engine, actor: u32) -> u32 {
+    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
+}
+
+/// The twin of a condition function without arguments: calls
+/// `callee(thisObj, 0, 0, result)` and returns its `AL`.
+pub(crate) fn plain_condition(e: &mut Engine, a: ScriptArgs, callee: u32) -> bool {
+    e.call(callee, &args![a.this_obj, 0u32, 0u32, a.result])
+        .bool()
+}
+
+/// Parses one argument and returns `callee(thisObj, argument, 0, result)`.
+pub(crate) fn one_argument_condition(e: &mut Engine, a: ScriptArgs, callee: u32) -> bool {
+    let Some([argument]) = parse_into(e, a, [0]) else {
+        return false;
+    };
+    e.call(callee, &args![a.this_obj, argument, 0u32, a.result])
+        .bool()
+}
+
+/// The command is the null check of `thisObj` followed by
+/// `callee(thisObj, 0, 0, result)`: true without a call when there is no
+/// `thisObj`.
+pub(crate) fn this_condition(e: &mut Engine, a: ScriptArgs, callee: u32) -> bool {
+    if a.this_obj.is_null() {
+        return true;
+    }
+    plain_condition(e, a, callee)
+}
+
+/// Like [`this_condition`], but false (instead of true) when there is no
+/// `thisObj`.
+pub(crate) fn this_condition_or_false(e: &mut Engine, a: ScriptArgs, callee: u32) -> bool {
+    if a.this_obj.is_null() {
+        return false;
+    }
+    plain_condition(e, a, callee)
+}
+
+/// `__RTDynamicCast(object, 0, source, target, 0)`: the cast object, or 0.
+pub(crate) fn cast_form(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
+    e.call(DYNAMIC_CAST, &args![object, 0u32, source, target, 0u32])
+        .u32()
+}
+
+/// `Script::ParseParameters` with one text parameter written into `buffer`
+/// (the game's stack buffer): whether it parsed.
+pub(crate) fn parse_text(e: &mut Engine, a: ScriptArgs, buffer: Ptr) -> bool {
+    e.call(
+        PARSE_PARAMETERS,
+        &args![
+            a.param_info,
+            a.script_data,
+            a.opcode_offset,
+            a.this_obj,
+            a.containing_obj,
+            a.script_obj,
+            a.event_list,
+            buffer
+        ],
+    )
+    .bool()
 }

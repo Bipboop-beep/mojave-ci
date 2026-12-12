@@ -75,16 +75,26 @@ pub mod conversation;
 pub mod dialogue_item;
 pub mod dialogue_response;
 pub mod dialogue_run;
+pub mod hotkeys_wheel;
 pub mod interface_cpp;
 pub mod interface_cpp_p2;
 pub mod interface_cpp_p3;
+pub mod interface_ranges;
 pub mod item_list_box;
+pub mod item_mod_menu;
+pub mod lock_pick_menu;
 pub mod map_menu;
 pub mod map_menu_p2;
 pub mod map_menu_p3;
+pub mod menu_console;
 pub mod menu_manager;
 pub mod menu_manager_p2;
 pub mod menutopic;
+pub mod player_name_entry_menu;
+pub mod quantity_menu;
+pub mod repair_menu;
+pub mod repair_services_menu;
+pub mod roulette_menu;
 pub mod small_units;
 pub mod stats_menu;
 
@@ -124,6 +134,16 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(map_menu_p2::funcs());
     all.extend(map_menu_p3::funcs());
     all.extend(menutopic::funcs());
+    all.extend(hotkeys_wheel::funcs());
+    all.extend(interface_ranges::funcs());
+    all.extend(repair_services_menu::funcs());
+    all.extend(roulette_menu::funcs());
+    all.extend(player_name_entry_menu::funcs());
+    all.extend(quantity_menu::funcs());
+    all.extend(repair_menu::funcs());
+    all.extend(item_mod_menu::funcs());
+    all.extend(lock_pick_menu::funcs());
+    all.extend(menu_console::funcs());
     all
 }
 

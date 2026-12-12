@@ -27,6 +27,7 @@ pub mod crt;
 pub mod culling;
 pub mod dispatch;
 pub mod distant_terrain;
+pub mod door_lock;
 pub mod draw;
 pub mod draw_f;
 pub mod env;
@@ -49,6 +50,7 @@ pub mod misc_arrays;
 pub mod multibound;
 pub(crate) mod native;
 pub mod navmesh_edges;
+pub mod nimain;
 pub mod particles;
 pub mod pathing;
 pub mod process;
@@ -60,6 +62,7 @@ pub mod script_lines;
 pub mod scripts;
 pub mod setup;
 pub mod shader;
+pub mod sky;
 pub mod speedtree;
 pub mod task_queue;
 
@@ -130,7 +133,7 @@ macro_rules! image {
 /// its tests read (a family left out here is never registered; the repository hygiene test
 /// `every_declared_family_is_provided` finds a `pub static .. : Family` of any crate that no list
 /// or `provide` call names).
-pub static FAMILIES: [&engine_core::typed::Family; 45] = [
+pub static FAMILIES: [&engine_core::typed::Family; 48] = [
     &crate::lockfree::LOCKFREE,
     &crate::culling::CULLING,
     &crate::pathing::PATHING,
@@ -176,6 +179,9 @@ pub static FAMILIES: [&engine_core::typed::Family; 45] = [
     &crate::audio::AUDIO,
     &crate::main_unit::MAIN,
     &crate::env::ENV,
+    &crate::nimain::NIMAIN,
+    &crate::door_lock::DOOR_LOCK,
+    &crate::sky::SKY,
 ];
 
 /// This crate's part in `Engine::new`, as the `engine` facade takes each engine crate's: it
@@ -199,7 +205,7 @@ mod tests {
     use engine_core::typed::{parse_switch, Family, Mode};
 
     /// This crate's families, in the order `units::funcs` provides them.
-    fn families() -> [&'static Family; 45] {
+    fn families() -> [&'static Family; 48] {
         crate::FAMILIES
     }
 
@@ -272,7 +278,10 @@ mod tests {
                 "garbage",
                 "audio",
                 "main",
-                "env"
+                "env",
+                "nimain",
+                "door_lock",
+                "sky"
             ]
         );
         let defaults = parse_switch(None, &families).unwrap();

@@ -230,6 +230,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0084_5960, changes_map::fn_00845960(Ptr, u32, u32, u32)),
         entry!(0x0084_5a20, changes_map::remove_changes(Ptr, u32) -> bool),
         entry!(0x0084_5a80, changes_map::fn_00845a80(Ptr, u32, u32) -> bool),
+        entry!(0x0084_5550, changes_map::construct_changes_map(Ptr) -> Ptr),
         entry!(0x0084_5b30, changes_map::fn_00845b30(Ptr, u32) -> Ptr),
         entry!(0x0084_5b60, changes_map::pointer_map_delete(Ptr, u32) -> Ptr),
         entry!(0x0084_5b90, changes_map::fn_00845b90(Ptr, u32) -> Ptr),

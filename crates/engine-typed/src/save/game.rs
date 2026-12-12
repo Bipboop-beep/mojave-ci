@@ -210,6 +210,13 @@ fn new_and_construct(e: &mut Engine, size: u32, constructor: u32, extra: &[u32])
     if block.is_null() {
         return Ptr::NULL;
     }
+    if constructor == CHANGES_MAP_CONSTRUCT {
+        return typed_call!(
+            super::FAMILY,
+            0x0084_5550,
+            super::changes_map::construct_changes_map(e, block)
+        );
+    }
     let mut words = vec![block.addr()];
     words.extend_from_slice(extra);
     e.call(constructor, &words).ptr()

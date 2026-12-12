@@ -320,6 +320,22 @@ pub fn fn_00845a80(e: &mut Engine, this: Ptr, key: u32, flags: u32) -> bool {
     true
 }
 
+// Typed from 00845550
+pub fn construct_changes_map(e: &mut Engine, this: Ptr) -> Ptr {
+    use engine_core::extend::jip_patches;
+    const BUCKETS: u32 = 0x13af;
+    const BUCKET_OVERRIDE: u32 = 0x0084_5558;
+    const VTABLE: u32 = 0x0107_ed68;
+    let buckets = if e.jip_patches() & jip_patches::FIXES != 0 {
+        e.site(BUCKET_OVERRIDE, &[]).unwrap_or(BUCKETS)
+    } else {
+        BUCKETS
+    };
+    typed_call!(super::FAMILY, 0x0084_5b30, fn_00845b30(e, this, buckets));
+    e.mem.set_u32(this.addr(), VTABLE);
+    this
+}
+
 // Typed from 00845b30
 /// Construct the pointer-map specialization and install its vtable.
 pub fn fn_00845b30(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {

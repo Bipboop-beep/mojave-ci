@@ -26,7 +26,9 @@ use engine_core::AbiFn;
 
 pub mod absorb_effect;
 pub mod active_effect;
+pub mod active_effect_lifetime;
 pub mod alchemy_item;
+pub mod arrays;
 pub mod associated_item_effect;
 pub mod bhk_character_listener_spell;
 pub mod bhk_telekinesis_listener;
@@ -45,11 +47,14 @@ pub mod disintegrate_armor_effect;
 pub mod disintegrate_weapon_effect;
 pub mod dispel_effect;
 pub mod effect_archetype;
+pub mod effect_classes;
 pub mod effect_item_list;
 pub mod effect_setting;
 pub mod effect_setting_collection;
 pub mod enchantment_item;
+pub mod fog_projectile;
 pub mod frenzy_effect;
+pub mod hit_effects;
 pub mod ingredient_item;
 pub mod invisibility_effect;
 pub mod light_effect;
@@ -64,6 +69,18 @@ pub mod magic_caster_targets;
 pub mod magic_fog_projectile;
 pub mod magic_target;
 pub mod magic_target_adding;
+pub mod magic_target_base;
+pub mod non_actor_magic;
+pub mod open_effect;
+pub mod projectiles;
+pub mod script_effect;
+pub mod shield_effect;
+pub mod summon_creature_effect;
+pub mod sun_damage_effect;
+pub mod telekinesis;
+pub mod telekinesis_effect;
+pub mod turn_undead_effect;
+pub mod value_modifier_effect;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(51);
@@ -121,5 +138,22 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(magic_caster_projectile::funcs());
     all.extend(magic_caster_targets::funcs());
     all.extend(magic_fog_projectile::funcs());
+    all.extend(active_effect_lifetime::funcs());
+    all.extend(arrays::funcs());
+    all.extend(effect_classes::funcs());
+    all.extend(fog_projectile::funcs());
+    all.extend(hit_effects::funcs());
+    all.extend(magic_target_base::funcs());
+    all.extend(non_actor_magic::funcs());
+    all.extend(open_effect::funcs());
+    all.extend(projectiles::funcs());
+    all.extend(script_effect::funcs());
+    all.extend(shield_effect::funcs());
+    all.extend(summon_creature_effect::funcs());
+    all.extend(sun_damage_effect::funcs());
+    all.extend(telekinesis::funcs());
+    all.extend(telekinesis_effect::funcs());
+    all.extend(turn_undead_effect::funcs());
+    all.extend(value_modifier_effect::funcs());
     all
 }

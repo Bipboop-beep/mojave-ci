@@ -666,6 +666,32 @@ fn changes_map_00845a80() {
 }
 
 #[test]
+fn changes_map_bucket_count_uses_the_fix_only_when_the_site_answers() {
+    use engine_core::extend::jip_patches;
+    const BUCKET_OVERRIDE: u32 = 0x0084_5558;
+    const PATCHED_BUCKETS: u32 = 0x7d63;
+    const OBJECT_BYTES: u32 = 0x10;
+    Diff::new(entry!(0x0084_5550, changes_map::construct_changes_map(Ptr) -> Ptr))
+        .family(&engine_typed::save::SAVE)
+        .family(&engine_typed::crt::CRT)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, case| {
+            e.set_jip_patches(if case.word(0) == 0 {
+                0
+            } else {
+                jip_patches::FIXES
+            });
+            if case.word(1) != 0 {
+                e.on_site_for_test(BUCKET_OVERRIDE, |_, _| Some(PATCHED_BUCKETS));
+            }
+            e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0])));
+            vec![block(e, OBJECT_BYTES, &[0; 4])]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn changes_map_00845b30() {
     Diff::new(entry!(0x00845b30, changes_map::fn_00845b30(Ptr, u32) -> Ptr))
         .inputs(&[Input::Of(&[1, 3, 0x25])])
