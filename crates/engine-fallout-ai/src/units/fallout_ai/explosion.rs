@@ -435,7 +435,7 @@ pub fn fn_009ac9c0(
                     e.call(0x0066_e010, &args![allocation, owner]).u32()
                 }
             } else {
-                let current_owner = e.call(0x009a_cce0, &engine_core::args![explosion]).ptr();
+                let current_owner: Ptr = e.call(0x009a_cce0, &engine_core::args![explosion]).ptr();
                 e.vcall(current_owner.addr(), 0x168, &args![]).u32()
             };
             e.vcall(explosion.addr(), 0x164, &args![attached_actor_cause]);
