@@ -2091,7 +2091,7 @@ fn process_lists_destroy() {
         .inputs(&[])
         .setup(|e, _case| {
             log_ready(e);
-            e.register(0x008f_25e0, logged::<0x8a>);
+            e.register(0x009e_b660, logged::<0x8a>);
             e.register(0x0063_f7b0, |e, a| {
                 log_words(e, 0x8b, a);
                 let next = e.mem.u32(a[0] + 4);
@@ -4028,7 +4028,7 @@ fn muzzle_flash_callees(e: &mut Engine) {
         append(e, a[0], item);
         ret(0)
     });
-    e.register(0x008d_9f70, logged::<0xea>);
+    e.register(0x009b_adc0, logged::<0xea>);
     e.map(0x0101_2000, 0x1000);
     e.mem.set_u64(0x0101_2060, 0.0f64.to_bits());
 }
@@ -4330,7 +4330,7 @@ fn save_callees(e: &mut Engine) {
         ret(a[0])
     });
     e.register(0x009e_c400, logged::<0xfc>);
-    e.register(0x008f_25e0, logged::<0xfd>);
+    e.register(0x009e_b660, logged::<0xfd>);
     e.register(0x0063_f7b0, |e, a| {
         log_words(e, 0xfe, a);
         let next = e.mem.u32(a[0] + 4);

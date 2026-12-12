@@ -25,17 +25,17 @@ trait SettingDiff {
 
 impl SettingDiff for Diff {
     fn with_setting(self, global: u32, source: Option<u32>) -> Self {
-        let self = self
+        let diff = self
             .common()
             .family(&game_update::GAME_UPDATE)
             .family(&lockfree::LOCKFREE);
-        let self = if source.is_some() {
-            self.inputs(&[Input::Of(VALUES)])
+        let diff = if source.is_some() {
+            diff.inputs(&[Input::Of(VALUES)])
                 .control_words(&ROUNDING_BY_THREAD)
         } else {
-            self.inputs(&[])
+            diff.inputs(&[])
         };
-        self.setup(move |e, c| {
+        diff.setup(move |e, c| {
             atexit_world(e, 0);
             map_page(e, global);
             map_page(e, PREFS);

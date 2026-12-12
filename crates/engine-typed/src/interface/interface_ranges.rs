@@ -383,7 +383,6 @@ const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_TES_MODEL_TEXTURE_SWAP: u32 = 0x0118_31c4;
 /// The model loader at `011c3b3c` and its release by name (`0045a5e0`, `thiscall`: the name).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-/// The item change's scalar deleting destructor (`004459e0`, `thiscall`: flags).
 
 // Typed from 00701500
 pub fn fn_00701500(e: &mut Engine, this: Ptr) {

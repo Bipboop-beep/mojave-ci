@@ -153,7 +153,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
         &[Word(0), Word(1), Word(0x100), Word(0x2ff)],
     ),
     (0x0047_6ab0, false, NONE),
-    (0x0045_2370, false, MOSTLY), // destructible
     (0x0041_b6b0, true, HEALTHS),
     (0x0047_5400, false, AN_OBJECT),
     (0x0047_7780, false, NONE),
@@ -167,7 +166,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0048_afe0, false, NONE),
     (0x004b_7660, false, NONE),
     (0x008d_4ab0, false, &[Word(0), Word(1), Word(0x1ff)]),
-    (0x0044_8a20, false, BOOL),
     (0x0057_7e20, false, NONE),
     (0x0057_8300, false, NONE),
     (0x0048_7f50, false, RANDOMS),
@@ -248,10 +246,12 @@ const BASE_MODEL: u32 = 0xdc;
 /// load calls it) decides the reference's scale, its form flag 0x100000 and the extra data 0x92
 /// that [`EXTRA_BY_TYPE`] answers.
 const MEMBERS: &[(u32, u32, &[Pick])] = &[
-    (0x0056_4cd0, 0x0043_fa80, BOOL), // the bound's step: its form flag 0x100000
+    (0x0045_2370, 0x0047_6ab0, MOSTLY), // destructible
+    (0x0044_8a20, 0x008d_4ab0, BOOL),   // addon
+    (0x0056_4cd0, 0x0043_fa80, BOOL),   // the bound's step: its form flag 0x100000
     (0x0056_7400, 0x0043_a2b0, FLOATS), // the scale: the reference's and its base form's
-    (0x0056_59f0, 0x0044_0490, NONE), // InitAnimation
-    (0x0056_5050, 0x00ba_91a0, BOOL), // the extra data 0x92's flag 4
+    (0x0056_59f0, 0x0044_0490, NONE),   // InitAnimation
+    (0x0056_5050, 0x00ba_91a0, BOOL),   // the extra data 0x92's flag 4
     (0x004f_2640, 0x0056_4f00, BOOL),
 ];
 /// The extra data list's lookup by type: the face (type 0x8f) its drawn answer, the extra data 0x92
@@ -373,9 +373,6 @@ fn answer(e: &mut Engine, object: u32, slot: u32, value: u32) {
 /// on.
 fn load_stand_ins(e: &mut Engine) {
     for &(addr, float, _) in CALLEES {
-        if matches!(addr, 0x0044_8a20 | 0x0045_2370) {
-            continue;
-        }
         let at = answer_at(addr);
         if float {
             e.register_double(addr, move |e, _| float_ret(e.mem.u32(at)));
