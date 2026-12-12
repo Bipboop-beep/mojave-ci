@@ -155,17 +155,30 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, AbiFn};
 
+pub mod actionpoints;
 pub mod actor_base;
 pub mod actor_base_data;
 pub mod actor_data_factions;
+pub mod actorcause;
+pub mod actorvalue;
 pub mod ai_form;
+pub mod aiformulas;
 pub mod animation;
 pub mod attributes;
+pub mod bgsacousticspace;
+pub mod bgsaddonnode;
+pub mod bgsammoform;
+pub mod bgsbipedmodellist;
+pub mod bgsbodypart;
+pub mod bgsbodypartdata;
+pub mod bgscamerapath;
+pub mod bgscamerapathmanager;
 pub mod component_collection;
 pub mod component_members;
 pub mod component_parts;
 pub mod conditions;
 pub mod debug_string;
+pub mod fallout_shared;
 pub mod form_components;
 pub mod leveled_list;
 pub mod object;
@@ -203,7 +216,7 @@ pub static FORMS: Family = Family {
 /// The family's functions, by exe address.
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut all = vec![
         entry!(0x004f_0b10, region::load_region(engine_core::Ptr, engine_core::Ptr) -> bool),
         entry!(0x004f_4590, region::save_sound_data(engine_core::Ptr)),
         entry!(0x004f_4860, region::load_sound_data(engine_core::Ptr, engine_core::Ptr) -> bool),
@@ -1047,7 +1060,21 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0048_eaf0, component_parts::weight_form_destruct(u32)),
         entry!(0x0048_ee50, component_parts::float_at_b8(u32) -> f32),
         entry!(0x0048_ef40, component_parts::anim_sequence_base_construct(u32) -> u32),
-    ]
+    ];
+    all.extend(actionpoints::funcs());
+    all.extend(actorcause::funcs());
+    all.extend(actorvalue::funcs());
+    all.extend(aiformulas::funcs());
+    all.extend(bgsacousticspace::funcs());
+    all.extend(bgsaddonnode::funcs());
+    all.extend(bgsammoform::funcs());
+    all.extend(bgsbipedmodellist::funcs());
+    all.extend(bgsbodypart::funcs());
+    all.extend(bgsbodypartdata::funcs());
+    all.extend(bgscamerapath::funcs());
+    all.extend(bgscamerapathmanager::funcs());
+    all.extend(fallout_shared::funcs());
+    all
 }
 
 #[cfg(test)]
