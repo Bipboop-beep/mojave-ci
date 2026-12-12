@@ -153,7 +153,15 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                             0x0045_37b0,
                             crate::ai::actor_update::current_object(e)
                         );
-                        e.call(0x0087_ac60, &args![manager, node]);
+                        typed_call!(
+                            crate::task_queue::FAMILY,
+                            0x0087_ac60,
+                            crate::task_queue::interface::fn_0087ac60(
+                                e,
+                                crate::word_as(manager),
+                                crate::word_as(node)
+                            )
+                        );
                     } else {
                         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
                         e.vcall(parent, 0xe8, &args![node]);
@@ -211,7 +219,15 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
             let cell = e.mem.u32(me + 0x40);
             if cell == 0 || !typed_call!(super::FAMILY, 0x0057_0ec0, fn_00570ec0(e, Ptr::new(cell)))
             {
-                e.call(0x0097_49b0, &args![OBJECT_PROCESS_LISTS, me]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0097_49b0,
+                    crate::ai::process_lists::fn_009749b0(
+                        e,
+                        crate::word_as(OBJECT_PROCESS_LISTS),
+                        crate::word_as(me)
+                    )
+                );
                 let count = typed_call!(super::FAMILY, 0x0057_0f60, fn_00570f60(e));
                 if (count as i32) > 0 {
                     e.call(0x008c_ddd0, &args![me, 1u32]);
@@ -249,7 +265,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
             typed_call!(super::FAMILY, 0x0057_0f70, fn_00570f70(e, this, 0));
             let base = e.mem.u32(me + 0x20);
             if new_node == 0 && base != 0 {
-                if e.call(0x0056_51e0, &args![me]).bool() {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0056_51e0,
+                    crate::forms::fallout_shared::form_flag_80000(e, crate::word_as(me))
+                ) {
                     let loader = model_loader(e);
                     e.call(CANCEL_REFERENCE, &args![loader, me]);
                 } else if !held_by_loader {
@@ -418,9 +438,26 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
             crate::game_update::changes::game_recording(e, crate::word_as(loading))
         ) {
             let change = change_flags(e, 4);
-            if e.call(0x0084_a6d0, &args![loading, me, change]).bool() {
+            if typed_call!(
+                crate::save::FAMILY,
+                0x0084_a6d0,
+                crate::save::game::bgssaveloadgame_get_change(
+                    e,
+                    crate::word_as(loading),
+                    crate::word_as(me),
+                    crate::word_as(change)
+                )
+            ) {
                 e.call(0x0044_dee0, &args![f.at(-0x64)]);
-                e.call(0x0086_5020, &args![f.at(-0x64), me]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5020,
+                    crate::save::load_game_sub_buffer::fn_00865020(
+                        e,
+                        crate::word_as(f.at(-0x64)),
+                        crate::word_as(me)
+                    )
+                );
                 let buffer =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, f.at(-0x64)));
                 let extra = super::extra_list(e, me);
@@ -435,14 +472,31 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
                 );
             }
             let change = change_flags(e, 0x1000_0000);
-            if e.call(0x0084_a6d0, &args![loading, me, change]).bool() {
+            if typed_call!(
+                crate::save::FAMILY,
+                0x0084_a6d0,
+                crate::save::game::bgssaveloadgame_get_change(
+                    e,
+                    crate::word_as(loading),
+                    crate::word_as(me),
+                    crate::word_as(change)
+                )
+            ) {
                 let mut has_animation = false;
                 if !super::is_actor(e, me) {
                     has_animation = e.call(0x0056_3530, &args![me]).bool();
                 }
                 if has_animation {
                     e.call(0x0044_dee0, &args![f.at(-0x6c)]);
-                    e.call(0x0086_4f20, &args![f.at(-0x6c), me]);
+                    typed_call!(
+                        crate::save::FAMILY,
+                        0x0086_4f20,
+                        crate::save::load_game_sub_buffer::fn_00864f20(
+                            e,
+                            crate::word_as(f.at(-0x6c)),
+                            crate::word_as(me)
+                        )
+                    );
                     let buffer =
                         typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, f.at(-0x6c)));
                     let extra = super::extra_list(e, me);
@@ -515,7 +569,15 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
             crate::ai::mobile_object::char_controller(e, crate::word_as(actor))
         );
         if controller != 0 {
-            e.call(0x00c6_d7a0, &args![controller, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_d7a0,
+                crate::havok::character_controller::bhk_character_controller_set_ni_object(
+                    e,
+                    crate::word_as(controller),
+                    0u32
+                )
+            );
         }
         if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
@@ -540,7 +602,17 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
             0x0045_3a70,
             crate::game_update::readers::audio(e)
         );
-        e.call(0x00ad_8570, &args![audio, node, 0.0f32, 0u32]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_8570,
+            crate::audio::bsaudio::bs_audio_stop_moving_sounds(
+                e,
+                crate::word_as(audio),
+                crate::word_as(node),
+                0.0f32,
+                0u32
+            )
+        );
     }
     e.call(0x0057_a3c0, &args![me, 1u32]);
 }
@@ -658,7 +730,11 @@ pub fn fn_00570f70(e: &mut Engine, this: Ptr, node: u32) {
             0x0045_37b0,
             crate::ai::actor_update::current_object(e)
         );
-        e.call(0x0087_b2b0, &args![queue, me]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_b2b0,
+            crate::task_queue::interface::fn_0087b2b0(e, crate::word_as(queue), crate::word_as(me))
+        );
     } else {
         e.vcall(me, 0x1c0, &args![]);
     }
@@ -701,7 +777,11 @@ pub fn fn_005710c0(e: &mut Engine, this: Ptr) -> bool {
     let mut done = false;
     let animation = e.vcall(me, 0x1e4, &args![]).u32();
     if animation != 0 {
-        e.call(0x0049_6280, &args![animation]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_6280,
+            crate::animation::anim_object::reset_accum_root(e, crate::word_as(animation))
+        );
     }
     let node = get_3d(e, me);
     match form_type(e, base) {
@@ -796,7 +876,17 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                 );
                 let cloned = if e.call(0x004b_5bf0, &args![model]).bool() {
                     let tes = e.global::<u32>(GLOBAL_TES);
-                    let copy = e.call(0x0045_7ba0, &args![tes, model, cloning]).u32();
+                    let copy = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0045_7ba0,
+                        crate::cell_refs::tes_p2::tes_create_deep_copy_same_textures(
+                            e,
+                            crate::word_as(tes),
+                            crate::word_as(model),
+                            crate::word_as(cloning)
+                        )
+                    )
+                    .addr();
                     typed_call!(
                         crate::scene::FAMILY,
                         0x0066_b0d0,
@@ -810,7 +900,11 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                 } else {
                     e.call(0x00a5_d2c0, &args![model, cloning]).u32()
                 };
-                let skinned = e.call(0x0049_10d0, &args![cloned]).bool();
+                let skinned = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_10d0,
+                    crate::animation::anim_object::find_skinned_node(e, crate::word_as(cloned))
+                );
                 let name = typed_call!(super::FAMILY, 0x0057_1550, fn_00571550(e));
                 let found = typed_call!(
                     super::FAMILY,
@@ -869,13 +963,26 @@ pub fn tes_object_refr_clear_interpolators(e: &mut Engine, this: Ptr) {
         0x0049_8910,
         crate::animation::special::special_idle_free(e, crate::word_as(animation), 1u8, 0u8)
     );
-    e.call(0x0049_6080, &args![animation, 0x14u32, 0.0f32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6080,
+        crate::animation::anim_object::clear_group(
+            e,
+            crate::word_as(animation),
+            crate::word_as(0x14u32),
+            0.0f32
+        )
+    );
     let manager = typed_call!(
         crate::animation::FAMILY,
         0x0049_6940,
         crate::animation::helpers::manager_of(e, crate::word_as(animation))
     );
-    e.call(0x0048_fef0, &args![manager, 0.0f32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0048_fef0,
+        crate::animation::anim_object::deactivate_all(e, crate::word_as(manager), 0.0f32)
+    );
     let controllers = typed_call!(
         crate::scene::FAMILY,
         0x0055_85e0,

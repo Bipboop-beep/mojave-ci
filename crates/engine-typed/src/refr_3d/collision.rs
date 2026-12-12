@@ -476,7 +476,12 @@ pub fn fn_0056f700(e: &mut Engine, this: Ptr) {
         }
     }
     let node = get_3d(e, me);
-    if (node == 0 || e.call(0x0056_51e0, &args![me]).bool())
+    if (node == 0
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0056_51e0,
+            crate::forms::fallout_shared::form_flag_80000(e, crate::word_as(me))
+        ))
         && !e.call(0x0044_5750, &args![model_loader(e), me]).bool()
         && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, me))
         && !saving_other
@@ -486,7 +491,15 @@ pub fn fn_0056f700(e: &mut Engine, this: Ptr) {
                 let actor = me;
                 if actor != 0 {
                     e.vcall(actor, 0x240, &args![]);
-                    e.call(0x0096_f400, &args![OBJECT_PROCESS_LISTS, actor]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0096_f400,
+                        crate::ai::process_lists::remove_actor_from_temp_change_list(
+                            e,
+                            crate::word_as(OBJECT_PROCESS_LISTS),
+                            crate::word_as(actor)
+                        )
+                    );
                 }
             }
             let cell = parent_cell(e, me);

@@ -12,7 +12,6 @@ const TREE_UPDATE_FLAG: u32 = 0x0119_b8c8;
 const ALLOW_UNUSED_PURGE: u32 = 0xb5;
 const CLEANUP_LOCK: u32 = 0x011f_4480;
 const CHECK_PURGE: u32 = 0x011c_70e9;
-const CAN_PURGE: u32 = 0x005d_4a40;
 const GRID_LOAD_FLAG: u32 = 0x011a_f70c;
 const UPDATE_GRID_STRING: u32 = 0x7d;
 const WIND_PAIR: u32 = 0x011f_940c;
@@ -117,7 +116,14 @@ pub fn unlock_cleanup(e: &mut Engine) {
 
 // Typed from 00452540
 pub fn purge_permitted(e: &mut Engine, _tes: u32) -> u8 {
-    u8::from(e.global::<u8>(CHECK_PURGE) == 0 || e.call(CAN_PURGE, &args![]).bool())
+    u8::from(
+        e.global::<u8>(CHECK_PURGE) == 0
+            || (typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_4a40,
+                crate::scripts::commands::fn_005d4a40(e)
+            ) != 0),
+    )
 }
 
 // Typed from 00452df0

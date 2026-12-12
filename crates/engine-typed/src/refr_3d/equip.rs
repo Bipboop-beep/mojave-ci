@@ -106,7 +106,15 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
                         .call(0x0044_7330, &args![loader, path, 1u32, 0u32, entry])
                         .u32();
                     let animation = e.vcall(me, 0x1e4, &args![]).u32();
-                    e.call(0x0049_0400, &args![animation, list]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_0400,
+                        crate::animation::anim_object::add_animations_from_list(
+                            e,
+                            crate::word_as(animation),
+                            crate::word_as(list)
+                        )
+                    );
                 }
             }
         }
@@ -185,7 +193,15 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
                 1u8
             )
         );
-        let list = e.call(0x0047_5020, &args![item]).u32();
+        let list = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_5020,
+            crate::forms::bgsbipedmodellist::bgs_biped_model_list_get_form_as_biped_model_list(
+                e,
+                crate::word_as(item)
+            )
+        )
+        .addr();
         if list != 0 && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, list)) != 0 {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
             e.vcall(process, 0x468, &args![1u32]);
@@ -373,7 +389,15 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
             if weapon_found {
                 let path = e.vcall(model, 0x14, &args![]).u32();
                 let loader = model_loader(e);
-                e.call(0x0045_a5e0, &args![loader, path]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_a5e0,
+                    crate::cell_refs::tes_p2::fn_0045a5e0(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(path)
+                    )
+                );
             }
         }
     }
@@ -472,7 +496,15 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
             )
         );
         if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {
-            let list = e.call(0x0047_5020, &args![worn_form]).u32();
+            let list = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_5020,
+                crate::forms::bgsbipedmodellist::bgs_biped_model_list_get_form_as_biped_model_list(
+                    e,
+                    crate::word_as(worn_form)
+                )
+            )
+            .addr();
             if list != 0 && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, list)) != 0 {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                 e.vcall(process, 0x468, &args![1u32]);

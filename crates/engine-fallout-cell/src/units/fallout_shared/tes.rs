@@ -5672,16 +5672,17 @@ pub fn fn_004578c0(e: &mut Engine, this: Ptr<NiPoint3>, other: Ptr<NiPoint3>) ->
 /// returns its old length; a vector whose length is at most the `double`
 /// at `01017cf8` (1e-6) (or not a number) becomes zero and the result is 0.
 pub fn ni_point3_unitize_get_length(e: &mut Engine, this: Ptr<NiPoint3>) -> f32 {
-    let length = fn_00457990(e, this) as f32;
-    let threshold: f64 = e.global(0x0101_7cf8);
-    if length as f64 > threshold {
-        let inverse = (1.0 / length as f64) as f32;
-        let x = e.get(this, NiPoint3::x) as f64 * inverse as f64;
-        e.set(this, NiPoint3::x, x as f32);
-        let y = e.get(this, NiPoint3::y) as f64 * inverse as f64;
-        e.set(this, NiPoint3::y, y as f32);
-        let z = e.get(this, NiPoint3::z) as f64 * inverse as f64;
-        e.set(this, NiPoint3::z, z as f32);
+    use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_store32};
+    const THRESHOLD: u32 = 0x0101_7cf8;
+    let length = e.call(0x0045_7990, &args![this]).f32();
+    let threshold: f64 = e.global(THRESHOLD);
+    if f64::from(length) > threshold {
+        let inverse = x87_store32(x87_div(1.0, x87_load32(length.to_bits())));
+        for axis in [NiPoint3::x, NiPoint3::y, NiPoint3::z] {
+            let value = x87_load32(e.get(this, axis).to_bits());
+            let scaled = x87_store32(x87_mul(value, x87_m32(inverse)));
+            e.set(this, axis, f32::from_bits(scaled));
+        }
         length
     } else {
         e.set(this, NiPoint3::x, 0.0);

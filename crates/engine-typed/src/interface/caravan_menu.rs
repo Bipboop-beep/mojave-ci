@@ -159,7 +159,6 @@ const REMOVE_BARTER_ITEM: u32 = 0x0046_f640;
 /// (`00a1f810`), the last slot of an array (`006f2270`), and a list's head removal and delete
 /// (`007a2ca0`, `004702f0`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const ROOT_RELEASE: u32 = 0x0057_2160;
 const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 const ARRAY_LAST_SLOT: u32 = 0x006f_2270;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
@@ -1765,7 +1764,11 @@ pub fn caravan_menu_destructor(e: &mut Engine, this: Ptr<CaravanMenu>) {
         ) != 0
         {
             let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, MONEY_ROOT));
-            e.call(ROOT_RELEASE, &args![root]);
+            engine_core::typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_2160,
+                crate::refr_3d::queries::fn_00572160(e, crate::word_as(root))
+            );
         }
     }
     e.mem.set_u32(menu + TABLE_GEOMETRY, 0);

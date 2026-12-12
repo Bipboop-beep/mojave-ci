@@ -57,7 +57,12 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                     )
                 );
                 let other_room = e.call(0x0056_99b0, &args![other]).u32();
-                let list = e.call(0x0045_c650, &args![other_room]).u32();
+                let list = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_c650,
+                    crate::cell_refs::tes_p2::fn_0045c650(e, crate::word_as(other_room))
+                )
+                .addr();
                 e.call(0x0057_c5d0, &args![list, f.at(-0x64), f.at(-0x60)]);
                 typed_call!(
                     crate::dispatch::FAMILY,
@@ -340,7 +345,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                             e.call(0x0057_c730, &args![list, f.at(-0x54)]);
                         });
                         if side == 0 {
-                            e.call(0x0097_07f0, &args![portal, 0u32]);
+                            typed_call!(
+                                crate::ai::FAMILY,
+                                0x0097_07f0,
+                                crate::ai::process_lists::set_word_fc(
+                                    e,
+                                    crate::word_as(portal),
+                                    0u32
+                                )
+                            );
                         } else {
                             typed_call!(
                                 crate::extra_data::FAMILY,

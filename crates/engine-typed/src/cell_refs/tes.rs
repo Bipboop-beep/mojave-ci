@@ -164,10 +164,14 @@ const FADER_CREATE_FADER: u32 = 0x0070_0960;
 const PLAYER_SLOT_POSITION: u32 = 0x1f4;
 const PLAYER_SLOT_FADE_OBJECT: u32 = 0x1d0;
 
-/// The exterior Havok world (`00451010`): the first word of the `NiPointer<bhkWorldM>` at
-/// [`EXTERIOR_WORLD`].
+/// The exterior Havok world (`00451010`): the first word of the `NiPointer<bhkWorldM>` at the global address.
 fn havok_world(e: &mut Engine) -> u32 {
-    e.call(0x0045_1010, &args![]).u32()
+    const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
+    typed_call!(
+        leaf::FAMILY,
+        0x0055_9450,
+        leaf::word_at_0(e, EXTERIOR_WORLD)
+    )
 }
 
 /// `abs` (the CRT's), as `00452580` and `00454450` ask it.
@@ -3718,20 +3722,21 @@ pub fn fn_004578c0(e: &mut Engine, this: Ptr<NiPoint3>, other: Ptr<NiPoint3>) ->
 // Typed from 00457910
 /// `NiPoint3::UnitizeGetLength` (Xbox PDB): scales `this` to length 1 and returns its old length.
 pub fn ni_point3_unitize_get_length(e: &mut Engine, this: Ptr<NiPoint3>) -> f32 {
-    let length = native::to_float(f64::from(typed_call!(
+    use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_store32};
+    const THRESHOLD: u32 = 0x0101_7cf8;
+    let length = typed_call!(
         crate::pathing::FAMILY,
         0x0045_7990,
         crate::pathing::point::length(e, crate::word_as(this))
-    )));
-    let threshold: f64 = e.global(0x0101_7cf8);
-    if length as f64 > threshold {
-        let inverse = native::to_float(1.0 / length as f64);
-        let x = e.get(this, NiPoint3::x) as f64 * inverse as f64;
-        e.set(this, NiPoint3::x, native::to_float(x));
-        let y = e.get(this, NiPoint3::y) as f64 * inverse as f64;
-        e.set(this, NiPoint3::y, native::to_float(y));
-        let z = e.get(this, NiPoint3::z) as f64 * inverse as f64;
-        e.set(this, NiPoint3::z, native::to_float(z));
+    );
+    let threshold: f64 = e.global(THRESHOLD);
+    if f64::from(length) > threshold {
+        let inverse = x87_store32(x87_div(1.0, x87_load32(length.to_bits())));
+        for axis in [NiPoint3::x, NiPoint3::y, NiPoint3::z] {
+            let value = x87_load32(e.get(this, axis).to_bits());
+            let scaled = x87_store32(x87_mul(value, x87_m32(inverse)));
+            e.set(this, axis, f32::from_bits(scaled));
+        }
         length
     } else {
         e.set(this, NiPoint3::x, 0.0);

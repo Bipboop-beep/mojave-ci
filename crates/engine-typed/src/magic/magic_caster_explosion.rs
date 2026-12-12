@@ -423,7 +423,11 @@ fn explode_if_killed(
     effect: u32,
     cost: u32,
 ) {
-    let distance = x87_store32(e.call(DISTANCE_TO_POINT, &args![actor, point]).f64());
+    let distance = x87_store32(f64::from(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_2380,
+        crate::refr_3d::queries::fn_00572380(e, crate::word_as(actor), crate::word_as(point))
+    )));
     // FCOMPP (the radius against the distance) / TEST AH,1 / JNZ: on when not below.
     if !(x87_load32(radius) >= x87_load32(distance)) {
         return;
@@ -456,10 +460,6 @@ fn explode_if_killed(
         );
     }
 }
-
-/// `00572380` (`RET 4`, `ST0`): the reference's distance to a point; `008ace90`
-/// (`thiscall`): a `bool` of the actor that excludes it.
-const DISTANCE_TO_POINT: u32 = 0x0057_2380;
 
 // Typed from 00818110
 pub fn fn_00818110(e: &mut Engine, this: Ptr) -> u32 {

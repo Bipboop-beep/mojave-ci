@@ -28,7 +28,14 @@ pub fn fn_00572160(e: &mut Engine, this: Ptr) {
         }
         index += 1;
     }
-    e.call(0x004d_ffa0, &args![array]);
+    typed_call!(
+        crate::garbage::FAMILY,
+        0x004d_ffa0,
+        crate::garbage::collector::ni_t_array_ni_pointer_bs_temp_effect_remove_all(
+            e,
+            crate::word_as(array)
+        )
+    );
 }
 
 // Typed from 00572220

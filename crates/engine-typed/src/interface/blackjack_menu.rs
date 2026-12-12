@@ -533,7 +533,6 @@ const TABLE_MESH_ONE: u32 = 0x0107_09c0;
 const TABLE_MESH_TWO: u32 = 0x0107_0988;
 const TABLE_MESH_THREE: u32 = 0x0107_0950;
 const SHADOW_SUFFIX: u32 = 0x0107_0944;
-const MODEL_CLEANUP: u32 = 0x0057_2160;
 /// The menu render: the renderer (`0043c4b0`) and its `007148c0` (`RET 8`), `0045c670`,
 /// the culler (`008d80e0`), `00c4f270` (`RET 4`), `00709d50` (cdecl: the camera and a
 /// `float`, 0.15 at `01030ff4`), the interface manager's texture (`007fd640`), the
@@ -608,7 +607,11 @@ pub fn fn_00731800(e: &mut Engine, this: Ptr) {
         crate::scene_node::lists::queue_all_removals(e, crate::word_as(scene))
     );
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
-    e.call(MODEL_CLEANUP, &args![model]);
+    engine_core::typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_2160,
+        crate::refr_3d::queries::fn_00572160(e, crate::word_as(model))
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

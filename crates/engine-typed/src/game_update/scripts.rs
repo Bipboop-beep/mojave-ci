@@ -512,7 +512,6 @@ pub fn run_actor_scripts(e: &mut Engine, this: u32) {
 
 const PASS_RUNNING: u32 = 0x011c_3ed1;
 const PASS_LOCK: u32 = 0x011f_11a0;
-const PROCESS_SCRIPTS: u32 = 0x005a_c740;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const QUESTS: u32 = 0x118;
 const RUNNING: u8 = 1;
@@ -573,7 +572,13 @@ fn run_loaded_scripts(e: &mut Engine, tes: u32) {
 
 // Typed from 00455490
 pub fn run_scripts_pass(e: &mut Engine, tes: u32) {
-    if e.global::<u8>(PASS_RUNNING) != 0 || !e.call(PROCESS_SCRIPTS, &args![]).bool() {
+    if e.global::<u8>(PASS_RUNNING) != 0
+        || !(typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_c740,
+            crate::scripts::tesscript::script_get_process_scripts(e)
+        ) != 0)
+    {
         return;
     }
     e.set_global(PASS_RUNNING, 1u8);

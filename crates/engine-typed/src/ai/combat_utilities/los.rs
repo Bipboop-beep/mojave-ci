@@ -29,8 +29,6 @@ const CELL_PICK: u32 = 0x0055_3ee0;
 const COS_5B9E80: u32 = 0x005b_9e80;
 const COLLECTOR_BASE_CONSTRUCT: u32 = 0x0062_a220;
 const COLLECTOR_INIT: u32 = 0x0062_a3b0;
-const PROJECTILE_VALUE_9669C0: u32 = 0x0096_69c0;
-const PROJECTILE_PICK: u32 = 0x009c_0d80;
 
 /// Global constants and settings in static memory.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -74,12 +72,19 @@ fn projectile_los_segment(
     let cell_hit = e.call(CELL_PICK, &args![cell, pick]).u32();
     e.mem.set_u32(picked, cell_hit);
     let far = f32::from_bits(x87_quiet_bits(e.mem.u32(FLOAT_FLT_MAX)));
-    let hit = e
-        .call(
-            PROJECTILE_PICK,
-            &args![pick, 0u32, projectile, fraction, 0u32, far],
+    let hit = typed_call!(
+        FAMILY,
+        0x009c_0d80,
+        crate::ai::projectile::fn_009c0d80(
+            e,
+            Ptr::new(pick),
+            Ptr::new(0),
+            projectile.addr(),
+            fraction,
+            0u8,
+            far
         )
-        .u32();
+    );
     e.mem.set_u32(hit_slot, hit);
     let debug = typed_call!(
         game_update::FAMILY,
@@ -866,10 +871,12 @@ pub fn compute_projectile_angle_for_offset(
         let zero = f64::from_bits(e.mem.u64(DOUBLE_ZERO));
         let mut speed_bits = speed.to_bits();
         if !parity_even(fcom(x87_load32(speed_bits), zero), 0x44) {
-            speed_bits = e
-                .call(PROJECTILE_VALUE_9669C0, &args![projectile])
-                .f32()
-                .to_bits();
+            speed_bits = typed_call!(
+                FAMILY,
+                0x0096_69c0,
+                crate::ai::playercharacter_p3::fn_009669c0(e, crate::word_as(projectile))
+            )
+            .to_bits();
         }
         let base = typed_call!(
             extra_data::FAMILY,

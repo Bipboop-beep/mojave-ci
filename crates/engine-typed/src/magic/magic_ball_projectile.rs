@@ -39,7 +39,6 @@ const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 /// `0081e570` (`thiscall`, `RET 4`) and `00570f70` (`thiscall`, `RET 4`): the constructor's
 /// two alternatives for its eleventh word (zero or not).
 const PROJECTILE_WITHOUT_LOCATION: u32 = 0x0081_e570;
-const PROJECTILE_WITH_LOCATION: u32 = 0x0057_0f70;
 const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
@@ -414,7 +413,11 @@ pub fn magic_ball_projectile_constructor(
     e.mem.set_u32(base.wrapping_add(0xb0), 1.0f32.to_bits());
     e.mem.set_u32(base.wrapping_add(0xc0), 0);
     if location != 0 {
-        e.call(PROJECTILE_WITH_LOCATION, &args![this, location]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_0f70,
+            crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(this), crate::word_as(location))
+        );
     } else {
         e.call(PROJECTILE_WITHOUT_LOCATION, &args![this, 0u32]);
     }
