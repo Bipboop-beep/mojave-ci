@@ -1816,7 +1816,7 @@ pub fn hkreferencedobject_initialize_globals(e: &mut Engine) {
 }
 
 // Typed from 00c912e0
-pub fn hkp_world_construct(e: &mut Engine, world: Ptr, registry: Ptr) {
+pub fn register_world_helpers(e: &mut Engine, world: Ptr, registry: Ptr) {
     const ARGUMENT: u32 = 0xc;
     const FIELD_4: u32 = 4;
     const VALUE: u16 = 0xc;
@@ -7272,7 +7272,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c8_d1a0, bhk_rigid_body_set_rotation(Ptr, Ptr)),
         entry!(0x00c8_f510, bhk_rigid_body_cinfo_construct(Ptr) -> Ptr),
         entry!(0x00c9_04e0, hkreferencedobject_initialize_globals()),
-        entry!(0x00c9_12e0, hkp_world_construct(Ptr, Ptr)),
+        entry!(0x00c9_12e0, register_world_helpers(Ptr, Ptr)),
         entry!(0x00c9_29e0, hkpworld_initialize(Ptr) -> Ptr),
         entry!(0x00c9_83b0, hkp_world_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(

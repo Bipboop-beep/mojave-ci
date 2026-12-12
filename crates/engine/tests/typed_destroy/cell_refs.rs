@@ -156,8 +156,8 @@ fn destroy_from_00443240() {
     .with_destroy(0x0043_bb80)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0044_d740, destroy::lock_free_queue_queued_reference_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0044_d770).run().assert_same();
-    Diff::new(entry!(0x0044_d810, destroy::lock_free_queue_attach_distant_3d_task_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0044_d840).run().assert_same();
+    Diff::new(entry!(0x0044_d740, destroy::lock_free_queue_queued_reference_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0044_d770).run().assert_same();
+    Diff::new(entry!(0x0044_d810, destroy::lock_free_queue_attach_distant_3d_task_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0044_d840).run().assert_same();
     Diff::new(entry!(0x0044_f4c0, destroy::setting_t_ini_setting_collection_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0044_f4f0).run().assert_same();
     Diff::new(
         entry!(0x0044_f6d0, destroy::modelloader_scalar_deleting_destructor_14(Ptr, u32) -> Ptr),
@@ -296,7 +296,6 @@ fn destroy_from_00541a30() {
     Diff::new(
         entry!(0x0055_8df0, destroy::tesobjectcell_scalar_deleting_destructor_4(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0055_8f20)
     .run()
     .assert_same();

@@ -568,7 +568,7 @@ pub fn fn_00c91270(e: &mut Engine, this: Ptr<HkpWorld>, first: u32, second: u32)
 }
 
 // Translated from 00c912e0 (decompiled, FalloutNV.exe 1.4.0.525)
-// Translation incomplete: 00c912e0 - takes EAX (the world) and EDI (a registry object) as register inputs, which have no uniform-ABI form; translated as a Rust function with them as parameters and not registered.
+// Pass the outlined constructor’s register inputs as words in EAX, EDI order.
 /// Unnamed fragment the compiler outlined from the `hkpWorld` constructor (`EAX` = the
 /// world, `EDI` = an object whose `00cfb240` takes `(object, kind)`). Makes three small
 /// helper objects: two of 0xC bytes built by `00cfd450(world)` and `00cfca20(world)`, and one
@@ -3363,7 +3363,7 @@ pub fn hkp_world_hkp_world(
             &args![input + 0x20, input + 0x30, input + 0x40],
         );
         let collision_dispatcher = e.mem.u32(w + 0x80);
-        fn_00c912e0(e, Ptr::new(w), Ptr::new(collision_dispatcher));
+        e.call(0x00c9_12e0, &args![w, collision_dispatcher]);
         if e.global::<u8>(CTOR_FORCE_MULTITHREADED) != 0 {
             e.mem.set_u8(c + 0xd1, 3);
         }
@@ -5597,6 +5597,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c9_1230, fn_00c91230(Ptr<HkpWorld>, u32)),
         entry!(0x00c9_1250, fn_00c91250(Ptr<HkpWorld>)),
         entry!(0x00c9_1270, fn_00c91270(Ptr<HkpWorld>, u32, u32)),
+        entry!(0x00c9_12e0, fn_00c912e0(Ptr, Ptr)),
         entry!(
             0x00c9_13b0,
             hkp_world_reenable_collision_between_entity_pair(Ptr<HkpWorld>, Ptr, Ptr)

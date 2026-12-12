@@ -674,7 +674,7 @@ fn slots_from_00c672a0() {
     .assert_same();
     Diff::new(entry!(
         0x00c9_12e0,
-        components::hkp_world_construct(Ptr, Ptr)
+        components::register_world_helpers(Ptr, Ptr)
     ))
     .with_paths(
         &[&[
