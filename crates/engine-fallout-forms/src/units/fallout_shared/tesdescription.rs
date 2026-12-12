@@ -266,7 +266,7 @@ pub fn tes_description_copy_component(e: &mut Engine, this: Ptr, other: Ptr) {
 /// are 0; otherwise true when the lengths differ or `StrCmp` of the shared
 /// text with `other`'s text (slot `+0x10`, form 0, `DESC`) is non-zero.
 pub fn tes_description_compare_component(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    let source = e
+    let source: Ptr = e
         .call(
             DYNAMIC_CAST,
             &args![other, 0u32, TYPE_BASE_FORM_COMPONENT, CAST_FROM, 0u32],

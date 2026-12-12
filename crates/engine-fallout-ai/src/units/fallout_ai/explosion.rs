@@ -3553,7 +3553,7 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
                 < e.call(0x009a_fc50, &engine_core::args![frame.point(0x40)])
                     .u32() as i32
             {
-                let records = e
+                let records: Ptr = e
                     .call(0x009a_fc30, &engine_core::args![frame.point(0x40)])
                     .ptr();
                 let row = records
@@ -3590,7 +3590,7 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
                 < e.call(0x009a_fc50, &engine_core::args![frame.point(0x40)])
                     .u32() as i32
         {
-            let records = e
+            let records: Ptr = e
                 .call(0x009a_fc30, &engine_core::args![frame.point(0x40)])
                 .ptr();
             let row = records

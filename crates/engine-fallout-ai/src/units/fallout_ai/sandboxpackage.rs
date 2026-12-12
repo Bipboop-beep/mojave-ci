@@ -609,7 +609,7 @@ pub fn sand_box_actor_package_data_handle_deleted_reference(
         .i32();
     let mut index = 0i32;
     while index < count {
-        let choice = e
+        let choice: Ptr = e
             .call(0x009f_6190, &engine_core::args![targets, index as u32])
             .ptr();
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, choice)) == reference {
@@ -1669,7 +1669,7 @@ pub fn fn_009f4700(e: &mut Engine, this: Ptr, actor: Ptr, package: Ptr) {
         }
     }
     let mut total = 0i32;
-    let targets = Ptr::new(base + POTENTIAL_TARGETS);
+    let targets: Ptr = Ptr::new(base + POTENTIAL_TARGETS);
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, targets))
         .into_ret()
         .i32();
@@ -1691,7 +1691,7 @@ pub fn fn_009f4700(e: &mut Engine, this: Ptr, actor: Ptr, package: Ptr) {
         let far_squared = x87_store32(x87_mul(x87_load32(far), x87_m32(far)));
         let mut index = 0i32;
         while index < count {
-            let choice = e
+            let choice: Ptr = e
                 .call(0x009f_6190, &engine_core::args![targets, index as u32])
                 .ptr();
             index += 1;
@@ -1804,7 +1804,7 @@ pub fn fn_009f4700(e: &mut Engine, this: Ptr, actor: Ptr, package: Ptr) {
         let mut remaining = draw.wrapping_rem(total);
         let mut index = 0i32;
         while index < count {
-            let choice = e
+            let choice: Ptr = e
                 .call(0x009f_6190, &engine_core::args![targets, index as u32])
                 .ptr();
             let score = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, choice))
@@ -1817,7 +1817,7 @@ pub fn fn_009f4700(e: &mut Engine, this: Ptr, actor: Ptr, package: Ptr) {
             index += 1;
         }
         e.with_stack(CHOICE_SIZE, |e, chosen| {
-            let choice = e
+            let choice: Ptr = e
                 .call(0x009f_6190, &engine_core::args![targets, index as u32])
                 .ptr();
             for word in 0..4 {
@@ -1940,11 +1940,11 @@ pub fn sand_box_actor_package_data_forget_target_and_pick_procedure(
 ) {
     let base = this.addr();
     if e.mem.u32(base + CURRENT_TARGET_OBJECT) != 0 {
-        let targets = Ptr::new(base + POTENTIAL_TARGETS);
+        let targets: Ptr = Ptr::new(base + POTENTIAL_TARGETS);
         let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, targets)) as i32;
         let mut index: i32 = 0;
         while index < count {
-            let choice = e
+            let choice: Ptr = e
                 .call(0x009f_6190, &engine_core::args![targets, index as u32])
                 .ptr();
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, choice));
@@ -2075,7 +2075,7 @@ pub fn sand_box_actor_package_data_init_load_game(e: &mut Engine, this: Ptr, buf
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, targets));
     let mut index = 0u32;
     while index < count {
-        let choice = e
+        let choice: Ptr = e
             .call(0x009f_6190, &engine_core::args![targets, index])
             .ptr();
         e.call(CHOICE_INIT_LOAD_GAME_009A4F40, &args![choice, buffer]);
@@ -2085,7 +2085,7 @@ pub fn sand_box_actor_package_data_init_load_game(e: &mut Engine, this: Ptr, buf
     let mut index: i32 = 0;
     let mut dropped = false;
     while index < count {
-        let choice = e
+        let choice: Ptr = e
             .call(0x009f_6190, &engine_core::args![targets, index as u32])
             .ptr();
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, choice)) == 0 {

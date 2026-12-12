@@ -463,7 +463,7 @@ pub fn lip_task_finish(e: &mut Engine, this: Ptr) {
         }
     }
     let mobile = e.mem.u32(base + 0x30);
-    let manager = Ptr::new(e.mem.u32(base + 0x38));
+    let manager: Ptr = Ptr::new(e.mem.u32(base + 0x38));
     e.call(0x0090_60f0, &engine_core::args![manager, mobile]);
 }
 
@@ -477,7 +477,7 @@ pub fn lip_task_cancel(e: &mut Engine, this: Ptr, state: u32, second: u32) {
     e.call(0x00c3_cb70, &args![this, state, second]);
     if state != 5 {
         let mobile = e.mem.u32(base + 0x30);
-        let manager = Ptr::new(e.mem.u32(base + 0x38));
+        let manager: Ptr = Ptr::new(e.mem.u32(base + 0x38));
         e.call(0x0090_60f0, &engine_core::args![manager, mobile]);
     }
 }

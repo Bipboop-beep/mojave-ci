@@ -576,7 +576,7 @@ pub fn bgs_scene_info_collect_scene_data_from_addon_nodes(e: &mut Engine, this: 
             .u32();
         if model != 0 {
             if !e.call(0x00c5_11f0, &args![model]).bool() {
-                let element = e
+                let element: Ptr = e
                     .call(
                         0x004a_95b0,
                         &engine_core::args![SCENE_DATA_ADDON_NODES, index],
@@ -727,7 +727,7 @@ pub fn bgs_scene_info_collect_scene_data_recursive(
                 {
                     for slot in 0..16u32 {
                         if slot > 3 {
-                            let element = e
+                            let element: Ptr = e
                                 .call(
                                     0x004a_95b0,
                                     &engine_core::args![SCENE_DATA_ADDON_NODES, index as u32],

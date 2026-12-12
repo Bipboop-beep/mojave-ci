@@ -6247,7 +6247,7 @@ pub fn fn_00860ae0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, out: Ptr) {
         );
         let mut cursor = save_name;
         loop {
-            let found = e
+            let found: Ptr = e
                 .call(
                     0x0086_0e00,
                     &engine_core::args![

@@ -1928,7 +1928,7 @@ pub fn thread_context_destructor(e: &mut Engine, this: Ptr) {
 pub fn ai_task_thread_manager_release_semaphores(e: &mut Engine, this: Ptr) {
     let count = e.mem.i32(this.addr() + 0x0c);
     for index in 0..count.max(0) as u32 {
-        let thread = Ptr::new(e.mem.u32(this.addr() + index * 4));
+        let thread: Ptr = Ptr::new(e.mem.u32(this.addr() + index * 4));
         e.call(0x008c_9fb0, &engine_core::args![thread]);
     }
 }
@@ -1969,7 +1969,7 @@ pub fn ai_task_queue_push_end(e: &mut Engine, this: Ptr) {
 /// Releases the semaphore belonging to the thread at `index` in a three
 /// pointer array.
 pub fn ai_task_manager_release_semaphore(e: &mut Engine, threads: Ptr, index: u32) {
-    let thread = Ptr::new(e.mem.u32(threads.addr() + index * 4));
+    let thread: Ptr = Ptr::new(e.mem.u32(threads.addr() + index * 4));
     e.call(0x008c_9fb0, &engine_core::args![thread]);
 }
 
