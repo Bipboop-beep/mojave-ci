@@ -108,6 +108,7 @@ fn construct_copy_and_make() {
     .goes_by_address(&[0x0041_a250, 0x0082_5c00])
     .goes_by_address(&[0x0067_3400])
     .goes_by_address(&[super::SETTING_FLAG])
+    .goes_by_address(&[0x0058_6150])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, c.word(0) & 7);

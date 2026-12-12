@@ -139,12 +139,7 @@ impl ExitDiff for Diff {
                     e.mem.set_u8(REGISTRIES_READY, 1);
                     e.mem.set_u32(FORMS, 3);
                 }
-                for destructor in [
-                    0x0048_9070,
-                    0x0044_f4f0,
-                    0x00af_c720,
-                    0x00b6_6f20,
-                ] {
+                for destructor in [0x0048_9070, 0x0044_f4f0, 0x00af_c720, 0x00b6_6f20] {
                     e.register(destructor, |_, _| ret(0));
                 }
                 vec![]

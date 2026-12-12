@@ -5766,6 +5766,7 @@ fn xd_set_audio_buoy_marker() {
     Diff::new(entry!(0x0041_94b0, extra_data::access::set_audio_buoy_marker(u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .xd_setter(0x91, XD_VALUES)
+        .goes_by_address(&[0x007b_3fa0])
         .run()
         .assert_same();
 }
@@ -7395,6 +7396,7 @@ fn xf_load_chunk() {
     .goes_by_address(XF_FORMS)
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0060_ce80])
+    .goes_by_address(&[0x0067_c690])
     .max_cases(XF_LOAD_SEEDS.len() * XF_CHUNKS.len())
     .inputs(&[Input::Of(XF_LOAD_SEEDS), Input::Of(XF_CHUNKS)])
     .setup(|e, case| xf_load_world(e, case.word(0), case.word(1)))
@@ -7515,6 +7517,7 @@ fn xf_init_item() {
     .xf_case()
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0040_48e0])
     .inputs(&[Input::Of(XF_LIST_SEEDS)])
     .setup(|e, case| {
         let words = xf_list_world(e, case.word(0));
@@ -7532,6 +7535,13 @@ fn xf_save_list() {
         .goes_by_address(BATCH_NATIVES)
         .xf_case()
         .goes_by_address(&[0x0060_ce80])
+        .goes_by_address(&[
+            0x0040_47f0,
+            0x0040_48e0,
+            0x0043_8c10,
+            0x0058_9560,
+            0x0067_dc80,
+        ])
         .inputs(&[Input::Of(XF_LIST_SEEDS)])
         .setup(|e, case| vec![xf_list_world(e, case.word(0))[0]])
         .run()
@@ -10734,6 +10744,7 @@ fn xp_activate_text() {
     Diff::new(entry!(0x0041_ec80, extra_data::links::activate_text(u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .xd_sound_getter(0x53)
+        .goes_by_address(&[0x0040_47f0])
         .run()
         .assert_same();
 }
@@ -12509,6 +12520,7 @@ fn xq_first_string_to() {
     Diff::new(entry!(0x0042_8070, extra_data::classes::first_string_to(u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .extra_data_case_but(0x0042_8070)
+        .goes_by_address(&[0x0040_47f0])
         .setup(|e, _| {
             xd_stand_ins(e);
             vec![xd_block(e, 0x20, 0x11), xd_block(e, 0x10, 0x22)]
@@ -12522,6 +12534,7 @@ fn xq_second_string_to() {
     Diff::new(entry!(0x0042_80b0, extra_data::classes::second_string_to(u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .extra_data_case_but(0x0042_80b0)
+        .goes_by_address(&[0x0040_47f0])
         .setup(|e, _| {
             xd_stand_ins(e);
             vec![xd_block(e, 0x20, 0x11), xd_block(e, 0x10, 0x22)]
@@ -19543,6 +19556,7 @@ fn xr_activate_ref_compare() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_3a20, 0x53, 8)
+    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }
@@ -19556,6 +19570,7 @@ fn xr_activate_ref_copy() {
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_3b70, 0x53, 8)
     .goes_by_address(&[0x0040_1030, 0x0063_f7b0])
+    .goes_by_address(&[0x0040_48e0])
     .run()
     .assert_same();
 }
@@ -21462,6 +21477,7 @@ fn p3_string_set() {
         0x0040_1460,
         0x0055_9450,
     ])
+    .goes_by_address(&[0x0040_48e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         p3_world(e);

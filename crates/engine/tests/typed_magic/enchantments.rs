@@ -606,6 +606,7 @@ fn magic_enchantment_is_valid_effect_biped_flag() {
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
     .goes_by_address(&[BIPED_FLAG])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(&[1]),
         Input::Of(&[0, 1]),

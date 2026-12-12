@@ -1604,6 +1604,7 @@ fn main_entry() {
             0x00af_f100,
             0x00b0_0a00,
         ])
+        .goes_by_address(&[0x008a_8150])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -3714,6 +3715,7 @@ fn main_p2_constructors() {
     Diff::new(entry!(0x0087_7a10, main_p2::fn_00877a10(Ptr) -> u32))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0044_f650])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);

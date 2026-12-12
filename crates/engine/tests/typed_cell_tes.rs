@@ -1936,7 +1936,6 @@ fn fn_00454450_leaves_the_interior() {
                     0x0082_5c00,
                     0x00a5_a040,
                     0x0070_38b0,
-                    0x0040_8da0,
                     0x0052_d3b0,
                     0x006c_0720,
                     0x006c_39c0,
@@ -1964,7 +1963,6 @@ fn tes_test_all_cells_starts_and_stops_the_run() {
     .inputs(&[Input::Of(&[0xffff_ffff, 0])])
     .setup(|e, case| {
         let this = grid_world(e);
-        silence(e, &[0x0043_b2b0]);
         e.mem.set_u8(this + 0x51, 0);
         vec![this, case.word(0)]
     })

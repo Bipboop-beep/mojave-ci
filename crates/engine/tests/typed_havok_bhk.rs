@@ -187,12 +187,15 @@ mod phantom_area {
         let cinfo = e.mem.alloc(0x50);
         e.register_double(0x0900_00b4, move |_, _| answer(cinfo));
         const PREPARE: u32 = 0x00a6_45b0;
-        const LOAD: u32 = 0x00c8_7650;
+        const LOAD: u32 = 0x00a5_d610;
+        const READ_CINFO: u32 = 0x0900_00ac;
         const SAVE: u32 = 0x00c8_7850;
         const DESCRIBE: u32 = 0x0900_00a8;
         const RELEASE: u32 = 0x0900_00a4;
         const SAVE_LINK: u32 = 0x0900_0030;
-        for address in [PREPARE, LOAD, SAVE, DESCRIBE, RELEASE, SAVE_LINK] {
+        for address in [
+            PREPARE, LOAD, SAVE, READ_CINFO, DESCRIBE, RELEASE, SAVE_LINK,
+        ] {
             e.register(address, nothing);
         }
         let router = e.mem.alloc(0x14);
@@ -201,7 +204,12 @@ mod phantom_area {
         let this = object(
             e,
             0x18,
-            &[(0xb4, 0x0900_00b4), (0xa8, DESCRIBE), (0xa4, RELEASE)],
+            &[
+                (0xb4, 0x0900_00b4),
+                (0xac, READ_CINFO),
+                (0xa8, DESCRIBE),
+                (0xa4, RELEASE),
+            ],
             &[],
         );
         for lane in 0..8u32 {
@@ -804,6 +812,7 @@ mod actions_area {
             actions::bhk_binary_action_link_object(Ptr, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x00a8_9af0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let first = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x20) };
@@ -4904,6 +4913,7 @@ mod blend_controller_area {
                 bc::bhk_breakable_constraint_link_object(Ptr<bc::BhkBreakableConstraint>, Ptr)
             ))
             .hk()
+            .goes_by_address(&[0x00a8_9af0])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 e.register(CREATE_CINFO_SLOT, |e, a| {
@@ -6036,10 +6046,7 @@ mod blend_controller_area {
         const CONSTRAINT_COUNT: u32 = 0x0126_8188;
         const ADD_REFERENCE: u32 = 0x00c9_0510;
         const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-        const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
         const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-        const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
-        const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
         const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
         const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
         const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
@@ -6179,7 +6186,10 @@ mod blend_controller_area {
             .setup(|e, _| {
                 e.map(CONSTRAINT_COUNT, 4);
                 e.set_global(CONSTRAINT_COUNT, 3u32);
-                quiet(e, &[SERIALIZABLE_KILL, SERIALIZABLE_DESTRUCT]);
+                const TABLE: u32 = 0x0108_febc;
+                const DISPOSE: u32 = 0x0900_00a4;
+                put_vtable_at(e, TABLE, &[(0xa4, DISPOSE)]);
+                quiet(e, &[DISPOSE, SERIALIZABLE_DESTRUCT]);
                 vec![e.mem.alloc(0x20)]
             })
             .run()
@@ -6195,8 +6205,10 @@ mod blend_controller_area {
             .hk()
             .inputs(&[Input::Of(&[0])])
             .setup(|e, _| {
-                quiet(e, &[SERIALIZABLE_LOAD_BINARY]);
-                vec![e.mem.alloc(0x20), 0x2000]
+                const LOAD: u32 = 0x00a5_d610;
+                const READ_CINFO: u32 = 0x0900_00ac;
+                quiet(e, &[LOAD, READ_CINFO]);
+                vec![slot_object(e, &[(0xac, READ_CINFO)]), 0x2000]
             })
             .run()
             .assert_same();
@@ -6351,12 +6363,13 @@ mod blend_controller_area {
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let cinfo = e.mem.alloc(0x20);
-                let this = constraint_with_cinfo(e, cinfo, &[]);
+                const LINK_CINFO: u32 = 0x0900_00b0;
+                let this = constraint_with_cinfo(e, cinfo, &[(0xb0, LINK_CINFO)]);
                 let first = e.mem.alloc(0x20);
                 e.mem.set_u32(first + 8, 0xaaa);
                 let second = e.mem.alloc(0x20);
                 e.mem.set_u32(second + 8, 0xbbb);
-                quiet(e, &[STREAM_BEFORE_LINKS, SERIALIZABLE_LINK_OBJECT]);
+                quiet(e, &[STREAM_BEFORE_LINKS, LINK_CINFO]);
                 let mut queue = match c.word(0) {
                     0 => vec![second, first],
                     1 => vec![0, first],

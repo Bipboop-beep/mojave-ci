@@ -498,6 +498,7 @@ fn actor_p5_locomotion_lists() {
         },
     )
     .goes_by_address(&[0x0083_97d0])
+    .goes_by_address(&[0x0044_6390])
     .control_words(&[OTHER_THREADS])
     .run()
     .assert_same();
@@ -510,6 +511,7 @@ fn actor_p5_locomotion_lists() {
         |_, w, case| vec![w.actor, case.word(1), case.word(2)],
     )
     .goes_by_address(&[0x0083_97d0])
+    .goes_by_address(&[0x0044_6390])
     .control_words(&[OTHER_THREADS])
     .run()
     .assert_same();
@@ -525,6 +527,7 @@ fn actor_p5_locomotion_refresh() {
         vec![w.actor, case.word(1)]
     })
     .goes_by_address(&[0x0083_97d0])
+    .goes_by_address(&[0x0044_6390])
     .control_words(&[OTHER_THREADS])
     .run()
     .assert_same();

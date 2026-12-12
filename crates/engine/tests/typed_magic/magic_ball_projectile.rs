@@ -99,7 +99,6 @@ const NODE_UPDATE: u32 = 0x00a5_9c60;
 const MAGIC_LIGHT_DESTRUCTOR: u32 = 0x0081_c240;
 const MAGIC_LIGHT_CONSTRUCTOR: u32 = 0x0081_bf80;
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
-const MAGIC_LIGHT_FADE: u32 = 0x0081_c470;
 const MAGIC_LIGHT_TRANSFER: u32 = 0x0081_c4a0;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
 const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
@@ -634,6 +633,7 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
         0x0044_0490,
         0x0065_3270,
     ])
+    .goes_by_address(&[0x0043_8170])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -786,6 +786,7 @@ fn controller_setup_reuses_or_builds_one() {
         .goes_by_address(&[0x0052_5420])
         .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
         .goes_by_address(&[0x0057_b1d0])
+        .goes_by_address(&[0x004a_3a20])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
@@ -820,6 +821,7 @@ fn update_flies_and_stops_beyond_the_distance() {
             0x0093_06d0,
         ])
         .goes_by_address(&[0x0050_8100, 0x0050_8120])
+        .goes_by_address(&[0x0043_8170])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::F32])
         .setup(|e, case| {
             world(e);
@@ -902,6 +904,7 @@ fn explode_scales_moves_and_finds_targets() {
     .goes_by_address(&[0x0081_f000, 0x008c_e390])
     .goes_by_address(&[0x004f_d400])
     .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
+    .goes_by_address(&[0x0043_8170])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .goes_by_address(&[
         0x0081_0f90,
@@ -1054,7 +1057,6 @@ fn init_load_game_remakes_the_light() {
             SEQUENCE_SET_FLOAT,
             UPDATE_DATA_INIT,
             NODE_UPDATE,
-            MAGIC_LIGHT_FADE,
             MAGIC_LIGHT_SET_FLOAT,
         ] {
             e.register(addr, ok);
@@ -1107,6 +1109,7 @@ fn finish_init_load_game_sets_the_collision_filter() {
         0x0093_1ed0,
         0x0093_2520,
     ])
+    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         world(e);

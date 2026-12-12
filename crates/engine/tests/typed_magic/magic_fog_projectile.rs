@@ -256,6 +256,7 @@ fn constructor_initialises_the_fog() {
     .family(&engine_typed::draw_f::DRAW_F)
 .goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
 .goes_by_address(&[0x0058_6150])
+.goes_by_address(&[0x0081_c470])
 .control_words(&super::ROUNDING_BY_THREAD)
     .goes_by_address(&[0x0040_3e20, 0x0041_8900, 0x0041_a250, 0x0048_3710, 0x0057_0f70, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
@@ -393,6 +394,7 @@ fn particles_are_scaled_through_the_tree() {
         .goes_by_address(&[0x0063_9aa0])
         .goes_by_address(&[0x0075_9450, 0x0098_adb0])
         .goes_by_address(&[0x004a_7bd0])
+        .goes_by_address(&[0x0044_4020, 0x004d_7d50])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let is_system = case.word(0) != 0;
@@ -458,6 +460,7 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
             0x00a5_9c60,
         ])
         .goes_by_address(&[0x0098_adb0])
+        .goes_by_address(&[0x0043_8170])
         .control_words(&super::ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -537,6 +540,7 @@ fn controller_setup_asks_the_reference_first() {
         .goes_by_address(&[0x0052_5420])
         .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
         .goes_by_address(&[0x0057_b1d0])
+        .goes_by_address(&[0x004a_3a20, 0x005d_be10])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -796,6 +800,7 @@ fn init_load_game_resolves_the_records() {
     ])
     .goes_by_address(&[0x004f_d400, super::SAVE_VERSION])
     .goes_by_address(&[0x004f_d380])
+    .goes_by_address(&[0x0081_c470, 0x0081_ea40])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_node = case.word(0) != 0;
@@ -862,6 +867,7 @@ fn finish_init_load_game_sets_the_filter() {
         0x0093_1ed0,
         0x0093_2520,
     ])
+    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_controller = case.word(0) != 0;

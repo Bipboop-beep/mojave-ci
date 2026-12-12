@@ -516,6 +516,10 @@ const BY_ADDRESS: &[u32] = &[
     0x004a_ae30,
     0x0067_f030,
     0x0067_f3c0,
+    0x0044_6390,
+    0x0067_f110,
+    0x0067_f1f0,
+    0x007b_3fa0,
 ];
 
 type Words = fn(&World, &Case) -> Vec<u32>;

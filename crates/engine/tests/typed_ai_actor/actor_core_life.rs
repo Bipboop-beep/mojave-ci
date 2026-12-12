@@ -275,6 +275,12 @@ const BY_ADDRESS: &[u32] = &[
     0x004f_d380,
     0x0048_1610,
     0x0081_5300,
+    0x0043_8170,
+    0x0046_a010,
+    0x004a_3a20,
+    0x005b_a130,
+    0x005b_a310,
+    0x005b_a4f0,
 ];
 
 /// The stand-ins (each tag answers its word) and the exe's pages.
@@ -319,7 +325,7 @@ fn stand_ins(e: &mut Engine) {
         0x0043_d4d0 => 0x1b, 0x0087_a730 => 0x1c, 0x0040_fc90 => 0x1d,
         0x0044_edb0 => 0x1e, 0x005f_65d0 => 0x1f, 0x005a_e3d0 => 0x20, 0x0093_34b0 => 0x21,
         0x0041_a250 => 0x22, 0x0041_8890 => 0x24, 0x00ad_8ce0 => 0x25,
-        0x00ad_8d10 => 0x26, 0x0083_5980 => 0x27, 0x0040_77c0 => 0x28, 0x0093_a660 => 0x29,
+        0x00ad_8d10 => 0x26, 0x0083_5980 => 0x27, 0x0040_77c0 => 0x28,
         0x0090_6050 => 0x2c,
         0x0042_26e0 => 0x2e, 0x0082_4970 => 0x2f, 0x0066_e100 => 0x30,
         0x0097_6680 => 0x32, 0x0096_f600 => 0x33, 0x00b4_f5c0 => 0x35,
@@ -426,7 +432,8 @@ fn world(e: &mut Engine, seed: u32) -> World {
     stand_ins(e);
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ u64::from(seed).wrapping_mul(0x2545_f491));
     const PERCEIVED_ACTORS: u32 = 0xd48;
-    const PLAYER_BYTES: u32 = PERCEIVED_ACTORS + 4;
+    const COMBAT_GROUP: u32 = 0xd64;
+    const PLAYER_BYTES: u32 = COMBAT_GROUP + 4;
     let actor = object(e, PLAYER_BYTES);
     let process = object(e, 0x800);
     let player = if seed % 5 == 0 {
@@ -436,6 +443,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
     };
     e.mem.set_u32(PLAYER, player);
     e.mem.set_u32(player + PERCEIVED_ACTORS, 0);
+    e.mem.set_u32(player + COMBAT_GROUP, 0);
     // The actor: its process, form, form id, slot 0x360 (the combat clear's first test; the combat
     // byte stays 0, so neither `Actor::StopCombat` nor the essential actor's restore runs), turret
     // byte, ragdoll controller, penetration utility, combat arrays and mover.

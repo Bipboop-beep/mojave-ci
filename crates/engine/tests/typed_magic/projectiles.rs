@@ -118,6 +118,7 @@ fn magic_ball_projectile_construct() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0092_eb50])
+    .goes_by_address(&[0x0046_a010])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0);
@@ -162,6 +163,7 @@ fn magic_bolt_projectile_construct() {
         0x0066_b0d0,
         0x0092_eb50,
     ])
+    .goes_by_address(&[0x0046_a010])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0);
@@ -228,6 +230,7 @@ fn member_high_half() {
     Diff::new(entry!(0x0081_9250, projectiles::member_high_half(Ptr) -> u32))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0043_b4f0])
+        .goes_by_address(&[0x004a_3a20])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);
@@ -254,6 +257,7 @@ fn magic_fog_projectile_construct() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0092_eb50])
+    .goes_by_address(&[0x0046_a010])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0);
@@ -328,6 +332,7 @@ fn magic_projectile_construct() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0092_eb50])
+    .goes_by_address(&[0x0046_a010])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0x0081_dbb0);
@@ -407,6 +412,7 @@ fn apply_impulse() {
         0x009d_9f40,
         0x00c9_c1d0,
     ])
+    .goes_by_address(&[0x004b_5400])
     .inputs(&[
         Input::Of(&[2, 8, 10, 14, 29, 3]),
         Input::Of(&[0x3f80_0000, 0xc000_0000]),

@@ -1375,6 +1375,7 @@ fn region_initialization_resolves_world_and_visits_data_until_empty() {
     Diff::new(entry!(0x004f_0f80, region::init_region(Ptr)))
         .record()
         .ignore_calls(&[0x0047_c850, 0x0046_0140])
+        .goes_by_address(&[0x0058_6280])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(NODE_COUNTS)])
         .setup(|e, case| {
             install_sound_records(e, 0, 7);
@@ -1939,6 +1940,7 @@ fn weather_load_restores_warnings_and_reports_only_signed_count_growth_with_a_fo
         region::load_weather_data(Ptr, Ptr, Ptr)
     ))
     .record()
+    .goes_by_address(&[0x0043_b2b0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let (before, after) = match case.word(1) {
@@ -2662,6 +2664,7 @@ fn landscape_accessors_cover_missing_empty_equal_and_different_names() {
     };
     Diff::new(entry!(0x004f_2a70, region::get_canopy_texture(Ptr, Ptr) -> u32))
         .with(check)
+        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_2ab0, region::set_canopy_texture(Ptr, Ptr) -> bool))
@@ -3456,10 +3459,6 @@ impl RegionDiff for Diff {
 
 fn install_record_resources(e: &mut Engine, fail_on: u32) {
     install_lists(e);
-    // The failed texture allocation still passes the string at null + WORD_SIZE.
-    if fail_on != 0 {
-        e.map(0, 0x1000);
-    }
     let mut allocations = 0;
     e.register_double(ALLOCATE, move |e, a| {
         allocations += 1;
@@ -3508,6 +3507,14 @@ fn install_record_resources(e: &mut Engine, fail_on: u32) {
     e.put_vtable(TEST_VTABLE, &slots);
 }
 
+fn install_texture_resources(e: &mut Engine, fail_on: u32) {
+    install_record_resources(e, fail_on);
+    // The failed texture allocation still passes the string at null + WORD_SIZE.
+    if fail_on != 0 {
+        e.map(0, 0x1000);
+    }
+}
+
 fn record_source(e: &mut Engine) -> u32 {
     let source = dirty_region(e, RECORD_SIZE);
     e.mem.set_u32(source, TEST_VTABLE);
@@ -3536,7 +3543,7 @@ fn record_constructors_initialize_only_their_own_members() {
         diff.record()
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, case| {
-                install_record_resources(e, case.word(0));
+                install_texture_resources(e, case.word(0));
                 vec![dirty_region(e, RECORD_SIZE)]
             })
     };
@@ -3560,7 +3567,7 @@ fn record_copy_constructors_keep_source_aliasing_and_allocation_failures() {
         diff.record()
             .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
             .setup(|e, case| {
-                install_record_resources(e, case.word(0));
+                install_texture_resources(e, case.word(0));
                 let source = record_source(e);
                 let this = if case.word(1) == 0 {
                     dirty_region(e, RECORD_SIZE)
@@ -3577,6 +3584,7 @@ fn record_copy_constructors_keep_source_aliasing_and_allocation_failures() {
     };
     Diff::new(entry!(0x004f_2870, region::copy_construct_landscape_data(Ptr, Ptr) -> Ptr))
         .with(check)
+        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_3d50, region::copy_construct_map_data(Ptr, Ptr) -> Ptr))
@@ -3595,12 +3603,13 @@ fn record_copies_handle_outer_and_inner_allocation_failures() {
         diff.record()
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
-                install_record_resources(e, case.word(0));
+                install_texture_resources(e, case.word(0));
                 vec![record_source(e)]
             })
     };
     Diff::new(entry!(0x004f_2b10, region::copy_landscape_data(Ptr) -> Ptr))
         .with(check)
+        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_3f80, region::copy_map_data(Ptr) -> Ptr))
@@ -3665,7 +3674,7 @@ fn record_deleting_destructors_test_only_the_low_flag() {
                 e.mem.set_u32(member, TEST_VTABLE);
                 e.mem
                     .set_u32(this + MEMBER, if case.word(1) == 0 { 0 } else { member });
-                if address == 0x004f_1f40 {
+                if matches!(address, 0x004f_1f40 | 0x004f_50b0) {
                     linked_nodes(e, this + MEMBER, case.word(1));
                 }
                 vec![this, case.word(0)]

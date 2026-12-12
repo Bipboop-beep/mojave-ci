@@ -415,6 +415,7 @@ fn actor_p2_trap_weapon_hit_decals() {
     .stack_bytes(0x80)
     .goes_by_address(&[0x0059_8040, 0x008d_01e0])
     .goes_by_address(&[0x004a_b220, 0x004f_d400])
+    .goes_by_address(&[0x004a_3fe0, 0x0095_0a10, 0x0095_0b00])
     .inputs(&[Input::Of(&WEAPON_SCENARIOS)])
     .setup(|e, case| {
         let scenario = case.word(0);

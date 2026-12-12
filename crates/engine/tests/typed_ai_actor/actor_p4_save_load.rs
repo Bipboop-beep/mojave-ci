@@ -124,6 +124,8 @@ const BY_ADDRESS: &[u32] = &[
     0x0055_f5b0,
     0x0093_7b30,
     0x0061_cc40,
+    0x0043_7bd0,
+    0x005b_9b00,
 ];
 
 /// What the module reads in place: the save/load game's version (and its blocks test), position

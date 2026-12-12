@@ -50,9 +50,6 @@ const CELL_UPDATE_TERRAIN: u32 = 0xd2;
 const CELL_INTERIOR_DATA: u32 = 0x28;
 /// The cell's node, child 4 of its 3D (`005497a0`): by address.
 const CELL_CHILD_4: u32 = 0x0054_97a0;
-/// The exterior world's pointer (`TESObjectCELL::spExteriorWorld`, read through `00559450` by
-/// `00451010`).
-const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
 /// The slots the update calls: the water's 0xc4, a node's `Update(data, 0)` 0xa8, a form's
 /// emittance colour 0xc0.
 const SLOT_WATER: u32 = 0xc4;
@@ -547,7 +544,11 @@ pub fn cell_havok_world(e: &mut Engine, cell: u32) -> u32 {
             extra_data::cell_data::havok_world(e, cell.wrapping_add(CELL_INTERIOR_DATA))
         )
     } else {
-        e.mem.u32(EXTERIOR_WORLD)
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_1010,
+            crate::cell_refs::methods::tes_read_global_exterior_world(e)
+        )
     }
 }
 
