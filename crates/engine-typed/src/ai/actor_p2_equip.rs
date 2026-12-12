@@ -124,7 +124,6 @@ const PLAYER_NOTIFY_EQUIPPED: u32 = 0x0095_ea30;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const PIPBOY_REFRESH: u32 = 0x007f_a990;
 const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
-const PLAYER_STATE_SET: u32 = 0x005c_4210;
 const MARKER_ANGLE: u32 = 0x0056_8650;
 const FURNITURE_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
@@ -870,7 +869,15 @@ pub fn put_in_chair_bed_quick(
         game_update::readers::third_person(e, player)
     );
     if is_player {
-        e.call(PLAYER_STATE_SET, &args![player, 1u32]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_4210,
+            crate::scripts::lifecycle::tesscriptfunctions_initialize_field_64c(
+                e,
+                crate::word_as(player),
+                1u8
+            )
+        );
     }
     let animation = e.vcall(actor, 0x1e4, &[]).u32();
     if animation == 0
@@ -1028,7 +1035,15 @@ pub fn put_in_chair_bed_quick(
             0
         };
         if is_player && saved_state == 0 {
-            e.call(PLAYER_STATE_SET, &args![player, 0u32]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_4210,
+                crate::scripts::lifecycle::tesscriptfunctions_initialize_field_64c(
+                    e,
+                    crate::word_as(player),
+                    0u8
+                )
+            );
         }
         placed
     })
@@ -1053,7 +1068,15 @@ pub fn get_out_of_furniture_quick(e: &mut Engine, this: Ptr) {
         game_update::readers::third_person(e, player)
     );
     if is_player {
-        e.call(PLAYER_STATE_SET, &args![player, 1u32]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_4210,
+            crate::scripts::lifecycle::tesscriptfunctions_initialize_field_64c(
+                e,
+                crate::word_as(player),
+                1u8
+            )
+        );
     }
     let animation = e.vcall(actor, 0x1e4, &[]).u32();
     if animation != 0 {
@@ -1154,7 +1177,15 @@ pub fn get_out_of_furniture_quick(e: &mut Engine, this: Ptr) {
         mobile_object::set_chase_bip(e, Ptr::new(actor), 0u8)
     );
     if is_player && saved_state == 0 {
-        e.call(PLAYER_STATE_SET, &args![player, 0u32]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_4210,
+            crate::scripts::lifecycle::tesscriptfunctions_initialize_field_64c(
+                e,
+                crate::word_as(player),
+                0u8
+            )
+        );
     }
 }
 

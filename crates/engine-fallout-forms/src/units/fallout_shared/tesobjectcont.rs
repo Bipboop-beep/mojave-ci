@@ -369,7 +369,7 @@ fn message_time(e: &mut Engine) -> u32 {
 fn unlock(e: &mut Engine, reference: Ptr) {
     let extra = e.call(0x0056_91f0, &args![reference]).u32();
     if extra != 0 {
-        fn_00517360(e, Ptr::new(extra));
+        e.call(0x0051_7360, &engine_core::args![Ptr::<()>::new(extra)]);
         e.call(0x0057_89b0, &args![reference]);
     }
 }

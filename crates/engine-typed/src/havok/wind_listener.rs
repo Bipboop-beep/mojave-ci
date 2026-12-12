@@ -22,7 +22,6 @@ fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine,
 /// Vtable of `bhkWindListener`.
 const VTABLE_WIND_LISTENER: u32 = 0x010c_4b2c;
 /// The destructor body (`005545f0`, thiscall on `this`).
-const DESTRUCTOR_BODY: u32 = 0x0055_45f0;
 /// `MemoryManager::Deallocate` (`00aa4060`, thiscall `(block)`) on the manager `011f6238`.
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -59,7 +58,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// `bhkWaterListener`): runs the destructor body `005545f0` and, when bit 0 of `flags` is set,
 /// hands the block to `MemoryManager::Deallocate`. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(DESTRUCTOR_BODY, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_45f0,
+        crate::cell_refs::lifecycle::tesobjectcell_destruct_2(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

@@ -953,7 +953,6 @@ pub fn bhk_blend_collision_object_add_viewer_strings(e: &mut Engine, this: Ptr, 
 
 // ---- havok-002: bhkBlendCollisionObjectAddRotation (00c8ff70-00c90240) ----
 
-const ADD_ROTATION_BASE_DESTRUCTOR: u32 = 0x00c8_1550;
 /// `bhkNiCollisionObject::SetWorldObject` (Xbox PDB, `00c6b980`, `(this, object)`).
 const SET_WORLD_OBJECT: u32 = 0x00c6_b980;
 /// The matrix product at `0043f8d0` (`this` = the left operand, `(result, right)`; answers
@@ -1077,7 +1076,11 @@ pub fn bhk_blend_collision_object_add_rotation_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     e.mem.set_u32(this.addr(), ADD_ROTATION_VTABLE);
-    e.call(ADD_ROTATION_BASE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_1550,
+        crate::havok::lifecycle::destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

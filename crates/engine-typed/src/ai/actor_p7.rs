@@ -129,12 +129,9 @@ const PACKAGE_SET_FLAG_2: u32 = 0x0082_6b40;
 const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
 /// `PackageLocation`'s constructor (0xc bytes), `SetLocReference` and deleting destructor, and
 /// the package target's deleting destructor (`007b3fa0`).
-const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
-const SET_LOC_REFERENCE: u32 = 0x0067_f3c0;
 const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
 /// The comparison `008c1680` searches the member array with.
 const ARRAY_COMPARE_CALLBACK: u32 = 0x009a_3830;
-const SIMPLE_ARRAY_DESTRUCTOR_BODY: u32 = 0x008c_1cb0;
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0108_4fec;
 /// The combat controller's flag (`00981420`) and group (`004fb070`), and the group's fills of the
 /// target and member arrays (`00986760`, `00986b00`).
@@ -431,7 +428,12 @@ fn new_location(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(PACKAGE_LOCATION_CONSTRUCTOR, &args![block]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f030,
+        crate::forms::lifecycle::package_location_package_location(e, crate::word_as(block))
+    )
+    .addr()
 }
 
 /// A new `PackageTarget` (`operator new(0x10)` and its constructor), or 0.
@@ -461,7 +463,15 @@ fn place_of(e: &mut Engine, record: u32, reference: u32) -> u32 {
 fn locate_package(e: &mut Engine, package: u32, record: u32, reference: u32) {
     let location = new_location(e);
     let place = place_of(e, record, reference);
-    e.call(SET_LOC_REFERENCE, &args![location, place]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f3c0,
+        crate::forms::lifecycle::package_location_set_loc_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(place)
+        )
+    );
     typed_call!(
         forms::FAMILY,
         0x0067_1d30,
@@ -2234,7 +2244,11 @@ pub fn release_hit_data_pointer(e: &mut Engine, this: Ptr) {
 /// `BSSimpleArray<Actor *, 1024>`'s deleting destructor (`thiscall`, `RET 4`): its body
 /// (`008c1cb0`), and the block freed when bit 0 of `flags` is set; answers `this`.
 pub fn delete_actor_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(SIMPLE_ARRAY_DESTRUCTOR_BODY, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x008c_1cb0,
+        super::lifecycle::destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             draw_f::FAMILY,

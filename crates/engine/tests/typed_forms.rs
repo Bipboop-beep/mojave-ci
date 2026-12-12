@@ -2836,12 +2836,6 @@ fn actor_world(e: &mut Engine) {
         }
         ret(count)
     });
-    e.register(0x0048_1610, |e, a| {
-        let entry = e.mem.alloc(8);
-        e.mem.set_u32(entry + 4, 0x77);
-        e.mem.set_u32(a[0] + 4, entry);
-        ret(a[0])
-    });
     // The save/load game's byte doubles move its buffer position (+0x14) over the stream.
     fn advance(e: &mut Engine, from: u32, n: u32, to_stream: bool) {
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
@@ -14423,15 +14417,6 @@ fn pr_world(e: &mut Engine) {
     });
     e.register(PR_FN + 0x10c, |e, a| pr_words_differ(e, a, &[4]));
     e.register(PR_FN + 0x20c, |e, a| pr_words_differ(e, a, &[0xc]));
-    e.register(0x0047_97c0, |e, a| {
-        e.mem.set_u32(a[0] + 4, 0xdead_0000);
-        ret(a[0])
-    });
-    e.register(0x0047_9790, |e, a| {
-        e.mem.set_u32(a[0], PR_IDLE_VT);
-        e.mem.set_u32(a[0] + 4, 0x7979);
-        ret(a[0])
-    });
     e.register(0x0068_0a70, |e, a| {
         for k in 0..2 {
             let w = e.mem.u32(a[1] + 4 * k);
@@ -14836,13 +14821,6 @@ fn pr_save() {
             pr_world(e);
             record_buffer(e);
             e.mem.set_u8(BIG_ENDIAN, case.word(2) as u8);
-            e.register(0x0067_0760, |e, a| {
-                for k in 0..3 {
-                    let w = e.mem.u32(a[0] + 4 * k);
-                    e.mem.set_u32(a[0] + 4 * k, w.swap_bytes());
-                }
-                ret(0)
-            });
             for callee in [0x0067_f6c0, 0x0068_0910, 0x0067_dc80] {
                 e.register(callee, |_, _| ret(0));
             }
@@ -14889,7 +14867,7 @@ fn pr_file(e: &mut Engine, form_type: u32, chunks: &[(u32, Vec<u8>)], swapped: b
     e.mem.set_u32(file + PR_FILE_COUNT, chunks.len() as u32);
     e.mem
         .set_u32(file + 0x25c, chunks.first().map_or(0, |c| c.1.len() as u32));
-    e.mem.set_u8(file + 0x299, u8::from(swapped));
+    e.mem.set_u8(file + FILE_SWAPPED_AT, u8::from(swapped));
     file
 }
 
@@ -14961,11 +14939,6 @@ fn pr_load_world(e: &mut Engine) {
         e.mem.set_u32(a[0], w.swap_bytes());
         ret(0)
     });
-    e.register(0x0067_0760, |e, a| {
-        let w = e.mem.u32(a[0]);
-        e.mem.set_u32(a[0], w.rotate_left(8));
-        ret(0)
-    });
     e.register(0x0067_f060, |e, a| {
         for k in 0..3 {
             let w = e.mem.u32(a[1] + 4 * k);
@@ -14990,13 +14963,6 @@ fn pr_load_world(e: &mut Engine) {
     e.register(0x0067_c040, data_from::<1>);
     e.register(0x0067_cc20, data_from::<5>);
     e.register(0x0067_cb70, data_from::<6>);
-    e.register(0x0067_bc60, |e, a| {
-        let word = e.mem.u32(a[1]);
-        e.mem.set_u32(a[0], PF_DATA_VTABLE);
-        e.mem.set_u32(a[0] + 4, 0);
-        e.mem.set_u32(a[0] + 8, word);
-        ret(a[0])
-    });
     e.register(0x0068_0960, |_, _| ret(0));
     e.register(0x0067_dd20, |e, a| {
         let at = e.mem.u32(a[1] + PR_FILE_AT);
@@ -16242,13 +16208,6 @@ fn cie_world(e: &mut Engine) {
         }
         Ret::default()
     });
-    e.register(0x0046_2230, |e, a| {
-        for k in 0..2 {
-            let w = e.mem.u32(a[0] + 4 * k);
-            e.mem.set_u32(a[0] + 4 * k, w.swap_bytes());
-        }
-        Ret::default()
-    });
     e.register(0x0040_e9c0, |e, a| {
         let t = a[0];
         ret(u32::from(
@@ -16283,7 +16242,7 @@ fn container_item_extra_load() {
             cie_world(e);
             let file = e.mem.alloc(0x300);
             e.mem.set_u32(file, case.word(0));
-            e.mem.set_u8(file + 0x299, case.word(1) as u8);
+            e.mem.set_u8(file + FILE_SWAPPED_AT, case.word(1) as u8);
             let this = e.mem.alloc(0xc);
             for k in 0..3 {
                 e.mem.set_u32(this + 4 * k, 0x1111_1111 * (k + 1));
@@ -16666,10 +16625,7 @@ fn caravan_thunk_to_two_word_function() {
     ))
     .forms()
     .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| {
-        e.register(0x0061_6640, |_, a| ret(a[0] ^ 0xff));
-        vec![0x1000, 5, 6]
-    })
+    .setup(|e, _| vec![0x1000, 5, 6])
     .run()
     .assert_same();
 }
@@ -16682,10 +16638,7 @@ fn caravan_thunk_to_value_function() {
     ))
     .forms()
     .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| {
-        e.register(0x0059_adb0, |_, a| ret(a[0] ^ 0xff));
-        vec![0x1000, 5]
-    })
+    .setup(|e, _| vec![0x1000, 5])
     .run()
     .assert_same();
 }
@@ -16715,10 +16668,7 @@ fn caravan_thunk_to_flag_test() {
     ))
     .forms()
     .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| {
-        e.register(0x0059_b850, |_, a| ret(a[0] ^ 0xff));
-        vec![0x1000, 5]
-    })
+    .setup(|e, _| vec![0x1000, 5])
     .run()
     .assert_same();
 }
@@ -18330,7 +18280,6 @@ fn media_ammo_effect_load() {
                     ret(u32::from(q.1 < q.0.len()))
                 });
                 e.register(0x0040_1660, |_, _| ret(8));
-                e.register_double(0x0040_1680, move |_, _| ret(swap));
                 e.register(0x0047_2890, |_, _| Ret::default());
                 e.register(0x005a_6b10, |_, _| Ret::default());
                 let this = e.mem.alloc(0x30);
@@ -18339,7 +18288,7 @@ fn media_ammo_effect_load() {
                 e.register(0x0000_10e0, |_, _| Ret::default());
                 let file = file(e, false);
                 e.mem.set_u32(file + 0x25c, 8);
-                e.mem.set_u8(file + 0x299, swap as u8);
+                e.mem.set_u8(file + FILE_SWAPPED_AT, swap as u8);
                 vec![this, file]
             })
             .run()
@@ -18822,10 +18771,7 @@ fn ls_category_load_save_copy_compare() {
             e.register(0x0000_10e0, |_, _| Ret::default());
             let file = file(e, false);
             e.mem.set_u32(file + 0x25c, 8);
-            // The DATA byte is swapped: the file says so, and 00401680 (the translation's
-            // one-line check) says the same.
-            e.mem.set_u8(file + 0x299, 1);
-            e.register(0x0040_1680, |_, _| ret(1));
+            e.mem.set_u8(file + FILE_SWAPPED_AT, 1);
             e.register(0x0048_3710, |_, _| Ret::default());
             vec![this, file]
         })

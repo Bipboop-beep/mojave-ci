@@ -344,7 +344,8 @@ fn load_referenced_object(
 ) {
     let block = e.call(ALLOCATE, &args![0x10u32]).u32();
     let object = if block != 0 {
-        fn_00500910(e, Ptr::new(block)).addr()
+        e.call(0x0050_0910, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };

@@ -139,7 +139,11 @@ fn at(this: u32, offset: u32) -> u32 {
 /// The package flags' 12 bytes swapped (`00670760`) when the records are big-endian.
 fn swap_pack_data(e: &mut Engine, this: u32) {
     if e.mem.u8(BIG_ENDIAN) != 0 {
-        e.call(PACK_DATA_SWAP, &args![at(this, PACK_FLAGS)]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_0760,
+            crate::forms::lifecycle::invoke_field_6(e, crate::word_as(at(this, PACK_FLAGS)))
+        );
     }
 }
 

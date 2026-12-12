@@ -184,18 +184,15 @@ const PAYOUT_STEP: u32 = 0x0102_90b0;
 /// `Menu::StartFadeOut` (`00a1d910`), `Tile::SetInt`-like `00700320` (`RET 8`) and
 /// `Tile::Poke` (`00a01290`, `RET 8`).
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const CASINO_SCRIPT: u32 = 0x0050_4e40;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const GET_FULL_NAME: u32 = 0x0048_2720;
 const SHOW_MESSAGE_FN: u32 = 0x0070_52f0;
 /// The local container the winnings go through: constructor (`00481610`), add (`004818e0`,
 /// `RET 0xc`), give (`004821a0`, `RET 8`) and destructor (`00481680`).
-const CONTAINER_CONSTRUCT: u32 = 0x0048_1610;
 const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_GIVE: u32 = 0x0048_21a0;
 const CONTAINER_DESTRUCT: u32 = 0x0048_1680;
 /// The `BSString` helpers: destroy (`004037d0`) and format (`00406f60`, `cdecl`).
-const STRING_DESTROY: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The controller manager's sequence start (`0047aab0`, `RET 0x18`) and stop (`0047b220`,
 /// `RET 8`), a sequence's length (`00508100`, `ST0`), whether a node is culled (`00456610`,
@@ -1912,11 +1909,19 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
                 .u32();
             let chars = e.mem.u32(text.addr());
             show_message(e, chars, LOST_ICON, sound);
-            e.call(STRING_DESTROY, &args![text]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
         });
     } else if difference > 0 {
         e.with_stack(0xc, |e, container| {
-            e.call(CONTAINER_CONSTRUCT, &args![container]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_1610,
+                crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(container))
+            );
             let casino = e.global::<u32>(CASINO);
             let item = typed_call!(
                 crate::interface::FAMILY,
@@ -1977,7 +1982,11 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
                         .u32();
                     let chars = e.mem.u32(text.addr());
                     show_message(e, chars, WON_ICON, sound);
-                    e.call(STRING_DESTROY, &args![text]);
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_37d0,
+                        crate::magic::lifecycle::destruct(e, crate::word_as(text))
+                    );
                 });
             }
             e.call(CONTAINER_DESTRUCT, &args![container]);
@@ -1985,7 +1994,11 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
     }
     if e.mem.u8(base.wrapping_add(RUN_SCRIPT_ON_EXIT)) != 0 {
         let casino = e.global::<u32>(CASINO);
-        let script = e.call(CASINO_SCRIPT, &args![casino]).u32();
+        let script = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_4e40,
+            crate::forms::lifecycle::query_lookup_form(e, crate::word_as(casino))
+        );
         if script != 0 {
             typed_call!(
                 crate::scripts::FAMILY,

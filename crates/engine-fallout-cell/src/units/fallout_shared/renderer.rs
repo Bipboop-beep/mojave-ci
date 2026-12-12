@@ -1906,7 +1906,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     }
     if found != 0 {
         found = 0;
-        let mut index = u32::from(fn_004dcce0(e, adapter));
+        let mut index = u32::from(e.call(0x004d_cce0, &engine_core::args![adapter]).u16());
         let mut best = index.wrapping_add(1);
         // A local the code compares mode heights with; never set but to 0.
         let floor = 0u32;
@@ -1970,7 +1970,8 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                     };
                     if other_ratio
                         && e.mem.u32(mode.wrapping_add(4)) > e.call(0x004d_c200, &[]).i32() as u32
-                        && (best > u32::from(fn_004dcce0(e, adapter))
+                        && (best
+                            > u32::from(e.call(0x004d_cce0, &engine_core::args![adapter]).u16())
                             || e.mem.u32(mode.wrapping_add(4)) > floor)
                     {
                         best = index;
@@ -1978,14 +1979,16 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                 }
             } else if e.call(0x004d_c1f0, &[]).i32() as u32 == e.mem.u32(mode)
                 && e.call(0x004d_c200, &[]).i32() <= e.mem.u32(mode.wrapping_add(4)) as i32
-                && best > u32::from(fn_004dcce0(e, adapter))
+                && best > u32::from(e.call(0x004d_cce0, &engine_core::args![adapter]).u16())
             {
                 best = index;
             }
         }
-        if found == 0 && best > u32::from(fn_004dcce0(e, adapter)) {
+        if found == 0 && best > u32::from(e.call(0x004d_cce0, &engine_core::args![adapter]).u16()) {
             fn_004dc330(e, MESSAGE_RESOLUTION);
-        } else if found == 0 && best <= u32::from(fn_004dcce0(e, adapter)) {
+        } else if found == 0
+            && best <= u32::from(e.call(0x004d_cce0, &engine_core::args![adapter]).u16())
+        {
             let mode = fn_004dcd00(e, adapter, best);
             let width = e.mem.u32(mode);
             e.set_global(RENDER_WIDTH, width);
@@ -2862,7 +2865,7 @@ pub fn fn_004dd2c0(
         }
         e.call(IMPORT_FREE_LIBRARY, &args![module]);
         if result == 0 {
-            fn_004dd2a0(e, entries_out);
+            e.call(0x004d_d2a0, &engine_core::args![entries_out]);
             e.mem.set_u32(count_out.addr(), 0);
             e.call(FILL_BYTES, &args![info, 0u32, 4u32]);
         }
@@ -2993,7 +2996,10 @@ pub fn fn_004de100(e: &mut Engine) {
                 e.set_global(EYEFINITY_THIRD_WIDTH_011C70F0, copy);
             }
         }
-        fn_004dd2a0(e, Ptr::new(at(SETUP_ENTRIES)));
+        e.call(
+            0x004d_d2a0,
+            &engine_core::args![Ptr::<()>::new(at(SETUP_ENTRIES))],
+        );
     })
 }
 

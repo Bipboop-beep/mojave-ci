@@ -838,7 +838,15 @@ pub fn fn_0087cee0(e: &mut Engine, object: Ptr) -> bool {
 
 // Typed from 0087cfb0
 pub fn actor_havok_sync_parallel_array_task_func(e: &mut Engine, array: Ptr, index: u32) {
-    let entry = e.call(0x0084_4160, &args![array, index]).u32();
+    let entry = typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_4160,
+        crate::main_unit::lifecycle::bgsreconstructformsinallfilesmap_query_array_element(
+            e,
+            crate::word_as(array),
+            crate::word_as(index)
+        )
+    );
     let actor = e.mem.u32(entry);
     if actor == 0 || e.mem.u32(actor + 0xac) == 0 {
         return;

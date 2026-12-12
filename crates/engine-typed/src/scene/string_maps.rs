@@ -30,7 +30,6 @@ const SLOT_SET_VALUE: u32 = 0xc;
 /// hash (`thiscall(byte, hash)`), the map's removal of every item (`thiscall`) and the block free
 /// (`cdecl(block)`).
 const ALLOCATE: u32 = 0x00aa_1070;
-const COPY_STRING: u32 = 0x0040_4d80;
 const HASH_STEP: u32 = 0x0065_9210;
 const REMOVE_ALL: u32 = 0x0043_8af0;
 const FREE: u32 = 0x00aa_10f0;
@@ -117,7 +116,16 @@ pub fn set_value(e: &mut Engine, this: Ptr, item: u32, key: u32, value: u32) {
         let copy = e.call(ALLOCATE, &args![size]).u32();
         e.mem.set_u32(item + ITEM_KEY, copy);
         let dest = e.mem.u32(item + ITEM_KEY);
-        e.call(COPY_STRING, &args![dest, size, key]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_4d80,
+            crate::magic::lifecycle::effectitem_query(
+                e,
+                crate::word_as(dest),
+                crate::word_as(size),
+                crate::word_as(key)
+            )
+        );
     } else {
         e.mem.set_u32(item + ITEM_KEY, key);
     }

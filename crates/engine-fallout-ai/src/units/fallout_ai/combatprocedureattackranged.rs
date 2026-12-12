@@ -416,7 +416,9 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
                 1 => {
                     if bursts {
                         if !e.call(TIMER_RUNNING, &args![t + FIRING_TIMER]).bool() {
-                            let stamp = fn_009d1b70(e, combat_state, ebp - 0xfc);
+                            let stamp = e
+                                .call(0x009d_1b70, &engine_core::args![combat_state, ebp - 0xfc])
+                                .u32();
                             let last = e.call(TIMESTAMP_TIME, &args![stamp]).f64();
                             let never = -x87_load32(e.global::<u32>(LARGEST_FLOAT));
                             // FUCOMPP; TEST AH,0x44; JNP: only when the time

@@ -145,7 +145,6 @@ const HAS_FLAMES_CONDITION: u32 = 0x005a_1b80;
 const GET_OPEN_STATE_CONDITION: u32 = 0x005a_1c30;
 /// `thiscall` on the player (unnamed, the unit; `hours,
 /// 1`): stores `hours` at `+0x654` and the byte `1` at `+0x658`.
-const PLAYER_SET_SLEEP_HOURS: u32 = 0x005c_1a00;
 /// `PlayerCharacter::SetSelectedSpell` (Xbox PDB), `thiscall` (`magic item`
 /// or 0).
 const PLAYER_SET_SELECTED_SPELL: u32 = 0x0094_c8e0;
@@ -1409,7 +1408,16 @@ pub fn script_wake_up_pc_function(e: &mut Engine, a: ScriptArgs) -> bool {
     ) != 0)
     {
         let hours = (hours as i32).max(0) as u32;
-        e.call(PLAYER_SET_SLEEP_HOURS, &args![player, hours, 1u32]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_1a00,
+            crate::scripts::lifecycle::tesscriptfunctions_initialize_field_654(
+                e,
+                crate::word_as(player),
+                crate::word_as(hours),
+                1u8
+            )
+        );
         if hours == 0 {
             typed_call!(
                 crate::interface::FAMILY,

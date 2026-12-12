@@ -21,7 +21,6 @@ use crate::native::Real;
 
 /// `~bhkSimpleShapePhantom` (`00c9eec0`), its `Init` (`00c9f050`) and `GetViewerStrings`
 /// (`00c9f270`).
-const SIMPLE_SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eec0;
 const SIMPLE_SHAPE_PHANTOM_INIT: u32 = 0x00c9_f050;
 const SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f270;
 /// `hkColor::rgbFromChars` (`00cabb00`, cdecl: four bytes) and `bhkWorld::SetDebugObjectColor`
@@ -72,7 +71,11 @@ fn load_quiet(e: &Engine, address: u32) -> f32 {
 /// `~bhkSimpleShapePhantom` (`00c9eec0`).
 pub fn bhk_collision_box_destructor(e: &mut Engine, this: Ptr<BhkCollisionBox>) {
     e.mem.set_u32(this.addr(), COLLISION_BOX_VTABLE);
-    e.call(SIMPLE_SHAPE_PHANTOM_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_eec0,
+        crate::havok::lifecycle::bhk_simple_shape_phantom_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cbe890

@@ -2836,7 +2836,8 @@ fn escort_build_path(
     e.call(PATHING_REQUEST_SET_GOAL, &args![held, location]);
     let memory = e.call(OPERATOR_NEW, &args![0x1cu32]).u32();
     let queue = if memory != 0 {
-        fn_008df900(e, Ptr::new(memory)).addr()
+        e.call(0x008d_f900, &engine_core::args![Ptr::<()>::new(memory)])
+            .u32()
     } else {
         0
     };

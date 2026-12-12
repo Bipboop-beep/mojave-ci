@@ -424,7 +424,7 @@ pub fn image_space_modifier_instance_scalar_deleting_destructor(
     this: Ptr<Base>,
     flags: u32,
 ) -> Ptr<Base> {
-    fn_005295c0(e, this);
+    e.call(0x0052_95c0, &engine_core::args![this]);
     delete_if_requested(e, this.addr(), flags, 0x1c);
     this
 }
@@ -450,7 +450,7 @@ pub fn fn_00529690(e: &mut Engine, this: Ptr<Form>) {
     e.mem.set_u32(this.addr(), FORM_VTABLE);
     e.call(NI_POINTER_ASSIGN, &args![this.byte_add(0x28), 0u32]);
     e.call(NI_POINTER_DESTRUCT, &args![this.byte_add(0x28)]);
-    fn_005295c0(e, this.cast());
+    e.call(0x0052_95c0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 00529700 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -791,7 +791,7 @@ pub fn image_space_modifier_instance_dof_scalar_deleting_destructor(
 /// Destructor body of `ImageSpaceModifierInstanceTemp` (unnamed in the
 /// engine map): runs the base destructor.
 pub fn fn_0052a040(e: &mut Engine, this: Ptr<Temp>) {
-    fn_005295c0(e, this.cast());
+    e.call(0x0052_95c0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0052a060 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -104,8 +104,6 @@ const PATH_SIZE: u32 = 0x104;
 const FORMAT: u32 = 0x0040_6d00;
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
 const STRING_FIND_CHARACTER: u32 = 0x00ec_7690;
-const BSSTRING_CONSTRUCT: u32 = 0x0040_37b0;
-const BSSTRING_DESTRUCT: u32 = 0x0040_37d0;
 const BSSTRING_SET: u32 = 0x0040_37f0;
 const BSSTRING_LENGTH: u32 = 0x0040_48e0;
 const DELETE_FILE: u32 = 0x00fd_f0d4;
@@ -114,9 +112,7 @@ const GET_LOCAL_TIME: u32 = 0x00fd_f0d8;
 const FIND_FIRST_FILE: u32 = 0x00fd_f070;
 const FIND_NEXT_FILE: u32 = 0x00fd_f068;
 const FIND_CLOSE: u32 = 0x00fd_f064;
-const SAVE_FOLDER_PATH: u32 = 0x0084_ff30;
 const OPEN_SAVE_FILE: u32 = 0x0085_0030;
-const FILE_ENTRY_SAVE_NUMBER: u32 = 0x007d_6950;
 const FILE_ENTRY_COMPARE: u32 = 0x0084_fbe0;
 const LIST_SORT: u32 = 0x0083_fd60;
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -135,11 +131,6 @@ const DIRECTORY_DESTRUCT: u32 = 0x00b0_0860;
 const DIRECTORY_IS_FILE: u32 = 0x0085_2700;
 const FILE_CONSTRUCT: u32 = 0x00b0_0900;
 const FILE_DESTRUCT: u32 = 0x00b0_0950;
-const ENTRY_LOCATION: u32 = 0x007d_6970;
-const ENTRY_PLAYER_NAME: u32 = 0x007d_5180;
-const ENTRY_LEVEL_NAME: u32 = 0x007d_5140;
-const ENTRY_CELL_NAME: u32 = 0x0075_f8c0;
-const ENTRY_LEVEL: u32 = 0x007d_5160;
 const COPY_DONE_CALLBACK: u32 = 0x0085_2740;
 const DEBUG_PRINT: u32 = 0x0084_cbd0;
 const COPY_GUARD_OBJECT: u32 = 0x011d_e308;
@@ -1444,7 +1435,15 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr) {
     e.with_stack(PATH_SIZE + FIND_DATA_SIZE, |e, base| {
         let pattern = base.addr();
         let find_data = pattern + PATH_SIZE;
-        e.call(SAVE_FOLDER_PATH, &args![this, pattern]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_ff30,
+            crate::dispatch::lifecycle::invoke_base_path(
+                e,
+                crate::word_as(this),
+                crate::word_as(pattern)
+            )
+        );
         append_string(e, pattern, PATH_SIZE, WILDCARD);
         append_string(e, pattern, PATH_SIZE, SAVE_EXTENSION);
         let handle = e.call(FIND_FIRST_FILE, &args![pattern, find_data]).u32();
@@ -1475,7 +1474,14 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr) {
         let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let first = e.mem.u32(head);
         if first != 0 && e.mem.u32(this.addr() + 0x08) <= 1 {
-            let number = e.call(FILE_ENTRY_SAVE_NUMBER, &args![first]).u32();
+            let number = typed_call!(
+                crate::interface::FAMILY,
+                0x007d_6950,
+                crate::interface::lifecycle::startmenu_query_file_entry_load_data_4(
+                    e,
+                    crate::word_as(first)
+                )
+            );
             e.mem.set_u32(this.addr() + 0x08, number);
             if !(typed_call!(
                 crate::save::FAMILY,
@@ -1751,7 +1757,11 @@ pub fn fn_00851aa0(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
 // Typed from 00851b40
 pub fn bgssaveloadmanager_get_player_location_name(e: &mut Engine, _unused_this: Ptr, buffer: Ptr) {
     e.with_stack(8, |e, text| {
-        e.call(BSSTRING_CONSTRUCT, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+        );
         let player = e.global::<u32>(PLAYER);
         e.call(PLAYER_LOCATION_NAME, &args![player, text]);
         let data = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
@@ -1761,7 +1771,11 @@ pub fn bgssaveloadmanager_get_player_location_name(e: &mut Engine, _unused_this:
         } else {
             copy_string(e, buffer.addr(), PATH_SIZE, EMPTY_STRING);
         }
-        e.call(BSSTRING_DESTRUCT, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -2056,15 +2070,36 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
         manager::fn_00851f60(e, Ptr::new(buffer), Ptr::new(COPY_TITLE))
     );
 
-    let location = e.call(ENTRY_LOCATION, &args![entry]).u32();
+    let location = typed_call!(
+        crate::interface::FAMILY,
+        0x007d_6970,
+        crate::interface::lifecycle::startmenu_query_file_entry_load_data_5(
+            e,
+            crate::word_as(entry)
+        )
+    );
     let location_length = if location != 0 {
-        let location = e.call(ENTRY_LOCATION, &args![entry]).u32();
+        let location = typed_call!(
+            crate::interface::FAMILY,
+            0x007d_6970,
+            crate::interface::lifecycle::startmenu_query_file_entry_load_data_5(
+                e,
+                crate::word_as(entry)
+            )
+        );
         string_length(e, location)
     } else {
         0
     };
     if location != 0 && location_length != 0 {
-        let location = e.call(ENTRY_LOCATION, &args![entry]).u32();
+        let location = typed_call!(
+            crate::interface::FAMILY,
+            0x007d_6970,
+            crate::interface::lifecycle::startmenu_query_file_entry_load_data_5(
+                e,
+                crate::word_as(entry)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0085_1f90,
@@ -2078,8 +2113,23 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
         );
     }
 
-    let player_name = if e.call(ENTRY_PLAYER_NAME, &args![entry]).u32() != 0 {
-        e.call(ENTRY_PLAYER_NAME, &args![entry]).u32()
+    let player_name = if typed_call!(
+        crate::interface::FAMILY,
+        0x007d_5180,
+        crate::interface::lifecycle::startmenu_query_file_entry_load_data_3(
+            e,
+            crate::word_as(entry)
+        )
+    ) != 0
+    {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007d_5180,
+            crate::interface::lifecycle::startmenu_query_file_entry_load_data_3(
+                e,
+                crate::word_as(entry)
+            )
+        )
     } else {
         typed_call!(
             crate::game_update::FAMILY,
@@ -2087,13 +2137,37 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
             crate::game_update::readers::setting_string(e, crate::word_as(SETTING_PLAYER_NAME))
         )
     };
-    let level_name = if e.call(ENTRY_LEVEL_NAME, &args![entry]).u32() != 0 {
-        e.call(ENTRY_LEVEL_NAME, &args![entry]).u32()
+    let level_name = if typed_call!(
+        crate::interface::FAMILY,
+        0x007d_5140,
+        crate::interface::lifecycle::startmenu_query_file_entry_load_data(e, crate::word_as(entry))
+    ) != 0
+    {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007d_5140,
+            crate::interface::lifecycle::startmenu_query_file_entry_load_data(
+                e,
+                crate::word_as(entry)
+            )
+        )
     } else {
         COPY_DASH
     };
-    let cell_name = if e.call(ENTRY_CELL_NAME, &args![entry]).u32() != 0 {
-        e.call(ENTRY_CELL_NAME, &args![entry]).u32()
+    let cell_name = if typed_call!(
+        crate::interface::FAMILY,
+        0x0075_f8c0,
+        crate::interface::lifecycle::creditsmenu_query_entry_load_data(e, crate::word_as(entry))
+    ) != 0
+    {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0075_f8c0,
+            crate::interface::lifecycle::creditsmenu_query_entry_load_data(
+                e,
+                crate::word_as(entry)
+            )
+        )
     } else {
         typed_call!(
             crate::game_update::FAMILY,
@@ -2106,7 +2180,14 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
         0x0040_3df0,
         crate::game_update::readers::setting_string(e, crate::word_as(SETTING_PLAYER_NAME))
     );
-    let level = e.call(ENTRY_LEVEL, &args![entry]).u32();
+    let level = typed_call!(
+        crate::interface::FAMILY,
+        0x007d_5160,
+        crate::interface::lifecycle::startmenu_query_file_entry_load_data_2(
+            e,
+            crate::word_as(entry)
+        )
+    );
     let level_label = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,

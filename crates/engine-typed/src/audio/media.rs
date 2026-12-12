@@ -346,7 +346,6 @@ fn quiet(value: f32) -> f32 {
 
 /// `FAMThread` start: stores the thread info and wakes the thread (`0082f760`, `thiscall`, one
 /// word).
-const FAM_THREAD_START: u32 = 0x0082_f760;
 /// Imported `CloseHandle`.
 const CLOSE_HANDLE: u32 = 0x00fd_f07c;
 
@@ -355,7 +354,15 @@ pub fn fn_0082f6c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0107_cbe8);
     let state = e.mem.u32(this.addr() + 0x3c);
     e.mem.set_u32(this.addr() + 0x3c, state & !1);
-    e.call(FAM_THREAD_START, &args![this, this.addr() + 0x34]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0082_f760,
+        crate::main_unit::lifecycle::set_event_invoke_memcpy(
+            e,
+            crate::word_as(this),
+            crate::word_as(this.addr() + 0x34)
+        )
+    );
     while e.mem.u32(this.addr() + 0x3c) & 2 != 0 {
         typed_call!(
             crate::dispatch::FAMILY,
@@ -553,7 +560,14 @@ pub fn fn_0082f010(e: &mut Engine, this: Ptr, name: Ptr) -> Ptr {
         crate::main_unit::fields::write_global_u32_3(e, crate::word_as(this))
     );
     e.mem.set_u32(this_addr, 0x0107_cb4c);
-    e.call(0x0044_fae0, &args![this_addr + 0x10c]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_fae0,
+        crate::forms::lifecycle::initialize_critical_section_construct(
+            e,
+            crate::word_as(this_addr + 0x10c)
+        )
+    );
     e.mem.set_u32(this_addr + 0x130, 0);
     e.mem.set_u32(this_addr + 0x134, 0);
     typed_call!(
@@ -1030,7 +1044,15 @@ pub fn fn_008300c0(
     let thread = next
         .wrapping_mul(0x4c)
         .wrapping_add(e.global::<u32>(THREADS));
-    e.call(FAM_THREAD_START, &args![thread, THREAD_INFO]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0082_f760,
+        crate::main_unit::lifecycle::set_event_invoke_memcpy(
+            e,
+            crate::word_as(thread),
+            crate::word_as(THREAD_INFO)
+        )
+    );
     e.set_global(NEXT_CHANNEL, next_after);
     let other_flags = global_byte(e, other.flags) | 0x18;
     e.set_global(other.flags, other_flags);

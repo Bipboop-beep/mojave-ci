@@ -977,7 +977,6 @@ const CHILD_SET_DATA_STREAM: u32 = 0x00a7_26a0;
 const CHILD_SHAPE_SET_DATA: u32 = 0x0053_9ef0;
 const CHILD_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const CHILD_REMOVE_PROPERTY: u32 = 0x00a5_b230;
-const CHILD_PROPERTY_SET: u32 = 0x005a_8060;
 const CHILD_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const CHILD_QUAD_SIZE: u32 = 0x0079_2760;
 const CHILD_DECLINATION_RANGE: u32 = 0x0052_6ac0;
@@ -2302,7 +2301,15 @@ fn build_child_particles(
         0
     };
     e.call(CHILD_ATTACH_PROPERTY, &args![shape, property]);
-    e.call(CHILD_PROPERTY_SET, &args![property, 0x1eu32]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x005a_8060,
+        crate::ai::lifecycle::low_process_set_number_of_items_activated(
+            e,
+            crate::word_as(property),
+            crate::word_as(0x1eu32)
+        )
+    );
     e.call(CHILD_PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
     shape
 }

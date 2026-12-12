@@ -33,7 +33,6 @@ const NI_LIGHT_RTTI: u32 = 0x011f_4a28;
 /// else 0.
 const DYNAMIC_CAST: u32 = 0x0065_3290;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a5_76c0;
-const FLOAT_INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a5_7640;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 /// `InterlockedDecrement` (import slot) and `DeleteThis` (virtual slot 1).
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -184,7 +183,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> u32 {
         );
         return 0;
     }
-    e.call(FLOAT_INTERP_CONTROLLER_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7640,
+        crate::dispatch::lifecycle::ni_float_interp_controller_construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, NI_LIGHT_DIMMER_CONTROLLER_VTABLE);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -212,7 +215,11 @@ pub fn create_object(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(FLOAT_INTERP_CONTROLLER_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7640,
+        crate::dispatch::lifecycle::ni_float_interp_controller_construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, NI_LIGHT_DIMMER_CONTROLLER_VTABLE);
     object
 }

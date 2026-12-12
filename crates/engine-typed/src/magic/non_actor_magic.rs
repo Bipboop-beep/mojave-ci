@@ -29,7 +29,6 @@ const TARGET_OBJECT: u32 = 0x1c;
 const ACTIVE_EFFECT_LIST: u32 = 0x20;
 
 /// The `MagicCaster` constructor (`00815300`) and destructor (`008153b0`), thiscall.
-const MAGIC_CASTER_CONSTRUCT: u32 = 0x0081_5300;
 
 const DESTRUCTOR_FLAG_OBJECT: u32 = 0x011c_3f2c;
 /// `TESObjectREFR::CleanUpTraps` (engine map, thiscall).
@@ -149,7 +148,11 @@ pub fn non_actor_magic_caster_default(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(0x32u32)
         )
     );
-    e.call(MAGIC_CASTER_CONSTRUCT, &args![base + MAGIC_CASTER_BASE]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0081_5300,
+        crate::dispatch::lifecycle::construct_3(e, crate::word_as(base + MAGIC_CASTER_BASE))
+    );
     e.mem.set_u32(base, NON_ACTOR_MAGIC_CASTER_VTABLE);
     e.mem.set_u32(
         base + MAGIC_CASTER_BASE,
@@ -173,7 +176,11 @@ pub fn non_actor_magic_caster_construct(e: &mut Engine, this: Ptr, caster_object
             crate::word_as(0x32u32)
         )
     );
-    e.call(MAGIC_CASTER_CONSTRUCT, &args![base + MAGIC_CASTER_BASE]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0081_5300,
+        crate::dispatch::lifecycle::construct_3(e, crate::word_as(base + MAGIC_CASTER_BASE))
+    );
     e.mem.set_u32(base, NON_ACTOR_MAGIC_CASTER_VTABLE);
     e.mem.set_u32(
         base + MAGIC_CASTER_BASE,

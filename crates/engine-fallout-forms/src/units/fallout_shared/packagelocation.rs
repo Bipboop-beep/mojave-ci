@@ -416,23 +416,23 @@ pub fn package_location_copy(
             let radius = fn_0067f1c0(e, source);
             fn_0067f1f0(e, this, radius);
             let reference = package_location_get_loc_reference(e, source);
-            package_location_set_loc_reference(e, this, reference);
+            e.call(0x0067_f3c0, &engine_core::args![this, reference]);
         }
         1 => {
             let cell = package_location_get_loc_cell(e, source);
-            package_location_set_loc_cell(e, this, cell);
+            e.call(0x0067_f410, &engine_core::args![this, cell]);
         }
         4 => {
             let radius = fn_0067f1c0(e, source);
             fn_0067f1f0(e, this, radius);
             let object = package_location_get_loc_object(e, source);
-            fn_0067f460(e, this, object);
+            e.call(0x0067_f460, &engine_core::args![this, object]);
         }
         5 => {
             let radius = fn_0067f1c0(e, source);
             fn_0067f1f0(e, this, radius);
             let object_type = package_location_get_loc_object_type(e, source);
-            fn_0067f4b0(e, this, object_type);
+            e.call(0x0067_f4b0, &engine_core::args![this, object_type]);
         }
         2 | 3 | 6 | 7 => {
             let radius = fn_0067f1c0(e, source);
@@ -543,28 +543,28 @@ pub fn package_location_init_item(e: &mut Engine, this: Ptr<PackageLocation>, ow
         0 => {
             let reference = lookup_and_cast(e, id, TYPE_TES_OBJECT_REFR);
             if !reference.is_null() {
-                package_location_set_loc_reference(e, this, reference);
+                e.call(0x0067_f3c0, &engine_core::args![this, reference]);
             } else {
                 report_missing(e, owner, id, 0x0106_8d90, 0x0106_8d38);
-                package_location_set_loc_reference(e, this, Ptr::NULL);
+                e.call(0x0067_f3c0, &engine_core::args![this, Ptr::<()>::NULL]);
             }
         }
         1 => {
             let cell = lookup_and_cast(e, id, TYPE_TES_OBJECT_CELL);
             if !cell.is_null() {
-                package_location_set_loc_cell(e, this, cell);
+                e.call(0x0067_f410, &engine_core::args![this, cell]);
             } else {
                 report_missing(e, owner, id, 0x0106_8ee0, 0x0106_8e90);
-                package_location_set_loc_cell(e, this, Ptr::NULL);
+                e.call(0x0067_f410, &engine_core::args![this, Ptr::<()>::NULL]);
             }
         }
         4 => {
             let object = e.call(LOOKUP_FORM, &args![id]).ptr::<()>();
             if !object.is_null() {
-                fn_0067f460(e, this, object);
+                e.call(0x0067_f460, &engine_core::args![this, object]);
             } else {
                 report_missing(e, owner, id, 0x0106_8e40, 0x0106_8de8);
-                fn_0067f460(e, this, Ptr::NULL);
+                e.call(0x0067_f460, &engine_core::args![this, Ptr::<()>::NULL]);
             }
         }
         _ => {}

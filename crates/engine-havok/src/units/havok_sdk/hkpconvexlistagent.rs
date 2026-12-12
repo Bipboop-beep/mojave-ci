@@ -777,7 +777,7 @@ pub fn hkp_convex_list_agent_process_collision(
                         continue;
                     }
                     let key = e.mem.u32(result + 4);
-                    fn_00d33850(e, Ptr::new(this), key);
+                    e.call(0x00d3_3850, &engine_core::args![Ptr::<()>::new(this), key]);
                     let owner = e.mem.u32(this + 8);
                     e.call(LOCAL_OBJECT_ADD, &args![f + 0x114, a, b, result, owner]);
                     step = ProcessStep::Distance;

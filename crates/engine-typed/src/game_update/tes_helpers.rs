@@ -30,7 +30,6 @@ const LOCK: u32 = 0x011c_3d84;
 const SETTING_VALUE: u32 = 4;
 /// `EnterCriticalSection`'s import slot and the leave function (`0082f1f0`).
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
-const LEAVE_CRITICAL_SECTION: u32 = 0x0082_f1f0;
 /// `TESDataHandler`'s instance pointer.
 pub(super) const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// The grid's slot `00453940` calls (no stack words) and the two `cdecl` setters after it.
@@ -122,7 +121,11 @@ pub fn enter_lock(e: &mut Engine, this: Ptr, word: u32) {
 // Typed from 004538c0
 /// (`thiscall`.) Leaves the critical section at `this` (`0082f1f0`).
 pub fn leave_lock(e: &mut Engine, this: Ptr) {
-    e.call(LEAVE_CRITICAL_SECTION, &args![this]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0082_f1f0,
+        crate::main_unit::lifecycle::invoke_leave_critical_section(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004538e0

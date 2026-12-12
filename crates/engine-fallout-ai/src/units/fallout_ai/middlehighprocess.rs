@@ -1582,7 +1582,7 @@ pub fn middle_high_process_middle_high_copy(
         let item = if block == 0 {
             0
         } else {
-            fn_009139b0(e, Ptr::new(block)).addr()
+            e.call(0x0091_39b0, &args![block]).u32()
         };
         copy_word(e, item, from, 0);
         copy_byte(e, item, from, 0xc);
@@ -1958,7 +1958,7 @@ pub fn middle_high_process_add_queued_item(
             let item = if block == 0 {
                 0
             } else {
-                fn_009139b0(e, Ptr::new(block)).addr()
+                e.call(0x0091_39b0, &args![block]).u32()
             };
             e.mem.set_u32(local_item, item);
             e.mem.set_u32(item, object);

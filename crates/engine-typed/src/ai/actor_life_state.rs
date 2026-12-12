@@ -1244,9 +1244,22 @@ pub fn start_search_package(
     let location = if memory == 0 {
         0
     } else {
-        e.call(0x0067_f030, &args![memory]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f030,
+            crate::forms::lifecycle::package_location_package_location(e, crate::word_as(memory))
+        )
+        .addr()
     };
-    e.call(0x0067_f3c0, &args![location, actor]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f3c0,
+        crate::forms::lifecycle::package_location_set_loc_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(actor)
+        )
+    );
     typed_call!(
         forms::FAMILY,
         0x0067_1d30,

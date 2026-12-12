@@ -463,7 +463,10 @@ pub fn credits_menu_destructor(e: &mut Engine, this: Ptr) {
         let start = e.global::<u32>(START_MENU);
         e.call(START_MENU_END_CREDITS, &args![start]);
     }
-    fn_007614a0(e, Ptr::new(this.addr().wrapping_add(BACKGROUNDS)));
+    e.call(
+        0x0076_14a0,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_add(BACKGROUNDS))],
+    );
     e.call(POINTER_RELEASE, &args![this.addr().wrapping_add(0x30)]);
     e.call(MENU_DESTRUCTOR, &args![this]);
 }
@@ -667,7 +670,10 @@ pub fn credits_menu_close(e: &mut Engine) {
                         let entry = e.global::<u32>(OFFERED_ENTRY_011D9474);
                         if e.call(ENTRY_TEST_00846B10, &args![entry]).bool() {
                             let entry = e.global::<u32>(OFFERED_ENTRY_011D9474);
-                            if fn_0075f8c0(e, Ptr::new(entry)) != 0 {
+                            if e.call(0x0075_f8c0, &engine_core::args![Ptr::<()>::new(entry)])
+                                .u32()
+                                != 0
+                            {
                                 let entry = e.global::<u32>(OFFERED_ENTRY_011D9474);
                                 let part = first_word(e, entry);
                                 let saves = e.global::<u32>(SAVE_LOAD_MANAGER);
@@ -1410,7 +1416,7 @@ pub fn credits_menu_create_image(
         let first = empty.wrapping_add(4);
         let second = empty.wrapping_add(8);
         let path = empty.wrapping_add(0xc);
-        fn_007613f0(e, Ptr::new(empty));
+        e.call(0x0076_13f0, &engine_core::args![Ptr::<()>::new(empty)]);
         let text = first_word(e, name);
         e.call(PRINT_BOUNDED, &args![path, 0x104u32, TEXTURE_FORMAT, text]);
         let fixed = e.call(FIXED_STRING_CONSTRUCT, &args![first, path]).u32();

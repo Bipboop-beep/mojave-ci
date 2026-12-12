@@ -581,7 +581,11 @@ pub fn tes_tes(
     let temp_node_manager = if temp_node_manager == 0 {
         0
     } else {
-        fn_004505f0(e, Ptr::new(temp_node_manager)).addr()
+        e.call(
+            0x0045_05f0,
+            &engine_core::args![Ptr::<()>::new(temp_node_manager)],
+        )
+        .u32()
     };
     e.set(this, TES::pTempNodeManager, Ptr::new(temp_node_manager));
     let root = e.get(this, TES::pObjRoot);
@@ -925,7 +929,7 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
     e.set(this, TES::pSky, Ptr::NULL);
     e.call(0x0097_7540, &args![OBJECT_011E0E80]);
     e.call(0x0045_39a0, &args![this, 0u32, 0u32]);
-    fn_00450b60(e, this);
+    e.call(0x0045_0b60, &engine_core::args![this]);
     e.call(0x0045_8f90, &args![this]);
     e.call(0x0065_1e30, &args![]);
     e.call(0x0066_4cd0, &args![0u32]);

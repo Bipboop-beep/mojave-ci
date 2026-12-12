@@ -59,7 +59,6 @@ const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const RTTI_BHK_RIGID_BODY: u32 = 0x0126_81c0;
 
 /// External non-native callees reached by address.
-const TIME_STAMP_INIT: u32 = 0x0043_00a0;
 const TIME_STAMP_SET: u32 = 0x0043_5de0;
 const TIME_STAMP_AGE: u32 = 0x0043_5e00;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
@@ -314,13 +313,21 @@ pub fn threat_construct(
     end_offset: f32,
     damage: f32,
 ) -> Ptr<CombatThreat> {
-    e.call(
-        TIME_STAMP_INIT,
-        &args![this.byte_add(CombatThreat::start_time.off)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::start_time.off))
+        )
     );
-    e.call(
-        TIME_STAMP_INIT,
-        &args![this.byte_add(CombatThreat::end_time.off)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::end_time.off))
+        )
     );
     typed_call!(
         animation::FAMILY,
@@ -336,9 +343,13 @@ pub fn threat_construct(
         0x0068_15c0,
         leaf::same_word(e, this.at(CombatThreat::cached_velocity).addr())
     );
-    e.call(
-        TIME_STAMP_INIT,
-        &args![this.byte_add(CombatThreat::cached_velocity_stamp.off)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::cached_velocity_stamp.off))
+        )
     );
     e.call(
         THREAT_SET_UP,
@@ -1622,9 +1633,13 @@ pub fn threat_default_construct(e: &mut Engine, this: Ptr<CombatThreat>) -> Ptr<
         0x0068_15c0,
         leaf::same_word(e, this.at(CombatThreat::cached_velocity).addr())
     );
-    e.call(
-        TIME_STAMP_INIT,
-        &args![this.byte_add(CombatThreat::cached_velocity_stamp.off)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::cached_velocity_stamp.off))
+        )
     );
     this
 }

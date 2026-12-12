@@ -26,8 +26,6 @@ const KF_MODEL_POINTER_RELEASE: u32 = 0x0044_b030;
 /// the scene family's).
 /// `BSFixedString`'s constructor, destructor and format (`004037b0`, `004037d0`, `00406f60`),
 /// the `"Meshes\\%s"` format and the folder name.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const STRING_LOCAL_SIZE: u32 = 8;
 const PATH_FORMAT: u32 = 0x0101_dcc4;
@@ -128,7 +126,11 @@ pub fn anim_idle_constructor(
     e.set(this, AnimIdle::pAnimation, animation);
     e.set(this, AnimIdle::pActor, actor);
     e.with_stack(STRING_LOCAL_SIZE, |e, path| {
-        e.call(STRING_CONSTRUCT, &args![path]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(path))
+        );
         let name = e
             .vcall(
                 idle_form.addr() + 0x18,
@@ -170,7 +172,11 @@ pub fn anim_idle_constructor(
         } else {
             e.set(this, AnimIdle::eFlags, 0u32);
         }
-        e.call(STRING_DESTRUCT, &args![path]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(path))
+        );
     });
     this
 }

@@ -1431,7 +1431,7 @@ pub fn fn_00519b80(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 pub fn fn_00519bf0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), POINTER_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00519c50(e, this);
+    e.call(0x0051_9c50, &engine_core::args![this]);
 }
 
 // Translated from 00519c50 (decompiled, FalloutNV.exe 1.4.0.525)

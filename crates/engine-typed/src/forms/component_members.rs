@@ -26,8 +26,6 @@ const ATTRIBUTES_VTABLE: u32 = 0x0101_bf84;
 const DESCRIPTION_VTABLE: u32 = 0x0101_c18c;
 const ENCHANTABLE_VTABLE: u32 = 0x0101_c1b0;
 const MAP_BASE_VTABLE: u32 = 0x0101_ca98;
-const DESCRIPTION_INITIALIZE: u32 = 0x0048_2c80;
-const ENCHANTABLE_INITIALIZE: u32 = 0x0048_30d0;
 /// The attack damage (`u16` at +4).
 const ATTACK_DAMAGE: u32 = 4;
 /// `TESBipedModelForm`'s icons (two `TESIcon` of 0xc) and message icons (two `BGSMessageIcon` of
@@ -229,7 +227,11 @@ pub fn unique_items(e: &mut Engine, this: u32) -> u32 {
 /// `TESDescription`'s constructor (`thiscall`, plain `RET`). Answers `this`.
 pub fn construct_description(e: &mut Engine, this: u32) -> u32 {
     construct(e, this, DESCRIPTION_VTABLE);
-    e.call(DESCRIPTION_INITIALIZE, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2c80,
+        crate::forms::lifecycle::tes_description_initialize_data_component(e, crate::word_as(this))
+    );
     this
 }
 
@@ -237,7 +239,14 @@ pub fn construct_description(e: &mut Engine, this: u32) -> u32 {
 /// `TESEnchantableForm`'s constructor (`thiscall`, plain `RET`). Answers `this`.
 pub fn construct_enchantable(e: &mut Engine, this: u32) -> u32 {
     construct(e, this, ENCHANTABLE_VTABLE);
-    e.call(ENCHANTABLE_INITIALIZE, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_30d0,
+        crate::forms::lifecycle::tes_enchantable_form_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 

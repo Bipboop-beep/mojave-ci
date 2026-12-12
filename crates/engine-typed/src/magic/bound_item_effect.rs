@@ -97,7 +97,6 @@ const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 /// `ItemChange::ItemChange_ov2` (`004bc650`, thiscall: the item change to copy).
 const ITEM_CHANGE_COPY_CONSTRUCTOR: u32 = 0x004b_c650;
 /// `ItemChange::ItemChange_ov3` (`0076b630`, thiscall: no words).
-const ITEM_CHANGE_EMPTY_CONSTRUCTOR: u32 = 0x0076_b630;
 /// `ItemChange::LoadGame` (`004be930`).
 const ITEM_CHANGE_LOAD_GAME: u32 = 0x004b_e930;
 /// `004be5a0` (thiscall on an item change, returns `AX`; unnamed): its save size.
@@ -1545,7 +1544,12 @@ fn new_item_change(e: &mut Engine) -> u32 {
     if block == 0 {
         0
     } else {
-        e.call(ITEM_CHANGE_EMPTY_CONSTRUCTOR, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0076_b630,
+            crate::forms::lifecycle::item_change_item_change_ov3(e, crate::word_as(block))
+        )
+        .addr()
     }
 }
 

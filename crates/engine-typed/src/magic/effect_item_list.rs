@@ -80,9 +80,7 @@ const LIST_APPEND: u32 = 0x0090_5820;
 /// Thiscall on a list: the number of its nodes holding an item.
 const LIST_COUNT: u32 = 0x005a_e380;
 /// The `MagicItem` base constructor (thiscall).
-const MAGIC_ITEM_BASE_CONSTRUCT: u32 = 0x0040_2d00;
 /// The effect item's destructor body (thiscall).
-const EFFECT_ITEM_DESTRUCT: u32 = 0x0040_3d50;
 /// The allocator and `operator delete` (cdecl).
 const ALLOCATE: u32 = 0x0040_1000;
 const FREE: u32 = 0x0040_1030;
@@ -93,7 +91,6 @@ const FREE: u32 = 0x0040_1030;
 pub(super) const ITEM_IS_USAGE_MONITOR: u32 = 0x0040_4730;
 pub(super) const ITEM_IS_HOSTILE: u32 = 0x0040_4710;
 const ITEM_GET_AREA: u32 = 0x0040_4420;
-const ITEM_GET_ASSOCIATED_SKILL: u32 = 0x0040_4650;
 pub(super) const ITEM_GET_DURATION: u32 = 0x0040_44d0;
 pub(super) const ITEM_GET_MAGNITUDE: u32 = 0x0040_4390;
 const ITEM_GET_COST: u32 = 0x0040_3f80;
@@ -242,7 +239,11 @@ fn count_hostile(e: &mut Engine, this: Ptr<EffectItemList>) {
 /// (`00402d00`), the effect item list at `+0xc` ([`new`]), then the vtables `01011d0c` at `+0` and
 /// `01011cf4` at `+0xc`. Answers `this`.
 pub fn magic_item_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(MAGIC_ITEM_BASE_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(this))
+    );
     let list = this.addr().wrapping_add(0xc);
     typed_call!(FAMILY, 0x0040_56a0, new(e, Ptr::new(list)));
     e.mem.set_u32(this.addr(), MAGIC_ITEM_VTABLE);
@@ -360,7 +361,11 @@ pub fn load(e: &mut Engine, this: Ptr<EffectItemList>, file: u32, name: u32) {
                 PRINT_WARNING,
                 &args![LOAD_FAILED_TEXT, setting_name, effect_name],
             );
-            e.call(STRING_DESTRUCT, &args![text]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
         });
         if item != 0 {
             delete_item(e, item);
@@ -374,7 +379,11 @@ pub fn load(e: &mut Engine, this: Ptr<EffectItemList>, file: u32, name: u32) {
 /// The effect item's scalar deleting destructor: its destructor body (`00403d50`), then `this`
 /// freed (`00401030`) when bit 0 of `flags` is set. Answers `this`.
 pub fn delete_effect_item(e: &mut Engine, this: Ptr<EffectItem>, flags: u32) -> Ptr<EffectItem> {
-    e.call(EFFECT_ITEM_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3d50,
+        crate::magic::lifecycle::effect_item_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -797,7 +806,11 @@ pub fn associated_skill(e: &mut Engine, this: Ptr<EffectItemList>) -> u32 {
     if costliest == 0 {
         return u32::MAX;
     }
-    e.call(ITEM_GET_ASSOCIATED_SKILL, &args![costliest]).u32()
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4650,
+        crate::magic::lifecycle::effect_item_get_associated_skill(e, crate::word_as(costliest))
+    )
 }
 
 /// `BuildMenuString`'s usage-monitor test (`0x406720`, `CALL 0x404730`). JIP LN NVSE's G86 (a fix,
@@ -931,7 +944,11 @@ pub fn build_menu_string(e: &mut Engine, this: Ptr<EffectItemList>, text: u32, s
                             Ptr::new(name)
                         )
                     );
-                    e.call(STRING_DESTRUCT, &args![name_string]);
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_37d0,
+                        crate::magic::lifecycle::destruct(e, crate::word_as(name_string))
+                    );
                     if named {
                         typed_call!(
                             crate::crt::FAMILY,

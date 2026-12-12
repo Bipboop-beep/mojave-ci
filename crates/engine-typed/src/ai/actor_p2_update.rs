@@ -119,7 +119,6 @@ const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
 const ACTOR_BLOCKED_TEST: u32 = 0x0043_7bd0;
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
-const CONTROLLER_SET_0X520: u32 = 0x0088_b0a0;
 const CONTROLLER_FLAG_0X88B0C0: u32 = 0x0088_b0c0;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
@@ -1442,7 +1441,11 @@ fn creature_mode(e: &mut Engine, f: &Frame, in_water: bool, wading: bool) {
     }
     forward_cached_flags(e, actor);
     if controller_state(e, controller) == 5 && !in_water {
-        e.call(CONTROLLER_SET_0X520, &args![controller, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0088_b0a0,
+            crate::dispatch::lifecycle::set_value_offset(e, crate::word_as(controller), 0u32)
+        );
         let holder = e.mem.u32(actor.wrapping_add(WATER_HEIGHT_HOLDER));
         let height = x87_quiet_bits(e.mem.u32(NO_WATER_HEIGHT));
         e.mem.set_u32(holder.wrapping_add(8), height);
@@ -1454,7 +1457,11 @@ fn creature_mode(e: &mut Engine, f: &Frame, in_water: bool, wading: bool) {
             if water == double_at(e, WATER_HEIGHT_UNSET) {
                 store_water_height(e, actor);
             }
-            e.call(CONTROLLER_SET_0X520, &args![controller, 5u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0088_b0a0,
+                crate::dispatch::lifecycle::set_value_offset(e, crate::word_as(controller), 5u32)
+            );
         }
     }
     if controller_state(e, controller) != 5 {
@@ -1546,7 +1553,11 @@ fn other_mode(e: &mut Engine, f: &Frame, wading: bool, just_entered: bool) {
     if wading {
         let mode = mover_mode(e, actor);
         e.call(ACTOR_SET_MOVE_MODE, &args![actor, mode | 0x800]);
-        e.call(CONTROLLER_SET_0X520, &args![controller, 5u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0088_b0a0,
+            crate::dispatch::lifecycle::set_value_offset(e, crate::word_as(controller), 5u32)
+        );
         typed_call!(
             FAMILY,
             0x008a_6840,
@@ -1565,7 +1576,11 @@ fn other_mode(e: &mut Engine, f: &Frame, wading: bool, just_entered: bool) {
     {
         if e.call(CONTROLLER_FLAG_0X88B0C0, &args![controller]).bool() {
             mover_slot_8(e, f.this, 0x800);
-            e.call(CONTROLLER_SET_0X520, &args![controller, 0u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0088_b0a0,
+                crate::dispatch::lifecycle::set_value_offset(e, crate::word_as(controller), 0u32)
+            );
             forward_cached_flags(e, actor);
         }
         return;

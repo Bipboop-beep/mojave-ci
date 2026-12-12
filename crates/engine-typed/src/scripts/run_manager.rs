@@ -17,7 +17,6 @@ const SCRIPT_LOCAL_SIZE: u32 = 0x18;
 /// byte-swap flag (`00401680`).
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_SWAP_FLAG: u32 = 0x0040_1680;
 const SWAP_8_BYTES: u32 = 0x0047_17f0;
 /// The thread's console-echo byte.
 const TLS_CONSOLE_ECHO: u32 = 0x268;
@@ -139,7 +138,12 @@ pub fn script_variable_load(e: &mut Engine, this: Ptr, file: Ptr) {
         return;
     }
     e.call(FILE_GET_CHUNK_DATA, &args![file, this, SCRIPT_LOCAL_SIZE]);
-    if e.call(FILE_SWAP_FLAG, &args![file]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1680,
+        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+    ) != 0)
+    {
         typed_call!(FAMILY, 0x005e_2870, swap_script_variable(e, this));
     }
 }

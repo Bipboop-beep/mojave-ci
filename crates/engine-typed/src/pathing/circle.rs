@@ -36,7 +36,6 @@ image! {
 }
 
 /// `005c5420` (cdecl, ST0): a random float.
-const RANDOM_FLOAT: u32 = 0x005c_5420;
 /// `006e7d10` (`thiscall(this, other)`): copies the segment's two points, as words.
 const SEGMENT_COPY: u32 = 0x006e_7d10;
 
@@ -167,8 +166,16 @@ pub fn random_in_triangle(
             0x0043_9ef0,
             super::point::subtract(e, c, at(0x10), a)
         );
-        let mut s = to_float(e.call(RANDOM_FLOAT, &args![]).f64());
-        let mut t = to_float(e.call(RANDOM_FLOAT, &args![]).f64());
+        let mut s = to_float(f64::from(typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_5420,
+            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
+        )));
+        let mut t = to_float(f64::from(typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_5420,
+            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
+        )));
         // `TEST AH,0x41; JNZ`: drawn again while the sum is above 1, at the thread's precision.
         loop {
             let above = if float_precision() {
@@ -179,8 +186,16 @@ pub fn random_in_triangle(
             if !above {
                 break;
             }
-            s = to_float(e.call(RANDOM_FLOAT, &args![]).f64());
-            t = to_float(e.call(RANDOM_FLOAT, &args![]).f64());
+            s = to_float(f64::from(typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_5420,
+                crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
+            )));
+            t = to_float(f64::from(typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_5420,
+                crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
+            )));
         }
         typed_call!(
             crate::dispatch::FAMILY,

@@ -1151,7 +1151,8 @@ impl<'a> SolverMachine<'a> {
     fn call_copy_byte(&mut self) {
         let destination = self.e.mem.u32(self.esp);
         let source = self.e.mem.u32(self.esp.wrapping_add(4));
-        fn_00d921c0(self.e, destination, source);
+        self.e
+            .call(0x00d9_21c0, &engine_core::args![destination, source]);
         self.eax = destination;
         self.ecx = (self.ecx & 0xffff_ff00) | u32::from(self.e.mem.u8(destination));
     }

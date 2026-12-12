@@ -10565,7 +10565,8 @@ fn new_empty_item_change(e: &mut Engine) -> u32 {
     if item == 0 {
         return 0;
     }
-    item_change_item_change_ov3(e, Ptr::new(item)).addr()
+    e.call(0x0076_b630, &engine_core::args![Ptr::<()>::new(item)])
+        .u32()
 }
 
 /// A new extra data list owned by `owner` (`00418550`) holding `count` items
@@ -11479,7 +11480,10 @@ pub fn fn_004d4530(
             continue;
         }
         let stop = e.with_stack(0xc, |e, item| {
-            item_change_item_change_ov3(e, Ptr::new(item.addr()));
+            e.call(
+                0x0076_b630,
+                &engine_core::args![Ptr::<()>::new(item.addr())],
+            );
             let count = e.mem.u32(object);
             e.call(ITEM_SET_NUMBER, &args![item, count]);
             e.call(ITEM_SET_FORM, &args![item, object_form]);
@@ -11513,7 +11517,10 @@ pub fn fn_004d4530(
             continue;
         }
         let stop = e.with_stack(0xc, |e, item| {
-            item_change_item_change_ov3(e, Ptr::new(item.addr()));
+            e.call(
+                0x0076_b630,
+                &engine_core::args![Ptr::<()>::new(item.addr())],
+            );
             let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
             e.mem.set_u32(item.addr(), lists);
             e.call(ITEM_SET_NUMBER, &args![item, number]);
@@ -11796,7 +11803,7 @@ pub fn fn_004d4f10(e: &mut Engine, this: Ptr<NiTMap>) {
 pub fn fn_004d4eb0(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), NI_MAP_VTABLE);
     e.call(NI_MAP_CLEAR, &args![this]);
-    fn_004d4f10(e, this);
+    e.call(0x004d_4f10, &engine_core::args![this]);
 }
 
 // Translated from 004d4e10 (decompiled, FalloutNV.exe 1.4.0.525)

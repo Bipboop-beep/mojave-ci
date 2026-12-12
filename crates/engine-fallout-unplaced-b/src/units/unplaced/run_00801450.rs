@@ -717,7 +717,10 @@ const EFFECT_DELETE: u32 = 0x004a_4410;
 pub fn fn_008027d0(e: &mut Engine, this: Ptr) -> Ptr {
     let at = this.addr();
     e.mem.set_u32(at, 1);
-    fn_00802b20(e, Ptr::new(at + 4), 0x25);
+    e.call(
+        0x0080_2b20,
+        &engine_core::args![Ptr::<()>::new(at + 4), 0x25u32],
+    );
     e.mem.set_u32(at + 0x14, 0);
     e.mem.set_u32(at + 0x18, 0);
     e.mem.set_u32(at + 0x1c, 0);

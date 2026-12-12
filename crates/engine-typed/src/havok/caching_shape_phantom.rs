@@ -19,10 +19,8 @@ use super::FAMILY;
 /// `bhkSerializable::Kill` (`00c876a0`).
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `~bhkShapePhantom` (`00c9eb30`) and its `GetViewerStrings` (`00c9ed30`).
-const SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eb30;
 const SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_ed30;
 /// The base constructor of the 0x10-byte serializable part (`00c87c30`).
-const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// Reference count decrement of a Havok object (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` and the string array's resize and store.
@@ -155,12 +153,20 @@ pub fn bhk_caching_shape_phantom_destructor(e: &mut Engine, this: Ptr<BhkCaching
     let count = e.mem.u32(CACHING_SHAPE_PHANTOM_COUNT);
     e.mem
         .set_u32(CACHING_SHAPE_PHANTOM_COUNT, count.wrapping_sub(1));
-    e.call(SHAPE_PHANTOM_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_eb30,
+        crate::havok::lifecycle::bhk_shape_phantom_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cc23c0
 pub fn fn_00cc23c0(e: &mut Engine, this: Ptr<BhkCachingShapePhantom>) -> Ptr {
-    e.call(OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), WORLD_OBJECT_VTABLE_A);
     e.set(this, BhkCachingShapePhantom::pInfo, Ptr::new(0));
     e.set(this, BhkCachingShapePhantom::iFlags, 0);

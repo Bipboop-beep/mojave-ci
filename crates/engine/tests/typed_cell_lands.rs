@@ -463,7 +463,6 @@ fn fn_00537ce0_runs_the_member_destructor() {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
-            e.register(0x0054_0800, nothing);
             vec![e.mem.alloc(0x20)]
         })
         .run()
@@ -1006,7 +1005,6 @@ fn fn_00534550_constructs_a_lock() {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
-            e.register(0x0054_0720, lock_construct);
             vec![e.mem.alloc(0x10)]
         })
         .run()
@@ -1141,7 +1139,6 @@ fn fn_00534390_reads_a_vertex_normal() {
         e.register(0x004a_8030, third_word);
         e.register(0x0054_95f0, second_word);
         e.register(0x004a_8a90, first_word);
-        e.register(0x0054_0720, lock_construct);
         e.register(0x0045_34f0, lock_check_index);
         e.register(0x00a6_7360, one);
         e.register(0x00a6_75b0, nothing);
@@ -1208,7 +1205,6 @@ fn fn_005345c0_reads_a_vertex_colour() {
         e.register(0x004a_8050, fourth_word);
         e.register(0x0054_95f0, second_word);
         e.register(0x004a_8a90, first_word);
-        e.register(0x0054_0720, lock_construct);
         e.register(0x0045_34f0, lock_check_index);
         e.register(0x00a6_7360, one);
         e.register(0x00a6_7660, nothing);

@@ -21,7 +21,6 @@ const BOUND_POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 /// `operator new` (`cdecl(size)`) and the bound block's set-up (`thiscall(block, 0x100, 0)`).
 const OPERATOR_NEW: u32 = 0x0040_1000;
-const BOUND_BLOCK_SETUP: u32 = 0x0054_6890;
 
 /// `m_uFlags` bits the updates read.
 const FLAG_WORLD_IS_PARENTS: u32 = 0x200;
@@ -285,8 +284,17 @@ pub fn ensure_world_bound(e: &mut Engine, this: Ptr<NiAVObject>) {
     let bound = if block == 0 {
         0
     } else {
-        e.call(BOUND_BLOCK_SETUP, &args![block, 0x100u32, 0u32])
-            .u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6890,
+            crate::cell_refs::lifecycle::tesobjectcell_construct(
+                e,
+                crate::word_as(block),
+                0x100u32,
+                0u32
+            )
+        )
+        .addr()
     };
     e.vcall(this.addr(), SLOT_SET_WORLD_BOUND, &args![bound]);
     let bound = e.get(this, NiAVObject::m_kWorldBound);

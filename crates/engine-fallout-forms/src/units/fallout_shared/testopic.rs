@@ -264,7 +264,7 @@ pub fn fn_0061bef0(e: &mut Engine, this: Ptr, size: u32, grow: u32) -> Ptr {
 /// `TopicInfoArray`): the base array (`0061bef0` with 0, 1), then the
 /// vtable. Returns `this`.
 pub fn fn_006197c0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0061bef0(e, this, 0, 1);
+    e.call(0x0061_bef0, &engine_core::args![this, 0u32, 1u32]);
     e.mem.set_u32(this.addr(), 0x0104_d338);
     this
 }
@@ -287,7 +287,7 @@ pub fn fn_0061bf20(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_00619740(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     fn_006197c0(e, this.byte_add(4));
-    fn_0061bf20(e, this.byte_add(0x1c));
+    e.call(0x0061_bf20, &engine_core::args![this.byte_add(0x1c)]);
     e.mem.set_u32(base, 0);
     e.mem.set_u32(base + 0x2c, 0);
     e.mem.set_u8(base + 0x30, 0);

@@ -26,7 +26,7 @@ pub fn fn_0047bd40(e: &mut Engine, this: Ptr) {
 pub fn fn_0047bd10(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(0x0040_2d30, &args![this]);
     e.mem.set_u32(this.addr(), 0x0101_aef0);
-    fn_0047bd40(e, this);
+    e.call(0x0047_bd40, &engine_core::args![this]);
     this
 }
 

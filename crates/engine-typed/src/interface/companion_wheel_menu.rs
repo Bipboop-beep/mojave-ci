@@ -142,7 +142,6 @@ const DIALOGUE_ITEM_GET_CURRENT_RESPONSE: u32 = 0x0083_c820;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const ACTOR_SPEECH_HANDLE: u32 = 0x0093_3150;
 const STRING_CONSTRUCT: u32 = 0x0040_47f0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 /// The subtitles setting's text (`00408d60` on `011d8928`) and `Actor::AlwaysShowSubtitles`
 /// (`008c1bc0`).
 const SUBTITLES_SETTING: u32 = 0x011d_8928;
@@ -1443,7 +1442,11 @@ fn display_subtitle_at(e: &mut Engine, this: Ptr<CompanionWheelMenu>, block: u32
         e.mem.set_u32(base + 0x78, clear);
     }
     let _ = time;
-    e.call(STRING_DESTROY, &args![text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(text))
+    );
     // The handle's destructor (`00483710`) does nothing, done in place.
 }
 

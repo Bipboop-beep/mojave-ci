@@ -1270,7 +1270,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             // (`EBP + 0xffffff14`) of 00871dc0.
             e.with_stack(0xc8, |e, guard| {
                 let at = guard.addr();
-                e.call(0x004a_0eb0, &args![at, 0u32]);
+                typed_call!(crate::cell_refs::FAMILY, 0x004a_0eb0, crate::cell_refs::lifecycle::ni_pointer_construct(e, crate::word_as(at), 0u32));
                 let menu = typed_call!(crate::interface::FAMILY, 0x0070_7ad0, crate::interface::interface_cpp_p2::interface_get_current_rendered_menu(e));
                 let scene = typed_call!(crate::ai::FAMILY, 0x008b_6200, crate::ai::actor_limbs::part_path(e, crate::word_as(menu)));
                 typed_call!(crate::magic::FAMILY, 0x0041_fd00, crate::magic::fields::non_actor_magic_caster_set_current_spell(e, crate::word_as(at), crate::word_as(scene)));
@@ -1741,7 +1741,11 @@ pub fn fn_00872940(e: &mut Engine, this: Ptr, target: u32) {
 
 // Typed from 00872e00
 pub fn fn_00872e00(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x005d_8b10, &args![this]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_8b10,
+        crate::scripts::lifecycle::tesscriptfunctions_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), 0x0108_2cc0);
     typed_call!(
         FAMILY,
@@ -4487,14 +4491,23 @@ pub fn fn_00877960(e: &mut Engine) {
 
 // Typed from 008779f0
 pub fn fn_008779f0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0044_f700, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f700,
+        crate::cell_refs::lifecycle::modelloader_construct_6(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), 0x0108_2ed8);
     this
 }
 
 // Typed from 00877a10
 pub fn fn_00877a10(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(0x0044_f650, &args![this]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f650,
+        crate::cell_refs::lifecycle::modelloader_destruct(e, crate::word_as(this))
+    ))
+    .u32()
 }
 
 // Typed from 00877a50
@@ -4673,7 +4686,16 @@ pub fn fn_00877e50(e: &mut Engine, this: Ptr<NiTArray>, index: u32, value_slot: 
 
 // Typed from 00877f10
 pub fn fn_00877f10(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
-    e.call(0x0040_4920, &args![this, first, second]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4920,
+        crate::magic::lifecycle::effectitem_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     e.mem.set_u32(this.addr(), 0x0108_39ac);
     let collection = typed_call!(FAMILY, 0x0087_7950, fn_00877950(e));
     e.vcall(collection, 4, &args![this]);

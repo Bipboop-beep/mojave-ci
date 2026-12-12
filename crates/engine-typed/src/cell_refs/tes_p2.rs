@@ -1436,7 +1436,6 @@ const CELL_QUEUE_REFERENCES: u32 = 0x0055_71a0;
 const CELL_QUEUE_B: u32 = 0x0055_73e0;
 const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const DATA_HANDLER_PREPARE_INTERIORS: u32 = 0x0046_19b0;
-const DATA_HANDLER_INTERIOR_COUNT: u32 = 0x0046_1960;
 const DATA_HANDLER_INTERIOR_AT: u32 = 0x0046_1980;
 const DATA_HANDLER_FIRST_WORLD_SPACE: u32 = 0x0046_0140;
 const STRING_OBJECT_TEXT: u32 = 0x0040_8da0;
@@ -2061,7 +2060,11 @@ pub fn tes_run_cell_test(e: &mut Engine, this: Ptr<TES>, mode: u32) {
     let handler: u32 = e.global(DATA_HANDLER);
     e.call(DATA_HANDLER_PREPARE_INTERIORS, &args![handler]);
     let handler: u32 = e.global(DATA_HANDLER);
-    let count = e.call(DATA_HANDLER_INTERIOR_COUNT, &args![handler]).u32();
+    let count = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1960,
+        crate::forms::lifecycle::tesdatahandler_query_cell_array_count(e, crate::word_as(handler))
+    );
     let mut index = 0u32;
     while index < count {
         let handler: u32 = e.global(DATA_HANDLER);

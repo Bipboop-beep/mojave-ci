@@ -60,7 +60,6 @@ const PROPERTY_ADDITIONAL_DATA: u32 = 0xf4;
 /// its slot +0x100 gets and its slot +0xe4.
 const CREATE_BILLBOARD_DATA: u32 = 0x0051_c490;
 pub(super) const ATTACH_PROPERTY: u32 = 0x0043_9410;
-const LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00ba_8630;
 pub(super) const LOAD_TEXTURE_SET: u32 = 0x00b6_6ad0;
 const BILLBOARD_SET_NAME: u32 = 0x0102_bf34;
 const SET_FLAG: u32 = 0x0044_1130;
@@ -1129,7 +1128,12 @@ fn billboard_properties(e: &mut Engine, this: Ptr<BSTreeModel>, alpha: u32) {
         attach_to_billboard(e, this, property);
     }
     let lighting = new_object(e, 0x104, |e, block| {
-        e.call(LIGHTING_PROPERTY_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ba_8630,
+            crate::dispatch::lifecycle::ni_rtti_construct(e, crate::word_as(block))
+        )
+        .addr()
     });
     attach_to_billboard(e, this, lighting);
     let textures = pointer(e, at(this, BSTreeModel::spBillboardTextureSet));

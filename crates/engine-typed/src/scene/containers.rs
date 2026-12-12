@@ -50,7 +50,6 @@ const ADD_NODE_HEAD: u32 = 0x0049_fa20;
 const NODE_ALLOCATOR: u32 = 8;
 /// The node's value.
 const NODE_VALUE: u32 = 8;
-const FORM_LARGE_PRIMITIVE_ARRAY_DESTRUCT: u32 = 0x0046_4f40;
 /// `BSSimpleArray`'s set-up (`thiscall(this, 0, 0)`).
 const SIMPLE_ARRAY_SET_UP: u32 = 0x0049_f990;
 /// The character proxy's lock, an empty body in this build (`thiscall(this)`).
@@ -224,7 +223,11 @@ pub fn form_large_array_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 00470410
 /// Scalar deleting destructor (`thiscall(flags)`, `RET 4`) over `00464f40`.
 pub fn form_large_primitive_array_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(FORM_LARGE_PRIMITIVE_ARRAY_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_4f40,
+        crate::forms::lifecycle::tesdatahandler_invoke_step_470110(e, crate::word_as(this))
+    );
     delete_if_flagged(e, this, flags)
 }
 

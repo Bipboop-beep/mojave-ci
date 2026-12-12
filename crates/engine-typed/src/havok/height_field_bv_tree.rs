@@ -22,7 +22,6 @@ const CINFO_CONSTRUCT: u32 = 0x0062_2490;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// The base constructor the object constructor starts with (`00c87c30`).
-const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// The Havok constructors `Init` uses, all with `ECX` = the block: the height field
 /// `(source, 2)` (`00d248a0`), the sampled collection `(height field, float)` (`00d26700`)
 /// and the bounding-volume tree shape `(collection, flag)` (`00d26b50`).
@@ -71,7 +70,11 @@ fn swap_words(e: &mut Engine, cinfo: u32) {
 /// then the `bhkShape`, `bhkBvTreeShape` and `bhkTriSampledHeightFieldBvTreeShape` vtables,
 /// each with its live-object count raised.
 fn construct(e: &mut Engine, block: u32) {
-    e.call(BASE_CONSTRUCT, &args![block]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(block))
+    );
     e.mem.set_u32(block, VTABLE_SHAPE);
     e.mem.set_u32(block + 0xc, 0);
     e.mem.set_u32(block + 0x10, 0);

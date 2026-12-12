@@ -56,11 +56,9 @@ const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 /// identical-code folding put on it): the dword at `+0x24`.
 const WORD_AT_24: u32 = 0x0059_bb30;
 /// `thiscall` on a string object (unnamed): constructs an empty string.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 /// `thiscall` on a string object (unnamed; `text, 0`): assigns the text.
 const STRING_ASSIGN: u32 = 0x0040_37f0;
 /// `thiscall` on a string object (unnamed): destroys it.
-const STRING_DESTROY: u32 = 0x0040_37d0;
 /// `cdecl` formatter (unnamed; `string, format, ...`): formats into the
 /// string object.
 const STRING_FORMAT: u32 = 0x0040_6f60;
@@ -225,8 +223,16 @@ fn start_idle(e: &mut Engine, actor: u32, idle: u32, message: u32) {
 /// returns when they differ) and the load door text, printed with the
 /// target's number.
 fn show_quest_target(e: &mut Engine, item: u32, number: u32, reference_text: Ptr, door_text: Ptr) {
-    e.call(STRING_CONSTRUCT, &args![reference_text]);
-    e.call(STRING_CONSTRUCT, &args![door_text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(reference_text))
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(door_text))
+    );
     e.call(STRING_ASSIGN, &args![door_text, TEXT_SAME_CELL, 0u32]);
     let reference_a = typed_call!(
         crate::scripts::FAMILY,
@@ -283,8 +289,16 @@ fn show_quest_target(e: &mut Engine, item: u32, number: u32, reference_text: Ptr
         leaf::word_at_0(e, reference_text)
     );
     console_print(e, &[FORMAT_TARGET, number, reference_words, door_words]);
-    e.call(STRING_DESTROY, &args![door_text]);
-    e.call(STRING_DESTROY, &args![reference_text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(door_text))
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(reference_text))
+    );
 }
 
 // Typed from 005cad20

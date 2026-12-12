@@ -367,7 +367,7 @@ pub fn fn_00dfc7f0(e: &mut Engine, object: Ptr) {
 /// callee); returns nothing. Ghidra made no function here; the address is an immediate operand at 00fc24bf.
 pub fn fn_00dfc810(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        fn_00dfc850(e, object, extra);
+        e.call(0x00df_c850, &engine_core::args![object, extra]);
     }
 }
 

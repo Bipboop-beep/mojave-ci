@@ -2110,7 +2110,7 @@ pub fn detailed_actor_path_handler_is_door_in_path(
             let location = block.byte_add(0x0c);
             let navmesh_holder = block.byte_add(0x34);
             let triangle = block.byte_add(0x38);
-            fn_009e2690(e, filter, door_id);
+            e.call(0x009e_2690, &engine_core::args![filter, door_id]);
             e.call(LOCATION_FROM_REFERENCE, &args![location, actor]);
             e.call(LOCATION_RESOLVE_NAVMESH, &args![location, 0u32]);
             e.call(NIPOINTER_CONSTRUCT_NULL, &args![navmesh_holder]);
@@ -2155,7 +2155,7 @@ pub fn detailed_actor_path_handler_is_door_in_path(
             e.call(PATH_POINT_AT, &args![path, x87_quiet(t), start]);
             let path = path_of(e, this);
             e.call(PATH_POINT_AT, &args![path, x87_quiet(next), end]);
-            fn_009e2690(e, filter, door_id);
+            e.call(0x009e_2690, &engine_core::args![filter, door_id]);
             e.call(LOCATION_FROM_POINT, &args![location, start, actor]);
             e.call(LOCATION_RESOLVE_NAVMESH, &args![location, 0u32]);
             e.call(NIPOINTER_CONSTRUCT_NULL, &args![navmesh_holder]);
@@ -5487,7 +5487,7 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
             return false;
         }
         let actor = e.get(this, H::pActor);
-        fn_009e2690(e, filter, 0);
+        e.call(0x009e_2690, &engine_core::args![filter, 0u32]);
         e.call(LOCATION_FROM_REFERENCE, &args![location, actor]);
         e.call(LOCATION_RESOLVE_NAVMESH, &args![location, 0u32]);
         e.call(NIPOINTER_CONSTRUCT_NULL, &args![navmesh_holder]);
@@ -5853,7 +5853,7 @@ pub fn bs_simple_array_actor_avoidance_data_scalar_deleting_destructor(
     array: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    fn_009e9980(e, array);
+    e.call(0x009e_9980, &engine_core::args![array]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![array]);
     }

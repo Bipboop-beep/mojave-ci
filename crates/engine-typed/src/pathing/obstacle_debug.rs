@@ -19,7 +19,6 @@ const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
 const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const MATERIAL_SET_COLOR: u32 = 0x004b_c450;
-const MATERIAL_SET_ALPHA: u32 = 0x0068_c9f0;
 const ATTACH_PROPERTY: u32 = 0x0043_9410;
 const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
@@ -274,7 +273,15 @@ fn make_obstacle_root(e: &mut Engine, this: Ptr) {
         e.call(MATERIAL_SET_COLOR, &args![material, magenta]);
         let alpha_value = e.global::<f32>(DEBUG_BOX_ALPHA);
         let material = pointer_get(e, material_slot);
-        e.call(MATERIAL_SET_ALPHA, &args![material, alpha_value]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0068_c9f0,
+            crate::magic::lifecycle::bstempeffectsimpledecal_update_mark_changed(
+                e,
+                crate::word_as(material),
+                crate::word_as(alpha_value)
+            )
+        );
         let alpha = pointer_get(e, alpha_slot);
         let root = pointer_get(e, root_slot);
         e.call(ATTACH_PROPERTY, &args![root, alpha]);

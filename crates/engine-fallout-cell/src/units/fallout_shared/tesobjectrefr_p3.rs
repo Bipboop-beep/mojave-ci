@@ -1972,7 +1972,7 @@ pub fn fn_0056d7c0(e: &mut Engine, this: Ptr) {
 /// `this + 0x30`. (The engine map's library name `SafeSQueue<>` is a false
 /// match.) Returns `this`.
 pub fn fn_0056ded0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056df00(e, this);
+    e.call(0x0056_df00, &engine_core::args![this]);
     e.call(TRIVIAL_CONSTRUCTOR, &args![this.addr() + 0x30]);
     this
 }
@@ -2218,7 +2218,7 @@ pub fn tes_object_refr_init_havok_for_primitive_trigger(e: &mut Engine, this: Pt
             };
         }
         let cinfo = locals.alloc(e, 0x60);
-        fn_0056e090(e, Ptr::new(cinfo));
+        e.call(0x0056_e090, &engine_core::args![Ptr::<()>::new(cinfo)]);
         let hk_shape = e.call(0x0062_0b80, &args![shape]).u32();
         e.mem.set_u32(cinfo + 4, hk_shape);
         e.call(STORE_BYTE, &args![cinfo + 8, 2u32]);
@@ -2318,7 +2318,7 @@ pub fn fn_0056e0b0(e: &mut Engine, this: Ptr) -> Ptr {
 /// with a 1.0 diagonal) and zeroes the vector at `this + 0x30`
 /// (`004b4fc0`).
 pub fn fn_0056e120(e: &mut Engine, this: Ptr) {
-    fn_0056e140(e, this);
+    e.call(0x0056_e140, &engine_core::args![this]);
     e.call(0x004b_4fc0, &args![this.addr() + 0x30]);
 }
 
@@ -2370,7 +2370,7 @@ pub fn fn_0056e1e0(e: &mut Engine, this: Ptr) -> Ptr {
 /// identical-code folding): [`fn_0056e2a0`] on `this`, then `004b4fa0` on
 /// `this + 0x30`. Returns `this`.
 pub fn fn_0056e270(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056e2a0(e, this);
+    e.call(0x0056_e2a0, &engine_core::args![this]);
     e.call(0x004b_4fa0, &args![this.addr() + 0x30]);
     this
 }
@@ -2652,7 +2652,7 @@ pub fn fn_0056e8a0(e: &mut Engine, this: Ptr, value: f32) {
 /// and stores the default convex radius (the float at `010c72bc`) at
 /// `this + 4`. Returns `this`.
 pub fn fn_0056e8d0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056e900(e, this);
+    e.call(0x0056_e900, &engine_core::args![this]);
     let radius: f32 = e.global(DEFAULT_CONVEX_RADIUS);
     e.mem.set_f32(this.addr() + 4, radius);
     this

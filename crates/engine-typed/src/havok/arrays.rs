@@ -12,7 +12,6 @@ use engine_core::{args, typed_call, Engine};
 /// word).
 const ARRAY_CAPACITY: u32 = 0x0062_a100;
 const ARRAY_DESTROY_ELEMENTS: u32 = 0x0062_a120;
-const ARRAY_ALLOCATOR: u32 = 0x004a_4840;
 const ELEMENT_CONSTRUCT: u32 = 0x004a_3f10;
 /// The capacity word's flag bit 31: the array does not own its buffer.
 const DONT_DEALLOCATE: u32 = 0x8000_0000;
@@ -50,7 +49,15 @@ pub fn append_element(e: &mut Engine, this: Ptr, allocator: u32, value: u32) -> 
 pub fn release_with_allocator(e: &mut Engine, this: Ptr) {
     let allocator = e.with_stack(4, |e, byte| {
         e.mem.set_u8(byte.addr(), 0);
-        e.call(ARRAY_ALLOCATOR, &args![byte, this]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4840,
+            crate::forms::lifecycle::query_thread_memory_router(
+                e,
+                crate::word_as(byte),
+                crate::word_as(this)
+            )
+        )
     });
     typed_call!(FAMILY, 0x0066_dae0, release(e, this, allocator));
 }

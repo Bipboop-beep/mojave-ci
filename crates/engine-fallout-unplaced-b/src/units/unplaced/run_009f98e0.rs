@@ -1541,7 +1541,7 @@ pub fn fn_009fceb0(e: &mut Engine, interface: Ptr, out: Ptr) -> u32 {
 /// Returns `this`.
 pub fn fn_009fcee0(e: &mut Engine, this: Ptr, name: Ptr, outer: Ptr) -> Ptr {
     let base = offset(this, 0x4);
-    fn_009fce60(e, base, name.addr());
+    e.call(0x009f_ce60, &engine_core::args![base, name.addr()]);
     let outer = if outer.is_null() { this } else { outer };
     set_field(e, this, 0x4, outer.addr());
     set_field(e, this, 0x8, 0);
@@ -2585,12 +2585,12 @@ pub fn fn_009fe1d0(e: &mut Engine, this: Ptr, stream: Ptr) -> Ptr {
     set_field(e, this, 0x34, 0);
     fn_009fd120(e, offset(this, 0x38), 0);
     fn_009fd120(e, offset(this, 0x50), 0);
-    fn_009fcfc0(e, offset(this, 0x68), 1);
-    fn_009fcfc0(e, offset(this, 0x6c), 1);
+    e.call(0x009f_cfc0, &engine_core::args![offset(this, 0x68), 1u32]);
+    e.call(0x009f_cfc0, &engine_core::args![offset(this, 0x6c), 1u32]);
     set_field(e, this, 0x70, 0);
     set_field(e, this, 0x74, 0);
-    fn_009fcfc0(e, offset(this, 0x78), 0);
-    fn_009fcfc0(e, offset(this, 0x7c), 1);
+    e.call(0x009f_cfc0, &engine_core::args![offset(this, 0x78), 0u32]);
+    e.call(0x009f_cfc0, &engine_core::args![offset(this, 0x7c), 1u32]);
     set_field(e, this, 0x80, 0);
     this
 }

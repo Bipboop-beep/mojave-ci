@@ -10,7 +10,11 @@ use engine_core::{args, entry, typed_call, Engine};
 // Typed from 0087d1b0
 /// `BSScrapArray<NiPointer<NiAVObject>,1024>` constructor (Xbox PDB).
 pub fn scrap_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0082_2580, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2580,
+        crate::magic::lifecycle::magicshaderhiteffect_construct_2(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), 0x0108_4074);
     let manager = typed_call!(
         crate::draw_f::FAMILY,
@@ -131,7 +135,11 @@ pub fn fn_0087d420(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 0087d450
 pub fn node_array_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0087_d480, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0087_d480,
+        crate::dispatch::lifecycle::destruct_7(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

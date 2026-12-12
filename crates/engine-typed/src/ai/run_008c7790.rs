@@ -15,7 +15,6 @@ const SET_EVENT: u32 = 0x00fd_f0d0;
 /// Import slot of `WaitForSingleObject` (named by Ghidra): handle, timeout.
 const WAIT_FOR_SINGLE_OBJECT: u32 = 0x00fd_f1c8;
 /// `0052d240` (a thiscall method): destroys a member (its body calls `00483710`).
-const DESTROY_MEMBER: u32 = 0x0052_d240;
 /// `00aa63c0` (a thiscall method): the destructor of the object's base part.
 const DESTROY_BASE: u32 = 0x00aa_63c0;
 /// The byte `00713d90` returns (set by `008c78c0`, cleared by `008c7990`).
@@ -220,7 +219,14 @@ pub fn delete_second(e: &mut Engine, this: u32, flags: u32) -> u32 {
 // Typed from 008c7860
 /// Destructor body: destroys the member at +0x50 (`0052d240`), then runs [`destroy`].
 pub fn destroy_second(e: &mut Engine, this: u32) {
-    e.call(DESTROY_MEMBER, &args![this.wrapping_add(0x50)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_d240,
+        crate::forms::lifecycle::tesimagespacemodifier_invoke_tes_form_empty(
+            e,
+            crate::word_as(this.wrapping_add(0x50))
+        )
+    );
     typed_call!(FAMILY, 0x008c_77c0, destroy(e, this));
 }
 

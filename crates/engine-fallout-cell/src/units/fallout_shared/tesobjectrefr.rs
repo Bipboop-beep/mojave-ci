@@ -2461,7 +2461,7 @@ pub fn tes_object_refr_init_item(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 && e.call(GET_PARENT_CELL, &args![this]).u32() != 0
             {
                 let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
-                fn_0055e1d0(e, Ptr::new(cell));
+                e.call(0x0055_e1d0, &engine_core::args![Ptr::<()>::new(cell)]);
             }
             e.call(0x0045_34f0, &args![save_load, previous as u32]);
         }
@@ -3275,7 +3275,7 @@ pub fn tes_object_refr_save_game(e: &mut Engine, this: Ptr<TESObjectREFR>, flags
             }
         }
         if flags & 4 != 0 {
-            fn_0055ebf0(e, record);
+            e.call(0x0055_ebf0, &engine_core::args![record]);
             let size = fn_00560350(e, this, record);
             e.mem.set_u16(word_slot, size);
             e.call(FORM_SAVE_DATA, &args![this, word_slot, 2u32]);
@@ -4014,7 +4014,7 @@ pub fn fn_00560350(e: &mut Engine, this: Ptr<TESObjectREFR>, out: Ptr<HavokSaveD
         e.with_stack(0x14 + 0x10, |e, scratch| {
             let local: Ptr<HavokSaveData> = scratch.cast();
             let walk: Ptr<CollisionWalkContext> = Ptr::new(scratch.addr() + 0x14);
-            fn_0055ebf0(e, local);
+            e.call(0x0055_ebf0, &engine_core::args![local]);
             let record = if out.is_null() { local } else { out };
             e.set(record, HavokSaveData::pRef, this.cast());
             e.set(record, HavokSaveData::pObj3D, Ptr::new(obj3d));
@@ -4105,7 +4105,7 @@ pub fn fn_00560530(e: &mut Engine, this: Ptr<TESObjectREFR>, size: u16) {
         let count_slot = frame.addr() + 0x40;
         let vector = frame.addr() + 0x50;
         let walk: Ptr<CollisionWalkContext> = Ptr::new(frame.addr() + 0x60);
-        fn_0055ebf0(e, saved);
+        e.call(0x0055_ebf0, &engine_core::args![saved]);
         e.call(FORM_LOAD_DATA, &args![this, saved, 1u32]);
         e.call(FORM_LOAD_DATA, &args![this, count_slot, 2u32]);
         let actor = if is_actor(e, me) { me } else { 0 };
@@ -4113,7 +4113,7 @@ pub fn fn_00560530(e: &mut Engine, this: Ptr<TESObjectREFR>, size: u16) {
             let had_weapon = e.get(saved, HavokSaveData::cFlags) & 8 != 0;
             e.call(SET_HAVOK_WEAPON, &args![actor, had_weapon]);
         }
-        fn_0055ebf0(e, current);
+        e.call(0x0055_ebf0, &engine_core::args![current]);
         fn_00560350(e, this, current);
         let current_count = e
             .get(current, HavokSaveData::sActiveBoneCount)
@@ -5188,7 +5188,7 @@ pub fn fn_00561860(e: &mut Engine, this: Ptr<TESObjectREFR>, size: u16) {
         }
         if save_version(e, save_load) >= 0x18 {
             e.call(FORM_LOAD_DATA, &args![this, saved_count_slot, 1u32]);
-            fn_0055ebf0(e, record);
+            e.call(0x0055_ebf0, &engine_core::args![record]);
             fn_00560350(e, this, record);
             let active = e.get(record, HavokSaveData::sActiveBoneCount);
             let inactive = e.get(record, HavokSaveData::sInactiveBoneCount);

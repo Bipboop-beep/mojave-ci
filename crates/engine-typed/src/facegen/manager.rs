@@ -48,7 +48,6 @@ const LOCK: u32 = 0x011d_5a9c;
 const LOCK_DEPTH: u32 = 0x011d_59dc;
 const LOCK_TAKE: u32 = 0x0045_38e0;
 const LOCK_TRY: u32 = 0x0044_b130;
-const LOCK_RELEASE: u32 = 0x0082_f1f0;
 
 /// `tolower` and the `__stricmp` wrapper (cdecl).
 const TOLOWER: u32 = 0x00ec_67aa;
@@ -168,7 +167,6 @@ const BAD_ALLOC_TYPE: u32 = 0x0114_0ef8;
 /// (`strlen`, `strcpy_s`).
 const ITEM_NEW: u32 = 0x006c_63e0;
 const STRLEN: u32 = 0x00ec_6130;
-const STRCPY_S: u32 = 0x0040_4d80;
 /// The string maps' virtual tables: `BSTCaseInsensitiveStringMap`, `NiTStringTemplateMap`,
 /// `NiTMap`, `NiTMapBase` and `NiTStringMap`.
 const CASE_INSENSITIVE_MAP_VTABLE: u32 = 0x0106_5870;
@@ -178,8 +176,6 @@ const MAP_BASE_VTABLE: u32 = 0x0106_58d0;
 const STRING_MAP_VTABLE: u32 = 0x0106_58f0;
 
 /// The dump's `BSStringT` (constructor, destructor), its format, the line's format.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const MODEL_LINE_FORMAT: u32 = 0x0106_567c;
 
@@ -219,7 +215,11 @@ pub fn try_lock(e: &mut Engine) -> u8 {
 // Typed from 00652190
 /// Releases the face generation lock (`0082f1f0`), then counts the depth down. No arguments.
 pub fn unlock(e: &mut Engine) {
-    e.call(LOCK_RELEASE, &args![LOCK]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0082_f1f0,
+        crate::main_unit::lifecycle::invoke_leave_critical_section(e, crate::word_as(LOCK))
+    );
     let depth = e.mem.u32(LOCK_DEPTH);
     e.mem.set_u32(LOCK_DEPTH, depth.wrapping_sub(1));
 }
@@ -368,7 +368,11 @@ pub fn output_model_map_contents(e: &mut Engine, this: Ptr, output: u32) {
             if pointer_get(e, pointer) == 0 {
                 continue;
             }
-            e.call(STRING_CONSTRUCT, &args![string]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37b0,
+                crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
+            );
             let model = |e: &mut Engine| {
                 let entry = pointer_get(e, pointer);
                 pointer_get(e, entry.wrapping_add(8))
@@ -390,7 +394,11 @@ pub fn output_model_map_contents(e: &mut Engine, this: Ptr, output: u32) {
             if output != 0 {
                 e.vcall(output, 0x38, &args![string, 1u32]);
             }
-            e.call(STRING_DESTRUCT, &args![string]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(string))
+            );
         }
         e.call(POINTER_DESTRUCT, &args![pointer]);
     });
@@ -1391,7 +1399,16 @@ pub fn string_map_set_value(e: &mut Engine, this: Ptr, item: u32, key: u32, valu
             let copy = e.call(MAP_ALLOCATE, &args![length]).u32();
             e.mem.set_u32(item.wrapping_add(4), copy);
             let copy = e.mem.u32(item.wrapping_add(4));
-            e.call(STRCPY_S, &args![copy, length, key]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_4d80,
+                crate::magic::lifecycle::effectitem_query(
+                    e,
+                    crate::word_as(copy),
+                    crate::word_as(length),
+                    crate::word_as(key)
+                )
+            );
         } else {
             e.mem.set_u32(item.wrapping_add(4), key);
         }

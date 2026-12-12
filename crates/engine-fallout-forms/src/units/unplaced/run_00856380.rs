@@ -196,7 +196,7 @@ pub fn fn_00856380(e: &mut Engine, this: Ptr<TESSaveLoadGame>) -> Ptr<TESSaveLoa
             ],
         );
         e.call(RESET_VERSION, &args![this]);
-        fn_00856850(e, this);
+        e.call(0x0085_6850, &engine_core::args![this]);
         e.call(SCOPE_GUARD_DESTRUCT, &args![guard]);
     });
     this

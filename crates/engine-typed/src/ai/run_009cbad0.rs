@@ -14,7 +14,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// `009ca680` (unnamed, `combatprocedureactivateobject` per the engine map): the base
 /// constructor (`ECX` only).
-const BASE_CONSTRUCT: u32 = 0x009c_a680;
 /// The `CombatProcedureAttackLow` vtable (`01090aec`, RTTI `.?AVCombatProcedureAttackLow@@`).
 const VTABLE: u32 = 0x0109_0aec;
 
@@ -42,7 +41,11 @@ pub fn get_type(_e: &mut Engine, _this: Ptr) -> u32 {
 /// `+0x10` cleared, the float at `+0x14` set to 0.0 and `+0x1c` cleared. Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let p = this.addr();
-    e.call(BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x009c_a680,
+        super::lifecycle::combat_procedure_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(p, VTABLE);
     e.mem.set_u32(p.wrapping_add(0x10), 0);
     e.mem.set_u32(p.wrapping_add(0x14), 0.0f32.to_bits());

@@ -27,7 +27,6 @@ const BODY_PART_VTABLE: u32 = 0x0104_5404;
 /// `TESModel`'s destructor (`(model)`).
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
 /// `BSStringT<char>`'s destructor (`(string)`).
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `BSStringT<char>`'s setter `(string, text, 0)`.
 const STRING_SET: u32 = 0x0040_37f0;
 
@@ -38,7 +37,6 @@ const CHUNK_DATA: u32 = 0x0047_2890;
 /// Moves to the next chunk; `false` at the end of the record.
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// Whether the file's byte order is swapped (the byte at +0x299).
-const IS_BYTE_SWAPPED: u32 = 0x0040_1680;
 /// `TESModel::LoadModelChunk` (Xbox PDB, cdecl `(model, file)`).
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModel::LoadModelTextureChunk` (Xbox PDB, cdecl `(model, file)`).
@@ -134,7 +132,11 @@ pub fn fn_005e3c60(e: &mut Engine, this: Ptr) {
     );
     e.call(MODEL_DESTRUCT, &args![base + 0x2c]);
     for offset in [0x24, 0x1c, 0x14, 0xc, 4] {
-        e.call(STRING_DESTRUCT, &args![base + offset]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(base + offset))
+        );
     }
 }
 
@@ -257,11 +259,21 @@ fn load_chunks(e: &mut Engine, base: u32, file: Ptr, buffers: &mut Vec<u32>) -> 
         return false;
     }
     let data = base + PART_DATA;
-    if e.call(IS_BYTE_SWAPPED, &args![file]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1680,
+        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+    ) != 0)
+    {
         typed_call!(FAMILY, 0x005e_3fe0, fn_005e3fe0(e, Ptr::new(data)));
     }
     e.call(CHUNK_DATA, &args![file, data, 0x54u32]);
-    if e.call(IS_BYTE_SWAPPED, &args![file]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1680,
+        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+    ) != 0)
+    {
         typed_call!(FAMILY, 0x005e_3fe0, fn_005e3fe0(e, Ptr::new(data)));
     }
     let mut replaced = false;

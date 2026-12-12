@@ -196,7 +196,15 @@ fn clear_location_reference(e: &mut Engine, package: u32, target: u32) {
         let location = location_of(e, package);
         if location_reference(e, location) == target {
             let location = location_of(e, package);
-            e.call(0x0067_f3c0, &args![location, 0u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0067_f3c0,
+                crate::forms::lifecycle::package_location_set_loc_reference(
+                    e,
+                    crate::word_as(location),
+                    engine_core::Ptr::new(0)
+                )
+            );
         }
     }
 }

@@ -19,7 +19,6 @@ use super::FAMILY;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `bhkRefObject` constructor (`00c87c30`: vtable `010c5b54`, clears `+8`).
-const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable::Kill`, `CloneCritLock` and `CloneCritUnlock` (Xbox PDB).
 const KILL: u32 = 0x00c8_76a0;
 /// `bhkShape::CopyMembers` (Xbox PDB, `this`, `(clone, process)`).
@@ -102,7 +101,11 @@ pub fn bhk_box_shape_destructor(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c9fde0
 pub fn fn_00c9fde0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(REF_OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + 0xc, 0);
     e.mem.set_u32(this.addr() + 0x10, 0);
     for (vtable, counter) in BASE_VTABLES {

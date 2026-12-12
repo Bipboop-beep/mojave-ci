@@ -73,15 +73,11 @@ const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const IOS_BASE_DTOR: u32 = 0x00ec_3205;
 const ADD_STANDARD_STREAM: u32 = 0x00ec_31b3;
 const LOCALE_INIT: u32 = 0x00ec_36a6;
-const GLOBAL_LOCALE: u32 = 0x00ec_34d4;
 /// The stream buffer's mutex (thiscall, at the buffer's `+4`) and `uncaught_exception()`.
-const MUTEX_LOCK: u32 = 0x00ec_3277;
-const MUTEX_UNLOCK: u32 = 0x00ec_3280;
 /// `strlen` (cdecl) and `_invalid_parameter_noinfo`.
 const STRLEN: u32 = 0x00ec_6130;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// `std::exception`'s constructor, copy constructor and destructor (thiscall).
-const EXCEPTION_CTOR: u32 = 0x00ec_78e0;
 const EXCEPTION_COPY: u32 = 0x00ec_7944;
 const EXCEPTION_DTOR: u32 = 0x00ec_79a1;
 /// The string's constructor from a C string, copy constructor, `_Tidy(built, 0)`,
@@ -386,7 +382,11 @@ fn throw_failure(e: &mut Engine, message: u32) {
         let string = frame.addr();
         let object = string + 0x1c;
         e.call(STRING_FROM_C, &args![string, message]);
-        e.call(EXCEPTION_CTOR, &args![object]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_78e0,
+            crate::dispatch::lifecycle::construct_10(e, crate::word_as(object))
+        );
         e.mem.set_u32(object, VTABLE_RUNTIME_ERROR);
         e.call(STRING_COPY, &args![object + 0xc, string]);
         e.mem.set_u32(object, VTABLE_FAILURE);
@@ -613,7 +613,14 @@ pub fn sentry_base_destructor(e: &mut Engine, this: Ptr) {
     let stream = e.mem.u32(this.addr());
     let buffer = buffer_of(e, stream);
     if buffer != 0 {
-        e.call(MUTEX_UNLOCK, &args![buffer.wrapping_add(4)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_3280,
+            crate::dispatch::lifecycle::query_mutex_unlock(
+                e,
+                crate::word_as(buffer.wrapping_add(4))
+            )
+        );
     }
 }
 
@@ -1079,7 +1086,11 @@ pub fn ios_base_init(e: &mut Engine, this: Ptr) {
     if holder != 0 {
         let implementation = e.call(LOCALE_INIT, &args![]).u32();
         e.mem.set_u32(holder, implementation);
-        let global = e.call(GLOBAL_LOCALE, &args![]).u32();
+        let global = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_34d4,
+            crate::dispatch::lifecycle::read_global_global_locale(e)
+        );
         e.call(FACET_INCREF, &args![global]);
     }
     e.mem.set_u32(ios + LOCALE, holder);
@@ -1092,7 +1103,11 @@ pub fn sentry_base(e: &mut Engine, this: Ptr, stream: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), stream.addr());
     let buffer = buffer_of(e, stream.addr());
     if buffer != 0 {
-        e.call(MUTEX_LOCK, &args![buffer.wrapping_add(4)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_3277,
+            crate::dispatch::lifecycle::query_mutex_lock(e, crate::word_as(buffer.wrapping_add(4)))
+        );
     }
     this
 }

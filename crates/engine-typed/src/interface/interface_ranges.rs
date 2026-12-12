@@ -188,10 +188,8 @@ const PLAYER: u32 = 0x011d_ea3c;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 /// `BSStringT<char>`'s constructor (`004037b0`).
 /// Member constructors of the menus: `007642f0` and `0096a2d0`.
-const DIALOG_MEMBER_CONSTRUCT: u32 = 0x0076_42f0;
 /// The placement step (`006e6da0`, cdecl: the size and the address) and a 4-byte object's
 /// constructor (`007613f0`).
-const ELEMENT_CONSTRUCT: u32 = 0x0076_13f0;
 
 // ---------------------------------------------------------------------------------------------------
 // run_007001f0: `BGSMenuPacker` and a string helper.
@@ -875,7 +873,6 @@ pub fn fn_00753230(e: &mut Engine, this: Ptr) -> Ptr {
 /// `CompanionWheelMenu`'s vtable (`01071d0c`), a local's constructor (`0057bd10`, `RET 4`), the
 /// assignment to +0x7c (`00418900`, `RET 4`) and the local's destructor (`00483710`).
 const COMPANION_WHEEL_MENU_VTABLE: u32 = 0x0107_1d0c;
-const LOCAL_CONSTRUCT: u32 = 0x0057_bd10;
 
 // Typed from 00754b40
 /// The `CompanionWheelMenu` constructor (unnamed in the engine map; `thiscall`): the `Menu`
@@ -890,7 +887,15 @@ pub fn fn_00754b40(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u8(base.wrapping_add(0x74), 0);
     e.mem.set_u32(base.wrapping_add(0x70), 0xffff_ffff);
     e.with_stack(0xc, |e, local| {
-        e.call(LOCAL_CONSTRUCT, &args![local, 0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd10,
+            crate::cell_refs::lifecycle::tesobjectrefr_initialize_field_4(
+                e,
+                crate::word_as(local),
+                0u32
+            )
+        );
         in_place::sound_handle_copy(e, base.wrapping_add(0x7c), local.addr());
         // `00483710`, the local's destructor, does nothing.
     });
@@ -996,7 +1001,14 @@ pub fn fn_00761630(e: &mut Engine, _this: Ptr, array: u32, count: u32) {
         // `006e6da0(4, element)` answers the element itself: done in place.
         let place = array.wrapping_add(i.wrapping_mul(4));
         if place != 0 {
-            e.call(ELEMENT_CONSTRUCT, &args![place]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0076_13f0,
+                crate::interface::lifecycle::creditsmenu_initialize_empty_fixed_string(
+                    e,
+                    crate::word_as(place)
+                )
+            );
         }
         i += 1;
     }
@@ -1026,7 +1038,14 @@ pub fn fn_007617a0(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     in_place::menu_base(e, base);
     e.mem.set_u32(base, DIALOG_MENU_VTABLE);
-    e.call(DIALOG_MEMBER_CONSTRUCT, &args![base.wrapping_add(0x40)]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0076_42f0,
+        crate::interface::lifecycle::dialogmenu_construct(
+            e,
+            crate::word_as(base.wrapping_add(0x40))
+        )
+    );
     in_place::sound_handle_default(e, base.wrapping_add(0x74));
     // The three `006815c0` calls on +0x110, +0x118 and +0x120 are a word's own address, which
     // leaves each word as it is: done in place.
@@ -1124,7 +1143,6 @@ pub fn fn_007832a0(e: &mut Engine, _unused_1: u32, item: u32) {
 /// `LevelUpMenu`'s vtable (`01073cdc`), the constructors of its members at +0x94 (`00786bb0`)
 /// and +0xc4 (`0096a2d0`).
 const LEVEL_UP_MENU_VTABLE: u32 = 0x0107_3cdc;
-const LEVEL_UP_MEMBER_CONSTRUCT: u32 = 0x0078_6bb0;
 /// The trait names looked up (`"_BaseValue"`, `"_ExtraValue"`, `"_AddedValue"`,
 /// `"_CurrentPage"`, `"_CurrPoints"`, `"_MaxPoints"`, `"_Rank"`, `"_selected"`, `"_TextAlpha"`)
 /// and the statics their ids are kept in, in the code's order.
@@ -1153,7 +1171,14 @@ pub fn fn_00784a40(e: &mut Engine, this: Ptr) -> Ptr {
         0x0072_1060,
         super::menu_manager_p2::fn_00721060(e, Ptr::new(base.wrapping_add(0x64)))
     );
-    e.call(LEVEL_UP_MEMBER_CONSTRUCT, &args![base.wrapping_add(0x94)]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0078_6bb0,
+        crate::interface::lifecycle::list_box_base_construct(
+            e,
+            crate::word_as(base.wrapping_add(0x94))
+        )
+    );
     in_place::empty_list(e, base.wrapping_add(0xc4));
     for (name, holder) in LEVEL_UP_TRAITS {
         let id = e.call(TRAIT_BY_NAME, &args![name, 0xffff_ffffu32]).u32();
@@ -1386,9 +1411,13 @@ const MEMBER_AT_70_CONSTRUCT: u32 = 0x0076_bda0;
 pub fn fn_007a8a10(e: &mut Engine, this: Ptr) -> Ptr {
     in_place::menu_base(e, this.addr());
     e.mem.set_u32(this.addr(), MESSAGE_MENU_VTABLE);
-    e.call(
-        DIALOG_MEMBER_CONSTRUCT,
-        &args![this.addr().wrapping_add(0x40)],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0076_42f0,
+        crate::interface::lifecycle::dialogmenu_construct(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x40))
+        )
     );
     e.call(
         MEMBER_AT_70_CONSTRUCT,

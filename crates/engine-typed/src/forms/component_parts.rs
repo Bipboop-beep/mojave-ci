@@ -39,8 +39,6 @@ use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `BSStringT`'s constructor, destructor, text setter (text, length), length and text.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const STRING_TEXT: u32 = 0x0040_8da0;
@@ -69,7 +67,6 @@ const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 /// The classes' `InitializeDataComponent` and `ClearDataComponent` bodies.
 const MODEL_INITIALIZE: u32 = 0x0048_9040;
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
-const PRODUCE_FORM_INITIALIZE: u32 = 0x0048_b590;
 const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
 /// `TESModel`'s destructor body and the counted word array's release.
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
@@ -185,7 +182,11 @@ pub fn leveled_list_revert(e: &mut Engine, this: u32, buffer: u32) {
 /// `InitializeDataComponent`. Returns `this`.
 pub fn model_construct(e: &mut Engine, this: u32) -> u32 {
     component_members::construct(e, this, MODEL_VTABLE);
-    e.call(STRING_CONSTRUCT, &args![at(this, MODEL_PATH)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(at(this, MODEL_PATH)))
+    );
     typed_call!(
         FAMILY,
         0x0048_8fd0,
@@ -336,7 +337,14 @@ pub fn texture_swap_construct(e: &mut Engine, this: u32) -> u32 {
 /// `this`.
 pub fn produce_form_construct(e: &mut Engine, this: u32) -> u32 {
     component_members::construct(e, this, PRODUCE_FORM_VTABLE);
-    e.call(PRODUCE_FORM_INITIALIZE, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_b590,
+        crate::forms::lifecycle::tes_produce_form_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 
@@ -531,7 +539,11 @@ pub fn spell_list_destruct(e: &mut Engine, this: u32) {
 /// `InitializeDataComponent`. Returns `this`.
 pub fn texture_construct(e: &mut Engine, this: u32) -> u32 {
     component_members::construct(e, this, TEXTURE_VTABLE);
-    e.call(STRING_CONSTRUCT, &args![at(this, STRING_PART)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(at(this, STRING_PART)))
+    );
     typed_call!(FAMILY, 0x0048_e340, texture_initialize(e, this));
     this
 }
@@ -540,7 +552,11 @@ pub fn texture_construct(e: &mut Engine, this: u32) -> u32 {
 pub fn texture_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, TEXTURE_VTABLE);
     base_component_call(e, this);
-    e.call(STRING_DESTRUCT, &args![at(this, STRING_PART)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(at(this, STRING_PART)))
+    );
 }
 
 // Typed from 0048e340

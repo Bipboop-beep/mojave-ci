@@ -603,7 +603,7 @@ fn stop_blocking(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>, attacker
     let controller = controller_of(e, this);
     e.call(CONTROLLER_SET_18E0, &args![controller, 0u32]);
     if e.call(WORD_AT_14, &args![this]).u32() == 1 {
-        fn_009cf6d0(e, this, 3);
+        e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
     }
 }
 
@@ -867,7 +867,7 @@ pub fn fn_009cc510(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         if e.call(CONTROLLER_TEST_1900, &args![controller]).bool() {
             e.call(SET_BLOCK, &args![attacker, 0u32]);
             if e.call(WORD_AT_14, &args![t]).u32() == 1 {
-                fn_009cf6d0(e, this, 3);
+                e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
             }
         }
         e.with_stack(8, |e, flags| {
@@ -906,9 +906,9 @@ pub fn fn_009cc510(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         && x87_load32(roll) < x87_add(x87_load32(attack_score), x87_m32(block_score))
     {
         e.call(SET_BLOCK, &args![attacker, 1u32]);
-        fn_009cf6d0(e, this, 1);
+        e.call(0x009c_f6d0, &engine_core::args![this, 1u32]);
     } else if e.get(this, CombatProcedureAttackMelee::eLastCombatState) != 2 {
-        fn_009cf6d0(e, this, 2);
+        e.call(0x009c_f6d0, &engine_core::args![this, 2u32]);
         let high = style_float(e, this, STYLE_BLOCK_TIME_A4);
         let low = style_float(e, this, STYLE_BLOCK_TIME_A0);
         let wait = random_between(e, low, high);
@@ -1070,7 +1070,7 @@ pub fn start_attack(
     }
     let attacker = e.call(GET_ATTACKER, &args![this]).u32();
     if e.call(QUEUE_ATTACK, &args![attacker, attack]).bool() {
-        fn_009cf6d0(e, this, 0);
+        e.call(0x009c_f6d0, &engine_core::args![this, 0u32]);
         e.set(this, CombatProcedureAttackMelee::eCurrentAttack, attack);
     }
 }
@@ -1092,12 +1092,12 @@ pub fn handle_attack(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     let animation = e.vcall(attacker, SLOT_ANIMATION, &args![]).u32();
     let group = e.call(ANIM_GROUP_OF, &args![animation, 4u32]).u16();
     if !e.call(IS_ATTACK_ACTION, &args![u32::from(group)]).bool() {
-        fn_009cf6d0(e, this, 3);
+        e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
         return;
     }
     let animation = e.vcall(attacker, SLOT_ANIMATION, &args![]).u32();
     if e.call(ANIM_STATE_OF, &args![animation, 4u32]).u32() == 3 {
-        fn_009cf6d0(e, this, 3);
+        e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
         fn_009cc510(e, this);
     }
     let controller = controller_of(e, this);
@@ -1125,7 +1125,7 @@ pub fn fn_009ccfb0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     let attacker = e.call(GET_ATTACKER, &args![t]).u32();
     let target = e.call(GET_TARGET, &args![t]).u32();
     if !e.call(GET_BLOCKED, &args![attacker]).bool() {
-        fn_009cf6d0(e, this, 3);
+        e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
     }
     let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker));
     let item = e.vcall(object, SLOT_ITEM_148, &args![]).u32();
@@ -1137,13 +1137,13 @@ pub fn fn_009ccfb0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     // FCOMP 0.0; TEST AH,0x41; JP: a health below or equal to 0.
     if x87_load32(health) <= double_at(e, ZERO_DOUBLE) && !busy {
         e.call(SET_BLOCK, &args![attacker, 0u32]);
-        fn_009cf6d0(e, this, 3);
+        e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
         return;
     }
     let target_recoiling = target != 0 && e.call(GET_ANIM_ACTION, &args![target]).u32() == 8;
     if target_recoiling && !busy {
         e.call(SET_BLOCK, &args![attacker, 0u32]);
-        fn_009cf6d0(e, this, 3);
+        e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
         fn_009cf570(e, this);
         return;
     }
@@ -1221,7 +1221,7 @@ pub fn fn_009cd3d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     if e.call(TIMER_EXPIRED, &args![this.addr() + MELEE_TIMER])
         .bool()
     {
-        fn_009cf6d0(e, this, 3);
+        e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
     }
 }
 
@@ -1521,7 +1521,7 @@ pub fn handle_dodge(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         e.call(GET_ANIM_ACTION, &args![target]).u32()
     };
     if target_action == 2 && e.call(WORD_AT_14, &args![t]).u32() == 2 {
-        fn_009cf6d0(e, this, 3);
+        e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
         fn_009cf570(e, this);
     }
     if !e
@@ -1635,7 +1635,7 @@ pub fn fn_009cde10(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         || e.get(this, CombatProcedureAttackMelee::bRangedAllyWantsToShoot);
     if react {
         if e.call(WORD_AT_14, &args![t]).u32() == 2 {
-            fn_009cf6d0(e, this, 3);
+            e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
             fn_009cf570(e, this);
         }
         maneuver_decision(e, this);

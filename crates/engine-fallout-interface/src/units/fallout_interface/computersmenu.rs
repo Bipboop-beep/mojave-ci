@@ -1406,7 +1406,7 @@ pub fn fn_007590c0(e: &mut Engine, this: Ptr, note: u32) {
         if e.mem.u8(next) == 0 {
             set_word(e, this, 0xbc, 0);
         }
-        font_text_data_destructor(e, text_data);
+        e.call(0x0075_93e0, &engine_core::args![text_data]);
     });
 }
 
@@ -1521,7 +1521,8 @@ pub fn computers_menu_animating_text_manager_get_instance(e: &mut Engine) -> u32
     if e.global::<u32>(TEXT_MANAGER_SINGLETON) == 0 {
         let block = e.call(ALLOCATE, &args![0xcu32]).u32();
         let manager = if block != 0 {
-            fn_00759760(e, Ptr::new(block)).addr()
+            e.call(0x0075_9760, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };

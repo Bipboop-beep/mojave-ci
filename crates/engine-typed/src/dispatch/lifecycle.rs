@@ -34,8 +34,16 @@ pub fn construct_3(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_8: u32 = 8;
     const OFFSET_4: u32 = 4;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0045_34f0, &args![this, 0u32]);
-    e.call(0x0045_34f0, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(this), 0u32)
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(this), 0u32)
+    );
     e.mem.set_u32(this.addr() + OFFSET_8, 0);
     e.mem.set_u32(this.addr() + OFFSET_4, 0);
     this
@@ -50,16 +58,38 @@ pub fn get_field_11(e: &mut Engine, this: Ptr) -> u8 {
 // Typed from 0083b770
 pub fn query_member_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const SECOND_MEMBER: u32 = 0xc;
-    e.call(0x0041_a250, &args![this]);
-    e.call(0x0041_a250, &args![this.addr().wrapping_add(SECOND_MEMBER)]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_a250,
+        crate::extra_data::access::sound_handle_init(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_a250,
+        crate::extra_data::access::sound_handle_init(
+            e,
+            crate::word_as(this.addr().wrapping_add(SECOND_MEMBER))
+        )
+    );
     this
 }
 
 // Typed from 0083b7d0
 pub fn invoke_member_destruct(e: &mut Engine, this: Ptr) {
     const SECOND_MEMBER: u32 = 0xc;
-    e.call(0x0048_3710, &args![this.addr().wrapping_add(SECOND_MEMBER)]);
-    e.call(0x0048_3710, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(
+            e,
+            crate::word_as(this.addr().wrapping_add(SECOND_MEMBER))
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0083da50
@@ -72,8 +102,16 @@ pub fn menu_topic_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const TEXT: u32 = 0x0101_1584;
     const B_INFO_REFUSAL: u32 = 9;
     const B_PERSUASION: u32 = 0xa;
-    e.call(0x0040_37b0, &args![this]);
-    e.call(0x0096_a2d0, &args![this.addr() + FIELD_C]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.addr() + FIELD_C))
+    );
     e.mem.set_u32(this.addr() + P_CURRENT_RESPONSE, 0);
     e.mem.set_u32(this.addr() + P_QUEST, 0);
     e.mem.set_u32(this.addr() + P_TOPIC, 0);
@@ -128,7 +166,11 @@ pub fn destruct_4(e: &mut Engine, this: Ptr) {
 pub fn bs_simple_array_destruct(e: &mut Engine, this: Ptr) {
     const ARRAY_VTABLE: u32 = 0x0107_ed50;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 0084b720
@@ -192,7 +234,11 @@ pub fn bs_string_t_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u8(t + OFFSET_26, 0);
     e.mem.set_u32(t + OFFSET_28, 0);
     e.mem.set_u32(t + FIELD_2C, 0);
-    e.call(0x0040_37b0, &args![t + OFFSET_30]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(t + OFFSET_30))
+    );
     this
 }
 
@@ -200,21 +246,59 @@ pub fn bs_string_t_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bs_string_t_destruct(e: &mut Engine, this: Ptr) {
     const OFFSET_14: u32 = 0x14;
     const OFFSET_30: u32 = 0x30;
-    e.call(0x0085_1540, &args![this]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0085_1540,
+        crate::save::manager_ops::fn_00851540(e, crate::word_as(this))
+    );
     let block = e.mem.u32(this.addr() + OFFSET_14);
-    e.call(0x0040_1030, &args![block]);
-    e.call(0x0040_37d0, &args![this.addr() + OFFSET_30]);
+    engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(block))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.addr() + OFFSET_30))
+    );
 }
 
 // Typed from 0084ff30
 pub fn invoke_base_path(e: &mut Engine, _this: Ptr, path: u32) {
     const PATH_SIZE: u32 = 0x104;
     const LOCAL_SAVE_PATH_SETTING: u32 = 0x011c_3f74;
-    let base = e.call(0x004d_c110, &args![]).u32();
-    e.call(0x0040_6d30, &args![path, PATH_SIZE, base]);
-    let text = e.call(0x0040_3df0, &args![LOCAL_SAVE_PATH_SETTING]).u32();
-    let text = e.call(0x0046_4f30, &args![text, 0u32]).u32();
-    e.call(0x0040_6d50, &args![path, PATH_SIZE, text]);
+    let base = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c110,
+        crate::cell_refs::fields::renderer_return_constant_1(e)
+    );
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(path),
+            crate::word_as(PATH_SIZE),
+            crate::word_as(base)
+        )
+    );
+    let text = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, crate::word_as(LOCAL_SAVE_PATH_SETTING))
+    );
+    let text = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d50,
+        crate::crt::game_wrappers::strcat_s(
+            e,
+            crate::word_as(path),
+            crate::word_as(PATH_SIZE),
+            crate::word_as(text)
+        )
+    );
     e.call(0x00fd_f0b8, &args![path, 0u32]);
 }
 
@@ -224,7 +308,11 @@ pub fn destruct_6(e: &mut Engine, this: Ptr) {
     const OFFSET_4: u32 = 4;
     e.mem.set_u32(this.addr(), VTABLE);
     let block = e.mem.u32(this.addr() + OFFSET_4);
-    e.call(0x004e_de70, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_de70,
+        crate::dispatch::forward::forward_free(e, crate::word_as(block))
+    );
 }
 
 // Typed from 0086d580
@@ -255,7 +343,16 @@ pub fn set_field_1c(e: &mut Engine, this: Ptr, value: u8) {
 // Typed from 008c7250
 pub fn construct_4(e: &mut Engine, this: Ptr) -> Ptr {
     const ARGUMENT_3: u32 = 0x14;
-    e.call(0x0086_c6a0, &args![this, 0u32, ARGUMENT_3]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0086_c6a0,
+        crate::main_unit::unit::fn_0086c6a0(
+            e,
+            crate::word_as(this),
+            0u32,
+            crate::word_as(ARGUMENT_3)
+        )
+    );
     this
 }
 
@@ -265,8 +362,26 @@ pub fn combat_action_activate_combat_item_construct(e: &mut Engine, this: Ptr, k
     const ARGUMENT_2: u32 = 0xd;
     e.call(0x0097_9bd0, &args![this, kind]);
     e.mem.set_u32(this.addr(), ACTIVATE_COMBAT_ITEM_VTABLE);
-    e.call(0x0098_4390, &args![this, 1u32, u32::MAX]);
-    e.call(0x0097_adc0, &args![this, ARGUMENT_2, u32::MAX]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0098_4390,
+        crate::dispatch::forward::run_forward_to_member_list_add(
+            e,
+            crate::word_as(this),
+            1u32,
+            crate::word_as(u32::MAX)
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0097_adc0,
+        crate::dispatch::forward::forward_to_member_list_add(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(u32::MAX)
+        )
+    );
     this
 }
 
@@ -409,13 +524,30 @@ pub fn load_binary_get_field_4(e: &mut Engine, this: u32) -> u32 {
 pub fn id_tag_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const STATIC_FIXED_STRING: u32 = 0x011f_49e0;
     let s = STATIC_FIXED_STRING;
-    e.call(0x00a3_12d0, &args![this, s, s, s, s, s]).ptr::<()>()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a3_12d0,
+        crate::animation::controller_sequence::fn_00a312d0(
+            e,
+            crate::word_as(this),
+            crate::word_as(s),
+            crate::word_as(s),
+            crate::word_as(s),
+            crate::word_as(s),
+            crate::word_as(s)
+        )
+    ))
+    .ptr::<()>()
 }
 
 // Typed from 00a57640
 pub fn ni_float_interp_controller_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const NI_FLOAT_INTERP_CONTROLLER_VTABLE: u32 = 0x0109_ab44;
-    e.call(0x00a3_8e00, &args![this]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a3_8e00,
+        crate::animation::bool_interp_controller::fn_00a38e00(e, crate::word_as(this))
+    );
     e.mem
         .set_u32(this.addr(), NI_FLOAT_INTERP_CONTROLLER_VTABLE);
     this
@@ -424,7 +556,11 @@ pub fn ni_float_interp_controller_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00a57790
 pub fn ni_bool_interp_controller_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const NI_BOOL_INTERP_CONTROLLER_VTABLE: u32 = 0x0109_ac54;
-    e.call(0x00a3_8e00, &args![this]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a3_8e00,
+        crate::animation::bool_interp_controller::fn_00a38e00(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), NI_BOOL_INTERP_CONTROLLER_VTABLE);
     this
 }
@@ -555,7 +691,16 @@ pub fn bs_audio_destruct(e: &mut Engine, this: Ptr) {
 pub fn construct_8(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const SIMPLE_ARRAY_OF_STRINGS_VTABLE: u32 = 0x0104_72d0;
     e.mem.set_u32(this.addr(), SIMPLE_ARRAY_OF_STRINGS_VTABLE);
-    e.call(0x006b_3eb0, &args![this, size, size]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(
+            e,
+            crate::word_as(this),
+            crate::word_as(size),
+            crate::word_as(size)
+        )
+    );
     this
 }
 
@@ -652,9 +797,21 @@ pub fn destruct_8(e: &mut Engine, this: Ptr) {
     const OFFSET_60: u32 = 0x60;
     e.mem.set_u32(this.addr(), DESTRUCTED_VTABLE);
     let list = this.addr() + OFFSET_60;
-    e.call(0x00b7_1300, &args![list]);
-    e.call(0x00b7_1300, &args![list]);
-    e.call(0x00ba_a0e0, &args![this]);
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00b7_1300,
+        crate::draw::own::remove_all(e, crate::word_as(list))
+    );
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00b7_1300,
+        crate::draw::own::remove_all(e, crate::word_as(list))
+    );
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a0e0,
+        crate::shader::effects::property_destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00b71440
@@ -873,10 +1030,16 @@ pub fn tall_grass_tri_shape_query_bound_update(e: &mut Engine, this: Ptr) -> u32
     const LOCAL_BOUND: u32 = 0xc8;
     const OFFSET_68: u32 = 0x68;
     let world = e.mem.u32(this.addr() + WORLD_BOUND);
-    e.call(
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::culling::FAMILY,
         0x00a7_fdd0,
-        &args![world, this.addr() + LOCAL_BOUND, this.addr() + OFFSET_68],
-    )
+        crate::culling::update::bound_update(
+            e,
+            crate::word_as(world),
+            crate::word_as(this.addr() + LOCAL_BOUND),
+            crate::word_as(this.addr() + OFFSET_68)
+        )
+    ))
     .u32()
 }
 
@@ -952,7 +1115,15 @@ pub fn hkp_action_construct(e: &mut Engine, this: Ptr, argument: u32) -> Ptr {
     const OFFSET_14: u32 = 0x14;
     let base = this.addr();
     e.mem.set_u32(base, VTABLE_HKP_ACTION);
-    e.call(0x00cb_0a70, &args![base + OFFSET_14, argument]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0a70,
+        crate::havok::fields::hkstringptr_return_self(
+            e,
+            crate::word_as(base + OFFSET_14),
+            crate::word_as(argument)
+        )
+    );
     this
 }
 
@@ -964,7 +1135,11 @@ pub fn bhk_height_field_shape_dtor(e: &mut Engine, this: Ptr) {
     e.call(0x00c8_76a0, &args![this]);
     let count = e.mem.u32(HEIGHT_FIELD_COUNT);
     e.mem.set_u32(HEIGHT_FIELD_COUNT, count.wrapping_sub(1));
-    e.call(0x00c8_4c50, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4c50,
+        crate::havok::lifecycle::bhk_shape_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00d87910
@@ -1041,7 +1216,15 @@ pub fn interlocked_increment_release(e: &mut Engine, this: Ptr) {
 // Typed from 00ec3093
 pub fn out_of_range_ctor(e: &mut Engine, this: Ptr, message: u32) -> Ptr {
     const OUT_OF_RANGE_VTABLE: u32 = 0x010a_57fc;
-    e.call(0x0044_a310, &args![this, message]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a310,
+        crate::forms::std_exceptions::logic_error_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(message)
+        )
+    );
     e.mem.set_u32(this.addr(), OUT_OF_RANGE_VTABLE);
     this
 }
@@ -1049,30 +1232,57 @@ pub fn out_of_range_ctor(e: &mut Engine, this: Ptr, message: u32) -> Ptr {
 // Typed from 00ec3246
 pub fn mutex_ctor(e: &mut Engine, this: Ptr) -> Ptr {
     const ARGUMENT_1: u32 = 0x18;
-    let section = e.call(0x0040_1000, &args![ARGUMENT_1]).u32();
+    let section = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(ARGUMENT_1))
+    )
+    .addr();
     e.mem.set_u32(this.addr(), section);
-    e.call(0x00ec_3acf, &args![section]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3acf,
+        crate::dispatch::forward::mtxinit(e, crate::word_as(section))
+    );
     this
 }
 
 // Typed from 00ec3260
 pub fn destruct_9(e: &mut Engine, this: Ptr) {
     let section = e.mem.u32(this.addr());
-    e.call(0x00ec_3adf, &args![section]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3adf,
+        crate::dispatch::forward::forward_delete_critical_section_2(e, crate::word_as(section))
+    );
     let section = e.mem.u32(this.addr());
-    e.call(0x0040_1030, &args![section]);
+    engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(section))
+    );
 }
 
 // Typed from 00ec3277
 pub fn query_mutex_lock(e: &mut Engine, this: Ptr) -> u32 {
     let section = e.mem.u32(this.addr());
-    e.call(0x00ec_3aef, &args![section]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3aef,
+        crate::dispatch::forward::mtxlock(e, crate::word_as(section))
+    ))
+    .u32()
 }
 
 // Typed from 00ec3280
 pub fn query_mutex_unlock(e: &mut Engine, this: Ptr) -> u32 {
     let section = e.mem.u32(this.addr());
-    e.call(0x00ec_3aff, &args![section]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3aff,
+        crate::dispatch::forward::mtxunlock(e, crate::word_as(section))
+    ))
+    .u32()
 }
 
 // Typed from 00ec34d4
@@ -1098,16 +1308,37 @@ pub fn locimp_ctor(e: &mut Engine, this: Ptr, transparent: u32) -> Ptr {
     e.mem.set_u32(base + OFFSET_10, 0);
     e.mem.set_u32(base, LOCIMP_VFTABLE);
     e.mem.set_u8(base + OFFSET_14, (transparent as u8));
-    e.call(0x0044_a4c0, &args![base + OFFSET_18, STAR]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a4c0,
+        crate::forms::debug_string::construct_from_text(
+            e,
+            crate::word_as(base + OFFSET_18),
+            crate::word_as(STAR)
+        )
+    );
     this
 }
 
 // Typed from 00ec3a4f
 pub fn construct_9(e: &mut Engine, this: Ptr, file: u32) -> Ptr {
     const VFTABLE: u32 = 0x010a_3138;
-    e.call(0x00ad_0630, &args![this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x00ad_0630,
+        crate::facegen::streambuf::streambuf_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), VFTABLE);
-    e.call(0x00ac_fc10, &args![this, file, 0u32]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x00ac_fc10,
+        crate::facegen::streambuf::filebuf_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(file),
+            0u32
+        )
+    );
     this
 }
 
@@ -1185,9 +1416,16 @@ pub fn construct_11(e: &mut Engine) {
     const ARGUMENT_2: u32 = 0xc;
     const ARGUMENT_3: u32 = 5;
     const ARGUMENT_4: u32 = 0x0068_15c0;
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x0040_1050,
-        &args![ARGUMENT_1, ARGUMENT_2, ARGUMENT_3, ARGUMENT_4],
+        crate::dispatch::math::construct_array(
+            e,
+            crate::word_as(ARGUMENT_1),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
     );
 }
 
@@ -1208,7 +1446,11 @@ pub fn initialize_globals_2(e: &mut Engine) {
     e.mem.set_u8(GLOBAL_2, 1);
     e.mem.set_u32(GLOBAL, VTABLE_3);
     e.mem.set_u32(GLOBAL, VTABLE_4);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb32e0
@@ -1220,7 +1462,11 @@ pub fn initialize_globals_3(e: &mut Engine) {
     e.mem.set_u32(GLOBAL, 0);
     e.mem.set_u32(GLOBAL_2, 0);
     e.mem.set_u32(GLOBAL_3, 0);
-    e.call(0x00ec_658f, &args![ARGUMENT_1]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1))
+    );
 }
 
 // Typed from 00fb3310
@@ -1232,7 +1478,11 @@ pub fn initialize_globals_4(e: &mut Engine) {
     e.mem.set_u32(GLOBAL, 0);
     e.mem.set_u32(GLOBAL_2, 0);
     e.mem.set_u32(GLOBAL_3, 0);
-    e.call(0x00ec_658f, &args![ARGUMENT_1]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1))
+    );
 }
 
 // Typed from 00fb3360
@@ -1242,7 +1492,11 @@ pub fn initialize_globals_5(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x00fd_a150;
     e.mem.set_u32(GLOBAL, 0);
     e.mem.set_u32(GLOBAL_2, 0);
-    e.call(0x00ec_658f, &args![ARGUMENT_1]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1))
+    );
 }
 
 // Typed from 00fb3390
@@ -1252,7 +1506,11 @@ pub fn initialize_globals_6(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x00fd_a170;
     e.mem.set_u32(GLOBAL, 0);
     e.mem.set_u32(GLOBAL_2, 0);
-    e.call(0x00ec_658f, &args![ARGUMENT_1]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1))
+    );
 }
 
 // Typed from 00fb3dc0
@@ -1270,7 +1528,11 @@ pub fn initialize_globals_7(e: &mut Engine) {
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
     e.mem.set_u32(GLOBAL, VTABLE_3);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb3e10
@@ -1288,7 +1550,11 @@ pub fn initialize_globals_8(e: &mut Engine) {
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
     e.mem.set_u32(GLOBAL, VTABLE_3);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb3e60
@@ -1299,7 +1565,11 @@ pub fn initialize_globals_9(e: &mut Engine) {
     const ARGUMENT_1_2: u32 = 0x00fd_a800;
     e.call(0x00a1_eeb0, &args![ARGUMENT_1, 0u32, 1u32]);
     e.mem.set_u32(GLOBAL, VTABLE);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb41d0
@@ -1335,7 +1605,11 @@ pub fn initialize_globals_11(e: &mut Engine) {
     e.mem.set_u32(GLOBAL_2, 1);
     let handle = e.call(0x00fd_f0b4, &args![0u32, 0u32, 1u32, 0u32]).u32();
     e.mem.set_u32(GLOBAL_3, handle);
-    e.call(0x00ec_658f, &args![ARGUMENT_1]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1))
+    );
 }
 
 // Typed from 00fb66d0
@@ -1355,47 +1629,91 @@ pub fn initialize_globals_12(e: &mut Engine) {
     e.mem.set_u32(GLOBAL, RECORD);
     e.mem.set_u8(GLOBAL_2, 0);
     e.mem.set_u32(GLOBAL_3, 0);
-    e.call(0x00ec_658f, &args![ARGUMENT_1]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1))
+    );
 }
 
 // Typed from 00fb8740
 pub fn initialize_2(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x011f_8bdc;
     const ARGUMENT_1_2: u32 = 0x00fd_c410;
-    e.call(0x00b0_dce0, &args![ARGUMENT_1]);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::speedtree::FAMILY,
+        0x00b0_dce0,
+        crate::speedtree::vector_storage::construct_words(e, crate::word_as(ARGUMENT_1))
+    );
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb88c0
 pub fn initialize_3(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x011f_8c68;
     const ARGUMENT_1_2: u32 = 0x00fd_c4d0;
-    e.call(0x00b1_7db0, &args![ARGUMENT_1]);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::speedtree::FAMILY,
+        0x00b1_7db0,
+        crate::speedtree::branch_sort::construct_word_vector(e, crate::word_as(ARGUMENT_1))
+    );
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb88f0
 pub fn initialize_4(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x011f_8c18;
     const ARGUMENT_1_2: u32 = 0x00fd_c530;
-    e.call(0x00b1_7db0, &args![ARGUMENT_1]);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::speedtree::FAMILY,
+        0x00b1_7db0,
+        crate::speedtree::branch_sort::construct_word_vector(e, crate::word_as(ARGUMENT_1))
+    );
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb8920
 pub fn initialize_5(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x011f_8c50;
     const ARGUMENT_1_2: u32 = 0x00fd_c590;
-    e.call(0x00b1_7db0, &args![ARGUMENT_1]);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::speedtree::FAMILY,
+        0x00b1_7db0,
+        crate::speedtree::branch_sort::construct_word_vector(e, crate::word_as(ARGUMENT_1))
+    );
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb8950
 pub fn initialize_6(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x011f_8c80;
     const ARGUMENT_1_2: u32 = 0x00fd_c5f0;
-    e.call(0x00b1_7db0, &args![ARGUMENT_1]);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::speedtree::FAMILY,
+        0x00b1_7db0,
+        crate::speedtree::branch_sort::construct_word_vector(e, crate::word_as(ARGUMENT_1))
+    );
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb8cc0
@@ -1407,8 +1725,20 @@ pub fn initialize_globals_13(e: &mut Engine) {
     const ARGUMENT_1_2: u32 = 0x00fd_c660;
     e.mem.set_u16(GLOBAL, 0);
     e.mem.set_u32(GLOBAL_2, 0);
-    e.call(0x00b0_7f20, &args![ARGUMENT_1, ARGUMENT_2]);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::speedtree::FAMILY,
+        0x00b0_7f20,
+        crate::speedtree::speedtreert::resize_wind_matrices(
+            e,
+            crate::word_as(ARGUMENT_1),
+            crate::word_as(ARGUMENT_2)
+        )
+    );
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fb92a0
@@ -1419,7 +1749,11 @@ pub fn initialize_globals_14(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x00fd_c720;
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
-    e.call(0x00ec_658f, &args![ARGUMENT_1]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1))
+    );
 }
 
 // Typed from 00fbab30
@@ -1439,7 +1773,11 @@ pub fn initialize_globals_16(e: &mut Engine) {
     const ARGUMENT_1_2: u32 = 0x00fd_d640;
     e.call(0x00c4_6530, &args![ARGUMENT_1, 0u32, ARGUMENT_3]);
     e.mem.set_u32(GLOBAL, VTABLE);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fc1530
@@ -1489,7 +1827,11 @@ pub fn fld1_initialize(e: &mut Engine) {
     const ARGUMENT_3: u32 = 0x011f_426c;
     const ARGUMENT_1_2: u32 = 0x00fd_e3c0;
     e.call(0x00ea_b8a0, &args![ARGUMENT_1, ARGUMENT_2, ARGUMENT_3]);
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 // Typed from 00fc78de
@@ -1497,12 +1839,26 @@ pub fn initialize_7(e: &mut Engine) {
     const ARGUMENT_1: u32 = 0x0126_fbc0;
     const OFFSET_40: u32 = 0x40;
     const ARGUMENT_1_2: u32 = 0x00fd_e56d;
-    let streams = e.call(0x00ec_df44, &args![]).u32();
-    e.call(
+    let streams = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_df44,
+        crate::crt::crt_a::iob_func(e)
+    )
+    .addr();
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00ec_3a4f,
-        &args![ARGUMENT_1, streams.wrapping_add(OFFSET_40)],
+        crate::dispatch::lifecycle::construct_9(
+            e,
+            crate::word_as(ARGUMENT_1),
+            crate::word_as(streams.wrapping_add(OFFSET_40))
+        )
     );
-    e.call(0x00ec_658f, &args![ARGUMENT_1_2]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_658f,
+        crate::crt::runtime::atexit(e, crate::word_as(ARGUMENT_1_2))
+    );
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

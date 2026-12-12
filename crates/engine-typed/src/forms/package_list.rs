@@ -58,9 +58,7 @@ const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 /// `BSString` on the stack (8 bytes): its constructor, its set (text, 0), its destructor.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_SET: u32 = 0x0040_37f0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// The warning logger (cdecl: format, words), which a fix may replace: called by address.
 const WARNING: u32 = 0x005b_5e40;
 /// `MASTERFILE: Could not find Package (%08X) for %s.` and "UNKNOWN form".
@@ -306,7 +304,11 @@ pub fn init_item(e: &mut Engine, this: u32, owner: u32) {
             continue;
         }
         e.with_stack(8, |e, name| {
-            e.call(STRING_CONSTRUCT, &args![name]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37b0,
+                crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(name))
+            );
             if owner != 0 {
                 e.vcall(owner, 0x90, &args![name]);
             } else {
@@ -327,7 +329,11 @@ pub fn init_item(e: &mut Engine, this: u32, owner: u32) {
                     crate::sky::runs::pop_first_node(e, crate::word_as(node))
                 );
             }
-            e.call(STRING_DESTRUCT, &args![name]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(name))
+            );
         });
     }
 }

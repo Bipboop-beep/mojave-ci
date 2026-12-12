@@ -928,7 +928,7 @@ pub fn hkp_aabb_tree_world_manager_construct(
     e.mem.set_u8(base + 0x68, 0);
     e.mem.set_u32(base + 0x60, 0);
     e.mem.set_u32(base + 0x64, 0x1e);
-    fn_00d08560(e, this);
+    e.call(0x00d0_8560, &engine_core::args![this]);
     this
 }
 
@@ -1464,7 +1464,7 @@ pub fn incremental_build(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool:
             );
             profile_record(e, LABEL_SPLIT_END);
         }
-        fn_00d08550(e, this);
+        e.call(0x00d0_8550, &engine_core::args![this]);
         if e.mem.u8(b + 0x17) != 0 {
             e.mem.set_u8(base + 0x69, 1);
         }
@@ -1526,7 +1526,7 @@ pub fn full_build(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool: u32) {
             build_inactive_tree(e, this, array, job_queue, thread_pool);
             profile_record(e, LABEL_SPLIT_END);
         }
-        fn_00d08550(e, this);
+        e.call(0x00d0_8550, &engine_core::args![this]);
         let allocator = router_allocator(e);
         let capacity_word = e.mem.u32(array + 8);
         e.mem.set_u32(array + 4, 0);

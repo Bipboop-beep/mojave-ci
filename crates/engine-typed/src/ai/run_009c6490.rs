@@ -45,7 +45,6 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
-const RAY_SET_COLLECTOR: u32 = 0x004a_3fb0;
 const COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
 const COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
 const HIT_AT: u32 = 0x004a_46b0;
@@ -378,7 +377,15 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                     e.call(RAY_SET_END, &args![ray, end]);
                     let collector = at(0x4f0);
                     e.call(COLLECTOR_CONSTRUCT, &args![collector]);
-                    e.call(RAY_SET_COLLECTOR, &args![ray, collector]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_3fb0,
+                        crate::cell_refs::lifecycle::clear_p_all_collector(
+                            e,
+                            crate::word_as(ray),
+                            crate::word_as(collector)
+                        )
+                    );
                     let hit_something = u8::from(typed_call!(
                         super::FAMILY,
                         0x009c_5ba0,

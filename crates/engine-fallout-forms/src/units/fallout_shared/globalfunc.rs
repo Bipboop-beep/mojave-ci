@@ -1792,7 +1792,7 @@ pub fn fn_004b50c0(e: &mut Engine, this: Ptr<BhkSerializable>) -> Ptr<BhkSeriali
 /// constructor, the `bhkAction` vtable and its object count. Returns
 /// `this`.
 pub fn fn_004b50f0(e: &mut Engine, this: Ptr<BhkSerializable>) -> Ptr<BhkSerializable> {
-    fn_004b5120(e, this);
+    e.call(0x004b_5120, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), BHK_ACTION_VTABLE);
     let count: u32 = e.global(BHK_ACTION_OBJECT_COUNT);
     e.set_global(BHK_ACTION_OBJECT_COUNT, count.wrapping_add(1));
@@ -3768,7 +3768,7 @@ pub fn ni_t_map_base_vertex_dist_set_value(
 pub fn fn_004b9cd0(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), VERTEX_DIST_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_004b9d30(e, this);
+    e.call(0x004b_9d30, &engine_core::args![this]);
 }
 
 // Translated from 004b9d30 (decompiled, FalloutNV.exe 1.4.0.525)

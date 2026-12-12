@@ -168,7 +168,6 @@ const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 /// The inventory changes' destructor body.
 const INVENTORY_CHANGES_DROP: u32 = 0x004b_f150;
 const FILE_POS_ROT_NEW: u32 = 0x0069_2710;
-const MENU_TOPIC_NEW: u32 = 0x0083_da50;
 /// The pointer arrays' add (`thiscall(array, &item)`, the new index) and buffer compare
 /// (`thiscall(array, other)`).
 const ARRAY_ADD: u32 = 0x007c_b2e0;
@@ -1461,7 +1460,12 @@ pub fn topic_new_empty(e: &mut Engine, this: u32) -> u32 {
     let topic = if block == 0 {
         0
     } else {
-        e.call(MENU_TOPIC_NEW, &args![block]).u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0083_da50,
+            crate::dispatch::lifecycle::menu_topic_construct(e, crate::word_as(block))
+        )
+        .addr()
     };
     e.mem.set_u32(this.wrapping_add(EXTRA_PAYLOAD), topic);
     this

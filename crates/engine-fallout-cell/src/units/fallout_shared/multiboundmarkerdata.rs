@@ -188,7 +188,7 @@ pub fn ni_alpha_property_construct(
     e: &mut Engine,
     this: Ptr<NiAlphaProperty>,
 ) -> Ptr<NiAlphaProperty> {
-    ni_property_construct(e, this.cast());
+    e.call(0x0043_9260, &engine_core::args![this.cast::<()>()]);
     e.mem.set_u32(this.addr(), 0x0101_62dc);
     e.mem.set_u16(this.addr() + 0x18, 0);
     e.call(0x0049_ed90, &args![this, 0u32]);
@@ -312,10 +312,12 @@ pub fn ni_av_object_attach_property(e: &mut Engine, this: Ptr<()>, property: Ptr
     if e.vcall(property.addr(), 0x8c, &[]).i32() < 7 {
         e.with_stack(4, |e, local_pointer| {
             e.call(NI_POINTER_CONSTRUCT, &args![local_pointer, property]);
-            ni_property_pointer_list_add_head(
-                e,
-                Ptr::new(this.addr() + 0x24),
-                local_pointer.cast(),
+            e.call(
+                0x0043_9fd0,
+                &engine_core::args![
+                    Ptr::<()>::new(this.addr() + 0x24),
+                    local_pointer.cast::<()>()
+                ],
             );
             e.call(NI_POINTER_DESTRUCT, &args![local_pointer]);
         });

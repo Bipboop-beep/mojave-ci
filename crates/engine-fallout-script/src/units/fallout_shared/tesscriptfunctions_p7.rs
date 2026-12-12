@@ -1291,7 +1291,7 @@ pub fn fn_005d8a90(e: &mut Engine, _unused_this: Ptr, actor: Ptr) {
 /// Constructor of the 8-byte functor: the base constructor
 /// ([`fn_005d8b10`]), then the vtable at `0x0103cf54`. Returns `this`.
 pub fn fn_005d8af0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_005d8b10(e, this);
+    e.call(0x005d_8b10, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), FUNCTOR_VTABLE);
     this
 }

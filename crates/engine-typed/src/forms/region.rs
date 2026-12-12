@@ -30,7 +30,6 @@ const LIST_HEAD: u32 = 4;
 const OWNS_ITEMS: u32 = 0xc;
 const LIST_VALUE: u32 = 0x10;
 const GRASS_LIST_SIZE: u32 = 0x14;
-const WEATHER_LIST_CONSTRUCT: u32 = 0x0058_22c0;
 const SET_OVERRIDE: u32 = 0x004f_15a0;
 const DELETE_FLAG: u32 = 1;
 const MAP_VTABLE: u32 = 0x0102_3d28;
@@ -40,16 +39,12 @@ const CANOPY_SHADOW_PATH: u32 = 0x0102_3c70;
 const MAP_NAME: u32 = 8;
 const MAP_SIZE: u32 = 0x10;
 const GET_MAP_NAME_SLOT: u32 = 0x2c;
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 const IGNORE_CASE: bool = true;
 const TEXTURE: u32 = 8;
 const TEXTURE_SIZE: u32 = 0xc;
 const LANDSCAPE_SIZE: u32 = 0xc;
 const TEXTURE_NAME: u32 = 0x0040_8da0;
-const SET_TEXTURE_NAME: u32 = 0x0048_9100;
-const WEATHER_LIST_DESTRUCT: u32 = 0x0058_2320;
 const WEATHER_LIST_MERGE: u32 = 0x0058_25a0;
 const WEATHER_SIZE: u32 = 0x10;
 const SOUND_LIST: u32 = 4;
@@ -151,7 +146,6 @@ const DELETE_POINT_LIST: u32 = 0x004f_0a10;
 const CAST_DATA: u32 = 0x0118_99cc;
 const CAST_WEATHER: u32 = 0x0118_99e8;
 const IMPOSTER_CHUNK: u32 = 0x4449_4452;
-const FILE_FIXES_IDS: u32 = 0x0040_1680;
 const CAST_REFERENCE: u32 = 0x0118_41cc;
 const MANAGER_DATA: u32 = 0x011c_7f10;
 const MANAGER_CONSTRUCT_SLOT: u32 = 4;
@@ -179,7 +173,6 @@ const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const REGION_VALUE: u32 = 0x0052_6ae0;
 const SAVE_COUNT_SIZE: u32 = 2;
 const OBJECT_LIST_SLOT: u32 = 0x28;
-const SWAP_GRASS_RECORD: u32 = 0x0046_2230;
 const BLEND_SCALE: u32 = 0x0102_3b88;
 const SET_MAP_NAME_SLOT: u32 = 0x30;
 const SET_MUSIC_SLOT: u32 = 0x2c;
@@ -709,7 +702,15 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 if e.mem.u32(id.addr()) == 0 {
                     return;
                 }
-                if e.call(FILE_FIXES_IDS, &args![file]).u8() != 0 {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1680,
+                    crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                        e,
+                        crate::word_as(file)
+                    )
+                ) != 0
+                {
                     e.call(SWAP_WORD, &args![this.byte_add(SOUND_MEMBERS)]);
                 }
                 typed_call!(
@@ -786,7 +787,15 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                             ),
                         );
                     }
-                    if e.call(FILE_FIXES_IDS, &args![file]).u8() != 0 {
+                    if typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1680,
+                        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                            e,
+                            crate::word_as(file)
+                        )
+                    ) != 0
+                    {
                         e.call(SWAP_SOUND_RECORD, &args![sound]);
                     }
                     typed_call!(
@@ -1226,8 +1235,17 @@ pub fn load_grass_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     e.call(READ_CHUNK, &args![file, buffer, size]);
     for index in 0..count {
         let record = buffer.byte_add(index * POINT_SIZE);
-        if e.call(FILE_FIXES_IDS, &args![file]).bool() {
-            e.call(SWAP_GRASS_RECORD, &args![record]);
+        if (typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1680,
+            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+        ) != 0)
+        {
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(record))
+            );
         }
         let block = allocate(e, GRASS_OBJECT_SIZE);
         let object = if block.is_null() {
@@ -1551,7 +1569,11 @@ pub fn blend_sound_data(e: &mut Engine, this: Ptr, source: Ptr, enabled: u32) {
 // Typed from 004f2b90
 pub fn blend_landscape_data(e: &mut Engine, this: Ptr, source: Ptr, enabled: u32) {
     e.with_stack(STRING_SIZE, |e, text| {
-        e.call(STRING_CONSTRUCT, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+        );
         let blend = choose_blend(e, this, source, enabled, 5);
         match blend {
             Blend::Skip => (),
@@ -1568,7 +1590,11 @@ pub fn blend_landscape_data(e: &mut Engine, this: Ptr, source: Ptr, enabled: u32
                 blend_priority(e, this, source);
             }
         }
-        e.call(STRING_DESTRUCT, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -1741,9 +1767,13 @@ pub fn save_grass_data(e: &mut Engine, this: Ptr) {
     }
     if super::tesform::is_big_endian(e) {
         for index in 0..count {
-            e.call(
-                SWAP_GRASS_RECORD,
-                &args![records.byte_add(index * POINT_SIZE)],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(
+                    e,
+                    crate::word_as(records.byte_add(index * POINT_SIZE))
+                )
             );
         }
     }
@@ -1759,9 +1789,13 @@ pub fn save_grass_data(e: &mut Engine, this: Ptr) {
     );
     if super::tesform::is_big_endian(e) {
         for index in 0..count {
-            e.call(
-                SWAP_GRASS_RECORD,
-                &args![records.byte_add(index * POINT_SIZE)],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(
+                    e,
+                    crate::word_as(records.byte_add(index * POINT_SIZE))
+                )
             );
         }
     }
@@ -1809,7 +1843,12 @@ pub fn load_points(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     e.mem.set_u32(this.addr().wrapping_add(POINT_LIST_COUNT), 0);
     for index in 0..count {
         let at = points.byte_add(index * POINT_SIZE);
-        if e.call(FILE_FIXES_IDS, &args![file]).bool() {
+        if (typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1680,
+            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+        ) != 0)
+        {
             typed_call!(
                 crt::FAMILY,
                 0x0040_1080,
@@ -1984,7 +2023,15 @@ pub fn load_imposter_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 slot.addr(),
                 e.mem.u32(ids.addr().wrapping_add(index * SECOND_WORD)),
             );
-            if e.call(FILE_FIXES_IDS, &args![file]).u8() != 0 {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1680,
+                crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                    e,
+                    crate::word_as(file)
+                )
+            ) != 0
+            {
                 typed_call!(
                     crt::FAMILY,
                     0x0040_1080,
@@ -2146,7 +2193,15 @@ pub fn load_region_data(e: &mut Engine, this: Ptr, file: Ptr, region: Ptr) -> bo
                     crt::mem::memset_wrapper(e, header, 0, HEADER_SIZE)
                 );
                 e.call(READ_CHUNK, &args![file, header, HEADER_SIZE]);
-                if e.call(FILE_FIXES_IDS, &args![file]).bool() {
+                if (typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1680,
+                    crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                        e,
+                        crate::word_as(file)
+                    )
+                ) != 0)
+                {
                     e.call(SWAP_WORD, &args![header]);
                 }
                 let kind = e.mem.u32(header.addr());
@@ -2878,7 +2933,15 @@ pub fn set_canopy_texture(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
     }
     let new_text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name));
     let texture = e.mem.u32(this.addr().wrapping_add(TEXTURE));
-    e.call(SET_TEXTURE_NAME, &args![texture, new_text]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9100,
+        crate::forms::lifecycle::tessoundfile_set_sound_file(
+            e,
+            crate::word_as(texture),
+            crate::word_as(new_text)
+        )
+    );
     true
 }
 
@@ -3549,9 +3612,13 @@ pub fn construct_imposter_data(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn construct_weather_data(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x004f_1400, construct_data(e, this));
     e.mem.set_u32(this.addr(), WEATHER_VTABLE);
-    e.call(
-        WEATHER_LIST_CONSTRUCT,
-        &args![this.addr().wrapping_add(DATA_LIST)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0058_22c0,
+        crate::forms::lifecycle::construct_11(
+            e,
+            crate::word_as(this.addr().wrapping_add(DATA_LIST))
+        )
     );
     this
 }
@@ -3611,7 +3678,15 @@ pub fn construct_landscape_data(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), LANDSCAPE_VTABLE);
     let texture = new_texture(e);
     e.mem.set_u32(this.addr().wrapping_add(TEXTURE), texture);
-    e.call(SET_TEXTURE_NAME, &args![texture, CANOPY_SHADOW_PATH]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9100,
+        crate::forms::lifecycle::tessoundfile_set_sound_file(
+            e,
+            crate::word_as(texture),
+            crate::word_as(CANOPY_SHADOW_PATH)
+        )
+    );
     this
 }
 
@@ -3630,7 +3705,15 @@ pub fn copy_construct_landscape_data(e: &mut Engine, this: Ptr, source: Ptr) -> 
     let source_texture = e.mem.u32(source.addr().wrapping_add(TEXTURE));
     let name = e.call(TEXTURE_NAME, &args![source_texture]).u32();
     let texture = e.mem.u32(this.addr().wrapping_add(TEXTURE));
-    e.call(SET_TEXTURE_NAME, &args![texture, name]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9100,
+        crate::forms::lifecycle::tessoundfile_set_sound_file(
+            e,
+            crate::word_as(texture),
+            crate::word_as(name)
+        )
+    );
     this
 }
 
@@ -3676,7 +3759,14 @@ pub fn copy_landscape_data(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn construct_map_data(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x004f_1400, construct_data(e, this));
     e.mem.set_u32(this.addr(), MAP_VTABLE);
-    e.call(STRING_CONSTRUCT, &args![this.addr().wrapping_add(MAP_NAME)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(
+            e,
+            crate::word_as(this.addr().wrapping_add(MAP_NAME))
+        )
+    );
     e.call(
         STRING_SET,
         &args![
@@ -3698,7 +3788,14 @@ pub fn delete_map_data(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn copy_construct_map_data(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x004f_1460, copy_construct_data(e, this, source));
     e.mem.set_u32(this.addr(), MAP_VTABLE);
-    e.call(STRING_CONSTRUCT, &args![this.addr().wrapping_add(MAP_NAME)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(
+            e,
+            crate::word_as(this.addr().wrapping_add(MAP_NAME))
+        )
+    );
     let name = e.vcall(source.addr(), GET_MAP_NAME_SLOT, &args![]).u32();
     typed_call!(FAMILY, 0x004f_3f40, set_map_name(e, this, name));
     this
@@ -3707,7 +3804,11 @@ pub fn copy_construct_map_data(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 // Typed from 004f3de0
 pub fn destruct_map_data(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_VTABLE);
-    e.call(STRING_DESTRUCT, &args![this.addr().wrapping_add(MAP_NAME)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.addr().wrapping_add(MAP_NAME)))
+    );
     typed_call!(FAMILY, 0x004f_14a0, destruct_data(e, this));
 }
 
@@ -3787,9 +3888,13 @@ pub fn delete_weather_data(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 004f50e0
 pub fn destruct_weather_data(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), WEATHER_VTABLE);
-    e.call(
-        WEATHER_LIST_DESTRUCT,
-        &args![this.addr().wrapping_add(DATA_LIST)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2320,
+        crate::forms::lifecycle::destruct_18(
+            e,
+            crate::word_as(this.addr().wrapping_add(DATA_LIST))
+        )
     );
     typed_call!(FAMILY, 0x004f_14a0, destruct_data(e, this));
 }
@@ -3799,7 +3904,11 @@ pub fn copy_construct_weather_data(e: &mut Engine, this: Ptr, source: Ptr) -> Pt
     typed_call!(FAMILY, 0x004f_1460, copy_construct_data(e, this, source));
     e.mem.set_u32(this.addr(), WEATHER_VTABLE);
     let list = this.addr().wrapping_add(DATA_LIST);
-    e.call(WEATHER_LIST_CONSTRUCT, &args![list]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0058_22c0,
+        crate::forms::lifecycle::construct_11(e, crate::word_as(list))
+    );
     e.call(
         WEATHER_LIST_MERGE,
         &args![list, source.addr().wrapping_add(DATA_LIST), 0u32],

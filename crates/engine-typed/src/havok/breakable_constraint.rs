@@ -25,13 +25,11 @@ const MEMORY_FREE: u32 = 0x00aa_4060;
 /// `bhkSerializable::Kill` (`00c876a0`) and `~bhkConstraint` (`00c89640`).
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// The base constructor of the 0x10-byte serializable object (`00c87c30`).
-const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 const MANAGER_SAVE_BINARY: u32 = 0x00cf_4bc0;
 /// Reference count increment and decrement of a Havok object (`00c90510`, `00c905b0`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `hkpBridgeConstraintAtom::init` (`00d21ce0`).
-const BRIDGE_ATOM_INIT: u32 = 0x00d2_1ce0;
 /// `NiStream::GetNumberOfLinkIDs` (`00a63460`) and `GetObjectFromLinkID` (`00a63430`).
 const STREAM_STEP_LINK_ARRAY: u32 = 0x00a6_3460;
 const STREAM_GET_LINK_OBJECT: u32 = 0x00a6_3430;
@@ -186,7 +184,11 @@ fn new_breakable_constraint(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(OBJECT_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, SERIALIZABLE_VTABLE);
     e.mem.set_u32(object + 0xc, 0);
     let count = e.mem.u32(SERIALIZABLE_COUNT);
@@ -347,7 +349,15 @@ pub fn ahkp_breakable_constraint_data_set_child(
     });
     e.set(this, AhkpBreakableConstraintData::runtimeInfoB, second);
     e.set(this, AhkpBreakableConstraintData::runtimeInfoA, first);
-    e.call(BRIDGE_ATOM_INIT, &args![this.addr() + 0xc, this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_1ce0,
+        crate::havok::lifecycle::hkp_bridge_constraint_atom_init(
+            e,
+            crate::word_as(this.addr() + 0xc),
+            crate::word_as(this)
+        )
+    );
     leave_scope(e, scope);
 }
 
@@ -660,7 +670,15 @@ pub fn ahkp_breakable_constraint_data_constructor(
         e.set(this, AhkpBreakableConstraintData::runtimeInfoA, first);
         e.set(this, AhkpBreakableConstraintData::runtimeInfoB, second);
     }
-    e.call(BRIDGE_ATOM_INIT, &args![this.addr() + 0xc, this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_1ce0,
+        crate::havok::lifecycle::hkp_bridge_constraint_atom_init(
+            e,
+            crate::word_as(this.addr() + 0xc),
+            crate::word_as(this)
+        )
+    );
     this.cast()
 }
 

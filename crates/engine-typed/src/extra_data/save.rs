@@ -18,7 +18,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 const BIG_ENDIAN: u32 = 0x011c_54ba;
 /// The byte swaps of other units: a word, the word at +4, two words.
 const SWAP_WORD_AT: u32 = 0x0050_3210;
-const SWAP_TWO_WORDS: u32 = 0x0046_2230;
 /// `BSSimpleList::Count`.
 const LIST_COUNT: u32 = 0x005a_e380;
 /// Other units' savers, constructors and string calls.
@@ -31,7 +30,6 @@ const PACKAGE_EVENT_ACTION_SAVE: u32 = 0x0067_dc80;
 const PLANE_HALF_EXTENTS: u32 = 0x007d_6bb0;
 const MATRIX_TO_AXIS_ANGLE: u32 = 0x00a5_8550;
 const STRING_LENGTH: u32 = 0x0040_48e0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 
 /// A chunk's four letters as the word the exe pushes.
 const fn tag(name: &[u8; 4]) -> u32 {
@@ -131,7 +129,11 @@ fn swap_word_4(e: &mut Engine, at: u32) {
     );
 }
 fn swap_pair(e: &mut Engine, at: u32) {
-    e.call(SWAP_TWO_WORDS, &args![at]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_2230,
+        crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(at))
+    );
 }
 fn swap_record_16(e: &mut Engine, at: u32) {
     typed_call!(FAMILY, 0x0041_4220, records::swap_four_words(e, at));
@@ -594,8 +596,16 @@ fn save_activate_ref(e: &mut Engine, list: u32, extra: u32) {
                     0x0048_56f0,
                     forms::tesform::add_chunk_array(e, tag(b"XATO"), characters, size)
                 );
-                e.call(STRING_DESTROY, &args![second]);
-                e.call(STRING_DESTROY, &args![first]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(second))
+                );
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(first))
+                );
             });
         });
     }

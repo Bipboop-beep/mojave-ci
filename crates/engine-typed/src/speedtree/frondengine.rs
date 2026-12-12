@@ -28,7 +28,6 @@ const SIN: u32 = 0x00ec_a060;
 const STRING_NPOS: u32 = 0x0101_73f0;
 /// The exception object constructor (`00b09480`: this, message string, flag), the base
 /// exception constructor (`00ec78e0`) and `_CxxThrowException` (`00ec7894`; it does not return).
-const BASE_EXCEPTION_CONSTRUCT: u32 = 0x00ec_78e0;
 const THROW: u32 = 0x00ec_7894;
 /// The throw information of the file's `throw` statements (`01170384`) and of the "frond
 /// vertices exceed" exception (`0117105c`), and that exception's vtable (`010a307c`).
@@ -1145,7 +1144,11 @@ pub fn compute(e: &mut Engine, this: Ptr, geometry: Ptr, lighting: Ptr) {
                 format_string(e, frame, Ptr::new(VERTICES_EXCEED_MESSAGE), 0xFFFFu32)
             );
             let exception = frame.addr() + 0x20;
-            e.call(BASE_EXCEPTION_CONSTRUCT, &args![exception]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_78e0,
+                crate::dispatch::lifecycle::construct_10(e, crate::word_as(exception))
+            );
             e.mem.set_u32(exception, OVERFLOW_EXCEPTION_VTABLE);
             typed_call!(
                 forms::FAMILY,

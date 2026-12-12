@@ -56,7 +56,10 @@ const RENDERER_SETTING_COLLECTION: u32 = 0x0045_d180;
 /// allocator `004a4840` returns. The zeroed stack byte is the `this` of
 /// `004a4840`.
 pub fn fn_004a4810(e: &mut Engine, this: Ptr) {
-    let allocator = e.with_stack(1, |e, local| fn_004a4840(e, local, this.addr()));
+    let allocator = e.with_stack(1, |e, local| {
+        e.call(0x004a_4840, &engine_core::args![local, this.addr()])
+            .u32()
+    });
     fn_004a4990(e, this, allocator);
 }
 
@@ -88,7 +91,7 @@ pub fn fn_004a4860(e: &mut Engine, this: Ptr<NiTPointerList>, result: Ptr) -> Pt
     }
     e.with_stack(4, |e, temporary| {
         e.call(NI_POINTER_COPY, &args![temporary, node + 8]);
-        fn_004a4930(e, this, node);
+        e.call(0x004a_4930, &engine_core::args![this, node]);
         let count = e.get(this, NiTPointerList::m_uiCount);
         e.set(this, NiTPointerList::m_uiCount, count.wrapping_sub(1));
         e.call(NI_POINTER_COPY, &args![result, temporary]);

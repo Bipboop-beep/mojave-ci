@@ -185,9 +185,6 @@ pub fn fn_005e5d20(
     e.mem.set_u32(target, x87_store32(product));
 }
 
-/// A function-data constructor (`ECX` = the block; returns it).
-type DataConstructor = fn(&mut Engine, Ptr) -> Ptr;
-
 // Translated from 005e6280 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translation incomplete: 005e6280 - the exception-unwinding frame (FS:[0]) and the security-cookie word it pushes are not translated.
 /// Creates the function data object for a data type (cdecl, one word):
@@ -197,21 +194,18 @@ type DataConstructor = fn(&mut Engine, Ptr) -> Ptr;
 /// activate-choice data (0x60 bytes, [`fn_005e6540`]); null for any other
 /// type or when the allocation fails.
 pub fn fn_005e6280(e: &mut Engine, data_type: u32) -> Ptr {
-    let (size, construct): (u32, Option<DataConstructor>) = match data_type.wrapping_sub(1) {
-        0 => (8, Some(fn_005e63f0)),
-        1 => (0xc, None),
-        2 => (8, Some(fn_005e6510)),
-        3 => (0x60, Some(fn_005e6540)),
+    let (size, construct): (u32, u32) = match data_type.wrapping_sub(1) {
+        0 => (8, 0x005e_63f0),
+        1 => (0xc, 0x005e_64b0),
+        2 => (8, 0x005e_6510),
+        3 => (0x60, 0x005e_6540),
         _ => return Ptr::NULL,
     };
     let block = e.call(OPERATOR_NEW, &args![size]).u32();
     if block == 0 {
         return Ptr::NULL;
     }
-    match construct {
-        Some(construct) => construct(e, Ptr::new(block)),
-        None => e.call(0x005e_64b0, &args![block]).ptr(),
-    }
+    e.call(construct, &args![block]).ptr()
 }
 
 // Translated from 005e63f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -269,7 +263,7 @@ pub fn fn_005e6540(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr() + 4, 0);
     e.call(0x005a_a0f0, &args![this.addr() + 8]);
     e.mem.set_u16(this.addr() + 0x5c, 0);
-    fn_005e6c30(e, this);
+    e.call(0x005e_6c30, &engine_core::args![this]);
     this
 }
 
@@ -921,7 +915,8 @@ pub fn bgs_entry_point_function_data_one_value_duplicate(e: &mut Engine, this: P
     let copy = if block == 0 {
         Ptr::NULL
     } else {
-        fn_005e63f0(e, Ptr::new(block))
+        e.call(0x005e_63f0, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     };
     let value = x87_quiet_bits(e.mem.u32(this.addr() + 4));
     e.mem.set_u32(copy.addr().wrapping_add(4), value);
@@ -973,7 +968,8 @@ pub fn bgs_entry_point_function_data_two_value_duplicate(e: &mut Engine, this: P
     let copy = if block == 0 {
         Ptr::NULL
     } else {
-        fn_005e64b0(e, Ptr::new(block))
+        e.call(0x005e_64b0, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     };
     let first = x87_quiet_bits(e.mem.u32(this.addr() + 4));
     e.mem.set_u32(copy.addr().wrapping_add(4), first);
@@ -1065,7 +1061,8 @@ pub fn bgs_entry_point_function_data_leveled_list_duplicate(e: &mut Engine, this
     let copy = if block == 0 {
         Ptr::NULL
     } else {
-        fn_005e6510(e, Ptr::new(block))
+        e.call(0x005e_6510, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     };
     let list = e.mem.u32(this.addr() + 4);
     e.mem.set_u32(copy.addr().wrapping_add(4), list);

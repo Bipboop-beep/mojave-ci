@@ -44,7 +44,6 @@ const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
 const STREAM_LOAD_ARRAY: u32 = 0x00cf_0f40;
 const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
 /// The base constructor the object constructor starts with (`00c87c30`).
-const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `bhkShape::CopyMembers` `(source, process)` (`00c84df0`).
@@ -166,7 +165,11 @@ pub fn bhk_convex_vertices_shape_destructor(e: &mut Engine, this: Ptr) {
 /// `bhkConvexShape`, `bhkConvexVerticesShape`), each with its live-object count raised.
 /// Answers `this`.
 pub fn fn_00ccdc40(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + 0xc, 0);
     e.mem.set_u32(this.addr() + 0x10, 0);
     for (vtable, counter) in [

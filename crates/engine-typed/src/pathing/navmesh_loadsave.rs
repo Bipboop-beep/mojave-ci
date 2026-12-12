@@ -106,7 +106,6 @@ const INFO_ARRAY_34: u32 = 0x34;
 
 // Callees outside this unit.
 /// `TESFile`: whether the file's data must be byte-swapped (`+0x299`).
-const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 /// `TESFile::GetTESForm` (engine map): the form type byte of the record.
 const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
 /// `TESFile::GetTESChunk` (engine map): the current chunk's type.
@@ -172,8 +171,6 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// Debug print (cdecl, format, ...).
 const PRINT: u32 = 0x005b_5e40;
 /// `BSStringT` constructor, destructor, `sprintf`.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_PRINTF: u32 = 0x0040_6f60;
 /// `BSSimpleArray` element addresses: 2-byte (`005eeda0`).
 const ELEMENT_2: u32 = 0x005e_eda0;
@@ -280,11 +277,19 @@ fn form_id(e: &mut Engine, form: u32) -> u32 {
 fn with_detailed_string(e: &mut Engine, mesh: u32, f: impl FnOnce(&mut Engine, u32)) {
     e.with_stack(8, |e, text| {
         let text = text.addr();
-        e.call(STRING_CONSTRUCT, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+        );
         e.vcall(mesh, 0x90, &args![text]);
         let chars = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
         f(e, chars);
-        e.call(STRING_DESTRUCT, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -403,7 +408,12 @@ fn load_data_chunk(
     } else {
         e.call(FILE_GET_CHUNK_DATA, &args![file, data, 0x18u32]);
     }
-    if e.call(FILE_NEEDS_SWAP, &args![file]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1680,
+        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+    ) != 0)
+    {
         typed_call!(
             FAMILY,
             0x0069_3dc0,
@@ -483,7 +493,12 @@ fn load_door_portals_chunk(e: &mut Engine, this: Ptr<NavMesh>, file: Ptr) {
     );
     let mut index = 0i32;
     while index < count {
-        if e.call(FILE_NEEDS_SWAP, &args![file]).bool() {
+        if (typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1680,
+            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+        ) != 0)
+        {
             let portal = typed_call!(
                 FAMILY,
                 0x0069_50d0,
@@ -649,7 +664,13 @@ fn load_chunk(
     let mesh = this.addr();
     let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
     let version = e.mem.i32(frame.version);
-    let swap = |e: &mut Engine| e.call(FILE_NEEDS_SWAP, &args![file]).bool();
+    let swap = |e: &mut Engine| {
+        (typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1680,
+            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+        ) != 0)
+    };
     match chunk {
         CHUNK_EDID => {
             let size = typed_call!(
@@ -1183,7 +1204,11 @@ pub fn get_form_detailed_string(e: &mut Engine, this: Ptr<NavMesh>, result: Ptr)
     let mesh = this.addr();
     e.with_stack(8, |e, text| {
         let text = text.addr();
-        e.call(STRING_CONSTRUCT, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+        );
         let cell = e.call(GET_PARENT_CELL, &args![mesh]).u32();
         if cell != 0 {
             e.vcall(cell, 0x90, &args![text]);
@@ -1195,7 +1220,11 @@ pub fn get_form_detailed_string(e: &mut Engine, this: Ptr<NavMesh>, result: Ptr)
             STRING_PRINTF,
             &args![result, DETAILED_STRING_FORMAT, id, triangles, chars],
         );
-        e.call(STRING_DESTRUCT, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 

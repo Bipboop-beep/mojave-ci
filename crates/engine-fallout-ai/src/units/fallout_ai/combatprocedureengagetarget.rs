@@ -374,7 +374,7 @@ pub fn scalar_deleting_destructor(
     this: Ptr<CombatProcedureEngageTarget>,
     flags: u32,
 ) -> Ptr<CombatProcedureEngageTarget> {
-    fn_009d3b30(e, this.cast());
+    e.call(0x009d_3b30, &engine_core::args![this.cast::<()>()]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

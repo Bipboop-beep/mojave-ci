@@ -222,7 +222,6 @@ fn copy_script_variable() {
     ])
     .setup(|e, case| {
         e.register(0x0040_37b0, |_, _| Ret::default());
-        e.register(0x0050_1c10, |_, _| Ret::default());
         let source = e.mem.alloc(0x20);
         e.mem.set_u32(source, 7);
         e.mem.set_u64(

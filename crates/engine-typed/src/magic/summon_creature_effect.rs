@@ -92,12 +92,10 @@ const QUERY_LIFT: u32 = 0x0102_0758;
 /// (`00c9eba0`, four words), `00621210` (one word), `005609f0`, `bhkPhantom::Remove`
 /// (`00c9f420`), the destructors (`006211b0`, `00c9eec0`, `0056ea90`).
 const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
-const PHANTOM_INFO_CONSTRUCT: u32 = 0x0056_e090;
 const PHANTOM_INFO_SET: u32 = 0x0056_e120;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 const COLLECTOR_RESULT: u32 = 0x0062_1210;
 const PHANTOM_REMOVE: u32 = 0x00c9_f420;
-const PHANTOM_DESTROY: u32 = 0x00c9_eec0;
 /// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`): a float in `ST0`.
 const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The pick helpers (thiscall): constructor (`004a3c20`), `008c71b0` (one word),
@@ -121,7 +119,6 @@ const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const SETTING_NAME: u32 = 0x0040_46b0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 const PRINT: u32 = 0x005b_5e40;
 /// `ValueAndConditionsEffect::GetSaveSize` (engine map, `00806da0`), `AssociatedItemEffect::
 /// SaveGame`, `::LoadGame`, `::InitLoadGame` (`00806de0`, `00806e30`, `00806e70`).
@@ -771,7 +768,11 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
             0x0062_2290,
             crate::havok::cell_mopp::pack3(e, crate::word_as(local(0x40)), 0x26u32, 0u32, 0u32)
         );
-        e.call(PHANTOM_INFO_CONSTRUCT, &args![info]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e090,
+            crate::cell_refs::lifecycle::tesobjectrefr_query_2(e, crate::word_as(info))
+        );
         let filter = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, local(0x40)));
         e.mem.set_u32(info, filter);
         let havok_shape = engine_core::typed_call!(
@@ -963,7 +964,14 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
                 crate::word_as(first_collector)
             )
         );
-        e.call(PHANTOM_DESTROY, &args![phantom]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_eec0,
+            crate::havok::lifecycle::bhk_simple_shape_phantom_destructor(
+                e,
+                crate::word_as(phantom)
+            )
+        );
         engine_core::typed_call!(
             crate::refr_3d::FAMILY,
             0x0056_ea90,
@@ -1077,7 +1085,11 @@ fn print_setting_name(e: &mut Engine, this: Ptr, format: u32) {
         let string = e.call(SETTING_NAME, &args![setting, text]).u32();
         let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
         e.call(PRINT, &args![format, name]);
-        e.call(STRING_DESTROY, &args![text]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 

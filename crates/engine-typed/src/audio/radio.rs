@@ -78,8 +78,6 @@ const SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 /// `TESDataHandler::GetSound_ov2` (`this`, editor id).
 const GET_SOUND: u32 = 0x0046_16c0;
 /// `BSStringT` constructor, destructor, `Format` and C string.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The display name of a reference (`this` only).
 const REFERENCE_NAME: u32 = 0x0055_d520;
@@ -103,7 +101,6 @@ const RADIO_CRITICAL_SECTION: u32 = 0x011d_d5e8;
 const UPDATE_STATION_NAME: u32 = 0x0107_ceb0;
 const RUN_RESULT: u32 = 0x0061_f170;
 /// A state's value word and the call that takes it.
-const STATE_VALUE_WORD: u32 = 0x0082_4060;
 const STATE_SET_VALUE: u32 = 0x0063_2d20;
 /// The sound handle's validity, pause, duration and setters.
 const SOUND_IS_VALID: u32 = 0x00ad_8ce0;
@@ -159,7 +156,6 @@ const SETTING_SIGNAL_LOST: u32 = 0x011d_25f8;
 const HUD: u32 = 0x011d_96c0;
 const HUD_SHOW: u32 = 0x0077_5380;
 const STRSTR: u32 = 0x00ec_7750;
-const STRING_FROM_TEXT: u32 = 0x0040_c0e0;
 const SOUND_IS_PLAYING: u32 = 0x00ad_8930;
 const RTTI_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 /// The form's broadcast state setter and the two lock names.
@@ -1330,7 +1326,11 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
         {
             let message = at(0x1c);
             let temporary = at(0x28);
-            e.call(STRING_CONSTRUCT, &args![message]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37b0,
+                crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(message))
+            );
             let audio = typed_call!(
                 crate::game_update::FAMILY,
                 0x0045_3a70,
@@ -1373,7 +1373,11 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                 0x0048_3710,
                 crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
             );
-            e.call(STRING_DESTROY, &args![message]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(message))
+            );
             return;
         }
         if pipboy_station(e) != 0
@@ -1565,7 +1569,15 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                     FORMAT_BOUNDED,
                     &args![buffer, 0x104u32, TEXT_TWO_STRINGS, TEXT_SOUND_PATH, file],
                 );
-                e.call(STRING_FROM_TEXT, &args![path, buffer]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_c0e0,
+                    crate::magic::lifecycle::construct(
+                        e,
+                        crate::word_as(path),
+                        crate::word_as(buffer)
+                    )
+                );
                 let start = e.mem.u32(pipboy_station(e) + 0xc);
                 typed_call!(
                     FAMILY,
@@ -1591,7 +1603,11 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                     let station = pipboy_station(e);
                     e.mem.set_u32(station + 0x10, duration);
                 }
-                e.call(STRING_DESTROY, &args![path]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(path))
+                );
             } else {
                 typed_call!(FAMILY, 0x0083_3c40, fn_00833c40(e, pipboy_state(e), 0));
             }
@@ -1807,7 +1823,14 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
                     e.with_stack(0x14, |e, locals| {
                         let text = locals.addr();
                         let handle = locals.addr() + 8;
-                        e.call(STRING_CONSTRUCT, &args![text]);
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_37b0,
+                            crate::magic::lifecycle::calendar_get_date_string(
+                                e,
+                                crate::word_as(text)
+                            )
+                        );
                         play_discovery_sound(e, handle);
                         show_discovery(e, text, e.mem.u32(station));
                         typed_call!(
@@ -1830,7 +1853,11 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
                             0x0048_3710,
                             crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
                         );
-                        e.call(STRING_DESTROY, &args![text]);
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_37d0,
+                            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+                        );
                     });
                 }
                 typed_call!(FAMILY, 0x0083_4260, fn_00834260(e, station));
@@ -1929,7 +1956,14 @@ fn report_new_stations(e: &mut Engine, references: u32, ranges: u32) {
                     e.with_stack(0x14, |e, locals| {
                         let text = locals.addr();
                         let handle = locals.addr() + 8;
-                        e.call(STRING_CONSTRUCT, &args![text]);
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_37b0,
+                            crate::magic::lifecycle::calendar_get_date_string(
+                                e,
+                                crate::word_as(text)
+                            )
+                        );
                         play_discovery_sound(e, handle);
                         let reference = item_of(e, node);
                         show_discovery(e, text, reference);
@@ -1938,7 +1972,11 @@ fn report_new_stations(e: &mut Engine, references: u32, ranges: u32) {
                             0x0048_3710,
                             crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
                         );
-                        e.call(STRING_DESTROY, &args![text]);
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_37d0,
+                            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+                        );
                     });
                 }
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -2339,7 +2377,11 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             e.mem.set_u32(station + 0x10, 1);
         }
     }
-    let byte = e.call(STATE_VALUE_WORD, &args![state]).u32() & 0xff;
+    let byte = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0082_4060,
+        crate::dispatch::lifecycle::get_field_11(e, crate::word_as(state))
+    )) & 0xff;
     e.call(STATE_SET_VALUE, &args![state, byte]);
     let power = low_byte(typed_call!(
         FAMILY,

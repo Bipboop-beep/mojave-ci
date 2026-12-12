@@ -44,7 +44,6 @@ const POINT_NEW: u32 = 0x0068_15c0;
 const ALLOCATE: u32 = 0x0040_1000;
 const FREE: u32 = 0x0040_1030;
 const SWAP_HALF: u32 = 0x0040_7a90;
-const STREAM_SWAPS_BYTES: u32 = 0x0040_1680;
 const TRIANGLE_ARRAY_REALLOCATE: u32 = 0x005e_fc90;
 const TRIANGLE_ARRAY_CONSTRUCT: u32 = 0x0069_d0f0;
 const VERTEX_ARRAY_REALLOCATE: u32 = 0x006d_c590;
@@ -93,7 +92,11 @@ fn swaps(e: &mut Engine) -> bool {
 }
 
 fn stream_swaps(e: &mut Engine, stream: Ptr) -> bool {
-    e.call(STREAM_SWAPS_BYTES, &args![stream]).bool()
+    (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1680,
+        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(stream))
+    ) != 0)
 }
 
 fn swap_words(e: &mut Engine, at: u32) {

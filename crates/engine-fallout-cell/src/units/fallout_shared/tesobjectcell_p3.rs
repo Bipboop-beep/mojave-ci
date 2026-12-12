@@ -1902,7 +1902,8 @@ pub fn fn_00554010(e: &mut Engine, centre: Ptr) -> Ptr {
             let wind_listener = if block == 0 {
                 0
             } else {
-                fn_00554590(e, Ptr::new(block)).addr()
+                e.call(0x0055_4590, &engine_core::args![Ptr::<()>::new(block)])
+                    .u32()
             };
             fn_005533f0(e, world, wind_listener);
             let block = e.call(OPERATOR_NEW, &args![0x24u32]).u32();
@@ -1977,7 +1978,7 @@ pub fn fn_005545b0(e: &mut Engine, this: Ptr) {
 // Translated from 005545d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Calls `fn_005545f0`.
 pub fn fn_005545d0(e: &mut Engine, this: Ptr) {
-    fn_005545f0(e, this);
+    e.call(0x0055_45f0, &engine_core::args![this]);
 }
 
 // Translated from 005545f0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -770,7 +770,7 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
         action_vcall(e, this, 0x2c, &[]);
         e.call(0x0048_3710, &args![OBJECT_011F15CC]);
         e.with_stack(COMBAT_PLANNER_STACK_SIZE, |e, planner| {
-            fn_0097e330(e, planner);
+            e.call(0x0097_e330, &engine_core::args![planner]);
             let plan = e.call(PLANNER_PLAN, &args![planner, this, 0u32]).u32();
             e.set(this, CombatController::pCombatPlan, Ptr::new(plan));
             let goal = if !e.get(this, CombatController::pCombatPlan).is_null() {
@@ -797,7 +797,7 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
             let state = e.get(this, CombatController::pCombatState);
             e.call(0x0099_a9a0, &args![state]);
             fn_0097f390(e, this);
-            fn_0097e3e0(e, planner);
+            e.call(0x0097_e3e0, &engine_core::args![planner]);
         });
     }
 
@@ -1259,12 +1259,12 @@ pub fn fn_0097fb60(e: &mut Engine, this: Ptr) -> u32 {
 /// (`00994bd0`) and deletes the plan it returns (`0097fc40`).
 pub fn fn_0097fb80(e: &mut Engine, this: Ptr<CombatController>) {
     e.with_stack(COMBAT_PLANNER_STACK_SIZE, |e, planner| {
-        fn_0097e330(e, planner);
+        e.call(0x0097_e330, &engine_core::args![planner]);
         let plan = e.call(PLANNER_PLAN, &args![planner, this, 1u32]).u32();
         if plan != 0 {
             e.call(0x0097_fc40, &engine_core::args![Ptr::<()>::new(plan), 1u32]);
         }
-        fn_0097e3e0(e, planner);
+        e.call(0x0097_e3e0, &engine_core::args![planner]);
     });
 }
 
@@ -1712,7 +1712,7 @@ pub fn fn_009805b0(e: &mut Engine, this: Ptr<CombatController>) {
     }
     let state = e.get(this, CombatController::pCombatState);
     if keep_second {
-        fn_00980770(e, state);
+        e.call(0x0098_0770, &engine_core::args![state]);
     } else {
         e.call(0x009a_03d0, &args![state, 0u32]);
     }
@@ -1756,7 +1756,7 @@ pub fn fn_00980770(e: &mut Engine, this: Ptr) {
 /// Releases the reserved cover location of the combat state (`009807b0`).
 pub fn fn_00980790(e: &mut Engine, this: Ptr<CombatController>) {
     let state = e.get(this, CombatController::pCombatState);
-    fn_009807b0(e, state);
+    e.call(0x0098_07b0, &engine_core::args![state]);
 }
 
 // Translated from 009807b0 (decompiled, FalloutNV.exe 1.4.0.525)

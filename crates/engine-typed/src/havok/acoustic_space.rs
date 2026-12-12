@@ -36,7 +36,6 @@ const ADD_PATH_CALLEE: u32 = 0x0082_eae0;
 /// Map `RemoveAll` (`00438af0`).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// `005545f0`: the listener's base destructor.
-const BASE_DESTRUCTOR: u32 = 0x0055_45f0;
 /// `00aa1070` / `00aa10f0`: the game's allocate and free of a block.
 const ALLOCATE: u32 = 0x00aa_1070;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
@@ -66,7 +65,11 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
         0x0061_fae0,
         map_destructor_body(e, Ptr::new(this.addr().wrapping_add(REMOVAL_QUEUE_MAP)))
     );
-    e.call(BASE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_45f0,
+        crate::cell_refs::lifecycle::tesobjectcell_destruct_2(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0061f630

@@ -164,7 +164,11 @@ pub fn construct(e: &mut Engine, this: Ptr, add_to_lists: u8) -> Ptr {
         0x0092_eb50,
         mobile_object::constructor(e, Ptr::new(actor))
     );
-    e.call(0x0081_5300, &args![actor.wrapping_add(0x88)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0081_5300,
+        crate::dispatch::lifecycle::construct_3(e, crate::word_as(actor.wrapping_add(0x88)))
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0082_2a40,
@@ -187,8 +191,16 @@ pub fn construct(e: &mut Engine, this: Ptr, add_to_lists: u8) -> Ptr {
         second_owner_init(e, Ptr::new(actor.wrapping_add(0xa8)))
     );
     set_vtables(e, actor);
-    e.call(0x0093_7000, &args![actor.wrapping_add(0xd0)]);
-    e.call(0x0093_7000, &args![actor.wrapping_add(0xe0)]);
+    typed_call!(
+        FAMILY,
+        0x0093_7000,
+        super::lifecycle::construct_4(e, crate::word_as(actor.wrapping_add(0xd0)))
+    );
+    typed_call!(
+        FAMILY,
+        0x0093_7000,
+        super::lifecycle::construct_4(e, crate::word_as(actor.wrapping_add(0xe0)))
+    );
     typed_call!(
         FAMILY,
         0x0096_a2d0,
@@ -513,8 +525,16 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         0x0046_ffb0,
         crate::scene::containers::list_destruct(e, crate::word_as(actor.wrapping_add(0xf4)))
     );
-    e.call(0x0093_7030, &args![actor.wrapping_add(0xe0)]);
-    e.call(0x0093_7030, &args![actor.wrapping_add(0xd0)]);
+    typed_call!(
+        FAMILY,
+        0x0093_7030,
+        super::lifecycle::destruct_2(e, crate::word_as(actor.wrapping_add(0xe0)))
+    );
+    typed_call!(
+        FAMILY,
+        0x0093_7030,
+        super::lifecycle::destruct_2(e, crate::word_as(actor.wrapping_add(0xd0)))
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0082_2a80,
@@ -1382,7 +1402,11 @@ pub fn add_default_inventory(e: &mut Engine, this: Ptr) {
     if source != 0 {
         e.with_stack(SNAPSHOT_SIZE, |e, snapshot| {
             let snapshot = snapshot.addr();
-            e.call(0x0048_1610, &args![snapshot]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_1610,
+                crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(snapshot))
+            );
             let flags = typed_call!(
                 FAMILY,
                 0x0087_f9f0,

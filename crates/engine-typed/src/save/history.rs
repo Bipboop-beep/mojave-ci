@@ -15,7 +15,6 @@ use engine_core::{args, entry, typed_call, Engine};
 
 /// The array's base constructor and destructor.
 const ARRAY_BASE_CONSTRUCT: u32 = 0x0082_2600;
-const ARRAY_BASE_DESTRUCT: u32 = 0x0082_2630;
 /// Sets the array's reserved size.
 const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
 /// `SetSize(this, 0, 0)` empties the array.
@@ -82,7 +81,11 @@ pub fn fn_0084df90(e: &mut Engine, this: Ptr<BSSimpleArray>) {
 /// destructor.
 pub fn bgs_save_load_history_destruct(e: &mut Engine, this: Ptr<BSSimpleArray>) {
     typed_call!(FAMILY, 0x0084_df90, fn_0084df90(e, this));
-    e.call(ARRAY_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2630,
+        crate::magic::lifecycle::magicshaderhiteffect_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0084e020

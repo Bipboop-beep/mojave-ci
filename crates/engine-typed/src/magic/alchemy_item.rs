@@ -94,7 +94,6 @@ const MESSAGE_ICON_SAVE: u32 = 0x0047_a240;
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 const SOUNDS_SAVE: u32 = 0x0047_b560;
-const SWAP_DATA: u32 = 0x0040_3720;
 /// The `MagicItem` slot of the chunk tag (`GetChunkID`) and of the data block (`GetData`).
 const SLOT_CHUNK_ID: u32 = 0x24;
 const SLOT_DATA: u32 = 0x28;
@@ -127,7 +126,6 @@ const READ_CHUNK_WORD: u32 = 0x0047_27f0;
 /// component's store of a form id (`006ecd40`, thiscall).
 const MODEL_LOAD: u32 = 0x0048_92d0;
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
-const MESSAGE_ICON_LOAD: u32 = 0x0047_a290;
 const DESTRUCTIBLE_LOAD: u32 = 0x0047_81e0;
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// The components' offsets from the `MagicItem` subobject: model, icon, message icon, script,
@@ -289,7 +287,14 @@ pub fn save_data(e: &mut Engine, this: u32) {
         set_consumption_sound(e, object, sound_id)
     );
     if save_swaps_bytes(e) {
-        e.call(SWAP_DATA, &args![data]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3720,
+            crate::magic::lifecycle::alchemy_item_data_invoke_swap_word_endian(
+                e,
+                crate::word_as(data)
+            )
+        );
     }
     let tag = e.vcall(this, SLOT_CHUNK_ID, &[]).u32();
     typed_call!(
@@ -298,7 +303,14 @@ pub fn save_data(e: &mut Engine, this: u32) {
         forms::tesform::add_chunk_data(e, tag, data, DATA_SIZE)
     );
     if save_swaps_bytes(e) {
-        e.call(SWAP_DATA, &args![data]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3720,
+            crate::magic::lifecycle::alchemy_item_data_invoke_swap_word_endian(
+                e,
+                crate::word_as(data)
+            )
+        );
     }
     set_addiction(e, object, addiction_item);
     typed_call!(FAMILY, 0x0040_30d0, set_consumption_sound(e, object, sound));
@@ -433,9 +445,14 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
             e.call(TEXTURE_LOAD, &args![component(this, ICON), file]);
         }
         TAG_MICO => {
-            e.call(
-                MESSAGE_ICON_LOAD,
-                &args![component(this, MESSAGE_ICON), file],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_a290,
+                crate::forms::lifecycle::bgsmessageicon_load_texture_chunk(
+                    e,
+                    crate::word_as(component(this, MESSAGE_ICON)),
+                    crate::word_as(file)
+                )
             );
         }
         TAG_SCRI => {

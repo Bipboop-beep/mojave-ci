@@ -2961,7 +2961,11 @@ pub fn check_within_multi_bound_task_check_within_multi_bound_task(
 /// The constructor under its address-form name (see
 /// [`check_within_multi_bound_task_check_within_multi_bound_task`]).
 fn fn_0054aa80(e: &mut Engine, this: Ptr, reference: u32, node: u32) -> Ptr {
-    check_within_multi_bound_task_check_within_multi_bound_task(e, this, Ptr::new(reference), node)
+    e.call(
+        0x0054_aa80,
+        &engine_core::args![this, Ptr::<()>::new(reference), node],
+    )
+    .ptr()
 }
 
 // Translated from 0054ab30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3006,7 +3010,10 @@ pub fn fn_0054abd0(e: &mut Engine, reference: Ptr, node: Ptr) {
     let initialized = e.global::<u32>(QUEUE_SEMAPHORE_GUARD);
     if initialized & 1 == 0 {
         e.set_global(QUEUE_SEMAPHORE_GUARD, initialized | 1);
-        fn_0054ad60(e, Ptr::new(QUEUE_SEMAPHORE), 1);
+        e.call(
+            0x0054_ad60,
+            &engine_core::args![Ptr::<()>::new(QUEUE_SEMAPHORE), 1u32],
+        );
         e.call(CRT_ATEXIT, &args![QUEUE_SEMAPHORE_DESTRUCTOR]);
     }
     e.call(SEMAPHORE_WAIT, &args![QUEUE_SEMAPHORE]);
@@ -3018,11 +3025,11 @@ pub fn fn_0054abd0(e: &mut Engine, reference: Ptr, node: Ptr) {
         );
     } else {
         e.with_stack(12, |e, entry| {
-            fn_0054acf0(e, entry);
+            e.call(0x0054_acf0, &engine_core::args![entry]);
             e.call(SLOT_ASSIGN, &args![entry.byte_add(4), node.addr()]);
             e.call(SLOT_ASSIGN, &args![entry, node_3d]);
             e.with_stack(12, |e, copy| {
-                fn_0054adb0(e, copy, entry);
+                e.call(0x0054_adb0, &engine_core::args![copy, entry]);
                 let words = [
                     e.mem.u32(copy.addr()),
                     e.mem.u32(copy.addr() + 4),
@@ -3095,7 +3102,7 @@ pub fn tes_object_cell_perform_queued_child_attaches(e: &mut Engine) {
         e.mem.set_u32(cursor.addr(), first);
         while e.mem.u32(cursor.addr()) != 0 {
             e.with_stack(12, |e, entry| {
-                fn_0054acf0(e, entry);
+                e.call(0x0054_acf0, &engine_core::args![entry]);
                 e.mem.set_u32(cursor.addr() + 4, 0);
                 e.call(
                     QUEUED_ATTACH_MAP_GET_NEXT,
@@ -3487,7 +3494,7 @@ pub fn fn_0054b750(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     .vcall(node_3d, NODE_SLOT_GET_FADE_NODE, &args![])
                     .ptr::<()>();
                 if !fade_node.is_null() {
-                    fn_0054b800(e, fade_node);
+                    e.call(0x0054_b800, &engine_core::args![fade_node]);
                 }
             }
             e.vcall(item.addr(), REFERENCE_SLOT_SET_3D, &args![0u32, 0u32]);

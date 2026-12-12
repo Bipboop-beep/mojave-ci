@@ -134,14 +134,11 @@ const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// `BSStringT<char>`'s constructor, `Set(text, length)`, clear, `Set(other)` and length.
-const STRING_NEW: u32 = 0x0040_37b0;
 const STRING_SET: u32 = 0x0040_37f0;
-const STRING_CLEAR: u32 = 0x0040_37d0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 /// The empty C string `ExtraActivateRef`'s constructor sets its text to.
 const EMPTY_STRING: u32 = 0x0101_1584;
 /// The rag doll data's destructor body and compare (`thiscall(data, other)`).
-const RAG_DOLL_DATA_DROP: u32 = 0x004d_9380;
 const RAG_DOLL_DATA_COMPARE: u32 = 0x004d_9780;
 /// The master file log (`cdecl(format, id)`) with its four messages.
 const LOG_MESSAGE: u32 = 0x005b_5e40;
@@ -330,7 +327,11 @@ pub fn rag_doll_drop(e: &mut Engine, this: u32) {
 /// The rag doll data's scalar deleting destructor: its destructor body (`004d9380`). Answers
 /// `this`.
 pub fn rag_doll_data_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(RAG_DOLL_DATA_DROP, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_9380,
+        crate::cell_refs::lifecycle::ragdolldata_clear(e, crate::word_as(this))
+    );
     free_when(e, this, flags)
 }
 
@@ -682,7 +683,11 @@ const ACTIVATE_TEXT: u32 = 0x18;
 pub fn activate_ref_new(e: &mut Engine, this: u32) -> u32 {
     with_list(e, this, KIND_ACTIVATE_REF, VTABLE_ACTIVATE_REF);
     let text = this.wrapping_add(ACTIVATE_TEXT);
-    e.call(STRING_NEW, &args![text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+    );
     e.mem.set_u8(this.wrapping_add(ACTIVATE_FLAGS), 0);
     e.call(STRING_SET, &args![text, EMPTY_STRING, 0u32]);
     this
@@ -702,7 +707,11 @@ pub fn activate_ref_drop(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VTABLE_ACTIVATE_REF);
     let list = this.wrapping_add(OWN_LIST);
     typed_call!(FAMILY, 0x0043_3750, delete_entries(e, list));
-    e.call(STRING_CLEAR, &args![this.wrapping_add(ACTIVATE_TEXT)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.wrapping_add(ACTIVATE_TEXT)))
+    );
     typed_call!(
         scene::FAMILY,
         0x0046_ffb0,

@@ -153,8 +153,6 @@ const CELL_DETACH: u32 = 0x0055_2bd0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const MODEL_LOADER_CELL_NEEDS_MODELS: u32 = 0x0044_7950;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
-const HAVOK_WORLD_ADD_COUNT_18: u32 = 0x00c6_6300;
-const HAVOK_WORLD_ADD_COUNT_1C: u32 = 0x00c6_6310;
 const HAVOK_WORLD_DROP_COUNT_18: u32 = 0x00c6_b540;
 const HAVOK_WORLD_DROP_COUNT_1C: u32 = 0x00c6_8f00;
 const HAVOK_WORLD_SET_VISUAL_DEBUGGER: u32 = 0x00c6_a640;
@@ -227,7 +225,11 @@ fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
     }
     let world = havok_world(e);
     if world != 0 {
-        e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_6300,
+            crate::havok::lifecycle::bhk_world_increment_batch_add(e, crate::word_as(world))
+        );
     }
     let mut done = 0;
     while done < limit {
@@ -749,7 +751,11 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
                 e.call(HAVOK_WORLD_DROP_COUNT_1C, &args![world, 0u32]);
             }
             let world = havok_world(e);
-            e.call(HAVOK_WORLD_ADD_COUNT_1C, &args![world]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_6310,
+                crate::havok::lifecycle::bhk_world_increment_batch_remove(e, crate::word_as(world))
+            );
         }
         let grid_cells = e.get(this, TES::pGridCellA);
         {
@@ -822,7 +828,11 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
         let world = havok_world(e);
         if world != 0 {
             let world = havok_world(e);
-            e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_6300,
+                crate::havok::lifecycle::bhk_world_increment_batch_add(e, crate::word_as(world))
+            );
         }
         {
             let _timed = Timed::main(Hitch::GridLoadNs);
@@ -940,7 +950,11 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         let world = havok_world(e);
         if world != 0 {
             let world = havok_world(e);
-            e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_6300,
+                crate::havok::lifecycle::bhk_world_increment_batch_add(e, crate::word_as(world))
+            );
         }
         use engine_core::hitch::{Count as Hitch, Timed};
         let cells_timed = Timed::main(Hitch::GridLoadCellsNs);
@@ -1105,7 +1119,11 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         let world = havok_world(e);
         if world != 0 {
             let world = havok_world(e);
-            e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_6300,
+                crate::havok::lifecycle::bhk_world_increment_batch_add(e, crate::word_as(world))
+            );
         }
         let in_steps = loading_menu_visible == 0 && grid_steps_on(e);
         let steps_size = if in_steps { grids_to_load(e) } else { 0 };
@@ -1697,7 +1715,14 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             e.call(0x0062_8da0, &args![bound]);
         }
         if havok_world != 0 {
-            e.call(HAVOK_WORLD_ADD_COUNT_18, &args![havok_world]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_6300,
+                crate::havok::lifecycle::bhk_world_increment_batch_add(
+                    e,
+                    crate::word_as(havok_world)
+                )
+            );
         }
         typed_call!(
             FAMILY,
@@ -2268,7 +2293,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     let world = havok_world(e);
     if world != 0 {
         let world = havok_world(e);
-        e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_6300,
+            crate::havok::lifecycle::bhk_world_increment_batch_add(e, crate::word_as(world))
+        );
     }
     if !script_running {
         let io_manager: u32 = e.global(IO_MANAGER);
@@ -2575,7 +2604,6 @@ const MESSAGE_HANDLER_OUTPUT: u32 = 0x00c3_c220;
 const DATA_HANDLER_CHECK_MODELS: u32 = 0x0046_ddb0;
 const DATA_HANDLER_CHECK_ICONS: u32 = 0x0046_ec10;
 const DATA_HANDLER_PREPARE_INTERIORS: u32 = 0x0046_19b0;
-const DATA_HANDLER_INTERIOR_COUNT: u32 = 0x0046_1960;
 const DATA_HANDLER_GET_INTERIOR: u32 = 0x0046_1980;
 const WORLD_SPACE_LOAD_CELL: u32 = 0x0058_5b30;
 const FORM_SLOT_NAME: u32 = 0x130;
@@ -2592,8 +2620,6 @@ const CELL_GET_COC_PLACEMENT_INFO: u32 = 0x0054_cfd0;
 const PLAYER_REQUEST_POSITION: u32 = 0x0093_be30;
 const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
 const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
-const STRING_ARRAY_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_ARRAY_DESTRUCT: u32 = 0x0040_37d0;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
 const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
 const CELL_GET_ACTOR_HOLDER: u32 = 0x009d_9f20;
@@ -2898,7 +2924,11 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
 /// What `TestAllCells` does to begin walking the interior cells.
 fn start_interior_walk(e: &mut Engine, handler: u32) {
     e.call(DATA_HANDLER_PREPARE_INTERIORS, &args![handler]);
-    let count = e.call(DATA_HANDLER_INTERIOR_COUNT, &args![handler]).u32();
+    let count = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1960,
+        crate::forms::lifecycle::tesdatahandler_query_cell_array_count(e, crate::word_as(handler))
+    );
     e.set_global(TEST_INTERIOR_COUNT, count);
     e.set_global(TEST_INTERIOR_INDEX, 0u32);
 }
@@ -3097,7 +3127,11 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
     let m_number = e.mem.alloc(12);
     e.mem.set_f32(total_time, 0.0);
     e.mem.set_u32(second_value, 0);
-    e.call(STRING_ARRAY_CONSTRUCT, &args![m_number]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(m_number))
+    );
     e.call(
         SCENE_INFO_TOTALS,
         &args![total_time, second_value, 1u32, 1u32],
@@ -3241,7 +3275,11 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
             }
         }
     }
-    e.call(STRING_ARRAY_DESTRUCT, &args![m_number]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(m_number))
+    );
     e.mem.free(m_number);
     e.mem.free(second_value);
     e.mem.free(total_time);

@@ -163,7 +163,7 @@ pub fn book_menu_scalar_deleting_destructor(
     this: Ptr<BookMenu>,
     flags: u32,
 ) -> Ptr<BookMenu> {
-    fn_0073ad30(e, this.cast());
+    e.call(0x0073_ad30, &engine_core::args![this.cast::<()>()]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

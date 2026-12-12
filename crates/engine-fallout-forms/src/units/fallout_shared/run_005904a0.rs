@@ -64,7 +64,7 @@ pub fn fn_00590610(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, 0x0103_37c4);
     e.mem.set_u32(base + 0x18, 0x0103_37ac);
     e.mem.set_u32(base + 0x24, 0x0103_3794);
-    fn_005906d0(e, this);
+    e.call(0x0059_06d0, &engine_core::args![this]);
     e.call(0x0046_ffb0, &args![base + 0x30]);
     e.call(0x0059_1300, &args![base + 0x18]);
     e.call(0x0048_3630, &args![this]);

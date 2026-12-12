@@ -466,7 +466,7 @@ pub fn scalar_deleting_destructor(
     this: Ptr<CombatProcedureMove>,
     flags: u32,
 ) -> Ptr<CombatProcedureMove> {
-    fn_009d6ba0(e, this);
+    e.call(0x009d_6ba0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this.addr()]);
     }
@@ -1204,7 +1204,10 @@ fn update_queued_request(e: &mut Engine, f: &MoveFrame) -> bool {
             let space = e.call(GET_SPACE, &args![f.attacker]).u32();
             let point = e.call(REQUEST_POINT, &args![request]).u32();
             e.call(SET_LOCATION, &args![t + CURRENT_DESTINATION, point, space]);
-            if fn_009d7c40(e, f.combat_state) as u8 == 0 {
+            if e.call(0x009d_7c40, &engine_core::args![f.combat_state])
+                .u32() as u8
+                == 0
+            {
                 e.call(SMART_POINTER_SET, &args![queued_address, 0u32]);
                 copy_location(e, t + DESTINATION, t + CURRENT_DESTINATION);
                 e.set(f.this, CombatProcedureMove::eState, 1);

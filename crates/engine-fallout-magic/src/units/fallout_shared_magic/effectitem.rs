@@ -116,7 +116,7 @@ pub fn fn_00403e80(e: &mut Engine, setting: Ptr) -> bool {
 // Translated from 00403ea0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Return the stored actor value only when the setting admits it.
 pub fn fn_00403ea0(e: &mut Engine, this: Ptr<EffectItem>) -> i32 {
-    if fn_00403ee0(e, this) {
+    if e.call(0x0040_3ee0, &engine_core::args![this]).bool() {
         e.get(this.at(EffectItem::data), EffectItemData::iActorValue) as i32
     } else {
         -1
@@ -162,7 +162,7 @@ pub fn effect_item_get_cost(e: &mut Engine, this: Ptr<EffectItem>, actor: Ptr) -
         // 00403faa: the first result is pushed; it is the third word of the cdecl
         // `00649180` (ADD ESP,0xc), which does not read it.
         let first = e.call(0x0066_ef20, &args![owner, 11u32]).u32();
-        let skill = effect_item_get_associated_skill(e, this);
+        let skill = e.call(0x0040_4650, &engine_core::args![this]).u32();
         let skill_value = e.call(0x0066_ef20, &args![owner, skill]).u32();
         cost = e.call(0x0064_9180, &args![cost, skill_value, first]).f32();
     }
@@ -658,9 +658,12 @@ pub fn fn_00404b70(e: &mut Engine, this: Ptr) {
 /// Construct the setting collection and its embedded string map.
 // Translation incomplete: 00404b90 - compiler SEH unwinding is not modeled.
 pub fn fn_00404b90(e: &mut Engine, this: Ptr, map_size: u32) -> Ptr {
-    fn_00404d00(e, this);
+    e.call(0x0040_4d00, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), 0x0101_215c);
-    fn_00404d50(e, this.byte_add(0x10c), map_size, 0);
+    e.call(
+        0x0040_4d50,
+        &engine_core::args![this.byte_add(0x10c), map_size, 0u8],
+    );
     this
 }
 
@@ -671,7 +674,7 @@ pub fn fn_00404c00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_215c);
     e.call(0x0043_8af0, &args![this.byte_add(0x10c)]);
     fn_00404da0(e, this.byte_add(0x10c));
-    fn_00404c80(e, this);
+    e.call(0x0040_4c80, &engine_core::args![this]);
 }
 
 // Translated from 00404c80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1003,7 +1006,7 @@ pub fn fn_00405250(e: &mut Engine, this: Ptr) {
 pub fn fn_00405310(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_2258);
     e.call(0x0043_8af0, &args![this]);
-    fn_00405370(e, this);
+    e.call(0x0040_5370, &engine_core::args![this]);
 }
 
 // Translated from 00405370 (decompiled, FalloutNV.exe 1.4.0.525)

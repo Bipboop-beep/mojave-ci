@@ -37,7 +37,6 @@ const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const READ_BYTES: u32 = 0x0047_2890;
 const FILE_BIG_ENDIAN: u32 = 0x299;
 const SWAP_COED: u32 = 0x005a_6b10;
-const SWAP_CNTO: u32 = 0x0046_2230;
 const IS_DEFAULT: u32 = 0x0040_e9c0;
 /// The extra's fields and size, the form type's byte and the global type.
 const OWNER: u32 = 0;
@@ -218,7 +217,11 @@ pub fn save_entry(e: &mut Engine, this: u32) {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
         e.mem.set_u32(record, form_id);
         if e.mem.u8(BIG_ENDIAN) != 0 {
-            e.call(SWAP_CNTO, &args![record]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(record))
+            );
         }
         typed_call!(
             FAMILY,
@@ -226,7 +229,11 @@ pub fn save_entry(e: &mut Engine, this: u32) {
             tesform::add_chunk_data(e, SIG_CNTO, record, 8)
         );
         if e.mem.u8(BIG_ENDIAN) != 0 {
-            e.call(SWAP_CNTO, &args![record]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(record))
+            );
         }
     });
     let extra = e.mem.u32(this.wrapping_add(8));

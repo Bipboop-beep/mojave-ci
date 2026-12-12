@@ -194,7 +194,6 @@ const OWN_VALUE: u32 = 0x0064_5ce0;
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
-const RAY_SET_COLLECTOR: u32 = 0x004a_3fb0;
 /// `hkpAllRayHitCollector`'s constructor (`004a3a70`) and destructor (`004a3bc0`), Xbox
 /// PDB (`ECX` only).
 const COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
@@ -470,7 +469,15 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
             e.call(RAY_SET_END, &args![ray, target]);
             let collector = at(0x4f0);
             e.call(COLLECTOR_CONSTRUCT, &args![collector]);
-            e.call(RAY_SET_COLLECTOR, &args![ray, collector]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3fb0,
+                crate::cell_refs::lifecycle::clear_p_all_collector(
+                    e,
+                    crate::word_as(ray),
+                    crate::word_as(collector)
+                )
+            );
             let player = e.mem.u32(PLAYER);
             let player_cell = typed_call!(
                 crate::ai_queries::FAMILY,

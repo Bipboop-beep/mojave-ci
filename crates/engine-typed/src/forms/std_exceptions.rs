@@ -27,7 +27,6 @@ const BAD_ALLOC_VTABLE: u32 = 0x0101_76f8;
 const MESSAGE: u32 = 0xc;
 /// `std::exception`'s constructor (`thiscall`, no stack word), copy constructor (`thiscall`, the
 /// source) and destructor (`thiscall`).
-const EXCEPTION_CONSTRUCT: u32 = 0x00ec_78e0;
 const EXCEPTION_COPY: u32 = 0x00ec_7944;
 const EXCEPTION_DESTRUCT: u32 = 0x00ec_79a1;
 /// `operator delete` (cdecl).
@@ -54,7 +53,11 @@ pub fn length_error_construct(e: &mut Engine, this: u32, message: u32) -> u32 {
 /// `std::logic_error(const string& message)`: `std::exception`'s constructor, the vtable, then the
 /// message copied into the string at +0xc. Answers `this`.
 pub fn logic_error_construct(e: &mut Engine, this: u32, message: u32) -> u32 {
-    e.call(EXCEPTION_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_78e0,
+        crate::dispatch::lifecycle::construct_10(e, crate::word_as(this))
+    );
     e.mem.set_u32(this, LOGIC_ERROR_VTABLE);
     typed_call!(
         FAMILY,

@@ -1055,8 +1055,16 @@ pub fn fn_00739090(e: &mut Engine, this: Ptr, hand: u32, luck: u8, dealer: u8) -
         );
         let drawn = e.mem.u32(base + 0xda0);
         e.mem.set_u32(base + 0xda0, drawn.wrapping_sub(1));
-        e.call(CARD_DESTRUCTOR, &args![swap_in]);
-        e.call(CARD_DESTRUCTOR, &args![swap_out]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0091_4ae0,
+            crate::ai::lifecycle::middlehighprocess_deferred_hide_limb(e, crate::word_as(swap_in))
+        );
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0091_4ae0,
+            crate::ai::lifecycle::middlehighprocess_deferred_hide_limb(e, crate::word_as(swap_out))
+        );
         drawn
     })
 }
@@ -1634,7 +1642,11 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
             e.mem.set_u32(base + 0x84 + 4 * i, 1);
         }
         e.mem.set_u8(base + 0x80, 0);
-        e.call(CARD_DESTRUCTOR, &args![card]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0091_4ae0,
+            crate::ai::lifecycle::middlehighprocess_deferred_hide_limb(e, crate::word_as(card))
+        );
     });
     true
 }
@@ -3265,8 +3277,6 @@ const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 /// `Actor::GetPickUpSoundName` (`008adcf0`, `RET 0xc`), the two icons (`010208a0`,
 /// `0103a830`) and the formats `"%i %s%s %s"` (`0101c178`) and `"%i %s%s %s\n%s"`
 /// (`01070d8c`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const GET_FULL_NAME: u32 = 0x0048_2720;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const LOSS_ICON: u32 = 0x0102_08a0;
@@ -3276,11 +3286,9 @@ const GAIN_FORMAT: u32 = 0x0107_0d8c;
 /// `TESContainer::TESContainer` (`00481610`), its item add (`004818e0`, `RET 0xc`),
 /// its transfer to a reference (`004821a0`, `RET 8`) and its destructor (`00481680`);
 /// the casino's quest (`00504e40`) and `0060c9c0` (`RET 4`) on it.
-const CONTAINER_CONSTRUCT: u32 = 0x0048_1610;
 const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_GIVE: u32 = 0x0048_21a0;
 const CONTAINER_DESTRUCT: u32 = 0x0048_1680;
-const CASINO_QUEST: u32 = 0x0050_4e40;
 /// `MiscStatManager::Increment` (`004d5c60`, cdecl), `_ftol2` (`00ec62c0`, `ST0`), 0.51
 /// (`01070d18`), 0.5 (`01011588`) and 0.25 (`010290b0`), `double`s; the hand list's
 /// clear (`00470470`); `"%s %d %s%s"` (`01070d0c`) and `"%s"` (`01019f08`).
@@ -4510,7 +4518,11 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
             &args![chip, 0u32, lost, 0u32, 0u32, 0u32, 0u32, 0u32, 1u32, 0u32],
         );
         let text = ebp - 0x24;
-        e.call(STRING_CONSTRUCT, &args![text]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+        );
         let first = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0040_3df0,
@@ -4533,10 +4545,18 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
             SHOW_MESSAGE,
             &args![message, 0u32, LOSS_ICON, sound, seconds, 0u32],
         );
-        e.call(STRING_DESTRUCT, &args![text]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     } else if change > 0 {
         let container = ebp - 0x30;
-        e.call(CONTAINER_CONSTRUCT, &args![container]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1610,
+            crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(container))
+        );
         let casino = e.global::<u32>(CASINO);
         let chip = engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -4553,7 +4573,11 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
         } else {
             e.call(CONTAINER_GIVE, &args![container, player, 1u32]);
             let text = ebp - 0x38;
-            e.call(STRING_CONSTRUCT, &args![text]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37b0,
+                crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+            );
             let first = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3df0,
@@ -4581,13 +4605,21 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
                 SHOW_MESSAGE,
                 &args![message, 0u32, GAIN_ICON, sound, seconds, 0u32],
             );
-            e.call(STRING_DESTRUCT, &args![text]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
         }
         e.call(CONTAINER_DESTRUCT, &args![container]);
     }
     if e.mem.u8(base + 0x80) != 0 {
         let casino = e.global::<u32>(CASINO);
-        let quest = e.call(CASINO_QUEST, &args![casino]).u32();
+        let quest = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_4e40,
+            crate::forms::lifecycle::query_lookup_form(e, crate::word_as(casino))
+        );
         if quest != 0 {
             engine_core::typed_call!(
                 crate::scripts::FAMILY,

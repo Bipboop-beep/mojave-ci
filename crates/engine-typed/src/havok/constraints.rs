@@ -24,7 +24,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `bhkRefObject` constructor (`00c87c30`) and `bhkSerializable::Kill` (Xbox PDB).
-const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 const KILL: u32 = 0x00c8_76a0;
 
 // ---- bhkBallAndSocketConstraint ----
@@ -55,7 +54,11 @@ fn construct_constraint(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(REF_OBJECT_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, VTABLE_BASE);
     e.mem.set_u32(object + 0xc, 0);
     count_up(e, COUNT_BASE);
@@ -329,7 +332,11 @@ fn construct_chain(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(REF_OBJECT_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, VTABLE_CHAIN_BASE);
     e.mem.set_u32(object + 0xc, 0);
     count_up(e, COUNT_CHAIN_BASE);

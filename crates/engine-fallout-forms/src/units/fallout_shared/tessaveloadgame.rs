@@ -2007,7 +2007,7 @@ pub fn save_stats_print_stats(e: &mut Engine, this: Ptr<SaveStats>, path: Ptr) {
         return;
     }
 
-    fn_008562c0(e, Ptr::new(total));
+    e.call(0x0085_62c0, &engine_core::args![Ptr::<()>::new(total)]);
     e.call(
         FORMAT,
         &args![
@@ -2046,7 +2046,7 @@ pub fn save_stats_print_stats(e: &mut Engine, this: Ptr<SaveStats>, path: Ptr) {
         }
         e.call(FORMAT, &args![line, 0x208u32, 0x0108_03e4u32, type_name]);
         fn_00856300(e, this.cast(), Ptr::new(file), Ptr::new(line));
-        fn_008562c0(e, Ptr::new(type_stats));
+        e.call(0x0085_62c0, &engine_core::args![Ptr::<()>::new(type_stats)]);
 
         let mut node = list;
         while node != 0 {
@@ -3356,7 +3356,10 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
     e.call(SET_LOAD_VERSION, &args![this, version as u32]);
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
     let header: Ptr<LoadFormHeader> = Ptr::new(frame + HEADER);
-    fn_00858aa0(e, header, Ptr::new(frame + SOURCE), id, flags);
+    e.call(
+        0x0085_8aa0,
+        &engine_core::args![header, Ptr::<()>::new(frame + SOURCE), id, flags],
+    );
     e.call(SET_LOADING_HEADER, &args![this, header]);
     let was_set = game_unavailable(e, this);
     e.call(SET_LOADING_STATE, &args![this, 1u32]);
@@ -3379,7 +3382,11 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
     }
     let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
     let record = if block != 0 {
-        fn_00857280(e, Ptr::new(block), form, flags, 0, version).addr()
+        e.call(
+            0x0085_7280,
+            &engine_core::args![Ptr::<()>::new(block), form, flags, 0u32, version],
+        )
+        .u32()
     } else {
         0
     };
@@ -5631,9 +5638,14 @@ pub fn fn_0085fc90(e: &mut Engine, a: Ptr<SaveGameFile>, b: Ptr<SaveGameFile>) -
 pub(crate) fn save_file_time(e: &mut Engine, file: Ptr<SaveGameFile>) -> (u32, u32) {
     let time = e.mem.alloc(8);
     e.call(MEMSET, &args![time, 0u32, 8u32]);
-    if fn_0085feb0(e, file) != 0 {
+    if e.call(0x0085_feb0, &engine_core::args![file]).u8() != 0 {
         let scratch = e.mem.alloc(8);
-        let remembered = fn_0085fe50(e, file, Ptr::new(scratch));
+        let remembered = e
+            .call(
+                0x0085_fe50,
+                &engine_core::args![file, Ptr::<()>::new(scratch)],
+            )
+            .ptr();
         e.mem.set_u32(time, e.mem.u32(remembered.addr()));
         e.mem.set_u32(time + 4, e.mem.u32(remembered.addr() + 4));
         e.mem.free(scratch);

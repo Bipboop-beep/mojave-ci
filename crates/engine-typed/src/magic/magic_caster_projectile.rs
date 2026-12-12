@@ -29,7 +29,6 @@ const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 
 const ANGLE_TO_TARGET: u32 = 0x009a_86e0;
 const ANGLE_TO_TARGET_OV2: u32 = 0x009a_87f0;
-const COMBAT_SEGMENT: u32 = 0x0098_1920;
 const PROJECTILE_LAUNCH: u32 = 0x0081_e040;
 const SPEED_SETTING: u32 = 0x011d_16f8;
 /// The costliest effect of an effect list (`004064d0`, three words).
@@ -188,7 +187,14 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
             let speed = x87_store32(x87_mul(setting_load(e, SPEED_SETTING), x87_m32(speed)));
             let combat = e.vcall(actor, 0x428, &[]).u32();
             let segment = if combat != 0 {
-                e.call(COMBAT_SEGMENT, &args![combat]).u32()
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_1920,
+                    crate::ai::lifecycle::combat_controller_get_target_segment_in_view(
+                        e,
+                        crate::word_as(combat)
+                    )
+                )
             } else {
                 1
             };

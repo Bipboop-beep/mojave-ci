@@ -4,7 +4,11 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 // Typed from 0070a8e0
 pub fn interfacemanager_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0070_6b90, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_6b90,
+        crate::interface::interface_cpp_p2::fn_00706b90(e, crate::word_as(this))
+    );
     this
 }
 
@@ -15,12 +19,40 @@ pub fn tile_image_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_40: u32 = 0x40;
     const F_SCALE: u32 = 0x38;
     const B_IS_SCISSOR: u32 = 0x44;
-    e.call(0x0070_9860, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_9860,
+        crate::interface::interface_cpp_p2::fn_00709860(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), TILE_IMAGE_VTABLE);
-    e.call(0x0063_3c90, &args![this.addr() + FIELD_3C, 0u32]);
-    e.call(0x0063_3c90, &args![this.addr() + OFFSET_40, 0u32]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(this.addr() + FIELD_3C),
+            engine_core::Ptr::new(0)
+        )
+    );
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(this.addr() + OFFSET_40),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_f32(this.addr() + F_SCALE, 1.0);
-    e.call(0x0066_b0d0, &args![this.addr() + FIELD_3C, 0u32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(this.addr() + FIELD_3C),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u8(this.addr() + B_IS_SCISSOR, 0);
     this
 }
@@ -28,7 +60,11 @@ pub fn tile_image_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00714930
 pub fn interfacemanager_release(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET_8: u32 = 8;
-    e.call(0x0040_b460, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_b460,
+        crate::dispatch::refs::increment(e, crate::word_as(this))
+    );
     let handle = e.mem.u32(this.addr() + OFFSET_8);
     e.call(0x00fd_f1b4, &args![handle, 1u32, 0u32]);
     e.mem.u32(this.addr())
@@ -40,7 +76,11 @@ pub fn interfacemanager_update_fade_clock_read(e: &mut Engine, this: Ptr, key: u
     const U_KEY_DOWN_TIME: u32 = 0x154;
     const OFFSET_158: u32 = 0x158;
     const I_REPEATING_KEY: u32 = 0x150;
-    let now = e.call(0x0082_5c00, &args![FADE_CLOCK]).u32();
+    let now = engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(FADE_CLOCK))
+    );
     e.mem.set_u32(this.addr() + U_KEY_DOWN_TIME, now);
     e.mem.set_u32(this.addr() + OFFSET_158, 0);
     e.mem.set_i32(this.addr() + I_REPEATING_KEY, (key as i32));
@@ -49,20 +89,48 @@ pub fn interfacemanager_update_fade_clock_read(e: &mut Engine, this: Ptr, key: u
 // Typed from 00716a10
 pub fn interfacemanager_destruct(e: &mut Engine, this: Ptr) {
     const OFFSET_8: u32 = 8;
-    e.call(0x0040_37d0, &args![this.addr() + OFFSET_8]);
-    e.call(0x0040_37d0, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.addr() + OFFSET_8))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00716a70
 pub fn interfacemanager_invoke_string_set(e: &mut Engine, this: Ptr, text: u32) {
     const OFFSET_8: u32 = 8;
-    e.call(0x0043_8390, &args![this, text]);
-    e.call(0x0043_8390, &args![this.addr() + OFFSET_8, text]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8390,
+        crate::extra_data::object_templates::fn_00438390(
+            e,
+            crate::word_as(this),
+            crate::word_as(text)
+        )
+    );
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_8390,
+        crate::extra_data::object_templates::fn_00438390(
+            e,
+            crate::word_as(this.addr() + OFFSET_8),
+            crate::word_as(text)
+        )
+    );
 }
 
 // Typed from 00718d90
 pub fn interfacemanager_query(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0076_b630, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0076_b630,
+        crate::forms::lifecycle::item_change_item_change_ov3(e, crate::word_as(this))
+    );
     this
 }
 
@@ -71,14 +139,22 @@ pub fn interfacemanager_destruct_2(e: &mut Engine, this: Ptr) {
     const SYSTEM_COLOR_VTABLE: u32 = 0x0106_f418;
     const OFFSET_4: u32 = 4;
     e.mem.set_u32(this.addr(), SYSTEM_COLOR_VTABLE);
-    e.call(0x0040_37d0, &args![this.addr() + OFFSET_4]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.addr() + OFFSET_4))
+    );
 }
 
 // Typed from 00719b80
 pub fn interfacemanager_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const TILE_ARRAY_VTABLE: u32 = 0x0106_f798;
     e.mem.set_u32(this.addr(), TILE_ARRAY_VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -89,7 +165,15 @@ pub fn recipemenu_query_string_text(e: &mut Engine, first: u32, second: u32) -> 
     let b = e.mem.u32(second);
     let a_name = e.call(0x0040_8da0, &args![a + OFFSET_18]).u32();
     let b_name = e.call(0x0040_8da0, &args![b + OFFSET_18]).u32();
-    e.call(0x0046_9880, &args![a_name, b_name]).i32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_9880,
+        crate::dispatch::forward::tesdatahandler_forward_mbscmp(
+            e,
+            crate::word_as(a_name),
+            crate::word_as(b_name)
+        )
+    )
 }
 
 // Typed from 00729970
@@ -99,14 +183,28 @@ pub fn recipemenu_invoke_qsort(e: &mut Engine, this: Ptr, compare: u32) {
     const ARGUMENT_3: u32 = 4;
     let data = e.mem.u32(this.addr().wrapping_add(OFFSET_4));
     let count = e.mem.u32(this.addr().wrapping_add(OFFSET_8));
-    e.call(0x00ec_6f20, &args![data, count, ARGUMENT_3, compare]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6f20,
+        crate::crt::sort::qsort(
+            e,
+            crate::word_as(data),
+            crate::word_as(count),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(compare)
+        )
+    );
 }
 
 // Typed from 0072ce30
 pub fn recipemenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x0107_0660;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -121,14 +219,30 @@ pub fn bookmenu_destruct(e: &mut Engine, this: Ptr) {
 pub fn font_text_data_destructor(e: &mut Engine, this: Ptr) {
     const OFFSET_20: u32 = 0x20;
     let list = this.addr().wrapping_add(OFFSET_20);
-    e.call(0x0047_0470, &args![list]);
-    e.call(0x0046_ffb0, &args![list]);
-    e.call(0x0040_37d0, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(list))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(list))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00759760
 pub fn animating_text_manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0048_f200, &args![this]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f200,
+        crate::animation::anim_object::list_construct(e, crate::word_as(this))
+    );
     this
 }
 
@@ -141,13 +255,25 @@ pub fn containermenu_query_tile_get_string(e: &mut Engine, first: u32, second: u
     let first_text = e
         .call(0x00a0_11f0, &args![e.mem.u32(first), TRAIT_STRING])
         .u32();
-    e.call(0x0046_9880, &args![first_text, second_text]).i32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_9880,
+        crate::dispatch::forward::tesdatahandler_forward_mbscmp(
+            e,
+            crate::word_as(first_text),
+            crate::word_as(second_text)
+        )
+    )
 }
 
 // Typed from 0075f8c0
 pub fn creditsmenu_query_entry_load_data(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD_C: u32 = 0xc;
-    e.call(0x0084_6900, &args![this]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_6900,
+        crate::save::save_file::load_data(e, crate::word_as(this))
+    );
     e.mem.u32(this.addr().wrapping_add(FIELD_C))
 }
 
@@ -179,8 +305,16 @@ pub fn dialogmenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const F_SAVED_SCROLLBAR_VALUE: u32 = 0x28;
     const F_SAVED_HIGHLIGHT_INDEX: u32 = 0x24;
     const F_TOTAL_LIST_HEIGHT: u32 = 0x20;
-    e.call(0x0072_40c0, &args![this]);
-    e.call(0x0096_a2d0, &args![this.addr() + OFFSET_4]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_40c0,
+        crate::interface::menu_manager_p2::fn_007240c0(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.addr() + OFFSET_4))
+    );
     e.mem.set_u32(this.addr(), INT_LIST_BOX_VTABLE);
     e.mem.set_u32(this.addr() + P_SCROLL_BAR, 0);
     e.mem.set_u32(this.addr() + P_HIGHLIGHTED_ITEM, 0);
@@ -191,8 +325,16 @@ pub fn dialogmenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_f32(this.addr() + F_SAVED_SCROLLBAR_VALUE, 0.0);
     e.mem.set_f32(this.addr() + F_SAVED_HIGHLIGHT_INDEX, 0.0);
     e.mem.set_f32(this.addr() + F_TOTAL_LIST_HEIGHT, 0.0);
-    e.call(0x007a_1950, &args![this, 0u32, 1u32]);
-    e.call(0x0072_1130, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_1950,
+        crate::interface::map_menu::fn_007a1950(e, crate::word_as(this), 0u8, 1u8)
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_1130,
+        crate::interface::menu_manager_p2::fn_00721130(e, crate::word_as(this))
+    );
     this
 }
 
@@ -207,9 +349,18 @@ pub fn animating_text_update_max_of_two(e: &mut Engine, this: Ptr, interval: u32
 pub fn hackingmenu_grid_row(e: &mut Engine, this: Ptr, size: u32) {
     const OFFSET_4: u32 = 4;
     let data = e.mem.u32(this.addr());
-    e.call(0x0040_1030, &args![data]);
+    engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(data))
+    );
     e.mem.set_u32(this.addr() + OFFSET_4, size);
-    let data = e.call(0x0040_1000, &args![size]).u32();
+    let data = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .addr();
     e.mem.set_u32(this.addr(), data);
 }
 
@@ -217,7 +368,11 @@ pub fn hackingmenu_grid_row(e: &mut Engine, this: Ptr, size: u32) {
 pub fn animating_text_terminal_io(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_30: u32 = 0x30;
     const FIELD_2C: u32 = 0x2c;
-    e.call(0x0072_6c90, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_6c90,
+        crate::interface::small_units::fn_00726c90(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + OFFSET_30, 0);
     e.mem.set_u32(this.addr() + FIELD_2C, 0);
     this
@@ -225,7 +380,11 @@ pub fn animating_text_terminal_io(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00771520
 pub fn hudmainmenu_invoke_in_order(e: &mut Engine, object: Ptr) {
-    let converted = e.call(0x0045_7fe0, &args![]).u32();
+    let converted = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_7fe0,
+        crate::game_update::readers::ticks(e)
+    );
     e.call(0x00aa_4ee0, &args![object, converted]);
 }
 
@@ -247,8 +406,16 @@ pub fn list_box_base_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const F_SAVED_SCROLLBAR_VALUE: u32 = 0x28;
     const F_SAVED_HIGHLIGHT_INDEX: u32 = 0x24;
     const F_TOTAL_LIST_HEIGHT: u32 = 0x20;
-    e.call(0x0072_40c0, &args![this]);
-    e.call(0x0096_a2d0, &args![this.addr() + OFFSET_4]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_40c0,
+        crate::interface::menu_manager_p2::fn_007240c0(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.addr() + OFFSET_4))
+    );
     e.mem.set_u32(this.addr(), PERK_LIST_BOX_VTABLE);
     e.mem.set_u32(this.addr() + P_SCROLL_BAR, 0);
     e.mem.set_u32(this.addr() + P_HIGHLIGHTED_ITEM, 0);
@@ -259,8 +426,16 @@ pub fn list_box_base_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_f32(this.addr() + F_SAVED_SCROLLBAR_VALUE, 0.0);
     e.mem.set_f32(this.addr() + F_SAVED_HIGHLIGHT_INDEX, 0.0);
     e.mem.set_f32(this.addr() + F_TOTAL_LIST_HEIGHT, 0.0);
-    e.call(0x007a_1950, &args![this, 0u32, 1u32]);
-    e.call(0x0072_1130, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_1950,
+        crate::interface::map_menu::fn_007a1950(e, crate::word_as(this), 0u8, 1u8)
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_1130,
+        crate::interface::menu_manager_p2::fn_00721130(e, crate::word_as(this))
+    );
     this
 }
 
@@ -276,7 +451,12 @@ pub fn levelupmenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn levelupmenu_query_allocate(e: &mut Engine, this: Ptr, count: u32) -> u32 {
     const VALUE: u32 = 0x14;
     let _ = this;
-    e.call(0x0040_1000, &args![count.wrapping_mul(VALUE)]).u32()
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(count.wrapping_mul(VALUE)))
+    )
+    .addr()
 }
 
 // Typed from 0078a910
@@ -304,8 +484,22 @@ pub fn loadingmenu_destruct(e: &mut Engine, this: Ptr) {
     const MAIN_SEMAPHORE: u32 = 0x3c;
     const BACKGROUND_SEMAPHORE: u32 = 0x30;
     e.mem.set_u32(this.addr(), THREAD_VTABLE);
-    e.call(0x0055_a2d0, &args![this.addr() + MAIN_SEMAPHORE]);
-    e.call(0x0055_a2d0, &args![this.addr() + BACKGROUND_SEMAPHORE]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0055_a2d0,
+        crate::forms::fallout_shared::close_handle_4(
+            e,
+            crate::word_as(this.addr() + MAIN_SEMAPHORE)
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0055_a2d0,
+        crate::forms::fallout_shared::close_handle_4(
+            e,
+            crate::word_as(this.addr() + BACKGROUND_SEMAPHORE)
+        )
+    );
     e.call(0x00aa_63c0, &args![this]);
 }
 
@@ -313,7 +507,11 @@ pub fn loadingmenu_destruct(e: &mut Engine, this: Ptr) {
 pub fn loadingmenu_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const CANDIDATE_ARRAY_VTABLE: u32 = 0x0107_410c;
     e.mem.set_u32(this.addr(), CANDIDATE_ARRAY_VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -321,14 +519,30 @@ pub fn loadingmenu_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn loadingmenu_destruct_2(e: &mut Engine, this: Ptr) {
     const CANDIDATE_ARRAY_VTABLE: u32 = 0x0107_410c;
     e.mem.set_u32(this.addr(), CANDIDATE_ARRAY_VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 00795dc0
 pub fn love_tester_button_destruct(e: &mut Engine, this: Ptr) {
     const OFFSET_8: u32 = 8;
-    e.call(0x0066_b0d0, &args![this.addr() + OFFSET_8, 0u32]);
-    e.call(0x0045_cec0, &args![this.addr() + OFFSET_8]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(this.addr() + OFFSET_8),
+            engine_core::Ptr::new(0)
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this.addr() + OFFSET_8))
+    );
 }
 
 // Typed from 007a8960
@@ -339,13 +553,37 @@ pub fn messagemenu_message_menu_entry(e: &mut Engine, this: Ptr) {
     const STR_BUTTONS_TEXT: u32 = 0x14;
     const STR_MESSAGE_TEXT: u32 = 0xc;
     let title = Ptr::<()>::new(e.mem.u32(this.addr() + STR_TITLE));
-    e.call(0x0040_1030, &args![title]);
+    engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(title))
+    );
     e.mem.set_u32(this.addr() + STR_TITLE, 0);
-    e.call(0x0040_37d0, &args![this.byte_add(STR_AUDIO_OVERRIDE)]);
-    e.call(0x0040_37d0, &args![this.byte_add(STR_HOTKEYS)]);
-    e.call(0x0040_37d0, &args![this.byte_add(STR_BUTTONS_TEXT)]);
-    e.call(0x0040_37d0, &args![this.byte_add(STR_MESSAGE_TEXT)]);
-    e.call(0x0040_37d0, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.byte_add(STR_AUDIO_OVERRIDE)))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.byte_add(STR_HOTKEYS)))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.byte_add(STR_BUTTONS_TEXT)))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.byte_add(STR_MESSAGE_TEXT)))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007ab230
@@ -358,7 +596,11 @@ pub fn messagemenu_query_allocator_copy(e: &mut Engine, this: u32, target: u32) 
 pub fn messagemenu_construct(e: &mut Engine, this: u32) -> u32 {
     const ENTRY_ARRAY_VTABLE: u32 = 0x0107_5794;
     e.mem.set_u32(this, ENTRY_ARRAY_VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -366,14 +608,22 @@ pub fn messagemenu_construct(e: &mut Engine, this: u32) -> u32 {
 pub fn messagemenu_destruct(e: &mut Engine, this: u32) {
     const ENTRY_ARRAY_VTABLE: u32 = 0x0107_5794;
     e.mem.set_u32(this, ENTRY_ARRAY_VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 007ab610
 pub fn messagemenu_construct_2(e: &mut Engine, this: u32) -> u32 {
     const PERK_ARRAY_VTABLE: u32 = 0x0107_57a8;
     e.mem.set_u32(this, PERK_ARRAY_VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -416,7 +666,11 @@ pub fn startmenu_clear_field_4(e: &mut Engine, this: Ptr) {
 // Typed from 007d5120
 pub fn startmenu_idle_timer(e: &mut Engine, this: Ptr) {
     const OFFSET_4: u32 = 4;
-    let now = e.call(0x0045_7fe0, &args![]).u32();
+    let now = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_7fe0,
+        crate::game_update::readers::ticks(e)
+    );
     e.mem.set_u32(this.addr(), now);
     e.mem.set_u32(this.addr() + OFFSET_4, 0);
 }
@@ -424,21 +678,33 @@ pub fn startmenu_idle_timer(e: &mut Engine, this: Ptr) {
 // Typed from 007d5140
 pub fn startmenu_query_file_entry_load_data(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET_10: u32 = 0x10;
-    e.call(0x0084_6900, &args![this]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_6900,
+        crate::save::save_file::load_data(e, crate::word_as(this))
+    );
     e.mem.u32(this.addr() + OFFSET_10)
 }
 
 // Typed from 007d5160
 pub fn startmenu_query_file_entry_load_data_2(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD_1C: u32 = 0x1c;
-    e.call(0x0084_6900, &args![this]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_6900,
+        crate::save::save_file::load_data(e, crate::word_as(this))
+    );
     e.mem.u32(this.addr() + FIELD_1C)
 }
 
 // Typed from 007d5180
 pub fn startmenu_query_file_entry_load_data_3(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET_18: u32 = 0x18;
-    e.call(0x0084_6900, &args![this]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_6900,
+        crate::save::save_file::load_data(e, crate::word_as(this))
+    );
     e.mem.u32(this.addr() + OFFSET_18)
 }
 
@@ -448,21 +714,37 @@ pub fn option_user_option(e: &mut Engine, this: Ptr) {
     const P_VALUE_STRINGS: u32 = 0x28;
     e.mem.set_u32(this.addr(), USER_OPTION_VTABLE);
     let strings = e.mem.u32(this.addr() + P_VALUE_STRINGS);
-    e.call(0x0040_1030, &args![strings]);
-    e.call(0x007c_e690, &args![this]);
+    engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(strings))
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007c_e690,
+        crate::interface::fields::start_menu_option_write_vtable_option(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007d6950
 pub fn startmenu_query_file_entry_load_data_4(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET_8: u32 = 8;
-    e.call(0x0084_6900, &args![this]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_6900,
+        crate::save::save_file::load_data(e, crate::word_as(this))
+    );
     e.mem.u32(this.addr() + OFFSET_8)
 }
 
 // Typed from 007d6970
 pub fn startmenu_query_file_entry_load_data_5(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET_14: u32 = 0x14;
-    e.call(0x0084_6900, &args![this]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_6900,
+        crate::save::save_file::load_data(e, crate::word_as(this))
+    );
     e.mem.u32(this.addr() + OFFSET_14)
 }
 
@@ -477,7 +759,11 @@ pub fn list_box_option_sort(e: &mut Engine, this: Ptr, argument: u32) {
 pub fn startmenu_destruct(e: &mut Engine, this: Ptr) -> Ptr {
     const OPTION_ARRAY_VTABLE: u32 = 0x0107_71d8;
     e.mem.set_u32(this.addr(), OPTION_ARRAY_VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -485,14 +771,22 @@ pub fn startmenu_destruct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn startmenu_destruct_2(e: &mut Engine, this: Ptr) {
     const OPTION_ARRAY_VTABLE: u32 = 0x0107_71d8;
     e.mem.set_u32(this.addr(), OPTION_ARRAY_VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 007da010
 pub fn startmenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const USER_OPTION_ARRAY_VTABLE: u32 = 0x0107_71ec;
     e.mem.set_u32(this.addr(), USER_OPTION_ARRAY_VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -500,7 +794,11 @@ pub fn startmenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bs_simple_array_destruct_2(e: &mut Engine, this: Ptr) {
     const USER_OPTION_ARRAY_VTABLE: u32 = 0x0107_71ec;
     e.mem.set_u32(this.addr(), USER_OPTION_ARRAY_VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 007da090
@@ -522,7 +820,11 @@ pub fn bs_simple_array_destruct_3(e: &mut Engine, this: Ptr) {
 pub fn start_menu_video_res_video_res(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_8: u32 = 8;
     const FIELD_A: u32 = 0xa;
-    e.call(0x0040_37b0, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(this))
+    );
     e.mem.set_u16(this.addr() + OFFSET_8, 0);
     e.mem.set_u16(this.addr() + FIELD_A, 0);
     this
@@ -532,10 +834,26 @@ pub fn start_menu_video_res_video_res(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn query_actor_value_name(e: &mut Engine, first: u32, second: u32) -> i32 {
     const OFFSET_4: u32 = 4;
     let first_word = e.mem.u32(first + OFFSET_4);
-    let first_name = e.call(0x0066_e950, &args![first_word]).u32();
+    let first_name = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0066_e950,
+        crate::forms::actorvalue::actor_value_get_actor_value_name(e, crate::word_as(first_word))
+    );
     let second_word = e.mem.u32(second + OFFSET_4);
-    let second_name = e.call(0x0066_e950, &args![second_word]).u32();
-    e.call(0x0040_8b20, &args![first_name, second_name]).i32()
+    let second_name = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0066_e950,
+        crate::forms::actorvalue::actor_value_get_actor_value_name(e, crate::word_as(second_word))
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(
+            e,
+            crate::word_as(first_name),
+            crate::word_as(second_name)
+        )
+    )
 }
 
 // Typed from 007e65a0
@@ -560,7 +878,11 @@ pub fn trait_select_menu_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 007f6900
 pub fn vatsmenu_vats_target(e: &mut Engine, this: u32) -> u32 {
     const OFFSET_8: u32 = 8;
-    e.call(0x0096_a2d0, &args![this + OFFSET_8]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this + OFFSET_8))
+    );
     this
 }
 
@@ -569,13 +891,29 @@ pub fn ni_pointer_update_pointer_set(e: &mut Engine, this: u32, flag: u8, pointe
     const FIELD_1FC: u32 = 0x1fc;
     const FIELD_1F8: u32 = 0x1f8;
     e.mem.set_u8(this + FIELD_1FC, flag);
-    e.call(0x0066_b0d0, &args![this + FIELD_1F8, pointer]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(this + FIELD_1F8),
+            crate::word_as(pointer)
+        )
+    );
 }
 
 // Typed from 00800170
 pub fn fovatseffectmanager_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_4: u32 = 4;
-    e.call(0x0063_3c90, &args![this.byte_add(OFFSET_4), 0u32]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(this.byte_add(OFFSET_4)),
+            engine_core::Ptr::new(0)
+        )
+    );
     this
 }
 

@@ -125,10 +125,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, 0xb0b0_0001);
         ret(a[0])
     });
-    e.register(0x0040_2d00, |e, a| {
-        e.mem.set_u32(a[0] + 4, 0x2d00_0001);
-        ret(a[0])
-    });
     // The components' saves, inits and chunk loads, the form's save and load, the log line.
     for callee in [
         0x0048_a520,
@@ -162,13 +158,6 @@ fn world(e: &mut Engine) {
     });
     // The byte order and the swaps (the data block's words, one word).
     e.register(0x0040_1500, |e, _| ret(u32::from(e.mem.u8(SAVE_SWAPS))));
-    e.register(0x0040_3720, |e, a| {
-        for offset in [0, 8, 0xc, 0x10] {
-            let word = e.mem.u32(a[0] + offset);
-            e.mem.set_u32(a[0] + offset, word.swap_bytes());
-        }
-        nothing(e, a)
-    });
     e.register(0x0050_3210, |e, a| {
         let word = e.mem.u32(a[0]);
         e.mem.set_u32(a[0], word.swap_bytes());

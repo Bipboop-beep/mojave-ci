@@ -42,7 +42,6 @@ const INFO_TO_MESH: u32 = 0x0068_f2e0;
 const MAKE_HOLDER: u32 = 0x0046_4fc0;
 const HOLDER_ASSIGN: u32 = 0x0042_f4c0;
 const HOLDER_RELEASE: u32 = 0x0042_fa40;
-const HOLDER_NEW: u32 = 0x0046_4ff0;
 const WATER_HEIGHT: u32 = 0x0054_7250;
 const CROSS: u32 = 0x0053_d1a0;
 const IS_FORMLESS: u32 = 0x0068_f320;
@@ -1088,7 +1087,15 @@ pub fn resolve(e: &mut Engine, this: Ptr<NavMeshInfo>, holder: Ptr) -> bool {
 pub fn hold(e: &mut Engine, holder: Ptr, mesh: u32) {
     // The exe's frame for the temporary is 8 bytes, as the translation allocates.
     e.with_stack(8, |e, temporary| {
-        e.call(HOLDER_NEW, &args![temporary, mesh]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4ff0,
+            crate::forms::lifecycle::tesdatahandler_query_smart_pointer_set(
+                e,
+                crate::word_as(temporary),
+                crate::word_as(mesh)
+            )
+        );
         e.call(HOLDER_ASSIGN, &args![holder, temporary]);
         e.call(HOLDER_RELEASE, &args![temporary]);
     });
@@ -1339,8 +1346,6 @@ const NAV_MESH_ARRAY_GET: u32 = 0x0046_4f60;
 const NEIGHBOUR_CHECK: u32 = 0x005d_4a40;
 const POINTER_CONSTRUCT: u32 = 0x0042_fb00;
 const POINTER_DESTRUCT: u32 = 0x0042_fa40;
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const FINITE: u32 = 0x00ec_7595;
 const FLOAT_TO_INT: u32 = 0x00ec_62c0;
@@ -1348,7 +1353,6 @@ const CLAMP_INT: u32 = 0x0064_7ba0;
 const UNSIGNED_MAX: u32 = 0x0040_3940;
 const UNSIGNED_MIN: u32 = 0x0042_f5a0;
 const FLIP_TRIANGLE: u32 = 0x0069_5660;
-const DOOR_PORTAL_ELEMENT: u32 = 0x0084_4160;
 const GRID_CELL_CONTAINS: u32 = 0x0069_da10;
 const ARRAY_PUSH_WORD: u32 = 0x007c_b2e0;
 const AVOID_NODE_ADD: u32 = 0x0069_2000;
@@ -1680,11 +1684,15 @@ pub fn matching_edge_ref(e: &mut Engine, this: Ptr<NavMesh>, edge_ref: Ptr, resu
 // Typed from 0068f6b0
 /// `DoorPortals[index]` through the array's element getter (`00844160`); returns its result.
 pub fn door_portal(e: &mut Engine, this: Ptr<NavMesh>, index: u16) -> u32 {
-    e.call(
-        DOOR_PORTAL_ELEMENT,
-        &args![this.at(NavMesh::door_portals), index],
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_4160,
+        crate::main_unit::lifecycle::bgsreconstructformsinallfilesmap_query_array_element(
+            e,
+            crate::word_as(this.at(NavMesh::door_portals)),
+            crate::word_as(index)
+        )
     )
-    .u32()
 }
 
 /// One report of [`check_mesh`]: the format, then the navmesh's form id, the cell text's
@@ -1735,7 +1743,11 @@ fn vertex_coordinate_ok(
 pub fn check_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u32) -> bool {
     let mut problems = false;
     let text = Ptr::<()>::new(e.mem.alloc(8));
-    e.call(STRING_CONSTRUCT, &args![text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+    );
     let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
     e.vcall(cell, GET_FORM_DETAILED_STRING_SLOT, &args![text]);
 
@@ -2172,7 +2184,11 @@ pub fn check_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u32) -> bool {
 
     typed_call!(FAMILY, 0x0069_08f0, check_neighbour_cells(e, this));
     let ok = !problems;
-    e.call(STRING_DESTRUCT, &args![text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(text))
+    );
     e.mem.free(text.addr());
     ok
 }

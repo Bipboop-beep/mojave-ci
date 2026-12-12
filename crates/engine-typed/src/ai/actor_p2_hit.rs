@@ -111,12 +111,10 @@ const HIT_RECORD_CONSTRUCT: u32 = 0x004a_37b0;
 const CELL_ADD_HIT: u32 = 0x004a_3fe0;
 const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
 const PLAY_HIT_SPURT: u32 = 0x0068_90b0;
-const HIT_SECOND_DISTANCE: u32 = 0x005c_5420;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
 const PICK_SET_FILTER: u32 = 0x004a_3f70;
-const PICK_SET_COLLECTOR: u32 = 0x004a_3fb0;
 const PICK_RESULT_RECORD: u32 = 0x004a_46b0;
 const PICK_RECORD_NORMAL: u32 = 0x004a_3970;
 const RAY_COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
@@ -965,7 +963,11 @@ fn second_hit_decal(
     if material_flag || entry == 0 {
         return;
     }
-    let distance = e.call(HIT_SECOND_DISTANCE, &args![]).f64();
+    let distance = f64::from(typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_5420,
+        crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
+    ));
     let limit = setting_float(e, HIT_SECOND_RANGE_OBJECT);
     if !(f64::from(limit) > distance) {
         return;
@@ -1009,7 +1011,15 @@ fn second_hit_decal(
     e.call(PICK_SET_END, &args![pick, ray_end]);
     let collector = f.at(0x700);
     e.call(RAY_COLLECTOR_CONSTRUCT, &args![collector]);
-    e.call(PICK_SET_COLLECTOR, &args![pick, collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3fb0,
+        crate::cell_refs::lifecycle::clear_p_all_collector(
+            e,
+            crate::word_as(pick),
+            crate::word_as(collector)
+        )
+    );
     e.vcall(cell_object, VSLOT_CAST_RAY, &args![pick]);
     let holder = typed_call!(
         FAMILY,

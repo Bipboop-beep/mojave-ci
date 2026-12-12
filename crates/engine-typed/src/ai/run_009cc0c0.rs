@@ -16,13 +16,10 @@ use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 /// `009ca680` (unnamed): the base constructor (`ECX` only).
-const BASE_CONSTRUCT: u32 = 0x009c_a680;
 /// The `CombatProcedureAttackMelee` vtable (`01090c04`, RTTI `.?AVCombatProcedureAttackMelee@@`).
 const VTABLE: u32 = 0x0109_0c04;
 /// `00906f60` (unnamed): stores 0.0 in the two floats at `this` (`ECX` only).
-const CLEAR_TWO_FLOATS: u32 = 0x0090_6f60;
 /// `004300a0` (unnamed): stores 0.0 in the float at `this` (`ECX` only).
-const CLEAR_FLOAT: u32 = 0x0043_00a0;
 /// `009cff10` (unnamed, `combatprocedureattackmelee`): constructs the member at `+0x64`
 /// (`ECX` only).
 const MEMBER_CONSTRUCT: u32 = 0x009c_ff10;
@@ -53,12 +50,24 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
 /// the time stamp of `-FLT_MAX` (`00435de0` on a stack local). Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let p = this.addr();
-    e.call(BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x009c_a680,
+        super::lifecycle::combat_procedure_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(p, VTABLE);
     for offset in [0x20u32, 0x28, 0x30, 0x38, 0x40, 0x48] {
-        e.call(CLEAR_TWO_FLOATS, &args![p.wrapping_add(offset)]);
+        typed_call!(
+            super::FAMILY,
+            0x0090_6f60,
+            super::lifecycle::construct_2(e, crate::word_as(p.wrapping_add(offset)))
+        );
     }
-    e.call(CLEAR_FLOAT, &args![p.wrapping_add(0x60)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(e, crate::word_as(p.wrapping_add(0x60)))
+    );
     e.call(MEMBER_CONSTRUCT, &args![p.wrapping_add(0x64)]);
     e.mem.set_u32(p.wrapping_add(0x4), 0);
     e.mem.set_u32(p.wrapping_add(0x1c), 0xff);

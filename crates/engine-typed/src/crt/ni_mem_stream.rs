@@ -42,8 +42,6 @@ image! {
 }
 
 /// `NiBinaryStream`'s constructor (`00aa1d10`) and destructor (`00aa1d30`), `thiscall`.
-const BASE_CONSTRUCTOR: u32 = 0x00aa_1d10;
-const BASE_DESTRUCTOR: u32 = 0x00aa_1d30;
 /// The `cdecl` allocate (size) and free (block).
 const ALLOCATE: u32 = 0x00aa_1070;
 const FREE: u32 = 0x00aa_10f0;
@@ -91,7 +89,11 @@ fn destruct(e: &mut Engine, this: Ptr<NiMemStream>) {
 /// `NiMemStream::~NiMemStream` (`thiscall`); it jumps on to the base destructor.
 pub fn destructor(e: &mut Engine, this: Ptr<NiMemStream>) {
     destruct(e, this);
-    e.call(BASE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1d30,
+        crate::dispatch::lifecycle::ni_mem_stream_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00aa2d60
@@ -124,7 +126,11 @@ pub fn scalar_deleting_destructor(
     flags: u8,
 ) -> Ptr<NiMemStream> {
     destruct(e, this);
-    e.call(BASE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1d30,
+        crate::dispatch::lifecycle::ni_mem_stream_destruct(e, crate::word_as(this))
+    );
     if flags & DELETE_FLAG != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -291,7 +297,11 @@ pub fn construct(
     buffer: u32,
     size: u32,
 ) -> Ptr<NiMemStream> {
-    e.call(BASE_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1d10,
+        crate::dispatch::lifecycle::ni_mem_stream_construct(e, crate::word_as(this))
+    );
     e.set(this, NiMemStream::m_pBuffer, buffer);
     e.set(this, NiMemStream::m_uiAllocSize, size);
     e.set(this, NiMemStream::m_uiEnd, size);

@@ -5233,7 +5233,7 @@ pub fn menu_option_list_add_menu_option(
     }
     let memory = e.call(ALLOCATE, &args![0xcu32]).u32();
     let option = if memory != 0 {
-        fn_007b4900(e, memory)
+        e.call(0x007b_4900, &engine_core::args![memory]).u32()
     } else {
         0
     };

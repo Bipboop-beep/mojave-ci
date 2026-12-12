@@ -21,7 +21,6 @@ layout! {
 /// `LoadGameSizeFromFile` / `LoadGameSizeFromBuffer`.
 const LOAD_SIZE_FROM_FILE: u32 = 0x0084_5e50;
 /// `008a8150` (thiscall `(load_form_buffer, byte)`).
-const LOAD_FORM_BUFFER_SET_BYTE: u32 = 0x008a_8150;
 
 fn buffer(e: &Engine, this: Ptr<BGSUnloadedFormBuffer>) -> u32 {
     e.get(this, BGSUnloadedFormBuffer::pBuffer)
@@ -295,7 +294,15 @@ pub fn bgs_unloaded_form_buffer_create_load_form_buffer(
         0x0084_b450,
         crate::save::game::fn_0084b450(e, crate::word_as(this))
     );
-    e.call(LOAD_FORM_BUFFER_SET_BYTE, &args![load, u32::from(version)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x008a_8150,
+        crate::dispatch::lifecycle::set_field_1c(
+            e,
+            crate::word_as(load),
+            crate::word_as(u32::from(version))
+        )
+    );
     let size_type = typed_call!(FAMILY, 0x0086_6430, fn_00866430(e, this));
     let sized = buffer(e, this).wrapping_add(2);
     let (taken, count) = e.with_stack(4, |e, size| {

@@ -1344,7 +1344,7 @@ pub fn fn_005c4b30(
         copy_point3(e, ring + 12 * slot, position);
         slot += 1;
         let step = e.global::<f64>(RING_ANGLE_STEP);
-        let start = fn_005c5420(e);
+        let start = e.call(0x005c_5420, &[]).f32();
         let mut angle = (start as f64 * step) as f32;
         for _ in 0..8 {
             let radius = e.global::<f32>(RING_RADIUS);

@@ -46,7 +46,6 @@ const VTABLE_REFR_MAP_BASE: u32 = 0x0101_5a1c;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_REALLOCATE: u32 = 0x00aa_4150;
 /// The actor cause's reference taken (`0044bbc0`, `thiscall(object)`) and released (`0066e2b0`).
-const ACTOR_CAUSE_ADD_REFERENCE: u32 = 0x0044_bbc0;
 /// The shared array's members (`thiscall(array, ...)`): its elements constructed (`(address,
 /// count)`), destroyed (`(address, count)`), a slot made for one more (answers its index), whether
 /// it is sparse enough to shrink (a byte) and the capacity it shrinks to.
@@ -257,7 +256,11 @@ fn construct_past(e: &mut Engine, this: u32, new_size: u32) {
 pub fn actor_cause_handle_new(e: &mut Engine, this: u32, object: u32) -> u32 {
     e.mem.set_u32(this, object);
     if object != 0 {
-        e.call(ACTOR_CAUSE_ADD_REFERENCE, &args![object]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0044_bbc0,
+            crate::ai::lifecycle::lock_free_map_increment_count(e, crate::word_as(object))
+        );
     }
     this
 }
@@ -291,7 +294,11 @@ pub fn actor_cause_assign(e: &mut Engine, this: u32, object: u32) -> u32 {
         }
         e.mem.set_u32(this, object);
         if object != 0 {
-            e.call(ACTOR_CAUSE_ADD_REFERENCE, &args![object]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0044_bbc0,
+                crate::ai::lifecycle::lock_free_map_increment_count(e, crate::word_as(object))
+            );
         }
     }
     this

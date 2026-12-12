@@ -443,7 +443,7 @@ pub fn fn_0083b640(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 pub fn fn_0083b6b0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_0083B5E0);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_0083b710(e, this);
+    e.call(0x0083_b710, &engine_core::args![this]);
 }
 
 // Translated from 0083b710 (decompiled, FalloutNV.exe 1.4.0.525)

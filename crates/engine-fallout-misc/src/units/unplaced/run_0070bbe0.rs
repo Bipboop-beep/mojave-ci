@@ -321,7 +321,11 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
         if reference == 0 {
             activate_ref = 0;
             telekinesis_ref = 0;
-        } else if fn_0070c3d0(e, Ptr::new(player)) != 0 {
+        } else if e
+            .call(0x0070_c3d0, &engine_core::args![Ptr::<()>::new(player)])
+            .u8()
+            != 0
+        {
             telekinesis_ref = reference;
             if distance as f64 <= pick_distance as f64 {
                 activate_ref = reference;

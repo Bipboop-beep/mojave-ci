@@ -40,7 +40,6 @@ layout! {
 /// The `BSStringT<char>` `Set` from a C string `004037f0` (`thiscall`, two words), `Set` from a
 /// string `00438470` (`thiscall`, one word) and the destructor `004037d0`.
 const STRING_SET_TEXT: u32 = 0x0040_37f0;
-const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
 /// `TESResponse::GetResponseText` (engine map, `00616de0`, `thiscall`).
 const GET_RESPONSE_TEXT: u32 = 0x0061_6de0;
 /// `0083d8b0` (`thiscall`, one word: the string to fill): the text as shown.
@@ -263,7 +262,11 @@ pub fn dialogue_response_constructor(
                 crate::word_as(shown)
             )
         );
-        e.call(STRING_DESTRUCTOR, &args![locals]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(locals))
+        );
         let emotion = word_at_0(e, record);
         e.set(this, DialogueResponse::eEmotion, emotion);
         let value = word_at_4(e, record);
@@ -290,7 +293,11 @@ pub fn dialogue_response_constructor(
             crate::forms::records::get_tes_response_uc_response_id(e, crate::word_as(record))
         ));
         e.set(this, DialogueResponse::nResponseID, id);
-        e.call(STRING_DESTRUCTOR, &args![raw]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(raw))
+        );
     });
     e.site(
         RESPONSE_BUILT_SITE,

@@ -26,17 +26,14 @@ const CONVEX_SHAPE_CONSTRUCT: u32 = 0x0056_e690;
 const MULTI_SPHERE_INIT: u32 = 0x00cb_7b80;
 const TRANSFORM_INIT: u32 = 0x00c8_c5b0;
 const CAPSULE_INIT: u32 = 0x00ca_b820;
-const MULTI_SPHERE_DESTRUCT: u32 = 0x00cb_78b0;
 /// `bhkSphereShape`'s constructor from a radius (its second word says whether the radius is in the
 /// game's units), and `bhkBoxShape`'s from the half extents.
 const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
 const BOX_SHAPE_CONSTRUCT: u32 = 0x0056_e610;
 /// `bhkSimpleShapePhantom`'s constructor, and its construction info's constructor and destructor.
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
-const PHANTOM_INFO_CONSTRUCT: u32 = 0x0056_e090;
 /// The constructors of the shape infos' bases; the convex one sets the default convex radius.
 const SHAPE_INFO_CONSTRUCT: u32 = 0x004b_5020;
-const SPHERE_REP_INFO_CONSTRUCT: u32 = 0x0056_e900;
 const CONVEX_INFO_CONSTRUCT: u32 = 0x0056_e8d0;
 /// `hkTransform`'s constructor and identity.
 const TRANSFORM_CONSTRUCT: u32 = 0x0056_e270;
@@ -46,7 +43,6 @@ const VECTOR_CONSTRUCT: u32 = 0x004b_4fa0;
 const VECTOR_CONSTRUCT_FROM: u32 = 0x0055_32a0;
 const VECTOR_SET: u32 = 0x004b_4ff0;
 const VECTOR_COPY_LANES: u32 = 0x004b_4db0;
-const ARRAY_ALLOCATOR: u32 = 0x004a_4840;
 /// Whether a boolean setting has a value.
 const SETTING_IS: u32 = 0x0050_e620;
 /// The game's warning (`cdecl(message)`).
@@ -234,7 +230,11 @@ pub fn multi_sphere_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 // Typed from 0066d520
 /// `bhkMultiSphereShape`'s scalar deleting destructor (`thiscall(this, flags)`, `RET 4`).
 pub fn delete_multi_sphere(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(MULTI_SPHERE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_78b0,
+        crate::havok::lifecycle::bhk_multi_sphere_shape_destruct(e, crate::word_as(this))
+    );
     free_wrapper(e, this, flags)
 }
 
@@ -333,7 +333,11 @@ pub fn delete_capsule(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 0066d770
 /// `bhkMultiSphereShapeCinfo`'s constructor (`thiscall(this)`).
 pub fn construct_spheres_info(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(SPHERE_REP_INFO_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_e900,
+        crate::cell_refs::lifecycle::tesobjectrefr_query_3(e, crate::word_as(this))
+    );
     typed_call!(
         crate::env::FAMILY,
         0x0062_99a0,
@@ -357,7 +361,15 @@ pub fn destruct_spheres_info(e: &mut Engine, this: Ptr) {
 pub fn push_vector(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
     let allocator = e.with_stack(4, |e, byte| {
         e.mem.set_u8(byte.addr(), 0);
-        e.call(ARRAY_ALLOCATOR, &args![byte, this]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4840,
+            crate::forms::lifecycle::query_thread_memory_router(
+                e,
+                crate::word_as(byte),
+                crate::word_as(this)
+            )
+        )
     });
     typed_call!(
         havok::FAMILY,
@@ -483,7 +495,11 @@ pub fn make_havok_leaves(
     e.with_stack(Locals::SIZE, |e, frame| {
         let locals = Locals(frame.addr());
         let info = locals.phantom_info();
-        e.call(PHANTOM_INFO_CONSTRUCT, &args![info]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e090,
+            crate::cell_refs::lifecycle::tesobjectrefr_query_2(e, crate::word_as(info))
+        );
         let shape = if count == 1 {
             single_shape(e, locals, tree, factor)
         } else {

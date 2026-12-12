@@ -118,7 +118,6 @@ const DEFAULT_LAYER: u32 = 0x005d_be10;
 /// The controller's `0057b1d0` (`RET 4`, a `float`), `00621ad0` (its world),
 /// `bhkCharacterController::SetWorld` (`00c70c90`, `RET 4`), `SetNiObject` (`00c6d7a0`,
 /// `RET 4`), `SetPosition` (`005620e0`, `RET 4`), `0070c440` (`RET 4`, fills a word).
-const CONTROLLER_SET_FLOAT: u32 = 0x0057_b1d0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
@@ -645,10 +644,26 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
     }
     if cell != 0 && world != 0 {
         let height = x87_store32(e.call(CELL_WATER_HEIGHT, &args![cell]).f64());
-        e.call(CONTROLLER_SET_FLOAT, &args![controller, height]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b1d0,
+            crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                e,
+                crate::word_as(controller),
+                crate::word_as(height)
+            )
+        );
     } else {
         let lowest = x87_quiet_bits(e.mem.u32(LOWEST_FLOAT));
-        e.call(CONTROLLER_SET_FLOAT, &args![controller, lowest]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b1d0,
+            crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                e,
+                crate::word_as(controller),
+                crate::word_as(lowest)
+            )
+        );
     }
     let old_world = e.call(CONTROLLER_WORLD, &args![controller]).u32();
     typed_call!(

@@ -57,7 +57,6 @@ const DEALLOCATE: u32 = 0x00aa_4060;
 const NET_CONSTRUCT: u32 = 0x00a5_c200;
 const NET_DESTRUCT: u32 = 0x00a5_c240;
 const LIST_REMOVE_ALL: u32 = 0x004a_4650;
-const CHILD_ARRAY_CONSTRUCT: u32 = 0x004a_ff00;
 /// Slots: a controller's `IsTransformController` (+0x9c), an object's flags pass (+0xa0) and search
 /// by name (+0x9c), a node's detach by index with the hand-back (+0xec).
 const SLOT_IS_TRANSFORM_CONTROLLER: u32 = 0x9c;
@@ -413,9 +412,15 @@ pub fn object_drop(e: &mut Engine, this: Ptr) -> u32 {
 pub fn node_new(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     typed_call!(FAMILY, 0x00a5_aa20, object_new(e, this));
     e.mem.set_u32(this.addr(), NI_NODE_VTABLE);
-    e.call(
-        CHILD_ARRAY_CONSTRUCT,
-        &args![this.addr().wrapping_add(CHILDREN), size, 1u32],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004a_ff00,
+        crate::forms::lifecycle::construct_2(
+            e,
+            crate::word_as(this.addr().wrapping_add(CHILDREN)),
+            crate::word_as(size),
+            1u32
+        )
     );
     this
 }

@@ -305,7 +305,7 @@ pub fn lip_task_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32
 /// Then the iterator's destructor (`00906110`) and `009064e0(this)`.
 pub fn fn_00905e50(e: &mut Engine, this: Ptr) {
     e.with_stack(0x10, |e, iterator| {
-        fn_00906690(e, iterator);
+        e.call(0x0090_6690, &engine_core::args![iterator]);
         while !e.call(ITERATOR_AT_END, &args![iterator]).bool() {
             e.with_stack(4, |e, key| {
                 e.with_stack(4, |e, task| {
@@ -513,7 +513,11 @@ pub fn fn_00905f30(e: &mut Engine, this: Ptr, mobile: u32, third: u32) {
         lip_sync_background_manager_cancel_lip_file(e, this, mobile);
         let block = e.call(OPERATOR_NEW, &args![0x40u32]).u32();
         let task = if block != 0 {
-            fn_00905ba0(e, Ptr::new(block), this.addr(), mobile, third).addr()
+            e.call(
+                0x0090_5ba0,
+                &engine_core::args![Ptr::<()>::new(block), this.addr(), mobile, third],
+            )
+            .u32()
         } else {
             0
         };

@@ -927,7 +927,7 @@ pub fn fn_004aae50(e: &mut Engine, this: Ptr<BipedAnim>) {
 /// removes every slot and every buffered slot, clearing their forms.
 pub fn biped_anim_remove_all_parts(e: &mut Engine, this: Ptr<BipedAnim>) {
     let loader = e.global::<u32>(MODEL_LOADER);
-    fn_004aaef0(e, Ptr::new(loader));
+    e.call(0x004a_aef0, &engine_core::args![Ptr::<()>::new(loader)]);
     e.call(LOCK_ENTER, &args![PART_LOCK, 0u32]);
     for slot in 0..SLOT_COUNT {
         fn_004aaff0(e, this, slot, 1, Ptr::NULL);
@@ -935,7 +935,7 @@ pub fn biped_anim_remove_all_parts(e: &mut Engine, this: Ptr<BipedAnim>) {
     }
     e.call(LOCK_LEAVE, &args![PART_LOCK]);
     let loader = e.global::<u32>(MODEL_LOADER);
-    fn_004aaf10(e, Ptr::new(loader));
+    e.call(0x004a_af10, &engine_core::args![Ptr::<()>::new(loader)]);
 }
 
 // Translated from 004aaef0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2449,7 +2449,7 @@ pub fn fn_004ade00(e: &mut Engine, root: Ptr, name: Ptr) -> Ptr {
 /// Destroys the node array `this` (the map names the body
 /// `~basic_streambuf<>`, a folded name; it is [`fn_004afc20`]).
 pub fn fn_004ade20(e: &mut Engine, this: Ptr) {
-    fn_004afc20(e, this);
+    e.call(0x004a_fc20, &engine_core::args![this]);
 }
 
 // Translated from 004ade40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2547,7 +2547,7 @@ pub fn biped_anim_attach_to_skeleton(
         return;
     }
     let mut reported = false;
-    fn_004add70(e, as_node);
+    e.call(0x004a_dd70, &engine_core::args![as_node]);
     let moved = stack_alloc(e, 0x10);
     e.call(FN_004AFF00, &args![moved, 0u32, 1u32]);
     let mut index = 0;
@@ -2585,7 +2585,7 @@ pub fn biped_anim_attach_to_skeleton(
             biped_anim_attach_to_skeleton(e, skeleton, child, parent, flag);
         }
     }
-    fn_004add70(e, as_node);
+    e.call(0x004a_dd70, &engine_core::args![as_node]);
     fn_004ade20(e, moved);
     stack_free(e, moved);
 }
@@ -2685,7 +2685,7 @@ pub fn biped_anim_attach_to_parent(
             e.vcall(parent.addr(), 0xdc, &args![scabbard_node, 1u32]);
             e.call(NOTIFY_ATTACHED, &args![parent, 1u32]);
             e.call(UPDATE_PROPERTIES, &args![scabbard_node]);
-            fn_004add70(e, node);
+            e.call(0x004a_dd70, &engine_core::args![node]);
         }
     }
     let backpack: Ptr = e
@@ -3299,7 +3299,7 @@ pub fn biped_anim_adjust_skin_complexion(
         if !typed.is_null() {
             let hidden = e.call(0x004a_f860, &engine_core::args![typed]).bool();
             mipmaps = if hidden { 0 } else { 1 };
-            fn_004af880(e, typed);
+            e.call(0x004a_f880, &engine_core::args![typed]);
             let field = e.call(TEXTURE_PATH_FIELD, &args![typed]).u32();
             path_text = e.call(NAME_TEXT, &args![field]).ptr();
         }

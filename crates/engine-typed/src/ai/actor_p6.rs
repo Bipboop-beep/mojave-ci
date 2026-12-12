@@ -1653,7 +1653,12 @@ pub fn reset_float_188(e: &mut Engine, this: Ptr) {
 fn new_package_location(e: &mut Engine) -> u32 {
     let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0xc)).addr();
     if block != 0 {
-        e.call(0x0067_f030, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f030,
+            crate::forms::lifecycle::package_location_package_location(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     }
@@ -1701,7 +1706,15 @@ pub fn start_use_weapon_package(
     );
     e.call(0x0082_6b40, &args![package, 1u32]);
     let location = new_package_location(e);
-    e.call(0x0067_f3c0, &args![location, location_reference]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f3c0,
+        crate::forms::lifecycle::package_location_set_loc_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(location_reference)
+        )
+    );
     typed_call!(
         forms::FAMILY,
         0x0067_1d30,
@@ -1773,7 +1786,15 @@ pub fn start_use_weapon_package(
         }
         if second_location_reference != 0 {
             let second = new_package_location(e);
-            e.call(0x0067_f3c0, &args![second, second_location_reference]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0067_f3c0,
+                crate::forms::lifecycle::package_location_set_loc_reference(
+                    e,
+                    crate::word_as(second),
+                    crate::word_as(second_location_reference)
+                )
+            );
             typed_call!(
                 forms::FAMILY,
                 0x0067_1e10,

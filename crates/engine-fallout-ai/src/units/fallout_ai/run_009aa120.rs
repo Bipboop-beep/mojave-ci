@@ -206,7 +206,7 @@ pub fn fn_009aa410(e: &mut Engine, this: Ptr, kind: u32, out: u32) -> bool {
 /// Unnamed in the engine map (`ECX` only): clears the world-state array (`fn_009aa4b0`)
 /// and returns `this`.
 pub fn fn_009aa470(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_009aa4b0(e, this);
+    e.call(0x009a_a4b0, &engine_core::args![this]);
     this
 }
 

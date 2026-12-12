@@ -353,15 +353,17 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
             // Port-added (as the translation): the margins' scissor is a native section of the
             // frame's own calls (`NV_NATIVE_DRAW`; `engine_core::native_draw::pass`).
             engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Frame, |e| {
-                e.call(
+                engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::dispatch::FAMILY,
                     0x00b4_f540,
-                    &args![
-                        truncate_low_dword(inner_width),
+                    crate::dispatch::lifecycle::invoke_render_step(
+                        e,
+                        crate::word_as(truncate_low_dword(inner_width)),
                         0u32,
-                        truncate_low_dword(margin),
-                        height
-                    ],
-                )
+                        crate::word_as(truncate_low_dword(margin)),
+                        crate::word_as(height)
+                    )
+                ))
             });
         }
     }

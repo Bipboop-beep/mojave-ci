@@ -252,8 +252,8 @@ pub fn tes_idle_manager_set_used_item_activate(e: &mut Engine, activate: u8) {
 
 /// The scalar deleting destructors below: the body, then the free
 /// (`00401030`) when bit 0 of the flags is set. Returns the object.
-fn scalar_delete(e: &mut Engine, this: Ptr, flags: u32, body: fn(&mut Engine, Ptr)) -> Ptr {
-    body(e, this);
+fn scalar_delete(e: &mut Engine, this: Ptr, flags: u32, body: u32) -> Ptr {
+    e.call(body, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -269,7 +269,7 @@ pub fn bst_case_insensitive_string_map_idle_anim_root_p_scalar_deleting_destruct
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_delete(e, this, flags, fn_00600b00)
+    scalar_delete(e, this, flags, 0x0060_0b00)
 }
 
 // Translated from 00600ee0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -281,7 +281,7 @@ pub fn ni_t_map_base_idle_anim_root_p_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_delete(e, this, flags, fn_00600eb0)
+    scalar_delete(e, this, flags, 0x0060_0eb0)
 }
 
 // Translated from 00600f10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -293,7 +293,7 @@ pub fn ni_t_map_idle_anim_root_p_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_delete(e, this, flags, fn_00600e50)
+    scalar_delete(e, this, flags, 0x0060_0e50)
 }
 
 // Translated from 00600f40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -305,7 +305,7 @@ pub fn ni_t_string_template_map_idle_anim_root_p_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_delete(e, this, flags, fn_00600d90)
+    scalar_delete(e, this, flags, 0x0060_0d90)
 }
 
 /// This unit's translated functions, by exe address.
@@ -602,8 +602,15 @@ pub fn idle_anim_root_add_root_filename_list(e: &mut Engine, this: Ptr, list: Pt
 /// loaded idle array (`00600d10(0, 1)` on `+0x18`) and `bInitialized`
 /// cleared. Returns `this`.
 pub fn fn_005ffaf0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00600ad0(e, this, 0x25, 1);
-    fn_00600d10(e, Ptr::new(this.addr() + MANAGER_LOADED_IDLE_ARRAY), 0, 1);
+    e.call(0x0060_0ad0, &engine_core::args![this, 0x25u32, 1u8]);
+    e.call(
+        0x0060_0d10,
+        &engine_core::args![
+            Ptr::<()>::new(this.addr() + MANAGER_LOADED_IDLE_ARRAY),
+            0u32,
+            1u32
+        ],
+    );
     e.mem.set_u8(this.addr() + MANAGER_INITIALIZED, 0);
     this
 }
@@ -1045,7 +1052,7 @@ pub fn fn_00600d90(e: &mut Engine, this: Ptr) {
 pub fn fn_00600e50(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_T_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00600eb0(e, this);
+    e.call(0x0060_0eb0, &engine_core::args![this]);
 }
 
 // Translated from 00600eb0 (decompiled, FalloutNV.exe 1.4.0.525)

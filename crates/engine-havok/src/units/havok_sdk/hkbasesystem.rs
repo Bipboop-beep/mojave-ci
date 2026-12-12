@@ -240,7 +240,7 @@ pub fn fn_00cbbb10(
     error_report_object: u32,
 ) -> u32 {
     if e.mem.u8(INITIALISED) == 0 {
-        hk_base_system_init_thread(e, router);
+        e.call(0x00cb_b930, &engine_core::args![router]);
         let small = allocate_sized(e, 8);
         e.mem.set_u16(small + 6, 1);
         e.mem.set_u32(small, SMALL_OBJECT_VTABLE);

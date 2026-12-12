@@ -105,7 +105,6 @@ const CURRENT_NODE_COUNT: u32 = 0x008b_6800;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const NODE_LOCATION: u32 = 0x0071_7e50;
 const LOCATION_POINT: u32 = 0x005c_3420;
-const SEGMENT_DESTRUCT: u32 = 0x0052_d240;
 const CLAMP: u32 = 0x0053_30e0;
 const LAST_CURRENT_NODE: u32 = 0x006b_05a0;
 const CURRENT_ARRAY_REALLOCATE: u32 = 0x006a_21c0;
@@ -417,7 +416,14 @@ pub fn point_at(e: &mut Engine, this: Ptr<PathingSolution>, parameter: f32, out:
             curve_point(e, segment, Ptr::new(result_block), start, end)
         );
         copy_words(e, point.addr(), out.addr(), 3);
-        e.call(SEGMENT_DESTRUCT, &args![segment]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_d240,
+            crate::forms::lifecycle::tesimagespacemodifier_invoke_tes_form_empty(
+                e,
+                crate::word_as(segment)
+            )
+        );
     });
 }
 
@@ -687,7 +693,14 @@ pub fn walk(
                         let point = node_position(e, node, point_buffer);
                         copy_words(e, point, out_point.addr(), 3);
                     }
-                    e.call(SEGMENT_DESTRUCT, &args![segment]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0052_d240,
+                        crate::forms::lifecycle::tesimagespacemodifier_invoke_tes_form_empty(
+                            e,
+                            crate::word_as(segment)
+                        )
+                    );
                     return false;
                 }
                 let next = typed_call!(
@@ -721,7 +734,14 @@ pub fn walk(
                     to_float(index as f64 + f64::from(reached)),
                 );
             }
-            e.call(SEGMENT_DESTRUCT, &args![segment]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0052_d240,
+                crate::forms::lifecycle::tesimagespacemodifier_invoke_tes_form_empty(
+                    e,
+                    crate::word_as(segment)
+                )
+            );
             return true;
         }
 
@@ -798,7 +818,14 @@ pub fn walk(
                     let point = node_position(e, node.addr(), point_buffer);
                     copy_words(e, point, out_point.addr(), 3);
                 }
-                e.call(SEGMENT_DESTRUCT, &args![segment]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_d240,
+                    crate::forms::lifecycle::tesimagespacemodifier_invoke_tes_form_empty(
+                        e,
+                        crate::word_as(segment)
+                    )
+                );
                 return false;
             }
             let next = typed_call!(
@@ -832,7 +859,14 @@ pub fn walk(
                 to_float(index as f64 + f64::from(reached)),
             );
         }
-        e.call(SEGMENT_DESTRUCT, &args![segment]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_d240,
+            crate::forms::lifecycle::tesimagespacemodifier_invoke_tes_form_empty(
+                e,
+                crate::word_as(segment)
+            )
+        );
         true
     })
 }
@@ -915,7 +949,14 @@ pub fn length_up_to(e: &mut Engine, this: Ptr<PathingSolution>, parameter: f32) 
             curve_length(e, segment, 0.0, fraction, 2)
         );
         length = to_float(f64::from(part) + f64::from(length));
-        e.call(SEGMENT_DESTRUCT, &args![segment]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_d240,
+            crate::forms::lifecycle::tesimagespacemodifier_invoke_tes_form_empty(
+                e,
+                crate::word_as(segment)
+            )
+        );
     });
     length
 }
@@ -1074,11 +1115,25 @@ pub fn point_along(
                 copy_words(e, end_block.addr(), found_point, 3);
             }
             copy_words(e, found_point, out.addr(), 3);
-            e.call(SEGMENT_DESTRUCT, &args![segment]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0052_d240,
+                crate::forms::lifecycle::tesimagespacemodifier_invoke_tes_form_empty(
+                    e,
+                    crate::word_as(segment)
+                )
+            );
         } else {
             let node = e.call(LAST_CURRENT_NODE, &args![this]).u32();
             node_position(e, node, out.addr());
-            e.call(SEGMENT_DESTRUCT, &args![segment]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0052_d240,
+                crate::forms::lifecycle::tesimagespacemodifier_invoke_tes_form_empty(
+                    e,
+                    crate::word_as(segment)
+                )
+            );
         }
     });
     out

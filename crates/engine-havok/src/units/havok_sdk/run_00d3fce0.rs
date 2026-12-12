@@ -25,7 +25,7 @@ pub fn fn_00d3fd00(e: &mut Engine, queue: Ptr) {
         let r = record.addr();
         e.mem.set_u8(r + 0x10, 0);
         e.mem.set_u8(r + 0x11, 0);
-        fn_00d3fce0(e, record);
+        e.call(0x00d3_fce0, &engine_core::args![record]);
         e.call(0x00cf_bbe0, &args![queue, record, 1u32, 1u32]);
     });
 }

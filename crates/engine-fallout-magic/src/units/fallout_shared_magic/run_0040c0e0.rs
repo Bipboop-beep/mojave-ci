@@ -188,7 +188,7 @@ pub fn fn_0040c0e0(e: &mut Engine, this: Ptr, text: u32) -> Ptr {
 pub fn fn_0040c110(e: &mut Engine, this: Ptr) {
     let object = e.mem.u32(this.addr());
     if object != 0 {
-        fn_0040c130(e, Ptr::new(object));
+        e.call(0x0040_c130, &engine_core::args![Ptr::<()>::new(object)]);
     }
 }
 

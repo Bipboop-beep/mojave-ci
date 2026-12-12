@@ -275,7 +275,7 @@ pub fn fn_004d61b0(
     let destination = e.mem.u32(base + 0x2c);
     e.call(0x0040_46f0, &args![destination, source]);
     fn_004d6340(e, this, left, top, width, height);
-    fn_004d6490(e, this);
+    e.call(0x004d_6490, &engine_core::args![this]);
     if root != 0 {
         fn_004d64c0(e, this, root, 0);
     }
@@ -293,8 +293,8 @@ pub fn fn_004d62a0(e: &mut Engine, this: Ptr) {
     let title = e.mem.u32(base + 0x2c);
     e.call(0x0040_1030, &args![title]);
     fn_004d7490(e, this);
-    fn_004d7470(e, this);
-    fn_004d7440(e, this);
+    e.call(0x004d_7470, &engine_core::args![this]);
+    e.call(0x004d_7440, &engine_core::args![this]);
     e.set_global::<u32>(PREVIOUS_MANAGER, 0);
     let cleared = e.global::<u32>(PREVIOUS_MANAGER);
     e.set_global::<u32>(LAST_MANAGER, cleared);
@@ -1462,7 +1462,7 @@ pub fn fn_004d9000(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 pub fn fn_004d9070(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0102_0fe4);
     e.call(0x0043_8af0, &args![this]);
-    fn_004d90d0(e, this);
+    e.call(0x004d_90d0, &engine_core::args![this]);
 }
 
 // Translated from 004d90d0 (decompiled, FalloutNV.exe 1.4.0.525)

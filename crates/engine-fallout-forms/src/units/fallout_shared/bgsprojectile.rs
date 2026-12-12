@@ -446,7 +446,7 @@ pub fn fn_004fce60(e: &mut Engine, this: Ptr<BGSProjectile>) -> Ptr<BGSProjectil
     e.mem.set_u32(object + MODEL, MODEL_VTABLE);
     e.mem.set_u32(object + PRELOADABLE, PRELOADABLE_VTABLE);
     e.mem.set_u32(object + DESTRUCTIBLE, DESTRUCTIBLE_VTABLE);
-    fn_004fcc00(e, data_block(this));
+    e.call(0x004f_cc00, &engine_core::args![data_block(this)]);
     e.call(MODEL_CONSTRUCTOR, &args![object + MUZZLE_FLASH_MODEL]);
     e.call(FORM_SET_FORM_TYPE, &args![this, FORM_TYPE_PROJECTILE]);
     fn_004fd050(e, this);

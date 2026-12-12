@@ -425,7 +425,9 @@ pub fn physics_system_clone(e: &mut Engine, this: Ptr) -> Ptr {
     let allocator_object = allocator(e);
     let block = e.vcall(allocator_object, 4, &args![0x44u32]).u32();
     e.mem.set_u16(block + 4, 0x44);
-    let copy = physics_system_construct(e, Ptr::new(block)).addr();
+    let copy = e
+        .call(0x00d0_65e0, &engine_core::args![Ptr::<()>::new(block)])
+        .u32();
     e.call(STRING_PTR_ASSIGN, &args![copy + NAME, this + NAME]);
     let word = e.mem.u32(this + 0x3c);
     e.mem.set_u32(copy + 0x3c, word);

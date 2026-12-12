@@ -5,10 +5,13 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
 /// The base destructor of the class (`00ca95e0`, by address in the translation too).
-const BASE_DESTRUCTOR: u32 = 0x00ca_95e0;
 
 // Typed from 00ca9810
 pub fn deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(BASE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ca_95e0,
+        crate::dispatch::lifecycle::hk_base_object_destruct(e, crate::word_as(this))
+    );
     super::deletion::release_storage(e, this, flags)
 }

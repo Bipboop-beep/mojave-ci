@@ -3119,7 +3119,7 @@ pub fn fn_0093df50(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         e.mem.set_u32(state, 0);
         if target == 0 {
             for iterator in iterators.iter().rev() {
-                fn_0093e510(e, Ptr::new(*iterator));
+                e.call(0x0093_e510, &engine_core::args![Ptr::<()>::new(*iterator)]);
             }
             return;
         }
@@ -3145,7 +3145,7 @@ pub fn fn_0093df50(e: &mut Engine, this: Ptr<PlayerCharacter>) {
             }
         }
         for iterator in iterators.iter().rev() {
-            fn_0093e510(e, Ptr::new(*iterator));
+            e.call(0x0093_e510, &engine_core::args![Ptr::<()>::new(*iterator)]);
         }
     });
 }
@@ -6546,7 +6546,8 @@ pub fn player_character_construct(
         for global in [0x011e_0774u32, 0x011e_0760] {
             let block = e.call(OPERATOR_NEW, &args![0x1a0u32]).u32();
             let object = if block != 0 {
-                fn_00939880(e, Ptr::new(block)).addr()
+                e.call(0x0093_9880, &engine_core::args![Ptr::<()>::new(block)])
+                    .u32()
             } else {
                 0
             };

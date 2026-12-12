@@ -187,7 +187,7 @@ pub fn fn_007e6320(e: &mut Engine, prompt: u32, start_text: u32, text_check: u32
     let menu = e.call(TILE_GET_MENU, &args![root]).u32();
     if menu != 0 {
         let class = e.vcall(menu, 0x34, &args![]).u32();
-        if class == fn_007e65a0(e) {
+        if class == e.call(0x007e_65a0, &[]).u32() {
             let tile_menu = e
                 .call(
                     RT_DYNAMIC_CAST,

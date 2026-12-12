@@ -24,7 +24,7 @@ pub fn fn_00618580(e: &mut Engine, this: Ptr, flag: u32) -> Ptr {
     e.call(0x0040_37b0, &args![base + 0x40]);
     e.call(0x0040_3d30, &args![base + 0x24, 0u32, 2u32]);
     e.mem.set_u32(base + 0x3c, 0);
-    let value = e.global::<f32>(0x0101_b268);
+    let value = engine_core::x87::x87_quiet(e.global::<f32>(0x0101_b268));
     e.mem.set_f32(base + 0x28, value);
     e.mem.set_u8(base + 0x24, flag as u8);
     e.call(0x004f_15a0, &args![this, 0x45u32]);

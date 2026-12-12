@@ -108,7 +108,6 @@ const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
 const NI_MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
-const NI_MATERIAL_SET_ALPHA: u32 = 0x0068_c9f0;
 const BS_SHADER_NO_LIGHTING_CONSTRUCT: u32 = 0x00b6_fc90;
 const BS_SHADER_PROPERTY_SET_FLAG: u32 = 0x0044_1130;
 const NI_AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
@@ -387,7 +386,15 @@ fn set_up_material(e: &mut Engine, slot: u32, alpha: f32) {
     let target = deref(e, slot);
     e.call(NI_MATERIAL_SET_AMBIENT, &args![target, COLOUR_WHITE]);
     let target = deref(e, slot);
-    e.call(NI_MATERIAL_SET_ALPHA, &args![target, alpha]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0068_c9f0,
+        crate::magic::lifecycle::bstempeffectsimpledecal_update_mark_changed(
+            e,
+            crate::word_as(target),
+            crate::word_as(alpha)
+        )
+    );
 }
 
 /// A new `BSShaderNoLightingProperty`; null when the allocation failed.
@@ -713,7 +720,15 @@ pub fn set_transparent_overlay(e: &mut Engine, this: Ptr<NavMeshRender>, enable:
     for (slot, on, off) in SLOTS {
         let alpha = e.global::<f32>(if enable { on } else { off });
         let material = deref(e, this + slot);
-        e.call(NI_MATERIAL_SET_ALPHA, &args![material, alpha]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0068_c9f0,
+            crate::magic::lifecycle::bstempeffectsimpledecal_update_mark_changed(
+                e,
+                crate::word_as(material),
+                crate::word_as(alpha)
+            )
+        );
     }
     let root = deref(e, ROOT_DRAW_NODE);
     e.call(

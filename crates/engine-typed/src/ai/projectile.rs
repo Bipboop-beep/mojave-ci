@@ -476,7 +476,11 @@ pub fn fn_009c4da0(e: &mut Engine, this: Ptr<Projectile>) {
         if target != 0 {
             typed_call!(FAMILY, 0x009b_c890, fn_009bc890(e, Ptr::new(target), 1));
         }
-        e.call(0x0081_26e0, &args![this, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0081_26e0,
+            crate::dispatch::lifecycle::set_field_140(e, crate::word_as(this), 0u32)
+        );
     }
 }
 
@@ -626,7 +630,15 @@ pub fn projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<Projectile>) 
         e.call(0x004a_3da0, &args![pick, eye]);
         e.call(0x007f_68a0, &args![pick, ray]);
         e.call(0x004a_3a70, &args![collector]);
-        e.call(0x004a_3fb0, &args![pick, collector]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3fb0,
+            crate::cell_refs::lifecycle::clear_p_all_collector(
+                e,
+                crate::word_as(pick),
+                crate::word_as(collector)
+            )
+        );
         let player = e.global::<u32>(PLAYER);
         let cell = typed_call!(
             crate::ai_queries::FAMILY,
@@ -1191,7 +1203,11 @@ pub fn fn_009c4c80(e: &mut Engine, this: Ptr<Projectile>, reference: u32) {
             if object != 0 {
                 typed_call!(FAMILY, 0x009b_c890, fn_009bc890(e, Ptr::new(object), 1));
             }
-            e.call(0x0081_26e0, &args![this, 0u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0081_26e0,
+                crate::dispatch::lifecycle::set_field_140(e, crate::word_as(this), 0u32)
+            );
         }
     }
 }
@@ -1592,7 +1608,15 @@ pub fn projectile_load_game(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) 
             if e.mem.u8(flag) != 0 {
                 let block = allocate(e, 0xc);
                 let item = if block != 0 {
-                    e.call(0x0076_b630, &args![block]).u32()
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0076_b630,
+                        crate::forms::lifecycle::item_change_item_change_ov3(
+                            e,
+                            crate::word_as(block)
+                        )
+                    )
+                    .addr()
                 } else {
                     0
                 };
@@ -2279,13 +2303,25 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
     if controller != 0 {
         current = e.call(0x0062_1ad0, &args![controller]).u32();
         if cell_world != current {
-            e.call(0x0088_b0a0, &args![controller, 0u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0088_b0a0,
+                crate::dispatch::lifecycle::set_value_offset(e, crate::word_as(controller), 0u32)
+            );
             let height = if cell != 0 {
                 x87_store32(e.call(0x0054_71e0, &args![cell]).f64())
             } else {
                 x87_store32(0.0)
             };
-            e.call(0x0057_b1d0, &args![controller, x87_quiet_bits(height)]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_b1d0,
+                crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(x87_quiet_bits(height))
+                )
+            );
             let position = typed_call!(
                 crate::dispatch::FAMILY,
                 0x0043_6aa0,
@@ -3396,7 +3432,15 @@ pub fn projectile_aim_projectile(e: &mut Engine, this: Ptr<Projectile>) {
             } else {
                 0
             };
-            e.call(0x0081_26e0, &args![this, object]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0081_26e0,
+                crate::dispatch::lifecycle::set_field_140(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(object)
+                )
+            );
         }
     }
     if typed_call!(
@@ -5471,10 +5515,26 @@ fn add_character_controller(
     }
     if cell != 0 {
         let height = to_float(e.call(0x0054_71e0, &args![cell]).f64());
-        e.call(0x0057_b1d0, &args![controller, height]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b1d0,
+            crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                e,
+                crate::word_as(controller),
+                crate::word_as(height)
+            )
+        );
     } else {
         let height = float_global(e, 0x0101_5f5c);
-        e.call(0x0057_b1d0, &args![controller, height]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b1d0,
+            crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                e,
+                crate::word_as(controller),
+                crate::word_as(height)
+            )
+        );
     }
     let old_world = e.call(0x0062_1ad0, &args![controller]).u32();
     typed_call!(
@@ -6333,7 +6393,11 @@ pub fn fn_009c0090(e: &mut Engine, this: Ptr<Projectile>) -> bool {
                 crate::word_as(end)
             )
         );
-        e.call(0x009b_2e30, &args![collector, 0u32]);
+        typed_call!(
+            super::FAMILY,
+            0x009b_2e30,
+            super::lifecycle::explosion_query_field_c(e, crate::word_as(collector), 0u32)
+        );
         e.vcall(phantom, 0x44, &args![segment, collector]);
         let mut index = 0i32;
         while !found
@@ -6819,7 +6883,15 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
         e.call(0x004a_3da0, &args![pick, start]);
         e.call(0x007f_68a0, &args![pick, ray]);
         e.call(0x004a_3a70, &args![results]);
-        e.call(0x004a_3fb0, &args![pick, results]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3fb0,
+            crate::cell_refs::lifecycle::clear_p_all_collector(
+                e,
+                crate::word_as(pick),
+                crate::word_as(results)
+            )
+        );
         let previous = typed_call!(
             super::FAMILY,
             0x0088_8960,
@@ -7457,7 +7529,15 @@ fn refine_hit(e: &mut Engine, frame: u32, pick: u32, node: u32, take: bool) -> b
     e.call(0x004a_3da0, &args![short_pick, start]);
     e.call(0x007f_68a0, &args![short_pick, direction]);
     e.call(0x004a_3a70, &args![collector]);
-    e.call(0x004a_3fb0, &args![short_pick, collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3fb0,
+        crate::cell_refs::lifecycle::clear_p_all_collector(
+            e,
+            crate::word_as(short_pick),
+            crate::word_as(collector)
+        )
+    );
     let found = typed_call!(
         FAMILY,
         0x009c_5ba0,

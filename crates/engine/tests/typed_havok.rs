@@ -8763,7 +8763,6 @@ fn hkpworld_c_null_contact_mgr_factory_deleting_destructor_diff() {
 fn ray_caster_this(e: &mut Engine, offset: u32) -> u32 {
     let base = block(e, 0x40, &[0x5555_5555; 16]);
     e.mem.set_u16(base + 4, 0x30);
-    e.register(0x00cf_a860, words_slot);
     let allocator = object(e, 0x20, &[], &[]);
     e.mem.set_u32(0x0126_8108, ROUTER_INDEX);
     words(e, LOG + 0x3f00, &[0]);
@@ -9155,7 +9154,6 @@ fn havok_ray_caster_deleting_destructor() {
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 0xffff])])
     .setup(|e, c| {
         world(e);
-        e.register(0x00cf_a860, words_slot);
         let allocator = object(e, 0x20, &[], &[]);
         e.mem.set_u32(0x0126_8108, ROUTER_INDEX);
         words(e, LOG + 0x3f00, &[0]);
@@ -9432,7 +9430,6 @@ fn havok_dispatch_batched_jobs() {
     .setup(|e, c| {
         batch_world(e);
         e.register(JOB_QUEUE_ADD_JOB, job_add::<20>);
-        e.register(0x00d0_4380, words_slot);
         let allocator = e.mem.u32(LOG + 0x3f10);
         e.mem.set_u32(allocator + 4, KNOBS + 0x200);
         let world = block(e, 0x100, &[0x2222_2222; 64]);
@@ -9726,7 +9723,6 @@ fn havok_build_physics_systems() {
         e.mem.set_u32(allocator + 4, KNOBS + 0x200);
         e.mem
             .set_u32(KNOBS, if c.word(1) == 0 { c.word(0) } else { 0x1234 });
-        e.register(0x00d0_65e0, knob_slot);
         e.register(0x00d0_64a0, words_slot);
         e.register(0x00d0_6540, words_slot);
         e.register(0x00d0_64f0, words_slot);
@@ -11849,7 +11845,6 @@ fn havok_deleting_destructor_thunk() {
             let allocator = object(e, 0x20, &[(8, VT_FN + 0x20)], &[]);
             e.mem.set_u32(router + 0x10, allocator);
             let object = block(e, 0x40, &[0x7777_7777; 0x10]);
-            e.register(0x00cf_a860, words_slot);
             vec![object + c.word(0), c.word(1)]
         })
         .run()
@@ -27511,7 +27506,6 @@ fn havokers_viewers_register_and_create() {
                 let block_at = e.mem.alloc(a[1]);
                 ret(block_at)
             });
-            e.register_double(0x00d6_71f0, |_, a| ret(a[0]));
             vec![0x1234]
         })
         .run()

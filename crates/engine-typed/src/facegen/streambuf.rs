@@ -32,11 +32,8 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 const LOCKIT_CTOR: u32 = 0x00ec_32e3;
 const LOCKIT_DTOR: u32 = 0x00ec_330b;
 /// The stream buffer's mutex constructor and destructor (thiscall).
-const MUTEX_CTOR: u32 = 0x00ec_3246;
-const MUTEX_DTOR: u32 = 0x00ec_3260;
 /// `locale::_Init` and the global locale implementation (cdecl, no words).
 const LOCALE_INIT: u32 = 0x00ec_36a6;
-const GLOBAL_LOCALE: u32 = 0x00ec_34d4;
 /// `_Locinfo_ctor(this, name)` and `_Locinfo_dtor(this)` (cdecl).
 const LOCINFO_CTOR: u32 = 0x00ec_3740;
 const LOCINFO_DTOR: u32 = 0x00ec_35d7;
@@ -249,12 +246,20 @@ pub fn streambuf_init(e: &mut Engine, this: Ptr) {
 pub fn streambuf_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE_STREAMBUF);
-    e.call(MUTEX_CTOR, &args![base.wrapping_add(4)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3246,
+        crate::dispatch::lifecycle::mutex_ctor(e, crate::word_as(base.wrapping_add(4)))
+    );
     let block = e.call(OPERATOR_NEW, &args![4u32]).u32();
     if block != 0 {
         let implementation = e.call(LOCALE_INIT, &args![]).u32();
         e.mem.set_u32(block, implementation);
-        let global = e.call(GLOBAL_LOCALE, &args![]).u32();
+        let global = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_34d4,
+            crate::dispatch::lifecycle::read_global_global_locale(e)
+        );
         typed_call!(
             super::FAMILY,
             0x00ac_e790,
@@ -281,7 +286,11 @@ pub fn streambuf_destroy(e: &mut Engine, this: Ptr) {
         );
         e.call(OPERATOR_DELETE, &args![holder]);
     }
-    e.call(MUTEX_DTOR, &args![base.wrapping_add(4)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3260,
+        crate::dispatch::lifecycle::destruct_9(e, crate::word_as(base.wrapping_add(4)))
+    );
 }
 
 // Typed from 00ace030
@@ -1618,7 +1627,11 @@ pub fn locale_getfacet(e: &mut Engine, this: Ptr, id: u32) -> u32 {
     if found != 0 || e.mem.u8(implementation.wrapping_add(0x14)) == 0 {
         return found;
     }
-    let global = e.call(GLOBAL_LOCALE, &args![]).u32();
+    let global = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_34d4,
+        crate::dispatch::lifecycle::read_global_global_locale(e)
+    );
     lookup(e, global)
 }
 

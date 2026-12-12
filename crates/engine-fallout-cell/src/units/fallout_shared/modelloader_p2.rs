@@ -1006,7 +1006,10 @@ pub fn queued_reference_check_finished(e: &mut Engine, this: Ptr<QueuedReference
     }
     if attach {
         let loader = e.global::<u32>(MODEL_LOADER);
-        fn_004408d0(e, Ptr::new(loader), this.cast());
+        e.call(
+            0x0044_08d0,
+            &engine_core::args![Ptr::<()>::new(loader), this.cast::<()>()],
+        );
     } else {
         iomanager_add_post_process_task(e, this.cast());
     }

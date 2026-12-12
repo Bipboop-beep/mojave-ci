@@ -113,7 +113,6 @@ const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 /// The 16-bit swap of a value, `cdecl(value)`, the result in `AX`.
 const SWAP_U16_VALUE: u32 = 0x00ec_3bda;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of
@@ -134,8 +133,6 @@ pub(super) const TEST_DATA_FLAGS: u32 = 0x0058_cba0;
 /// The full name copied into a string (`004046b0(form, out)`), the string's destructor, the string
 /// setter, and the two comparisons `StrCmp` picks from (`cdecl(text, other)`).
 const GET_FULL_NAME_COPY: u32 = 0x0040_46b0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
-const SET_STRING: u32 = 0x0048_9100;
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const COMPARE_CASE_SENSITIVE: u32 = 0x0040_8b20;
 /// The effect flag test `00403e60(effect, mask)` and the archetype getter.
@@ -374,7 +371,12 @@ fn load_counter_effect(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) {
         let id_at = locals;
         let effect_at = locals.byte_add(4);
         e.call(GET_CHUNK_DATA, &args![file, id_at]);
-        if e.call(FILE_NEEDS_SWAP, &args![file]).bool() {
+        if (typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1680,
+            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+        ) != 0)
+        {
             swap_word(e, id_at);
         }
         add_compile_index(e, id_at.addr(), file.addr());
@@ -447,7 +449,15 @@ pub fn load(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) -> bool {
                 );
                 e.set(this, EffectSetting::fSpeed, 1.0);
                 e.call(GET_CHUNK_DATA_SIZED, &args![file, data, DATA_SIZE]);
-                if e.call(FILE_NEEDS_SWAP, &args![file]).bool() {
+                if (typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1680,
+                    crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                        e,
+                        crate::word_as(file)
+                    )
+                ) != 0)
+                {
                     typed_call!(FAMILY, 0x0040_78c0, swap_data(e, data));
                 }
                 typed_call!(
@@ -722,11 +732,23 @@ pub fn set_full_name(e: &mut Engine, this: Ptr<EffectSetting>, name: Ptr) {
     let differs = e.with_stack(8, |e, copy| {
         let returned = Ptr::new(e.call(GET_FULL_NAME_COPY, &args![this, copy]).u32());
         let result = typed_call!(FAMILY, 0x0040_8a80, str_cmp(e, returned, name, true));
-        e.call(STRING_DESTROY, &args![copy]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(copy))
+        );
         result
     });
     if differs != 0 {
-        e.call(SET_STRING, &args![this.byte_add(FULL_NAME), name]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_9100,
+            crate::forms::lifecycle::tessoundfile_set_sound_file(
+                e,
+                crate::word_as(this.byte_add(FULL_NAME)),
+                crate::word_as(name)
+            )
+        );
     }
 }
 

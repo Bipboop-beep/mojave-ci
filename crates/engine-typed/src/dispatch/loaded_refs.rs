@@ -66,7 +66,6 @@ const TABLE_FREE: u32 = 0x00aa_10f0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
 const CONTAINER_CAN_HOLD_TYPE: u32 = 0x0048_1f30;
 const TELEPORT_DOOR_PREDICATE: u32 = 0x0056_8e50;
-const ITEM_CHANGE_CONSTRUCT: u32 = 0x0076_b630;
 const ITEM_CHANGE_RELEASE: u32 = 0x004b_c5f0;
 const NEXT_INVENTORY_ITEM: u32 = 0x004d_4830;
 const CONTAINER_CAN_ACTIVATE: u32 = 0x0051_6cd0;
@@ -520,7 +519,11 @@ pub fn iterator_new(e: &mut Engine, this: u32, form_type: u32, activate_argument
 /// The embedded `ItemChange` initializer (`thiscall(this)`): its constructor, then the words at
 /// +0xc and +0x10 and the byte at +0x14 zero. Answers `this`.
 pub fn item_change_init(e: &mut Engine, this: u32) -> u32 {
-    e.call(ITEM_CHANGE_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0076_b630,
+        crate::forms::lifecycle::item_change_item_change_ov3(e, crate::word_as(this))
+    );
     clear_item_change(e, this);
     this
 }

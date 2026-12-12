@@ -556,7 +556,6 @@ pub fn message_box(e: &mut Engine, text: Ptr, caption: Ptr) -> u32 {
 /// `NiMemStream` vtable and its read and write functions, and its fields: `m_pBuffer` (+0x10),
 /// `m_uiPos` (+0x14), `m_uiEnd` (+0x18), `m_uiAllocSize` (+0x1c), `m_bUserMemory` (+0x20) and
 /// `m_bFreeze` (+0x21).
-const BINARY_STREAM_CONSTRUCTOR: u32 = 0x00aa_1d10;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const MEM_STREAM_VTABLE: u32 = 0x010a_256c;
 const MEM_STREAM_READ: u32 = 0x00aa_2e60;
@@ -574,7 +573,11 @@ const DEFAULT_BUFFER_SIZE: u32 = 0x400;
 /// `this`.
 pub fn mem_stream_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
-    e.call(BINARY_STREAM_CONSTRUCTOR, &args![t]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1d10,
+        crate::dispatch::lifecycle::ni_mem_stream_construct(e, crate::word_as(t))
+    );
     e.mem.set_u32(t, MEM_STREAM_VTABLE);
     e.mem
         .set_u32(t.wrapping_add(ALLOC_SIZE), DEFAULT_BUFFER_SIZE);

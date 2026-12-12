@@ -491,10 +491,12 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
         }
         for side in 0..4 {
             let array = e.call(0x0055_8dd0, &args![boundaries, side]).u32();
-            fn_0049f560(
-                e,
-                Ptr::new(array),
-                if side < 2 { 0x0049_c800 } else { 0x0049_c7b0 },
+            e.call(
+                0x0049_f560,
+                &engine_core::args![
+                    Ptr::<()>::new(array),
+                    if side < 2 { 0x0049_c800 } else { 0x0049_c7b0 }
+                ],
             );
             let mut index = 0i32;
             loop {
@@ -516,7 +518,7 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
                 index = index.wrapping_add(2);
             }
         }
-        fn_0049f670(e, boundaries);
+        e.call(0x0049_f670, &engine_core::args![boundaries]);
     });
 }
 

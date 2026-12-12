@@ -68,7 +68,6 @@ const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const FILE_SWAPS_ENDIAN: u32 = 0x0040_1680;
 
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_OBND: u32 = 0x444e_424f;
@@ -172,7 +171,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                                 crate::word_as(0x20u32)
                             )
                         );
-                        if e.call(FILE_SWAPS_ENDIAN, &args![file]).bool() {
+                        if (typed_call!(
+                            crate::forms::FAMILY,
+                            0x0040_1680,
+                            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                                e,
+                                crate::word_as(file)
+                            )
+                        ) != 0)
+                        {
                             typed_call!(FAMILY, 0x0058_c2e0, swap_old_data(e, data));
                         }
                         let mut words = [0u32; 8];
@@ -202,7 +209,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         crt::mem::memset_wrapper(e, Ptr::new(base + DATA), 0, DATA_SIZE)
                     );
                     e.call(FILE_CHUNK_DATA_SIZED, &args![file, base + DATA, DATA_SIZE]);
-                    if e.call(FILE_SWAPS_ENDIAN, &args![file]).bool() {
+                    if (typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1680,
+                        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                            e,
+                            crate::word_as(file)
+                        )
+                    ) != 0)
+                    {
                         typed_call!(FAMILY, 0x0058_c3c0, swap_data(e, Ptr::new(base + DATA)));
                     }
                 }

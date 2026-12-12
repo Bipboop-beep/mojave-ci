@@ -271,7 +271,7 @@ pub fn bgs_constructible_object_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(CONSTRUCTIBLE_OBJECT_BASE_CONSTRUCT, &args![this]);
     set_constructible_object_vtables(e, this);
     e.call(SET_FORM_TYPE, &args![this, CONSTRUCTIBLE_OBJECT_FORM_TYPE]);
-    bgs_constructible_object_initialize_data(e, this);
+    e.call(0x004f_9570, &engine_core::args![this]);
     this
 }
 

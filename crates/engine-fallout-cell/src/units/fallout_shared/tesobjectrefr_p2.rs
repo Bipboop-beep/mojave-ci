@@ -3587,7 +3587,7 @@ pub fn tes_object_refr_get_extra_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) 
 pub fn tes_object_refr_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let lock = tes_object_refr_get_extra_lock(e, this);
     if lock != 0 {
-        fn_00569280(e, Ptr::new(lock));
+        e.call(0x0056_9280, &engine_core::args![Ptr::<()>::new(lock)]);
         e.call(ADD_LOCK_CHANGE, &args![this.addr()]);
     }
 }

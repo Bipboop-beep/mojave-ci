@@ -557,7 +557,7 @@ pub fn fn_009966c0(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
 /// plus, recursively, theirs; the array is destroyed (`009966f0`) after.
 pub fn fn_00995e30(e: &mut Engine, this: Ptr, node: u32) -> u32 {
     e.with_stack(0x10, |e, children| {
-        fn_009966c0(e, children, 0x10, 0);
+        e.call(0x0099_66c0, &engine_core::args![children, 0x10u32, 0u32]);
         fn_00995dd0(e, this, node, children);
         let mut count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, children));
         let mut i = 0u32;
@@ -567,7 +567,7 @@ pub fn fn_00995e30(e: &mut Engine, this: Ptr, node: u32) -> u32 {
             count = fn_00995e30(e, this, child).wrapping_add(count);
             i = i.wrapping_add(1);
         }
-        fn_009966f0(e, children);
+        e.call(0x0099_66f0, &engine_core::args![children]);
         count
     })
 }
@@ -674,7 +674,7 @@ pub fn fn_00995ef0(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
             }
             i = i.wrapping_add(1);
         }
-        fn_009966c0(e, children, 0x10, 0);
+        e.call(0x0099_66c0, &engine_core::args![children, 0x10u32, 0u32]);
         fn_00995dd0(e, this, node.addr(), children);
         let mut j = 0u32;
         while j < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, children)) {
@@ -683,7 +683,7 @@ pub fn fn_00995ef0(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
             fn_00995ef0(e, this, node_item, Ptr::new(child));
             j = j.wrapping_add(1);
         }
-        fn_009966f0(e, children);
+        e.call(0x0099_66f0, &engine_core::args![children]);
     });
 }
 
@@ -865,13 +865,8 @@ pub fn fn_00996db0(e: &mut Engine, this: Ptr) -> Ptr {
 /// A `BSScrapArray` constructor body: `base` (the `BSSimpleArray` constructor), the scrap
 /// array's vtable, the thread's scrap heap (`MemoryManager::GetThreadScrapHeap`, `00aa42e0`,
 /// on `00401020()`) at `+0x10`, then `006b3eb0(0, 0)`.
-fn scrap_array_construct(
-    e: &mut Engine,
-    this: Ptr,
-    base: fn(&mut Engine, Ptr) -> Ptr,
-    vtable: u32,
-) -> Ptr {
-    base(e, this);
+fn scrap_array_construct(e: &mut Engine, this: Ptr, base: u32, vtable: u32) -> Ptr {
+    e.call(base, &args![this]);
     e.mem.set_u32(this.addr(), vtable);
     let manager = e.call(0x0040_1020, &[]).u32();
     let heap = e.call(0x00aa_42e0, &args![manager]).u32();
@@ -882,10 +877,10 @@ fn scrap_array_construct(
 
 /// A `BSScrapArray` destructor body: the vtable, `008454f0(1)`, then `base` (the
 /// `BSSimpleArray` destructor).
-fn scrap_array_destroy(e: &mut Engine, this: Ptr, vtable: u32, base: fn(&mut Engine, Ptr)) {
+fn scrap_array_destroy(e: &mut Engine, this: Ptr, vtable: u32, base: u32) {
     e.mem.set_u32(this.addr(), vtable);
     e.call(ARRAY_RELEASE_008454F0, &args![this, 1u32]);
-    base(e, this);
+    e.call(base, &args![this]);
 }
 
 // Translated from 009964c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -894,7 +889,7 @@ fn scrap_array_destroy(e: &mut Engine, this: Ptr, vtable: u32, base: fn(&mut Eng
 /// only): `00996ba0`, the vtable, the thread's scrap heap at `+0x10`, `006b3eb0(0, 0)`.
 /// Returns `this`.
 pub fn fn_009964c0(e: &mut Engine, this: Ptr) -> Ptr {
-    scrap_array_construct(e, this, fn_00996ba0, SCRAP_ARRAY_VTABLE_0108DC6C)
+    scrap_array_construct(e, this, 0x0099_6ba0, SCRAP_ARRAY_VTABLE_0108DC6C)
 }
 
 // Translated from 009965c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -903,7 +898,7 @@ pub fn fn_009964c0(e: &mut Engine, this: Ptr) -> Ptr {
 /// only): `00996bd0`, the vtable, the thread's scrap heap at `+0x10`, `006b3eb0(0, 0)`.
 /// Returns `this`.
 pub fn fn_009965c0(e: &mut Engine, this: Ptr) -> Ptr {
-    scrap_array_construct(e, this, fn_00996bd0, SCRAP_ARRAY_VTABLE_0108DC94)
+    scrap_array_construct(e, this, 0x0099_6bd0, SCRAP_ARRAY_VTABLE_0108DC94)
 }
 
 // Translated from 00996c00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -912,7 +907,7 @@ pub fn fn_009965c0(e: &mut Engine, this: Ptr) -> Ptr {
 /// only): `00996db0`, the vtable, the thread's scrap heap at `+0x10`, `006b3eb0(0, 0)`.
 /// Returns `this`.
 pub fn fn_00996c00(e: &mut Engine, this: Ptr) -> Ptr {
-    scrap_array_construct(e, this, fn_00996db0, SCRAP_ARRAY_VTABLE_0108DCD0)
+    scrap_array_construct(e, this, 0x0099_6db0, SCRAP_ARRAY_VTABLE_0108DCD0)
 }
 
 // Translated from 00996560 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -920,7 +915,7 @@ pub fn fn_00996c00(e: &mut Engine, this: Ptr) -> Ptr {
 /// The `BSScrapArray<CombatPlanNode*,1024>` destructor (by its vtable `0108dc6c`; `ECX`
 /// only): the vtable, `008454f0(1)`, then the `BSSimpleArray` destructor `00996540`.
 pub fn fn_00996560(e: &mut Engine, this: Ptr) {
-    scrap_array_destroy(e, this, SCRAP_ARRAY_VTABLE_0108DC6C, fn_00996540);
+    scrap_array_destroy(e, this, SCRAP_ARRAY_VTABLE_0108DC6C, 0x0099_6540);
 }
 
 // Translated from 00996660 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -928,7 +923,7 @@ pub fn fn_00996560(e: &mut Engine, this: Ptr) {
 /// The `BSScrapArray<CombatPlanLink*,1024>` destructor (by its vtable `0108dc94`; `ECX`
 /// only): the vtable, `008454f0(1)`, then the `BSSimpleArray` destructor `00996640`.
 pub fn fn_00996660(e: &mut Engine, this: Ptr) {
-    scrap_array_destroy(e, this, SCRAP_ARRAY_VTABLE_0108DC94, fn_00996640);
+    scrap_array_destroy(e, this, SCRAP_ARRAY_VTABLE_0108DC94, 0x0099_6640);
 }
 
 // Translated from 00996c80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -936,13 +931,13 @@ pub fn fn_00996660(e: &mut Engine, this: Ptr) {
 /// The `BSScrapArray<AStarNode<..>*,1024>` destructor (by its vtable `0108dcd0`; `ECX`
 /// only): the vtable, `008454f0(1)`, then the `BSSimpleArray` destructor `009966f0`.
 pub fn fn_00996c80(e: &mut Engine, this: Ptr) {
-    scrap_array_destroy(e, this, SCRAP_ARRAY_VTABLE_0108DCD0, fn_009966f0);
+    scrap_array_destroy(e, this, SCRAP_ARRAY_VTABLE_0108DCD0, 0x0099_66f0);
 }
 
 /// A scalar deleting destructor body: `destroy`, then `00401030` frees `this` when bit 0 of
 /// `flags` is set; answers `this`.
-fn delete_with(e: &mut Engine, this: Ptr, flags: u32, destroy: fn(&mut Engine, Ptr)) -> Ptr {
-    destroy(e, this);
+fn delete_with(e: &mut Engine, this: Ptr, flags: u32, destroy: u32) -> Ptr {
+    e.call(destroy, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -957,7 +952,7 @@ pub fn bs_simple_array_combat_plan_node_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    delete_with(e, this, flags, fn_00996540)
+    delete_with(e, this, flags, 0x0099_6540)
 }
 
 // Translated from 00996740 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -968,7 +963,7 @@ pub fn bs_scrap_array_combat_plan_node_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    delete_with(e, this, flags, fn_00996560)
+    delete_with(e, this, flags, 0x0099_6560)
 }
 
 // Translated from 00996770 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -979,7 +974,7 @@ pub fn bs_simple_array_combat_plan_link_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    delete_with(e, this, flags, fn_00996640)
+    delete_with(e, this, flags, 0x0099_6640)
 }
 
 // Translated from 009967a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -990,7 +985,7 @@ pub fn bs_scrap_array_combat_plan_link_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    delete_with(e, this, flags, fn_00996660)
+    delete_with(e, this, flags, 0x0099_6660)
 }
 
 // Translated from 009967d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1002,7 +997,7 @@ pub fn bs_simple_array_a_star_node_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    delete_with(e, this, flags, fn_009966f0)
+    delete_with(e, this, flags, 0x0099_66f0)
 }
 
 // Translated from 00996d80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1014,7 +1009,7 @@ pub fn bs_scrap_array_a_star_node_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    delete_with(e, this, flags, fn_00996c80)
+    delete_with(e, this, flags, 0x0099_6c80)
 }
 
 // Translated from 00996860 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1306,7 +1301,11 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                             let state = e.mem.u32(n.wrapping_add(8));
                             let pair = state.wrapping_add(i.wrapping_mul(8));
                             let extra = e.mem.u32(pair.wrapping_add(0x60));
-                            fn_00995780(e, Ptr::new(block), step, value, extra).addr()
+                            e.call(
+                                0x0099_5780,
+                                &engine_core::args![Ptr::<()>::new(block), step, value, extra],
+                            )
+                            .u32()
                         } else {
                             0
                         };

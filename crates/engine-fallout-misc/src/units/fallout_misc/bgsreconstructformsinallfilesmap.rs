@@ -59,8 +59,11 @@ pub fn fn_00844a90(e: &mut Engine, this: Ptr) -> Ptr {
 /// +0x10. Returns `this`.
 // Translation incomplete: 00843470 - SEH exception unwinding is unsupported.
 pub fn fn_00843470(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00844a90(e, this);
-    fn_00844a90(e, this.byte_add(0x10).cast());
+    e.call(0x0084_4a90, &engine_core::args![this]);
+    e.call(
+        0x0084_4a90,
+        &engine_core::args![this.byte_add(0x10).cast::<()>()],
+    );
     this
 }
 
@@ -173,15 +176,15 @@ pub fn bgs_reconstruct_forms_in_all_files_map_destructor(e: &mut Engine, this: P
     e.mem.set_u32(this.addr(), ALL_FILES_MAP_VTABLE);
     fn_008435a0(e, this);
     fn_00843540(e, this.byte_add(0x10));
-    fn_00844e20(e, this);
+    e.call(0x0084_4e20, &engine_core::args![this]);
 }
 
 // Translated from 00843540 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translation incomplete: 00843540 - the exception-unwinding frame (FS:[0]) is not translated.
 /// Destroys the two arrays: `00844ac0` on `+0x10`, then on `+0`.
 pub fn fn_00843540(e: &mut Engine, this: Ptr) {
-    fn_00844ac0(e, this.byte_add(0x10));
-    fn_00844ac0(e, this);
+    e.call(0x0084_4ac0, &engine_core::args![this.byte_add(0x10)]);
+    e.call(0x0084_4ac0, &engine_core::args![this]);
 }
 
 // Translated from 008435a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -784,7 +787,7 @@ pub fn bgs_reconstruct_forms_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_008411f0(e, this);
+    e.call(0x0084_11f0, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 
@@ -854,7 +857,7 @@ pub fn fn_00841320(e: &mut Engine, this: Ptr, bits: u32) {
 /// The `BGSReconstructCellsMap` constructor (unnamed in the engine map; the vtable's RTTI names
 /// the class): `00844070` with 0x25 buckets, then the vtable. Answers `this`.
 pub fn fn_00841340(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00844070(e, this, BUCKET_COUNT);
+    e.call(0x0084_4070, &engine_core::args![this, BUCKET_COUNT]);
     e.mem.set_u32(this.addr(), CELLS_MAP_VTABLE);
     this
 }
@@ -945,7 +948,7 @@ pub fn fn_00841660(e: &mut Engine, this: Ptr, mask: u32) -> bool {
 /// engine map's `NiTMapBase<..BGSReconstructCellsMap *>` name is a folded one): `008440a0`
 /// with 0x25 buckets, then the vtable. Answers `this`.
 pub fn fn_008416c0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_008440a0(e, this, BUCKET_COUNT);
+    e.call(0x0084_40a0, &engine_core::args![this, BUCKET_COUNT]);
     e.mem.set_u32(this.addr(), SUB_BLOCKS_MAP_VTABLE);
     this
 }
@@ -969,7 +972,7 @@ pub fn bgs_reconstruct_cell_sub_blocks_map_scalar_deleting_destructor(
 pub fn fn_00841720(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SUB_BLOCKS_MAP_VTABLE);
     delete_values(e, this);
-    fn_008447e0(e, this);
+    e.call(0x0084_47e0, &engine_core::args![this]);
 }
 
 // Translated from 008417e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1045,7 +1048,7 @@ pub fn bgs_reconstruct_cell_blocks_map_scalar_deleting_destructor(
 pub fn fn_00841a60(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), CELL_BLOCKS_MAP_VTABLE);
     delete_values(e, this);
-    fn_008448e0(e, this);
+    e.call(0x0084_48e0, &engine_core::args![this]);
 }
 
 // Translated from 00841b20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1153,7 +1156,7 @@ pub fn bgs_reconstruct_world_spaces_map_scalar_deleting_destructor(
 pub fn fn_00841f00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), WORLD_SPACES_MAP_VTABLE);
     delete_values(e, this);
-    fn_008449e0(e, this);
+    e.call(0x0084_49e0, &engine_core::args![this]);
 }
 
 // Translated from 00841fc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1224,7 +1227,7 @@ pub fn bgs_reconstruct_world_spaces_map_add_cell_form_ov2(
 /// 0x25 buckets, the vtable, and 0 in the interior blocks map (+0x10), the world-spaces map
 /// (+0x14) and the count (+0x18). Answers `this`.
 pub fn bgs_reconstruct_forms_in_file_map_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00844070(e, this, BUCKET_COUNT);
+    e.call(0x0084_4070, &engine_core::args![this, BUCKET_COUNT]);
     let t = this.addr();
     e.mem.set_u32(t, FORMS_IN_FILE_MAP_VTABLE);
     e.mem.set_u32(t + 0x10, 0);
@@ -1771,7 +1774,12 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                 let value = e.mem.u32(header + 0xc);
                 if value == u32::MAX || value == 0xffff_fffe {
                     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, offsets)) != 0 {
-                        let entry = fn_00844160(e, Ptr::new(offsets), index);
+                        let entry = e
+                            .call(
+                                0x0084_4160,
+                                &engine_core::args![Ptr::<()>::new(offsets), index],
+                            )
+                            .u32();
                         let offset = e.mem.u32(entry);
                         let map = e.mem.u32(entry + 4);
                         e.mem.set_u32(pair, offset);
@@ -1823,7 +1831,12 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
             }
             if end != 0 && end <= e.call(FILE_POSITION, &args![file]).u32() {
                 if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, offsets)) > index {
-                    let entry = fn_00844160(e, Ptr::new(offsets), index);
+                    let entry = e
+                        .call(
+                            0x0084_4160,
+                            &engine_core::args![Ptr::<()>::new(offsets), index],
+                        )
+                        .u32();
                     let offset = e.mem.u32(entry);
                     let map = e.mem.u32(entry + 4);
                     e.mem.set_u32(pair, offset);
@@ -1860,7 +1873,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                     e.mem.set_u32(forms_at, map);
                     cell_id = e.mem.u32(header + 8);
                 }
-                fn_00843170(e, Ptr::new(pair));
+                e.call(0x0084_3170, &engine_core::args![Ptr::<()>::new(pair)]);
                 if world_id != 0 && e.mem.u32(header + 0xc) == 9 {
                     skip(e);
                 }
@@ -1984,9 +1997,13 @@ pub fn fn_00843270(e: &mut Engine, this: Ptr, entry: u32) -> u32 {
 pub fn fn_008432e0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
     if index < count {
-        fn_00844160(e, this, index)
+        e.call(0x0084_4160, &engine_core::args![this, index]).u32()
     } else {
-        fn_00844160(e, this.byte_add(0x10), index.wrapping_sub(count))
+        e.call(
+            0x0084_4160,
+            &engine_core::args![this.byte_add(0x10), index.wrapping_sub(count)],
+        )
+        .u32()
     }
 }
 
@@ -1996,9 +2013,13 @@ pub fn fn_008432e0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 pub fn fn_00843330(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
     let entry = if index < count {
-        fn_00844160(e, this, index)
+        e.call(0x0084_4160, &engine_core::args![this, index]).u32()
     } else {
-        fn_00844160(e, this.byte_add(0x10), index.wrapping_sub(count))
+        e.call(
+            0x0084_4160,
+            &engine_core::args![this.byte_add(0x10), index.wrapping_sub(count)],
+        )
+        .u32()
     };
     e.mem.u32(entry)
 }
@@ -2266,7 +2287,7 @@ pub fn ni_t_map_forms_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
 /// `NiTMap<unsigned int,BGSReconstructCellsMap *>::_scalar_deleting_destructor_` (Xbox PDB):
 /// `008447e0`, then frees `this` with bit 0 of `flags`. Answers `this`.
 pub fn ni_t_map_cells_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_008447e0(e, this);
+    e.call(0x0084_47e0, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 
@@ -2278,7 +2299,7 @@ pub fn ni_t_map_sub_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_008448e0(e, this);
+    e.call(0x0084_48e0, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 
@@ -2290,7 +2311,7 @@ pub fn ni_t_map_cell_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_008449e0(e, this);
+    e.call(0x0084_49e0, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 
@@ -2298,7 +2319,7 @@ pub fn ni_t_map_cell_blocks_map_scalar_deleting_destructor(
 /// `NiTMap<TESFile *,BGSReconstructFormsInFileMap *>::_scalar_deleting_destructor_` (Xbox PDB):
 /// `00844e20`, then frees `this` with bit 0 of `flags`. Answers `this`.
 pub fn ni_t_map_file_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00844e20(e, this);
+    e.call(0x0084_4e20, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 
@@ -2481,7 +2502,7 @@ pub fn bs_simple_array_form_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00844ac0(e, this);
+    e.call(0x0084_4ac0, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 

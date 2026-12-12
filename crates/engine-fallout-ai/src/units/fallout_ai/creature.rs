@@ -22,9 +22,9 @@ pub fn creature_constructor(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + 0xa8, 0x0108_6f9c);
     e.call(0x004f_15a0, &args![this, 0x3cu32]);
     e.mem.set_u8(base + 0x1b4, 0);
-    let first = e.global::<f32>(0x0101_2054);
+    let first = engine_core::x87::x87_quiet(e.global::<f32>(0x0101_2054));
     e.mem.set_f32(base + 0x1b8, first);
-    let second = e.global::<f32>(0x0101_2054);
+    let second = engine_core::x87::x87_quiet(e.global::<f32>(0x0101_2054));
     e.mem.set_f32(base + 0x1bc, second);
     e.mem.set_u32(base + 0x140, 0);
     e.mem.set_u32(base + 0x13c, 0);

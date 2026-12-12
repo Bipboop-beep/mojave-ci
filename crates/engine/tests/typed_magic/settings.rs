@@ -378,7 +378,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[1] + 4, 0x0005_0005);
         ret(a[1])
     });
-    e.register(0x0040_37d0, |e, a| logged(e, 0x37d0, a));
     e.register(0x0048_9100, |e, a| logged(e, 0x9100, a));
     e.register(0x0040_4dc0, |e, a| {
         logged(e, 0x4dc0, a);

@@ -1413,7 +1413,10 @@ pub fn interface_manager_construct(
     e.call(HUD_EFFECT_MANAGER_CONSTRUCT, &args![base + 0x178]);
     e.call(VATS_EFFECT_MANAGER_CONSTRUCT, &args![base + 0x1dc]);
     e.call(SIMPLE_LIST_CONSTRUCT, &args![base + 0x4c4]);
-    fn_0070a8e0(e, Ptr::new(base + 0x4d4));
+    e.call(
+        0x0070_a8e0,
+        &engine_core::args![Ptr::<()>::new(base + 0x4d4)],
+    );
     with_scope_guard(e, 0x11d, |e| {
         e.set(this, InterfaceManager::field_4d0, 1.0);
         e.set(this, InterfaceManager::bFirstInit, 0);
@@ -1900,7 +1903,9 @@ pub fn interface_manager_init_second(e: &mut Engine, this: Ptr<InterfaceManager>
             e.call(FONT_MANAGER_INIT, &args![]);
         }
         let cursor = construct_new(e, OPERATOR_NEW, 0x48, |e, block| {
-            tile_image_construct(e, block.cast()).cast()
+            e.call(0x0070_b5d0, &engine_core::args![block.cast::<()>()])
+                .ptr::<()>()
+                .cast()
         })
         .addr();
         // `Tile::Init` (virtual slot 4): no parent, the name, flag 0.
@@ -6245,7 +6250,11 @@ pub fn fn_00714900(e: &mut Engine) -> u32 {
     if manager == 0 {
         return 0;
     }
-    fn_00714930(e, Ptr::new(manager + 0x190))
+    e.call(
+        0x0071_4930,
+        &engine_core::args![Ptr::<()>::new(manager + 0x190)],
+    )
+    .u32()
 }
 
 // Translated from 00714930 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6926,7 +6935,7 @@ pub fn fn_007154b0(e: &mut Engine, this: Ptr<InterfaceManager>, event: i32, key:
         } else if key == 0x1d || key == 0x9d {
             modifiers(e, Some(0xfffd), 0);
         }
-        fn_007166f0(e, this, 0);
+        e.call(0x0071_66f0, &engine_core::args![this, 0u32]);
         return 0;
     }
     if event != 1 {
@@ -6941,7 +6950,7 @@ pub fn fn_007154b0(e: &mut Engine, this: Ptr<InterfaceManager>, event: i32, key:
     if character == 0x1b && !fn_00715770(e) {
         0
     } else if character == 8 {
-        fn_007166f0(e, this, 0x8000_0000);
+        e.call(0x0071_66f0, &engine_core::args![this, 0x8000_0000u32]);
         0x8000_0000
     } else if character == 0x7c {
         0
@@ -6960,7 +6969,7 @@ pub fn fn_007154b0(e: &mut Engine, this: Ptr<InterfaceManager>, event: i32, key:
         0
     } else if let Some(&(_, code, repeats)) = TEXT_ENTRY_KEYS.iter().find(|(k, _, _)| *k == key) {
         if repeats {
-            fn_007166f0(e, this, code);
+            e.call(0x0071_66f0, &engine_core::args![this, code]);
         }
         code
     } else {

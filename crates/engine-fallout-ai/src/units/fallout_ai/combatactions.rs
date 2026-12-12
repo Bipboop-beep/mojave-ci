@@ -278,7 +278,7 @@ pub fn fn_0097c170(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
 /// constructor `0097b0b0` with `kind`, the vtable, then the list entries below
 /// (see the note above `LIST_ADD`). Returns `this`.
 pub fn fn_0097c3a0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
-    fn_0097b0b0(e, this, kind);
+    e.call(0x0097_b0b0, &engine_core::args![this, kind]);
     e.mem.set_u32(this.addr(), 0x0108_cc84);
     e.call(0x0097_c260, &engine_core::args![this, 0x3u32]);
     e.call(0x0097_c260, &engine_core::args![this, 0x12u32]);
@@ -299,7 +299,7 @@ pub fn fn_0097c3a0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
 /// constructor `0097b620` with `kind`, the vtable, then the list entries below
 /// (see the note above `LIST_ADD`). Returns `this`.
 pub fn fn_0097c560(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
-    fn_0097b620(e, this, kind);
+    e.call(0x0097_b620, &engine_core::args![this, kind]);
     e.mem.set_u32(this.addr(), 0x0108_cc9c);
     e.call(0x0097_c260, &engine_core::args![this, 0x3u32]);
     e.call(0x0097_c070, &engine_core::args![this, 0x1u32]);

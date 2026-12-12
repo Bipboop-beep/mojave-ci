@@ -23,7 +23,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 const ARRAY_VTABLE: u32 = 0x0103_d418;
 const ALLOCATE_DATA: u32 = 0x0096_afc0;
 /// The string constructor at +0x18 of a `ScriptVariable` (`004037b0`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 
 // Typed from 005e0830
 /// Sets the name (`004f8ac0` with `name`), then calls the object's vtable +0x18 with `flag` and
@@ -177,7 +176,11 @@ pub fn hand_block_to_router(e: &mut Engine, block: Ptr) -> Ptr {
 /// string at +0x18 (`004037b0`). Returns `this`.
 pub fn construct_script_variable(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x005e_28e0, zero_script_variable(e, this));
-    e.call(STRING_CONSTRUCT, &args![this.addr() + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(this.addr() + 0x18))
+    );
     this
 }
 
@@ -200,14 +203,26 @@ pub fn zero_script_variable(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn copy_script_variable(e: &mut Engine, this: Ptr, source: u32) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x005e_28e0, zero_script_variable(e, this));
-    e.call(STRING_CONSTRUCT, &args![base + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(base + 0x18))
+    );
     let id = e.mem.u32(source);
     e.mem.set_u32(base, id);
     let value = x87_load64(e.mem.u64(source + 8));
     e.mem.set_f64(base + 8, value);
     let flag = e.mem.u8(source + 0x10);
     e.mem.set_u8(base + 0x10, flag);
-    e.call(0x0050_1c10, &args![base + 0x18, source + 0x18]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1c10,
+        crate::forms::lifecycle::query(
+            e,
+            crate::word_as(base + 0x18),
+            crate::word_as(source + 0x18)
+        )
+    );
     this
 }
 
@@ -306,7 +321,11 @@ pub fn body_part_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base, BGS_BODY_PART_VTABLE);
     for offset in [0x4, 0xc, 0x14, 0x1c, 0x24] {
-        e.call(0x0040_37b0, &args![base + offset]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(base + offset))
+        );
     }
     typed_call!(
         crate::forms::FAMILY,
@@ -617,7 +636,6 @@ const HEAD_PART_VTABLE: u32 = 0x0104_64b4;
 const HEAD_PART_BASE_VTABLE: u32 = 0x0104_64a0;
 const HEAD_PART_MODEL_VTABLE: u32 = 0x0104_647c;
 /// The type-9 form's component constructors and destructors.
-const HEAD_PART_CONSTRUCT_18: u32 = 0x0040_2d00;
 const HEAD_PART_DESTRUCT_24: u32 = 0x0048_a490;
 /// Sets the form's type (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
@@ -651,7 +669,11 @@ pub fn head_part_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_3370,
         crate::forms::tesform::construct(e, crate::word_as(this))
     );
-    e.call(HEAD_PART_CONSTRUCT_18, &args![base + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x18))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_a3d0,
@@ -718,8 +740,6 @@ pub fn head_part_destruct(e: &mut Engine, this: Ptr) {
 const IDLE_MARKER_VTABLE: u32 = 0x0104_664c;
 const IDLE_MARKER_COLLECTION_VTABLE: u32 = 0x0104_6638;
 /// The idle collection's constructor, destructor and `InitItem`.
-const IDLE_COLLECTION_CONSTRUCT: u32 = 0x0047_9790;
-const IDLE_COLLECTION_DESTRUCT: u32 = 0x0047_97c0;
 /// `005e7370`, the deleting destructor the thunk at `005e7a80` jumps into.
 const THUNK_DESTRUCTOR: u32 = 0x005e_7370;
 /// The file's chunk readers: the current chunk's tag, the next chunk, the data and its sized
@@ -728,7 +748,6 @@ const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const FILE_FIXES_IDS: u32 = 0x0040_1680;
 /// The form vtable slots the load calls: the editor id read and the bounds load.
 const SET_EDITOR_ID_SLOT: u32 = 0x134;
 const LOAD_BOUNDS_SLOT: u32 = 0xe0;
@@ -752,7 +771,11 @@ pub fn idle_marker_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0050_e820,
         crate::forms::object::bound_object_construct(e, crate::word_as(this))
     );
-    e.call(IDLE_COLLECTION_CONSTRUCT, &args![base + 0x30]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_9790,
+        crate::forms::lifecycle::bgs_idle_collection_construct(e, crate::word_as(base + 0x30))
+    );
     e.mem.set_u32(base, IDLE_MARKER_VTABLE);
     e.mem.set_u32(base + 0x30, IDLE_MARKER_COLLECTION_VTABLE);
     e.call(SET_FORM_TYPE, &args![this, 0x30]);
@@ -799,7 +822,14 @@ pub fn idle_marker_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, IDLE_MARKER_VTABLE);
     e.mem
         .set_u32(base.wrapping_add(0x30), IDLE_MARKER_COLLECTION_VTABLE);
-    e.call(IDLE_COLLECTION_DESTRUCT, &args![base.wrapping_add(0x30)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_97c0,
+        crate::forms::lifecycle::bgs_idle_collection_destruct(
+            e,
+            crate::word_as(base.wrapping_add(0x30))
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0050_e9f0,
@@ -953,7 +983,15 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     {
                         let array = e.mem.u32(base.wrapping_add(0x38));
                         e.call(GET_CHUNK_DATA_SIZED, &args![file, array, bytes]);
-                        if e.call(FILE_FIXES_IDS, &args![file]).bool() {
+                        if (typed_call!(
+                            crate::forms::FAMILY,
+                            0x0040_1680,
+                            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                                e,
+                                crate::word_as(file)
+                            )
+                        ) != 0)
+                        {
                             let mut index: i32 = 0;
                             while index < i32::from(e.mem.u8(base.wrapping_add(0x35))) {
                                 let slot = e
@@ -993,7 +1031,15 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         )
                     );
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, data, 0x10u32]);
-                    if e.call(FILE_FIXES_IDS, &args![file]).bool() {
+                    if (typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1680,
+                        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                            e,
+                            crate::word_as(file)
+                        )
+                    ) != 0)
+                    {
                         typed_call!(
                             crate::forms::FAMILY,
                             0x0067_ff10,
@@ -1209,7 +1255,6 @@ const NOTE_MODEL_VTABLE: u32 = 0x0104_6850;
 const NOTE_FULL_NAME_VTABLE: u32 = 0x0104_683c;
 const NOTE_ICON_VTABLE: u32 = 0x0104_681c;
 const NOTE_SOUNDS_VTABLE: u32 = 0x0104_6808;
-const SOUNDS_DESTRUCT: u32 = 0x0047_b520;
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
 const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
@@ -1226,7 +1271,6 @@ const NOTE_SET_SOUND: u32 = 0x005e_9130;
 const NOTE_SET_SPEAKER: u32 = 0x005e_92d0;
 const NOTE_SET_TOPIC: u32 = 0x005e_9270;
 /// The component loader of a note's sound file (`TESSoundFile::SetSoundFile`).
-const SET_SOUND_FILE: u32 = 0x0048_9100;
 /// The description's loader.
 const LOAD_DESCRIPTION: u32 = 0x0048_2d50;
 const SAVE_FULL_NAME: u32 = 0x0048_7010;
@@ -1341,7 +1385,14 @@ pub fn note_destruct(e: &mut Engine, this: Ptr) {
         0x0046_ffb0,
         crate::scene::containers::list_destruct(e, crate::word_as(base.wrapping_add(0x74)))
     );
-    e.call(SOUNDS_DESTRUCT, &args![base.wrapping_add(0x60)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b520,
+        crate::forms::lifecycle::bgs_pickup_putdown_sounds_destruct(
+            e,
+            crate::word_as(base.wrapping_add(0x60))
+        )
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_2c40,
@@ -1499,7 +1550,15 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         e.call(GET_CHUNK_DATA_SIZED, &args![file, block, size]);
                         if e.call(NOTE_DATA_AS_FILE, &args![this]).u32() != 0 {
                             let sound_file = e.call(NOTE_DATA_AS_FILE, &args![this]).u32();
-                            e.call(SET_SOUND_FILE, &args![sound_file, block]);
+                            typed_call!(
+                                crate::forms::FAMILY,
+                                0x0048_9100,
+                                crate::forms::lifecycle::tessoundfile_set_sound_file(
+                                    e,
+                                    crate::word_as(sound_file),
+                                    crate::word_as(block)
+                                )
+                            );
                         }
                     });
                 }
@@ -1562,9 +1621,24 @@ pub fn note_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_8f50,
         crate::forms::component_parts::model_construct(e, crate::word_as(base + 0x30))
     );
-    e.call(0x0040_2d00, &args![base + 0x48]);
-    e.call(0x0040_2c20, &args![base + 0x54]);
-    e.call(0x0047_b4f0, &args![base + 0x60]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x48))
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2c20,
+        crate::magic::lifecycle::tes_icon_construct(e, crate::word_as(base + 0x54))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b4f0,
+        crate::forms::lifecycle::bgs_pickup_putdown_sounds_construct(
+            e,
+            crate::word_as(base + 0x60)
+        )
+    );
     e.mem.set_u32(base, NOTE_VTABLE);
     e.mem.set_u32(base + 0x30, NOTE_MODEL_VTABLE);
     e.mem.set_u32(base + 0x48, NOTE_FULL_NAME_VTABLE);
@@ -1804,7 +1878,6 @@ pub fn perk_entry_destruct(e: &mut Engine, this: Ptr) {
 /// `BGSQuestObjective`'s vtable (by its RTTI), the string and list node constructors it runs
 /// and its field reset.
 const QUEST_OBJECTIVE_VTABLE: u32 = 0x0104_7088;
-const OBJECTIVE_RESET: u32 = 0x005e_c1b0;
 
 // Typed from 005ec040
 /// Bit 0 of the byte at +0 (a condition item's comparison flags: bit 0 joins it to the next by
@@ -1826,13 +1899,21 @@ pub fn condition_item_operator(e: &mut Engine, this: Ptr) -> u32 {
 /// +0x14, then the fields reset. Answers `this`.
 pub fn quest_objective_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), QUEST_OBJECTIVE_VTABLE);
-    e.call(STRING_CONSTRUCT, &args![this.byte_add(8)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(this.byte_add(8)))
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0096_a2d0,
         crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.byte_add(0x14)))
     );
-    e.call(OBJECTIVE_RESET, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_c1b0,
+        crate::forms::lifecycle::bgsquestobjective_construct(e, crate::word_as(this))
+    );
     this
 }
 
@@ -2178,10 +2259,6 @@ const CHALLENGE_MODEL_VTABLE: u32 = 0x0104_88dc;
 const CHALLENGE_ICON_VTABLE: u32 = 0x0104_88bc;
 const CHALLENGE_DATA_VTABLE: u32 = 0x0104_88a8;
 /// The six component constructors and destructors of a challenge.
-const CHALLENGE_CONSTRUCT_TEXT: u32 = 0x0040_2d00;
-const CHALLENGE_CONSTRUCT_ICON: u32 = 0x0040_2c20;
-const CHALLENGE_CONSTRUCT_DATA: u32 = 0x0047_a130;
-const CHALLENGE_DESTRUCT_DATA: u32 = 0x0047_a1a0;
 
 // Typed from 005f4d60
 /// Whether the animation group type of the `u16` at +0x10 (`005f2440`) is 0xE4 or 0xEC to 0xEF
@@ -2221,7 +2298,11 @@ pub fn challenge_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_3370,
         crate::forms::tesform::construct(e, crate::word_as(this))
     );
-    e.call(CHALLENGE_CONSTRUCT_TEXT, &args![base + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x18))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_2c50,
@@ -2232,8 +2313,16 @@ pub fn challenge_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_cc50,
         crate::forms::component_parts::scriptable_form_construct(e, crate::word_as(base + 0x2c))
     );
-    e.call(CHALLENGE_CONSTRUCT_ICON, &args![base + 0x38]);
-    e.call(CHALLENGE_CONSTRUCT_DATA, &args![base + 0x44]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2c20,
+        crate::magic::lifecycle::tes_icon_construct(e, crate::word_as(base + 0x38))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a130,
+        crate::forms::lifecycle::bgs_message_icon_construct(e, crate::word_as(base + 0x44))
+    );
     e.mem.set_u32(base, CHALLENGE_VTABLE);
     e.mem.set_u32(base + 0x18, CHALLENGE_TEXT_VTABLE);
     e.mem.set_u32(base + 0x24, CHALLENGE_DESCRIPTION_VTABLE);
@@ -2280,7 +2369,11 @@ pub fn challenge_destruct(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    e.call(CHALLENGE_DESTRUCT_DATA, &args![base + 0x44]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a1a0,
+        crate::forms::lifecycle::bgs_message_icon_destruct(e, crate::word_as(base + 0x44))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_2c40,
@@ -2338,7 +2431,6 @@ const EMPTY_EDITOR_ID: u32 = 0x0101_1584;
 /// The editor ID setters and getters: the string assign (`004037f0`), the text getter
 /// (`00559450`) and the string destructor (`004037d0`).
 const STRING_ASSIGN: u32 = 0x0040_37f0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `BGSVoiceType`'s vtable (by its RTTI).
 const VOICE_TYPE_VTABLE: u32 = 0x0104_733c;
 /// The cast `005f02a0` and `005f02f0` do (`01186318`, `.?AVBGSVoiceType@@`).
@@ -2396,7 +2488,11 @@ pub fn voice_type_destruct(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    e.call(STRING_DESTRUCT, &args![this.byte_add(VOICE_EDITOR_ID)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.byte_add(VOICE_EDITOR_ID)))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_3630,

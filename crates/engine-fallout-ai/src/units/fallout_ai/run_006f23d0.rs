@@ -213,7 +213,7 @@ pub fn fn_006f2750(e: &mut Engine, this: Ptr, first: u32, second: u32, heap: u32
 pub fn fn_006f25d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SCRAP_ARRAY_VTABLE_0106D7EC);
     e.call(ARRAY_RELEASE_008454F0, &args![this, 1u32]);
-    fn_006f25b0(e, this);
+    e.call(0x006f_25b0, &engine_core::args![this]);
 }
 
 // Translated from 006f26f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -224,7 +224,7 @@ pub fn fn_006f25d0(e: &mut Engine, this: Ptr) {
 pub fn fn_006f26f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SCRAP_ARRAY_VTABLE_0106D814);
     e.call(ARRAY_RELEASE_008454F0, &args![this, 1u32]);
-    fn_006f26d0(e, this);
+    e.call(0x006f_26d0, &engine_core::args![this]);
 }
 
 // Translated from 006f2810 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -235,7 +235,7 @@ pub fn fn_006f26f0(e: &mut Engine, this: Ptr) {
 pub fn fn_006f2810(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SCRAP_ARRAY_VTABLE_0106D83C);
     e.call(ARRAY_RELEASE_008454F0, &args![this, 1u32]);
-    fn_006f27f0(e, this);
+    e.call(0x006f_27f0, &engine_core::args![this]);
 }
 
 /// This unit's translated functions, by exe address.

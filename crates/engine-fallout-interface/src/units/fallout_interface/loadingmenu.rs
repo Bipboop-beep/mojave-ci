@@ -1754,7 +1754,7 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
                 );
                 let screen = new_load_screen(e, this);
                 add_load_screen(e, this, LIST_ADD, screen);
-                fn_0078a910(e, index.addr(), 0);
+                e.call(0x0078_a910, &engine_core::args![index.addr(), 0u32]);
             }
         });
     } else {
@@ -3078,8 +3078,14 @@ pub fn loading_menu_thread_loading_menu_thread(
 ) -> Ptr<LoadingMenuThread> {
     e.call(BS_THREAD_NEW, &args![this]);
     e.set(this, LoadingMenuThread::vtable, THREAD_VTABLE);
-    fn_0078d3b0(e, Ptr::new(this.addr() + BACKGROUND_SEMAPHORE));
-    fn_0078d3b0(e, Ptr::new(this.addr() + MAIN_SEMAPHORE));
+    e.call(
+        0x0078_d3b0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + BACKGROUND_SEMAPHORE)],
+    );
+    e.call(
+        0x0078_d3b0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + MAIN_SEMAPHORE)],
+    );
     e.set(this, LoadingMenuThread::bFlagSuspend, 0u8);
     e.set(this, LoadingMenuThread::bFlagSuspended, 0u8);
     e.set(this, LoadingMenuThread::bExit, 0u8);

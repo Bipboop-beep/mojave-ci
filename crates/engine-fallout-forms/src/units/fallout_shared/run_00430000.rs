@@ -32,7 +32,7 @@ pub fn fn_00430000(e: &mut Engine, _this: Ptr, array: u32, count: u32) {
             )
             .u32();
         if place != 0 {
-            fn_004300a0(e, Ptr::new(place));
+            e.call(0x0043_00a0, &engine_core::args![Ptr::<()>::new(place)]);
         }
         index += 1;
     }

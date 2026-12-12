@@ -1662,7 +1662,7 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
         e.call(QUEUED_TEXTURE_SET_FLAG_1, &args![this, 1u32]);
         let texture = ni_pointer_get(e, slot);
         let state = fn_0043c430(e, texture);
-        if state == 3 && !fn_0043c3d0(e, this) {
+        if state == 3 && !e.call(0x0043_c3d0, &engine_core::args![this]).bool() {
             let texture = ni_pointer_get(e, slot);
             e.vcall(texture.addr(), 0x8c, &args![]);
         }
@@ -1676,7 +1676,7 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
         // Slot 0x18 of the file: its name.
         let name = e.vcall(file.addr(), 0x18, &args![]).u32();
         let saved = fn_0043c410(e);
-        if fn_0043c3d0(e, this) {
+        if e.call(0x0043_c3d0, &engine_core::args![this]).bool() {
             fn_0043c3f0(e, 1);
         }
         if e.call(STRSTR, &args![name, ENVIRONMENT_MAP_SUFFIX]).u32() != 0 {
@@ -1837,7 +1837,7 @@ pub fn queued_texture_finish(e: &mut Engine, this: Ptr<QueuedTexture>) {
 /// The common end of `Finish` and `Cancel`: a texture with a file entry that
 /// is in the map of queued textures (flag bit 4) is removed from it.
 pub(crate) fn leave_texture_map(e: &mut Engine, this: Ptr<QueuedTexture>) {
-    if queued_file_entry(e, this) != 0 && fn_0043c630(e, this) {
+    if queued_file_entry(e, this) != 0 && e.call(0x0043_c630, &engine_core::args![this]).bool() {
         fn_0043c100(e, this, 0);
         let file_entry = queued_file_entry(e, this);
         let owner = e.global::<u32>(FILE_MAP_OWNER);
@@ -2041,7 +2041,7 @@ pub fn queued_model_generate_key(e: &mut Engine, this: Ptr<QueuedModel>) {
 /// the task queue (slot `0x48`), any other goes through
 /// `QueuedFile::CheckFinished`.
 pub fn queued_model_check_finished(e: &mut Engine, this: Ptr<QueuedModel>) {
-    if !fn_0043caf0(e, this) {
+    if !e.call(0x0043_caf0, &engine_core::args![this]).bool() {
         e.call(QUEUED_FILE_CHECK_FINISHED, &args![this]);
     } else if fn_0043caa0(e, this) {
         if e.call(STATE_IS_ZERO, &args![this]).bool() {
@@ -2217,12 +2217,12 @@ pub(crate) fn queued_model_run_in_context(e: &mut Engine, this: Ptr<QueuedModel>
             let name = model_file_name(e, this);
             create = e.call(BS_STREAM_LOAD, &args![stream, name, file]).bool();
         }
-        if create || fn_0043cf90(e, this) {
+        if create || e.call(0x0043_cf90, &engine_core::args![this]).bool() {
             let block = e.call(MEMORY_ALLOC, &args![0x10u32]).u32();
             let mut model = 0;
             if block != 0 {
-                let force = fn_0043cfb0(e, this);
-                let prepare = fn_0043cf40(e, this);
+                let force = e.call(0x0043_cfb0, &engine_core::args![this]).bool();
+                let prepare = e.call(0x0043_cf40, &engine_core::args![this]).bool();
                 let name = model_file_name(e, this);
                 model = model_model(e, Ptr::new(block), name, stream, prepare as u8, force as u8)
                     .addr();
@@ -2368,11 +2368,11 @@ pub fn queued_model_finish(e: &mut Engine, this: Ptr<QueuedModel>) {
 pub(crate) fn queued_model_finish_in_context(e: &mut Engine, this: Ptr<QueuedModel>) {
     let slot = model_pointer(this);
     if !ni_pointer_get(e, slot).is_null() {
-        if fn_0043d490(e, this) {
+        if e.call(0x0043_d490, &engine_core::args![this]).bool() {
             let model = ni_pointer_get(e, slot);
             e.call(ADD_REFERENCE, &args![model]);
         }
-        if !fn_0043d4b0(e, this) {
+        if !e.call(0x0043_d4b0, &engine_core::args![this]).bool() {
             let model = ni_pointer_get(e, slot);
             if !fn_0043b230(e, model).is_null() {
                 let model = ni_pointer_get(e, slot);
@@ -3131,9 +3131,14 @@ pub fn fn_0043db30(
 /// the priority of the current key ([`fn_0043cc80`], low byte) and the next
 /// value of the first counter ([`fn_0043dc10`], low word).
 pub fn io_task_generate_key(e: &mut Engine, this: Ptr<IOTask>) {
-    let first = fn_0043dc10(e, this.cast()) & 0xffff;
+    let first = e
+        .call(0x0043_dc10, &engine_core::args![this.cast::<()>()])
+        .u32()
+        & 0xffff;
     let priority = fn_0043cc80(e, this) as u8;
-    let second = fn_0043dc30(e, this.cast());
+    let second = e
+        .call(0x0043_dc30, &engine_core::args![this.cast::<()>()])
+        .u32();
     fn_0043dbb0(e, this, 3, second, priority, first as u16);
 }
 
@@ -3483,7 +3488,8 @@ pub fn fn_0043e480(e: &mut Engine, this: Ptr<QueuedKF>, flag: u8) {
 /// `0x28` (`CheckFinished`) is called.
 pub fn queued_kf_finish(e: &mut Engine, this: Ptr<QueuedKF>) {
     let slot = kf_model_pointer(this);
-    if !ni_pointer_get(e, slot).is_null() && !fn_0043e530(e, this) {
+    if !ni_pointer_get(e, slot).is_null() && !e.call(0x0043_e530, &engine_core::args![this]).bool()
+    {
         let model = ni_pointer_get(e, slot);
         let name = kf_file_name(e, this);
         let owner = e.global::<u32>(FILE_MAP_OWNER);
@@ -3720,7 +3726,7 @@ pub fn queued_replacement_kf_finish(e: &mut Engine, this: Ptr<QueuedReplacementK
     if !ni_pointer_get(e, model_slot).is_null() && !e.call(TASK_STATE_IS_6, &args![this]).bool() {
         let owner = e.get(this, QueuedReplacementKF::pOwner);
         if !owner.is_null() {
-            fn_0043e990(e, owner.cast());
+            e.call(0x0043_e990, &engine_core::args![owner.cast::<()>()]);
         }
         iomanager_add_post_process_task(e, this.cast());
     }
@@ -4518,7 +4524,7 @@ pub fn queued_helmet_finish(e: &mut Engine, this: Ptr<QueuedHelmet>) {
 /// stack frame (the scope guard, two `NiPointer`s, the four face coordinates
 /// and two matrices) are one block here.
 pub fn queued_helmet_check_finished(e: &mut Engine, this: Ptr<QueuedHelmet>) {
-    if !fn_0043fab0(e, this) {
+    if !e.call(0x0043_fab0, &engine_core::args![this]).bool() {
         e.call(QUEUED_FILE_CHECK_FINISHED, &args![this]);
         return;
     }

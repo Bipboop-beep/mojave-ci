@@ -784,8 +784,6 @@ const FORM_STRING: u32 = 0x0044_0e30;
 /// (`00eca38d`).
 const GET_OWNER_TOPIC: u32 = 0x0061_a310;
 const TOPIC_QUEST: u32 = 0x0061_9d00;
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const GET_INFO_DISPLAY_TEXT: u32 = 0x0061_e2b0;
 const SPRINTF: u32 = 0x00ec_623a;
 const SNPRINTF: u32 = 0x00ec_a38d;
@@ -832,7 +830,11 @@ fn describe_owner(e: &mut Engine, owner: u32, buffer: Ptr, bounded: bool) {
             0
         };
         e.with_stack(8, |e, text| {
-            e.call(STRING_CONSTRUCT, &args![text]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37b0,
+                crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+            );
             e.call(GET_INFO_DISPLAY_TEXT, &args![info, text, 0u32]);
             let topic_id = if topic != 0 {
                 typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, topic))
@@ -868,7 +870,11 @@ fn describe_owner(e: &mut Engine, owner: u32, buffer: Ptr, bounded: bool) {
                     topic_id,
                 ],
             );
-            e.call(STRING_DESTRUCT, &args![text]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
         });
     } else {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
@@ -986,7 +992,12 @@ pub fn condition_item_save(e: &mut Engine, this: Ptr) {
 pub fn condition_item_load(e: &mut Engine, this: Ptr, file: Ptr) {
     if !file.is_null() && e.call(0x0047_26b0, &args![file]).u32() == CHUNK_CTDA {
         e.call(0x0047_2890, &args![file, this, ITEM_SIZE]);
-        if e.call(0x0040_1680, &args![file]).u8() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1680,
+            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+        ) != 0
+        {
             typed_call!(FAMILY, 0x0068_1170, condition_swap(e, this));
         }
     }

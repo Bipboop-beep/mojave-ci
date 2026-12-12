@@ -74,7 +74,6 @@ const MODIFIER_GET: u32 = 0x0093_7730;
 const MODIFIER_ADJUST: u32 = 0x0093_7480;
 const MODIFIER_SAVE_GAME_BUFFER: u32 = 0x0093_7b50;
 const MODIFIER_COPY: u32 = 0x0093_7160;
-const MODIFIER_DESTRUCTOR: u32 = 0x0093_7030;
 const MODIFIER_GET_SAVE_SIZE: u32 = 0x0093_7ab0;
 const MODIFIER_SAVE_GAME: u32 = 0x0093_78d0;
 const MODIFIER_LOAD_GAME: u32 = 0x0093_79c0;
@@ -287,7 +286,11 @@ pub fn copy(e: &mut Engine, this: Ptr, other: Ptr) {
 /// (`00937030`), then `LowProcess`'s destructor (`00906fe0`).
 pub fn destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MIDDLE_LOW_PROCESS_VTABLE);
-    e.call(MODIFIER_DESTRUCTOR, &args![temporary_modifiers(this)]);
+    typed_call!(
+        FAMILY,
+        0x0093_7030,
+        super::lifecycle::destruct_2(e, crate::word_as(temporary_modifiers(this)))
+    );
     typed_call!(FAMILY, 0x0090_6fe0, low_process::destructor(e, this));
 }
 

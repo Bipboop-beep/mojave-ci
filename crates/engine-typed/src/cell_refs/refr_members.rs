@@ -145,7 +145,6 @@ const FORM_FLAG_8000000: u32 = 0x0800_0000;
 const FADE_NODE_REFERENCE: u32 = 0xcc;
 /// `BSMultiBoundRoom`'s joined multi-bound list (+0xd0) and its add at the tail.
 const JOINED_MULTI_BOUNDS: u32 = 0xd0;
-const LIST_ADD_TAIL: u32 = 0x0057_c590;
 const POINTER_SIZE: u32 = 4;
 /// The reference's `pLoadedData` (+0x64) and `LOADED_REF_DATA::iFlags` (+0x10).
 const LOADED_DATA: u32 = 0x64;
@@ -801,9 +800,14 @@ pub fn add_joined_multi_bound(e: &mut Engine, this: u32, multi_bound: u32) {
             0x0063_3c90,
             animation::queued::pointer_init(e, pointer, Ptr::new(multi_bound))
         );
-        e.call(
-            LIST_ADD_TAIL,
-            &args![this.wrapping_add(JOINED_MULTI_BOUNDS), pointer.addr()],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_c590,
+            crate::cell_refs::lifecycle::ni_t_pointer_list_base_add_tail(
+                e,
+                crate::word_as(this.wrapping_add(JOINED_MULTI_BOUNDS)),
+                pointer.addr()
+            )
         );
         typed_call!(
             dispatch::FAMILY,

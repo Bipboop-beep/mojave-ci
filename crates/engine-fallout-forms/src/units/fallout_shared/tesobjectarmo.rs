@@ -274,7 +274,8 @@ pub fn fn_00512fd0(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         }
                         let block = e.call(ALLOCATE, &args![0xcu32]).u32();
                         let entry = if block != 0 {
-                            fn_00513d60(e, Ptr::new(block)).addr()
+                            e.call(0x0051_3d60, &engine_core::args![Ptr::<()>::new(block)])
+                                .u32()
                         } else {
                             0
                         };

@@ -1094,7 +1094,11 @@ pub fn register_form_model(e: &mut Engine, this: u32, reference: u32) {
         }
     }
     if form_type(e, this) == 0x2a {
-        e.call(0x0060_3bb0, &args![this]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0060_3bb0,
+            crate::forms::lifecycle::tesnpc_invoke_field_1c4(e, crate::word_as(this))
+        );
     }
 }
 

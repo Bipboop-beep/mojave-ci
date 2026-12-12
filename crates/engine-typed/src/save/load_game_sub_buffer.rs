@@ -22,7 +22,6 @@ const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// `__ehvec_ctor` (`00ec782f`, CRT): constructs an array of elements.
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 /// `00435b20` (thiscall): releases the sub-buffer's data and clears it.
-const SUB_BUFFER_FREE: u32 = 0x0043_5b20;
 
 /// The save-load manager singleton pointer.
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
@@ -48,7 +47,6 @@ const WARNING_NOT_A_REFERENCE_FOR_CONTROLLER: u32 = 0x0108_2130;
 const WARNING_NOT_AN_ACTOR: u32 = 0x0108_2178;
 const WARNING_NO_CHAR_CONTROLLER: u32 = 0x0108_21d0;
 /// `008a8150` (thiscall, `RET 4`): the load-form buffer's version setter.
-const LOAD_FORM_BUFFER_SET_VERSION: u32 = 0x008a_8150;
 
 // Typed from 00865570
 pub fn append_bytes(e: &mut Engine, this: Ptr, source: Ptr, size: u32, no_separator: u8) {
@@ -230,7 +228,14 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
                 match kind {
                     0 => {
                         if frees != 0 {
-                            e.call(SUB_BUFFER_FREE, &args![sub_buffer]);
+                            typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x0043_5b20,
+                                crate::cell_refs::lifecycle::extradataobjects_release(
+                                    e,
+                                    crate::word_as(sub_buffer)
+                                )
+                            );
                         } else if reference != 0 {
                             let data = typed_call!(
                                 leaf::FAMILY,
@@ -257,7 +262,14 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
                         }
                     }
                     1 => {
-                        e.call(SUB_BUFFER_FREE, &args![sub_buffer]);
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0043_5b20,
+                            crate::cell_refs::lifecycle::extradataobjects_release(
+                                e,
+                                crate::word_as(sub_buffer)
+                            )
+                        );
                     }
                     2 if reference != 0 => {
                         let data =
@@ -473,7 +485,14 @@ pub fn fn_00865220(e: &mut Engine, this: Ptr) {
                         Ptr::new(sub_buffer)
                     )
                 );
-                e.call(SUB_BUFFER_FREE, &args![sub_buffer]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_5b20,
+                    crate::cell_refs::lifecycle::extradataobjects_release(
+                        e,
+                        crate::word_as(sub_buffer)
+                    )
+                );
             }
         });
         e.call(BASE_TEARDOWN, &args![map]);
@@ -647,7 +666,15 @@ pub fn bgs_load_game_sub_buffer_create_load_form_buffer(
         crate::dispatch::refs::set_date(e, crate::word_as(buffer), crate::word_as(form))
     );
     let version = u32::from(e.mem.u8(data));
-    e.call(LOAD_FORM_BUFFER_SET_VERSION, &args![buffer, version]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x008a_8150,
+        crate::dispatch::lifecycle::set_field_1c(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(version)
+        )
+    );
     e.with_stack(4, |e, size| {
         let data = e.mem.u32(this.addr());
         let read = typed_call!(

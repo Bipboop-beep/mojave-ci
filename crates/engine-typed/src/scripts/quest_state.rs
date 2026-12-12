@@ -49,7 +49,6 @@ const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_GET_CHUNK_DWORD: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_SWAP_FLAG: u32 = 0x0040_1680;
 /// The stage item list of a stage (`00717e50`), the item's script (`0048d150`) and the script's
 /// header (`00500940`, `this + 0x18`).
 const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
@@ -700,7 +699,12 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             break;
         }
     }
-    if e.call(FILE_SWAP_FLAG, &args![file]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1680,
+        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+    ) != 0)
+    {
         typed_call!(
             FAMILY,
             0x0060_ce80,

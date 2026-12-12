@@ -552,7 +552,10 @@ pub fn fn_009f7410(e: &mut Engine, this: Ptr) {
         e.call(NI_POINTER_ASSIGN_0066B0D0, &args![pointer, 0u32]);
     }
     e.call(NI_POINTER_DESTRUCT_0045CEC0, &args![pointer]);
-    fn_009f8b10(e, Ptr::new(base + THREAT_INFO_LIST));
+    e.call(
+        0x009f_8b10,
+        &engine_core::args![Ptr::<()>::new(base + THREAT_INFO_LIST)],
+    );
     e.call(PACKAGE_DESTRUCT_006708B0, &args![this]);
 }
 

@@ -674,7 +674,10 @@ pub fn fn_0068ad20(
             PLANE_ELEMENT_CONSTRUCTOR
         ],
     );
-    fn_0068eb00(e, Ptr::new(t + Decal::pNewIndexMap.off));
+    e.call(
+        0x0068_eb00,
+        &engine_core::args![Ptr::<()>::new(t + Decal::pNewIndexMap.off)],
+    );
     e.call(
         NI_POINTER_CONSTRUCT,
         &args![t + Decal::spTargetNode.off, 0u32],
@@ -797,7 +800,10 @@ pub fn bstempeffectsimpledecal_destructor(e: &mut Engine, this: Ptr<Decal>) {
         e.set_global(VALID_DECAL_COUNT, count);
     }
     e.call(NI_POINTER_RELEASE, &args![t + Decal::spTargetNode.off]);
-    fn_0068eb30(e, Ptr::new(t + Decal::pNewIndexMap.off));
+    e.call(
+        0x0068_eb30,
+        &engine_core::args![Ptr::<()>::new(t + Decal::pNewIndexMap.off)],
+    );
     e.call(NI_POINTER_RELEASE, &args![t + Decal::sp3D.off]);
     e.call(NI_POINTER_RELEASE, &args![t + Decal::spQueryTexture.off]);
     e.call(BASE_DESTRUCT, &args![this]);
@@ -1509,7 +1515,10 @@ pub fn bstempeffectsimpledecal_update(e: &mut Engine, this: Ptr<Decal>, delta: f
         if property != 0 {
             let current = e.call(MATERIAL_GET_ALPHA, &args![property]).f64();
             if alpha as f64 != current {
-                fn_0068c9f0(e, Ptr::new(property), alpha);
+                e.call(
+                    0x0068_c9f0,
+                    &engine_core::args![Ptr::<()>::new(property), alpha],
+                );
             }
         }
         return true;
@@ -1527,6 +1536,7 @@ pub fn bstempeffectsimpledecal_update(e: &mut Engine, this: Ptr<Decal>, delta: f
 /// property's alpha, from `Update`) and calls `004bc480` with 1 (which
 /// increments the word at `+0x44`).
 pub fn fn_0068c9f0(e: &mut Engine, this: Ptr, value: f32) {
+    let value = engine_core::x87::x87_quiet(value);
     e.mem.set_f32(this.addr() + 0x3c, value);
     e.call(MARK_CHANGED, &args![this, 1u32]);
 }

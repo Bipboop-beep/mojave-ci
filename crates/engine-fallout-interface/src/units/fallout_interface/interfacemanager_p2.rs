@@ -1549,7 +1549,10 @@ pub fn fn_00719290(e: &mut Engine, this: Ptr<HardSystemColor>, flags: u32) -> Pt
 /// destructor ([`fn_00719230`]).
 pub fn fn_007192c0(e: &mut Engine, this: Ptr<HardSystemColor>) {
     e.mem.set_u32(this.addr(), HARD_SYSTEM_COLOR_VTABLE);
-    fn_00719230(e, Ptr::new(this.addr()));
+    e.call(
+        0x0071_9230,
+        &engine_core::args![Ptr::<()>::new(this.addr())],
+    );
 }
 
 // Translated from 007192e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1603,7 +1606,10 @@ pub fn fn_00719360(e: &mut Engine, this: Ptr<SoftSystemColor>, flags: u32) -> Pt
 /// destructor ([`fn_00719230`]).
 pub fn fn_00719390(e: &mut Engine, this: Ptr<SoftSystemColor>) {
     e.mem.set_u32(this.addr(), SOFT_SYSTEM_COLOR_VTABLE);
-    fn_00719230(e, Ptr::new(this.addr()));
+    e.call(
+        0x0071_9230,
+        &engine_core::args![Ptr::<()>::new(this.addr())],
+    );
 }
 
 // Translated from 007193b0 (decompiled, FalloutNV.exe 1.4.0.525)

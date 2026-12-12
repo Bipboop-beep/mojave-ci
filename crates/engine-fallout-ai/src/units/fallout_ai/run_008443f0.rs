@@ -130,7 +130,7 @@ pub fn fn_00844560(e: &mut Engine, this: Ptr, second: u32) -> Ptr {
 /// then the item goes to `006b8310` on the allocator `+0xc`.
 pub fn fn_00844520(e: &mut Engine, this: Ptr<NiTMap>, item: u32) {
     e.with_stack(8, |e, value| {
-        fn_00844560(e, value, 0);
+        e.call(0x0084_4560, &engine_core::args![value, 0u32]);
         let first = e.mem.u32(value.addr());
         e.mem.set_u32(item + ITEM_VALUE, first);
         let second = e.mem.u32(value.addr() + 4);

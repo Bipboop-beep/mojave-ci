@@ -21,7 +21,6 @@ use engine_core::{args, typed_call, Engine};
 /// `006e6da0(size, element)` (cdecl): the placement `operator new` run on each 6-byte element.
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
 /// `00401680(file)`: whether the file being read has the other byte order.
-const FILE_SWAPS: u32 = 0x0040_1680;
 /// The `TES` singleton pointer.
 const TES_SINGLETON: u32 = 0x011d_ea10;
 /// `NavMeshTriangleEdgePortal::Load` (`0069dfd0`, thiscall `(portal, info map, file, data)`).
@@ -113,7 +112,12 @@ fn load_portal(e: &mut Engine, this: u32, file: Ptr, data: u32) {
 pub fn edge_extra_info_load(e: &mut Engine, this: Ptr, file: Ptr, data: u32) {
     let kind = e.mem.u32(data);
     e.mem.set_u32(this.addr(), kind);
-    if e.call(FILE_SWAPS, &args![file]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1680,
+        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+    ) != 0)
+    {
         typed_call!(
             crt::FAMILY,
             0x0040_1080,

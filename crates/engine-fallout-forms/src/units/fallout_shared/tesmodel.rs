@@ -371,25 +371,29 @@ pub fn tes_texture_list_load_from_buffer(
             let second = keys.addr() + 8;
             let word = e.mem.u32(record + 4);
             let bytes = [0, 1, 2, 3].map(|i| e.mem.u8(record + i));
-            fn_00489860(
-                e,
-                Ptr::new(first),
-                bytes[0],
-                bytes[1],
-                bytes[2],
-                bytes[3],
-                word,
+            e.call(
+                0x0048_9860,
+                &engine_core::args![
+                    Ptr::<()>::new(first),
+                    bytes[0],
+                    bytes[1],
+                    bytes[2],
+                    bytes[3],
+                    word
+                ],
             );
             let word = e.mem.u32(record + 0x14);
             let bytes = [0x10, 0x11, 0x12, 0x13].map(|i| e.mem.u8(record + i));
-            fn_00489860(
-                e,
-                Ptr::new(second),
-                bytes[0],
-                bytes[1],
-                bytes[2],
-                bytes[3],
-                word,
+            e.call(
+                0x0048_9860,
+                &engine_core::args![
+                    Ptr::<()>::new(second),
+                    bytes[0],
+                    bytes[1],
+                    bytes[2],
+                    bytes[3],
+                    word
+                ],
             );
             e.call(FIND_FILE_ENTRY, &args![1u32, second, first, 0u32])
                 .u32()

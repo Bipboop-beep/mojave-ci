@@ -35,7 +35,6 @@ const STREAMED_FIELDS: [(u32, u32); 10] = [
 /// constraint counter, the heap allocate (`00aa13e0`), the clone lock and unlock, the memory
 /// manager and its allocate, the base copy members (`00c89730`), the cinfo adoption
 /// (`00c89c80`), the cinfo base routines and the constraint destructor body (`00c89640`).
-const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
 const CONSTRAINT_BASE_VTABLE: u32 = 0x0108_febc;
 const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -54,7 +53,11 @@ fn construct_constraint(e: &mut Engine, block: u32) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(CONSTRAINT_CONSTRUCT, &args![block]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(block))
+    );
     e.mem.set_u32(block, CONSTRAINT_BASE_VTABLE);
     e.mem.set_u32(block + 0xc, 0);
     bump(e, CONSTRAINT_COUNT);

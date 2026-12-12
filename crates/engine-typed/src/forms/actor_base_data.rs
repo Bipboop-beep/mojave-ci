@@ -48,7 +48,6 @@ const EXTRA_LIST_CLEAR_A: u32 = 0x0041_aeb0;
 const EXTRA_LIST_CLEAR_B: u32 = 0x0041_af50;
 const TLS_FLAG_ONE_SET: u32 = 0x0046_23f0;
 const CREATE_FORM_OF_TYPE: u32 = 0x0046_5110;
-const TES_CONTAINER_CONSTRUCT: u32 = 0x0048_1610;
 const TES_CONTAINER_DESTRUCT: u32 = 0x0048_1680;
 const TES_CONTAINER_SIZE: u32 = 0x0c;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -547,7 +546,11 @@ pub fn apply_template(e: &mut Engine, this: u32, actor: u32) {
         return;
     }
     e.with_stack(TES_CONTAINER_SIZE, |e, container| {
-        e.call(TES_CONTAINER_CONSTRUCT, &args![container]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1610,
+            crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(container))
+        );
         typed_call!(
             FAMILY,
             0x0048_8350,

@@ -19,7 +19,6 @@ use engine_core::{args, Engine};
 /// `bhkSerializable::Kill` (`00c876a0`), the `bhkSphereRepShape` destructor body (`00ca0540`)
 /// and its `GetViewerStrings` (`00ca05b0`).
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const SPHERE_REP_SHAPE_DESTRUCT: u32 = 0x00ca_0540;
 const SPHERE_REP_SHAPE_GET_VIEWER_STRINGS: u32 = 0x00ca_05b0;
 /// `bhkShape`'s `CopyCinfo` (`00c84e20`), `LoadBinary` (`00c84d00`) and `SaveBinary`
 /// (`00c84d50`).
@@ -94,7 +93,11 @@ pub fn bhk_convex_shape_destructor(e: &mut Engine, this: Ptr) {
     e.call(SERIALIZABLE_KILL, &args![this]);
     let count = e.global::<u32>(CONVEX_SHAPE_COUNT);
     e.set_global(CONVEX_SHAPE_COUNT, count.wrapping_sub(1));
-    e.call(SPHERE_REP_SHAPE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_0540,
+        crate::havok::lifecycle::bhk_sphere_rep_shape_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c9fb70

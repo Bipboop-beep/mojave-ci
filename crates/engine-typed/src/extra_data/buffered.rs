@@ -78,10 +78,7 @@ const MODEL_SWAP_INDEX: u32 = 0x0047_5920;
 const MODEL_SWAP_OF_INDEX: u32 = 0x0047_59a0;
 const MAGIC_ITEM_ID: u32 = 0x0040_a1e0;
 const MAGIC_ITEM_OF: u32 = 0x0040_a250;
-const TELEPORT_SAVE: u32 = 0x0043_aa40;
-const TELEPORT_LOAD: u32 = 0x0043_aaa0;
 const TELEPORT_NEW: u32 = 0x0043_a160;
-const STRING_DROP: u32 = 0x0040_37d0;
 const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
 const SET_SELF_DAMAGE: u32 = 0x0047_7ce0;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
@@ -752,7 +749,15 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
         }
         0x2b => {
             let data = word_at(e, extra, 0x0c);
-            e.call(TELEPORT_SAVE, &args![data, buffer]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_aa40,
+                crate::cell_refs::lifecycle::door_teleport_data_save_game_ov2(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(buffer)
+                )
+            );
         }
         // The actor cause: its handle's object's word at +0x14 (`00825c00`), -1 for none.
         0x60 => {
@@ -837,7 +842,11 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
                             0u32
                         )
                     );
-                    e.call(STRING_DROP, &args![text]);
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_37d0,
+                        crate::magic::lifecycle::destruct(e, crate::word_as(text))
+                    );
                 });
             }
         }
@@ -1336,7 +1345,15 @@ fn load_payload(
                 e.mem.set_u32(extra.wrapping_add(0x0c), data);
             }
             let data = word_at(e, extra, 0x0c);
-            e.call(TELEPORT_LOAD, &args![data, buffer]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_aaa0,
+                crate::cell_refs::lifecycle::door_teleport_data_load_game_ov2(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(buffer)
+                )
+            );
         }
         // The actor cause: a 4-byte id turned into a handle; removed when it names nothing.
         0x60 => {

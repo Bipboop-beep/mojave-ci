@@ -138,7 +138,6 @@ const RESULTS_CAPTION_SETTINGS: [u32; 4] = [0x011d_309c, 0x011d_4f3c, 0x011d_2ab
 const CAPS_FORM_ID: u32 = 0xf;
 /// `ExtraDataList`-style container entry calls (`00481610` init, `004818e0` fill,
 /// `004821a0` set actor, `00481680` destroy).
-const ENTRY_INIT: u32 = 0x0048_1610;
 const ENTRY_FILL: u32 = 0x0048_18e0;
 const ENTRY_SET_ACTOR: u32 = 0x0048_21a0;
 const ENTRY_DESTROY: u32 = 0x0048_1680;
@@ -1228,7 +1227,6 @@ pub fn fn_007531e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 const CARD_LIST_COUNT: u32 = 0x005a_e380;
 /// `BSSimpleArray::AddUninitialized`-like append (`this`, address of the element): `007cb2e0`.
 /// Sorts a `BSSimpleArray` with `qsort` (`this`, compare function): `00729970`.
-const ARRAY_SORT: u32 = 0x0072_9970;
 /// The compare function the deck is sorted with.
 const DECK_COMPARE: u32 = 0x0059_ae10;
 /// The data handler (`TESDataHandler *` global, `011c3f2c`).
@@ -1348,7 +1346,15 @@ pub fn caravan_menu_prepare_caravan_data(e: &mut Engine, this: Ptr<CaravanMenu>)
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
     }
-    e.call(ARRAY_SORT, &args![this.addr() + DECK_ARRAY, DECK_COMPARE]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_9970,
+        crate::interface::lifecycle::recipemenu_invoke_qsort(
+            e,
+            crate::word_as(this.addr() + DECK_ARRAY),
+            crate::word_as(DECK_COMPARE)
+        )
+    );
     let total = e.get(this, CaravanMenu::iTotalCards);
     let jump = if total / 10 > 10 { total / 10 } else { 10 };
     e.set(this, CaravanMenu::iJumpAmount, jump);
@@ -1433,7 +1439,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
         );
         pay_from_entries(e, changes, &mut remaining, |e, form, count, node| {
             e.with_stack(0xc, |e, entry| {
-                e.call(ENTRY_INIT, &args![entry]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_1610,
+                    crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(entry))
+                );
                 e.call(ENTRY_FILL, &args![entry, form, count, 0u32]);
                 let player = e.global::<u32>(PLAYER);
                 e.call(ENTRY_SET_ACTOR, &args![entry, player, 0u32]);
@@ -1450,7 +1460,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
             e.with_stack(0x18, |e, frame| {
                 let entry = frame.addr();
                 let change = frame.addr() + 0xc;
-                e.call(ENTRY_INIT, &args![entry]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_1610,
+                    crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(entry))
+                );
                 let caps = engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0048_39c0,
@@ -1506,7 +1520,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
         );
         pay_from_entries(e, changes, &mut remaining, |e, form, count, _node| {
             e.with_stack(0xc, |e, entry| {
-                e.call(ENTRY_INIT, &args![entry]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_1610,
+                    crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(entry))
+                );
                 e.call(ENTRY_FILL, &args![entry, form, count, 0u32]);
                 let challenger = e.mem.u32(menu + CHALLENGER);
                 e.call(ENTRY_SET_ACTOR, &args![entry, challenger, 0u32]);
@@ -1517,7 +1535,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
         });
         if remaining != 0 {
             e.with_stack(0xc, |e, entry| {
-                e.call(ENTRY_INIT, &args![entry]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_1610,
+                    crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(entry))
+                );
                 let caps = engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0048_39c0,

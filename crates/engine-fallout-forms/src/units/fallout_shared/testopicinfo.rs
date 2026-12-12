@@ -853,7 +853,8 @@ pub fn fn_0061ccd0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     if kind == 1 {
         let block = e.call(OPERATOR_NEW, &args![CONVERSATION_SIZE]).u32();
         let data = if block != 0 {
-            fn_0061ce40(e, Ptr::new(block)).addr()
+            e.call(0x0061_ce40, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };
@@ -1344,7 +1345,8 @@ pub fn fn_0061e180(e: &mut Engine, this: Ptr, value: u32) {
     let make = |e: &mut Engine| {
         let block = e.call(OPERATOR_NEW, &args![CONVERSATION_SIZE]).u32();
         let data = if block != 0 {
-            fn_0061ce40(e, Ptr::new(block)).addr()
+            e.call(0x0061_ce40, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };

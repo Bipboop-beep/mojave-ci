@@ -179,7 +179,7 @@ pub fn fn_004de4a0(e: &mut Engine) {
     let instance = if block.is_null() {
         0
     } else {
-        ini_pref_setting_collection_construct(e, block).addr()
+        e.call(0x004d_e530, &engine_core::args![block]).u32()
     };
     e.mem
         .set_u32(INI_PREF_SETTING_COLLECTION_INSTANCE, instance);

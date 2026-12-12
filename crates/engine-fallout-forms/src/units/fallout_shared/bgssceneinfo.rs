@@ -497,7 +497,7 @@ pub fn fn_004a7d20(e: &mut Engine, this: Ptr<BGSSceneInfo>, cell: u32) {
 
     e.call(MAP_REMOVE_ALL, &args![reference_map]);
     e.call(REFERENCE_FLAG_MAP_DESTROY, &args![reference_map]);
-    fn_004a9970(e, cell_map);
+    e.call(0x004a_9970, &engine_core::args![cell_map]);
     e.mem.free(flag);
     e.mem.free(reference_map);
     e.mem.free(cell_map.addr());
@@ -1119,7 +1119,7 @@ pub fn ni_t_map_tes_object_cell_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004a9970(e, this);
+    e.call(0x004a_9970, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1345,7 +1345,7 @@ pub fn fn_004a9c50(e: &mut Engine, this: Ptr<NiTMap>, buckets: u32) -> Ptr<NiTMa
 pub fn fn_004a9cc0(e: &mut Engine, this: Ptr<NiTMap>) {
     e.mem.set_u32(this.addr(), TEXTURE_FLAG_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_004a9d20(e, this);
+    e.call(0x004a_9d20, &engine_core::args![this]);
 }
 
 // Translated from 004a9d20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1369,7 +1369,7 @@ pub fn ni_t_map_base_ni_texture_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004a9d20(e, this);
+    e.call(0x004a_9d20, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1393,7 +1393,7 @@ pub fn bs_simple_array_scene_info_data_struct_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    fn_004a9de0(e, this);
+    e.call(0x004a_9de0, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }

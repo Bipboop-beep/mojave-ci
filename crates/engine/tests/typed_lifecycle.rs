@@ -113,7 +113,7 @@ impl MethodDiff for Diff {
                 }
                 for &global in globals {
                     e.map(global, WORD);
-                    e.mem.set_u32(global, seed);
+                    e.mem.set_u32(global, if float { bits } else { seed });
                     regions.push((global, WORD));
                     seed = seed.wrapping_add(STRIDE);
                 }

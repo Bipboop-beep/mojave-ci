@@ -186,7 +186,8 @@ pub fn bgs_texture_set_create_null_texture_set(e: &mut Engine) {
     }
     let block = e.call(NI_ALLOCATE, &args![0xa0u32]).u32();
     let set = if block != 0 {
-        bgstextureset_bgstextureset(e, Ptr::new(block)).addr()
+        e.call(0x0059_22e0, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };

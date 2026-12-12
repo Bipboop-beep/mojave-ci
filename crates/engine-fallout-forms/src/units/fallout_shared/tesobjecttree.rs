@@ -343,7 +343,7 @@ pub fn fn_0051d190(e: &mut Engine, this: Ptr) -> Ptr {
 /// then the array helper `00ec782f` constructs the six 8-byte strings at
 /// `+0x8` (constructor `004037b0`, destructor `004037d0`). Returns `this`.
 pub fn bs_shader_texture_set_bs_shader_texture_set(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0051d190(e, this);
+    e.call(0x0051_d190, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), SHADER_TEXTURE_SET_VTABLE);
     e.call(
         ARRAY_CONSTRUCT,

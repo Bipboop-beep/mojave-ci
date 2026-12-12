@@ -781,7 +781,16 @@ pub fn inertia_creator(e: &mut Engine, process_contexts: u32) -> u32 {
     let allocator = e.mem.u32(router.wrapping_add(0x10));
     let block = e.vcall(allocator, 4, &args![0x48]).u32();
     e.mem.set_u16(block.wrapping_add(4), 0x48);
-    let object = e.call(0x00d6_71f0, &args![block, process_contexts]).u32();
+    let object = typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_71f0,
+        crate::havok::lifecycle::hkp_rigid_body_inertia_viewer_construct(
+            e,
+            crate::word_as(block),
+            crate::word_as(process_contexts)
+        )
+    )
+    .addr();
     if object != 0 {
         object.wrapping_add(8)
     } else {

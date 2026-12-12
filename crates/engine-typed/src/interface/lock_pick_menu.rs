@@ -65,7 +65,6 @@ const GET_LOCK: u32 = 0x0056_9160;
 const ADD_LOCK_CHANGE: u32 = 0x0057_89b0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const FORCE_LOCK_ANGLE: u32 = 0x0102_49d8;
 const LOCK_BROKEN_TEXT: u32 = 0x0107_4618;
@@ -854,7 +853,11 @@ pub fn lock_pick_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _tile: u32) {
                     let moved = x87_store32(x87_sub(value, f64::from(step / 2)));
                     set_float(e, child, 0xfa1, moved);
                 }
-                e.call(STRING_DESTROY, &args![text]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(text))
+                );
             });
         }
         6 | 8 => {
@@ -887,7 +890,11 @@ pub fn lock_pick_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _tile: u32) {
                     let moved = x87_store32(x87_sub(value, shift));
                     set_float(e, child, 0xfa1, moved);
                 }
-                e.call(STRING_DESTROY, &args![text]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(text))
+                );
             });
         }
         9 => lock_pick_menu_force(e, base),
@@ -1952,7 +1959,11 @@ pub fn lock_pick_menu_create_sweet_spot(e: &mut Engine, this: Ptr) {
                     }
                 }
             });
-            e.call(STRING_DESTROY, &args![text]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
         });
     });
 }

@@ -412,7 +412,7 @@ pub fn fn_00435470(
     this: Ptr<ExtraEmittanceSource>,
     flags: u32,
 ) -> Ptr<ExtraEmittanceSource> {
-    fn_004354a0(e, this);
+    e.call(0x0043_54a0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -482,7 +482,7 @@ pub fn extra_multi_bound_data_scalar_deleting_destructor(
     this: Ptr<ExtraMultiBoundData>,
     flags: u32,
 ) -> Ptr<ExtraMultiBoundData> {
-    fn_004355f0(e, this);
+    e.call(0x0043_55f0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -709,7 +709,7 @@ pub fn extra_saved_animation_delete_buffer(e: &mut Engine, this: Ptr<ExtraSavedA
     let buffer = e.get(this, ExtraSavedAnimation::pAnimationBuffer);
     e.with_stack(4, |e, holder| {
         let built = e.call(HOLDER_CONSTRUCT, &args![holder, buffer]).ptr();
-        fn_00435b20(e, built);
+        e.call(0x0043_5b20, &engine_core::args![built]);
     });
 }
 
@@ -1509,7 +1509,7 @@ pub fn fn_00436af0(
     this: Ptr<ExtraTalkingActor>,
     flags: u32,
 ) -> Ptr<ExtraTalkingActor> {
-    fn_00436bb0(e, this);
+    e.call(0x0043_6bb0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -2208,7 +2208,7 @@ pub fn extra_water_zone_map_scalar_deleting_destructor(
     this: Ptr<ExtraWaterZoneMap>,
     flags: u32,
 ) -> Ptr<ExtraWaterZoneMap> {
-    fn_004377f0(e, this);
+    e.call(0x0043_77f0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -2341,7 +2341,7 @@ pub fn fn_00437a60(
     this: Ptr<ExtraPatrolRefInUseData>,
     flags: u32,
 ) -> Ptr<ExtraPatrolRefInUseData> {
-    fn_00437a90(e, this);
+    e.call(0x0043_7a90, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -2660,7 +2660,7 @@ pub fn extra_securitron_face_apply_face(e: &mut Engine, this: Ptr<ExtraSecuritro
         let property: Ptr = e.call(GET_PROPERTY, &args![screen, property_type]).ptr();
         if !property.is_null() {
             let image = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, texture));
-            fn_00438230(e, property, image);
+            e.call(0x0043_8230, &engine_core::args![property, image]);
         }
         e.call(STRING_DESTRUCT, &args![second]);
         e.call(STRING_DESTRUCT, &args![first]);

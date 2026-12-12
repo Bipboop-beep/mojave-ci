@@ -135,7 +135,6 @@ const FILL_VALUES: u32 = 0x0065_3dc0;
 const SETTING_FLOAT: u32 = 0x0045_0410;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const RANDOM_CHANCE: u32 = 0x004d_ff00;
-const RANDOM_UNIT: u32 = 0x005c_5420;
 /// The points' equality (`004390c0`) and inequality (`00439090`).
 const POINT_EQUAL: u32 = 0x0043_90c0;
 const POINT_NOT_EQUAL: u32 = 0x0043_9090;
@@ -1134,7 +1133,12 @@ fn add_blink(e: &mut Engine, this: Ptr) {
     e.with_stack(0x44, |e, values| {
         eyelids(e, values, FLOAT_ZERO);
         let min = setting(e, F_BLINK_DELAY_MIN);
-        let random = e.call(RANDOM_UNIT, &[]).st0;
+        let random = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_5420,
+            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
+        ))
+        .st0;
         let delay = x87_store32(x87_add(
             x87_mul(random, x87_m32(span)),
             x87_m32(e.mem.u32(min)),

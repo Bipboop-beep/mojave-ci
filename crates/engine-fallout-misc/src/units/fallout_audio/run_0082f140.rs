@@ -269,7 +269,7 @@ pub fn fn_0082f3c0(
 pub fn fn_0082f520(e: &mut Engine, this: Ptr, section: u32) -> Ptr {
     e.mem.set_u32(this.addr(), section);
     let section = e.mem.u32(this.addr());
-    fn_0082f1b0(e, Ptr::new(section));
+    e.call(0x0082_f1b0, &engine_core::args![Ptr::<()>::new(section)]);
     this
 }
 
@@ -278,7 +278,7 @@ pub fn fn_0082f520(e: &mut Engine, this: Ptr, section: u32) -> Ptr {
 /// stack words: leaves the critical section it keeps at +0 (`0082f1f0`).
 pub fn fn_0082f550(e: &mut Engine, this: Ptr) {
     let section = e.mem.u32(this.addr());
-    fn_0082f1f0(e, Ptr::new(section));
+    e.call(0x0082_f1f0, &engine_core::args![Ptr::<()>::new(section)]);
 }
 
 // Translated from 0082f570 (decompiled, FalloutNV.exe 1.4.0.525)

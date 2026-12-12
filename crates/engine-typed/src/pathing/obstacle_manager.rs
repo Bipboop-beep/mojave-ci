@@ -52,7 +52,6 @@ const HAVOK_POSITION: u32 = 0x004b_4ec0;
 const HK_VECTOR_COPY: u32 = 0x004a_3c90;
 const CLOCK_OBJECT: u32 = 0x011f_6394;
 const CLOCK_MILLISECONDS: u32 = 0x0082_5c00;
-const CRITICAL_SECTION_CTOR: u32 = 0x0044_fae0;
 const MAP_CTOR: u32 = 0x006c_5fc0;
 const MAP_DTOR: u32 = 0x006c_6350;
 const TASK_MAP_CTOR: u32 = 0x006c_60a0;
@@ -514,7 +513,11 @@ fn with_scope_guard<R>(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine)
 /// update-all flag and sets `fTimeToNextSwap` from the float at `0106c398`. Returns `this`.
 pub fn manager_new(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(CRITICAL_SECTION_CTOR, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_fae0,
+        crate::forms::lifecycle::initialize_critical_section_construct(e, crate::word_as(this))
+    );
     e.call(MAP_CTOR, &args![base + FORM_ID_MAP, 0x25u32]);
     typed_call!(
         crate::ai::FAMILY,

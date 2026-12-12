@@ -193,10 +193,6 @@ fn world(e: &mut Engine) {
     });
     e.register(0x0040_1030, |_, _| ret(0));
     // The effect item: its destructor body, constructor, copy, accessors and load.
-    e.register(0x0040_3d50, |e, a| {
-        e.mem.set_u32(a[0] + 0x24, 0xdead_0024);
-        ret(0)
-    });
     e.register(0x0040_3b30, |e, a| {
         for k in 0..9 {
             e.mem.set_u32(a[0] + 4 * k, 0);
@@ -214,7 +210,6 @@ fn world(e: &mut Engine) {
     e.register(0x0040_4390, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x0040_4420, |e, a| ret(e.mem.u32(a[0] + 4)));
     e.register(0x0040_44d0, |e, a| ret(e.mem.u32(a[0] + 8)));
-    e.register(0x0040_4650, |e, a| ret(e.mem.u32(a[0] + 0x10) + 0x100));
     // A null effect (a failed allocation's copy) is neither hostile nor the usage monitor.
     e.register(0x0040_4710, |e, a| {
         if a[0] == 0 {
@@ -265,10 +260,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[1], STRINGS + 0x20);
         ret(a[1])
     });
-    e.register(0x0040_37d0, |e, a| {
-        e.mem.set_u32(a[0], 0);
-        ret(0)
-    });
     e.register(0x005b_5e40, |_, _| ret(0));
     // The conditions: true unless their first word is odd.
     e.register(0x0068_0c60, |e, a| {
@@ -298,11 +289,6 @@ fn world(e: &mut Engine) {
         } else {
             0
         })
-    });
-    e.register(0x0040_2d00, |e, a| {
-        e.mem.set_u32(a[0], 0x0101_0000);
-        e.mem.set_u32(a[0] + 4, 0x0202_0000);
-        ret(a[0])
     });
     // The text buffers: copy, append (both bounded by the size) and a format that writes `"v"`.
     e.register(0x0040_6d30, |e, a| {

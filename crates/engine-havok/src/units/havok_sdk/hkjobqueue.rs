@@ -257,7 +257,7 @@ pub fn fn_00d04440(e: &mut Engine, this: Ptr) -> u32 {
 /// queue's semaphore (`+0x78 + 4 * index`) once.
 pub fn fn_00d04450(e: &mut Engine, this: Ptr, mask: u32) {
     let base = this.addr();
-    let data = hk_job_queue_lock_queue(e, this, 0);
+    let data = e.call(0x00d0_4400, &engine_core::args![this, 0u32]).u32();
     let shared = e.mem.u32(base + 0x18);
     e.mem.set_u32(shared.wrapping_add(0x18), mask);
     let index = i32::from(e.mem.i8(base + 0xea));
@@ -744,7 +744,7 @@ pub fn hk_job_queue_release_one_waiting_thread(e: &mut Engine, this: Ptr, index:
 /// Unnamed in the engine map (`thiscall`, `RET 4`): under the lock, stores `flag` in the word at
 /// `+0x1c` of the shared block; when it is 0, wakes every waiting thread (`00d044f0`).
 pub fn fn_00d049d0(e: &mut Engine, this: Ptr, flag: u32) {
-    let data = hk_job_queue_lock_queue(e, this, 0);
+    let data = e.call(0x00d0_4400, &engine_core::args![this, 0u32]).u32();
     let shared = e.mem.u32(this.addr() + 0x18);
     e.mem.set_u32(shared.wrapping_add(0x1c), flag);
     if flag == 0 {
@@ -780,7 +780,7 @@ pub fn fn_00d04a20(e: &mut Engine, this: Ptr, type_word: u32, subtype: u8, threa
 /// (the queue index byte at `+0x3d + 8 * i`).
 pub fn fn_00d04a80(e: &mut Engine, this: Ptr, offset: u32, wanted: i32) {
     let base = this.addr();
-    let data = hk_job_queue_lock_queue(e, this, 0);
+    let data = e.call(0x00d0_4400, &engine_core::args![this, 0u32]).u32();
     let index = e.mem.u32(base + 0x30).wrapping_add(offset);
     fn_00d056d0(e, Ptr::new(ring_of(data, index)), wanted);
     let mut rule = 0i32;
@@ -824,7 +824,7 @@ pub fn hk_job_queue_add_job_queue_locked(
 /// `hkJobQueue::addJob` (Xbox PDB), `thiscall`, `RET 8`: takes the lock, adds the job
 /// (`addJobQueueLocked`), releases the lock.
 pub fn hk_job_queue_add_job(e: &mut Engine, this: Ptr, job: Ptr, flag: u32) {
-    let data = hk_job_queue_lock_queue(e, this, 0);
+    let data = e.call(0x00d0_4400, &engine_core::args![this, 0u32]).u32();
     hk_job_queue_add_job_queue_locked(e, this, Ptr::new(data), job, flag);
     e.call(0x00d0_4420, &engine_core::args![this, data]);
 }
@@ -849,7 +849,7 @@ pub fn hk_job_queue_add_job_ov2(e: &mut Engine, this: Ptr, job: Ptr, flag: u32) 
 /// of that queue; then releases the lock and writes the closing record.
 pub fn hk_job_queue_add_job_batch(e: &mut Engine, this: Ptr, batch: Ptr, flag: u32) {
     profile_record(e, LABEL_ADD_JOB_BATCH);
-    let data = hk_job_queue_lock_queue(e, this, 0);
+    let data = e.call(0x00d0_4400, &engine_core::args![this, 0u32]).u32();
     let mut position = 0i32;
     if e.mem.i32(batch.addr() + 4) > 0 {
         loop {
@@ -890,7 +890,7 @@ fn call_finish_hook(e: &mut Engine, this: u32, data: u32, job: u32, answer: u32)
 /// lock and writes the closing record.
 pub fn hk_job_queue_finish_job(e: &mut Engine, this: Ptr, job: Ptr, keep: u32) {
     profile_record(e, LABEL_FINISH_JOB);
-    let data = hk_job_queue_lock_queue(e, this, 0);
+    let data = e.call(0x00d0_4400, &engine_core::args![this, 0u32]).u32();
     e.with_stack(0x90, |e, answer| {
         let result = call_finish_hook(e, this.addr(), data, job.addr(), answer.addr());
         if result == 0 {
@@ -926,7 +926,7 @@ pub fn fn_00d04e80(
 ) -> u32 {
     profile_record(e, LABEL_GET_NEXT_JOB);
     loop {
-        let data = hk_job_queue_lock_queue(e, this, 0);
+        let data = e.call(0x00d0_4400, &engine_core::args![this, 0u32]).u32();
         let mut fed: i32 = -1;
         if finished != 0 {
             e.with_stack(0x90, |e, answer| {
@@ -969,7 +969,7 @@ pub fn hk_job_queue_finish_add_and_get_next_job(
     profile_record(e, LABEL_GET_NEXT_JOB);
     let mut first = true;
     loop {
-        let data = hk_job_queue_lock_queue(e, this, 0);
+        let data = e.call(0x00d0_4400, &engine_core::args![this, 0u32]).u32();
         let mut fed: i32 = -1;
         if first {
             decrement_u16(e, data.wrapping_add(type_slot.wrapping_mul(2)));

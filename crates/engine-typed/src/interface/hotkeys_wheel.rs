@@ -52,7 +52,6 @@ const TRAIT_VISIBLE: i32 = 0xfa3;
 const TRAIT_STRING: i32 = 0xfc4;
 
 /// The calls no family types (the strings, the inventory changes, the models, the menu buttons).
-const STRING_DESTROY: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const STRING_APPEND: u32 = 0x0040_4820;
 const ADD_USER_TRAIT: u32 = 0x00a0_0940;
@@ -207,7 +206,11 @@ pub fn hotkeys_wheel_initialize(e: &mut Engine, this: Ptr, parent: Ptr) {
         in_place::empty_string(e, text);
         if parent.is_null() {
             e.call(PRINT_MESSAGE, &args![NULL_PARENT_MESSAGE]);
-            e.call(STRING_DESTROY, &args![text]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
             return;
         }
         e.mem
@@ -240,7 +243,11 @@ pub fn hotkeys_wheel_initialize(e: &mut Engine, this: Ptr, parent: Ptr) {
         let wheel = e.mem.u32(this.addr().wrapping_add(P_WHEEL));
         let text_trait = e.mem.i32(this.addr().wrapping_add(UT_HIGHLIGHTED_TEXT));
         set_string(e, wheel, text_trait, EMPTY_STRING);
-        e.call(STRING_DESTROY, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -362,7 +369,11 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                 crate::draw_f::memory::operator_delete(e, crate::word_as(entries))
             );
         }
-        e.call(STRING_DESTROY, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 

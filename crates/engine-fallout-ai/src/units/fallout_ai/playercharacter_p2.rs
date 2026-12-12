@@ -2913,6 +2913,7 @@ pub fn player_character_update_temp_1st_person(e: &mut Engine, this: Ptr<PlayerC
 /// `RET` in the exe: the four words the caller pushes stay on the stack for
 /// `00c52020`.
 pub fn fn_00950610(e: &mut Engine, this: Ptr<PlayerCharacter>, fov: f32) -> f32 {
+    let fov = engine_core::x87::x87_quiet(fov);
     e.set(this, PlayerCharacter::fFOV, fov);
     let stored = e.get(this, PlayerCharacter::fFOV);
     let scene = e.call(0x0045_c670, &args![]).u32();
@@ -4552,7 +4553,7 @@ pub fn player_character_focus_on_actor(
                     / e.global::<f64>(HUNDRED)
                     * e.global::<f64>(FOCUS_DISTANCE_SCALE);
                 let whole = e.call(FTOL, &args![scaled]).i32();
-                fn_00950610(e, this, (whole + 0xf) as f32);
+                e.call(0x0095_0610, &engine_core::args![this, (whole + 0xf) as f32]);
             }
         }
         e.set_global(FOCUS_BLEND, blend);
@@ -6801,7 +6802,7 @@ pub fn fn_00958ec0(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, secon
     e.call(0x0082_5990, &args![]);
     e.call(0x0094_7c90, &args![this]);
     let fov = e.mem.f32(player + 0x65c);
-    fn_00950610(e, this, fov);
+    e.call(0x0095_0610, &engine_core::args![this, fov]);
     e.call(
         0x008d_0600,
         &args![player + CHARACTER_PROGRESSION, first, second],
@@ -7932,7 +7933,7 @@ pub fn fn_0095c730(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     }
     e.call(0x0094_7c90, &args![this]);
     let fov = e.mem.f32(player + 0x65c);
-    fn_00950610(e, this, fov);
+    e.call(0x0095_0610, &engine_core::args![this, fov]);
     let progress = e.mem.u32(player + 0x210);
     e.call(0x0080_6b50, &args![buffer, progress]);
     e.call(0x0094_7d80, &args![this]);

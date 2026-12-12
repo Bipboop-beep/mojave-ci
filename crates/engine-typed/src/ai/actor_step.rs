@@ -951,7 +951,6 @@ fn equip_weapon(e: &mut Engine, actor: u32, animation: u32, equipped: u32, form:
 // ---- The 3D model update and the target notice ----------------------------------------------
 
 const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
-const CLEAR_HEAD: u32 = 0x005d_d560;
 const HEAD_WORDS: u32 = 0x0060_7370;
 const INIT_HEAD: u32 = 0x0060_7420;
 const KILL_EGT_DATA: u32 = 0x0061_3fd0;
@@ -1091,7 +1090,11 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
         extra_data::access::save_form(e, actor)
     );
     if flags & 4 != 0 {
-        e.call(CLEAR_HEAD, &args![base]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_d560,
+            crate::scripts::lifecycle::tes_npc_clear_head(e, crate::word_as(base))
+        );
     }
     e.vcall(process, 0x58, &[]);
     let face = typed_call!(

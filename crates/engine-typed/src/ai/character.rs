@@ -75,7 +75,6 @@ const CALC_HAND_TO_HAND_DAMAGE: u32 = 0x0064_6310;
 const ACTOR_PREDICATE_579670: u32 = 0x0057_9670;
 /// `SpectatorPackage::SpectatorPackage`.
 const SPECTATOR_PACKAGE_CONSTRUCT: u32 = 0x009f_72f0;
-const NAME_COPY: u32 = 0x0048_af40;
 const NAME_DESTRUCT: u32 = 0x0043_81b0;
 /// The three animation globals the update makes its objects from.
 const ANIMATION_WORDS: [u32; 3] = [0x011c_6240, 0x011c_6244, 0x011c_6248];
@@ -666,12 +665,25 @@ fn start_target_package(
     )
     .addr();
     let location = if block != 0 {
-        e.call(0x0067_f030, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f030,
+            crate::forms::lifecycle::package_location_package_location(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
     e.call(0x0067_f140, &args![location, 0u32]);
-    e.call(0x0067_f3c0, &args![location, this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f3c0,
+        crate::forms::lifecycle::package_location_set_loc_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(this)
+        )
+    );
     typed_call!(
         forms::FAMILY,
         0x0067_1d30,
@@ -1347,7 +1359,15 @@ pub fn update(e: &mut Engine, this: Ptr, delta: f32) {
         let name_source = e.call(0x00a4_1590, &args![entry]).u32();
         e.with_stack(4, |e, name| {
             let name = name.addr();
-            e.call(NAME_COPY, &args![name, name_source]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_af40,
+                crate::forms::lifecycle::tesmodeltextureswap_initialize(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(name_source)
+                )
+            );
             if f64::from(value) >= zero && name_char(e, name, 0) != 0 {
                 let (first, second, third) = classify_name(e, name);
                 let pick = if first != -1 {

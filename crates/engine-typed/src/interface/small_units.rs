@@ -31,7 +31,6 @@ const DELETE: u32 = 0x007b_3fa0;
 /// destructor (thiscall).
 const SETUP: u32 = 0x006f_fe10;
 const FREE: u32 = 0x0040_1030;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `Tile::Value::SetFloat` (thiscall: the float, a flag; an `overridable.tsv` row).
 const VALUE_SET_FLOAT: u32 = 0x00a0_a270;
 /// The object's tile value (`+0xc`), freed block (`+0x24`) and flags byte (`+0x28`).
@@ -112,7 +111,11 @@ pub fn fn_00726c90(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_00726cf0(e: &mut Engine, this: Ptr) {
     let block = e.mem.u32(this.addr().wrapping_add(BLOCK));
     e.call(FREE, &args![block]);
-    e.call(STRING_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00726d50

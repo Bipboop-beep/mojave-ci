@@ -79,7 +79,11 @@ pub fn paralysis_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let caster = e.mem.u32(base.wrapping_add(0x28));
         let spell = e.mem.u32(base.wrapping_add(8));
         let effect = e.mem.u32(base.wrapping_add(0xc));
-        fn_008262e0(e, Ptr::new(block), caster, spell, effect).addr()
+        e.call(
+            0x0082_62e0,
+            &engine_core::args![Ptr::<()>::new(block), caster, spell, effect],
+        )
+        .u32()
     } else {
         0
     };
@@ -130,7 +134,12 @@ pub fn paralysis_effect_finish(e: &mut Engine, this: Ptr) {
 pub fn fn_008264d0(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
     let block = e.call(OPERATOR_NEW, &args![0x4cu32]).u32();
     if block != 0 {
-        return fn_008262e0(e, Ptr::new(block), caster, spell, effect).addr();
+        return e
+            .call(
+                0x0082_62e0,
+                &engine_core::args![Ptr::<()>::new(block), caster, spell, effect],
+            )
+            .u32();
     }
     0
 }

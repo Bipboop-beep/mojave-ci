@@ -24,12 +24,10 @@ const SHAPE_IS_EQUAL: u32 = 0x00c8_4dc0;
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 /// The base constructor the object constructor starts with (`00c87c30`).
-const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable::Kill`, and the clone lock and unlock.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `bhkShape` methods: destructor body, `LoadBinary`, `SaveBinary`, `CopyMembers`
 /// `(source, process)`, `CopyCinfo`, `Link`, `CanShare`, `LinkObject`, `GetViewerStrings`.
-const SHAPE_DESTRUCT: u32 = 0x00c8_4c50;
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
@@ -126,7 +124,11 @@ fn swap_transform(e: &mut Engine, cinfo: u32) {
 /// and `+0x10` cleared, then the `bhkShape` and `bhkTransformShape` vtables, each with its
 /// live-object count raised.
 fn construct(e: &mut Engine, block: u32) {
-    e.call(BASE_CONSTRUCT, &args![block]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(block))
+    );
     e.mem.set_u32(block, VTABLE_SHAPE);
     e.mem.set_u32(block + 0xc, 0);
     e.mem.set_u32(block + 0x10, 0);
@@ -141,7 +143,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     e.call(SERIALIZABLE_KILL, &args![this]);
     let count = e.global::<u32>(COUNT_TRANSFORM_SHAPE);
     e.set_global(COUNT_TRANSFORM_SHAPE, count.wrapping_sub(1));
-    e.call(SHAPE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4c50,
+        crate::havok::lifecycle::bhk_shape_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c8bf40

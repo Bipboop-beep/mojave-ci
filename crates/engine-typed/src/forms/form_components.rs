@@ -28,7 +28,6 @@ const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 /// The chunk `FULL`.
 const CHUNK_FULL: u32 = 0x4c4c_5546;
 /// The string setter at `00489100` (`thiscall`: the text, null for none).
-const SET_STRING: u32 = 0x0048_9100;
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_TES_FULL_NAME: u32 = 0x0118_3158;
 /// The name string, a `BSStringT<char>` at +4 of `TESFullName`.
@@ -83,7 +82,15 @@ pub fn load_full_name(e: &mut Engine, component: u32, file: u32) {
         return;
     }
     if chunk_size(e, file) == 0 {
-        e.call(SET_STRING, &args![component, 0u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_9100,
+            crate::forms::lifecycle::tessoundfile_set_sound_file(
+                e,
+                crate::word_as(component),
+                engine_core::Ptr::new(0)
+            )
+        );
         return;
     }
     let size = chunk_size(e, file);
@@ -99,7 +106,15 @@ pub fn load_full_name(e: &mut Engine, component: u32, file: u32) {
     );
     e.with_stack(reserved, |e, buffer| {
         e.call(FILE_CHUNK_DATA, &args![file, buffer, 0u32]);
-        e.call(SET_STRING, &args![component, buffer]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_9100,
+            crate::forms::lifecycle::tessoundfile_set_sound_file(
+                e,
+                crate::word_as(component),
+                crate::word_as(buffer)
+            )
+        );
     });
 }
 

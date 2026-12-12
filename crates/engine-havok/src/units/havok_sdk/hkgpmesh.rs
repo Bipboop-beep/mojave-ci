@@ -10921,7 +10921,10 @@ pub fn triangulator_insert_point(
                     let to = e.mem.u32(triangle + TRIANGLE_VERTEX_0 + 4 * next);
                     let (owner, owner_edge) = edge_mark_owner(e, triangle, corner, from, to);
                     if edge_is_marked(e, owner, owner_edge) {
-                        fn_00e22c80(e, out, 2, Ptr::new(pair));
+                        e.call(
+                            0x00e2_2c80,
+                            &engine_core::args![out, 2u32, Ptr::<()>::new(pair)],
+                        );
                         return;
                     }
                 }
@@ -11104,11 +11107,17 @@ pub fn triangulator_insert_point(
             2 => {
                 let vertex = e.mem.u32(triangle + TRIANGLE_VERTEX_0 + 4 * corner);
                 if e.mem.u8(vertex + 0x10) & 1 != 0 {
-                    fn_00e22c80(e, out, 1, Ptr::new(pair));
+                    e.call(
+                        0x00e2_2c80,
+                        &engine_core::args![out, 1u32, Ptr::<()>::new(pair)],
+                    );
                 } else {
                     let flags = e.mem.u32(vertex + 0x10);
                     e.mem.set_u32(vertex + 0x10, flags | 1);
-                    fn_00e22c80(e, out, 0, Ptr::new(pair));
+                    e.call(
+                        0x00e2_2c80,
+                        &engine_core::args![out, 0u32, Ptr::<()>::new(pair)],
+                    );
                 }
             }
             _ => {

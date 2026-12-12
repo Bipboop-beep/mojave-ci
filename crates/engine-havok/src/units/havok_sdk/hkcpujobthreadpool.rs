@@ -350,9 +350,15 @@ pub fn fn_00d2d110(e: &mut Engine, this: Ptr, info: Ptr) -> Ptr {
     e.mem.set_u16(pool + 6, 1);
     e.mem.set_u32(pool, 0x010c_e774);
     for index in 0..MAX_THREADS {
-        fn_00d2cda0(e, Ptr::new(record(pool, index)));
+        e.call(
+            0x00d2_cda0,
+            &engine_core::args![Ptr::<()>::new(record(pool, index))],
+        );
     }
-    fn_00d2cd80(e, Ptr::new(pool + SHARED));
+    e.call(
+        0x00d2_cd80,
+        &engine_core::args![Ptr::<()>::new(pool + SHARED)],
+    );
     e.mem.set_u8(pool + PROCESSING, 0);
     let value = e.mem.u32(info + 0x1c);
     e.mem.set_u32(pool + 0x140, value);

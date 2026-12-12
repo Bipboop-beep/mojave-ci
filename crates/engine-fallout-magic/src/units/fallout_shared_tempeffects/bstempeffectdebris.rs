@@ -621,7 +621,7 @@ pub fn fn_00683670(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 00683740 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed: a forwarder (thiscall) to the list destructor [`fn_006837f0`].
 pub fn fn_00683740(e: &mut Engine, this: Ptr) {
-    fn_006837f0(e, this);
+    e.call(0x0068_37f0, &engine_core::args![this]);
 }
 
 // Translated from 00683760 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -629,7 +629,7 @@ pub fn fn_00683740(e: &mut Engine, this: Ptr) {
 /// thiscall): the base constructor [`fn_006837b0`], then the vtable `01069958`. Returns
 /// `this`.
 pub fn fn_00683760(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_006837b0(e, this);
+    e.call(0x0068_37b0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), VTABLE_POINTER_LIST_01069958);
     this
 }

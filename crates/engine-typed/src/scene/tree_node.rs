@@ -27,8 +27,6 @@ const ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 /// `bhkNiCollisionObject::SetWorldObject`.
 pub(super) const SET_WORLD_OBJECT: u32 = 0x00c6_b980;
 /// `BSStringT`'s constructor and destructor.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `NiNode::GetViewerStrings`, `NiGetViewerString` (`cdecl`), the string list's append and the
 /// bounded format (`cdecl(buffer, size, format, ..)`).
 const NODE_VIEWER_STRINGS: u32 = 0x00a5_ea70;
@@ -322,9 +320,17 @@ fn replace_child(e: &mut Engine, parent: u32, child: u32, at: impl Fn(&Engine) -
 /// An unused `BSStringT` the exe makes and destroys around `body`.
 fn with_string(e: &mut Engine, body: impl FnOnce(&mut Engine) -> bool) -> bool {
     e.with_stack(8, |e, string| {
-        e.call(STRING_CONSTRUCT, &args![string]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
+        );
         let answer = body(e);
-        e.call(STRING_DESTRUCT, &args![string]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(string))
+        );
         answer
     })
 }

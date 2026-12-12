@@ -627,7 +627,6 @@ fn release_cast_handles_a_failed_check() {
             Ret::default()
         });
         e.register_double(0x0070_52f0, ok);
-        e.register_double(0x0040_37d0, ok);
         e.register_double(0x00ec_43fb, |_, _| ret(0));
         vec![this, 0]
     })

@@ -132,7 +132,6 @@ const FLEE_SEARCH_VTABLE: u32 = 0x0106_b78c;
 /// `NavMeshSearch`'s vtable (`0106b63c`; RTTI `.?AVNavMeshSearch@@`).
 const NAV_SEARCH_VTABLE: u32 = 0x0106_b63c;
 /// The constructor of the six-word member a navmesh search keeps at +0x208c.
-const SIX_WORD_MEMBER_CTOR: u32 = 0x0050_1cd0;
 /// `NavMeshSearchLOS`'s vtable (`0106b830`; RTTI `.?AVNavMeshSearchLOS@@`).
 const LOS_SEARCH_VTABLE: u32 = 0x0106_b830;
 /// The smart-pointer constructor run on the goal at +0x2070.
@@ -144,7 +143,6 @@ const INFO_SEARCH_VTABLE: u32 = 0x0106_c22c;
 /// The `AStarSearch`-based base constructor of a navmesh info search (`006b8d90`).
 const INFO_SEARCH_BASE: u32 = 0x006b_8d90;
 /// The constructor of the six-word member an info search keeps at +0x2084.
-const SIX_WORD_CTOR: u32 = 0x0050_1cd0;
 /// An array's vtable slots: allocate a buffer, free one.
 const SLOT_ALLOCATE: u32 = 0x4;
 const SLOT_FREE: u32 = 0x8;
@@ -973,7 +971,11 @@ pub fn nav_search_new(e: &mut Engine, this: Ptr<AStarSearch>) -> Ptr<AStarSearch
     let base = this.addr();
     typed_call!(FAMILY, 0x006a_7b10, search_new(e, this));
     e.set(this, AStarSearch::vtable, NAV_SEARCH_VTABLE);
-    e.call(SIX_WORD_MEMBER_CTOR, &args![base + 0x208c]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1cd0,
+        crate::forms::lifecycle::construct_8(e, crate::word_as(base + 0x208c))
+    );
     e.mem.set_u32(base + 0x2058, 0);
     e.mem.set_u32(base + 0x2084, 0);
     e.mem.set_u32(base + 0x2088, 0);
@@ -1020,7 +1022,11 @@ pub fn info_search_new(e: &mut Engine, this: Ptr<AStarSearch>) -> Ptr<AStarSearc
     e.mem.set_u32(base, INFO_SEARCH_VTABLE);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0x2058));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0x2068));
-    e.call(SIX_WORD_CTOR, &args![base + 0x2084]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1cd0,
+        crate::forms::lifecycle::construct_8(e, crate::word_as(base + 0x2084))
+    );
     e.mem.set_u32(base + 0x2078, 0);
     e.mem.set_u32(base + 0x2064, 0);
     e.mem.set_u32(base + 0x2074, 0);

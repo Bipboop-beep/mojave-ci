@@ -26,7 +26,6 @@ use super::FAMILY;
 /// `bhkSerializable::Kill` (engine map name, `00c876a0`) and the base constructor of the
 /// 0x10-byte serializable part (`00c87c30`).
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkShape::CopyMembers` (engine map name, `00c84df0`).
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// The memory manager (`011f6238`), allocating through `00aa3e40` (thiscall, size).
@@ -174,7 +173,11 @@ fn end_point_source(e: &Engine, this: u32, offset: u32) -> u32 {
 /// (`00c87c30`), then each class's vtable stored and its object counter raised; `+0xc` and
 /// `+0x10` are cleared.
 fn construct(e: &mut Engine, this: u32) {
-    e.call(OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this + 0xc, 0);
     e.mem.set_u32(this + 0x10, 0);
     for (vtable, counter) in [

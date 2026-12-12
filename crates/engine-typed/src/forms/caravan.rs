@@ -50,9 +50,6 @@ const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_FIND: u32 = 0x005f_65d0;
 /// The thunks' targets: the card base's deleting destructor, and the functions its other base
 /// sub-objects' slots hold (a two-word function, a one-word one, the 16-bit sum and the flag test).
-const TWO_WORD_THUNK_TARGET: u32 = 0x0061_6640;
-const VALUE_THUNK_TARGET: u32 = 0x0059_adb0;
-const FLAG_THUNK_TARGET: u32 = 0x0059_b850;
 
 // Typed from 0059a370
 /// `TESCaravanCard`'s constructor: the base and member constructors by address, the vtables, the
@@ -61,14 +58,26 @@ const FLAG_THUNK_TARGET: u32 = 0x0059_b850;
 pub fn card_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x0050_e820, object::bound_object_construct(e, base));
-    e.call(0x0040_2d00, &args![base + 0x30]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x30))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_a3d0,
         crate::forms::component_parts::texture_swap_construct(e, crate::word_as(base + 0x3c))
     );
-    e.call(0x0040_2c20, &args![base + 0x5c]);
-    e.call(0x0047_a130, &args![base + 0x68]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2c20,
+        crate::magic::lifecycle::tes_icon_construct(e, crate::word_as(base + 0x5c))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a130,
+        crate::forms::lifecycle::bgs_message_icon_construct(e, crate::word_as(base + 0x68))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_e7a0,
@@ -79,7 +88,14 @@ pub fn card_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_cc50,
         crate::forms::component_parts::scriptable_form_construct(e, crate::word_as(base + 0x80))
     );
-    e.call(0x0047_b4f0, &args![base + 0x8c]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b4f0,
+        crate::forms::lifecycle::bgs_pickup_putdown_sounds_construct(
+            e,
+            crate::word_as(base + 0x8c)
+        )
+    );
     for (offset, vtable) in CARD_VTABLES {
         e.mem.set_u32(base + offset, vtable);
     }
@@ -142,13 +158,21 @@ pub fn card_destruct(e: &mut Engine, this: Ptr) {
             crate::forms::component_parts::texture_destruct(e, crate::word_as(base + member))
         );
     }
-    e.call(0x0047_b520, &args![base + 0x8c]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b520,
+        crate::forms::lifecycle::bgs_pickup_putdown_sounds_destruct(e, crate::word_as(base + 0x8c))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_e7d0,
         crate::forms::component_parts::value_form_destruct(e, crate::word_as(base + 0x78))
     );
-    e.call(0x0047_a1a0, &args![base + 0x68]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a1a0,
+        crate::forms::lifecycle::bgs_message_icon_destruct(e, crate::word_as(base + 0x68))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_2c40,
@@ -338,20 +362,30 @@ pub fn card_base_deleting_destructor_thunk(e: &mut Engine, this: Ptr, flags: u32
 // Typed from 0059bf50
 /// Thunk: `this` moved back by 0x78, jumping to `00616640`.
 pub fn card_base_two_word_thunk(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
-    e.call(
-        TWO_WORD_THUNK_TARGET,
-        &args![this.addr().wrapping_sub(0x78), first, second],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_6640,
+        crate::forms::lifecycle::tesreputation_load_game(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x78)),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
     )
-    .u32()
 }
 
 // Typed from 0059bf60
 /// Thunk: `this` moved back by 0x78, jumping to `0059adb0`.
 pub fn card_base_value_thunk(e: &mut Engine, this: Ptr, value: u32) -> u32 {
-    e.call(
-        VALUE_THUNK_TARGET,
-        &args![this.addr().wrapping_sub(0x78), value],
-    )
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0059_adb0,
+        crate::forms::lifecycle::tescaravan_invoke_forward_target(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x78)),
+            crate::word_as(value)
+        )
+    ))
     .u32()
 }
 
@@ -384,9 +418,14 @@ pub fn card_base_sum_thunk(e: &mut Engine, this: Ptr, value: u32) -> u32 {
 // Typed from 0059bf90
 /// Thunk: `this` moved back by 0x78, jumping to `0059b850`.
 pub fn card_base_flag_thunk(e: &mut Engine, this: Ptr, value: u32) -> u32 {
-    e.call(
-        FLAG_THUNK_TARGET,
-        &args![this.addr().wrapping_sub(0x78), value],
-    )
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0059_b850,
+        crate::forms::lifecycle::save_game_invoke_field_78(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x78)),
+            crate::word_as(value)
+        )
+    ))
     .u32()
 }

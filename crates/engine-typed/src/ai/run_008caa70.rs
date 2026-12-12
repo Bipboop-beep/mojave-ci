@@ -14,7 +14,6 @@ use engine_core::x87::{
 use engine_core::{args, typed_call, Engine};
 
 /// `0044fae0`: the base constructor of the object at `008caab0`.
-const BASE_CONSTRUCTOR: u32 = 0x0044_fae0;
 /// `005dbe10`: the collision layer, cached by [`cached_layer`] in the word at `011dfc9c`.
 const COLLISION_LAYER: u32 = 0x005d_be10;
 /// The word [`cached_layer`] caches the layer in.
@@ -35,7 +34,11 @@ pub fn copy_three_words(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 /// Runs the base constructor `0044fae0` on `this`, then clears the words at +0x44 and +0x40.
 /// Returns `this`.
 pub fn construct_base(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(BASE_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_fae0,
+        crate::forms::lifecycle::initialize_critical_section_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + 0x44, 0);
     e.mem.set_u32(this.addr() + 0x40, 0);
     this
@@ -1320,7 +1323,6 @@ const BLEND: u32 = 0x0064_6660;
 const SPHERE_SHAPE: u32 = 0x0056_e950;
 const CONTROLLER_ALLOC: u32 = 0x0055_3300;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
-const SET_WATER_HEIGHT: u32 = 0x0057_b1d0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const OBJECT_WAKE: u32 = 0x00b6_b910;
 const SET_CONTROLLER_POSITION: u32 = 0x0056_20e0;
@@ -1573,10 +1575,26 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
     }
     if cell != 0 && world != 0 {
         let height = e.call(CELL_WATER_HEIGHT, &args![cell]).f64();
-        e.call(SET_WATER_HEIGHT, &args![controller, x87_store32(height)]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b1d0,
+            crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                e,
+                crate::word_as(controller),
+                crate::word_as(x87_store32(height))
+            )
+        );
     } else {
         let lowest = x87_quiet_bits(e.mem.u32(FLOAT_LOWEST));
-        e.call(SET_WATER_HEIGHT, &args![controller, lowest]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b1d0,
+            crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                e,
+                crate::word_as(controller),
+                crate::word_as(lowest)
+            )
+        );
     }
     let old_world = e.call(CONTROLLER_WORLD, &args![controller]).u32();
     typed_call!(

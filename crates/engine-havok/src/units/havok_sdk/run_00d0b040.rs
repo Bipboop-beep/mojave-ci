@@ -75,7 +75,9 @@ pub fn fn_00d0b040(e: &mut Engine, world: Ptr) {
     let allocator = memory_allocator(e);
     let block = e.vcall(allocator, 4, &args![0x4cu32]).u32();
     e.mem.set_u16(block + 4, 0x4c);
-    let made = fn_00d0b180(e, Ptr::new(block)).addr();
+    let made = e
+        .call(0x00d0_b180, &engine_core::args![Ptr::<()>::new(block)])
+        .u32();
     e.mem.set_u32(world + 0x1c0, made);
     let part = if made != 0 { made.wrapping_add(0xc) } else { 0 };
     e.call(WORLD_CALL_FIRST, &args![world, part]);

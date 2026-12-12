@@ -1257,7 +1257,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         copy_point(e, decal_info + 0x60, tint);
                         e.call(0x004a_3fe0, &args![spot, decal_info, 1u32, 0u32]);
                     }
-                    e.call(0x00cb_9900, &args![collector]);
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00cb_9900,
+                        crate::havok::lifecycle::destruct_3(e, crate::word_as(collector))
+                    );
                 }
             }
             if humanoid_effect && hit_ref != 0 && e.vcall(hit_ref, 0x100, &[]).bool() {
@@ -1571,7 +1575,11 @@ pub fn collector_new(e: &mut Engine, this: Ptr) -> Ptr {
 /// `bhkFilteredCdBodyCollector`'s scalar deleting destructor (`RET 4`): the body (`00cb9900`),
 /// then the free (`0062d470`, `cdecl`) when bit 0 of `flags` is set. Answers `this`.
 pub fn collector_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00cb_9900, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_9900,
+        crate::havok::lifecycle::destruct_3(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(0x0062_d470, &args![this]);
     }

@@ -75,8 +75,6 @@ const SIZE: u32 = 8;
 const RESERVED: u32 = 0xc;
 const ALLOCATE_SLOT: u32 = 4;
 const STRING: u32 = 8;
-const STRING_SET: u32 = 0x0050_1c10;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 
 /// The function-local statics' guard words (each id 4 bytes below its guard, bit 0): the four
 /// `SetEnabled`s' `"_enabled"` and the four `Filter`s' `"_num_filtered"`.
@@ -909,7 +907,15 @@ pub fn fn_007a1ac0(e: &mut Engine, this: Ptr, text: u32) -> u32 {
         fn_007a6310(e, this, buffer.wrapping_add(offset), 1)
     );
     let buffer = e.mem.u32(at.wrapping_add(BUFFER));
-    e.call(STRING_SET, &args![buffer.wrapping_add(offset), text]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1c10,
+        crate::forms::lifecycle::query(
+            e,
+            crate::word_as(buffer.wrapping_add(offset)),
+            crate::word_as(text)
+        )
+    );
     index
 }
 
@@ -1003,7 +1009,11 @@ pub fn fn_007a63f0(e: &mut Engine, this: Ptr, reserve: u32, size: u32) {
 /// `BSStringT<char>`'s scalar deleting destructor: the string's destructor, then the free when bit 0
 /// of `flags` is set. `this`.
 pub fn fn_007a86b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(STRING_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this))
+    );
     free_if_flagged(e, this, flags)
 }
 

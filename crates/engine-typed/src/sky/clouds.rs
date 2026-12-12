@@ -50,8 +50,6 @@ const LAYER_OFFSETS: u32 = 0x011f_f8b4;
 const ONE_OVER_255: u32 = 0x0102_31e8;
 /// `BSStringT<char>`: constructor (`004037b0`), destructor (`004037d0`), set (`00438390`),
 /// append (`00404820`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_APPEND: u32 = 0x0040_4820;
 const TEXTURE_PATH: u32 = 0x0040_8da0;
 /// `BSShaderManager::GetTexture` (`00b55840`, `cdecl`, five words).
@@ -329,7 +327,11 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
             let mut layer = 0i32;
             while below_layers(e, base, layer) {
                 let string = e.mem.alloc(8);
-                e.call(STRING_CONSTRUCT, &args![string]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37b0,
+                    crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
+                );
                 let geometry = pointer_get(e, cloud_slot(base, layer));
                 typed_call!(
                     crate::cell_refs::FAMILY,
@@ -362,7 +364,11 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                 } else {
                     pointer_set(e, trans_slot(base, layer), 0);
                 }
-                e.call(STRING_DESTRUCT, &args![string]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(string))
+                );
                 e.mem.free(string);
                 layer += 1;
             }
@@ -581,7 +587,11 @@ fn update_layer_motion(
 /// One layer of `Update`'s base map loop (no last weather, modes 3 and 2).
 fn set_layer_base_map(e: &mut Engine, base: u32, current: u32, layer: i32) {
     let string = e.mem.alloc(8);
-    e.call(STRING_CONSTRUCT, &args![string]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
+    );
     let geometry = pointer_get(e, cloud_slot(base, layer));
     let property = typed_call!(
         crate::cell_refs::FAMILY,
@@ -646,7 +656,11 @@ fn set_layer_base_map(e: &mut Engine, base: u32, current: u32, layer: i32) {
         );
         e.mem.free(pointer);
     }
-    e.call(STRING_DESTRUCT, &args![string]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(string))
+    );
     e.mem.free(string);
 }
 

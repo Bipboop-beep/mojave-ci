@@ -82,7 +82,10 @@ pub fn ai_linear_task_thread_on_startup(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.wrapping_add(STACK_BLOCK), block);
     let block = e.mem.u32(this.wrapping_add(STACK_BLOCK));
     let range = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, record));
-    fn_008c70c0(e, Ptr::new(range), block, STACK_SIZE);
+    e.call(
+        0x008c_70c0,
+        &engine_core::args![Ptr::<()>::new(range), block, STACK_SIZE],
+    );
     let data_handler = e.mem.u32(DATA_HANDLER);
     e.call(CREATE_THREAD_SAFE_FILES, &args![data_handler]);
 }
@@ -117,7 +120,10 @@ pub fn ai_linear_task_thread_on_shutdown(e: &mut Engine, this: Ptr) {
     let flags = flags_word(e);
     e.vcall(memory, SLOT_QUIT_THREAD, &args![record, flags]);
     let range = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, record));
-    fn_008c70c0(e, Ptr::new(range), 0, 0);
+    e.call(
+        0x008c_70c0,
+        &engine_core::args![Ptr::<()>::new(range), 0u32, 0u32],
+    );
 }
 
 // Translated from 008c7190 (decompiled, FalloutNV.exe 1.4.0.525)

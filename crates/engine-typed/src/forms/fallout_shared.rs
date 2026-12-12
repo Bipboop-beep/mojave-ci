@@ -144,7 +144,14 @@ pub fn construct_tree(e: &mut Engine, this: u32) -> u32 {
         0x0051_b970,
         crate::forms::fallout_shared::construct_member_48(e, crate::word_as(at(this, 0x48)))
     );
-    e.call(0x0047_5350, &args![at(this, 0x54)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_5350,
+        crate::forms::lifecycle::bgs_destructible_object_form_construct(
+            e,
+            crate::word_as(at(this, 0x54))
+        )
+    );
     e.mem.set_u32(this, 0x0102_bc94);
     e.mem.set_u32(at(this, 0x30), 0x0102_bc6c);
     e.mem.set_u32(at(this, 0x48), 0x0102_bc4c);
@@ -270,7 +277,14 @@ pub fn destruct_tree(e: &mut Engine, this: u32) {
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
     e.call(0x0047_3f00, &args![at(this, 0x5c)]);
-    e.call(0x0047_5380, &args![at(this, 0x54)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_5380,
+        crate::forms::lifecycle::bgs_destructible_object_form_destruct(
+            e,
+            crate::word_as(at(this, 0x54))
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0051_b990,
@@ -444,13 +458,21 @@ pub fn construct_weapon(e: &mut Engine, this: u32) -> u32 {
         0x0050_e820,
         crate::forms::object::bound_object_construct(e, crate::word_as(this))
     );
-    e.call(0x0040_2d00, &args![at(this, 0x30)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(at(this, 0x30)))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_a3d0,
         crate::forms::component_parts::texture_swap_construct(e, crate::word_as(at(this, 0x3c)))
     );
-    e.call(0x0040_2c20, &args![at(this, 0x5c)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2c20,
+        crate::magic::lifecycle::tes_icon_construct(e, crate::word_as(at(this, 0x5c)))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_cc50,
@@ -481,15 +503,57 @@ pub fn construct_weapon(e: &mut Engine, this: u32) -> u32 {
         0x0047_fdc0,
         crate::forms::component_members::construct_attack_damage(e, crate::word_as(at(this, 0x9c)))
     );
-    e.call(0x0047_48f0, &args![at(this, 0xa4)]);
-    e.call(0x0047_50b0, &args![at(this, 0xac)]);
-    e.call(0x0047_5350, &args![at(this, 0xb4)]);
-    e.call(0x0047_b850, &args![at(this, 0xbc)]);
-    e.call(0x0047_9320, &args![at(this, 0xc4)]);
-    e.call(0x004f_9d90, &args![at(this, 0xcc)]);
-    e.call(0x0047_a130, &args![at(this, 0xd0)]);
-    e.call(0x0047_4d10, &args![at(this, 0xe0)]);
-    e.call(0x0047_b4f0, &args![at(this, 0xe8)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_48f0,
+        crate::forms::lifecycle::bgs_ammo_form_construct(e, crate::word_as(at(this, 0xa4)))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_50b0,
+        crate::forms::lifecycle::bgs_clip_rounds_form_construct(e, crate::word_as(at(this, 0xac)))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_5350,
+        crate::forms::lifecycle::bgs_destructible_object_form_construct(
+            e,
+            crate::word_as(at(this, 0xb4))
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b850,
+        crate::forms::lifecycle::bgs_repair_item_list_construct(e, crate::word_as(at(this, 0xbc)))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_9320,
+        crate::forms::lifecycle::bgs_equip_type_construct(e, crate::word_as(at(this, 0xc4)))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_9d90,
+        crate::forms::lifecycle::bgs_preloadable_construct(e, crate::word_as(at(this, 0xcc)))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a130,
+        crate::forms::lifecycle::bgs_message_icon_construct(e, crate::word_as(at(this, 0xd0)))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_4d10,
+        crate::forms::lifecycle::base_form_component_construct(e, crate::word_as(at(this, 0xe0)))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b4f0,
+        crate::forms::lifecycle::bgs_pickup_putdown_sounds_construct(
+            e,
+            crate::word_as(at(this, 0xe8))
+        )
+    );
     for (offset, vtable) in [
         (0x00, 0x0102_c51c),
         (0x30, 0x0102_c504),
@@ -531,7 +595,11 @@ pub fn construct_weapon(e: &mut Engine, this: u32) -> u32 {
         );
     }
     for offset in [0x35c, 0x368] {
-        e.call(0x0040_37b0, &args![at(this, offset)]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(at(this, offset)))
+        );
     }
     e.call(0x004f_15a0, &args![this, 0x28u32]);
     typed_call!(
@@ -815,7 +883,15 @@ pub fn thunk_to_weapon_deleting_destructor(e: &mut Engine, this: u32, flags: u32
 // Typed from 00525c10
 /// Thunk: moves `this` back by 0x84 and jumps to `00523080` with its stack word.
 pub fn thunk_to_3080(e: &mut Engine, this: u32, argument: u32) {
-    e.call(0x0052_3080, &args![this.wrapping_sub(0x84), argument]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_3080,
+        crate::forms::lifecycle::tes_form_invoke_form_save_game(
+            e,
+            crate::word_as(this.wrapping_sub(0x84)),
+            crate::word_as(argument)
+        )
+    );
 }
 
 // Typed from 00525c20
@@ -828,7 +904,16 @@ pub fn thunk_to_3020(e: &mut Engine, this: u32, argument: u32) -> u16 {
 // Typed from 00525c30
 /// Thunk: moves `this` back by 0x84 and jumps to `005230b0` with its two stack words.
 pub fn thunk_to_30b0(e: &mut Engine, this: u32, first: u32, second: u32) {
-    e.call(0x0052_30b0, &args![this.wrapping_sub(0x84), first, second]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_30b0,
+        crate::forms::lifecycle::tes_form_invoke_form_load_game(
+            e,
+            crate::word_as(this.wrapping_sub(0x84)),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -964,7 +1049,11 @@ pub fn construct_climate(e: &mut Engine, this: u32) -> u32 {
         0x0048_8f50,
         crate::forms::component_parts::model_construct(e, crate::word_as(at(this, 0x18)))
     );
-    e.call(0x0058_22c0, &args![at(this, 0x30)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0058_22c0,
+        crate::forms::lifecycle::construct_11(e, crate::word_as(at(this, 0x30)))
+    );
     e.call(
         0x00ec_782f,
         &args![at(this, 0x38), 0xc, 0x2, 0x0048_e270, 0x0048_e2e0],
@@ -1019,7 +1108,11 @@ pub fn destruct_climate(e: &mut Engine, this: u32) {
             0x0048_e2e0u32
         )
     );
-    e.call(0x0058_2320, &args![at(this, 0x30)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2320,
+        crate::forms::lifecycle::destruct_18(e, crate::word_as(at(this, 0x30)))
+    );
     e.call(0x0048_9070, &args![at(this, 0x18)]);
     typed_call!(
         crate::forms::FAMILY,
@@ -1881,7 +1974,6 @@ pub fn byte_1f(e: &mut Engine, this: u32) -> u8 {
 // ---------------------------------------------------------------------------
 
 const CLOSE_HANDLE: u32 = 0x00fd_f07c;
-const MEMBER_CONSTRUCT: u32 = 0x0054_acf0;
 
 // Typed from 0055a290
 /// A forwarder: hands `this` to `0055a2b0`; returns nothing.
@@ -1915,7 +2007,11 @@ pub fn deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
 // Typed from 0055a270
 /// A constructor: `0054acf0` on the member at +8. Returns `this`.
 pub fn construct_member(e: &mut Engine, this: u32) -> u32 {
-    e.call(MEMBER_CONSTRUCT, &args![at(this, 8)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_acf0,
+        crate::cell_refs::lifecycle::tesobjectcell_initialize(e, crate::word_as(at(this, 8)))
+    );
     this
 }
 
@@ -2651,7 +2747,6 @@ const DIVISOR_OWNER: u32 = 0x011c_a524;
 const FIRST_FLOAT_OWNER: u32 = 0x011c_a510;
 const SECOND_FLOAT_OWNER: u32 = 0x011c_a48c;
 const ELEMENT_CONSTRUCTOR: u32 = 0x0068_15c0;
-const FREE_NODE: u32 = 0x004a_4930;
 
 // Typed from 0057cc10
 /// The object's own slot 0x10 with `(block, count * 8)` (an allocator's free of `count` 8-byte
@@ -2687,7 +2782,15 @@ pub fn remove_tail(e: &mut Engine, this: u32, answer: u32) -> u32 {
                 crate::word_as(node.wrapping_add(8))
             )
         );
-        e.call(FREE_NODE, &args![this, node]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4930,
+            crate::forms::lifecycle::ni_pointer_invoke_ni_pointer_assign(
+                e,
+                crate::word_as(this),
+                crate::word_as(node)
+            )
+        );
         let count = e.mem.u32(list + 8).wrapping_sub(1);
         e.mem.set_u32(list + 8, count);
         typed_call!(
@@ -3999,8 +4102,6 @@ pub fn word_source(e: &mut Engine) -> u32 {
 /// The 0x10-byte item constructor `00590b60` (the message unit), its text copy `00501c10` and
 /// comparison `00501c30` (`thiscall`, one word), and its conditions' copy `00680a70` (`thiscall`,
 /// two words) and comparison `00680b70` (`thiscall`, one word) (the condition unit).
-const MSG_ITEM_CONSTRUCT: u32 = 0x0059_0b60;
-const MSG_ITEM_TEXT_COPY: u32 = 0x0050_1c10;
 const MSG_ITEM_TEXT_DIFFERS: u32 = 0x0050_1c30;
 const MSG_CONDITIONS_DIFFER: u32 = 0x0068_0b70;
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -4027,7 +4128,6 @@ const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const FILE_SWAPS_ENDIAN: u32 = 0x0040_1680;
 
 const TYPE_SPELL_ITEM: u32 = 0x0118_3060;
 
@@ -4046,7 +4146,6 @@ const ALLOCATE_POINTERS: u32 = 0x0040_24e0;
 
 /// A random integer in `[low, high]` (`00944460`, `cdecl`, two words).
 const RANDOM_INT: u32 = 0x0094_4460;
-const SWAP_DATA: u32 = 0x0046_2230;
 /// The music type's and radiation stage's type descriptors: `.?AVBGSMusicType@@`
 /// (`011840fc`) and `.?AVBGSRadiationStage@@` (`01186180`).
 const TYPE_MUSIC_TYPE: u32 = 0x0118_40fc;
@@ -4115,7 +4214,11 @@ pub fn construct_music_component(e: &mut Engine, this: u32) -> u32 {
         crate::forms::fields::construct_base_component(e, crate::word_as(this))
     );
     e.mem.set_u32(this, 0x0103_3ab8);
-    e.call(0x0040_37b0, &args![at(this, 4)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(at(this, 4)))
+    );
     this
 }
 
@@ -4215,7 +4318,11 @@ pub fn destruct_message_items(e: &mut Engine, this: u32) {
         0x0068_08b0,
         crate::forms::conditions::destruct(e, crate::word_as(at(this, 8)))
     );
-    e.call(0x0040_37d0, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005911d0
@@ -4232,7 +4339,11 @@ pub fn add_message_item(e: &mut Engine, this: u32, item: u32) {
 /// Destructor body of the `BGSMusicType` component at +0x18: the string destructor `004037d0`
 /// on its `+0x4`.
 pub fn destruct_music_component(e: &mut Engine, this: u32) {
-    e.call(0x0040_37d0, &args![at(this, 4)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(at(this, 4)))
+    );
 }
 
 // Typed from 00591320
@@ -4730,8 +4841,24 @@ pub fn radiation_stage_load(e: &mut Engine, this: u32, file: u32) -> bool {
             }
             _ => {}
         }
-        if chunk == CHUNK_DATA && e.call(FILE_SWAPS_ENDIAN, &args![file]).bool() {
-            e.call(0x0046_2230, &args![at(this, 0x18)]);
+        if chunk == CHUNK_DATA
+            && (typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1680,
+                crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                    e,
+                    crate::word_as(file)
+                )
+            ) != 0)
+        {
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(
+                    e,
+                    crate::word_as(at(this, 0x18))
+                )
+            );
         }
         if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
             break;
@@ -4921,9 +5048,18 @@ pub fn copy_message(e: &mut Engine, this: u32, source: u32) {
         let copy = if block == 0 {
             0
         } else {
-            e.call(MSG_ITEM_CONSTRUCT, &args![block]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0059_0b60,
+                crate::forms::lifecycle::bgsmessage_load(e, crate::word_as(block))
+            )
+            .addr()
         };
-        e.call(MSG_ITEM_TEXT_COPY, &args![copy, item]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c10,
+            crate::forms::lifecycle::query(e, crate::word_as(copy), crate::word_as(item))
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0068_0a70,
@@ -5274,7 +5410,11 @@ pub fn save_radiation_stage(e: &mut Engine, this: u32) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(SWAP_DATA, &args![data]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0046_2230,
+            crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(data))
+        );
     }
     typed_call!(
         crate::forms::FAMILY,
@@ -5287,7 +5427,11 @@ pub fn save_radiation_stage(e: &mut Engine, this: u32) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(SWAP_DATA, &args![data]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0046_2230,
+            crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(data))
+        );
     }
     typed_call!(
         crate::forms::FAMILY,

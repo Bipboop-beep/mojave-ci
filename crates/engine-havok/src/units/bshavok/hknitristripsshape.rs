@@ -273,7 +273,7 @@ pub fn ni_t_large_array_hk_ni_tri_strips_data_set_at(
 /// object is the distance back to the block, handed to `MemoryManager::Deallocate`
 /// (`00aa4060`). Answers `this`.
 pub fn fn_00ca4a90(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00ca4490(e, this);
+    e.call(0x00ca_4490, &engine_core::args![this]);
     if flags & 1 != 0 && this != 0 {
         let distance = u32::from(e.mem.u8(this.wrapping_sub(1)));
         e.call(

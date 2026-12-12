@@ -267,12 +267,15 @@ pub fn tes_image_space_modifier_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(at, IMAGE_SPACE_MODIFIER_VTABLE);
     fn_0052d260(e, this);
     for offset in &FLOAT_MEMBERS_REVERSED[..9] {
-        fn_0052bb10(e, Ptr::new(at + offset));
+        e.call(
+            0x0052_bb10,
+            &engine_core::args![Ptr::<()>::new(at + offset)],
+        );
     }
-    fn_0052bb70(e, Ptr::new(at + 0x558));
-    fn_0052bb70(e, Ptr::new(at + 0x534));
-    fn_0052bb10(e, Ptr::new(at + 0x51c));
-    fn_0052bb10(e, Ptr::new(at + 0x504));
+    e.call(0x0052_bb70, &engine_core::args![Ptr::<()>::new(at + 0x558)]);
+    e.call(0x0052_bb70, &engine_core::args![Ptr::<()>::new(at + 0x534)]);
+    e.call(0x0052_bb10, &engine_core::args![Ptr::<()>::new(at + 0x51c)]);
+    e.call(0x0052_bb10, &engine_core::args![Ptr::<()>::new(at + 0x504)]);
     e.call(
         VECTOR_DESTRUCT,
         &args![at + PAIRS, 0x18u32, 0x2au32, 0x0052_bb10u32],
@@ -397,7 +400,8 @@ pub fn ni_float_interpolator_replace_keys(
             let data = if block == 0 {
                 0
             } else {
-                fn_0052cf30(e, Ptr::new(block)).addr()
+                e.call(0x0052_cf30, &engine_core::args![Ptr::<()>::new(block)])
+                    .u32()
             };
             e.call(POINTER_ASSIGN, &args![holder, data]);
         }
@@ -466,7 +470,8 @@ pub fn ni_color_interpolator_replace_keys(
             let data = if block == 0 {
                 0
             } else {
-                fn_0052d0e0(e, Ptr::new(block)).addr()
+                e.call(0x0052_d0e0, &engine_core::args![Ptr::<()>::new(block)])
+                    .u32()
             };
             e.call(POINTER_ASSIGN, &args![holder, data]);
         }

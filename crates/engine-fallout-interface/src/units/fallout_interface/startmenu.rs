@@ -1534,7 +1534,11 @@ pub fn start_menu_create_menu_elements(e: &mut Engine) {
             0
         } else {
             let text = e.call(OPTION_TEXT, &args![text_setting]).u32();
-            fn_007ce620(e, Ptr::new(block), text, choose, modes).addr()
+            e.call(
+                0x007c_e620,
+                &engine_core::args![Ptr::<()>::new(block), text, choose, modes],
+            )
+            .u32()
         };
         push_array(e, OPTIONS_ARRAY, option);
     }
@@ -2156,7 +2160,7 @@ pub fn start_menu_do_gamepad(
             {
                 e.call(MENU_REFRESH_C, &args![this]);
                 let lazy = fn_007cb710(e);
-                fn_007cf5c0(e, lazy);
+                e.call(0x007c_f5c0, &engine_core::args![lazy]);
                 return true;
             }
             false
@@ -2856,7 +2860,11 @@ pub fn fn_007d01b0(e: &mut Engine, this: Ptr<StartMenu>) {
                 } else {
                     let setting = e.mem.u32(OPTION_LABELS + 4 * index);
                     let text = e.call(SETTING_STRING, &args![setting]).u32();
-                    fn_007ce620(e, Ptr::new(block), text, CONTROL_CHOOSE, index).addr()
+                    e.call(
+                        0x007c_e620,
+                        &engine_core::args![Ptr::<()>::new(block), text, CONTROL_CHOOSE, index],
+                    )
+                    .u32()
                 };
                 let label = e.mem.u32(option + 4);
                 let item = e

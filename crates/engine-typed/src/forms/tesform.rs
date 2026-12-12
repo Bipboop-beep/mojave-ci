@@ -1614,8 +1614,6 @@ const CREATE_FORM_OF_TYPE: u32 = 0x0046_5110;
 const DEFAULT_NAME: u32 = 0x0101_1584;
 const SLOT_TAKE_NAME: u32 = 0x134;
 const SLOT_COPY_FROM: u32 = 0x108;
-const STRING_CONSTRUCT: u32 = 0x0040_c0e0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 const FORMAT_STRING: u32 = 0x0040_6f60;
 const ALLOCATE_BUCKETS: u32 = 0x00aa_1070;
 const MAP_BASE_DESTROY: u32 = 0x0048_6a60;
@@ -2050,14 +2048,26 @@ pub fn copy_form(e: &mut Engine, this: u32, _unused: u32, map: u32) -> u32 {
     if created != 0 {
         e.with_stack(8, |e, saved| {
             let saved = saved.addr();
-            e.call(STRING_CONSTRUCT, &args![saved, DEFAULT_NAME]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_c0e0,
+                crate::magic::lifecycle::construct(
+                    e,
+                    crate::word_as(saved),
+                    crate::word_as(DEFAULT_NAME)
+                )
+            );
             e.vcall(this, SLOT_TAKE_NAME, &args![DEFAULT_NAME]);
             e.vcall(created, SLOT_COPY_FROM, &args![this]);
             if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, saved)) != 0 {
                 let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, saved));
                 e.vcall(this, SLOT_TAKE_NAME, &args![text]);
             }
-            e.call(STRING_DESTROY, &args![saved]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(saved))
+            );
         });
         if map != 0 {
             typed_call!(

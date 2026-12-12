@@ -484,7 +484,7 @@ pub fn fn_00577070(e: &mut Engine, this: Ptr) {
 pub fn fn_00577090(e: &mut Engine, this: Ptr) {
     fn_00577110(e, this);
     for k in 0..3u32 {
-        let cell = fn_005770e0(e, this, k, k);
+        let cell = e.call(0x0057_70e0, &engine_core::args![this, k, k]).u32();
         e.mem.set_f32(cell, 1.0);
     }
 }
@@ -2385,14 +2385,19 @@ pub fn fn_0057a770(e: &mut Engine, this: Ptr) -> u32 {
     if record == 0 {
         let memory = e.call(0x0040_1000, &args![0x18u32]).u32();
         let receiver = if memory != 0 {
-            fn_0057a960(e, Ptr::new(memory)).addr()
+            e.call(0x0057_a960, &engine_core::args![Ptr::<()>::new(memory)])
+                .u32()
         } else {
             0
         };
         e.call(0x006e_cd40, &args![receiver, me]);
         let memory = e.call(0x0040_1000, &args![0x10u32]).u32();
         record = if memory != 0 {
-            fn_0057a870(e, Ptr::new(memory), receiver).addr()
+            e.call(
+                0x0057_a870,
+                &engine_core::args![Ptr::<()>::new(memory), receiver],
+            )
+            .u32()
         } else {
             0
         };
@@ -3080,7 +3085,10 @@ pub fn fn_0057b0d0(e: &mut Engine, this: Ptr, water_arg: u32, flag: u8) {
         let process = e.call(0x0093_06d0, &args![me]).u32();
         if process != 0 {
             let height = tes_object_refr_get_relevant_water_height(e, this);
-            fn_0057b1d0(e, Ptr::new(process), height);
+            e.call(
+                0x0057_b1d0,
+                &engine_core::args![Ptr::<()>::new(process), height],
+            );
         }
     }
 }
@@ -3089,6 +3097,7 @@ pub fn fn_0057b0d0(e: &mut Engine, this: Ptr, water_arg: u32, flag: u8) {
 /// Stores `004a3e90(height)` (a conversion of the water height) in the
 /// `float` at `this + 0x53c`.
 pub fn fn_0057b1d0(e: &mut Engine, this: Ptr, height: f32) {
+    let height = engine_core::x87::x87_quiet(height);
     let converted = e.call(0x004a_3e90, &args![height]).f32();
     e.mem.set_f32(this.addr() + 0x53c, converted);
 }
@@ -3385,7 +3394,10 @@ pub fn tes_object_refr_remove_from_all_water(e: &mut Engine, this: Ptr, flag: u8
         let controller = e.call(0x0093_06d0, &args![me]).u32();
         if controller != 0 {
             let height = tes_object_refr_get_relevant_water_height(e, this);
-            fn_0057b1d0(e, Ptr::new(controller), height);
+            e.call(
+                0x0057_b1d0,
+                &engine_core::args![Ptr::<()>::new(controller), height],
+            );
         }
     }
     // pLoadedData (Xbox PDB) +0x64: pCurrentWaterObject and iUnderwaterCount
@@ -3533,7 +3545,10 @@ fn say_topic_as_actor(e: &mut Engine, actor: u32, topic: u32, flag: u8) {
         e.call(SPRINTF, &args![buffer, SUBTITLE_FORMAT, name, text]);
         let position = e.vcall(actor, SLOT_POSITION_PTR, &args![]).u32();
         let [x, y, z] = position_words(e, position);
-        fn_0057bd10(e, Ptr::new(record), 0);
+        e.call(
+            0x0057_bd10,
+            &engine_core::args![Ptr::<()>::new(record), 0u32],
+        );
         let [r0, r1, r2] = position_words(e, record);
         // 0057ba50 / 0057ba57: the 0 and the player pushed before the position's +0x1f4
         // (no stack word) are the last two words of the cdecl `00705210` (ADD ESP,0x24).
@@ -3546,7 +3561,10 @@ fn say_topic_as_actor(e: &mut Engine, actor: u32, topic: u32, flag: u8) {
     } else {
         let position = e.vcall(actor, SLOT_POSITION_PTR, &args![]).u32();
         let [x, y, z] = position_words(e, position);
-        fn_0057bd10(e, Ptr::new(record), 0);
+        e.call(
+            0x0057_bd10,
+            &engine_core::args![Ptr::<()>::new(record), 0u32],
+        );
         let [r0, r1, r2] = position_words(e, record);
         let holder = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, current));
         let text = first_dword(e, holder);
@@ -3789,7 +3807,8 @@ pub fn tes_object_refr_create_loaded_data(e: &mut Engine, this: Ptr) {
     }
     let memory = e.call(0x0040_1000, &args![0x1cu32]).u32();
     let loaded = if memory != 0 {
-        fn_0057c2a0(e, Ptr::new(memory)).addr()
+        e.call(0x0057_c2a0, &engine_core::args![Ptr::<()>::new(memory)])
+            .u32()
     } else {
         0
     };
@@ -3845,7 +3864,7 @@ pub fn fn_0057c300(e: &mut Engine, this: Ptr) {
 /// Scalar deleting destructor of `LOADED_REF_DATA`: runs its destructor
 /// (`0057c3a0`) and, for bit 0 of `flags`, frees the object. Returns `this`.
 pub fn fn_0057c370(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0057c3a0(e, this);
+    e.call(0x0057_c3a0, &engine_core::args![this]);
     free_if_flagged(e, this, flags);
     this
 }
@@ -3892,7 +3911,7 @@ pub fn fn_0057c470(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 /// runs the destructor (`0057c780`) and frees the object for bit 0 of
 /// `flags`. Returns `this`.
 pub fn bs_map_refr_bool_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0057c780(e, this);
+    e.call(0x0057_c780, &engine_core::args![this]);
     free_if_flagged(e, this, flags);
     this
 }
@@ -4083,7 +4102,7 @@ pub fn fn_0057c850(e: &mut Engine, this: Ptr, key: u32, out: u32) -> bool {
 pub fn fn_0057c8d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_NI_POINTER_MAP_REFR_BOOL);
     e.call(0x0043_8af0, &args![this]);
-    fn_0057c930(e, this);
+    e.call(0x0057_c930, &engine_core::args![this]);
 }
 
 // Translated from 0057c930 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4113,7 +4132,7 @@ pub fn fn_0057c960(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 pub fn fn_0057c9d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_NI_POINTER_MAP_UINT_BOOL);
     e.call(0x0043_8af0, &args![this]);
-    fn_0057ca30(e, this);
+    e.call(0x0057_ca30, &engine_core::args![this]);
 }
 
 // Translated from 0057ca30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4141,7 +4160,7 @@ pub fn fn_0057ca60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (Xbox PDB): runs the destructor (`0057c930`) and frees the object for
 /// bit 0 of `flags`. Returns `this`.
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0057c930(e, this);
+    e.call(0x0057_c930, &engine_core::args![this]);
     free_if_flagged(e, this, flags);
     this
 }

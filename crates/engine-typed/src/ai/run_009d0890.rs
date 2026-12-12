@@ -14,14 +14,12 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
 /// `009ca680` (unnamed): the base constructor (`ECX` only).
-const BASE_CONSTRUCT: u32 = 0x009c_a680;
 /// The `CombatProcedureAttackRanged` vtable (`01090ed4`, RTTI
 /// `.?AVCombatProcedureAttackRanged@@`).
 const VTABLE: u32 = 0x0109_0ed4;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `00906f60` (unnamed): stores 0.0 in the two floats at `this` (`ECX` only).
-const CLEAR_TWO_FLOATS: u32 = 0x0090_6f60;
 
 // Typed from 009d0980
 /// Unnamed in the engine map (`thiscall`, no stack word): stores the vtable at +0 of `this`,
@@ -41,7 +39,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
 /// `+0x20` to `+0x40` (`00906f60`). Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let p = this.addr();
-    e.call(BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x009c_a680,
+        super::lifecycle::combat_procedure_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(p, VTABLE);
     e.mem.set_u32(p.wrapping_add(0x10), 0);
     for word in 0..3 {
@@ -49,7 +51,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u32(p.wrapping_add(0x14 + 4 * word), value);
     }
     for offset in [0x20u32, 0x28, 0x30, 0x38, 0x40] {
-        e.call(CLEAR_TWO_FLOATS, &args![p.wrapping_add(offset)]);
+        typed_call!(
+            super::FAMILY,
+            0x0090_6f60,
+            super::lifecycle::construct_2(e, crate::word_as(p.wrapping_add(offset)))
+        );
     }
     this
 }

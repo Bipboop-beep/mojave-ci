@@ -99,7 +99,6 @@ const PACKAGE_SET_FLAG_2: u32 = 0x0082_6b40;
 const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_LOCATION_METHOD_67F140: u32 = 0x0067_f140;
-const SET_LOC_REFERENCE: u32 = 0x0067_f3c0;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
 const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
@@ -114,7 +113,6 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const SLEEP_TEST_953C80: u32 = 0x0095_3c80;
 const REFERENCE_IS_INTERIOR: u32 = 0x0057_5d10;
 const CELL_TEST_5444C0: u32 = 0x0054_44c0;
-const SLEEP_TEST_944360: u32 = 0x0094_4360;
 const FURNITURE_TEST_5098E0: u32 = 0x0050_98e0;
 const ALLOCATE_BYTES: u32 = 0x00aa_1070;
 const ALLOCATE_WORDS: u32 = 0x0096_afc0;
@@ -1334,7 +1332,15 @@ fn build_package(e: &mut Engine, kind: u32, word: u32, this: u32, reference: u32
     e.call(PACKAGE_SET_FLAG_4, &args![package, 1u32]);
     let location = new_object(e, 0xc, PACKAGE_LOCATION_CONSTRUCTOR);
     e.call(PACKAGE_LOCATION_METHOD_67F140, &args![location, 0u32]);
-    e.call(SET_LOC_REFERENCE, &args![location, this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f3c0,
+        crate::forms::lifecycle::package_location_set_loc_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(this)
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0067_1d30,
@@ -2004,7 +2010,11 @@ pub fn fn_00969fa0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         crate::ai_queries::queries::word_at_40(e, crate::word_as(the_player))
     );
     if e.call(CELL_TEST_5444C0, &args![cell]).bool()
-        || !e.call(SLEEP_TEST_944360, &args![the_player]).bool()
+        || !(typed_call!(
+            super::FAMILY,
+            0x0094_4360,
+            super::lifecycle::playercharacter_get_b_can_wait(e, crate::word_as(the_player))
+        ) != 0)
     {
         show_message(e, MESSAGE_SIXTH);
         return;

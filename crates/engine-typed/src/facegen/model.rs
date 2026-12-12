@@ -53,8 +53,6 @@ const MESH_REFERENCES: u32 = 0x20;
 const TEXTURE_EGT_DATA: u32 = 8;
 
 /// `BSStringT<char>`: constructor, destructor and set (text, length word) (`thiscall`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 /// `NiPointer`: from a raw pointer, assignment (one word) and destructor (`thiscall`).
 const NI_POINTER_FROM_RAW: u32 = 0x0063_3c90;
@@ -359,7 +357,11 @@ pub fn egt_data_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// pointers assigned 0, no additional vertices, reference count 0. Answers `this`.
 pub fn mesh_data_new(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(STRING_CONSTRUCT, &args![base]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(base))
+    );
     for offset in [MESH_ROOT, MESH_MODEL, MESH_MORPH] {
         e.call(NI_POINTER_FROM_RAW, &args![base.wrapping_add(offset), 0u32]);
     }
@@ -394,14 +396,22 @@ pub fn mesh_data_drop(e: &mut Engine, this: Ptr) {
     for offset in [MESH_MORPH, MESH_MODEL, MESH_ROOT] {
         e.call(NI_POINTER_DESTRUCT, &args![base.wrapping_add(offset)]);
     }
-    e.call(STRING_DESTRUCT, &args![base]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00659a00
 /// `BSFaceGenModelTextureData`'s constructor (unnamed in the engine map; `thiscall`): the EGT file
 /// name, no EGT data. Answers `this`.
 pub fn texture_data_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(STRING_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr().wrapping_add(TEXTURE_EGT_DATA), 0);
     this
 }
@@ -414,7 +424,11 @@ pub fn texture_data_drop(e: &mut Engine, this: Ptr) {
     if egt != 0 {
         typed_call!(FAMILY, 0x0065_9ab0, egt_data_delete(e, Ptr::new(egt), 1));
     }
-    e.call(STRING_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00659ae0

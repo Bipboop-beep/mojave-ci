@@ -796,7 +796,6 @@ const ACTOR_SLOT_3C4: u32 = 0x3c4;
 const ACTOR_SLOT_428: u32 = 0x428;
 /// `009819d0`: call on the object `Actor` slot `0x428` returns (combat
 /// controller, by its unit).
-const COMBAT_CONTROLLER_CALL: u32 = 0x0098_19d0;
 
 // Typed from 00892520
 pub fn fn_00892520(e: &mut Engine, this: Ptr<Actor>, item: Ptr, extra: Ptr, arg_3: u32) {
@@ -1005,7 +1004,15 @@ pub fn fn_00892520(e: &mut Engine, this: Ptr<Actor>, item: Ptr, extra: Ptr, arg_
 
     let combat_controller = e.vcall(this.addr(), ACTOR_SLOT_428, &args![]).ptr::<()>();
     if !combat_controller.is_null() {
-        e.call(COMBAT_CONTROLLER_CALL, &args![combat_controller, 1u32]);
+        engine_core::typed_call!(
+            FAMILY,
+            0x0098_19d0,
+            super::lifecycle::combatcontroller_invoke_p_combat_state_5(
+                e,
+                crate::word_as(combat_controller),
+                1u8
+            )
+        );
     }
 }
 
@@ -2119,7 +2126,6 @@ pub fn actor_queue_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
 /// `Actor` virtual slot `0x4b0` (group id, flag).
 const ACTOR_SLOT_4B0: u32 = 0x4b0;
 /// `009818e0`: combat controller call taking the blocked flag.
-const COMBAT_CONTROLLER_SET_BLOCKED: u32 = 0x0098_18e0;
 /// Animation call (slot): the slot's blend state (`0x0070f490`).
 const ANIMATION_SLOT_STATE: u32 = 0x0070_f490;
 /// Game setting object whose `float` is the default blend time.
@@ -2152,7 +2158,15 @@ fn notify_combat_controller(e: &mut Engine, this: Ptr<Actor>, use_blocked_state:
     let controller = typed_call!(FAMILY, 0x008a_0330, fn_008a0330(e, this))
         .into_ret()
         .ptr::<()>();
-    e.call(COMBAT_CONTROLLER_SET_BLOCKED, &args![controller, flag]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x0098_18e0,
+        super::lifecycle::combatcontroller_invoke_p_combat_state_4(
+            e,
+            crate::word_as(controller),
+            crate::word_as(flag)
+        )
+    );
 }
 
 /// Plays `group` in `animation` (`Animation::PlayGroup` with blend -1/-1),
@@ -2946,11 +2960,8 @@ pub fn actor_get_anim_group_duration(e: &mut Engine, this: Ptr<Actor>, group: u3
 const PACKAGE_SET_FLAG_A: u32 = 0x0082_6b40;
 const PACKAGE_SET_FLAG_B: u32 = 0x0082_6b90;
 /// `PackageLocation::PackageLocation`.
-const PACKAGE_LOCATION_CONSTRUCT: u32 = 0x0067_f030;
 /// `PackageLocation::SetLocReference`.
-const PACKAGE_LOCATION_SET_REFERENCE: u32 = 0x0067_f3c0;
 /// `PackageLocation::SetLocCell`.
-const PACKAGE_LOCATION_SET_CELL: u32 = 0x0067_f410;
 /// `0067f1f0`: sets a radius on a package location.
 const PACKAGE_LOCATION_SET_RADIUS: u32 = 0x0067_f1f0;
 /// `PackageLocation::~PackageLocation` (flag 1 deletes).
@@ -2975,10 +2986,22 @@ fn give_package_actor_location(e: &mut Engine, package: Ptr, actor: Ptr<Actor>) 
     let location = if memory.is_null() {
         Ptr::NULL
     } else {
-        e.call(PACKAGE_LOCATION_CONSTRUCT, &args![memory])
-            .ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f030,
+            crate::forms::lifecycle::package_location_package_location(e, crate::word_as(memory))
+        ))
+        .ptr::<()>()
     };
-    e.call(PACKAGE_LOCATION_SET_REFERENCE, &args![location, actor]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f3c0,
+        crate::forms::lifecycle::package_location_set_loc_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(actor)
+        )
+    );
     typed_call!(
         forms::FAMILY,
         0x0067_1d30,
@@ -3357,17 +3380,26 @@ pub fn fn_00897de0(
     let location = if memory.is_null() {
         Ptr::NULL
     } else {
-        e.call(PACKAGE_LOCATION_CONSTRUCT, &args![memory])
-            .ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f030,
+            crate::forms::lifecycle::package_location_package_location(e, crate::word_as(memory))
+        ))
+        .ptr::<()>()
     };
     if arg_8 as f64 >= zero {
         let radius = x87_truncate_low_word(arg_8);
         e.call(PACKAGE_LOCATION_SET_RADIUS, &args![location, radius]);
     }
     if !location_ref.is_null() {
-        e.call(
-            PACKAGE_LOCATION_SET_REFERENCE,
-            &args![location, location_ref],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f3c0,
+            crate::forms::lifecycle::package_location_set_loc_reference(
+                e,
+                crate::word_as(location),
+                crate::word_as(location_ref)
+            )
         );
         engine_core::typed_call!(
             crate::scripts::FAMILY,
@@ -3385,7 +3417,15 @@ pub fn fn_00897de0(
             super::fields::write_u32_at_a4(e, crate::word_as(flee), crate::word_as(location_ref))
         );
     } else if !cell.is_null() {
-        e.call(PACKAGE_LOCATION_SET_CELL, &args![location, cell]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f410,
+            crate::forms::lifecycle::package_location_set_loc_cell(
+                e,
+                crate::word_as(location),
+                crate::word_as(cell)
+            )
+        );
         engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_0b80,
@@ -9001,7 +9041,6 @@ const WORD_SETTING_3B4: u32 = 0x011c_d3b4;
 /// Process virtual slot `0x274`.
 const PROCESS_SLOT_274: u32 = 0x274;
 /// `0097f7d0`: thiscall on the combat controller, taking the target.
-const CONTROLLER_WORKER_97F7D0: u32 = 0x0097_f7d0;
 /// `BSSoundHandle::SetPosition` (Xbox PDB): the three coordinates.
 const SOUND_HANDLE_SET_POSITION_XYZ: u32 = 0x00ad_8b60;
 /// `BSSoundHandle::SetObjectToFollow` (Xbox PDB).
@@ -9243,7 +9282,15 @@ pub fn fn_00899200(e: &mut Engine, this: Ptr<Actor>, flag_a: u8, flag_b: u8) {
     }
     let controller = e.vcall(this.addr(), ACTOR_SLOT_428, &args![]).u32();
     if controller != 0 {
-        e.call(CONTROLLER_WORKER_97F7D0, &args![controller, hit_target]);
+        engine_core::typed_call!(
+            FAMILY,
+            0x0097_f7d0,
+            super::lifecycle::combatcontroller_invoke_p_combat_state_2(
+                e,
+                crate::word_as(controller),
+                crate::word_as(hit_target)
+            )
+        );
     }
 }
 
@@ -10124,7 +10171,6 @@ const MESSAGE_ICON_SURPRISED: u32 = 0x0104_9638;
 const DOWN_MESSAGE_SETTING: u32 = 0x011d_1e24;
 /// `TESObjectREFR::IsPartofEvilFaction` (Xbox PDB).
 /// `PlayerCharacter::SetIsAMurderer` (Xbox PDB).
-const PLAYER_SET_IS_A_MURDERER: u32 = 0x0095_3f80;
 /// `PlayerCharacter::RewardKarma` (Xbox PDB): thiscall on the player.
 const PLAYER_REWARD_KARMA: u32 = 0x0094_fd30;
 /// `float` settings of the karma reward: the default, the one for
@@ -11610,7 +11656,11 @@ fn kill_actor(
                 crate::cell_refs::refr_ownership::is_part_of_evil_faction(e, crate::word_as(this))
             ) && e.mem.u8(this.addr() + 0xc4) != 0
             {
-                e.call(PLAYER_SET_IS_A_MURDERER, &args![player]);
+                engine_core::typed_call!(
+                    FAMILY,
+                    0x0095_3f80,
+                    super::lifecycle::player_character_set_is_a_murderer(e, crate::word_as(player))
+                );
             }
         } else {
             e.call(MISC_STAT_INCREMENT, &args![3u32]);
@@ -12154,7 +12204,6 @@ const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const FLOAT_0_875: u32 = 0x0108_4d20;
 /// `0097fd60`: thiscall on the combat controller, takes the line of sight
 /// number.
-const COMBAT_CONTROLLER_SET_LINE_OF_SIGHT: u32 = 0x0097_fd60;
 /// `ActorValueOwner::GetClampedActorFloatValue` (Xbox PDB): thiscall on the
 /// owner at `actor + 0xa4`, takes the actor value; returns a `float`.
 const GET_CLAMPED_ACTOR_FLOAT_VALUE: u32 = 0x0066_ef50;
@@ -12456,9 +12505,14 @@ fn detection_level_against_actor(
             let controller = typed_call!(FAMILY, 0x008a_0330, fn_008a0330(e, this))
                 .into_ret()
                 .u32();
-            e.call(
-                COMBAT_CONTROLLER_SET_LINE_OF_SIGHT,
-                &args![controller, line_number],
+            engine_core::typed_call!(
+                FAMILY,
+                0x0097_fd60,
+                super::lifecycle::combatcontroller_invoke_p_combat_state_3(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(line_number)
+                )
             );
         }
     }
@@ -13209,7 +13263,6 @@ const REFR_SET_SAY_TO_TOPIC: u32 = 0x0057_ad20;
 /// `TESObjectREFR::SetSayToTopicInfo` (Xbox PDB).
 const REFR_SET_SAY_TO_TOPIC_INFO: u32 = 0x0057_ace0;
 /// `TESTopicInfo::AddTopicList` (Xbox PDB).
-const TOPIC_INFO_ADD_TOPIC_LIST: u32 = 0x0061_f150;
 /// `TESTopicInfo::RunResult` (Xbox PDB): thiscall on the info, taking a flag
 /// and the speaker.
 const TOPIC_INFO_RUN_RESULT: u32 = 0x0061_f170;
@@ -13334,7 +13387,11 @@ fn say_item(
     let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
     e.call(REFR_SET_SAY_TO_TOPIC_INFO, &args![this, info]);
     if info != 0 {
-        e.call(TOPIC_INFO_ADD_TOPIC_LIST, &args![info]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_f150,
+            crate::forms::lifecycle::tes_topic_info_add_topic_list(e, crate::word_as(info))
+        );
         e.call(TOPIC_INFO_RUN_RESULT, &args![info, 0u32, this]);
     }
     engine_core::typed_call!(
@@ -15454,9 +15511,7 @@ pub fn actor_can_head_track(
 const REFR_GET_DISMEMBERED: u32 = 0x0057_3090;
 /// `String` constructor from a character pointer (`0040c0e0`): thiscall on a
 /// 4-byte string object.
-const STRING_CONSTRUCT: u32 = 0x0040_c0e0;
 /// The string object's destructor (`004037d0`).
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// Lock entry function used with [`SAY_LOCK`] (`004538a0`): thiscall on the
 /// lock, takes a flag.
 /// Lock exit function used with [`SAY_LOCK`] (`004538c0`): thiscall on the
@@ -15570,7 +15625,15 @@ pub fn fn_008a20d0(
     flag_38: u8,
 ) -> f32 {
     e.with_stack(8, |e, string_object| {
-        e.call(STRING_CONSTRUCT, &args![string_object, name]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_c0e0,
+            crate::magic::lifecycle::construct(
+                e,
+                crate::word_as(string_object),
+                crate::word_as(name)
+            )
+        );
         let result = e.with_stack(0x200, |e, buffer| {
             say_line(
                 e,
@@ -15585,7 +15648,11 @@ pub fn fn_008a20d0(
                 buffer.addr(),
             )
         });
-        e.call(STRING_DESTRUCT, &args![string_object]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(string_object))
+        );
         result
     })
 }
@@ -16834,7 +16901,15 @@ fn hit_me_damage_values(e: &mut Engine, s: &mut HitMe) {
             );
             // A `BSString` local (8 bytes: the text, its length and capacity, `0040c0e0`).
             e.with_stack(8, |e, message| {
-                e.call(STRING_CONSTRUCT, &args![message, HIT_MESSAGE_TEXT]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_c0e0,
+                    crate::magic::lifecycle::construct(
+                        e,
+                        crate::word_as(message),
+                        crate::word_as(HIT_MESSAGE_TEXT)
+                    )
+                );
                 let characters =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, message));
                 let two: f32 = e.global(DETECTION_FLOAT_TWO);
@@ -16842,7 +16917,11 @@ fn hit_me_damage_values(e: &mut Engine, s: &mut HitMe) {
                     SHOW_MESSAGE,
                     &args![text, 1u32, HIT_MESSAGE_SOUND, characters, two, 0u32],
                 );
-                e.call(STRING_DESTRUCT, &args![message]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(message))
+                );
             });
         });
     }

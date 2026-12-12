@@ -81,7 +81,11 @@ pub fn night_eye_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let caster = e.mem.u32(base.wrapping_add(0x28));
         let spell = e.mem.u32(base.wrapping_add(8));
         let effect = e.mem.u32(base.wrapping_add(0xc));
-        fn_00825710(e, Ptr::new(block), caster, spell, effect).addr()
+        e.call(
+            0x0082_5710,
+            &engine_core::args![Ptr::<()>::new(block), caster, spell, effect],
+        )
+        .u32()
     } else {
         0
     };
@@ -128,7 +132,12 @@ pub fn night_eye_effect_finish(e: &mut Engine, this: Ptr) {
 pub fn fn_008258a0(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
     let block = e.call(OPERATOR_NEW, &args![0x4cu32]).u32();
     if block != 0 {
-        return fn_00825710(e, Ptr::new(block), caster, spell, effect).addr();
+        return e
+            .call(
+                0x0082_5710,
+                &engine_core::args![Ptr::<()>::new(block), caster, spell, effect],
+            )
+            .u32();
     }
     0
 }

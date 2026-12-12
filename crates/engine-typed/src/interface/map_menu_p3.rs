@@ -337,7 +337,6 @@ const DOOR_SKIPPED: u32 = 0x0051_7fd0;
 const CELL_GET_SEEN_VALUE: u32 = 0x0055_6870;
 const REFERENCE_TELEPORT: u32 = 0x0056_8e50;
 const TELEPORT_GET_CELL_MAP_NAME: u32 = 0x0043_a2e0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const CHILD_LIST_REMOVE: u32 = 0x0057_c730;
 const TILE_RELEASE: u32 = 0x009f_f690;
 const PLAYER_GET_CURRENT_TARGET_LIST: u32 = 0x0095_2ba0;
@@ -2632,7 +2631,11 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
                 let text = e.mem.u32(name);
                 let name_id = user_trait(e, LOCATION_NAME_TEXT);
                 set_string(e, tile, name_id, text);
-                e.call(STRING_DESTRUCT, &args![name]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(name))
+                );
             });
         }
     });

@@ -18,7 +18,6 @@ use super::FAMILY;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `bhkRefObject` constructor (`00c87c30`: vtable `010c5b54`, clears `+8`).
-const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable::Kill` (Xbox PDB).
 const KILL: u32 = 0x00c8_76a0;
 /// `bhkPhantom::~bhkPhantom` (Xbox PDB).
@@ -68,7 +67,11 @@ fn construct_aabb_phantom(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(REF_OBJECT_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, VTABLE_SERIALIZABLE);
     e.mem.set_u32(object + 0xc, 0);
     e.mem.set_u32(object + 0x10, 0);

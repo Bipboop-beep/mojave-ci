@@ -19,7 +19,6 @@ use engine_core::{args, Engine};
 
 /// The job queue's add and the semaphore acquire.
 const JOB_QUEUE_ADD_JOB: u32 = 0x00d0_4b90;
-const SEMAPHORE_ACQUIRE: u32 = 0x00d0_4380;
 
 /// The profiling stream's TLS index (`0126835c`).
 const PROFILE_SLOT: u32 = 0x0126_835c;
@@ -124,7 +123,11 @@ fn add_batched_jobs(e: &mut Engine, queue: u32, batching: &JobBatching) {
 fn finish_job_dispatch(e: &mut Engine, queue: u32, notifier: u32, semaphore: u32, block: u32) {
     e.vcall(notifier, 0xc, &args![queue, 0xbu32]);
     e.vcall(notifier, 0x10, &args![]);
-    e.call(SEMAPHORE_ACQUIRE, &args![semaphore]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_4380,
+        crate::havok::lifecycle::hk_semaphore_acquire(e, crate::word_as(semaphore))
+    );
     router_free(e, block, 0x10);
 }
 

@@ -2185,7 +2185,7 @@ pub fn fn_009b7840(e: &mut Engine, this: Ptr<HitData>, value: f32) {
 /// name): the results array ([`fn_009b7940`]), the weights array at +0x10
 /// (`00438660`) and the total weight +0x20 = 0. Returns `this`.
 pub fn fn_009b7870(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_009b7940(e, this);
+    e.call(0x009b_7940, &engine_core::args![this]);
     e.call(0x0043_8660, &args![this.addr() + 0x10]);
     e.mem.set_u32(this.addr() + 0x20, 0);
     this
@@ -2199,7 +2199,7 @@ pub fn fn_009b7870(e: &mut Engine, this: Ptr) -> Ptr {
 /// ([`fn_009b7970`]).
 pub fn fn_009b78e0(e: &mut Engine, this: Ptr) {
     e.call(0x0043_8690, &args![this.addr() + 0x10]);
-    fn_009b7970(e, this);
+    e.call(0x009b_7970, &engine_core::args![this]);
 }
 
 // Translated from 009b7940 (decompiled, FalloutNV.exe 1.4.0.525)

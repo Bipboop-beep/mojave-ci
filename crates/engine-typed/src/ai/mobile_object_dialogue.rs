@@ -849,9 +849,25 @@ pub fn start_conversation(
         e.call(0x0082_6b90, &args![package, 1u32]);
         let location = match operator_new(e, 0xc) {
             0 => 0,
-            storage => e.call(0x0067_f030, &args![storage]).u32(),
+            storage => typed_call!(
+                crate::forms::FAMILY,
+                0x0067_f030,
+                crate::forms::lifecycle::package_location_package_location(
+                    e,
+                    crate::word_as(storage)
+                )
+            )
+            .addr(),
         };
-        e.call(0x0067_f3c0, &args![location, target]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f3c0,
+            crate::forms::lifecycle::package_location_set_loc_reference(
+                e,
+                crate::word_as(location),
+                crate::word_as(target)
+            )
+        );
         set_location(e, package, location);
         if location != 0 {
             typed_call!(
@@ -1403,7 +1419,11 @@ pub fn talk_sequence(e: &mut Engine) -> u32 {
 pub fn say_cancel_callback(e: &mut Engine, value: u32, _unused: u32) {
     let actor = callback_actor(e, value);
     if actor != 0 {
-        e.call(0x004b_c4a0, &args![actor, 3u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c4a0,
+            crate::forms::lifecycle::set_flag(e, crate::word_as(actor), 3u32)
+        );
     }
 }
 
@@ -1582,7 +1602,11 @@ fn say_topic(e: &mut Engine, this: u32) -> u32 {
 fn finish_topic(e: &mut Engine, this: u32) {
     let topic = say_topic(e, this);
     let flags = e.call(0x0057_bd40, &args![this]).u32();
-    let current = e.call(0x008d_d860, &args![this]).u32();
+    let current = typed_call!(
+        FAMILY,
+        0x008d_d860,
+        super::lifecycle::query_plus_44(e, crate::word_as(this))
+    );
     let mut last = true;
     if current != 0 && topic != 0 {
         e.with_stack(4, |e, list| {
@@ -1851,7 +1875,11 @@ pub fn say_to_call_back(e: &mut Engine, value: u32, success: u8) {
     if is_set(e, actor, NO_SAY_TO_CALLBACK) {
         set_byte(e, actor, NO_SAY_TO_CALLBACK, 0);
     } else {
-        e.call(0x004b_c4a0, &args![actor, 0u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c4a0,
+            crate::forms::lifecycle::set_flag(e, crate::word_as(actor), 0u32)
+        );
         typed_call!(
             FAMILY,
             0x0093_6aa0,
@@ -1872,7 +1900,11 @@ pub fn set_callback_success(e: &mut Engine, this: Ptr, success: u8) {
 pub fn dialogue_done_callback(e: &mut Engine, value: u32, success: u8) {
     let actor = callback_actor(e, value);
     if actor != 0 {
-        e.call(0x004b_c4a0, &args![actor, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c4a0,
+            crate::forms::lifecycle::set_flag(e, crate::word_as(actor), 1u32)
+        );
         typed_call!(
             FAMILY,
             0x0093_6aa0,

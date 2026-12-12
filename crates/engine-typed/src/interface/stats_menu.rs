@@ -140,7 +140,6 @@ const USER_LEVEL: i32 = 0x100c;
 /// (the assignment, `RET 4`). The constructor (`004037b0`) and the characters (`00559450`) are in
 /// place.
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 /// The formats and texts: `"%d/%d"`, the face image path, the value of 0x14, the body part images
 /// (above 0 and broken), `"_Value"`, `"(%d) %s"`, the player's name line, `"%s"`, `"%s (%d)"`,
 /// `"_xbox_button"`, `"_enabled"`, the arrows up and down.
@@ -224,7 +223,6 @@ const GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 /// The radiation meter's callees: `005c5420` (`ST0`), `004bd510` (cdecl, two floats, `ST0`: the
 /// first rounded up to a whole multiple of the second), the Pip-Boy's knob (`007f86f0`, `RET 0xc`).
-const METER_SCALE: u32 = 0x005c_5420;
 const ROUND_UP_TO_MULTIPLE: u32 = 0x004b_d510;
 const PIPBOY_KNOB: u32 = 0x007f_86f0;
 /// The page's callees: `FORenderedMenu::TriggerBurst` (`RET 0xc`) and the list's data (`007d86c0`,
@@ -843,7 +841,11 @@ pub fn stats_menu_update_actor_value(e: &mut Engine, this: Ptr, value: u32) {
                 );
             }
         }
-        e.call(STRING_DESTROY, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -887,7 +889,11 @@ pub fn stats_menu_update_perks(e: &mut Engine) {
                     0x007e_0e70,
                     fn_007e0e70(e, list, rank, string, PERK_SORT, 0)
                 );
-                e.call(STRING_DESTROY, &args![text]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(text))
+                );
             }
             node = e.mem.u32(node.wrapping_add(4));
         }
@@ -924,7 +930,11 @@ pub fn fn_007ddb00(e: &mut Engine, this: Ptr) {
     let a = super::narrow(f64::from(value) * constant(e, THOUSAND));
     // `FLD a; FCHS; FDIV 2.0`, kept as a double.
     let b = f64::from(super::narrow(-f64::from(a) / constant(e, TWO)));
-    let scale = e.call(METER_SCALE, &args![]).f64();
+    let scale = f64::from(typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_5420,
+        crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
+    ));
     let c = super::narrow(f64::from(super::narrow(scale * f64::from(a))) + b);
     let rads = super::narrow(
         e.vcall(actor_values(player(e)), AV_FLOAT, &args![0x36u32])
@@ -1034,7 +1044,11 @@ pub fn stats_menu_update_healing_options(e: &mut Engine, this: Ptr, which: u32) 
             }
             let string = e.mem.u32(text);
             set_text(e, tile, TRAIT_STRING, string);
-            e.call(STRING_DESTROY, &args![text]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
         }
     });
     if matches!(which, 0 | 3 | 4) {
@@ -1102,7 +1116,11 @@ pub fn stats_menu_update_player_name(e: &mut Engine) {
         ))
         .u16();
         tile_set_int(e, field(e, menu, MENU_TILE), USER_LEVEL, i32::from(level));
-        e.call(STRING_DESTROY, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -1771,7 +1789,6 @@ const KNOB_DISTANCE_SETTING: u32 = 0x011d_b2f0;
 const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const STRING_GROW: u32 = 0x0040_37f0;
-const STRING_OBJECT_SET: u32 = 0x0050_1c10;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const ENTRY_TEXT: u32 = 0x0040_46b0;
 /// The RTTI type descriptors the casts name: `TESForm`, `TESFullName`, an effect's target.
@@ -2089,7 +2106,11 @@ pub fn fn_007ddaa0(e: &mut Engine, this: Ptr) {
 fn hardcore_meter(e: &mut Engine, this: Ptr, value: u32, trait_id: i32) {
     let root = field(e, this.addr(), MENU_TILE);
     tile_float(e, root, USER_5);
-    e.call(METER_SCALE, &args![]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_5420,
+        crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e)
+    );
     let current = super::narrow(
         e.vcall(actor_values(player(e)), AV_FLOAT, &args![value])
             .f64(),
@@ -2137,9 +2158,14 @@ pub fn fn_007dde00(e: &mut Engine, this: Ptr) {
 /// `00501c10` (a string set) on `+0x20` with `value`. (Done in place, its call of `BSStringT::Set`
 /// would be one the translation's side never shows: the wrapper stays by address.)
 pub fn fn_007df120(e: &mut Engine, this: Ptr, value: u32) {
-    e.call(
-        STRING_OBJECT_SET,
-        &args![this.addr().wrapping_add(0x20), value],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1c10,
+        crate::forms::lifecycle::query(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x20)),
+            crate::word_as(value)
+        )
     );
 }
 
@@ -2392,8 +2418,16 @@ pub fn fn_007e0540(e: &mut Engine, first: u32, second: u32) -> i32 {
             let result = e
                 .call(COMPARE_NAMES, &args![first_chars, second_chars])
                 .i32();
-            e.call(STRING_DESTROY, &args![first_text]);
-            e.call(STRING_DESTROY, &args![second_text]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(first_text))
+            );
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(second_text))
+            );
             result
         })
     })
@@ -3269,7 +3303,11 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
         set_text(e, target, id, label);
     }
     e.call(MENU_PREP_FOR_VISIBILITY, &args![open_menu(e), 1u32]);
-    e.call(STRING_DESTROY, &args![text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(text))
+    );
 }
 
 // Typed from 007db380
@@ -3828,7 +3866,11 @@ pub fn fn_007dd8c0(e: &mut Engine, this: Ptr) {
                     0x007e_16d0,
                     fn_007e16d0(e, list, reputation, characters, 0x007e_0510, 0)
                 );
-                e.call(STRING_DESTROY, &args![text]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(text))
+                );
             });
         }
         node = next(e, node);
@@ -3914,7 +3956,11 @@ pub fn stats_menu_update_active_effects(e: &mut Engine, this: Ptr) {
             stage_lines(e, this, text, slot, tile_offset, prefix);
         }
         effects_list(e, this, text);
-        e.call(STRING_DESTROY, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -4120,13 +4166,21 @@ fn effects_list(e: &mut Engine, this: Ptr, text: u32) {
             let piece = text.wrapping_add(0x10);
             let result = e.call(ENTRY_TEXT, &args![item(e, entry), piece]).u32();
             let characters = e.mem.u32(result);
-            e.call(STRING_DESTROY, &args![piece]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(piece))
+            );
             if characters != 0 {
                 let piece = text.wrapping_add(0x18);
                 let result = e.call(ENTRY_TEXT, &args![item(e, entry), piece]).u32();
                 let characters = e.mem.u32(result);
                 e.call(STRING_FORMAT, &args![text, ONE_STRING_FORMAT, characters]);
-                e.call(STRING_DESTROY, &args![piece]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(piece))
+                );
                 append_entry(e, description, text, entry);
             }
             entry = next(e, entry);
@@ -4157,7 +4211,11 @@ fn effects_list(e: &mut Engine, this: Ptr, text: u32) {
         }
         let string = e.mem.u32(description);
         set_text(e, last, USER_2, string);
-        e.call(STRING_DESTROY, &args![description]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(description))
+        );
         node = next(e, node);
     }
     let container = field(e, at, EFFECTS_CONTAINER);

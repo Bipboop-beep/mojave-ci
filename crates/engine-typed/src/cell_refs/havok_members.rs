@@ -45,7 +45,6 @@ const CINFO_BYTE_D4: u32 = 0xd4;
 const RIGID_BODY_CINFO_SIZE: u32 = 0xe0;
 /// `bhkWorldObject`: its base's constructor (`004b5120`), its vtable, the word it clears at +0x10,
 /// its instance counter, its `NiRTTI`, its destructor and its size.
-const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
 const WORLD_OBJECT_VTABLE: u32 = 0x0103_0394;
 const WORLD_OBJECT_WORD_10: u32 = 0x10;
 const WORLD_OBJECT_COUNT: u32 = 0x0126_810c;
@@ -231,7 +230,11 @@ pub fn entity_new(e: &mut Engine, this: Ptr) -> Ptr {
 /// `bhkWorldObject::bhkWorldObject` (Xbox PDB, `thiscall(this)`): the base part, the vtable, the
 /// word at +0x10 and the instance counter. Answers `this`.
 pub fn world_object_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(WORLD_OBJECT_BASE_NEW, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5120,
+        crate::forms::lifecycle::globalfunc_destruct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), WORLD_OBJECT_VTABLE);
     e.mem
         .set_u32(this.addr().wrapping_add(WORLD_OBJECT_WORD_10), 0);

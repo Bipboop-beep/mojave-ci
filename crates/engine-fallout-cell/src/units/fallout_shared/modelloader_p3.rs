@@ -858,7 +858,11 @@ pub fn fn_004465f0(
                             .call(MEMORY_ALLOC, &args![QUEUED_REPLACEMENT_KF_LIST_SIZE])
                             .u32();
                         let created = if block != 0 {
-                            fn_004469c0(e, Ptr::new(block), animation, key).addr()
+                            e.call(
+                                0x0044_69c0,
+                                &engine_core::args![Ptr::<()>::new(block), animation, key],
+                            )
+                            .u32()
                         } else {
                             0
                         };
@@ -1227,7 +1231,7 @@ pub fn fn_00446f20(e: &mut Engine, this: Ptr) {
 pub fn fn_00446f40(e: &mut Engine, this: Ptr) {
     let thread_id = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
     if thread_id != e.call(CURRENT_THREAD_ID, &args![]).u32() {
-        fn_00446f70(e, this);
+        e.call(0x0044_6f70, &engine_core::args![this]);
     }
 }
 
@@ -1260,7 +1264,7 @@ pub fn fn_00446fa0(e: &mut Engine, this: Ptr) {
 pub fn fn_00446fc0(e: &mut Engine, this: Ptr) {
     let thread_id = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
     if thread_id != e.call(CURRENT_THREAD_ID, &args![]).u32() {
-        fn_00446ff0(e, this);
+        e.call(0x0044_6ff0, &engine_core::args![this]);
     }
 }
 

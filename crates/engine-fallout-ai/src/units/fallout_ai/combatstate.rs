@@ -2953,7 +2953,7 @@ pub fn fn_0099b5a0(
                     continue;
                 }
             }
-            fn_0099b8b0(e, out, spot, 0);
+            e.call(0x0099_b8b0, &engine_core::args![out, spot, 0u32]);
             return true;
         }
         false
@@ -3626,7 +3626,10 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
                 e.call(0x004f_f7e0, &args![location]);
                 continue;
             }
-            fn_0099b8b0(e, Ptr::new(out), point, 0);
+            e.call(
+                0x0099_b8b0,
+                &engine_core::args![Ptr::<()>::new(out), point, 0u32],
+            );
             e.call(0x004f_f7e0, &args![location]);
             return true;
         }
@@ -4185,7 +4188,10 @@ pub fn fn_0099d030(
         e.mem.set_u8(local(0x131), u8::from(found));
         if found {
             let result = e.call(0x0063_77e0, &args![request]).u32();
-            fn_0099b8b0(e, Ptr::new(location), result, 0);
+            e.call(
+                0x0099_b8b0,
+                &engine_core::args![Ptr::<()>::new(location), result, 0u32],
+            );
         }
         e.call(0x006d_3120, &args![request]);
         e.call(0x0048_3710, &args![COVER_SEARCH_OBJECT_011F1A63]);
@@ -4475,7 +4481,7 @@ pub fn combat_state_is_cover_location_valid(
 /// Unnamed in the engine map (`thiscall`, `RET 4`): frees the combat location
 /// (`009a0680`) and stores `location` as `pCombatLocation`.
 pub fn fn_009a0650(e: &mut Engine, this: Ptr<CombatState>, location: u32) {
-    fn_009a0680(e, this);
+    e.call(0x009a_0680, &engine_core::args![this]);
     e.set(this, CombatState::pCombatLocation, location);
 }
 
@@ -4563,7 +4569,8 @@ fn set_location_target_distances(
 fn new_location_target(e: &mut Engine, this: Ptr<CombatState>, kind: u8, reference: u32) {
     let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
     let target = if block != 0 {
-        fn_009a08d0(e, Ptr::new(block)).addr()
+        e.call(0x009a_08d0, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };
@@ -4590,7 +4597,7 @@ pub fn combat_state_set_location_target_ref(
     minimum: f32,
     maximum: f32,
 ) {
-    fn_009a0a40(e, this);
+    e.call(0x009a_0a40, &engine_core::args![this]);
     if reference == 0 {
         return;
     }
@@ -4630,7 +4637,7 @@ pub fn fn_009a0910(
     minimum: f32,
     maximum: f32,
 ) {
-    fn_009a0a40(e, this);
+    e.call(0x009a_0a40, &engine_core::args![this]);
     new_location_target(e, this, kind, 0);
     let to = location_target(e, this).addr() + 8;
     copy_words(e, to, world_location, 4);
@@ -5671,8 +5678,8 @@ pub fn fn_009a37e0(e: &mut Engine, this: Ptr, reserve: u32, size: u32) -> Ptr {
 
 /// A scalar deleting destructor: `destructor`, then `operator delete` when bit 0 of
 /// `flags` is set. Returns `this`.
-fn scalar_deleting(e: &mut Engine, this: Ptr, flags: u32, destructor: fn(&mut Engine, Ptr)) -> Ptr {
-    destructor(e, this);
+fn scalar_deleting(e: &mut Engine, this: Ptr, flags: u32, destructor: u32) -> Ptr {
+    e.call(destructor, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -5687,7 +5694,7 @@ pub fn bs_simple_array_tes_object_weap_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_deleting(e, this, flags, fn_009a3410)
+    scalar_deleting(e, this, flags, 0x009a_3410)
 }
 
 // Translated from 009a3880 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5698,7 +5705,7 @@ pub fn bs_simple_array_unreachable_cover_location_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_deleting(e, this, flags, fn_009a3460)
+    scalar_deleting(e, this, flags, 0x009a_3460)
 }
 
 // Translated from 009a38b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5709,7 +5716,7 @@ pub fn bs_simple_array_unreachable_location_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_deleting(e, this, flags, fn_009a35f0)
+    scalar_deleting(e, this, flags, 0x009a_35f0)
 }
 
 // Translated from 009a38e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5720,7 +5727,7 @@ pub fn bs_simple_array_weapon_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_deleting(e, this, flags, fn_009a3810)
+    scalar_deleting(e, this, flags, 0x009a_3810)
 }
 
 /// The body of `009a39f0` and `009a3bc0`: empty, then a buffer of `reserve` (at least
@@ -6453,7 +6460,7 @@ pub fn combat_state_find_best_dodge_location(
         }
         let last = e.get(this, CombatState::cLastDodgeDirection) as i8;
         let point = slot_point(e, last);
-        fn_0099b8b0(e, out, point, 0);
+        e.call(0x0099_b8b0, &engine_core::args![out, point, 0u32]);
         e.call(0x004f_f7e0, &args![from]);
         true
     })
@@ -6572,7 +6579,7 @@ pub fn fn_0099e840(
                 )
                 .bool());
         if accepted {
-            fn_0099b8b0(e, out, point, 0);
+            e.call(0x0099_b8b0, &engine_core::args![out, point, 0u32]);
         }
         e.call(0x004f_f7e0, &args![reached]);
         e.call(0x004f_f7e0, &args![to]);
@@ -6864,7 +6871,7 @@ fn flee_through_door(
             space = e.call(0x0043_a2b0, &args![teleport]).u32();
         }
         let point = e.call(0x0071_7e50, &args![teleport]).u32();
-        fn_0099b8b0(e, out, point, space);
+        e.call(0x0099_b8b0, &engine_core::args![out, point, space]);
         e.call(0x005e_04f0, &args![doors]);
         return true;
     }
@@ -7524,7 +7531,10 @@ pub fn fn_009a17a0(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     }
     let target = e.get(this, CombatState::pLocationTarget);
     if target != 0 {
-        fn_009a3130(e, Ptr::new(target), buffer);
+        e.call(
+            0x009a_3130,
+            &engine_core::args![Ptr::<()>::new(target), buffer],
+        );
     }
     if search_stamped(e, me + 0x108) {
         combat_cover_search_info_save_game(e, this.at(CombatState::CoverSearchInfo), buffer);
@@ -7541,14 +7551,20 @@ pub fn fn_009a17a0(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     e.call(SAVE_VARIABLE_SIZE, &args![buffer, count]);
     for index in 0..count {
         let entry = e.call(0x0084_4160, &args![array, index]).u32();
-        fn_009a2d20(e, Ptr::new(entry), buffer);
+        e.call(
+            0x009a_2d20,
+            &engine_core::args![Ptr::<()>::new(entry), buffer],
+        );
     }
     let array = me.wrapping_add(0x174);
     let count = saved_count(e, array);
     e.call(SAVE_VARIABLE_SIZE, &args![buffer, count]);
     for index in 0..count {
         let entry = e.call(0x006d_ad90, &args![array, index]).u32();
-        fn_009a2d80(e, Ptr::new(entry), buffer);
+        e.call(
+            0x009a_2d80,
+            &engine_core::args![Ptr::<()>::new(entry), buffer],
+        );
     }
     e.call(TIME_STAMP_SAVE, &args![me + 0x184, buffer]);
     data(e, 0x188, 1);
@@ -7712,13 +7728,17 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     if parts & 0x20 != 0 {
         let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
         let target = if block != 0 {
-            fn_009a08d0(e, Ptr::new(block)).addr()
+            e.call(0x009a_08d0, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };
         e.set(this, CombatState::pLocationTarget, target);
         let target = e.get(this, CombatState::pLocationTarget);
-        fn_009a31b0(e, Ptr::new(target), buffer);
+        e.call(
+            0x009a_31b0,
+            &engine_core::args![Ptr::<()>::new(target), buffer],
+        );
     }
     if parts & 2 != 0 {
         combat_cover_search_info_load_game(e, this.at(CombatState::CoverSearchInfo), buffer);
@@ -7734,13 +7754,19 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     fn_009a3480(e, Ptr::new(me + 0x164), count, 1);
     for index in 0..count {
         let entry = e.call(0x0084_4160, &args![me + 0x164, index]).u32();
-        fn_009a2d50(e, Ptr::new(entry), buffer);
+        e.call(
+            0x009a_2d50,
+            &engine_core::args![Ptr::<()>::new(entry), buffer],
+        );
     }
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();
     fn_009a3610(e, Ptr::new(me + 0x174), count, 1);
     for index in 0..count {
         let entry = e.call(0x006d_ad90, &args![me + 0x174, index]).u32();
-        fn_009a2db0(e, Ptr::new(entry), buffer);
+        e.call(
+            0x009a_2db0,
+            &engine_core::args![Ptr::<()>::new(entry), buffer],
+        );
     }
     e.call(TIME_STAMP_LOAD, &args![me + 0x184, buffer]);
     data(e, 0x188, 1);

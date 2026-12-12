@@ -362,7 +362,15 @@ pub fn set_has_been_eaten(e: &mut Engine, this: Ptr, value: u8) {
         e.vcall(actor, 0x48, &args![0x20000u32]);
     }
     if extra != 0 {
-        e.call(0x008a_8150, &args![extra, u32::from(value)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x008a_8150,
+            crate::dispatch::lifecycle::set_field_1c(
+                e,
+                crate::word_as(extra),
+                crate::word_as(u32::from(value))
+            )
+        );
     }
 }
 
@@ -786,9 +794,15 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
     if mode > 0 {
         let controller = e.vcall(actor, 0x428, &[]).u32();
         if controller != 0 {
-            e.call(
+            typed_call!(
+                FAMILY,
                 0x0097_f7a0,
-                &args![controller, weapon, u32::from(mode == 2)],
+                super::lifecycle::combatcontroller_invoke_p_combat_state(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(weapon),
+                    crate::word_as(u32::from(mode == 2))
+                )
             );
         }
     }

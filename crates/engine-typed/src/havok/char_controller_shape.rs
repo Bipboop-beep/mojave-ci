@@ -21,7 +21,6 @@ use engine_core::{args, layout, typed_call, Engine};
 use super::FAMILY;
 
 /// The base constructor of the 0x10-byte serializable part (`00c87c30`).
-const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// Constructor of the Havok convex vertices shape (`00d59bd0`, thiscall on the new block, three
 /// stack words: the strided vertices record, the plane equations array, the radius).
 const CONVEX_VERTICES_SHAPE_CONSTRUCT: u32 = 0x00d5_9bd0;
@@ -148,7 +147,11 @@ pub fn fn_00cd7e80(
     this: Ptr<BhkCharControllerShape>,
     cinfo: Ptr<HkConvexVerticesShapeCinfo>,
 ) -> Ptr {
-    e.call(OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + 0xc, 0);
     e.mem.set_u32(this.addr() + 0x10, 0);
     for (vtable, counter) in [

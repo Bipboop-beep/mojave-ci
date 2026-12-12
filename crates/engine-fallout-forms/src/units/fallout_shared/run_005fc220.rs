@@ -357,7 +357,8 @@ pub fn fn_005fcb70(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             SIG_RNAM => {
                 let block = e.call(ALLOCATE, &args![0x1cu32]).u32();
                 rank = if block != 0 {
-                    fn_005fcf10(e, Ptr::new(block)).addr()
+                    e.call(0x005f_cf10, &engine_core::args![Ptr::<()>::new(block)])
+                        .u32()
                 } else {
                     0
                 };

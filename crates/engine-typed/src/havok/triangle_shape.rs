@@ -21,7 +21,6 @@ const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_FREE: u32 = 0x00aa_4060;
 /// The base constructor the object constructor starts with (`00c87c30`).
-const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `bhkShape::CopyMembers` `(source, process)`.
@@ -79,7 +78,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 
 // Typed from 00cca950
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + 0xc, 0);
     e.mem.set_u32(this.addr() + 0x10, 0);
     for (vtable, counter) in [

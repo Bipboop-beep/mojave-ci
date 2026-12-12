@@ -6043,7 +6043,7 @@ pub fn fn_0060ba10(e: &mut Engine, this: Ptr<NiTArray>, value: u32) -> u32 {
 /// (`MemoryManager::GetThreadScrapHeap`) at `+0x10`, and the base's
 /// `006b3eb0(0, 0)` again. The exception-unwinding frame is not translated.
 pub fn fn_0060ba40(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0060bdd0(e, this);
+    e.call(0x0060_bdd0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), VTABLE_BS_SCRAP_ARRAY);
     let manager = e.call(MEMORY_MANAGER, &args![]).u32();
     let heap = e.call(GET_THREAD_SCRAP_HEAP, &args![manager]).u32();
@@ -6067,7 +6067,7 @@ pub fn fn_0060bac0(e: &mut Engine, this: Ptr) {
 pub fn fn_0060bae0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_BS_SCRAP_ARRAY);
     e.call(0x0084_54f0, &args![this, 1u32]);
-    fn_0060bac0(e, this);
+    e.call(0x0060_bac0, &engine_core::args![this]);
 }
 
 // Translated from 0060bb40 (decompiled, FalloutNV.exe 1.4.0.525)

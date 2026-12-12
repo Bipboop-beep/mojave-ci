@@ -32,7 +32,10 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 /// map): the data's start values (`00403ba0`), the conditions (+0x1c,
 /// `00680890`), then `00403be0(setting)`. Returns `this`.
 pub fn fn_00403b30(e: &mut Engine, this: Ptr<EffectItem>, setting: u32) -> Ptr<EffectItem> {
-    fn_00403ba0(e, Ptr::new(this.addr()));
+    e.call(
+        0x0040_3ba0,
+        &engine_core::args![Ptr::<()>::new(this.addr())],
+    );
     e.call(CONDITION_CONSTRUCT, &args![this.addr() + 0x1c]);
     fn_00403be0(e, this, setting);
     this
@@ -114,7 +117,10 @@ const ITEM_COPY_VALUES_00404210: u32 = 0x0040_4210;
 /// (`00825c00`), then `pEffectSetting` (+0x14) cleared and
 /// `00404210(source)`. Returns `this`.
 pub fn fn_00403ca0(e: &mut Engine, this: Ptr<EffectItem>, source: u32) -> Ptr<EffectItem> {
-    fn_00403ba0(e, Ptr::new(this.addr()));
+    e.call(
+        0x0040_3ba0,
+        &engine_core::args![Ptr::<()>::new(this.addr())],
+    );
     e.call(CONDITION_CONSTRUCT, &args![this.addr() + 0x1c]);
     let setting = e.call(ITEM_EFFECT_SETTING_00825C00, &args![source]).u32();
     fn_00403be0(e, this, setting);

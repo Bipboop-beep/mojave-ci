@@ -96,7 +96,6 @@ const EXTRA_WEAPON_ATTACK_SOUND_INIT: u32 = 0x0043_6540;
 /// (`004f15a0`, `thiscall(extra, type)`).
 const EXTRA_LIGHT_INIT: u32 = 0x0043_08f0;
 const SET_EXTRA_TYPE: u32 = 0x004f_15a0;
-const AUDIO_MARKER_DATA_DROP: u32 = 0x0058_9500;
 const AUDIO_BUOY_MARKER_DATA_DELETE: u32 = 0x007b_3fa0;
 
 // ---- What the getters and setters share ------------------------------------------------------
@@ -835,7 +834,11 @@ pub fn set_audio_marker(e: &mut Engine, this: u32, data: u32) -> u32 {
 /// The audio marker data's scalar deleting destructor: `00589500`, then `operator delete` with bit
 /// 0 of `flags`. Answers `this`.
 pub fn audio_marker_data_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(AUDIO_MARKER_DATA_DROP, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0058_9500,
+        crate::forms::lifecycle::destruct_19(e, crate::word_as(this))
+    );
     free_when(e, this, flags)
 }
 

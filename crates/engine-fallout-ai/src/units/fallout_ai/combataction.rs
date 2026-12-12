@@ -331,7 +331,10 @@ pub fn combat_action_can_execute(
         {
             let value = e.mem.u32(out.addr());
             let planner = e.call(CONTROLLER_PLANNER, &args![controller]).u32();
-            fn_00979f70(e, Ptr::new(planner), value);
+            e.call(
+                0x0097_9f70,
+                &engine_core::args![Ptr::<()>::new(planner), value],
+            );
         }
     });
     true

@@ -1686,11 +1686,8 @@ const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const SCRIPT_IS_NAMED_CHECK: u32 = 0x0047_4cb0;
 /// The string constructor (`004037b0(this)`), the copy (`00501c10(this, source)`) that
 /// `fn_005ab8b0` runs on a referenced object, and `BSStringT::Set(text, 0)` (`004037f0`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_COPY: u32 = 0x0050_1c10;
 const STRING_SET: u32 = 0x0040_37f0;
 /// `SCRIPT_REFERENCED_OBJECT` constructor (`00500910(block)`).
-const REFERENCED_OBJECT_CONSTRUCT: u32 = 0x0050_0910;
 /// Virtual slots of a `Script` (byte offsets): the load of the object bounds (`+0xE0`), the
 /// editor id setter (`+0x134`), the "set delete" (`+0xC4`) and "set altered" (`+0xC8`), and the
 /// clean-up (`+0x88`).
@@ -2371,8 +2368,16 @@ pub fn fn_005ab8b0(
     this: Ptr<ScriptReferencedObject>,
     source: Ptr<ScriptReferencedObject>,
 ) -> Ptr<ScriptReferencedObject> {
-    e.call(STRING_CONSTRUCT, &args![this]);
-    e.call(STRING_COPY, &args![this, source]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1c10,
+        crate::forms::lifecycle::query(e, crate::word_as(this), crate::word_as(source))
+    );
     let form = e.mem.u32(source.addr().wrapping_add(8));
     e.mem.set_u32(this.addr().wrapping_add(8), form);
     let variable_id = e.get(source, ScriptReferencedObject::uiVariableID);
@@ -2419,7 +2424,6 @@ const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_VALUE: u32 = 0x0047_27f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_IS_BIG_ENDIAN: u32 = 0x0040_1680;
 /// Chunk types of a script record, as little-endian words of their four letters.
 const CHUNK_RNAM: u32 = 0x4d41_4e52;
 const CHUNK_OBND: u32 = 0x444e_424f;
@@ -2470,7 +2474,15 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
             CHUNK_SCHR => {
                 let header = header_of(this);
                 e.call(FILE_GET_CHUNK_DATA, &args![file, header, 0u32]);
-                if e.call(FILE_IS_BIG_ENDIAN, &args![file]).bool() {
+                if (typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1680,
+                    crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                        e,
+                        crate::word_as(file)
+                    )
+                ) != 0)
+                {
                     typed_call!(
                         crate::extra_data::FAMILY,
                         0x0041_4220,
@@ -2549,7 +2561,15 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
             CHUNK_SCRO | CHUNK_SCRV => {
                 let block = new_block(e, 0x10);
                 let object = if block != 0 {
-                    e.call(REFERENCED_OBJECT_CONSTRUCT, &args![block]).u32()
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_0910,
+                        crate::forms::lifecycle::script_referenced_object_initialize(
+                            e,
+                            crate::word_as(block)
+                        )
+                    )
+                    .addr()
                 } else {
                     0
                 };

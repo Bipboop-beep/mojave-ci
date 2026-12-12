@@ -207,7 +207,6 @@ const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 /// `004bc450` (`thiscall`, `RET 4`): the material's colour from an `NiColor`.
 const MATERIAL_SET_COLOR: u32 = 0x004b_c450;
 /// `0068c9f0` (`thiscall`, `RET 4`): the material's alpha.
-const MATERIAL_SET_ALPHA: u32 = 0x0068_c9f0;
 /// `NiAVObject::AttachProperty` (engine map), `thiscall`, `RET 4`.
 const ATTACH_PROPERTY: u32 = 0x0043_9410;
 /// `00414430` (`thiscall`, `RET 0x10`): an `NiColorA` from four floats.
@@ -559,7 +558,15 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
     e.call(MATERIAL_SET_COLOR, &args![target, color]);
     let alpha = pushed_float(e, ALPHA);
     let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, material));
-    e.call(MATERIAL_SET_ALPHA, &args![target, alpha]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0068_c9f0,
+        crate::magic::lifecycle::bstempeffectsimpledecal_update_mark_changed(
+            e,
+            crate::word_as(target),
+            crate::word_as(alpha)
+        )
+    );
     let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, first));
     e.call(ATTACH_PROPERTY, &args![node, target]);
     let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, material));

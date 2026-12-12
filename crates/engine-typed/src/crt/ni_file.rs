@@ -61,8 +61,6 @@ const GOOD: u32 = 0x2c;
 /// The size of an `NiFile` on PC.
 const NI_FILE_SIZE: u32 = 0x30;
 /// `NiBinaryStream`'s constructor (`00aa1d10`) and destructor (`00aa1d30`), thiscall.
-const BINARY_STREAM_CONSTRUCTOR: u32 = 0x00aa_1d10;
-const BINARY_STREAM_DESTRUCTOR: u32 = 0x00aa_1d30;
 /// The `NiFile` constructor (`00aa14d0`, thiscall: path, mode, buffer size; overridable).
 const NI_FILE_CONSTRUCTOR: u32 = 0x00aa_14d0;
 /// The file read (`00aa8610`) and write (`00aa8660`), cdecl in `fread`'s order: buffer, element
@@ -218,7 +216,11 @@ pub fn free(e: &mut Engine, block: u32) {
 /// An `NiFile` constructor with no file (thiscall): the base constructor, then `m_pBuffer`,
 /// `m_pFile` and `m_uiCurrentFilePos` cleared and the `NiFile` vtable. Answers `this`.
 pub fn construct_closed(e: &mut Engine, this: u32) -> u32 {
-    e.call(BINARY_STREAM_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1d10,
+        crate::dispatch::lifecycle::ni_mem_stream_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this + BUFFER, 0);
     e.mem.set_u32(this + FILE, 0);
     e.mem.set_u32(this + CURRENT_FILE_POS, 0);
@@ -289,7 +291,11 @@ fn destroy(e: &mut Engine, this: u32) {
     }
     let buffer = e.mem.u32(this + BUFFER);
     e.call(FREE_BUFFER, &args![buffer]);
-    e.call(BINARY_STREAM_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1d30,
+        crate::dispatch::lifecycle::ni_mem_stream_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00aa1690

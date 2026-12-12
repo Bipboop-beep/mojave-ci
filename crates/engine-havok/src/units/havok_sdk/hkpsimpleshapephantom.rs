@@ -566,7 +566,12 @@ pub fn hkp_simple_shape_phantom_clone(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(block + 4, 0x170);
     let shape = e.mem.u32(base + 0x10);
     let filter_info = e.mem.u32(base + 0x2c);
-    let copy = fn_00d1f730(e, Ptr::new(block), shape, base + 0xb0, filter_info);
+    let copy = e
+        .call(
+            0x00d1_f730,
+            &engine_core::args![Ptr::<()>::new(block), shape, base + 0xb0, filter_info],
+        )
+        .ptr();
     copy_pointer_array(e, base + 0x8c, copy.addr() + 0x8c);
     copy_pointer_array(e, base + 0x98, copy.addr() + 0x98);
     e.call(COPY_PROPERTIES, &args![copy, this]);

@@ -801,7 +801,15 @@ fn sound_effects(
             multibound::getters::word_at_48(e, Ptr::new(sound))
         ) != 0
         {
-            e.call(0x0068_a8d0, &args![created, sound]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0068_a8d0,
+                crate::magic::lifecycle::update_restart_impact_sounds(
+                    e,
+                    crate::word_as(created),
+                    crate::word_as(sound)
+                )
+            );
             let block =
                 typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x10)).addr();
             let object = if block != 0 {

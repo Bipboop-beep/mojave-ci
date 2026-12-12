@@ -68,7 +68,7 @@ pub fn fn_00802b80(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
 pub fn fn_00802bf0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_T_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL_00438AF0, &args![this]);
-    fn_00802c50(e, this);
+    e.call(0x0080_2c50, &engine_core::args![this]);
 }
 
 // Translated from 00802c50 (decompiled, FalloutNV.exe 1.4.0.525)

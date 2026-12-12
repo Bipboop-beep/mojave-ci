@@ -101,7 +101,6 @@ const INVENTORY_WALK: u32 = 0x0057_5510;
 const NEXT_ITEM: u32 = 0x004c_a330;
 const ITERATOR_DELETE: u32 = 0x004b_f630;
 const ITEM_HAS_MODS: u32 = 0x004b_d820;
-const ITEM_CONSTRUCT: u32 = 0x0076_b630;
 const ITEM_COPY: u32 = 0x004b_c810;
 const STRING_LENGTH: u32 = 0x0044_a670;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -817,7 +816,15 @@ pub fn fn_00719ef0(
                             let copy = if block == 0 {
                                 0
                             } else {
-                                e.call(ITEM_CONSTRUCT, &args![block]).u32()
+                                typed_call!(
+                                    crate::forms::FAMILY,
+                                    0x0076_b630,
+                                    crate::forms::lifecycle::item_change_item_change_ov3(
+                                        e,
+                                        crate::word_as(block)
+                                    )
+                                )
+                                .addr()
                             };
                             e.call(ITEM_COPY, &args![copy, item]);
                             item = copy;

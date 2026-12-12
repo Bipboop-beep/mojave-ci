@@ -29,7 +29,6 @@ const EFFECT_SETTING_CONSTRUCT: u32 = 0x0040_7020;
 /// (`005a8060`), the base cost float at +0x5c (`004ee4b0`), the actor value at +0x9c (`00810570`),
 /// the words at +0x64 (`008d8500`) and +0x68 (`00407800`), and the archetype at +0x98
 /// (`004078a0`).
-const SET_FLAGS: u32 = 0x005a_8060;
 /// Adds an effect setting to the list (`cdecl(effect)`).
 const ADD_EFFECT_SETTING: u32 = 0x0040_9060;
 /// Virtual slots: the deleting destructor, the slot the walk calls, the form id setter and the editor
@@ -168,7 +167,15 @@ pub fn create_effect(
     };
     e.vcall(setting, SLOT_SET_FORM_ID, &args![form_id, 1u32]);
     e.vcall(setting, SLOT_SET_EDITOR_ID, &args![editor_id]);
-    e.call(SET_FLAGS, &args![setting, word_7]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x005a_8060,
+        crate::ai::lifecycle::low_process_set_number_of_items_activated(
+            e,
+            crate::word_as(setting),
+            crate::word_as(word_7)
+        )
+    );
     let effect: Ptr<EffectSetting> = Ptr::new(setting);
     typed_call!(
         FAMILY,

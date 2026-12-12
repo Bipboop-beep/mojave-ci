@@ -97,7 +97,7 @@ pub fn combat_procedure_activate_object_construct(
     form: u32,
 ) -> Ptr {
     let me = this.addr();
-    fn_009ca680(e, this);
+    e.call(0x009c_a680, &engine_core::args![this]);
     e.mem.set_u32(me, ACTIVATE_OBJECT_VTABLE);
     e.mem.set_u32(me.wrapping_add(0x10), reference.addr());
     e.mem.set_u32(me.wrapping_add(0x14), form);
@@ -134,7 +134,10 @@ pub fn combat_procedure_activate_object_clear_reference_pointers(
 ) {
     if e.mem.u32(this.addr().wrapping_add(0x10)) == reference.addr() {
         e.mem.set_u32(this.addr().wrapping_add(0x10), 0);
-        fn_009caac0(e, this, CLEARED_REFERENCE_TEXT);
+        e.call(
+            0x009c_aac0,
+            &engine_core::args![this, CLEARED_REFERENCE_TEXT],
+        );
     }
 }
 
@@ -161,7 +164,7 @@ pub fn combat_procedure_activate_object_update(e: &mut Engine, this: Ptr) {
     let me = this.addr();
     let state_of = |e: &Engine| e.mem.u8(me.wrapping_add(0x18)) as i8;
     if e.mem.u32(me.wrapping_add(0x10)) == 0 {
-        fn_009caac0(e, this, NULL_REFERENCE_TEXT);
+        e.call(0x009c_aac0, &engine_core::args![this, NULL_REFERENCE_TEXT]);
         return;
     }
     let attacker = e.call(GET_ATTACKER, &args![this]).u32();

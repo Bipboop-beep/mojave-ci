@@ -187,7 +187,10 @@ pub fn fn_00471400(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
         e.call(FILE_NEXT_FORM, &args![this, 1u32]);
     }
     let kind = e.call(FILE_GET_TES_FORM, &args![this]).u32() as u8;
-    fn_00471820(e, this, u8::from(kind == 2 || kind == 0));
+    e.call(
+        0x0047_1820,
+        &engine_core::args![this, u8::from(kind == 2 || kind == 0)],
+    );
     e.call(FILE_REWIND, &args![this, 1u32]);
     TES_ERROR_NONE
 }

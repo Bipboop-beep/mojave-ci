@@ -59,7 +59,11 @@ pub fn vampirism_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
         let caster = e.mem.u32(this.addr() + 0x28);
         let spell = e.mem.u32(this.addr() + 8);
         let effect = e.mem.u32(this.addr() + 0xc);
-        fn_0082cf80(e, Ptr::new(memory), caster, spell, effect).addr()
+        e.call(
+            0x0082_cf80,
+            &engine_core::args![Ptr::<()>::new(memory), caster, spell, effect],
+        )
+        .u32()
     };
     e.vcall(this.addr(), SLOT_COPY_DATA, &args![copy]);
     copy
@@ -87,7 +91,11 @@ pub fn fn_0082d090(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 
     if memory == 0 {
         return 0;
     }
-    fn_0082cf80(e, Ptr::new(memory), caster, spell, effect).addr()
+    e.call(
+        0x0082_cf80,
+        &engine_core::args![Ptr::<()>::new(memory), caster, spell, effect],
+    )
+    .u32()
 }
 
 // Translated from 0082d110 (decompiled, FalloutNV.exe 1.4.0.525)

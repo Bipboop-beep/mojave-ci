@@ -582,7 +582,8 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     let sound = if block == 0 {
                         0
                     } else {
-                        fn_005813b0(e, Ptr::new(block)).addr()
+                        e.call(0x0058_13b0, &engine_core::args![Ptr::<()>::new(block)])
+                            .u32()
                     };
                     e.mem.set_u32(word, sound);
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, sound, 8u32]);

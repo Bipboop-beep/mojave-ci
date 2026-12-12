@@ -261,7 +261,7 @@ pub fn fn_005e96e0(e: &mut Engine, entry_type: u32) -> Ptr {
 /// base ([`fn_005e9530`]), the vtable, the quest +0x8 = null and the stage
 /// byte +0xC = 0. Returns `this`.
 pub fn fn_005e9800(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_005e9530(e, this);
+    e.call(0x005e_9530, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), QUEST_PERK_ENTRY_VTABLE);
     e.mem.set_u32(this.addr() + 8, 0);
     e.mem.set_u8(this.addr() + 0xc, 0);
@@ -315,7 +315,7 @@ pub fn bgs_quest_perk_entry_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// `BGSAbilityPerkEntry` constructor (its vtable `01046c44`, by RTTI): the
 /// base, the vtable, the ability +0x8 = null. Returns `this`.
 pub fn fn_005e9bd0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_005e9530(e, this);
+    e.call(0x005e_9530, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), ABILITY_PERK_ENTRY_VTABLE);
     e.mem.set_u32(this.addr() + 8, 0);
     this
@@ -389,7 +389,7 @@ pub fn bgs_ability_perk_entry_apply_perk_entry(
 /// the base, the vtable, the function data +0xC and the conditions +0x10
 /// null, the bytes +0xA and +0x9 = 0. Returns `this`.
 pub fn fn_005e9f60(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_005e9530(e, this);
+    e.call(0x005e_9530, &engine_core::args![this]);
     let base = this.addr();
     e.mem.set_u32(base, ENTRY_POINT_PERK_ENTRY_VTABLE);
     e.mem.set_u32(base + 0xc, 0);
@@ -809,7 +809,7 @@ pub fn bgs_perk_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     if entry.is_null() {
                         return false;
                     }
-                    fn_005e96b0(e, entry, header);
+                    e.call(0x005e_96b0, &engine_core::args![entry, header]);
                     if !e.vcall(entry.addr(), 0x2c, &args![file]).bool() {
                         return false;
                     }

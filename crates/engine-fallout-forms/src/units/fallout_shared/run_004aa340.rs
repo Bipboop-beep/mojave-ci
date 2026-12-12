@@ -357,7 +357,7 @@ pub fn fn_004aa720(
         data = if block.is_null() {
             Ptr::NULL
         } else {
-            fn_004aa830(e, block)
+            e.call(0x004a_a830, &engine_core::args![block]).ptr()
         };
         e.call(MAP_SET_AT, &args![map, texture, data]);
         e.call(NI_POINTER_ASSIGN, &args![data, texture]);

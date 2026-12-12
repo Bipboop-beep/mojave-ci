@@ -156,7 +156,7 @@ pub fn hk_free_list_allocator_hk_free_list_allocator(
     e.mem.set_u32(base + 0xa98, 0);
     e.mem.set_u32(base + 0x1c, 0);
     e.mem.set_u32(base + 0x20, 0);
-    hk_free_list_allocator_set_memory_soft_limit(e, this, 0x7fff_ffff);
+    e.call(0x00d5_fb70, &engine_core::args![this, 0x7fff_ffffu32]);
     e.mem.set_u32(base + POOL_NEXT, base + POOL);
     e.mem.set_u32(
         base + POOL_END,

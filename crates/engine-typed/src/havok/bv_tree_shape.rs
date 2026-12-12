@@ -17,7 +17,6 @@ use super::FAMILY;
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `bhkShape` base functions: destructor body, `LinkObject`, `LoadBinary`, `SaveBinary`,
 /// `CopyMembers`, `CopyCinfo`, `Link`, `CanShare` and `GetViewerStrings`.
-const SHAPE_DESTRUCT: u32 = 0x00c8_4c50;
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
@@ -99,7 +98,11 @@ pub fn bhk_bv_tree_shape_destructor(e: &mut Engine, this: Ptr<BhkBvTreeShape>) {
     e.call(SERIALIZABLE_KILL, &args![this]);
     let count = e.mem.u32(BV_TREE_SHAPE_COUNT);
     e.mem.set_u32(BV_TREE_SHAPE_COUNT, count.wrapping_sub(1));
-    e.call(SHAPE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4c50,
+        crate::havok::lifecycle::bhk_shape_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00ca4e10

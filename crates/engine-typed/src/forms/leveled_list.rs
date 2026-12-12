@@ -79,7 +79,6 @@ const FORM_TYPE: u32 = 4;
 const FORM_LEVELED_LIST: u32 = 0x30;
 /// `TESContainer`: its constructor, destructor, add (form, count, extra), the counts' multiply and
 /// the merge of another one; 0xc bytes on the stack.
-const CONTAINER_CONSTRUCT: u32 = 0x0048_1610;
 const CONTAINER_DESTRUCT: u32 = 0x0048_1680;
 const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_MULTIPLY: u32 = 0x0048_2040;
@@ -610,7 +609,11 @@ pub fn add_to_container(
     }
     e.with_stack(CONTAINER_SIZE, |e, temporary| {
         let temporary = temporary.addr();
-        e.call(CONTAINER_CONSTRUCT, &args![temporary]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1610,
+            crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(temporary))
+        );
         if e.vcall(this, SLOT_MULT_CALC, &args![]).bool() {
             for _ in 0..count {
                 let entry = pick_into_locals(e, this, pick_level, mode);

@@ -580,7 +580,7 @@ pub fn int_seen_data_get_save_size(e: &mut Engine, this: Ptr<IntSeenData>, neste
 /// in the chain, then the two section bytes (`008579b0`), then the next
 /// section (vtable `+0x10` with 1).
 pub fn int_seen_data_save_game(e: &mut Engine, this: Ptr<IntSeenData>, nested: u8) {
-    seen_data_save_game(e, this.cast(), 0);
+    e.call(0x0087_a060, &engine_core::args![this.cast::<()>(), 0u32]);
     if nested == 0 {
         let mut count = 1u16;
         let mut section = this.addr();
@@ -628,7 +628,10 @@ fn new_section(e: &mut Engine) -> u32 {
 /// becomes the next (`0087a100`) and loads (vtable `+0x18`) the rest.
 // Translation incomplete: 0087a3e0 - the C++ exception frame (FS:[0] chain, unwind state 0 that frees the new section) and the /GS cookie word are not translated.
 pub fn int_seen_data_load_game(e: &mut Engine, this: Ptr<IntSeenData>, left: u32) {
-    seen_data_load_game(e, this.cast(), 0xffff);
+    e.call(
+        0x0087_a090,
+        &engine_core::args![this.cast::<()>(), 0xffffu32],
+    );
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), left);
         if e.mem.u16(slot.addr()) == 0xffff {

@@ -742,7 +742,7 @@ pub fn fn_0076b0c0(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 /// `this`.
 pub fn fn_0076b200(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     let size = e.mem.u32(source.addr() + 4);
-    fn_00768920(e, this, size);
+    e.call(0x0076_8920, &engine_core::args![this, size]);
     let count = e.mem.u32(this.addr() + 4);
     let from = e.mem.u32(source.addr());
     let to = e.mem.u32(this.addr());
@@ -832,7 +832,7 @@ pub fn hacking_menu_terminal_io_terminal_io(
         x87_quiet_bits(e.mem.u32(DEFAULT_INTERVAL))
     };
     let interval = x87_fistp64_chop(X87Ext::load32(interval_bits)) as u32;
-    fn_00766a10(e, this, interval);
+    e.call(0x0076_6a10, &engine_core::args![this, interval]);
     let menu = me_hacking(e);
     let tile = e
         .call(MENU_RENDER_TEMPLATE, &args![menu, parent, template, 0u32])
@@ -910,7 +910,7 @@ pub fn fn_00768810(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     while i < e.mem.u32(base + 4) {
         let size = e.mem.u32(base + 4);
         let row = e.mem.u32(base).wrapping_add(8 * i);
-        fn_00768920(e, Ptr::new(row), size);
+        e.call(0x0076_8920, &engine_core::args![Ptr::<()>::new(row), size]);
         i += 1;
     }
     this
@@ -2582,7 +2582,8 @@ fn make_password_file_body(e: &mut Engine, this: Ptr<HackingMenu>, text: Ptr) {
     );
     let block = e.call(OPERATOR_NEW, &args![0x34u32]).u32();
     let entry = if block != 0 {
-        fn_007694f0(e, Ptr::new(block)).addr()
+        e.call(0x0076_94f0, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };
@@ -3517,7 +3518,10 @@ fn finish_hacking_create(e: &mut Engine, reference: u32, root: u32, menu: u32, d
                 .f64();
             let interval = x87_fistp64_chop(X87Ext::load64(rounded)) as u32;
             let text = me_hacking(e).wrapping_add(ENTRY_TEXT);
-            fn_00766a10(e, Ptr::new(text), interval);
+            e.call(
+                0x0076_6a10,
+                &engine_core::args![Ptr::<()>::new(text), interval],
+            );
         }
         for (i, (setting, step, kind)) in INTRO_LINES.into_iter().enumerate() {
             let block = e.call(OPERATOR_NEW, &args![0x34u32]).u32();

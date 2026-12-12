@@ -3926,7 +3926,11 @@ pub fn fn_0084b650(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 pub fn fn_0084b6c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), PACKAGE_LOCATION_MAP_VTABLE);
     e.call(MAP_CLEAR_ITEMS, &args![this]);
-    e.call(HASH_MAP_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_b720,
+        crate::dispatch::lifecycle::destruct_5(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0084b750

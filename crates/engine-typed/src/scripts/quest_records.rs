@@ -170,7 +170,6 @@ const TARGET_REFERENCE: u32 = 0xc;
 /// (`00401680`), the `memset` wrapper (`00403d30`) and the target data's swap (`00503210`).
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_SWAP_FLAG: u32 = 0x0040_1680;
 const SWAP_TARGET_DATA: u32 = 0x0050_3210;
 /// The `QSTA` chunk tag, as the little-endian word the file reader returns.
 const CHUNK_QSTA: u32 = 0x4154_5351;
@@ -268,7 +267,12 @@ pub fn quest_target_load(e: &mut Engine, this: Ptr, file: Ptr) {
             crate::crt::mem::memset_wrapper(e, crate::word_as(buffer), crate::word_as(0u32), 8u32)
         );
         e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0u32]);
-        if e.call(FILE_SWAP_FLAG, &args![file]).bool() {
+        if (typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1680,
+            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+        ) != 0)
+        {
             e.call(SWAP_TARGET_DATA, &args![buffer]);
         }
         let reference = e.mem.u32(buffer.addr());

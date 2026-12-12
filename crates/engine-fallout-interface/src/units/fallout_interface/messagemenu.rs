@@ -1887,7 +1887,9 @@ pub fn fn_007aafe0(e: &mut Engine, this: u32, character: u32, pos: u32) -> u32 {
 pub fn fn_007ab000(e: &mut Engine, this: u32, out: u32, pos: u32, count: u32) -> u32 {
     // The exe's frame (`SUB ESP,0xc` under `EBP`): the allocator byte at `EBP-0x1` (+0xb).
     e.with_stack(0xc, |e, frame| {
-        let copy = fn_007ab230(e, this, frame.addr() + 0xb);
+        let copy = e
+            .call(0x007a_b230, &engine_core::args![this, frame.addr() + 0xb])
+            .u32();
         fn_007ab050(e, out, this, pos, count, copy);
     });
     out

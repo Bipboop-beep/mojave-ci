@@ -48,7 +48,7 @@ pub fn fn_008d55b0(e: &mut Engine, this: u32) {
 /// Unnamed in the engine map (`thiscall`, no stack words; a constructor shape): runs
 /// `fn_008d55b0` and answers `this`.
 pub fn fn_008d5590(e: &mut Engine, this: u32) -> u32 {
-    fn_008d55b0(e, this);
+    e.call(0x008d_55b0, &engine_core::args![this]);
     this
 }
 
@@ -65,7 +65,7 @@ pub fn fn_008d56c0(e: &mut Engine, this: u32, buffer: u32) {
 /// object held at `this` (not checked for null, as in the exe).
 pub fn fn_008d5660(e: &mut Engine, this: u32, buffer: u32) {
     let held = e.mem.u32(this);
-    fn_008d56c0(e, held, buffer);
+    e.call(0x008d_56c0, &engine_core::args![held, buffer]);
 }
 
 // Translated from 008d55e0 (PC disassembly, FalloutNV.exe 1.4.0.525)
@@ -180,7 +180,7 @@ pub fn fn_008d5550(e: &mut Engine, this: u32, _unused_1: u32, _unused_2: u32) {
 /// as in the exe).
 pub fn fn_008d5680(e: &mut Engine, this: u32, buffer: u32) {
     let held = e.mem.u32(this);
-    fn_008d56f0(e, held, buffer);
+    e.call(0x008d_56f0, &engine_core::args![held, buffer]);
 }
 
 // Translated from 008d56a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -188,7 +188,7 @@ pub fn fn_008d5680(e: &mut Engine, this: u32, buffer: u32) {
 /// the exe), with the stack word passed on.
 pub fn fn_008d56a0(e: &mut Engine, this: u32, value: u32) {
     let held = e.mem.u32(this);
-    fn_008d5720(e, held, value);
+    e.call(0x008d_5720, &engine_core::args![held, value]);
 }
 
 // Translated from 008d56f0 (decompiled, FalloutNV.exe 1.4.0.525)

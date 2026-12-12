@@ -214,7 +214,11 @@ pub fn fn_005e4af0(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_8f50,
         crate::forms::component_parts::model_construct(e, crate::word_as(base + MODEL))
     );
-    e.call(0x004f_9d90, &args![base + 0x30]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_9d90,
+        crate::forms::lifecycle::bgs_preloadable_construct(e, crate::word_as(base + 0x30))
+    );
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + MODEL, MODEL_VTABLE);
     e.mem.set_u32(base + 0x30, PRELOADABLE_VTABLE);

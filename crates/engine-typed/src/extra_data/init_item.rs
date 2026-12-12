@@ -40,7 +40,6 @@ const DECAL_REFS_INIT_ITEM: u32 = 0x0043_3db0;
 const REFLECTOR_REFS_INIT_ITEM: u32 = 0x0043_3ed0;
 const LIT_WATER_REFS_INIT_ITEM: u32 = 0x0043_4050;
 const REFERENCE_GET_INTERIOR: u32 = 0x0057_5d10;
-const PATROL_REF_DATA_INIT_ITEM: u32 = 0x0067_c6c0;
 const IMPACT_SWAP_INIT_ITEM: u32 = 0x0058_f210;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const STRING_LENGTH: u32 = 0x0040_48e0;
@@ -321,7 +320,15 @@ fn fix_up(e: &mut Engine, this: u32, reference: u32, file: u32, extra: u32, kind
         0x6f => {
             let patrol = typed_call!(FAMILY, 0x0041_fe90, rooms::patrol_ref_data(e, this));
             if patrol != 0 {
-                e.call(PATROL_REF_DATA_INIT_ITEM, &args![patrol, reference]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_c6c0,
+                    crate::forms::lifecycle::packagedatapatrol_init_item(
+                        e,
+                        crate::word_as(patrol),
+                        crate::word_as(reference)
+                    )
+                );
             }
         }
         0x76 => fix_up_plane_refs(e, this, file, extra),

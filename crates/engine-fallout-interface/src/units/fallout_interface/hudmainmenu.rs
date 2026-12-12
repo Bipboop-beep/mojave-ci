@@ -2936,7 +2936,10 @@ pub fn hud_main_menu_set_enemy_actor(e: &mut Engine, enemy: Ptr) {
         let name_tile = e.mem.u32(current_menu + 0x84);
         hud_set_text(e, name_tile, name);
         let current_menu = e.mem.u32(0x011d_96c0);
-        fn_00771520(e, Ptr::new(current_menu + 0x224));
+        e.call(
+            0x0077_1520,
+            &engine_core::args![Ptr::<()>::new(current_menu + 0x224)],
+        );
         let current_menu = e.mem.u32(0x011d_96c0);
         let now = e.call(0x0082_5c00, &args![current_menu + 0x224]).u32();
         let current_menu = e.mem.u32(0x011d_96c0);
@@ -5221,7 +5224,7 @@ fn blink_setting(e: &mut Engine, setting: u32) -> i32 {
 
 fn blink_duration(e: &mut Engine, setting: u32) -> i32 {
     let value = blink_setting(e, setting);
-    fn_0077f9c0(e, value)
+    e.call(0x0077_f9c0, &engine_core::args![value]).i32()
 }
 
 fn blink_interpolate(e: &mut Engine, start: i32, end: i32, low: i32, high: i32, x: f32) -> f32 {

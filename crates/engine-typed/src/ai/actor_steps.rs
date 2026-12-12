@@ -222,7 +222,15 @@ pub fn set_block(e: &mut Engine, this: Ptr, blocking: u8) -> bool {
                 0x008a_0330,
                 actor_p3::fn_008a0330(e, Ptr::new(actor))
             );
-            e.call(0x0098_18e0, &args![object, u32::from(blocked)]);
+            typed_call!(
+                FAMILY,
+                0x0098_18e0,
+                super::lifecycle::combatcontroller_invoke_p_combat_state_4(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(u32::from(blocked))
+                )
+            );
         }
         return false;
     }

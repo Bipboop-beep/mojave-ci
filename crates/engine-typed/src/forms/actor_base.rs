@@ -115,7 +115,6 @@ const TEXT_UNDERRUN_FORM: u32 = 0x0101_5500;
 const TEXT_OVERRUN_PLAIN: u32 = 0x0101_54a0;
 const TEXT_UNDERRUN_PLAIN: u32 = 0x0101_5440;
 const EMPTY_STRING: u32 = 0x0101_1584;
-const SET_NAME: u32 = 0x0048_9100;
 const NAME_BUFFER_SIZE: u32 = 0x104;
 /// The components' save functions the actor base's call by address.
 const SPELLS_SAVE_TO_BUFFER: u32 = 0x0048_e040;
@@ -988,7 +987,15 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, second: u32) {
                     tesform::load_game_data_old(e, this, name_buffer, length)
                 );
             }
-            e.call(SET_NAME, &args![at(this, FULL_NAME), name_buffer]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_9100,
+                crate::forms::lifecycle::tessoundfile_set_sound_file(
+                    e,
+                    crate::word_as(at(this, FULL_NAME)),
+                    crate::word_as(name_buffer)
+                )
+            );
         }
         if !uses_blocks(e, save_load) {
             return;
@@ -1065,7 +1072,15 @@ pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: u32) {
                     crate::word_as(name)
                 )
             );
-            e.call(SET_NAME, &args![at(this, FULL_NAME), name]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_9100,
+                crate::forms::lifecycle::tessoundfile_set_sound_file(
+                    e,
+                    crate::word_as(at(this, FULL_NAME)),
+                    crate::word_as(name)
+                )
+            );
         }
     });
 }

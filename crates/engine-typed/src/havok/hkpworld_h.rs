@@ -35,7 +35,6 @@ const CONSTRAINT_PREPARE: u32 = 0x00cf_3e60;
 const ADD_CONSTRAINT_SI: u32 = 0x00cb_3ca0;
 const ADD_ACTION: u32 = 0x00c9_7370;
 /// The collision filter's constructor (`00cbfba0`) and the filter update (`00c96ff0`).
-const COLLISION_FILTER_CONSTRUCT: u32 = 0x00cb_fba0;
 const UPDATE_COLLISION_FILTER_ON_WORLD: u32 = 0x00c9_6ff0;
 /// The default filter's five vtables (`.rdata`), at +0, +8, +0xC, +0x10 and +0x14.
 const NULL_FILTER_VTABLE_0: u32 = 0x010c_646c;
@@ -429,7 +428,11 @@ pub fn set_collision_filter(
     let filter = if filter == 0 {
         let block = router_alloc(e, 0x30);
         e.mem.set_u16(block.wrapping_add(4), 0x30);
-        e.call(COLLISION_FILTER_CONSTRUCT, &args![block]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_fba0,
+            crate::havok::lifecycle::construct_2(e, crate::word_as(block))
+        );
         e.mem.set_u32(block, NULL_FILTER_VTABLE_0);
         e.mem.set_u32(block.wrapping_add(8), NULL_FILTER_VTABLE_8);
         e.mem.set_u32(block.wrapping_add(0xc), NULL_FILTER_VTABLE_C);

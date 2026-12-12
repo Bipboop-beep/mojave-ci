@@ -250,8 +250,6 @@ pub fn magic_model_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 /// `00822530` and `00822580` (`thiscall`): construct the arrays at +0x38 and +0x50.
-const ARRAY_38_CONSTRUCT: u32 = 0x0082_2530;
-const ARRAY_50_CONSTRUCT: u32 = 0x0082_2580;
 
 // Typed from 0081f220
 /// The `MagicShaderHitEffect` constructor (`thiscall`, plain `RET`): the `MagicHitEffect`
@@ -269,7 +267,11 @@ pub fn magic_shader_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
         magic_hit_effect_construct(e, this)
     );
     e.mem.set_u32(base, 0x0107_b70c);
-    e.call(ARRAY_38_CONSTRUCT, &args![base + 0x38]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2530,
+        crate::magic::lifecycle::magicshaderhiteffect_construct(e, crate::word_as(base + 0x38))
+    );
     engine_core::typed_call!(
         crate::animation::FAMILY,
         0x0063_3c90,
@@ -279,7 +281,11 @@ pub fn magic_shader_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
             engine_core::Ptr::new(0)
         )
     );
-    e.call(ARRAY_50_CONSTRUCT, &args![base + 0x50]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2580,
+        crate::magic::lifecycle::magicshaderhiteffect_construct_2(e, crate::word_as(base + 0x50))
+    );
     engine_core::typed_call!(
         crate::animation::FAMILY,
         0x0063_3c90,

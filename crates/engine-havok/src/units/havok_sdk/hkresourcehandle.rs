@@ -1007,7 +1007,9 @@ pub fn hk_memory_resource_container_create_resource(
     let allocator = heap_allocator(e);
     let block = e.vcall(allocator, 4, &args![0x1cu32]).u32();
     e.mem.set_u16(block + 4, 0x1c);
-    let handle = hk_memory_resource_handle_constructor(e, Ptr::new(block)).addr();
+    let handle = e
+        .call(0x00e2_e9e0, &engine_core::args![Ptr::<()>::new(block)])
+        .u32();
     e.vcall(handle, 0x14, &args![name]);
     e.vcall(handle, 0x20, &args![object, class]);
     e.call(ADD_REFERENCE, &args![handle]);
@@ -1140,7 +1142,12 @@ pub fn hk_memory_resource_container_create_container(e: &mut Engine, this: Ptr, 
     let allocator = heap_allocator(e);
     let block = e.vcall(allocator, 4, &args![0x28u32]).u32();
     e.mem.set_u16(block + 4, 0x28);
-    let container = hk_memory_resource_container_constructor(e, Ptr::new(block), name).addr();
+    let container = e
+        .call(
+            0x00e2_eb70,
+            &engine_core::args![Ptr::<()>::new(block), name],
+        )
+        .u32();
     if container != 0 {
         e.call(ADD_REFERENCE, &args![container]);
     }

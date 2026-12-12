@@ -42,13 +42,13 @@ pub fn fn_0057eba0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x15c, 0x9);
     e.mem.set_u32(base + 0x160, 0x9);
     e.mem.set_u32(base + 0x164, 0x4);
-    let f1 = e.global::<f32>(0x0101_6248);
+    let f1 = engine_core::x87::x87_quiet(e.global::<f32>(0x0101_6248));
     e.mem.set_f32(base + 0x168, f1);
-    let f2 = e.global::<f32>(0x0101_62c0);
+    let f2 = engine_core::x87::x87_quiet(e.global::<f32>(0x0101_62c0));
     e.mem.set_f32(base + 0x16c, f2);
-    let f3 = e.global::<f32>(0x0101_6248);
+    let f3 = engine_core::x87::x87_quiet(e.global::<f32>(0x0101_6248));
     e.mem.set_f32(base + 0x170, f3);
-    let f4 = e.global::<f32>(0x0101_6248);
+    let f4 = engine_core::x87::x87_quiet(e.global::<f32>(0x0101_6248));
     e.mem.set_f32(base + 0x174, f4);
     e.mem.set_u32(base + 0x178, 0x0);
     e.mem.set_u8(base + 0x2c, 0x1);

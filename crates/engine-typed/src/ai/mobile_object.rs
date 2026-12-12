@@ -1588,7 +1588,15 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
         return;
     }
     let height = e.call(0x0057_b0a0, &args![object]).f32();
-    e.call(0x0057_b1d0, &args![controller, height]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_b1d0,
+        crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+            e,
+            crate::word_as(controller),
+            crate::word_as(height)
+        )
+    );
     if typed_call!(
         FAMILY,
         0x0087_f390,
@@ -1722,13 +1730,25 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
         let world = if cell == 0 { 0 } else { havok_world(e, cell) };
         let old_world = e.call(0x0062_1ad0, &args![controller]).u32();
         if world != old_world {
-            e.call(0x0088_b0a0, &args![controller, 0u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0088_b0a0,
+                crate::dispatch::lifecycle::set_value_offset(e, crate::word_as(controller), 0u32)
+            );
             let height = if cell == 0 {
                 0.0
             } else {
                 quiet(e.call(0x0054_71e0, &args![cell]).f32())
             };
-            e.call(0x0057_b1d0, &args![controller, height]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_b1d0,
+                crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(height)
+                )
+            );
             if !special {
                 typed_call!(
                     crate::havok::FAMILY,
@@ -1790,7 +1810,14 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             let filter = e.call(0x004a_3a20, &args![local(0x34)]).u32();
             let active = typed_call!(FAMILY, 0x0093_0c50, word_18_set(e, Ptr::new(world)));
             if !active {
-                e.call(0x00c6_6300, &args![world]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_6300,
+                    crate::havok::lifecycle::bhk_world_increment_batch_add(
+                        e,
+                        crate::word_as(world)
+                    )
+                );
             }
             e.vcall(world, 0xd0, &args![node, 1u32, 0u32, filter, 0u32]);
             if !active {

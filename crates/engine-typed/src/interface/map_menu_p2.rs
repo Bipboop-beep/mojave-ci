@@ -312,9 +312,7 @@ const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
 const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const SOUND_LIST_CONSTRUCT: u32 = 0x0076_b930;
 const SOUND_LIST_DESTRUCT: u32 = 0x0076_b8a0;
-const WAYPOINTS_CONSTRUCT: u32 = 0x0071_9b80;
 const AUDIO: u32 = 0x011f_6d98;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
 const PLAYER_MESSAGE: u32 = 0x0057_8870;
@@ -511,7 +509,14 @@ pub fn map_menu_map_menu(e: &mut Engine, this: Ptr) -> Ptr {
         0x007a_50f0,
         map_menu::fn_007a50f0(e, Ptr::new(at.wrapping_add(CHALLENGES)))
     );
-    e.call(WAYPOINTS_CONSTRUCT, &args![at.wrapping_add(WAYPOINTS)]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_9b80,
+        crate::interface::lifecycle::interfacemanager_construct_2(
+            e,
+            crate::word_as(at.wrapping_add(WAYPOINTS))
+        )
+    );
     for (cache, name) in TRAIT_NAMES {
         let id = trait_by_name(e, name);
         e.mem.set_i32(cache, id);
@@ -815,7 +820,11 @@ pub fn map_menu_update_menu(e: &mut Engine) {
             STRING_FORMAT,
             &args![text, DATE_TIME_FORMAT, date_text, hours, minutes],
         );
-        e.call(STRING_DESTRUCT, &args![date]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(date))
+        );
         let characters = e.mem.u32(text);
         let tile = map_tile(e, singleton(e), 1);
         set_text(e, tile, 0xfc4, characters);
@@ -868,7 +877,11 @@ pub fn map_menu_update_menu(e: &mut Engine) {
             0x0079_af30,
             map_menu_update_current_page(e, Ptr::new(menu))
         );
-        e.call(STRING_DESTRUCT, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 

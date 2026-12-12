@@ -61,7 +61,8 @@ pub fn fn_004fa500(e: &mut Engine, this: Ptr, priority: i8, name: u32, flag: u8)
     let entry = if block == 0 {
         0
     } else {
-        fn_004fa5e0(e, Ptr::new(block)).addr()
+        e.call(0x004f_a5e0, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     };
     e.mem.set_i8(entry, priority);
     fn_004fa670(e, Ptr::new(entry), name);

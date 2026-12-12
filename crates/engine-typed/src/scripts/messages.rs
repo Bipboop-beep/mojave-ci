@@ -23,8 +23,6 @@ const NO_TEXT: u32 = 0x0103_934c;
 const DESCRIPTION_CHUNK: u32 = 0x4353_4544;
 
 /// The `BSStringT<char>` constructor (`004037b0`) and destructor (`004037d0`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 /// The string's length (`004048e0`).
 const STRING_LENGTH: u32 = 0x0040_48e0;
 /// The text of a name-bearing part (`00408da0`): the string's text, or the empty string.
@@ -113,9 +111,17 @@ pub fn show_message(e: &mut Engine, a: ScriptArgs) -> bool {
         return true;
     }
     let string = e.mem.alloc(8);
-    e.call(STRING_CONSTRUCT, &args![string]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
+    );
     let shown = show_message_part(e, a, form, string);
-    e.call(STRING_DESTROY, &args![string]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(string))
+    );
     e.mem.free(string);
     shown
 }

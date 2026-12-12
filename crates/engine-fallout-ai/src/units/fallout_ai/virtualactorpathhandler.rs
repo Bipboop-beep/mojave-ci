@@ -217,7 +217,7 @@ pub fn fn_009ea770(
 pub fn fn_009ea7c0(e: &mut Engine, this: Ptr<VirtualActorPathHandler>) {
     e.mem
         .set_u32(this.addr(), VIRTUAL_ACTOR_PATH_HANDLER_VTABLE);
-    virtual_actor_path_handler_clear_movement(e, this);
+    e.call(0x009e_b040, &engine_core::args![this]);
     e.call(BASE_DESTRUCT, &args![this]);
 }
 

@@ -4009,7 +4009,10 @@ pub fn script_start_combat_function(e: &mut Engine, a: ScriptArgs) -> bool {
         return true;
     }
     if target == player && e.call(PLAYER_IS_SLEEPING_OR_RESTING, &args![player]).bool() {
-        fn_005c1a00(e, Ptr::new(player), 0, 1);
+        e.call(
+            0x005c_1a00,
+            &engine_core::args![Ptr::<()>::new(player), 0u32, 1u8],
+        );
         e.call(
             REMOVE_ACTOR_FROM_TEMP_CHANGE_LIST,
             &args![PROCESS_LISTS, actor],
@@ -4926,7 +4929,10 @@ pub fn script_show_1st_person_function(e: &mut Engine) -> bool {
     if e.call(PLAYER_FIRST_PERSON, &args![player]).bool() {
         let source = e.call(PLAYER_MODEL_SOURCE, &args![player, 0u32]).u32();
         if e.call(MODEL_SOURCE_QUERY, &args![source]).bool() {
-            fn_005c4210(e, Ptr::new(player), 0);
+            e.call(
+                0x005c_4210,
+                &engine_core::args![Ptr::<()>::new(player), 0u8],
+            );
             echo_message(e, MSG_NORMAL_FIRST_PERSON);
         } else {
             let source = e.call(PLAYER_MODEL_SOURCE, &args![player, 1u32]).u32();
@@ -4941,7 +4947,10 @@ pub fn script_show_1st_person_function(e: &mut Engine) -> bool {
             }
         }
     } else {
-        fn_005c4210(e, Ptr::new(player), 1);
+        e.call(
+            0x005c_4210,
+            &engine_core::args![Ptr::<()>::new(player), 1u8],
+        );
         echo_message(e, MSG_FIRST_IN_THIRD_CAMERA);
     }
     true

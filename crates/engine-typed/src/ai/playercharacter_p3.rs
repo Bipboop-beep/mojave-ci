@@ -1330,10 +1330,6 @@ const FLAGS_TEST: u32 = 0x004f_d420;
 
 const LOG_WARNING: u32 = 0x005b_5e40;
 
-const STRING_NEW: u32 = 0x0040_37b0;
-
-const STRING_DELETE: u32 = 0x0040_37d0;
-
 const GET_LOCATION_NAME: u32 = 0x0040_8da0;
 
 const STRING_FORMAT: u32 = 0x0040_6f60;
@@ -1367,8 +1363,6 @@ const FORM_MAP: u32 = 0x011c_54c0;
 const REFERENCE_REMOVE_EXTRA_50: u32 = 0x0050_1a10;
 
 const WARNING_TIMER_SETTING: u32 = 0x011c_d5fc;
-
-const NEAR_PLAYER_DATA_NEW: u32 = 0x0047_81b0;
 
 const ACTOR_LINE_OF_SIGHT: u32 = 0x0088_b880;
 
@@ -1522,10 +1516,18 @@ pub fn fn_00966a50(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
 // Typed from 00966a70
 pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, note: u32, show: u8) {
     e.with_stack(8, |e, string| {
-        e.call(STRING_NEW, &args![string]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
+        );
         if note == 0 {
             e.call(LOG_WARNING, &args![NULL_NOTE_WARNING]);
-            e.call(STRING_DELETE, &args![string]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(string))
+            );
             return;
         }
         let list = this.addr() + NOTES_LIST_OFFSET;
@@ -1560,7 +1562,11 @@ pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, not
             SHOW_MESSAGE,
             &args![text, 0u32, 0u32, NOTE_ADDED_SOUND, duration, 0u32],
         );
-        e.call(STRING_DELETE, &args![string]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(string))
+        );
     });
 }
 
@@ -1835,7 +1841,15 @@ pub fn fn_00966f20(
     )
     .addr();
     let entry = if block != 0 {
-        e.call(NEAR_PLAYER_DATA_NEW, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_81b0,
+            crate::forms::lifecycle::bgsdestructibleobjectform_initialize_field_4(
+                e,
+                crate::word_as(block)
+            )
+        )
+        .addr()
     } else {
         0
     };

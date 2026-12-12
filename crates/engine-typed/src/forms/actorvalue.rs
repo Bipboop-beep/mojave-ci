@@ -1020,18 +1020,30 @@ pub fn fn_0066fdf0(e: &mut Engine, index: u32) -> u32 {
 pub fn fn_0066fe40(e: &mut Engine, this: u32, id: u32, name: u32) -> u32 {
     let base = this;
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, this));
-    e.call(0x0040_2d00, &args![at(base, 0x18)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(at(base, 0x18)))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_2c50,
         crate::forms::component_members::construct_description(e, crate::word_as(at(base, 0x24)))
     );
-    e.call(0x0040_2c20, &args![at(base, 0x2c)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2c20,
+        crate::magic::lifecycle::tes_icon_construct(e, crate::word_as(at(base, 0x2c)))
+    );
     e.mem.set_u32(base, 0x0106_7a2c);
     e.mem.set_u32(at(base, 0x18), 0x0106_7a14);
     e.mem.set_u32(at(base, 0x24), 0x0106_79fc);
     e.mem.set_u32(at(base, 0x2c), 0x0106_79dc);
-    e.call(0x0040_37b0, &args![at(base, 0x3c)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(at(base, 0x3c)))
+    );
     e.call(0x004f_15a0, &args![this, 0x59u32]);
     if id != 0xffff_ffff {
         let form_id = typed_call!(FAMILY, 0x0066_fdf0, fn_0066fdf0(e, id));
@@ -1108,7 +1120,11 @@ pub fn fn_00670080(e: &mut Engine, this: u32) {
     e.mem.set_u32(at(base, 0x18), 0x0106_7a14);
     e.mem.set_u32(at(base, 0x24), 0x0106_79fc);
     e.mem.set_u32(at(base, 0x2c), 0x0106_79dc);
-    e.call(0x0040_37d0, &args![at(base, ABBREVIATION)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(at(base, ABBREVIATION)))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_2c40,

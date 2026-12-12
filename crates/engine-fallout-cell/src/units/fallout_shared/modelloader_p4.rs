@@ -375,7 +375,7 @@ pub fn fn_0044afe0(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), object.addr());
     if e.mem.u32(this.addr()) != 0 {
         let held = Ptr::new(e.mem.u32(this.addr()));
-        fn_0044b010(e, held);
+        e.call(0x0044_b010, &engine_core::args![held]);
     }
     this
 }
@@ -393,7 +393,7 @@ pub fn fn_0044b010(e: &mut Engine, this: Ptr) {
 pub fn fn_0044b030(e: &mut Engine, this: Ptr) {
     let held = e.mem.u32(this.addr());
     if held != 0 {
-        fn_0044b050(e, Ptr::new(held));
+        e.call(0x0044_b050, &engine_core::args![Ptr::<()>::new(held)]);
     }
 }
 
@@ -411,12 +411,12 @@ pub fn fn_0044b070(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
     if e.mem.u32(this.addr()) != object.addr() {
         let old = e.mem.u32(this.addr());
         if old != 0 {
-            fn_0044b050(e, Ptr::new(old));
+            e.call(0x0044_b050, &engine_core::args![Ptr::<()>::new(old)]);
         }
         e.mem.set_u32(this.addr(), object.addr());
         let new = e.mem.u32(this.addr());
         if new != 0 {
-            fn_0044b010(e, Ptr::new(new));
+            e.call(0x0044_b010, &engine_core::args![Ptr::<()>::new(new)]);
         }
     }
     this
@@ -521,7 +521,7 @@ pub fn fn_0044b270(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), object.addr());
     if e.mem.u32(this.addr()) != 0 {
         let held = Ptr::new(e.mem.u32(this.addr()));
-        fn_0044b2a0(e, held);
+        e.call(0x0044_b2a0, &engine_core::args![held]);
     }
     this
 }
@@ -538,7 +538,7 @@ pub fn fn_0044b2a0(e: &mut Engine, this: Ptr) {
 pub fn fn_0044b2c0(e: &mut Engine, this: Ptr) {
     let held = e.mem.u32(this.addr());
     if held != 0 {
-        fn_0044b2e0(e, Ptr::new(held));
+        e.call(0x0044_b2e0, &engine_core::args![Ptr::<()>::new(held)]);
     }
 }
 
@@ -751,12 +751,12 @@ pub fn fn_0044b300(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
     if e.mem.u32(this.addr()) != object.addr() {
         let old = e.mem.u32(this.addr());
         if old != 0 {
-            fn_0044b2e0(e, Ptr::new(old));
+            e.call(0x0044_b2e0, &engine_core::args![Ptr::<()>::new(old)]);
         }
         e.mem.set_u32(this.addr(), object.addr());
         let new = e.mem.u32(this.addr());
         if new != 0 {
-            fn_0044b2a0(e, Ptr::new(new));
+            e.call(0x0044_b2a0, &engine_core::args![Ptr::<()>::new(new)]);
         }
     }
     this
@@ -1217,7 +1217,7 @@ pub fn fn_0044f570(e: &mut Engine) {
 /// Constructor of the settings class with virtual table `0101772c`: the
 /// base constructor [`fn_0044f700`], then its own table; returns `this`.
 pub fn fn_0044f600(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0044f700(e, this);
+    e.call(0x0044_f700, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), SETTINGS_DERIVED_VTABLE);
     this
 }

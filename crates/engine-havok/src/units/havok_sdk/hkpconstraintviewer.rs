@@ -182,7 +182,7 @@ pub fn draw(e: &mut Engine, this: Ptr, constraint: Ptr, entity: Ptr, display: u3
                             drawer
                         }
                         Flavour::OneGeometry => {
-                            construct_one_geometry_drawer(e, Ptr::new(drawer));
+                            e.call(0x00d6_9a20, &engine_core::args![Ptr::<()>::new(drawer)]);
                             drawer
                         }
                         Flavour::Ragdoll => {

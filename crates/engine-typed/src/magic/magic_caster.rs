@@ -52,7 +52,6 @@ const OBJECT_SOUND_TEST: u32 = 0x0040_8da0;
 /// The spell's name into a string (`0040bef0`, `RET 8`), and the string's destructor
 /// (`004037d0`).
 const SPELL_NAME: u32 = 0x0040_bef0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `007052f0` (`cdecl`, six words): shows a message (the text, 0, 0, 0, a `float`, 0) and the
 /// `float` (`2.0`, `010162c0`).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
@@ -389,7 +388,11 @@ pub fn magic_caster_release_cast(e: &mut Engine, this: Ptr, source: u32) -> bool
         e.vcall(base, 0x24, &args![spell, 0u32]);
         e.vcall(base, 0x40, &args![0u32]);
         e.vcall(base, 0x48, &args![0u32]);
-        e.call(STRING_DESTRUCT, &args![name]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(name))
+        );
         false
     })
 }

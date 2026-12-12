@@ -40,9 +40,7 @@ const WORLD_UNLOCK: u32 = 0x00c9_1190;
 const PROCESS_ALL_JOBS: u32 = 0x00d0_51b0;
 /// The job queue's add and the semaphore's acquire.
 const JOB_QUEUE_ADD_JOB: u32 = 0x00d0_4b90;
-const SEMAPHORE_ACQUIRE: u32 = 0x00d0_4380;
 /// The physics system's constructor and its adders.
-const PHYSICS_SYSTEM_CONSTRUCT: u32 = 0x00d0_65e0;
 const PHYSICS_SYSTEM_ADD_RIGID_BODY: u32 = 0x00d0_64a0;
 const PHYSICS_SYSTEM_ADD_CONSTRAINT: u32 = 0x00d0_6540;
 const PHYSICS_SYSTEM_ADD_PHANTOM: u32 = 0x00d0_64f0;
@@ -165,7 +163,11 @@ fn add_batched_jobs(e: &mut Engine, queue: u32, batching: &JobBatching) {
 fn finish_job_dispatch(e: &mut Engine, queue: u32, notifier: u32, semaphore: u32, block: u32) {
     e.vcall(notifier, 0xc, &args![queue, 0xbu32]);
     e.vcall(notifier, 0x10, &args![]);
-    e.call(SEMAPHORE_ACQUIRE, &args![semaphore]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_4380,
+        crate::havok::lifecycle::hk_semaphore_acquire(e, crate::word_as(semaphore))
+    );
     router_free(e, block, 0x10);
 }
 
@@ -174,7 +176,12 @@ fn finish_job_dispatch(e: &mut Engine, queue: u32, notifier: u32, semaphore: u32
 fn new_physics_system(e: &mut Engine) -> u32 {
     let block = router_alloc(e, 0x44);
     e.mem.set_u16(block + 4, 0x44);
-    e.call(PHYSICS_SYSTEM_CONSTRUCT, &args![block]).u32()
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_65e0,
+        crate::havok::lifecycle::physics_system_construct(e, crate::word_as(block))
+    )
+    .addr()
 }
 
 // Typed from 00c90e40

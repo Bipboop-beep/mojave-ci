@@ -1438,7 +1438,7 @@ pub fn fn_0045df70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 0045dfa0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Calls `00473270` (cdecl) with the address of `listFiles`.
 pub fn fn_0045dfa0(e: &mut Engine, this: Ptr<TESDataHandler>) {
-    let files = fn_0045dfc0(e, this);
+    let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
     e.call(FILES_LIST_DESTROY, &args![files]);
 }
 
@@ -1565,11 +1565,11 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
     drain_list(e, this.at(TESDataHandler::listWorldSpaces));
     e.call(GARBAGE_COLLECTOR_CLEAR_ALL, &args![0u32]);
     drain_list(e, this.at(TESDataHandler::listSounds));
-    let list = fn_00460090(e, this);
+    let list = e.call(0x0046_0090, &engine_core::args![this]).ptr();
     drain_list(e, list);
-    let list = fn_004600b0(e, this);
+    let list = e.call(0x0046_00b0, &engine_core::args![this]).ptr();
     drain_list(e, list);
-    let list = fn_004600d0(e, this);
+    let list = e.call(0x0046_00d0, &engine_core::args![this]).ptr();
     drain_list(e, list);
     drain_list(e, this.at(TESDataHandler::listAcousticSpaces));
     drain_list(e, this.at(TESDataHandler::listLandTexts));
@@ -1649,7 +1649,7 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
 
     let active_file = e.get(this, TESDataHandler::pActiveFile);
     if !e.get(this, TESDataHandler::bSaveLoadGame) && !active_file.is_null() {
-        if fn_004600f0(e, this) == 0 {
+        if e.call(0x0046_00f0, &engine_core::args![this]).u8() == 0 {
             e.call(FILE_CLOSE_ACTIVE, &args![active_file, 0u32]);
         }
         let active_file = e.get(this, TESDataHandler::pActiveFile);
@@ -1873,7 +1873,7 @@ pub fn fn_00460340(e: &mut Engine, this: Ptr) -> bool {
 /// Calls `TESFile::CloseTES` on every file in `listFiles`, stopping at the
 /// first node whose item is null.
 pub fn fn_00460360(e: &mut Engine, this: Ptr<TESDataHandler>) {
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     while node != 0 {
         let head_item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         if e.mem.u32(head_item) == 0 {
@@ -1903,7 +1903,13 @@ fn list_add(e: &mut Engine, list: Ptr, form: Ptr) {
 /// accessors of other units are called by address.
 fn list_for_form_type(e: &mut Engine, this: Ptr<TESDataHandler>, form_type: u32) -> Option<Ptr> {
     let accessor = match form_type {
-        0x05 => return Some(fn_00461210(e, this).cast()),
+        0x05 => {
+            return Some(
+                e.call(0x0046_1210, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x06 => 0x0046_1190,
         0x07 => 0x0061_30e0,
         0x08 => 0x0087_1a30,
@@ -1912,13 +1918,31 @@ fn list_for_form_type(e: &mut Engine, this: Ptr<TESDataHandler>, form_type: u32)
         0x0b => 0x0043_c490,
         0x0c => 0x004e_a950,
         0x0d => 0x0045_c650,
-        0x0e => return Some(fn_00461170(e, this).cast()),
+        0x0e => {
+            return Some(
+                e.call(0x0046_1170, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x11 => 0x0063_77e0,
         0x12 => 0x0046_10f0,
         0x13 => 0x0041_d8a0,
         0x14 => 0x0087_eaa0,
-        0x31 => return Some(fn_004611f0(e, this).cast()),
-        0x33 => return Some(fn_00461010(e, this).cast()),
+        0x31 => {
+            return Some(
+                e.call(0x0046_11f0, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
+        0x33 => {
+            return Some(
+                e.call(0x0046_1010, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x35 => 0x0043_6aa0,
         0x36 => 0x0050_0940,
         0x37 => {
@@ -1929,41 +1953,113 @@ fn list_for_form_type(e: &mut Engine, this: Ptr<TESDataHandler>, form_type: u32)
         0x41 => return Some(fn_00460140(e, this).cast()),
         0x47 => 0x0045_5600,
         0x49 => 0x0041_3f40,
-        0x4a => return Some(fn_004610b0(e, this).cast()),
+        0x4a => {
+            return Some(
+                e.call(0x0046_10b0, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x4b => 0x0046_1070,
-        0x4d => return Some(fn_00461090(e, this).cast()),
+        0x4d => {
+            return Some(
+                e.call(0x0046_1090, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x4e => 0x0045_a730,
         0x4f => 0x0087_4670,
         0x51 => 0x0046_0ff0,
-        0x52 => return Some(fn_00460fd0(e, this).cast()),
+        0x52 => {
+            return Some(
+                e.call(0x0046_0fd0, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x53 => 0x0089_1170,
         0x54 => 0x0046_10d0,
-        0x55 => return Some(fn_00461230(e, this).cast()),
+        0x55 => {
+            return Some(
+                e.call(0x0046_1230, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x56 => 0x0046_0fb0,
         0x57 => 0x0045_a330,
-        0x5a => return Some(fn_00461030(e, this).cast()),
+        0x5a => {
+            return Some(
+                e.call(0x0046_1030, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x5b => 0x0046_1110,
-        0x5d => return Some(fn_004611b0(e, this).cast()),
-        0x5e => return Some(fn_004611d0(e, this).cast()),
+        0x5d => {
+            return Some(
+                e.call(0x0046_11b0, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
+        0x5e => {
+            return Some(
+                e.call(0x0046_11d0, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x5f => 0x004a_0d10,
         0x61 => 0x0046_1130,
-        0x62 => return Some(fn_00461250(e, this).cast()),
+        0x62 => {
+            return Some(
+                e.call(0x0046_1250, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x63 => 0x009d_9f40,
         0x65 => 0x0046_1270,
-        0x66 => return Some(fn_00460090(e, this).cast()),
+        0x66 => {
+            return Some(
+                e.call(0x0046_0090, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x68 => 0x009c_1a50,
         0x6a => 0x0040_77e0,
         0x6b => 0x0050_3650,
         0x6d => 0x0098_4250,
         0x6e => 0x0046_1290,
-        0x6f => return Some(fn_004600b0(e, this).cast()),
-        0x70 => return Some(fn_004600d0(e, this).cast()),
+        0x6f => {
+            return Some(
+                e.call(0x0046_00b0, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
+        0x70 => {
+            return Some(
+                e.call(0x0046_00d0, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         0x71 => 0x0046_1150,
         0x72 => 0x0098_4230,
         0x75 => 0x0051_4f30,
         0x76 => 0x0050_6390,
         0x77 => 0x0062_d2f0,
-        0x78 => return Some(fn_00461050(e, this).cast()),
+        0x78 => {
+            return Some(
+                e.call(0x0046_1050, &engine_core::args![this])
+                    .ptr::<()>()
+                    .cast(),
+            )
+        }
         _ => return None,
     };
     Some(e.call(accessor, &args![this]).ptr())
@@ -2910,7 +3006,7 @@ fn scan_file_for_cell(
                                 e.call(MEMSET, &args![coordinates, 0u32, 12u32]);
                                 e.call(FILE_GET_CHUNK_DATA, &args![file, coordinates, 12u32]);
                                 if e.call(FILE_MUST_ENDIAN_CONVERT, &args![file]).bool() {
-                                    fn_00462230(e, coordinates);
+                                    e.call(0x0046_2230, &engine_core::args![coordinates]);
                                 }
                                 let x = e.mem.u32(coordinates.addr());
                                 let y = e.mem.u32(coordinates.addr() + 4);
@@ -3108,7 +3204,7 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
     e.call(STRING_COPY_S, &args![search_directory, 0x104u32, directory]);
 
     // 1. Reopen the files already listed; drop the ones that fail.
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     while node != 0 {
         let file = list_item(e, node);
         if file != 0 {
@@ -3153,7 +3249,7 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
     }
 
     // 3. Drop the listed files that are not on disk any more.
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     let mut last = 0;
     while node != 0 && list_item(e, node) != 0 {
         let file = list_item(e, node);
@@ -3199,12 +3295,12 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
     // 5. Masters first: move each master of a master file up, then build the
     // index tables and close every file.
     let other_slot = frame + SCAN_OTHER_SLOT;
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let mut moved = false;
         let file = list_item(e, node);
         if e.call(FILE_GET_MASTER, &args![file]).bool() {
-            let files = fn_0045dfc0(e, this);
+            let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
             e.call(FILE_GEN_INDEX_TABLE, &args![file, files, 0u32]);
             let mut index = 0;
             while index < e.call(FILE_INDEX_COUNT, &args![file]).u32() {
@@ -3222,10 +3318,10 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
     }
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let file = list_item(e, node);
-        let files = fn_0045dfc0(e, this);
+        let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
         e.call(FILE_GEN_INDEX_TABLE, &args![file, files, 0u32]);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
@@ -3293,7 +3389,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
 
     // Put the file in the list: before the first listed file it is not
     // "after" (see `004624b0`), else at the end.
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     let mut previous = 0;
     let mut inserted = false;
     while node != 0 && list_item(e, node) != 0 {
@@ -3337,7 +3433,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
         if previous != 0 {
             e.call(LIST_APPEND, &args![previous, file_slot]);
         } else {
-            let files = fn_0045dfc0(e, this);
+            let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
             e.call(LIST_APPEND, &args![files, file_slot]);
         }
     }
@@ -3459,7 +3555,7 @@ pub fn fn_00462ec0(e: &mut Engine, this: Ptr, text: Ptr) -> Ptr {
 /// stopping at the first empty node, and calls `TESFile::GetThreadSafeFile`
 /// (`004739b0`) on every file whose bit 2 of `m_Flags` is set (`00471cd0`).
 pub fn tes_data_handler_create_thread_safe_files(e: &mut Engine, this: Ptr<TESDataHandler>) {
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     while node != 0 {
         if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             break;
@@ -3478,7 +3574,7 @@ pub fn tes_data_handler_create_thread_safe_files(e: &mut Engine, this: Ptr<TESDa
 /// Null when `name` is null; the walk stops at the first node with a null
 /// item.
 pub fn tes_data_handler_get_list_file(e: &mut Engine, this: Ptr<TESDataHandler>, name: Ptr) -> Ptr {
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     if name.is_null() {
         return Ptr::NULL;
     }
@@ -3580,18 +3676,18 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
     e.set_global(BAD_FORMS_FLAG, 0u8);
 
     // 1. Header and index table of every selected file.
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     if e.get(this, TESDataHandler::bSaveLoadGame) {
         let active = e.get(this, TESDataHandler::pActiveFile).addr();
         e.call(FILE_OPEN_HEADER, &args![active]);
-        let files = fn_0045dfc0(e, this);
+        let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
         e.call(FILE_GEN_INDEX_TABLE, &args![active, files, 1u32]);
     }
     while node != 0 && list_item(e, node) != 0 {
         let file = list_item(e, node);
         if e.call(FILE_IS_SELECTED, &args![file]).bool() {
             e.call(FILE_OPEN_HEADER, &args![file]);
-            let files = fn_0045dfc0(e, this);
+            let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
             e.call(FILE_GEN_INDEX_TABLE, &args![file, files, 1u32]);
             if !e.call(FILE_VERSION_TOO_HIGH, &args![file]).bool() {
                 let count = e.call(FILE_INDEX_COUNT, &args![file]).u32();
@@ -3627,7 +3723,7 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
     // 2. The files to compile.
     let mut warned = false;
     e.call(DISABLE_WARNING_COUNT, &args![1u32]);
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     let mut previous = 0u32;
     while node != 0 && list_item(e, node) != 0 {
         let file = list_item(e, node);
@@ -3909,22 +4005,22 @@ enum NullItem {
 /// getters in this file are called directly, the others by address.
 fn list_of(e: &mut Engine, this: Ptr<TESDataHandler>, getter: u32) -> u32 {
     match getter {
-        0x0046_0090 => fn_00460090(e, this).addr(),
-        0x0046_00b0 => fn_004600b0(e, this).addr(),
-        0x0046_00d0 => fn_004600d0(e, this).addr(),
+        0x0046_0090 => e.call(0x0046_0090, &engine_core::args![this]).u32(),
+        0x0046_00b0 => e.call(0x0046_00b0, &engine_core::args![this]).u32(),
+        0x0046_00d0 => e.call(0x0046_00d0, &engine_core::args![this]).u32(),
         0x0046_0140 => fn_00460140(e, this).addr(),
-        0x0046_1010 => fn_00461010(e, this).addr(),
-        0x0046_1030 => fn_00461030(e, this).addr(),
-        0x0046_1050 => fn_00461050(e, this).addr(),
-        0x0046_1090 => fn_00461090(e, this).addr(),
-        0x0046_10b0 => fn_004610b0(e, this).addr(),
-        0x0046_1170 => fn_00461170(e, this).addr(),
-        0x0046_11d0 => fn_004611d0(e, this).addr(),
-        0x0046_11f0 => fn_004611f0(e, this).addr(),
-        0x0046_1230 => fn_00461230(e, this).addr(),
-        0x0046_1250 => fn_00461250(e, this).addr(),
-        0x0046_1270 => fn_00461270(e, this).addr(),
-        0x0046_1290 => fn_00461290(e, this).addr(),
+        0x0046_1010 => e.call(0x0046_1010, &engine_core::args![this]).u32(),
+        0x0046_1030 => e.call(0x0046_1030, &engine_core::args![this]).u32(),
+        0x0046_1050 => e.call(0x0046_1050, &engine_core::args![this]).u32(),
+        0x0046_1090 => e.call(0x0046_1090, &engine_core::args![this]).u32(),
+        0x0046_10b0 => e.call(0x0046_10b0, &engine_core::args![this]).u32(),
+        0x0046_1170 => e.call(0x0046_1170, &engine_core::args![this]).u32(),
+        0x0046_11d0 => e.call(0x0046_11d0, &engine_core::args![this]).u32(),
+        0x0046_11f0 => e.call(0x0046_11f0, &engine_core::args![this]).u32(),
+        0x0046_1230 => e.call(0x0046_1230, &engine_core::args![this]).u32(),
+        0x0046_1250 => e.call(0x0046_1250, &engine_core::args![this]).u32(),
+        0x0046_1270 => e.call(0x0046_1270, &engine_core::args![this]).u32(),
+        0x0046_1290 => e.call(0x0046_1290, &engine_core::args![this]).u32(),
         _ => e.call(getter, &args![this]).u32(),
     }
 }
@@ -4157,7 +4253,7 @@ pub fn nav_mesh_array_get_nav_mesh_by_index(
 /// Sets the smart pointer `out` to `value` (`fn_00464ff0`); returns `out`
 /// (cdecl).
 pub fn fn_00464fc0(e: &mut Engine, out: Ptr, value: u32) -> Ptr {
-    fn_00464ff0(e, out, value);
+    e.call(0x0046_4ff0, &engine_core::args![out, value]);
     out
 }
 
@@ -4208,7 +4304,7 @@ pub fn tes_data_handler_set_master_file_large_buffer(
     this: Ptr<TESDataHandler>,
     size: u32,
 ) {
-    let mut node = fn_0045dfc0(e, this).addr();
+    let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     while node != 0 && list_item(e, node) != 0 {
         let file = list_item(e, node);
         if e.call(FILE_GET_MASTER, &args![file]).bool() {
@@ -4817,7 +4913,7 @@ fn load_record(
                     e.call(TOPIC_CONSTRUCT, &args![memory, 0u32]).u32()
                 };
                 tes_data_handler_load_form(e, Ptr::new(topic), file);
-                fn_00461780(e, this, topic);
+                e.call(0x0046_1780, &engine_core::args![this, topic]);
             } else {
                 tes_data_handler_load_form(e, Ptr::new(form), file);
             }
@@ -4840,7 +4936,7 @@ fn load_record(
             let loaded = tes_data_handler_load_form(e, Ptr::new(form), file);
             if !existed {
                 let topic_info = e.global::<u32>(LOADING_TOPIC_INFO);
-                fn_004617b0(e, this, topic_info);
+                e.call(0x0046_17b0, &engine_core::args![this, topic_info]);
             }
             scope_leave(e, scope);
             loaded != 0
@@ -5070,7 +5166,8 @@ fn load_nav_mesh(e: &mut Engine, file: Ptr, form: u32) -> bool {
                     let holder = if memory == 0 {
                         0
                     } else {
-                        fn_004694e0(e, Ptr::new(memory)).addr()
+                        e.call(0x0046_94e0, &engine_core::args![Ptr::<()>::new(memory)])
+                            .u32()
                     };
                     let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
                     let member = e.call(NAV_MESH_MEMBER, &args![mesh]).u32();
@@ -6926,7 +7023,7 @@ pub fn tes_data_handler_check_models(e: &mut Engine, this: Ptr<TESDataHandler>, 
     if setting_is_set(e, SETTING_SKIP_MODEL_CHECK) {
         return;
     }
-    fn_0046e880(e, this, 1);
+    e.call(0x0046_e880, &engine_core::args![this, 1u8]);
     if setting_is_set(e, SETTING_011C3FA8) {
         let menu = e.global::<u32>(OBJECT_011DEA0C);
         e.call(MAIN_RENDER_MENU_BACKGROUND, &args![menu]);
@@ -6946,7 +7043,7 @@ pub fn tes_data_handler_check_models(e: &mut Engine, this: Ptr<TESDataHandler>, 
             node = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, node));
         }
     });
-    fn_0046e880(e, this, 0);
+    e.call(0x0046_e880, &engine_core::args![this, 0u8]);
 }
 
 /// One object of `CheckModels`.

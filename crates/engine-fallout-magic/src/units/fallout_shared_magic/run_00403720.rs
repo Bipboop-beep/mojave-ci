@@ -160,7 +160,10 @@ pub fn fn_00403720(e: &mut Engine, this: Ptr) {
 /// at `01011964`, past the end of the Xbox PDB's slot list, so the PDB does
 /// not name it.
 pub fn fn_00403790(e: &mut Engine, this: Ptr) {
-    fn_00403720(e, Ptr::new(this.addr().wrapping_add(0xb8)));
+    e.call(
+        0x0040_3720,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_add(0xb8))],
+    );
 }
 
 // Translated from 00403a40 (decompiled, FalloutNV.exe 1.4.0.525)

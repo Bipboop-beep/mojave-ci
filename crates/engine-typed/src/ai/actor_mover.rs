@@ -134,7 +134,6 @@ const STALE_PATH_FORMAT: u32 = 0x0109_2278;
 
 /// `operator new`, `operator delete` and the game heap's allocator.
 /// The message queue: its object's constructor and its `NiPointer`'s assignment.
-const QUEUE_CONSTRUCT: u32 = 0x008d_f900;
 const QUEUE_POINTER_SET: u32 = 0x0090_57d0;
 /// `PathManager::BuildPath` (request copy, queue copy, a flag).
 const BUILD_PATH: u32 = 0x006e_b9d0;
@@ -383,7 +382,12 @@ fn reset_message_queue(e: &mut Engine, mover: u32) {
         crate::crt::ni_file::allocate(e, 0x1cu32)
     );
     let queue = if block != 0 {
-        e.call(QUEUE_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            FAMILY,
+            0x008d_f900,
+            super::lifecycle::ni_ref_object_construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };

@@ -368,7 +368,10 @@ pub fn fn_009f3a70(e: &mut Engine, this: Ptr) {
         ARRAY_RELEASE_008454F0,
         &args![base + POTENTIAL_TARGETS, 1u32],
     );
-    fn_009f61e0(e, Ptr::new(base + POTENTIAL_TARGETS));
+    e.call(
+        0x009f_61e0,
+        &engine_core::args![Ptr::<()>::new(base + POTENTIAL_TARGETS)],
+    );
     e.call(ACTOR_PACKAGE_DATA_DESTRUCT, &args![this]);
 }
 

@@ -60,7 +60,11 @@ pub fn calendar_get_time_scale(e: &mut Engine, this: Ptr<Calendar>) -> f32 {
 /// into `result` and returns it.
 pub fn calendar_get_date_string(e: &mut Engine, this: Ptr<Calendar>, result: Ptr) -> Ptr {
     let text = e.mem.alloc(8);
-    e.call(0x0040_37b0, &args![text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+    );
     let year = typed_call!(FAMILY, 0x0086_7c60, fn_00867c60(e, this)) as u32;
     #[allow(clippy::cast_possible_truncation)] // The day's low byte, as the exe keeps it.
     let day = typed_call!(
@@ -74,7 +78,11 @@ pub fn calendar_get_date_string(e: &mut Engine, this: Ptr<Calendar>, result: Ptr
         &args![text, DATE_FORMAT, month + 1, day as i32, year % 100],
     );
     e.call(0x0040_47f0, &args![result, text]);
-    e.call(0x0040_37d0, &args![text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(text))
+    );
     e.mem.free(text);
     result
 }

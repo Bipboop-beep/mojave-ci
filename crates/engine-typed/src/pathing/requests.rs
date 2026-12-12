@@ -776,7 +776,6 @@ const REF_OBJECT_DESTRUCT: u32 = 0x0049_6910;
 const LOCATION_CONSTRUCT_FROM_ACTOR: u32 = 0x006d_cd70;
 /// `ActorLockData`'s constructor (`00540720`), the one from an actor (`00502670`) and the copy
 /// (`00502630`).
-const LOCK_DATA_CONSTRUCT: u32 = 0x0054_0720;
 const LOCK_DATA_CONSTRUCT_FROM_ACTOR: u32 = 0x0050_2670;
 /// The `BSSimpleArray` release (`008454f0(this, word)`).
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
@@ -892,7 +891,11 @@ fn construct_members(e: &mut Engine, this: Ptr) {
         0x006d_cbb0,
         super::location::new(e, this.byte_add(0x34).cast())
     );
-    e.call(LOCK_DATA_CONSTRUCT, &args![base + 0x5c]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_0720,
+        crate::cell_refs::lifecycle::tesland_construct_2(e, crate::word_as(base + 0x5c))
+    );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0x7c));
     typed_call!(
         FAMILY,

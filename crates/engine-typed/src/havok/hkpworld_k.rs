@@ -92,7 +92,6 @@ const REMOVE_ALL: u32 = 0x00c9_3580;
 const REMOVE_ENTITY: u32 = 0x00c9_1620;
 const REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
 const FIRE_WORLD_DELETED: u32 = 0x00d0_0e80;
-const DISPATCH_RECORD_DESTRUCT: u32 = 0x00cf_7060;
 const OPERATION_QUEUE_DESTRUCT: u32 = 0x00cf_75f0;
 const GET_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
 const ADD_NORMAL_CHUNK: u32 = 0x00d0_6fb0;
@@ -1122,7 +1121,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     let dispatch = e.mem.u32(t.wrapping_add(WORLD_DISPATCHER));
     e.mem.set_u32(t.wrapping_add(WORLD_COLLISION_DISPATCHER), 0);
     if dispatch != 0 {
-        e.call(DISPATCH_RECORD_DESTRUCT, &args![dispatch]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_7060,
+            crate::havok::lifecycle::install_table(e, crate::word_as(dispatch))
+        );
         router_free(e, dispatch, 0x10c);
     }
     if e.mem.u32(t.wrapping_add(WORLD_BROAD_PHASE_BORDER)) != 0 {

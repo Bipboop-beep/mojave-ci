@@ -4271,7 +4271,7 @@ const PROPERTY_BLEND_BLOCK_OFFSET: u32 = 0x94;
 pub fn fn_00539f50(e: &mut Engine, this: Ptr, size: u32, data: u32) -> Ptr {
     e.call(EXTRA_DATA_CONSTRUCT, &args![this]);
     e.mem.set_u32(this.addr(), BINARY_EXTRA_DATA_VTABLE);
-    fn_0053a070(e, this, size, data);
+    e.call(0x0053_a070, &engine_core::args![this, size, data]);
     this
 }
 
@@ -5391,7 +5391,8 @@ fn grass_vertex(
 fn new_grass_record(e: &mut Engine) -> u32 {
     let memory = e.call(ALLOCATE, &args![GRASS_RECORD_SIZE]).u32();
     let record = if memory != 0 {
-        fn_0053ca60(e, Ptr::new(memory)).addr()
+        e.call(0x0053_ca60, &engine_core::args![Ptr::<()>::new(memory)])
+            .u32()
     } else {
         0
     };
@@ -7145,7 +7146,7 @@ pub fn fn_00540940(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 pub fn fn_005409b0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), GRASS_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00540a10(e, this);
+    e.call(0x0054_0a10, &engine_core::args![this]);
 }
 
 // Translated from 00540a10 (decompiled, FalloutNV.exe 1.4.0.525)

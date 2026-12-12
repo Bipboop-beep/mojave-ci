@@ -2202,3 +2202,42 @@ fn globals_from_0095ee70() {
         .run()
         .assert_same();
 }
+
+const SIGNALING_NAN: u32 = 0xff80_1234;
+const QUIET_BIT: u32 = 1 << 22;
+
+#[test]
+fn copying_combat_ratings_quiets_nan_and_retains_payload() {
+    const DAMAGE_PER_SECOND: u32 = 8;
+    const STRENGTH: u32 = DAMAGE_PER_SECOND + WORD;
+    const CLUSTER: u32 = STRENGTH + WORD;
+    const SIZE: u32 = CLUSTER + WORD;
+    let mut e = Engine::new();
+    let source = e.mem.alloc(SIZE);
+    let dest = e.mem.alloc(SIZE);
+    e.mem.set_u32(source + DAMAGE_PER_SECOND, SIGNALING_NAN);
+    e.mem.set_u32(source + STRENGTH, SIGNALING_NAN);
+    e.mem.set_u32(source + CLUSTER, SIGNALING_NAN);
+    lifecycle::combatgroup_initialize_f_damage_per_second(&mut e, Ptr::new(dest), Ptr::new(source));
+    assert_eq!(
+        e.mem.u32(dest + DAMAGE_PER_SECOND),
+        SIGNALING_NAN | QUIET_BIT
+    );
+    assert_eq!(e.mem.u32(dest + STRENGTH), SIGNALING_NAN | QUIET_BIT);
+    assert_eq!(e.mem.u32(dest + CLUSTER), SIGNALING_NAN);
+}
+
+#[test]
+fn position_is_copied_with_integer_moves() {
+    const POSITION: u32 = 0x300;
+    const COORDINATES: u32 = 3;
+    const SIZE: u32 = POSITION + COORDINATES * WORD;
+    let mut e = Engine::new();
+    let process = e.mem.alloc(SIZE);
+    let bits = [SIGNALING_NAN, (-0.0f32).to_bits(), 1];
+    let [x, y, z] = bits.map(f32::from_bits);
+    lifecycle::high_process_save_weapon_last_pos(&mut e, Ptr::new(process), x, y, z);
+    for (offset, expected) in (POSITION..SIZE).step_by(WORD as usize).zip(bits) {
+        assert_eq!(e.mem.u32(process + offset), expected);
+    }
+}

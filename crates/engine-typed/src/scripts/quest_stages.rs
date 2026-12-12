@@ -13,11 +13,9 @@ const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_GET_CHUNK_DWORD: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_SWAP_FLAG: u32 = 0x0040_1680;
 const CURRENT_SCRIPT_VARIABLE: u32 = 0x011c_b8ec;
 /// The `SCRIPT_REFERENCED_OBJECT` constructor (`00500910`), the word at +0x44 / +0x4c getters
 /// (`005d43c0`, `005d43e0`) and the list insertion (`00905820`).
-const REFERENCED_OBJECT_CONSTRUCT: u32 = 0x0050_0910;
 const LIST_INSERT: u32 = 0x0090_5820;
 /// `004037f0` (this = a `BSStringT`): sets it from a string.
 const STRING_SET: u32 = 0x0040_37f0;
@@ -104,7 +102,15 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 super::run::plus_18(e, Ptr::new(script))
             );
             e.call(FILE_GET_CHUNK_DATA, &args![file, header, 0u32]);
-            if e.call(FILE_SWAP_FLAG, &args![file]).bool() {
+            if (typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1680,
+                crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                    e,
+                    crate::word_as(file)
+                )
+            ) != 0)
+            {
                 let header = typed_call!(
                     FAMILY,
                     0x0050_0940,
@@ -236,7 +242,12 @@ fn load_referenced_object(e: &mut Engine, this: Ptr, file: Ptr, field: u32) {
     )
     .addr();
     let object = if memory != 0 {
-        e.call(REFERENCED_OBJECT_CONSTRUCT, &args![memory]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_0910,
+            crate::forms::lifecycle::script_referenced_object_initialize(e, crate::word_as(memory))
+        )
+        .addr()
     } else {
         0
     };

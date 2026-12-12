@@ -631,7 +631,8 @@ const FORM_CLOSE_FORM: u32 = 0x0048_5680;
 /// A record of `chunks` read through doubles of the file functions; the chunk data goes to the
 /// address the reader gives (a sized read fills `swap` words when asked for 8 bytes).
 fn file_with_chunk(e: &mut Engine, size: u32) -> u32 {
-    let file = e.mem.alloc(ACTUAL_CHUNK_SIZE + 4);
+    let file = e.mem.alloc(FILE_SWAPPED_AT + 1);
+    e.mem.set_u8(file + FILE_SWAPPED_AT, 0);
     e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, size);
     file
 }
@@ -1121,7 +1122,7 @@ const STRING_SET: u32 = 0x0040_37f0;
 const CHUNK_TAG: u32 = 0x0047_26b0;
 const CHUNK_DATA: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
-const IS_BYTE_SWAPPED: u32 = 0x0040_1680;
+const FILE_SWAPPED_AT: u32 = 0x299;
 const FORM_VERSION: u32 = 0x0040_3570;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const LOAD_MODEL_TEXTURE_CHUNK: u32 = 0x0048_93e0;
@@ -1187,7 +1188,7 @@ fn bp_005e3fe0_byte_swaps_the_data() {
 
 /// The body part reader's file: a queue of chunk tags, the chunk size 8, the data written to the
 /// buffer, and the form version and byte order from the case.
-fn body_part_file(e: &mut Engine, version: u32, swapped: bool, tags: Vec<u32>) {
+fn body_part_file(e: &mut Engine, version: u32, tags: Vec<u32>) {
     use std::cell::RefCell;
     use std::rc::Rc;
     let queue = Rc::new(RefCell::new(tags));
@@ -1211,7 +1212,7 @@ fn body_part_file(e: &mut Engine, version: u32, swapped: bool, tags: Vec<u32>) {
         q.remove(0);
         ret(u32::from(!q.is_empty()))
     });
-    e.register_double(IS_BYTE_SWAPPED, move |_, _| swapped.into_ret());
+
     e.register_double(FORM_VERSION, move |_, _| ret(version));
     e.register_double(LOAD_MODEL_CHUNK, |_, _| Ret::default());
     e.register_double(LOAD_MODEL_TEXTURE_CHUNK, |_, _| Ret::default());
@@ -1270,7 +1271,8 @@ fn bp_005e4100_load_reads_the_chunks() {
                 7 => (2, false, vec![BPNN, BPNT, BPND, NAM1, NAM3]),
                 _ => (3, false, vec![BPTN]),
             };
-            body_part_file(e, version, swapped, tags);
+            e.mem.set_u8(file + FILE_SWAPPED_AT, u8::from(swapped));
+            body_part_file(e, version, tags);
             let debris_vtable = e.mem.alloc(0x40);
             e.mem.set_u32(this + 0x2c, debris_vtable);
             e.mem.set_u32(debris_vtable + 0x18, 0x0a00_0018);
@@ -2713,7 +2715,6 @@ fn cp_0058a9e0_load() {
                 e.mem.set_u32(a[1], 0x0303);
                 Ret::default()
             });
-            e.register_double(0x0040_1680, |_, _| false.into_ret());
             e.register_double(0x0040_3d30, |e, a| {
                 for i in 0..a[2] {
                     e.mem.set_u8(a[0] + i, a[1] as u8);
@@ -2951,7 +2952,6 @@ fn cp_0058b350_child_array() {
             e.register_double(CP_ALLOCATE, move |e, a| {
                 ret(if w0 == 2 { 0 } else { e.mem.alloc(a[0]) })
             });
-            e.register_double(0x0058_b3f0, |_, a| ret(a[0] + 0x10));
             let this = e.mem.alloc(0x38);
             if w0 == 1 {
                 e.mem.set_u32(this + 0x2c, 0x7777);

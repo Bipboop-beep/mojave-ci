@@ -281,7 +281,7 @@ pub fn exterior_cell_loader_attach_loaded_cell(e: &mut Engine, _loader: Ptr, cel
 /// global task manager. SEH cleanup tables are omitted.
 pub fn fn_00527fc0(e: &mut Engine, this: Ptr) {
     e.with_stack(16, |e, stack| {
-        fn_00528c70(e, stack);
+        e.call(0x0052_8c70, &engine_core::args![stack]);
         while !e.call(0x006e_bde0, &args![stack]).bool() {
             e.with_stack(8, |e, item| {
                 e.call(0x0052_8cb0, &args![item, 0u32]);
@@ -323,7 +323,7 @@ pub fn fn_00528080(e: &mut Engine, this: Ptr, x: u16, y: u16) -> u8 {
 /// Exception registration and unwinding are compiler generated and omitted.
 pub fn fn_00528110(e: &mut Engine, this: Ptr) {
     e.with_stack(16, |e, stack| {
-        fn_00528c70(e, stack);
+        e.call(0x0052_8c70, &engine_core::args![stack]);
         while !e.call(0x006e_bde0, &args![stack]).bool() {
             e.with_stack(8, |e, item| {
                 e.call(0x0052_8cb0, &args![item, 0u32]);
@@ -354,7 +354,7 @@ pub fn fn_00528110(e: &mut Engine, this: Ptr) {
 pub fn exterior_cell_loader_try_cancel_tasks(e: &mut Engine, this: Ptr) -> i32 {
     let mut refused = 0;
     e.with_stack(16, |e, stack| {
-        fn_00528c70(e, stack);
+        e.call(0x0052_8c70, &engine_core::args![stack]);
         while !e.call(0x006e_bde0, &args![stack]).bool() {
             e.with_stack(8, |e, item| {
                 e.call(0x0052_8cb0, &args![item, 0u32]);
@@ -409,7 +409,7 @@ pub fn wait_while_task_runs(e: &mut Engine, _manager: Ptr, task: Ptr) {
 /// [`fn_005282d0`]'s walk with `wait` as its wait for each task taken from the map.
 fn finish_left_tasks(e: &mut Engine, this: Ptr, wait: fn(&mut Engine, Ptr, Ptr)) {
     e.with_stack(16, |e, stack| {
-        fn_00528c70(e, stack);
+        e.call(0x0052_8c70, &engine_core::args![stack]);
         while !e.call(0x006e_bde0, &args![stack]).bool() {
             e.with_stack(8, |e, item| {
                 e.call(0x0052_8cb0, &args![item, 0u32]);
@@ -469,7 +469,11 @@ pub fn exterior_cell_loader_queue_cell_load(
     let task = if allocation == 0 {
         Ptr::NULL
     } else {
-        fn_00527c00(e, Ptr::new(allocation), this, data)
+        e.call(
+            0x0052_7c00,
+            &engine_core::args![Ptr::<()>::new(allocation), this, data],
+        )
+        .ptr()
     };
     // 005284b6..0052851e: the task is held by a smart pointer at [EBP-0x18] (`00528cb0`); the
     // map (the loader itself: `MOV ECX,[EBP-0x2c]`, its `this`) is given the key, the pointer's

@@ -5215,7 +5215,7 @@ fn resolve_detection_list(e: &mut Engine, head: u32) {
 pub fn fn_008fdb90(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.call(AVOID_AREA_BASE_CONSTRUCTOR, &args![this]);
-    let start = e.global::<f32>(AVOID_AREA_START_DISTANCE);
+    let start = engine_core::x87::x87_quiet(e.global::<f32>(AVOID_AREA_START_DISTANCE));
     e.mem.set_f32(base + 0x24, start);
     e.mem.set_u32(base + 0x28, 0);
     e.mem.set_f32(base + 0x2c, 0.0);
@@ -7730,7 +7730,7 @@ pub fn high_process_process_guard(e: &mut Engine, this: Ptr, actor: u32) {
 pub fn fn_00902640(e: &mut Engine, this: Ptr, actor: u32, state: u32) {
     e.vcall(this.addr(), 0x7f8, &args![actor, state]);
     e.call(0x0090_26a0, &engine_core::args![Ptr::<()>::new(state)]);
-    fn_00902680(e, Ptr::new(state));
+    e.call(0x0090_2680, &engine_core::args![Ptr::<()>::new(state)]);
 }
 
 // Translated from 00902680 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7930,8 +7930,8 @@ pub fn high_process_process_guard_warn(e: &mut Engine, this: Ptr, actor: u32, st
         e.call(0x0056_7790, &args![guard]);
     }
     let value = e.call(0x0061_a2d0, &args![2u32, 0x14u32]).u32();
-    fn_00902c60(e, Ptr::new(state));
-    fn_00902680(e, Ptr::new(state));
+    e.call(0x0090_2c60, &engine_core::args![Ptr::<()>::new(state)]);
+    e.call(0x0090_2680, &engine_core::args![Ptr::<()>::new(state)]);
     e.vcall(base, 0x2a4, &args![actor, value, 0u32, 0u32, 1u32, 0u32]);
 }
 
@@ -8020,7 +8020,7 @@ pub fn high_process_process_guard_wait_to_attack(
             e.call(0x008a_6840, &args![actor, 0u32]);
         }
         e.call(0x006e_cd40, &args![state, 1u32]);
-        fn_00902680(e, Ptr::new(state));
+        e.call(0x0090_2680, &engine_core::args![Ptr::<()>::new(state)]);
         e.call(0x0090_26a0, &engine_core::args![Ptr::<()>::new(state)]);
         e.vcall(base, 0x654, &args![1u32]);
         return;

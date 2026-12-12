@@ -68,9 +68,7 @@ const PROCESS_OF: u32 = 0x008d_6f30;
 const PROCESS_KEEPS: u32 = 0x0045_0ff0;
 const FLOAT_TO_LONG: u32 = 0x00ec_62c0;
 /// The temporary string of a report: its constructor, printf, text and destructor.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_PRINTF: u32 = 0x0040_6f60;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const PARSE_COUNTED_COMMAND: i32 = 0x1059;
 
 /// `ScriptLocals::SetVariable` (the scripts family's) on the locals at `locals`.
@@ -1085,7 +1083,7 @@ fn evaluate_condition(e: &mut Engine, at: &Line) -> bool {
 /// runs, or logs it, then frees the string.
 fn report_through_string(e: &mut Engine, words: &[u32]) {
     e.with_stack(8, |e, string| {
-        e.call(STRING_CONSTRUCT, &args![string]);
+        typed_call!(crate::magic::FAMILY, 0x0040_37b0, crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string)));
         let mut all = vec![string.addr()];
         all.extend_from_slice(words);
         e.call(STRING_PRINTF, &all);
@@ -1097,7 +1095,7 @@ fn report_through_string(e: &mut Engine, words: &[u32]) {
         let characters = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
         let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(characters)); words characters, 0u32);
         e.call(printer, &args![text]);
-        e.call(STRING_DESTRUCT, &args![string]);
+        typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(string)));
     });
 }
 

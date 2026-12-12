@@ -1830,7 +1830,10 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
             } else {
                 0
             };
-            fn_00685e60(e, Ptr::new(partition), partitions, used);
+            e.call(
+                0x0068_5e60,
+                &engine_core::args![Ptr::<()>::new(partition), partitions, used],
+            );
         }
         if new_count > 0 {
             let triangles_copy = allocate_array(e, u32::from(out_count), 2);
@@ -2519,7 +2522,10 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
             } else {
                 0
             };
-            fn_00685e60(e, Ptr::new(partition), partitions, used);
+            e.call(
+                0x0068_5e60,
+                &engine_core::args![Ptr::<()>::new(partition), partitions, used],
+            );
         }
         if new_count > 0 {
             let triangles_copy = allocate_array(e, u32::from(out_count), 2);

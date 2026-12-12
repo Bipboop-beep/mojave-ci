@@ -1678,7 +1678,7 @@ pub fn fo_rendered_menu_do_effect(
     if e.get(this, FORenderedMenu::bUsePartialScreenGeometry) != 0 {
         let geometry = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0xc));
         let manager = e.call(GETTER_004E3270, &args![]).u32();
-        fn_007fbeb0(e, manager, 1, geometry);
+        e.call(0x007f_beb0, &engine_core::args![manager, 1u8, geometry]);
     }
     e.set_global(EFFECT_THIRD_012007EC, third);
     let renderer = e.call(RENDERER_0043C4B0, &args![]).u32();

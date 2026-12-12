@@ -264,7 +264,8 @@ fn new_container_object(e: &mut Engine) -> u32 {
     if block == 0 {
         0
     } else {
-        fn_004818b0(e, Ptr::new(block)).addr()
+        e.call(0x0048_18b0, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     }
 }
 

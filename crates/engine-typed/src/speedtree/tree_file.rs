@@ -19,7 +19,6 @@ const NAME_GET_TEXTURES: u32 = 0x010a_5478;
 const STRING_PLUS_TEXT: u32 = 0x00ad_4210;
 const STRING_PLUS_STRING: u32 = 0x00ad_42e0;
 
-const EXCEPTION_DEFAULT_CONSTRUCT: u32 = 0x00ec_78e0;
 const EXCEPTION_DESTRUCT: u32 = 0x00ec_79a1;
 const EXCEPTION_COPY_CONSTRUCT: u32 = 0x00ac_a270;
 const PARSE_THROW_INFO: u32 = 0x0117_0384;
@@ -207,7 +206,11 @@ pub fn construct_parse_error(e: &mut Engine, this: Ptr, message: Ptr, use_errno:
 /// `std::exception` constructor (`00ec78e0`), the vtable `010a307c`, the message string at
 /// `+0xC` built empty and assigned from `message`. Returns `this`.
 pub fn construct_parse_error_base(e: &mut Engine, this: Ptr, message: Ptr) -> Ptr {
-    e.call(EXCEPTION_DEFAULT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_78e0,
+        crate::dispatch::lifecycle::construct_10(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), 0x010a_307c);
     let text = this.addr() + 0xC;
     typed_call!(

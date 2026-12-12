@@ -261,7 +261,8 @@ pub fn fn_0058ea10(e: &mut Engine) {
     }
     let block = e.call(ALLOCATE, &args![0x4cu32]).u32();
     let set = if block != 0 {
-        fn_0058e810(e, Ptr::new(block)).addr()
+        e.call(0x0058_e810, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };

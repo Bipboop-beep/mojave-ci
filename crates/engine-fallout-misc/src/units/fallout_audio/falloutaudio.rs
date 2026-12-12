@@ -1385,7 +1385,7 @@ pub fn fn_0082eee0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 pub fn fn_0082ef50(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), SOUND_HANDLE_MAP_VTABLE);
     e.call(MAP_CLEAR, &args![this]);
-    fn_0082efb0(e, this);
+    e.call(0x0082_efb0, &engine_core::args![this]);
 }
 
 // Translated from 0082efb0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -20,7 +20,6 @@ use super::FAMILY;
 
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable::Kill` (`00c876a0`) and `bhkShape::LinkObject` (`00c84cc0`).
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `NiStream::ResolveLinkID` (`00a64620`, `this` is the stream).
@@ -115,7 +114,11 @@ pub fn fn_00ccf5d0(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(BASE_CONSTRUCT, &args![block]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(block))
+    );
     e.mem.set_u32(block, VTABLE_SHAPE);
     e.mem.set_u32(block + 0xc, 0);
     e.mem.set_u32(block + 0x10, 0);

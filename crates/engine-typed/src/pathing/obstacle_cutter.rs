@@ -1296,7 +1296,15 @@ fn remove_listed_portals(e: &mut Engine, list: u32, indices: u32) {
     if e.call(0x0076_b610, &args![indices]).bool() {
         return;
     }
-    e.call(0x0072_9970, &args![indices, DESCENDING_COMPARE]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0072_9970,
+        crate::interface::lifecycle::recipemenu_invoke_qsort(
+            e,
+            crate::word_as(indices),
+            crate::word_as(DESCENDING_COMPARE)
+        )
+    );
     let mut position = array_count(e, indices).wrapping_sub(1) as i32;
     while position >= 0 {
         let index = array_word(e, indices, position as u32);

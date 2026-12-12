@@ -797,7 +797,7 @@ pub fn fn_00a25bf0(e: &mut Engine, this: u32, _unused_1: u32) -> u8 {
 /// record at the count gets `value` at +4 and the word +0x68 at +0, and the
 /// count grows by one (no caller or vtable in the exe).
 pub fn fn_00a25c20(e: &mut Engine, this: u32, value: u32) {
-    if !fn_00a26010(e, this) || value == 0 {
+    if !e.call(0x00a2_6010, &engine_core::args![this]).bool() || value == 0 {
         return;
     }
     let count = e.mem.u32(this + 0x50);
@@ -823,7 +823,7 @@ pub fn fn_00a25c80(e: &mut Engine, this: u32) {
     if e.mem.u8(this.wrapping_add(index)) == 0 || e.mem.u8(this + 4) == 0 {
         return;
     }
-    if !fn_00a26010(e, this) {
+    if !e.call(0x00a2_6010, &engine_core::args![this]).bool() {
         return;
     }
     let _unused = e.mem.u32(UNUSED_GLOBAL_011F63A8);

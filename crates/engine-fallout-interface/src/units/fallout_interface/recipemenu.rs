@@ -1995,7 +1995,10 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
     }
     let list = this.addr() + RECIPE_LIST;
     e.vcall(list, 0x20, &args![COMPARE_00728C10]);
-    fn_00729970(e, Ptr::new(CATEGORY_ARRAY), COMPARE_007278C0);
+    e.call(
+        0x0072_9970,
+        &engine_core::args![Ptr::<()>::new(CATEGORY_ARRAY), COMPARE_007278C0],
+    );
 }
 
 /// The call at `0x7275D0` (`DoClick`'s category title, `Tile::SetString` with `string` 0xFC4 and

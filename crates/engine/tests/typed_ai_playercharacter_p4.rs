@@ -443,7 +443,6 @@ fn stand_ins(e: &mut Engine) {
         ret(e.mem.u32(CONTROLLER_STATE_WORD))
     });
     e.register(0x0054_44c0, |e: &mut Engine, _| ret(e.mem.u32(CELL_TEST)));
-    e.register(0x0094_4360, |e: &mut Engine, _| ret(e.mem.u32(SLEEP_TEST)));
     e.register(0x0095_3c80, |e: &mut Engine, _| ret(e.mem.u32(SLEEP_TEST)));
     e.register(0x0057_5d10, |e: &mut Engine, _| {
         ret(u32::from(e.mem.u8(INTERIOR)))

@@ -304,7 +304,6 @@ const PIPBOY_REFRESH: u32 = 0x007f_8a80;
 /// Takes the object and a tab number.
 const PIPBOY_SELECT_TAB: u32 = 0x007f_a010;
 /// `BSString::dtor` (`004037d0`) of the 8-byte string local.
-const STRING_DTOR: u32 = 0x0040_37d0;
 /// Message creation of the message menu (`007a8e60`): fifteen words, the
 /// seventh a `va_list`.
 const MESSAGE_CREATE: u32 = 0x007a_8e60;
@@ -925,7 +924,11 @@ pub fn fn_007031e0(e: &mut Engine, reference: u32) {
         let manager = in_place::manager(e);
         e.mem
             .set_u32(manager.wrapping_add(in_place::PICK_REF), reference);
-        e.call(STRING_DTOR, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -1347,7 +1350,11 @@ pub fn interface_get_control_push_text_for(
             },
         );
         e.call(SPRINTF, &args![buffer, 0x0101_2058u32, label, characters]);
-        e.call(STRING_DTOR, &args![string]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(string))
+        );
     });
 }
 
@@ -1454,7 +1461,11 @@ pub fn print_line(e: &mut Engine, text_pointer: u32, text_length: u32, va: &[u32
                 );
             });
         }
-        e.call(STRING_DTOR, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -2661,7 +2672,11 @@ pub fn fn_00705420(e: &mut Engine, region: u32, text_a: u32, text_b: u32, flag: 
                 e.call(HUD_SET_REGION_TEXT, &args![request]);
             });
         }
-        e.call(STRING_DTOR, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 

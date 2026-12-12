@@ -69,7 +69,6 @@ const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 /// Base-class functions this class calls (`thiscall`): the constructor, the member copy
 /// (destination, cloning process), `IsEqual`, `RegisterStreamables`, `SaveBinary`, `LinkObject`
 /// and the base destructor.
-const BASE_CONSTRUCT: u32 = 0x00a5_7640;
 const BASE_IS_EQUAL: u32 = 0x00a5_7c10;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a5_7780;
 const BASE_SAVE_BINARY: u32 = 0x00a5_7c00;
@@ -615,7 +614,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `0103d3e8`, then `0103d3f0`), index, affected map and controller ID 0. Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let object = this.addr();
-    e.call(BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7640,
+        crate::dispatch::lifecycle::ni_float_interp_controller_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(object, VTABLE);
     e.mem.set_u16(object.wrapping_add(TEXTURES_MAX_SIZE), 1);
     e.mem

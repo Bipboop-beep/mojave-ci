@@ -158,8 +158,16 @@ pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32)
         let horse_info = frame.addr().wrapping_add(0x60);
         let player_filter = frame.addr().wrapping_add(0xc0);
         let horse_filter = frame.addr().wrapping_add(0xc4);
-        e.call(0x0056_e090, &args![player_info]);
-        e.call(0x0056_e090, &args![horse_info]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e090,
+            crate::cell_refs::lifecycle::tesobjectrefr_query_2(e, crate::word_as(player_info))
+        );
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e090,
+            crate::cell_refs::lifecycle::tesobjectrefr_query_2(e, crate::word_as(horse_info))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x008c_71b0,

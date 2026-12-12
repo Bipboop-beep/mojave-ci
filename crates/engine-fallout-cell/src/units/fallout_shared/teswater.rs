@@ -6957,12 +6957,12 @@ fn blur_world_reflection(e: &mut Engine, scratch: u32) {
     let texture_holder = scratch;
     let param = scratch + 0x10;
     let blur_texture = create_rendered_texture(e, 0x16);
-    fn_004ebb70(e, texture_holder);
+    e.call(0x004e_bb70, &engine_core::args![texture_holder]);
     e.call(
         IMAGE_SPACE_TEXTURE_SET,
         &args![texture_holder, blur_texture],
     );
-    image_space_effect_param_image_space_effect_param(e, param);
+    e.call(0x004e_ba20, &engine_core::args![param]);
     let amount = setting_int(e, SETTING_WATER_BLUR_AMOUNT);
     let one = e.global::<f64>(ONE);
     e.set_global(WATER_BLUR_FACTOR, (amount as f64 + one) as f32);
@@ -7816,7 +7816,7 @@ pub fn fn_004ecef0(
         let axes = frame + 0x120;
         let renderer = e.call(RENDERER, &[]).u32();
         let view_source = e.call(0x004e_d1f0, &engine_core::args![renderer]).u32();
-        fn_004ed110(e, view, view_source);
+        e.call(0x004e_d110, &engine_core::args![view, view_source]);
         // The translation row: minus the eye position's dot product with each
         // axis (a column of the rotation).
         for column in 0..3u32 {
@@ -7835,7 +7835,10 @@ pub fn fn_004ecef0(
         }
         let renderer = e.call(RENDERER, &[]).u32();
         let projection_source = e.call(0x004e_d210, &engine_core::args![renderer]).u32();
-        fn_004ed110(e, projection, projection_source);
+        e.call(
+            0x004e_d110,
+            &engine_core::args![projection, projection_source],
+        );
         fn_004ed140(e, view, product, projection);
         e.call(D3DX_MATRIX_INVERSE, &args![inverse, 0u32, product]);
         e.call(D3DX_MATRIX_TRANSPOSE, &args![product, inverse]);

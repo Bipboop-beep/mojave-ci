@@ -24,7 +24,6 @@ const DEBUG_TEXT_PRINT: u32 = 0x00a0_f8b0;
 const DEBUG_TEXT_DELETE_ALL: u32 = 0x00a0_de80;
 /// `MenuConsole::pInstance`.
 const CONSOLE_INSTANCE: u32 = 0x011d_8ce8;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `iConsoleFont:Menu`, `iConsoleTextXPos:Menu` and `iConsoleTextYPos:Menu`.
 const CONSOLE_FONT: u32 = 0x011d_8d38;
 const CONSOLE_TEXT_X: u32 = 0x011d_8d44;
@@ -554,7 +553,11 @@ pub fn menu_console_print_line(
             )
         );
         e.mem.free(list);
-        e.call(STRING_DESTRUCT, &args![scratch]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(scratch))
+        );
     });
 }
 
@@ -633,7 +636,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
             )
             .i32();
         if lines == 0 {
-            e.call(STRING_DESTRUCT, &args![text]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
             return;
         }
         // The wrapped text, with a NUL after each line, is copied into the stack buffer (the
@@ -680,7 +687,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
                 // Removes the first line into a temporary string.
                 let removed = frame.addr() + 0xc;
                 e.call(STRING_LIST_REMOVE, &args![strings, removed]);
-                e.call(STRING_DESTRUCT, &args![removed]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37d0,
+                    crate::magic::lifecycle::destruct(e, crate::word_as(removed))
+                );
                 let last = e.get(this, MenuConsole::iLastString);
                 e.set(this, MenuConsole::iLastString, last - 1);
             }
@@ -691,7 +702,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
                 }
                 cursor = cursor.wrapping_add(1);
             }
-            e.call(STRING_DESTRUCT, &args![line]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(line))
+            );
         }
         let count = e.mem.u32(strings.wrapping_add(8)) as i32;
         if e.get(this, MenuConsole::iLastString) == count {
@@ -701,7 +716,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
                 menu_console_refresh_lines(e, this)
             );
         }
-        e.call(STRING_DESTRUCT, &args![text]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 

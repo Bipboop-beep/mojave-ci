@@ -18,7 +18,11 @@ pub fn fn_0056ea40(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 0056ea60
 pub fn bhk_sphere_shape_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00ca_0660, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_0660,
+        crate::havok::lifecycle::bhk_sphere_shape_destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(NI_OPERATOR_DELETE, &args![this, 0x14u32]);
     }

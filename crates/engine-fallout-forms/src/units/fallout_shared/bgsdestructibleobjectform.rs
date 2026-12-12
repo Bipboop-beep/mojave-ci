@@ -1913,7 +1913,7 @@ pub fn bgs_destructible_object_form_save(e: &mut Engine, this: Ptr<BGSDestructib
         return;
     }
     let header = e.mem.alloc(8);
-    fn_004781b0(e, Ptr::new(header));
+    e.call(0x0047_81b0, &engine_core::args![Ptr::<()>::new(header)]);
     let data = e.get(this, BGSDestructibleObjectForm::pData);
     let health = e.get(data, DestructibleObjectData::iHealth);
     e.mem.set_u32(header, health);
@@ -2056,7 +2056,7 @@ pub fn bgs_destructible_object_form_load_chunk(
         load_stage_chunk(e, file, data);
     } else if chunk == CHUNK_DEST {
         let header = e.mem.alloc(8);
-        fn_004781b0(e, Ptr::new(header));
+        e.call(0x0047_81b0, &engine_core::args![Ptr::<()>::new(header)]);
         let size = e.call(0x0040_1660, &args![file]).u32();
         if size == 8 {
             e.call(0x0047_2890, &args![file, header, 0u32]);
@@ -2208,7 +2208,8 @@ pub fn fn_00478600(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>) {
     }
     let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
     let data = if block != 0 {
-        fn_004751d0(e, Ptr::new(block))
+        e.call(0x0047_51d0, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     } else {
         Ptr::NULL
     };
@@ -2258,7 +2259,8 @@ pub fn fn_004786e0(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>, other: 
     if e.get(this, BGSDestructibleObjectForm::pData).is_null() {
         let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
         let data = if block != 0 {
-            fn_004751d0(e, Ptr::new(block))
+            e.call(0x0047_51d0, &engine_core::args![Ptr::<()>::new(block)])
+                .ptr()
         } else {
             Ptr::NULL
         };
@@ -2511,7 +2513,8 @@ pub fn fn_00478e90(e: &mut Engine, _this: Ptr<BGSDestructibleObjectForm>, count:
     for index in 0..count as u32 {
         let block = e.call(OPERATOR_NEW, &args![0x18u32]).u32();
         let stage = if block != 0 {
-            fn_00478f70(e, Ptr::new(block)).addr()
+            e.call(0x0047_8f70, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };
@@ -2679,7 +2682,7 @@ pub fn fn_004791f0(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 pub fn fn_00479260(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_a8fc);
     e.call(0x0043_8af0, &args![this]);
-    fn_004792c0(e, this);
+    e.call(0x0047_92c0, &engine_core::args![this]);
 }
 
 // Translated from 004792c0 (decompiled, FalloutNV.exe 1.4.0.525)

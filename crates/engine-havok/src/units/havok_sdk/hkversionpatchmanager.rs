@@ -1680,8 +1680,18 @@ fn prepare_collected_record(
         );
         return None;
     }
-    let name = fn_00db7d40(e, this, uid as u32, (uid >> 32) as u32);
-    let version = fn_00db7c90(e, this, uid as u32, (uid >> 32) as u32);
+    let name = e
+        .call(
+            0x00db_7d40,
+            &engine_core::args![this, uid as u32, (uid >> 32) as u32],
+        )
+        .u32();
+    let version = e
+        .call(
+            0x00db_7c90,
+            &engine_core::args![this, uid as u32, (uid >> 32) as u32],
+        )
+        .u32();
     if version == 0xffff_ffff {
         return None;
     }

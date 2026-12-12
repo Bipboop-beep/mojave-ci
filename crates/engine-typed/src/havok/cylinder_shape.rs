@@ -24,7 +24,6 @@ use super::FAMILY;
 
 /// `bhkRefObject` constructor (`00c87c30`), `bhkSerializable::Kill` (`00c876a0`) and the
 /// clone lock and unlock (`00c876f0`, `00c87700`).
-const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `bhkShape::CopyMembers` (`00c84df0`, `(this, a, b)`).
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
@@ -143,7 +142,11 @@ pub fn bhk_cylinder_shape_destruct(e: &mut Engine, this: Ptr) {
 /// `+0x10`, then installs each base class's vtable in turn and raises its counter by one,
 /// ending with the cylinder's. Returns `this`.
 pub fn fn_00ccd100(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(REF_OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + 0xc, 0);
     e.mem.set_u32(this.addr() + 0x10, 0);
     for (counter, vtable) in COUNTERS.into_iter().zip(VTABLES) {

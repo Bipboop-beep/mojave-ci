@@ -730,11 +730,17 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
     let extent_bits = if motion == 5 {
         let buffer = t.wrapping_add(0xe0);
         let built = if buffer != 0 {
-            e.call(
-                FIXED_MOTION_CONSTRUCT,
-                &args![buffer, c.wrapping_add(0x10), c.wrapping_add(0x20)],
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00d1_e160,
+                crate::havok::lifecycle::hkp_fixed_rigid_motion_construct(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(c.wrapping_add(0x10)),
+                    crate::word_as(c.wrapping_add(0x20))
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };

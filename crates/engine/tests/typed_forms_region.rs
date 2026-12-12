@@ -67,6 +67,7 @@ const FULL_MASK: u32 = 0x011c_7f0c;
 const OTHER_MASK: u32 = 0x011c_7ef8;
 const GET_CHUNK: u32 = 0x0047_26b0;
 const ACTUAL_CHUNK_SIZE: u32 = 0x25c;
+const FILE_SWAPPED_AT: u32 = 0x299;
 const READ_CHUNK: u32 = 0x0047_2890;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
@@ -521,7 +522,7 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
         });
         let swaps = case.word(2);
         e.register_double(GET_CHUNK, move |_, _| chunk.into_ret());
-        e.register_double(0x0040_1680, move |_, _| swaps.into_ret());
+        e.mem.set_u8(file + FILE_SWAPPED_AT, swaps.to_le_bytes()[0]);
         e.register(0x0047_1a10, |_, _| 0u32.into_ret());
         let size = match mode {
             0 => 0,
@@ -1030,13 +1031,7 @@ fn grass_data_loading_checks_tag_size_and_allocation_and_keeps_only_valid_object
                 Ret::default()
             });
             let swaps = case.word(2) & 1;
-            e.register_double(0x0040_1680, move |_, _| swaps.into_ret());
-            e.register(0x0046_2230, |e, a| {
-                e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
-                e.mem
-                    .set_u32(a[0] + WORD_SIZE, e.mem.u32(a[0] + WORD_SIZE).swap_bytes());
-                Ret::default()
-            });
+
             let fail = case.word(2) == 2;
             e.register_double(ALLOCATE, move |e, a| {
                 if fail && a[1] == 0xc {
@@ -1046,6 +1041,7 @@ fn grass_data_loading_checks_tag_size_and_allocation_and_keeps_only_valid_object
                 }
             });
             let file = region_file(e, size);
+            e.mem.set_u8(file + FILE_SWAPPED_AT, swaps.to_le_bytes()[0]);
             e.mem.set_u32(file + 0x20, 0x1234_5678);
             vec![this, if case.word(0) == 0 { 0 } else { file }]
         })
@@ -1529,7 +1525,7 @@ fn point_loader_checks_size_and_updates_all_four_bounds() {
                 Ret::default()
             });
             let swaps = u32::from(mode & 1 != 0 || mode == 4);
-            e.register_double(0x0040_1680, move |_, _| swaps.into_ret());
+            e.mem.set_u8(file + FILE_SWAPPED_AT, swaps.to_le_bytes()[0]);
             e.register(0x005b_5e40, |_, _| Ret::default());
             vec![this, if mode == 1 { 0 } else { file }]
         })
@@ -1769,7 +1765,7 @@ fn imposter_insert_and_load_walk_ids_and_preserve_duplicates() {
                     Ret::default()
                 });
                 let fixes = case.word(1) & 1;
-                e.register_double(0x0040_1680, move |_, _| fixes.into_ret());
+                e.mem.set_u8(file + FILE_SWAPPED_AT, fixes.to_le_bytes()[0]);
                 vec![this, if case.word(1) == 2 { 0 } else { file }]
             })
     };
@@ -1865,13 +1861,14 @@ fn manager_load_dispatches_each_chunk_and_keeps_current_data() {
                     e.mem.set_u32(a[1] + WORD_SIZE, 0x1122_3344);
                     Ret::default()
                 });
-                e.register_double(0x0040_1680, move |_, _| swaps.into_ret());
+
                 e.register(SWAP_WORD, |e, a| {
                     e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
                     Ret::default()
                 });
                 e.set_global(MANAGER_DATA, data);
-                let file = dirty_region(e, RECORD_SIZE);
+                let file = region_file(e, RECORD_SIZE);
+                e.mem.set_u8(file + FILE_SWAPPED_AT, swaps.to_le_bytes()[0]);
                 let region = dirty_region(e, 0x28);
                 let list = e.mem.alloc(NODE_SIZE);
                 e.mem.set_u32(region + REGION_DATA, list);
@@ -2622,13 +2619,6 @@ fn region_savers_keep_header_bytes_swap_order_and_optional_map_name() {
                     slots[10] = ROOT_FN;
                     e.put_vtable(TEST_VTABLE, &slots);
                     e.register(ROOT_FN, |e, a| e.mem.u32(a[0] + MEMBER).into_ret());
-                    e.register(0x0046_2230, |e, a| {
-                        for offset in [0, WORD_SIZE] {
-                            e.mem
-                                .set_u32(a[0] + offset, e.mem.u32(a[0] + offset).swap_bytes());
-                        }
-                        Ret::default()
-                    });
                 }
                 vec![this]
             })
@@ -3847,7 +3837,8 @@ fn map_name_getter_writes_the_result_and_setter_preserves_equal_names() {
 }
 
 fn region_file(e: &mut Engine, size: u32) -> u32 {
-    let file = dirty_region(e, ACTUAL_CHUNK_SIZE + WORD_SIZE);
+    let file = dirty_region(e, FILE_SWAPPED_AT + 1);
+    e.mem.set_u8(file + FILE_SWAPPED_AT, 0);
     e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, size);
     file
 }

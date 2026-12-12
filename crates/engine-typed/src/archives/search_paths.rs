@@ -28,7 +28,6 @@ const LIST_STORAGE: u32 = 4;
 const LIST_COUNT: u32 = 8;
 /// The list's base array constructor (`00afe9f0`), its removal (`00afea20`), its destructor
 /// (`005eee10`) and its add (`007cb2e0`).
-const ARRAY_CONSTRUCT: u32 = 0x00af_e9f0;
 const ARRAY_REMOVE: u32 = 0x00af_ea20;
 const ARRAY_DESTRUCT: u32 = 0x005e_ee10;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
@@ -170,7 +169,11 @@ pub fn search_list_construct(
     _unused_2: u32,
     flag: u8,
 ) -> Ptr {
-    e.call(ARRAY_CONSTRUCT, &args![this, 0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00af_e9f0,
+        crate::dispatch::lifecycle::construct_8(e, crate::word_as(this), 0u32)
+    );
     if e.mem.u32(GLOBAL_LIST) == 0 {
         e.mem.set_u32(GLOBAL_LIST, this.addr());
     }

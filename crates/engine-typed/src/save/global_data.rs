@@ -55,7 +55,6 @@ const UNKNOWN_REVERT_TYPE: u32 = 0x0107_f698;
 const COMBAT_MANAGER_INIT_LOAD_GAME: u32 = 0x0099_3600;
 const COMBAT_MANAGER_FINISH: u32 = 0x0099_3790;
 const MISC_STATS_REVERT: u32 = 0x004d_60c0;
-const COMBAT_MANAGER_REVERT: u32 = 0x0099_3800;
 /// `__RTDynamicCast` (`00ec43fb`, `cdecl`: object, offset, source type, target type, by
 /// reference) and its type descriptors.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -813,7 +812,15 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
         }
         5 => {
             let manager: u32 = e.global(COMBAT_MANAGER);
-            e.call(COMBAT_MANAGER_REVERT, &args![manager, buffer]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0099_3800,
+                crate::ai::lifecycle::combatmanager_invoke_in_order(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(buffer)
+                )
+            );
             true
         }
         6 => {

@@ -841,11 +841,24 @@ pub fn start_package_at_self(e: &mut Engine, this: Ptr) {
     let package = new_package(e, 0x1a);
     let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0xc)).addr();
     let location = if block != 0 {
-        e.call(0x0067_f030, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f030,
+            crate::forms::lifecycle::package_location_package_location(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
-    e.call(0x0067_f3c0, &args![location, actor]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f3c0,
+        crate::forms::lifecycle::package_location_set_loc_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(actor)
+        )
+    );
     typed_call!(
         forms::FAMILY,
         0x0067_1d30,

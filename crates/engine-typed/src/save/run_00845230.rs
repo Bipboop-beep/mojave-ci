@@ -19,7 +19,6 @@ const SIMPLE_ARRAY_VTABLE: u32 = 0x0107_ed50;
 /// The destructor `00845230` runs.
 const SCRAP_ARRAY_DESTRUCTOR: u32 = 0x0084_4ff0;
 /// Runs `0096a2d0` on `this + 8`.
-const PAIR_INITIALIZER: u32 = 0x007f_6900;
 
 // Typed from 00845230
 /// The scalar deleting destructor of the `BSScrapArray<OffsetData,1024>` vtable: runs the
@@ -55,7 +54,11 @@ pub fn fn_00845260(e: &mut Engine, _this: Ptr) -> Ptr {
 // Typed from 008452e0
 /// Runs `007f6900` on `this`; answers `this`.
 pub fn fn_008452e0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(PAIR_INITIALIZER, &args![this]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_6900,
+        crate::interface::lifecycle::vatsmenu_vats_target(e, crate::word_as(this))
+    );
     this
 }
 

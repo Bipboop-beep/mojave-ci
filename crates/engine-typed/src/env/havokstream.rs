@@ -70,7 +70,6 @@ const HK_BOOL_CONSTRUCT: u32 = 0x0062_2570;
 /// destructor and element copy; the map's constructor, insert, lookup, clear and
 /// clear-and-deallocate.
 const ARRAY_ELEMENT: u32 = 0x0062_6660;
-const ARRAY_DESTRUCT: u32 = 0x0057_c530;
 const ARRAY_APPEND: u32 = 0x0062_66f0;
 const ARRAY_ELEMENT_COPY: u32 = 0x0062_67c0;
 const MAP_CONSTRUCT: u32 = 0x0062_6560;
@@ -80,7 +79,6 @@ const MAP_CLEAR: u32 = 0x00cb_1a60;
 const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
 /// The container allocator accessor (`004a4840`: `this` = a one-byte temporary, one stack word
 /// = the container) and the lock call the PC build compiled to a bare `RET` (`00a29680`).
-const CONTAINER_ALLOCATOR: u32 = 0x004a_4840;
 const ALLOCATOR_FREE: u32 = 0x00c8_56c0;
 /// Release of a Havok singleton's reference (`00c903b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_03b0;
@@ -734,7 +732,11 @@ pub fn fn_00625b40(e: &mut Engine, this: Ptr<HavokError>) {
         0x0062_5bd0,
         fn_00625bd0(e, this.byte_add(HavokError::m_disabledAssertIds.off))
     );
-    e.call(ARRAY_DESTRUCT, &args![reports]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_c530,
+        crate::cell_refs::lifecycle::tesobjectrefr_invoke_in_order(e, crate::word_as(reports))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0056_d6c0,
@@ -1123,7 +1125,15 @@ pub fn fn_006263f0(e: &mut Engine, factory: u32) {
 // Typed from 00626420
 pub fn fn_00626420(e: &mut Engine, this: Ptr, value: u32) {
     let allocator = e.with_stack(4, |e, temp| {
-        e.call(CONTAINER_ALLOCATOR, &args![temp, this]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4840,
+            crate::forms::lifecycle::query_thread_memory_router(
+                e,
+                crate::word_as(temp),
+                crate::word_as(this)
+            )
+        )
     });
     e.call(ARRAY_APPEND, &args![this, allocator, value]);
 }
@@ -1154,7 +1164,15 @@ pub fn fn_006264d0(e: &mut Engine, this: Ptr) {
 // Typed from 006264f0
 pub fn fn_006264f0(e: &mut Engine, this: Ptr) {
     let allocator = e.with_stack(4, |e, temp| {
-        e.call(CONTAINER_ALLOCATOR, &args![temp, this]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4840,
+            crate::forms::lifecycle::query_thread_memory_router(
+                e,
+                crate::word_as(temp),
+                crate::word_as(this)
+            )
+        )
     });
     e.call(MAP_CLEAR_AND_DEALLOCATE, &args![this, allocator]);
     typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);

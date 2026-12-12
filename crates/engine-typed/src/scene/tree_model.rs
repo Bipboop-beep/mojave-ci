@@ -440,7 +440,14 @@ fn apply_textures(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
 
         let branch_set = at(this, BSTreeModel::spBranchTextureSet);
         if pointer(e, branch_set) == 0 {
-            e.call(TEXTURES_CONSTRUCT, &args![names]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00b0_2e20,
+                crate::dispatch::lifecycle::s_textures_initialize_m_ui_leaf_texture_count(
+                    e,
+                    crate::word_as(names)
+                )
+            );
             let tree = speed_tree(e, this);
             tree_geometry::get_textures(e, tree, names);
             copy_path(e, branch, BRANCHES_FOLDER);
@@ -458,7 +465,11 @@ fn apply_textures(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
             new_texture_set(e, branch_set);
             set_texture(e, branch_set, 0, branch);
             set_texture(e, branch_set, 1, normal_map);
-            e.call(TEXTURES_DESTRUCT, &args![names]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00b0_2e80,
+                crate::dispatch::lifecycle::s_textures_release(e, crate::word_as(names))
+            );
         }
 
         let frond_texture = at(this, BSTreeModel::spLeafFrondTexture);

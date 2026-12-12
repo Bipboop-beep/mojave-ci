@@ -208,7 +208,6 @@ pub fn fn_00c6cd60(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 /// `bhkShapeCollection`'s RTTI.
 const SHAPE_COLLECTION_RTTI: u32 = 0x0126_86d4;
 /// `bhkShapeCollection` destructor (`00cd2de0`).
-const SHAPE_COLLECTION_DESTRUCT: u32 = 0x00cd_2de0;
 
 // Typed from 00c6cd90
 /// `bhkShapeCollection::GetRTTI` (Xbox PDB).
@@ -222,7 +221,11 @@ pub fn bhk_shape_collection_scalar_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    e.call(SHAPE_COLLECTION_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_2de0,
+        crate::havok::lifecycle::bhk_shape_collection_destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -286,7 +289,6 @@ pub fn fn_00c6cde0(e: &mut Engine, this: Ptr) {
 
 /// Base constructor every `bhkRefObject`-derived constructor here starts with
 /// (`00c87c30`: vtable `010c5b54`, clears `+8`).
-const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkCharacterProxy`'s vtable and object counter.
 const VTABLE_CHARACTER_PROXY: u32 = 0x010c_45cc;
 const COUNT_CHARACTER_PROXY: u32 = 0x0126_8340;
@@ -294,7 +296,11 @@ const COUNT_CHARACTER_PROXY: u32 = 0x0126_8340;
 // Typed from 00c6ce80
 pub fn fn_00c6ce80(e: &mut Engine, this: Ptr) -> Ptr {
     let me = this.addr();
-    e.call(REF_OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(me + 0xc, 0);
     e.mem.set_u32(me, VTABLE_CHARACTER_PROXY);
     typed_call!(
@@ -405,7 +411,11 @@ const COUNT_CACHING_SHAPE_PHANTOM: u32 = 0x0126_85a0;
 
 /// The inlined `bhkWorldObject`/`bhkPhantom`/`bhkShapePhantom` constructor chain.
 fn construct_shape_phantom_bases(e: &mut Engine, me: u32) {
-    e.call(REF_OBJECT_CONSTRUCT, &args![me]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(me))
+    );
     e.mem.set_u32(me, VTABLE_WORLD_OBJECT);
     e.mem.set_u32(me + 0xc, 0);
     e.mem.set_u32(me + 0x10, 0);
@@ -470,12 +480,15 @@ pub fn bhk_caching_shape_phantom_scalar_deleting_destructor(
 }
 
 /// `hkpCharacterContext` state getter (`00ca9600`, `MOV EAX,[ECX+0x10]`).
-const GET_STATE: u32 = 0x00ca_9600;
 
 // Typed from 00c6d120
 /// True when the `hkpCharacterContext` (+0x3E0) state is 4, 5 or 6.
 pub fn fn_00c6d120(e: &mut Engine, this: Ptr<Ctl>) -> bool {
-    let state = e.call(GET_STATE, &args![this.addr() + 0x3e0]).u32();
+    let state = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ca_9600,
+        crate::dispatch::lifecycle::get_field_10(e, crate::word_as(this.addr() + 0x3e0))
+    );
     matches!(state, 4..=6)
 }
 
@@ -557,7 +570,6 @@ const VTABLE_SHAPE: u32 = 0x0103_0bf4;
 const VTABLE_SHAPE_COLLECTION: u32 = 0x010c_44e4;
 const VTABLE_LIST_SHAPE: u32 = 0x010c_485c;
 const LIST_SHAPE_INIT: u32 = 0x00c8_b090;
-const LIST_SHAPE_DESTRUCT: u32 = 0x00c8_adf0;
 const COUNT_SHAPE: u32 = 0x0126_80f8;
 const COUNT_SHAPE_COLLECTION: u32 = 0x0126_86d0;
 const COUNT_LIST_SHAPE: u32 = 0x0126_81a0;
@@ -565,7 +577,11 @@ const COUNT_LIST_SHAPE: u32 = 0x0126_81a0;
 // Typed from 00c6d290
 pub fn fn_00c6d290(e: &mut Engine, this: Ptr, info: u32) -> Ptr {
     let me = this.addr();
-    e.call(REF_OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(me, VTABLE_SHAPE);
     e.mem.set_u32(me + 0xc, 0);
     e.mem.set_u32(me + 0x10, 0);
@@ -586,7 +602,11 @@ pub fn bhk_list_shape_get_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 
 // Typed from 00c6d320
 pub fn bhk_list_shape_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(LIST_SHAPE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_adf0,
+        crate::havok::lifecycle::bhk_list_shape_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -979,7 +999,6 @@ pub fn fn_00c6def0(e: &mut Engine, body: u32) -> bool {
 }
 
 /// Returns its `this + 0x74` (`00cac900`).
-const PROXY_PART_74: u32 = 0x00ca_c900;
 
 // Typed from 00c6e030
 pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
@@ -988,7 +1007,12 @@ pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
     }
     let proxy = e.mem.u32(this.addr() + 8);
     if proxy != 0 {
-        let part = e.call(PROXY_PART_74, &args![proxy]).u32();
+        let part = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ca_c900,
+            crate::dispatch::lifecycle::get_field_74(e, crate::word_as(proxy))
+        )
+        .addr();
         e.mem.set_u32(part.wrapping_add(4), 0);
     }
 }
@@ -1481,7 +1505,12 @@ pub fn bhk_character_controller_set_world(e: &mut Engine, this: Ptr<Ctl>, world:
     }
     let proxy = e.get(this, Ctl::phkObject);
     if proxy != 0 {
-        let part = e.call(PROXY_PART_74, &args![proxy]).u32();
+        let part = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ca_c900,
+            crate::dispatch::lifecycle::get_field_74(e, crate::word_as(proxy))
+        )
+        .addr();
         e.mem.set_u32(part.wrapping_add(4), 0);
     }
     if world == 0 {
@@ -1634,7 +1663,11 @@ pub fn bhk_character_controller_move_immobile(
     params: Ptr,
     flag: u8,
 ) {
-    let state = e.call(GET_STATE, &args![this.addr() + 0x3e0]).u32();
+    let state = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ca_9600,
+        crate::dispatch::lifecycle::get_field_10(e, crate::word_as(this.addr() + 0x3e0))
+    );
     if flag != 0 && state == 2 {
         copy_words(e, params.addr() + 0x10, POINT_DEFAULT, 3);
         e.vcall(this.addr(), 0xc8, &args![params]);
@@ -1869,7 +1902,6 @@ const VTABLE_CONTROLLER_LISTENER: u32 = 0x010c_4998;
 const VTABLE_PROXY_LISTENER: u32 = 0x010c_446c;
 const PROXY_LISTENER_REMOVE: u32 = 0x00ca_d6f0;
 const NI_POINTER_DESTRUCT: u32 = 0x00b6_6f20;
-const CONTEXT_DESTRUCT: u32 = 0x00ca_95e0;
 
 /// Releases an `hkRefPtr` member at `slot` and clears it (`00c6cca0`'s body).
 fn release_ref_slot(e: &mut Engine, slot: u32) {
@@ -1939,7 +1971,11 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
         }
     }
     e.mem.set_u32(me + 0x410, VTABLE_PROXY_LISTENER);
-    e.call(CONTEXT_DESTRUCT, &args![me + 0x3e0]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ca_95e0,
+        crate::dispatch::lifecycle::hk_base_object_destruct(e, crate::word_as(me + 0x3e0))
+    );
     e.call(CHARACTER_PROXY_DESTRUCT, &args![this]);
 }
 

@@ -34,7 +34,7 @@ pub fn fn_009f6460(e: &mut Engine, _unused_0: Ptr, first: u32, count: u32) {
             )
             .u32();
         if place != 0 {
-            fn_009f6500(e, Ptr::new(place));
+            e.call(0x009f_6500, &engine_core::args![Ptr::<()>::new(place)]);
         }
         index = index.wrapping_add(1);
     }

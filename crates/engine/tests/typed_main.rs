@@ -4973,7 +4973,6 @@ fn misc_018_memory_level_manager() {
             let manager = e.mem.alloc(0x140);
             e.mem.set_u32(manager + 0x134, 3);
             e.register_double(0x0044_b130, |_, _| ret(1));
-            e.register_double(0x0082_f1f0, |_, _| Ret::default());
             e.register_double(0x0040_1020, move |_, _| ret(manager));
             e.register_double(0x0086_6a90, move |e, a| {
                 if a[2] == 0 {
@@ -4993,7 +4992,6 @@ fn misc_018_memory_level_manager() {
             let level_manager = e.mem.alloc(0x2c);
             let manager = e.mem.alloc(0x140);
             e.register_double(0x0044_b130, |_, _| ret(0));
-            e.register_double(0x0082_f1f0, |_, _| Ret::default());
             e.register_double(0x0040_1020, move |_, _| ret(manager));
             vec![level_manager, 0]
         })

@@ -99,7 +99,6 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
 const FILE_GET_CHUNK_SHORT: u32 = 0x0047_2840;
-const FILE_SWAPS: u32 = 0x0040_1680;
 /// Queues a model for loading.
 const QUEUE_MODEL: u32 = 0x0044_3d30;
 /// `ModelLoader::LoadFile`.
@@ -265,7 +264,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0050_e820,
         crate::forms::object::bound_object_construct(e, crate::word_as(this))
     );
-    e.call(0x0040_2d00, &args![base + FULL_NAME]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + FULL_NAME))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_8f50,
@@ -279,7 +282,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(base + ENCHANTABLE)
         )
     );
-    e.call(0x004f_9d90, &args![base + PRELOADABLE]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_9d90,
+        crate::forms::lifecycle::bgs_preloadable_construct(e, crate::word_as(base + PRELOADABLE))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_7420,
@@ -590,7 +597,16 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if chunk == CHUNK_DATA && e.call(FILE_SWAPS, &args![file]).bool() {
+        if chunk == CHUNK_DATA
+            && (typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1680,
+                crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                    e,
+                    crate::word_as(file)
+                )
+            ) != 0)
+        {
             e.call(DATA_ENDIAN, &args![object + DATA]);
         }
         if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {

@@ -284,7 +284,7 @@ pub fn fn_004a8bb0(
     e.mem.set_f32(total_count.addr(), 0.0);
     report_reads_budgets(e);
     let texture_map = Ptr::new(e.mem.alloc(TEXTURE_USE_MAP_SIZE));
-    fn_004a8f50(e, texture_map);
+    e.call(0x004a_8f50, &engine_core::args![texture_map]);
     e.with_stack(LIST_HEAD_SIZE, |e, list| {
         e.call(LIST_CONSTRUCT, &args![list]);
         let owner = e.global::<u32>(CELL_OWNER);

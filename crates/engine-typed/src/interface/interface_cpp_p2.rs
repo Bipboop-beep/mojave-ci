@@ -1789,7 +1789,6 @@ const RETURNED_FLAG: u32 = 0x011c_70eb;
 /// word): constructor, `Set(characters, 0)`, length, destructor.
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 /// `Tile::TextToTrait` (Xbox PDB), `cdecl`: the trait id of a name.
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// `Menu::RenderTemplate` (Xbox PDB), on the menu: parent tile, template
@@ -2324,7 +2323,11 @@ pub fn initialize_tabline(
                 )
             );
         }
-        e.call(STRING_DESTROY, &args![string]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(string))
+        );
     });
 }
 

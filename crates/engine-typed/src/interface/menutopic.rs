@@ -59,7 +59,6 @@ const MENU_TOPIC_KEEP: u32 = 0x0083_e0c0;
 /// `0083de60`: a byte of a topic (`TESTopic`), compared with the fill flag.
 const TOPIC_TEST: u32 = 0x0083_de60;
 /// `TESTopicInfo::AddTopicList` (`0061f150`) and `TESTopicInfo::RunResult` (`0061f170`).
-const ADD_TOPIC_LIST: u32 = 0x0061_f150;
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `00619df0` and `00619b20`: bytes of a topic or an info.
 const TOPIC_ANSWERS: u32 = 0x0061_9df0;
@@ -682,7 +681,11 @@ pub fn menu_topic_manager_initialize(
         let greeting = e.mem.u32(greeting_slot);
         if greeting != 0 {
             let info = word_at_18(e, greeting);
-            e.call(ADD_TOPIC_LIST, &args![info]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0061_f150,
+                crate::forms::lifecycle::tes_topic_info_add_topic_list(e, crate::word_as(info))
+            );
             let speaker = e.get(this, MenuTopicManager::pSpeaker);
             let info = word_at_18(e, greeting);
             e.call(RUN_RESULT, &args![info, 0u32, speaker]);
@@ -757,7 +760,11 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
     );
     if topic != 0 && word_at_18(e, topic) != 0 {
         let info = word_at_18(e, topic);
-        e.call(ADD_TOPIC_LIST, &args![info]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0061_f150,
+            crate::forms::lifecycle::tes_topic_info_add_topic_list(e, crate::word_as(info))
+        );
     }
     if e.get(this, MenuTopicManager::bSpeechChallengeLoss) != 0
         && topic != 0

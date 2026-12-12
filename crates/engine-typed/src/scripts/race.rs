@@ -26,7 +26,11 @@ pub fn race_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_3370,
         crate::forms::tesform::construct(e, crate::word_as(this))
     );
-    e.call(0x0040_2d00, &args![base + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x18))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_2c50,
@@ -95,7 +99,11 @@ pub fn race_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ec_782f,
         &args![base + 0x478, 0x20, 0x4, 0x0044_9610, 0x0044_9680],
     );
-    e.call(0x0040_37b0, &args![base + 0x50c]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(base + 0x50c))
+    );
     e.call(0x0060_b9e0, &args![base + 0x514, 0x0, 0x1]);
     e.call(0x004f_15a0, &args![this, 0xc]);
     typed_call!(FAMILY, 0x0061_06a0, race_initialize_data(e, this));
@@ -129,8 +137,16 @@ pub fn race_text(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 00610ac0
 pub fn race_clear_data(e: &mut Engine, this: Ptr) {
     let race = this.addr();
-    e.call(0x0061_3850, &args![this]);
-    e.call(0x0061_3950, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_3850,
+        crate::forms::lifecycle::tesrace_invoke_hair_list(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_3950,
+        crate::forms::lifecycle::tesrace_invoke_eye_list(e, crate::word_as(this))
+    );
     for sex in 0..2 {
         for part in 0..8 {
             e.vcall(element(race + 0xb0, 0xc0, sex, 0x18, part), 4, &args![]);
@@ -221,7 +237,15 @@ pub fn race_initialize_data(e: &mut Engine, this: Ptr) {
             let texture = element(race + 0x230, 0x60, sex, 0xc, part);
             e.vcall(texture, 0, &args![]);
             let path = e.mem.u32(element(HEAD_TEXTURE_PATHS, 0x20, sex, 4, part));
-            e.call(0x0048_9100, &args![texture, path]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_9100,
+                crate::forms::lifecycle::tessoundfile_set_sound_file(
+                    e,
+                    crate::word_as(texture),
+                    crate::word_as(path)
+                )
+            );
         }
     }
     for sex in 0..2 {
@@ -229,7 +253,15 @@ pub fn race_initialize_data(e: &mut Engine, this: Ptr) {
             let texture = element(race + 0x2f0, 0x24, sex, 0xc, part);
             e.vcall(texture, 0, &args![]);
             let path = e.mem.u32(element(BODY_TEXTURE_PATHS, 0xc, sex, 4, part));
-            e.call(0x0048_9100, &args![texture, path]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_9100,
+                crate::forms::lifecycle::tessoundfile_set_sound_file(
+                    e,
+                    crate::word_as(texture),
+                    crate::word_as(path)
+                )
+            );
             let model = element(race + 0x338, 0x48, sex, 0x18, part);
             e.vcall(model, 0, &args![]);
             let path = e.mem.u32(element(BODY_PART_PATHS, 0xc, sex, 4, part));
@@ -262,7 +294,11 @@ pub fn race_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(race + 0x40, 0x0104_b458);
     typed_call!(FAMILY, 0x0061_0ac0, race_clear_data(e, this));
     e.call(0x0060_13a0, &args![race + 0x514]);
-    e.call(0x0040_37d0, &args![race + 0x50c]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(race + 0x50c))
+    );
     let arrays: [(u32, u32, u32, u32); 7] = [
         (0x478, 0x20, 4, 0x0044_9680),
         (0x3f8, 0x20, 4, 0x0044_9680),

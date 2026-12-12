@@ -31,7 +31,6 @@ const TYPE_BGS_IDLE_COLLECTION: u32 = 0x0118_69f8;
 const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const FILE_FIXES_IDS: u32 = 0x0040_1680;
 /// `__RTDynamicCast`'s type descriptors for the cast to a `BGSIdleCollection` (`01183028`,
 /// `01186a18`).
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
@@ -379,7 +378,15 @@ pub fn load(e: &mut Engine, this: u32, file: u32) {
                 {
                     let array = e.mem.u32(this + P_IDLE_ARRAY);
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, array, bytes]);
-                    if e.call(FILE_FIXES_IDS, &args![file]).bool() {
+                    if (typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1680,
+                        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                            e,
+                            crate::word_as(file)
+                        )
+                    ) != 0)
+                    {
                         let mut index: i32 = 0;
                         while index < i32::from(e.mem.u8(this + C_IDLE_COUNT)) {
                             let slot = idle_slot(e, this, index as u32);

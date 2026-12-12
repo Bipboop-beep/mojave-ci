@@ -136,9 +136,7 @@ const NI_POINT2_CONSTRUCT: u32 = 0x0045_2dc0;
 const NI_COLOR_CONSTRUCT: u32 = 0x0041_4430;
 const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
-const TEXTURE_SET_CONSTRUCT: u32 = 0x0059_22e0;
 const TEXTURE_SET_SET_PATH: u32 = 0x0059_2cc0;
-const LAND_TEXTURE_CONSTRUCT: u32 = 0x0054_0c50;
 const DATA_HANDLER_ADD_TEXTURE_SET: u32 = 0x0051_0130;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const TEXTURE_MAP_CONSTRUCT: u32 = 0x00a6_9e00;
@@ -151,7 +149,6 @@ const FILE_GET_TES_FORM: u32 = 0x0047_2660;
 const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 const FILE_GET_ACTIVE: u32 = 0x0047_1d60;
 const FILE_GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
@@ -173,7 +170,6 @@ const GEOMETRY_DATA_BEGIN: u32 = 0x00a6_7360;
 const GEOMETRY_DATA_LOCK_POSITIONS: u32 = 0x00a6_75b0;
 const GEOMETRY_DATA_LOCK_COLORS: u32 = 0x00a6_7660;
 const GEOMETRY_DATA_END: u32 = 0x00a6_73d0;
-const LOCK_CONSTRUCT: u32 = 0x0054_0720;
 const NODE_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xf8;
 const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1c40;
@@ -208,7 +204,6 @@ const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
 const ADDITIONAL_GEOMETRY_DATA_DESTRUCT: u32 = 0x00a7_3080;
 const MEMBER_CONSTRUCT: u32 = 0x0054_0830;
 const MEMBER_CONSTRUCT_AGAIN: u32 = 0x005e_03d0;
-const MEMBER_DESTRUCT: u32 = 0x0054_0800;
 
 const HAVOK_BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 const HAVOK_REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e378;
@@ -571,7 +566,12 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         let texture_set = if memory == 0 {
             0
         } else {
-            e.call(TEXTURE_SET_CONSTRUCT, &args![memory]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0059_22e0,
+                crate::forms::lifecycle::bgstextureset_bgstextureset(e, crate::word_as(memory))
+            )
+            .addr()
         };
         e.set_global(DEFAULT_TEXTURE_SET, texture_set);
         e.with_stack(0x104, |e, path| {
@@ -607,7 +607,12 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         let land_texture = if memory == 0 {
             0
         } else {
-            e.call(LAND_TEXTURE_CONSTRUCT, &args![memory]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0054_0c50,
+                crate::forms::lifecycle::teslandtexture_teslandtexture(e, crate::word_as(memory))
+            )
+            .addr()
         };
         e.set_global(DEFAULT_LAND_TEXTURE, land_texture);
         let texture_set = e.global::<u32>(DEFAULT_TEXTURE_SET);
@@ -1120,7 +1125,11 @@ pub fn fn_00534390(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
 // Typed from 00534550
 /// Constructs a vertex lock (`{base, stride, packed}` zeroed) and returns it.
 pub fn fn_00534550(e: &mut Engine, this: u32) -> u32 {
-    e.call(LOCK_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_0720,
+        crate::cell_refs::lifecycle::tesland_construct_2(e, crate::word_as(this))
+    );
     this
 }
 
@@ -1412,7 +1421,11 @@ impl ChunkState {
 }
 
 fn file_needs_swap(e: &mut Engine, file: u32) -> bool {
-    e.call(FILE_NEEDS_SWAP, &args![file]).bool()
+    (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1680,
+        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+    ) != 0)
 }
 
 /// The first index of quadrant `quadrant`'s 17 x 17 block in a 33 x 33 chunk grid, and the grid
@@ -3013,7 +3026,11 @@ pub fn ni_additional_geometry_data_scalar_deleting_destructor(
 // Typed from 00537ce0
 /// Runs `00540800` on `this`.
 pub fn fn_00537ce0(e: &mut Engine, this: u32) {
-    e.call(MEMBER_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_0800,
+        crate::cell_refs::lifecycle::tesland_destruct_2(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00537d00

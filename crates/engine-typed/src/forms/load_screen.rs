@@ -266,7 +266,11 @@ pub fn one_term_sum(e: &mut Engine, this: Ptr, word: u32) -> u16 {
 pub fn category_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, base));
-    e.call(0x0040_2d00, &args![base + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x18))
+    );
     e.mem.set_u32(base, CATEGORY_VTABLE);
     e.mem.set_u32(base + 0x18, CATEGORY_COMPONENT_VTABLE);
     e.call(0x004f_15a0, &args![this, 0x6bu32]);
@@ -280,7 +284,11 @@ pub fn category_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn recipe_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, base));
-    e.call(0x0040_2d00, &args![base + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x18))
+    );
     e.mem.set_u32(base, RECIPE_VTABLE);
     e.mem.set_u32(base + 0x18, RECIPE_COMPONENT_VTABLE);
     typed_call!(FAMILY, 0x0068_0890, conditions::construct(e, base + 0x34));

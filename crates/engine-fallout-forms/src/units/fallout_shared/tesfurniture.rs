@@ -511,7 +511,10 @@ pub fn tes_furniture_activate(
         != 0
     {
         e.call(FORCE_TEMP_THIRD_PERSON, &args![player_character, 1u32]);
-        fn_005098c0(e, Ptr::new(player_character));
+        e.call(
+            0x0050_98c0,
+            &engine_core::args![Ptr::<()>::new(player_character)],
+        );
         e.vcall(player_character, SLOT_PLAYER_GET_UP, &args![]);
         return true;
     }
@@ -550,7 +553,10 @@ pub fn tes_furniture_activate(
     }
     if !tes_furniture_is_sleep_marker(e, marker_type) {
         e.call(FORCE_TEMP_THIRD_PERSON, &args![player_character, 1u32]);
-        fn_005098c0(e, Ptr::new(player_character));
+        e.call(
+            0x0050_98c0,
+            &engine_core::args![Ptr::<()>::new(player_character)],
+        );
         e.call(INITIATE_SIT_SLEEP_PACKAGE, &args![player_character, target]);
         return true;
     }

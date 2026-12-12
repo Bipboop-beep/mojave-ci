@@ -19,7 +19,6 @@ const ALLOCATE: u32 = 0x0040_1000;
 /// `MemoryManager`'s deallocation (`00401030`, cdecl, the block).
 const DEALLOCATE: u32 = 0x0040_1030;
 /// `00401680`: the file's byte at +0x299, read while loading.
-const FILE_FLAG: u32 = 0x0040_1680;
 /// `0069bcf0`: the constructor of the 0x38-byte object kept at `+0x58`.
 const EXTRA_CTOR: u32 = 0x0069_bcf0;
 /// `0069c8f0` (`thiscall`, `RET 0xC`: data, file, version): reads the object at `+0x58` from the record.
@@ -45,7 +44,12 @@ fn read_field(
         0x0040_1460,
         crate::crt::mem::memcpy_wrapper(e, Ptr::new(this.addr() + offset), Ptr::new(data), size)
     );
-    if e.call(FILE_FLAG, &args![file]).u8() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1680,
+        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
+    ) != 0
+    {
         for word in words {
             typed_call!(
                 crt::FAMILY,

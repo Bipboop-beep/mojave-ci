@@ -38,8 +38,6 @@ const TYPE_CAMERA_SHOT: u32 = 0x0118_6334;
 /// `005b5e40` (`cdecl`, variadic): writes a warning.
 const WARN: u32 = 0x005b_5e40;
 /// `BSStringT` constructor, characters and destructor (`004037b0`, `00559450`, `004037d0`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 /// The `TESFile` reading functions: form type, `TESForm::LoadForm`, chunk type, chunk size,
 /// chunk data (`RET 8`), chunk data (`RET 4`), next chunk, byte order.
 const FILE_FORM_TYPE: u32 = 0x0047_2660;
@@ -47,7 +45,6 @@ const FILE_CHUNK: u32 = 0x0047_26b0;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_CHUNK_VALUE: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_BIG_ENDIAN: u32 = 0x0040_1680;
 /// Chunk words.
 const CHUNK_OBND: u32 = 0x444e_424f;
 const CHUNK_CTDA: u32 = 0x4144_5443;
@@ -65,7 +62,6 @@ const ARRAY_SET_SIZE: u32 = 0x0086_4280;
 /// The child's virtual slot that duplicates it (`RET 8`: the byte and the map).
 const SLOT_DUPLICATE: u32 = 0x40;
 /// `00462230` (`ECX` = the two `ANAM` words): swaps their byte order.
-const SWAP_ANAM: u32 = 0x0046_2230;
 /// `0058b680` (`ECX` = path, `RET 4`): the index of a child in the child array.
 const CHILD_INDEX_OF: u32 = 0x0058_b680;
 /// `0058b6c0` (`ECX` = path, `RET 4`): removes the child at an index.
@@ -113,14 +109,22 @@ fn resolve(e: &mut Engine, this: Ptr, id: u32, target: u32) -> (u32, u32) {
 /// `005b5e40(format, words..., characters)`, then the string destroyed.
 fn warn_with_name(e: &mut Engine, this: Ptr, format: u32, id: Option<u32>) {
     e.with_stack(8, |e, name| {
-        e.call(STRING_CONSTRUCT, &args![name]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(name))
+        );
         e.vcall(this.addr(), 0x90, &args![name]);
         let chars = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name));
         match id {
             Some(id) => e.call(WARN, &args![format, id, chars]),
             None => e.call(WARN, &args![format, chars]),
         };
-        e.call(STRING_DESTROY, &args![name]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(name))
+        );
     });
 }
 
@@ -420,8 +424,23 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         )
                     );
                     e.call(FILE_CHUNK_DATA, &args![file, ids, 8u32]);
-                    if e.call(FILE_BIG_ENDIAN, &args![file]).bool() {
-                        e.call(0x0046_2230, &args![ids]);
+                    if (typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1680,
+                        crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                            e,
+                            crate::word_as(file)
+                        )
+                    ) != 0)
+                    {
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0046_2230,
+                            crate::forms::lifecycle::tesdatahandler_invoke_swap_word(
+                                e,
+                                crate::word_as(ids)
+                            )
+                        );
                     }
                     let parent = e.mem.u32(ids.addr());
                     let previous = e.mem.u32(ids.addr() + 4);
@@ -690,7 +709,12 @@ pub fn fn_0058b350(e: &mut Engine, this: Ptr) -> u32 {
     let array = if block == 0 {
         0
     } else {
-        e.call(0x0058_b3f0, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0058_b3f0,
+            crate::forms::lifecycle::ni_form_array_construct(e, crate::word_as(block))
+        )
+        .addr()
     };
     e.mem.set_u32(this.addr() + CHILDREN_OFFSET, array);
     array
@@ -981,7 +1005,11 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0
         {
-            e.call(SWAP_ANAM, &args![ids]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(ids))
+            );
         }
         typed_call!(
             crate::forms::FAMILY,
@@ -999,7 +1027,11 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0
         {
-            e.call(SWAP_ANAM, &args![ids]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_2230,
+                crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(ids))
+            );
         }
     });
     let data = this.addr() + DATA_OFFSET;

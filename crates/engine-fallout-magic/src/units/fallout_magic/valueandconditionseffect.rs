@@ -169,7 +169,11 @@ pub fn value_and_conditions_effect_copy(e: &mut Engine, this: Ptr<ActiveEffect>)
         let caster = e.get(this, ActiveEffect::pCaster);
         let spell = e.get(this, ActiveEffect::pSpell);
         let effect = e.get(this, ActiveEffect::pEffect);
-        fn_0082b7b0(e, Ptr::new(memory), caster, spell, effect).addr()
+        e.call(
+            0x0082_b7b0,
+            &engine_core::args![Ptr::<()>::new(memory), caster, spell, effect],
+        )
+        .u32()
     };
     e.vcall(this.addr(), SLOT_COPY_DATA, &args![copy]);
     copy
@@ -218,7 +222,11 @@ pub fn fn_0082b8f0(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 
     if memory == 0 {
         return 0;
     }
-    fn_0082b7b0(e, Ptr::new(memory), caster, spell, effect).addr()
+    e.call(
+        0x0082_b7b0,
+        &engine_core::args![Ptr::<()>::new(memory), caster, spell, effect],
+    )
+    .u32()
 }
 
 /// `value * <setting>` stored as a `float` (the setting's address from

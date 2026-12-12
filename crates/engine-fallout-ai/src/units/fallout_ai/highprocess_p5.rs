@@ -1735,7 +1735,7 @@ const MESSAGE_HOLDER_DESTRUCT: u32 = 0x009b_c890;
 /// node at +0xc and the tail pointer at +0x10 aiming at the head slot.
 /// Returns `this`.
 pub fn fn_00905580(e: &mut Engine, this: Ptr, free_list: u32) -> Ptr {
-    fn_00905990(e, this);
+    e.call(0x0090_5990, &engine_core::args![this]);
     let base = this.addr();
     e.mem.set_u32(base, LL_QUEUE_VTABLE);
     e.mem.set_u32(base + 8, free_list);
@@ -1757,7 +1757,7 @@ pub fn bst_common_ll_message_queue_actor_pathing_message_destructor(e: &mut Engi
         while e.call(QUEUE_TRY_POP, &args![this, message]).bool() {}
         e.call(MESSAGE_DESTRUCT, &args![message]);
     });
-    fn_00905650(e, this);
+    e.call(0x0090_5650, &engine_core::args![this]);
 }
 
 // Translated from 00905650 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -368,7 +368,10 @@ pub fn fn_00511120(e: &mut Engine, this: Ptr, source: u32) {
     e.call(0x004f_b090, &args![this, value]);
     e.with_stack(8, |e, string| {
         let string = string.addr();
-        fn_005110e0(e, Ptr::new(other), Ptr::new(string));
+        e.call(
+            0x0051_10e0,
+            &engine_core::args![Ptr::<()>::new(other), Ptr::<()>::new(string)],
+        );
         let first = e.mem.u32(string);
         let second = e.mem.u32(string + 4);
         e.call(0x0051_0ea0, &args![this, first, second]);
@@ -407,8 +410,18 @@ pub fn fn_005111e0(e: &mut Engine, this: Ptr, form: u32) -> bool {
     }
     let compared = e.with_stack(0x10, |e, strings| {
         let strings = strings.addr();
-        let theirs = fn_005110e0(e, Ptr::new(other), Ptr::new(strings));
-        let mine = fn_005110e0(e, this, Ptr::new(strings + 8));
+        let theirs = e
+            .call(
+                0x0051_10e0,
+                &engine_core::args![Ptr::<()>::new(other), Ptr::<()>::new(strings)],
+            )
+            .ptr();
+        let mine = e
+            .call(
+                0x0051_10e0,
+                &engine_core::args![this, Ptr::<()>::new(strings + 8)],
+            )
+            .ptr();
         let compared = e.call(0x0050_1c90, &args![mine, theirs, 1u32]).u32();
         e.call(STRING_DESTRUCT, &args![strings + 8]);
         e.call(STRING_DESTRUCT, &args![strings]);

@@ -1140,7 +1140,9 @@ pub fn fn_00cbb0c0(e: &mut Engine) -> Ptr {
     let block = e.call(OPERATOR_NEW, &args![0x1cu32]).u32();
     let mut object = Ptr::NULL;
     if block != 0 {
-        object = fn_00cbaf20(e, Ptr::new(block));
+        object = e
+            .call(0x00cb_af20, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr();
     }
     e.call(EXTRA_DATA_SET_NAME, &args![object, RAGDOLL_TEMPLATE_NAME]);
     object

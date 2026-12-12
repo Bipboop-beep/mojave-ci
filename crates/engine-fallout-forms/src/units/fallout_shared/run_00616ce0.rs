@@ -28,7 +28,7 @@ const DEFAULT_EMOTION_VALUE: u32 = 0x32;
 /// on a new 0x2c-byte block. The exception-unwinding frame is not
 /// translated.
 pub fn fn_00616ce0(e: &mut Engine, this: Ptr<TesResponse>) -> Ptr<TesResponse> {
-    fn_00616d70(e, this);
+    e.call(0x0061_6d70, &engine_core::args![this]);
     let text = this.addr() + 0x18;
     e.call(STRING_CONSTRUCT, &args![text]);
     e.call(STRING_SET, &args![text, 0u32, 0u32]);

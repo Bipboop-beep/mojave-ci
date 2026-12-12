@@ -24,7 +24,6 @@ const CALL_TYPES: u32 = 0x8;
 const OBJ_REFR: u32 = 0x4;
 const PAIR_SIZE: u32 = 8;
 const ARRAY_REMOVE_LAST: u32 = 0x004b_07e0;
-const ARRAY_DESTRUCT: u32 = 0x004b_07b0;
 /// `IBSAnimNoteReceiver`'s destructor (`004b0530`).
 const INTERFACE_DESTRUCT: u32 = 0x004b_0530;
 
@@ -89,7 +88,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 
 // Typed from 004b05b0
 /// Destroys the array (`004b07b0` on it).
 pub fn destroy_array(e: &mut Engine, array: Ptr) {
-    e.call(ARRAY_DESTRUCT, &args![array]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004b_07b0,
+        crate::forms::lifecycle::destruct_7(e, crate::word_as(array))
+    );
 }
 
 // Typed from 004b0680

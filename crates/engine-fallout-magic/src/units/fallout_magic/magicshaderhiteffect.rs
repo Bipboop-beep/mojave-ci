@@ -273,12 +273,18 @@ pub fn magic_shader_hit_effect_magic_shader_hit_effect(
     let base = this.addr();
     e.call(MAGIC_HIT_EFFECT_CONSTRUCTOR, &args![this, first, effect]);
     e.mem.set_u32(base, MAGIC_SHADER_HIT_EFFECT_VTABLE);
-    fn_00822530(e, Ptr::new(base.wrapping_add(PARTICLE_PROPERTY_ARRAY)));
+    e.call(
+        0x0082_2530,
+        &engine_core::args![Ptr::<()>::new(base.wrapping_add(PARTICLE_PROPERTY_ARRAY))],
+    );
     e.call(
         NI_POINTER_FROM_00633C90,
         &args![base.wrapping_add(PARTICLE_NODE), 0u32],
     );
-    fn_00822580(e, Ptr::new(base.wrapping_add(ADD_ON_OBJECTS)));
+    e.call(
+        0x0082_2580,
+        &engine_core::args![Ptr::<()>::new(base.wrapping_add(ADD_ON_OBJECTS))],
+    );
     e.call(
         NI_POINTER_FROM_00633C90,
         &args![base.wrapping_add(TEX_EFFECT_DATA), 0u32],
@@ -1479,12 +1485,18 @@ pub fn fn_0081f580(
     let base = this.addr();
     e.call(MAGIC_HIT_EFFECT_CONSTRUCTOR, &args![this, target, 0u32]);
     e.mem.set_u32(base, MAGIC_SHADER_HIT_EFFECT_VTABLE);
-    fn_00822530(e, Ptr::new(base.wrapping_add(PARTICLE_PROPERTY_ARRAY)));
+    e.call(
+        0x0082_2530,
+        &engine_core::args![Ptr::<()>::new(base.wrapping_add(PARTICLE_PROPERTY_ARRAY))],
+    );
     e.call(
         NI_POINTER_FROM_00633C90,
         &args![base.wrapping_add(PARTICLE_NODE), 0u32],
     );
-    fn_00822580(e, Ptr::new(base.wrapping_add(ADD_ON_OBJECTS)));
+    e.call(
+        0x0082_2580,
+        &engine_core::args![Ptr::<()>::new(base.wrapping_add(ADD_ON_OBJECTS))],
+    );
     e.call(
         NI_POINTER_FROM_00633C90,
         &args![base.wrapping_add(TEX_EFFECT_DATA), 0u32],
@@ -2536,7 +2548,7 @@ pub fn fn_008224b0(e: &mut Engine, this: Ptr) {
         WEIGHTS_DESTRUCT_00438690,
         &args![this.addr().wrapping_add(0x10)],
     );
-    fn_00822630(e, this);
+    e.call(0x0082_2630, &engine_core::args![this]);
 }
 
 // Translated from 00822650 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2575,8 +2587,8 @@ pub fn fn_00822650(e: &mut Engine, this: Ptr) -> u32 {
 
 /// A scalar deleting destructor: `destroy`, then the free (`00401030`) of
 /// `this` when bit 0 of the flags is set.
-fn scalar_deleting(e: &mut Engine, this: Ptr, flags: u32, destroy: fn(&mut Engine, Ptr)) -> Ptr {
-    destroy(e, this);
+fn scalar_deleting(e: &mut Engine, this: Ptr, flags: u32, destroy: u32) -> Ptr {
+    e.call(destroy, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00401030, &args![this]);
     }
@@ -2611,7 +2623,7 @@ pub fn bs_simple_array_ni_av_object_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_deleting(e, this, flags, bs_simple_array_ni_av_object_destructor)
+    scalar_deleting(e, this, flags, 0x0082_25b0)
 }
 
 // Translated from 00822750 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2623,7 +2635,7 @@ pub fn bs_simple_array_char_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_deleting(e, this, flags, fn_00822630)
+    scalar_deleting(e, this, flags, 0x0082_2630)
 }
 
 /// This unit's translated functions, by exe address.

@@ -450,7 +450,6 @@ pub fn bhk_binary_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `bhkRefObject` constructor (`00c87c30`).
-const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkBinaryAction`: the unnamed cinfo copy (`00c8a800`, `(this, cinfo)`) and clone lock.
 const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
 /// `hkpAngularDashpotAction::hkpAngularDashpotAction` (Xbox PDB):
@@ -496,7 +495,11 @@ fn construct_dashpot_action(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(REF_OBJECT_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c30,
+        crate::havok::lifecycle::construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, VTABLE_DASHPOT_ACTION);
     e.mem.set_u32(object + 0xc, 0);
     count_up(e, COUNT_DASHPOT_ACTION);

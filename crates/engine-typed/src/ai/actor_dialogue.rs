@@ -59,9 +59,7 @@ const SET_PACKAGE_FLAG_B: u32 = 0x0082_6b90;
 const TARGET_RELEASE: u32 = 0x007b_3fa0;
 const LIMB_DISMEMBERED: u32 = 0x0057_3090;
 const CONVERSATION_CONSTRUCTOR: u32 = 0x0083_b850;
-const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_LOCATION_COPY: u32 = 0x0067_f4d0;
-const PACKAGE_LOCATION_SET_REFERENCE: u32 = 0x0067_f3c0;
 const PACKAGE_LOCATION_SET_RADIUS: u32 = 0x0067_f1f0;
 const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_f110;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
@@ -661,17 +659,33 @@ pub fn start_scripted_conversation(
     );
     e.with_stack(0xc4, |e, frame| {
         let (first, second) = (frame.addr() + 0x90, frame.addr() + 0x9c);
-        e.call(PACKAGE_LOCATION_CONSTRUCTOR, &args![first]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f030,
+            crate::forms::lifecycle::package_location_package_location(e, crate::word_as(first))
+        );
         if !location.is_null() {
             e.call(PACKAGE_LOCATION_COPY, &args![first, location, 1u32]);
         }
-        e.call(PACKAGE_LOCATION_SET_REFERENCE, &args![first, actor]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f3c0,
+            crate::forms::lifecycle::package_location_set_loc_reference(
+                e,
+                crate::word_as(first),
+                crate::word_as(actor)
+            )
+        );
         typed_call!(
             forms::FAMILY,
             0x0067_1d30,
             forms::package::set_location(e, package, first)
         );
-        e.call(PACKAGE_LOCATION_CONSTRUCTOR, &args![second]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f030,
+            crate::forms::lifecycle::package_location_package_location(e, crate::word_as(second))
+        );
         if !second_location.is_null() {
             e.call(PACKAGE_LOCATION_COPY, &args![second, second_location, 1u32]);
         }

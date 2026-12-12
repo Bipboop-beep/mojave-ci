@@ -47,7 +47,6 @@ const SHAPE_COMBINE: u32 = 0x0062_8cc0;
 /// (`00aa1070`, `00403d30`: the table, the fill word, bytes), the bucket free (`00aa10f0`),
 /// the map item's free (`006b8310`: the map's item manager, the item), the simple array's
 /// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
-const CONTAINER_ALLOCATOR: u32 = 0x004a_4840;
 const ARRAY_CAPACITY: u32 = 0x0062_a100;
 const ELEMENT_COPY: u32 = 0x0055_9a00;
 const BUCKETS_ALLOCATE: u32 = 0x00aa_1070;
@@ -382,7 +381,15 @@ pub fn fn_006299a0(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_006299c0(e: &mut Engine, this: Ptr, value: Ptr) {
     e.with_stack(4, |e, temp| {
         e.mem.set_u8(temp.addr(), 0);
-        let allocator = e.call(CONTAINER_ALLOCATOR, &args![temp, this]).u32();
+        let allocator = typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4840,
+            crate::forms::lifecycle::query_thread_memory_router(
+                e,
+                crate::word_as(temp),
+                crate::word_as(this)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0062_9ad0,
@@ -404,7 +411,15 @@ pub fn fn_006299f0(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 pub fn fn_00629a20(e: &mut Engine, this: Ptr, size: i32) {
     e.with_stack(4, |e, temp| {
         e.mem.set_u8(temp.addr(), 0);
-        let allocator = e.call(CONTAINER_ALLOCATOR, &args![temp, this]).u32();
+        let allocator = typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4840,
+            crate::forms::lifecycle::query_thread_memory_router(
+                e,
+                crate::word_as(temp),
+                crate::word_as(this)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0062_9f70,
@@ -722,7 +737,15 @@ pub fn bs_simple_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fla
 pub fn fn_0062a080(e: &mut Engine, this: Ptr) {
     e.with_stack(4, |e, temp| {
         e.mem.set_u8(temp.addr(), 0);
-        let allocator = e.call(CONTAINER_ALLOCATOR, &args![temp, this]).u32();
+        let allocator = typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4840,
+            crate::forms::lifecycle::query_thread_memory_router(
+                e,
+                crate::word_as(temp),
+                crate::word_as(this)
+            )
+        );
         e.call(ARRAY_RELEASE_BODY, &args![this, allocator]);
     });
 }

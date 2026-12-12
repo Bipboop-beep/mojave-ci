@@ -1191,7 +1191,10 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         fn_004a0dd0(e, global_object, camera_frustum.addr());
 
         let culling = f + CULLING;
-        fn_004a0eb0(e, Ptr::new(culling), 0);
+        e.call(
+            0x004a_0eb0,
+            &engine_core::args![Ptr::<()>::new(culling), 0u32],
+        );
         let accumulator = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, accum_slot));
         e.call(0x004a_0fd0, &args![culling, accumulator]);
         let mode = e.call(ACCUMULATOR_MODE, &args![0u32]).u32();
@@ -1765,7 +1768,7 @@ pub fn fn_004a1a10(e: &mut Engine, _this: Ptr, a: u32, b: u8) {
 // Translated from 004a1a30 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Runs `004a47b0` (a destructor body later in this unit) on the object.
 pub fn fn_004a1a30(e: &mut Engine, this: Ptr) {
-    fn_004a47b0(e, this);
+    e.call(0x004a_47b0, &engine_core::args![this]);
 }
 
 // Translated from 004a1a50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2850,7 +2853,7 @@ pub fn fn_004a3a40(e: &mut Engine, list: u32) -> u32 {
 pub fn fn_004a3a70(e: &mut Engine, this: Ptr) -> Ptr {
     fn_004a3b30(e, this);
     e.mem.set_u32(this.addr(), COLLECTOR_VTABLE);
-    fn_004a4730(e, this.byte_add(0x10), 0);
+    e.call(0x004a_4730, &engine_core::args![this.byte_add(0x10), 0u32]);
     fn_004a3b70(e, this);
     this
 }
@@ -2878,7 +2881,7 @@ pub fn fn_004a3b00(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the base vtable and the early-out fraction. Returns `this`.
 pub fn fn_004a3b30(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), COLLECTOR_BASE_VTABLE);
-    fn_004a3b50(e, this);
+    e.call(0x004a_3b50, &engine_core::args![this]);
     this
 }
 
@@ -2894,7 +2897,7 @@ pub fn fn_004a3b50(e: &mut Engine, this: Ptr) {
 /// sets the early-out fraction to 1.0.
 pub fn fn_004a3b70(e: &mut Engine, this: Ptr) {
     e.call(HIT_ARRAY_CONSTRUCTOR, &args![this.addr() + 0x10]);
-    fn_004a3b50(e, this);
+    e.call(0x004a_3b50, &engine_core::args![this]);
 }
 
 // Translated from 004a3b90 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -79,7 +79,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
-const CONTROLLER_SET_FLOAT: u32 = 0x0057_b1d0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
@@ -103,7 +102,6 @@ const SHADER_SET_821620: u32 = 0x0082_1620;
 const SHADER_SET_507780: u32 = 0x0050_7780;
 const SHADER_SET_5F9B10: u32 = 0x005f_9b10;
 const SHADER_SET_A90: u32 = 0x0080_3a90;
-const SHADER_SET_INT_8126E0: u32 = 0x0081_26e0;
 const SHADER_SET_5077A0: u32 = 0x0050_77a0;
 const SHADER_SET_B50: u32 = 0x0080_3b50;
 const SHADER_FINISH: u32 = 0x00bc_2360;
@@ -328,7 +326,11 @@ fn configure_shader(
     );
     let value = setting_int(e, settings.int_8126e0);
     let target = shader(e);
-    e.call(SHADER_SET_INT_8126E0, &args![target, value]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0081_26e0,
+        crate::dispatch::lifecycle::set_field_140(e, crate::word_as(target), crate::word_as(value))
+    );
     for (setter, setting) in [
         (SHADER_SET_5077A0, settings.value_5077a0),
         (SHADER_SET_B50, settings.value_b50),
@@ -2261,10 +2263,26 @@ pub fn fn_00813f30(e: &mut Engine, this: Ptr) {
     }
     if cell != 0 && world != 0 {
         let height = x87_store32(e.call(CELL_WATER_HEIGHT, &args![cell]).f64());
-        e.call(CONTROLLER_SET_FLOAT, &args![controller, height]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b1d0,
+            crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                e,
+                crate::word_as(controller),
+                crate::word_as(height)
+            )
+        );
     } else {
         let lowest = x87_quiet_bits(e.mem.u32(LOWEST_FLOAT));
-        e.call(CONTROLLER_SET_FLOAT, &args![controller, lowest]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b1d0,
+            crate::cell_refs::lifecycle::tesobjectrefr_update_field_53c(
+                e,
+                crate::word_as(controller),
+                crate::word_as(lowest)
+            )
+        );
     }
     let old_world = e.call(CONTROLLER_WORLD, &args![controller]).u32();
     typed_call!(

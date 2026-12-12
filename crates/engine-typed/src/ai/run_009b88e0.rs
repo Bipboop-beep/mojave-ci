@@ -23,7 +23,6 @@ const TEST_FLAGS: u32 = 0x004f_d420;
 const TEST_BIT: u32 = 0x0044_4d00;
 const IMPACT_ALLOWED: u32 = 0x009c_2c80;
 const PROJECTILE_ADD_IMPACT: u32 = 0x009b_f5a0;
-const SECOND_TEST: u32 = 0x009d_9f00;
 const PROJECTILE_HOLDER: u32 = 0x011f_2250;
 const HOLDER_SET_FIRST: u32 = 0x009c_8b90;
 const HOLDER_SET_SECOND: u32 = 0x009c_8c40;
@@ -116,7 +115,11 @@ pub fn advance_state(e: &mut Engine, this: Ptr) {
             crate::extra_data::access::save_form(e, crate::word_as(this))
         );
         if e.call(TEST_FLAGS, &args![object, 0x10u32]).bool()
-            || e.call(SECOND_TEST, &args![this]).u32() != 0
+            || typed_call!(
+                crate::dispatch::FAMILY,
+                0x009d_9f00,
+                crate::dispatch::lifecycle::get_field_144(e, crate::word_as(this))
+            ) != 0
         {
             e.mem.set_u32(state, 2);
         }
@@ -387,7 +390,6 @@ const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
-const RAY_SET_COLLECTOR: u32 = 0x004a_3fb0;
 const COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
 const COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
 const HIT_AT: u32 = 0x004a_46b0;
@@ -421,11 +423,9 @@ const COLLIDABLE_OBJECT: u32 = 0x004b_59f0;
 const OBJECT_BODY: u32 = 0x004b_5a80;
 /// `00517630` (unnamed): `thiscall`; the body's motion type.
 const MOTION_TYPE: u32 = 0x0051_7630;
-const SET_FURNITURE: u32 = 0x0081_26e0;
 /// `00cbe240` (unnamed, `hkphingeconstraintdata`): `thiscall`, four words (`RET 0x10`).
 const HINGE_SET_FRAMES: u32 = 0x00cb_e240;
 /// `004b5120` (unnamed, `globalfunc`): the base constructor (`ECX` only).
-const CONSTRAINT_BASE_CONSTRUCT: u32 = 0x004b_5120;
 /// The `bhkHingeConstraint` and `bhkConstraint` vtables (RTTI `.?AVbhkHingeConstraint@@`,
 /// `.?AVbhkConstraint@@`) and the two instance counters (`0x01268434`, `0x01268188`).
 const HINGE_VTABLE: u32 = 0x0108_fddc;
@@ -682,7 +682,11 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
         0x0047_c850,
         crate::draw::shapes::answers_false(e, crate::word_as(pause_owner))
     )) == 0
-        && e.call(SECOND_TEST, &args![this]).u32() == 0
+        && typed_call!(
+            crate::dispatch::FAMILY,
+            0x009d_9f00,
+            crate::dispatch::lifecycle::get_field_144(e, crate::word_as(this))
+        ) == 0
     {
         typed_call!(
             crate::animation::FAMILY,
@@ -1084,7 +1088,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
         e.mem.set_u8(impact + 0x28, 1);
         if stuck {
             if typed_call!(super::FAMILY, 0x008d_8b80, super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))).addr() != 0 {
-                e.call(SET_FURNITURE, &args![this, 0u32]);
+                typed_call!(crate::dispatch::FAMILY, 0x0081_26e0, crate::dispatch::lifecycle::set_field_140(e, crate::word_as(this), 0u32));
             }
             e.call(UPDATE_POSITION, &args![limb, 1u32, 1u32]);
             e.call(SET_MOTION, &args![limb, 4u32, 1u32, 1u32, 1u32]);
@@ -1202,7 +1206,15 @@ fn hinge_and_test(
     e.call(RAY_SET_END, &args![ray, end]);
     let collector = at(0x620);
     e.call(COLLECTOR_CONSTRUCT, &args![collector]);
-    e.call(RAY_SET_COLLECTOR, &args![ray, collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3fb0,
+        crate::cell_refs::lifecycle::clear_p_all_collector(
+            e,
+            crate::word_as(ray),
+            crate::word_as(collector)
+        )
+    );
     if u8::from(typed_call!(
         super::FAMILY,
         0x009c_5ba0,
@@ -1435,7 +1447,15 @@ fn hinge_and_test(
     e.call(RAY_SET_END, &args![ray, end]);
     let collector = at(0xc00);
     e.call(COLLECTOR_CONSTRUCT, &args![collector]);
-    e.call(RAY_SET_COLLECTOR, &args![ray, collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3fb0,
+        crate::cell_refs::lifecycle::clear_p_all_collector(
+            e,
+            crate::word_as(ray),
+            crate::word_as(collector)
+        )
+    );
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -1627,7 +1647,11 @@ pub fn hinge_constraint_construct(e: &mut Engine, this: Ptr, cinfo: u32) -> Ptr 
 
 // Typed from 009ba4a0
 pub fn constraint_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(CONSTRAINT_BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5120,
+        crate::forms::lifecycle::globalfunc_destruct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), CONSTRAINT_VTABLE);
     let count = e.mem.u32(CONSTRAINT_COUNT);
     e.mem.set_u32(CONSTRAINT_COUNT, count.wrapping_add(1));

@@ -1697,7 +1697,6 @@ const PROCESS_ARRAY_DESTRUCT: u32 = 0x0096_a950;
 const ARRAY_ADD_ACTOR: u32 = 0x0096_a970;
 const TASK_MANAGER_CONSTRUCT: u32 = 0x008c_9330;
 const TASK_MANAGER_DESTRUCT: u32 = 0x008c_9430;
-const LIP_MANAGER_CONSTRUCT: u32 = 0x0090_5e30;
 const LIP_MANAGER_DESTRUCT: u32 = 0x0090_5e50;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
@@ -1831,9 +1830,13 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
             super::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base.wrapping_add(list)))
         );
     }
-    e.call(
-        LIP_MANAGER_CONSTRUCT,
-        &args![base.wrapping_add(LIP_BACKGROUND_MANAGER)],
+    typed_call!(
+        FAMILY,
+        0x0090_5e30,
+        super::lifecycle::lipsyncbackgroundmanager_construct(
+            e,
+            crate::word_as(base.wrapping_add(LIP_BACKGROUND_MANAGER))
+        )
     );
     typed_call!(
         crate::main_unit::FAMILY,
@@ -4852,7 +4855,6 @@ const SET_POSITION: u32 = 0x0057_5830;
 const AFTER_PLACEMENT: u32 = 0x0056_2020;
 const PLACEMENT_MANAGER: u32 = 0x0120_2d98;
 const MANAGER_CALL: u32 = 0x00c3_dfa0;
-const TES_FINISH: u32 = 0x0045_0b60;
 
 /// `TESObjectREFR::GetFirstFreeMarkerIndex(1)` (Xbox PDB, `005682c0`) of a piece of furniture;
 /// -1 when none is free.
@@ -5195,7 +5197,11 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
         let manager = e.mem.u32(PLACEMENT_MANAGER);
         e.call(MANAGER_CALL, &args![manager, 0u32]);
     }
-    e.call(TES_FINISH, &args![tes]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0b60,
+        crate::cell_refs::lifecycle::tes_invoke_listof_beds_and_chairs(e, crate::word_as(tes))
+    );
 }
 
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_8490;
@@ -7572,7 +7578,6 @@ const ANIMATION_SCRAP_ARRAY_VTABLE: u32 = 0x0108_c228;
 const ACTOR_SCRAP_ARRAY_VTABLE: u32 = 0x0108_c250;
 const EFFECT_SCRAP_ARRAY_VTABLE: u32 = 0x0108_c264;
 const EFFECT_ARRAY_VTABLE: u32 = 0x0108_c278;
-const ACTOR_ARRAY_DESTRUCT: u32 = 0x008c_1cb0;
 
 // Typed from 00978990
 pub fn fn_00978990(e: &mut Engine, this: Ptr) -> u32 {
@@ -7665,7 +7670,11 @@ pub fn fn_00978b60(e: &mut Engine, this: Ptr) {
         0x0084_54f0,
         crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
     );
-    e.call(ACTOR_ARRAY_DESTRUCT, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x008c_1cb0,
+        super::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00978bc0

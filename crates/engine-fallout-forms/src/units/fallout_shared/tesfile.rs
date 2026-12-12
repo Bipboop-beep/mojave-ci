@@ -742,9 +742,9 @@ pub fn fn_004709f0(e: &mut Engine, this: Ptr<TESFile>) {
     delete_list_items(e, first);
     let list = masters_list(e, this);
     e.call(LIST_CLEAR, &args![list]);
-    let first = fn_00470b90(e, this).addr();
+    let first = e.call(0x0047_0b90, &engine_core::args![this]).u32();
     delete_list_items(e, first);
-    let list = fn_00470b90(e, this);
+    let list = e.call(0x0047_0b90, &engine_core::args![this]).ptr();
     e.call(LIST_CLEAR, &args![list]);
     let buffer = e.get(this, TESFile::m_pBuffer);
     delete(e, buffer.addr());
@@ -789,14 +789,14 @@ pub fn fn_00470bc0(e: &mut Engine, this: Ptr<TESFile>) {
         e.call(LIST_REMOVE_HEAD, &args![list]);
     }
     loop {
-        let list = fn_00470b90(e, this).addr();
+        let list = e.call(0x0047_0b90, &engine_core::args![this]).u32();
         if list_item(e, list) == 0 {
             break;
         }
-        let list = fn_00470b90(e, this).addr();
+        let list = e.call(0x0047_0b90, &engine_core::args![this]).u32();
         let item = list_item(e, list);
         delete(e, item);
-        let list = fn_00470b90(e, this).addr();
+        let list = e.call(0x0047_0b90, &engine_core::args![this]).u32();
         e.call(LIST_REMOVE_HEAD, &args![list]);
     }
     e.set(this, TESFile::iMasterCount, 0);
@@ -1170,7 +1170,7 @@ pub fn fn_00471ad0(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
 /// size against zero).
 pub fn fn_00471af0(e: &mut Engine, this: Ptr<TESFile>) -> bool {
     let mut name_node = masters_list(e, this);
-    let mut data_node = fn_00470b90(e, this).addr();
+    let mut data_node = e.call(0x0047_0b90, &engine_core::args![this]).u32();
     let mut changed = false;
     // The path buffer and the `WIN32_FIND_DATAA` of the game's stack frame.
     let path = e.mem.alloc(PATH_BUFFER_SIZE + FIND_DATA_SIZE);
@@ -1364,7 +1364,7 @@ pub fn fn_00472000(e: &mut Engine, this: Ptr<TESFile>) {
         // The game reads the position back here and does not use it.
         fn_004720a0(e, file);
     }
-    fn_004720d0(e, this);
+    e.call(0x0047_20d0, &engine_core::args![this]);
     e.call(GET_TES_CHUNK, &args![this]);
 }
 
@@ -1531,7 +1531,7 @@ pub fn tes_file_set_offset_chunk(e: &mut Engine, this: Ptr<TESFile>, offset: u32
     e.set(this, TESFile::m_formoffset, inside);
     let form = this.at(TESFile::m_currentform);
     if inside >= e.get(form, Form::length) {
-        fn_004720d0(e, this);
+        e.call(0x0047_20d0, &engine_core::args![this]);
         clear_current_form(e, this);
         return false;
     }
@@ -1542,7 +1542,7 @@ pub fn tes_file_set_offset_chunk(e: &mut Engine, this: Ptr<TESFile>, offset: u32
         return false;
     }
     e.set(this, TESFile::m_chunkoffset, 0);
-    fn_004720d0(e, this);
+    e.call(0x0047_20d0, &engine_core::args![this]);
     e.call(GET_TES_CHUNK, &args![this]);
     true
 }
@@ -1554,7 +1554,7 @@ pub fn tes_file_set_offset_chunk(e: &mut Engine, this: Ptr<TESFile>, offset: u32
 pub fn tes_file_get_tes_form_no_ret(e: &mut Engine, this: Ptr<TESFile>) {
     let form = this.at(TESFile::m_currentform);
     if e.get(form, Form::form) == 0 && e.call(READ_FORM_HEADER, &args![this]).bool() {
-        fn_004720d0(e, this);
+        e.call(0x0047_20d0, &engine_core::args![this]);
         e.call(READ_CHUNK_HEADER, &args![this]);
     }
 }
@@ -1570,7 +1570,7 @@ pub fn tes_file_get_tes_form(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
         if !e.call(READ_FORM_HEADER, &args![this]).bool() {
             return 0;
         }
-        fn_004720d0(e, this);
+        e.call(0x0047_20d0, &engine_core::args![this]);
         e.call(GET_TES_CHUNK, &args![this]);
     }
     let tag = e.get(form, Form::form);
@@ -1771,14 +1771,14 @@ pub fn tes_file_read_chunk_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
             let file = e.get(this, TESFile::m_pFile);
             let read = e.call(BSFILE_READ, &args![file, header, 6u32]).u32();
             if read != 6 {
-                fn_004720d0(e, this);
+                e.call(0x0047_20d0, &engine_core::args![this]);
                 return false;
             }
         } else {
             let offset = e.get(this, TESFile::m_formoffset);
             let buffer = fn_00473930(e, this);
             if buffer == 0 || offset >= e.call(DECOMPRESSED_FORM_SIZE, &args![this]).u32() {
-                fn_004720d0(e, this);
+                e.call(0x0047_20d0, &engine_core::args![this]);
                 return false;
             }
             e.call(MEMCPY, &args![header, buffer.wrapping_add(offset), 6u32]);
@@ -2086,7 +2086,7 @@ pub fn fn_00473490(e: &mut Engine, this: Ptr<TESFile>) {
 /// ([`fn_00473660`]); a record with the tag of the form's type (slot
 /// `+0x8C` indexes the tag table) and the form's id ends the scan with true.
 pub fn tes_file_find_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> bool {
-    if form.is_null() || fn_00473640(e, this) == 0 {
+    if form.is_null() || e.call(0x0047_3640, &engine_core::args![this]).u8() == 0 {
         return false;
     }
     let file = e.get(this, TESFile::m_pFile);
@@ -2163,7 +2163,7 @@ pub fn tes_file_start_and_end_groups_for_form(e: &mut Engine, this: Ptr<TESFile>
     }
     let mut group;
     let mut outermost_refused = 0u32;
-    let mut node = fn_004732f0(e, this).addr();
+    let mut node = e.call(0x0047_32f0, &engine_core::args![this]).u32();
     while node != 0 {
         group = list_item(e, node);
         if group != 0
@@ -2520,7 +2520,7 @@ pub fn fn_00473d90(e: &mut Engine, this: Ptr<TESFile>) {
 /// Destructor of the key array of [`fn_00473d90`] (a call of the base
 /// destructor [`fn_00474760`]).
 pub fn fn_00473f00(e: &mut Engine, this: Ptr<NiTArray>) {
-    fn_00474760(e, this);
+    e.call(0x0047_4760, &engine_core::args![this]);
 }
 
 // Translated from 00473f20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2823,7 +2823,7 @@ pub fn fn_00474560(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 pub fn fn_004745d0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), VTABLE_POINTER_MAP);
     e.call(THREAD_FILE_MAP_CLEAR, &args![this]);
-    fn_00474630(e, this);
+    e.call(0x0047_4630, &engine_core::args![this]);
 }
 
 // Translated from 00474630 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2852,7 +2852,7 @@ pub fn fn_00474660(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 pub fn fn_004746d0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), VTABLE_MAP);
     e.call(THREAD_FILE_MAP_CLEAR, &args![this]);
-    fn_00474730(e, this);
+    e.call(0x0047_4730, &engine_core::args![this]);
 }
 
 // Translated from 00474730 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2900,7 +2900,7 @@ pub fn ni_t_map_base_pointer_allocator_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00474630(e, this);
+    e.call(0x0047_4630, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -2917,7 +2917,7 @@ pub fn ni_t_map_base_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00474730(e, this);
+    e.call(0x0047_4730, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }

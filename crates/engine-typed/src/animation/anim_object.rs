@@ -62,7 +62,6 @@ const STRICMP: u32 = 0x0040_4dc0;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_LOADER_REMOVE: u32 = 0x0044_5370;
 const LIST_ADD_HEAD: u32 = 0x0055_97d0;
-const LIST_CONSTRUCT: u32 = 0x0071_8d90;
 const SUFFIX_KIND_5: u32 = 0x0101_d92c;
 const SUFFIX_KIND_6: u32 = 0x0101_d924;
 
@@ -271,7 +270,11 @@ pub fn multiple_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Pt
 /// The empty `NiTList` constructor an `AnimSequenceMultiple` holds (`00718d90`, shared with other
 /// lists); returns `this`.
 pub fn list_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(LIST_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_8d90,
+        crate::interface::lifecycle::interfacemanager_query(e, crate::word_as(this))
+    );
     this
 }
 

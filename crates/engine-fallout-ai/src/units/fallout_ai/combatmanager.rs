@@ -201,7 +201,7 @@ pub fn fn_00993bc0(e: &mut Engine, this: Ptr) {
 pub fn fn_00993b60(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ACTOR_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00993bc0(e, this);
+    e.call(0x0099_3bc0, &engine_core::args![this]);
 }
 
 // Translated from 00993850 (decompiled, FalloutNV.exe 1.4.0.525)

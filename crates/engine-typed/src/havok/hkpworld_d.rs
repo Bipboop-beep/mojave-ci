@@ -37,7 +37,6 @@ const QUEUE_ENQUEUE_PREPARED: u32 = 0x00c9_1160;
 /// `00c92a80`: the simulation's time-span call.
 const SPAN_CALL: u32 = 0x00c9_2a80;
 /// The ray casters' destructor and free.
-const RAY_CASTER_BASE_DESTRUCT: u32 = 0x00cf_a860;
 const FREE_OBJECT: u32 = 0x0040_1030;
 /// The base vtable the simple world ray caster's destructor stores.
 const RAY_CASTER_BASE_VTABLE: u32 = 0x010c_3bb8;
@@ -320,7 +319,11 @@ fn free_if_flagged(e: &mut Engine, object: Ptr, flags: u32) {
 /// `flags`. Runs `00cfa860` on the object; when bit 0 of `flags` is set it is freed through the
 /// router (size: the 16-bit word at +4). Returns `this`.
 pub fn ray_caster_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(RAY_CASTER_BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_a860,
+        crate::havok::lifecycle::destruct_4(e, crate::word_as(this))
+    );
     free_if_flagged(e, this, flags);
     this
 }

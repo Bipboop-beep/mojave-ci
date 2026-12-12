@@ -84,8 +84,6 @@ const VTABLE_EXTRA_SECURITRON_FACE: u32 = 0x0101_59b0;
 const EXTRA_HEADING_TARGET_DROP: u32 = 0x0043_5ef0;
 /// `BSString`'s constructor and destructor (`thiscall(string)`) and its assignment from another
 /// (`thiscall(string, source)`).
-const STRING_INIT: u32 = 0x0040_37b0;
-const STRING_DROP: u32 = 0x0040_37d0;
 /// `BSString`'s copy constructor (`thiscall(new string, source)`).
 const STRING_COPY_NEW: u32 = 0x0040_47f0;
 /// The `float` the three-word record starts with (-1.0), the word `0042ce00` answers.
@@ -498,8 +496,22 @@ pub fn weapon_mod_slots_extra_drop(e: &mut Engine, this: u32) {
 /// (`004037b0`). Answers `this`.
 pub fn securitron_face_extra_new(e: &mut Engine, this: u32) -> u32 {
     extra_with_vtable(e, this, KIND_SECURITRON_FACE, VTABLE_EXTRA_SECURITRON_FACE);
-    e.call(STRING_INIT, &args![this.wrapping_add(0x0c)]);
-    e.call(STRING_INIT, &args![this.wrapping_add(0x14)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(
+            e,
+            crate::word_as(this.wrapping_add(0x0c))
+        )
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(
+            e,
+            crate::word_as(this.wrapping_add(0x14))
+        )
+    );
     this
 }
 
@@ -516,8 +528,16 @@ pub fn securitron_face_extra_delete(e: &mut Engine, this: u32, flags: u32) -> u3
 /// (`004037d0`), then `BSExtraData`'s destructor.
 pub fn securitron_face_extra_drop(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VTABLE_EXTRA_SECURITRON_FACE);
-    e.call(STRING_DROP, &args![this.wrapping_add(0x14)]);
-    e.call(STRING_DROP, &args![this.wrapping_add(0x0c)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.wrapping_add(0x14)))
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.wrapping_add(0x0c)))
+    );
     extra_drop(e, this);
 }
 

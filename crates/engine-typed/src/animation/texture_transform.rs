@@ -66,7 +66,6 @@ const DISABLED_TIME: u32 = 0x0109_6324;
 /// `InterlockedDecrement` (import slot).
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The base constructor and member copy, `NiTimeController::SetTarget` and its destructor body.
-const BASE_CONSTRUCTOR: u32 = 0x00a5_7640;
 const SET_TARGET: u32 = 0x00a6_d450;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 /// `NiSprintf` (`cdecl`: buffer, size, format, ...).
@@ -445,7 +444,11 @@ pub fn get_target_float_value(e: &mut Engine, this: Ptr, value: Ptr) {
 /// the index and flag 1, frees the ID, and fills a missing map from the target.
 pub fn construct(e: &mut Engine, this: Ptr, target: u32, map: u32, member: u32) -> Ptr {
     let at = this.addr();
-    e.call(BASE_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7640,
+        crate::dispatch::lifecycle::ni_float_interp_controller_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(at.wrapping_add(MEMBER), member);
     e.mem.set_u32(at, VTABLE);
     e.mem.set_u32(at.wrapping_add(CTRL_ID), 0);

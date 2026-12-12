@@ -40,10 +40,8 @@ const EQUIP_TYPE_NAMES: u32 = 0x0118_69bc;
 /// The first equip type menu icon's form id (0x258, one per type after it).
 const FIRST_ICON_ID: u32 = 0x258;
 /// `BGSMenuIcon::BGSMenuIcon` (`00590210`).
-const MENU_ICON_CTOR: u32 = 0x0059_0210;
 /// `TESSoundFile::SetSoundFile`'s body (`00489100`): copies a C string into the `BSStringT` at
 /// `this + 4`.
-const SET_STRING: u32 = 0x0048_9100;
 /// The data handler (`011c3f2c`) and its `AddFormToDataHandler` (`004603b0`).
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
@@ -206,7 +204,12 @@ pub fn generate_default_menu_icons(e: &mut Engine) {
                 )
                 .addr();
                 icon = if block != 0 {
-                    e.call(MENU_ICON_CTOR, &args![block]).u32()
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0059_0210,
+                        crate::forms::lifecycle::bgsmenuicon_bgsmenuicon(e, crate::word_as(block))
+                    )
+                    .addr()
                 } else {
                     0
                 };
@@ -264,7 +267,15 @@ pub fn generate_default_menu_icons(e: &mut Engine) {
                         crate::word_as(ICON_PATH_SUFFIX)
                     )
                 );
-                e.call(SET_STRING, &args![icon + 0x18, name]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_9100,
+                    crate::forms::lifecycle::tessoundfile_set_sound_file(
+                        e,
+                        crate::word_as(icon + 0x18),
+                        crate::word_as(name)
+                    )
+                );
                 let data_handler = e.global::<u32>(DATA_HANDLER);
                 e.call(ADD_FORM_TO_DATA_HANDLER, &args![data_handler, icon]);
             }

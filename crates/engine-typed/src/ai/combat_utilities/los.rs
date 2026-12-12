@@ -19,7 +19,6 @@ const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_DATA_SET_START: u32 = 0x004a_3da0;
 const PICK_DATA_SET_END: u32 = 0x004a_3eb0;
 const PICK_DATA_SET_FILTER: u32 = 0x004a_3f70;
-const PICK_DATA_SET_COLLECTOR: u32 = 0x004a_3fb0;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const ASIN: u32 = 0x004b_54c0;
 const COS_4E4470: u32 = 0x004e_4470;
@@ -186,7 +185,15 @@ pub fn calculate_projectile_los(
         e.call(RAY_COLLECTOR_CONSTRUCT, &args![collector]);
         e.call(PICK_DATA_CONSTRUCT, &args![pick]);
         e.call(PICK_DATA_SET_FILTER, &args![pick, e.mem.u32(filter)]);
-        e.call(PICK_DATA_SET_COLLECTOR, &args![pick, collector]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3fb0,
+            crate::cell_refs::lifecycle::clear_p_all_collector(
+                e,
+                crate::word_as(pick),
+                crate::word_as(collector)
+            )
+        );
         let start = local(0x41c);
         let end = local(0x428);
         let fraction = local(0x42c);

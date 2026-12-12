@@ -663,7 +663,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                 match input.hold & 3 {
                     0 => e.mem.set_u32(state + STATE_MODE, 0x0d),
                     1 => {
-                        fn_00b45bd0(e, state);
+                        e.call(0x00b4_5bd0, &engine_core::args![state]);
                         e.mem.set_u32(state + STATE_MODE, MODE_CODES);
                     }
                     2 => e.mem.set_u32(state + STATE_MODE, 0x0f),

@@ -839,7 +839,7 @@ pub fn fn_008622a0(e: &mut Engine, this: Ptr<TESSaveLoadGame>) -> u32 {
     if built {
         fn_0085fbd0(e, this);
     }
-    fn_008620f0(e, this);
+    e.call(0x0086_20f0, &engine_core::args![this]);
     e.call(END_FORM_PROCESSING, &args![this]);
     e.set(
         this,
@@ -1043,7 +1043,7 @@ pub fn fn_008627b0(e: &mut Engine, this: Ptr<TESSaveLoadGame>) {
     let saved_allow = e.call(BUFFER_GET_VERSION, &args![this]).u8();
     e.call(BUFFER_SET_VERSION, &args![this, 0u32]);
     let cells: Ptr = Ptr::new(e.mem.alloc(NiTPointerMap::SIZE));
-    fn_00863450(e, cells, HASH_SIZE);
+    e.call(0x0086_3450, &engine_core::args![cells, HASH_SIZE]);
     let now = e.call(CALENDAR_TIME, &args![CALENDAR_OBJECT]).u32();
     let changes = e.get(this, TESSaveLoadGame::m_pChanges);
 

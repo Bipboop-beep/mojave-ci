@@ -23,7 +23,6 @@ const MATERIAL_PROPERTY_RTTI: u32 = 0x011f_4a5c;
 /// `00a57640`: the constructor body `CreateObject` and `CreateClone` run (it stores the
 /// `NiFloatInterpController` vtable); `00a57620`: the member copy `CreateClone` runs; `00aa13e0`:
 /// the Ni allocator.
-const FLOAT_INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a5_7640;
 /// The viewer-string calls: the parent class's `GetViewerStrings`, `NiGetViewerString`, and the
 /// string array's grow and set-at.
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_76c0;
@@ -65,7 +64,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
         );
         return Ptr::new(0);
     }
-    e.call(FLOAT_INTERP_CONTROLLER_CONSTRUCT, &args![object]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7640,
+        crate::dispatch::lifecycle::ni_float_interp_controller_construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, VTABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -94,7 +97,11 @@ pub fn create_object(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::new(0);
     }
-    e.call(FLOAT_INTERP_CONTROLLER_CONSTRUCT, &args![object]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7640,
+        crate::dispatch::lifecycle::ni_float_interp_controller_construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, VTABLE);
     Ptr::new(object)
 }

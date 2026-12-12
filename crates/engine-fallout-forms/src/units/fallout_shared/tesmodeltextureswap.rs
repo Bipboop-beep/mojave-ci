@@ -330,7 +330,8 @@ pub fn tes_model_texture_swap_add_tex_swap(
     if entry == 0 {
         let block = e.call(ALLOCATE, &args![SWAP_ENTRY_SIZE]).u32();
         entry = if block != 0 {
-            fn_0048af10(e, Ptr::new(block)).addr()
+            e.call(0x0048_af10, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };

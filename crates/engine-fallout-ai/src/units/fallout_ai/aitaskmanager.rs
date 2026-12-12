@@ -444,7 +444,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
 pub fn mobile_object_tasklet_data_process(e: &mut Engine, this: Ptr<MobileObjectTaskletData>) {
     e.with_stack(12, |e, buffer| {
         let msg: Ptr<MobileObjectMessage> = buffer.cast();
-        fn_008c8190(e, msg);
+        e.call(0x008c_8190, &engine_core::args![msg]);
         loop {
             if !e.vcall(this.addr() + 0x1c, 0x10, &args![msg]).bool() {
                 e.call(TASKLET_SET_YIELDING, &args![this]);
@@ -513,7 +513,7 @@ pub fn mobile_object_tasklet_data_run_to_completion(
     e.set(this, MobileObjectTaskletData::eType, end_arg);
     e.with_stack(12, |e, buffer| {
         let msg: Ptr<MobileObjectMessage> = buffer.cast();
-        fn_008c8190(e, msg);
+        e.call(0x008c_8190, &engine_core::args![msg]);
         loop {
             if !e.vcall(this.addr() + 0x1c, 0xc, &args![msg]).bool() {
                 return;
@@ -534,7 +534,7 @@ pub fn fn_008c82a0(
     this: Ptr<DetectionTaskData>,
     shared: u32,
 ) -> Ptr<DetectionTaskData> {
-    fn_008c82e0(e, this.cast(), shared);
+    e.call(0x008c_82e0, &engine_core::args![this.cast::<()>(), shared]);
     e.mem.set_u32(this.addr(), VTABLE_DETECTION_TASK_DATA);
     e.set(this, DetectionTaskData::fNumber, 0.0);
     e.set(this, DetectionTaskData::iUpdated, 0);
@@ -610,7 +610,7 @@ pub fn detection_task_data_scalar_deleting_destructor(
 /// one, then runs `83a0`.
 pub fn fn_008c8430(e: &mut Engine, this: Ptr<DetectionTaskData>) {
     e.mem.set_u32(this.addr(), VTABLE_DETECTION_TASK_DATA);
-    fn_008c83a0(e, this.cast());
+    e.call(0x008c_83a0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 008c8450 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -787,7 +787,7 @@ pub fn fn_008c8830(
     this: Ptr<AnimationTaskData>,
     shared: u32,
 ) -> Ptr<AnimationTaskData> {
-    fn_008c82e0(e, this.cast(), shared);
+    e.call(0x008c_82e0, &engine_core::args![this.cast::<()>(), shared]);
     e.mem.set_u32(this.addr(), VTABLE_ANIMATION_TASK_DATA);
     this
 }
@@ -813,7 +813,7 @@ pub fn animation_task_data_scalar_deleting_destructor(
 /// one, then runs `83a0`.
 pub fn fn_008c8890(e: &mut Engine, this: Ptr<AnimationTaskData>) {
     e.mem.set_u32(this.addr(), VTABLE_ANIMATION_TASK_DATA);
-    fn_008c83a0(e, this.cast());
+    e.call(0x008c_83a0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 008c88b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -874,7 +874,7 @@ pub fn fn_008c89a0(
     this: Ptr<ActorUpdateTaskData>,
     shared: u32,
 ) -> Ptr<ActorUpdateTaskData> {
-    fn_008c82e0(e, this.cast(), shared);
+    e.call(0x008c_82e0, &engine_core::args![this.cast::<()>(), shared]);
     e.mem.set_u32(this.addr(), VTABLE_ACTOR_UPDATE_TASK_DATA);
     e.set(this, ActorUpdateTaskData::iUpdated, 0);
     this
@@ -901,7 +901,7 @@ pub fn actor_update_task_data_scalar_deleting_destructor(
 /// ActorUpdate one, then runs `83a0`.
 pub fn fn_008c8a00(e: &mut Engine, this: Ptr<ActorUpdateTaskData>) {
     e.mem.set_u32(this.addr(), VTABLE_ACTOR_UPDATE_TASK_DATA);
-    fn_008c83a0(e, this.cast());
+    e.call(0x008c_83a0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 008c8a20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -958,7 +958,7 @@ pub fn fn_008c8ae0(
     this: Ptr<PackageUpdateTaskData>,
     shared: u32,
 ) -> Ptr<PackageUpdateTaskData> {
-    fn_008c82e0(e, this.cast(), shared);
+    e.call(0x008c_82e0, &engine_core::args![this.cast::<()>(), shared]);
     e.mem.set_u32(this.addr(), VTABLE_PACKAGE_UPDATE_TASK_DATA);
     e.set(this, PackageUpdateTaskData::iPackageUpdated, 0);
     e.set(this, PackageUpdateTaskData::iActorsProcessed, 0);
@@ -986,7 +986,7 @@ pub fn package_update_task_data_scalar_deleting_destructor(
 /// PackageUpdate one, then runs `83a0`.
 pub fn fn_008c8b50(e: &mut Engine, this: Ptr<PackageUpdateTaskData>) {
     e.mem.set_u32(this.addr(), VTABLE_PACKAGE_UPDATE_TASK_DATA);
-    fn_008c83a0(e, this.cast());
+    e.call(0x008c_83a0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 008c8b70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1231,7 +1231,7 @@ pub fn fn_008c9020(
     this: Ptr<ActorsScriptTaskData>,
     shared: u32,
 ) -> Ptr<ActorsScriptTaskData> {
-    fn_008c82e0(e, this.cast(), shared);
+    e.call(0x008c_82e0, &engine_core::args![this.cast::<()>(), shared]);
     e.mem.set_u32(this.addr(), VTABLE_ACTORS_SCRIPT_TASK_DATA);
     e.set(this, ActorsScriptTaskData::iScriptsRun, 0);
     this
@@ -1258,7 +1258,7 @@ pub fn actors_script_task_data_scalar_deleting_destructor(
 /// ActorsScript one, then runs `83a0`.
 pub fn fn_008c9080(e: &mut Engine, this: Ptr<ActorsScriptTaskData>) {
     e.mem.set_u32(this.addr(), VTABLE_ACTORS_SCRIPT_TASK_DATA);
-    fn_008c83a0(e, this.cast());
+    e.call(0x008c_83a0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 008c90a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1327,7 +1327,10 @@ pub fn movement_task_data_constructor(
     this: Ptr<MovementTaskData>,
     task_type: u32,
 ) -> Ptr<MovementTaskData> {
-    fn_008c82e0(e, this.cast(), task_type);
+    e.call(
+        0x008c_82e0,
+        &engine_core::args![this.cast::<()>(), task_type],
+    );
     e.mem.set_u32(this.addr(), VTABLE_MOVEMENT_TASK_DATA);
     e.set(this, MovementTaskData::iUpdated, 0);
     this
@@ -1353,7 +1356,7 @@ pub fn movement_task_data_scalar_deleting_destructor(
 /// destroys the `MobileObjectTaskletData` base.
 pub fn movement_task_data_destructor(e: &mut Engine, this: Ptr<MovementTaskData>) {
     e.mem.set_u32(this.addr(), VTABLE_MOVEMENT_TASK_DATA);
-    fn_008c83a0(e, this.cast());
+    e.call(0x008c_83a0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 008c91f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1433,7 +1436,10 @@ pub fn ai_task_manager_constructor(e: &mut Engine, this: Ptr) -> Ptr {
 /// order.
 // open: compiler SEH cleanup path.
 pub fn ai_task_manager_destructor(e: &mut Engine, this: Ptr) {
-    ai_task_message_pool_destructor(e, Ptr::new(this.addr() + 0x174));
+    e.call(
+        0x008c_a350,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x174)],
+    );
     movement_task_data_destructor(e, Ptr::new(this.addr() + 0x138));
     fn_008c9080(e, Ptr::new(this.addr() + 0xf8));
     fn_008c8a00(e, Ptr::new(this.addr() + 0xbc));
@@ -1599,7 +1605,7 @@ fn actor_at(e: &mut Engine, index: u32) -> u32 {
 /// (`008ca010`) to the tasklet.
 fn push_count_message(e: &mut Engine, tasklet: Ptr, count: u32) {
     e.with_stack(12, |e, item| {
-        task_queue_item_new(e, item, count);
+        e.call(0x008c_9a20, &engine_core::args![item, count]);
         ai_task_queue_push(e, tasklet, item);
     });
 }
@@ -1609,7 +1615,7 @@ fn push_count_message(e: &mut Engine, tasklet: Ptr, count: u32) {
 fn push_mob_message(e: &mut Engine, tasklet: Ptr, index: u32) {
     let actor = actor_at(e, index);
     e.with_stack(12, |e, item| {
-        task_queue_item_existing(e, item, actor);
+        e.call(0x008c_9a50, &engine_core::args![item, actor]);
         ai_task_queue_push(e, tasklet, item);
     });
 }
@@ -1853,7 +1859,8 @@ pub fn ai_task_thread_manager_add_thread(e: &mut Engine, this: Ptr, processor: u
     let constructed = if thread.is_null() {
         Ptr::NULL
     } else {
-        ai_task_thread_constructor(e, thread, processor)
+        e.call(0x008c_9bd0, &engine_core::args![thread, processor])
+            .ptr()
     };
     e.mem
         .set_u32(this.addr() + count as u32 * 4, constructed.addr());
@@ -1960,7 +1967,7 @@ pub fn ai_task_queue_push(e: &mut Engine, this: Ptr, item: Ptr) {
 /// virtual `Push` slot at +4.
 pub fn ai_task_queue_push_end(e: &mut Engine, this: Ptr) {
     e.with_stack(12, |e, msg| {
-        fn_008c8190(e, msg.cast());
+        e.call(0x008c_8190, &engine_core::args![msg.cast::<()>()]);
         e.vcall(this.addr() + 0x1c, 4, &args![msg]);
     });
 }
@@ -2038,10 +2045,10 @@ pub fn common_message_queue_constructor(e: &mut Engine, this: Ptr, allocator: Pt
 pub fn common_message_queue_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0108_5844);
     e.with_stack(12, |e, msg| {
-        fn_008c8190(e, msg.cast());
+        e.call(0x008c_8190, &engine_core::args![msg.cast::<()>()]);
         while e.call(0x006e_c390, &args![this, msg]).bool() {}
     });
-    message_queue_destructor(e, this);
+    e.call(0x008c_a500, &engine_core::args![this]);
 }
 
 // Translated from 008ca500 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2187,7 +2194,7 @@ pub fn mobile_message_queue_do_try_pop(e: &mut Engine, this: Ptr, out: Ptr) -> b
 /// is not translated.
 // open: compiler exception frame (FS:[0] chain) around the node array construction.
 pub fn ai_task_message_pool_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    message_pool_base_constructor(e, this);
+    e.call(0x008c_a800, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), VTABLE_MESSAGE_POOL);
     e.call(
         VECTOR_CONSTRUCTOR_ITERATOR,

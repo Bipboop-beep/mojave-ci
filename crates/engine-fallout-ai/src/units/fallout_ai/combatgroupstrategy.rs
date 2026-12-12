@@ -225,7 +225,7 @@ pub fn fn_0098ff80(
     this: Ptr<CombatGroupStrategy>,
     strategy_type: u32,
 ) -> Ptr<CombatGroupStrategy> {
-    fn_0098ffb0(e, this, strategy_type);
+    e.call(0x0098_ffb0, &engine_core::args![this, strategy_type]);
     e.mem.set_u32(this.addr(), VTABLE_FLANK);
     this
 }
@@ -249,7 +249,7 @@ pub fn fn_0098ffe0(
     this: Ptr<CombatGroupStrategy>,
     strategy_type: u32,
 ) -> Ptr<CombatGroupStrategy> {
-    fn_0098ffb0(e, this, strategy_type);
+    e.call(0x0098_ffb0, &engine_core::args![this, strategy_type]);
     e.mem.set_u32(this.addr(), VTABLE_FALL_BACK);
     this
 }
@@ -261,7 +261,7 @@ pub fn fn_00990010(
     this: Ptr<CombatGroupStrategy>,
     strategy_type: u32,
 ) -> Ptr<CombatGroupStrategy> {
-    fn_0098ffb0(e, this, strategy_type);
+    e.call(0x0098_ffb0, &engine_core::args![this, strategy_type]);
     e.mem.set_u32(this.addr(), VTABLE_AMBUSH);
     this
 }
@@ -273,7 +273,7 @@ pub fn fn_00990040(
     this: Ptr<CombatGroupStrategy>,
     strategy_type: u32,
 ) -> Ptr<CombatGroupStrategy> {
-    fn_0098ffb0(e, this, strategy_type);
+    e.call(0x0098_ffb0, &engine_core::args![this, strategy_type]);
     e.mem.set_u32(this.addr(), VTABLE_ADVANCE);
     this
 }
@@ -398,8 +398,14 @@ pub fn fn_00990320(
     e.mem.set_u32(base + DATA_MIN_DETECTION, i32::MAX as u32);
     e.mem.set_u32(base + DATA_MAX_DETECTION, i32::MIN as u32);
     e.set(this, CombatGroupData::fMemberHealthPercentage, 0.0);
-    fn_00990ef0(e, this.byte_add(DATA_RANGED_MEMBERS));
-    fn_00990ef0(e, this.byte_add(DATA_MELEE_MEMBERS));
+    e.call(
+        0x0099_0ef0,
+        &engine_core::args![this.byte_add(DATA_RANGED_MEMBERS)],
+    );
+    e.call(
+        0x0099_0ef0,
+        &engine_core::args![this.byte_add(DATA_MELEE_MEMBERS)],
+    );
     let count = fn_00990890(e, group.cast());
     for index in 0..count {
         let actor = e.call(GROUP_MEMBER_ACTOR, &args![group, index]).u32();

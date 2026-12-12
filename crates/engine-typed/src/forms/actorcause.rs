@@ -43,7 +43,6 @@ const FLOAT_MAX: u32 = 0x0106_73a0;
 /// `DetectionState::SaveGame` (engine map), `thiscall`, `RET 4`.
 const DETECTION_STATE_SAVE: u32 = 0x008d_7070;
 /// `004300a0` (unit `run_00430000`): sets a float to 0.
-const FLOAT_ZERO: u32 = 0x0043_00a0;
 /// `00435de0` (`thiscall`, `RET 4`): stores the float argument at `this`.
 const FLOAT_SET: u32 = 0x0043_5de0;
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the item whose word is at the given address to the list.
@@ -208,7 +207,11 @@ pub fn actor_cause_save_game(e: &mut Engine, this: Ptr, buffer: u32) {
 pub fn fn_0066e590(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0xc));
-    e.call(FLOAT_ZERO, &args![base + 0x18]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(e, crate::word_as(base + 0x18))
+    );
     e.mem.set_u32(base, 0);
     e.mem.set_u32(base + 4, 0);
     e.mem.set_u8(base + 0x1e, 0);

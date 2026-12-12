@@ -331,10 +331,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[1], name);
         ret(a[1])
     });
-    e.register(0x0040_37d0, |e, a| {
-        e.mem.set_u32(a[0], 0);
-        ret(0)
-    });
     e.register(0x0055_d520, |_, a| ret(a[0] ^ 0x4e4e_0000));
     e.register(0x005a_c750, |_, _| ret(0));
     // Two effect items exclude each other when their first words are the same (a byte, as above).

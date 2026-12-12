@@ -100,12 +100,10 @@ const BASE_SPELL_LIST: u32 = 0x7c;
 /// 4 before the word [`EXTENDS_ANY`] is compared with.
 const ALCHEMY_9C: u32 = 0x9c;
 
-const EFFECT_HAS_STARTED: u32 = 0x0082_4060;
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// An effect item's actor value (thiscall), [`NO_ACTOR_VALUE`] without one.
 const ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 /// `SpellDispelData`'s constructor (thiscall).
-const DISPEL_DATA_CONSTRUCT: u32 = 0x0082_4340;
 /// Lists (thiscall): the removal of an item (its address), and the address `+4`.
 const LIST_REMOVE: u32 = 0x0090_5330;
 const ADDRESS_PLUS_4: u32 = 0x0071_7e50;
@@ -603,7 +601,11 @@ fn needs_update(e: &mut Engine, effect: u32) -> bool {
         0x0080_4b30,
         crate::magic::active_effect::fn_00804b30(e, crate::word_as(kind))
     ) || !setting_has(e, effect, SETTING_FLAG_2)
-        || !e.call(EFFECT_HAS_STARTED, &args![effect]).bool()
+        || !(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0082_4060,
+            crate::dispatch::lifecycle::get_field_11(e, crate::word_as(effect))
+        ) != 0)
         || has_flag_80(e, effect)
         || displacement_of(e, effect) != 0
 }
@@ -745,7 +747,14 @@ pub fn queue_dispel(e: &mut Engine, this: Ptr<MagicTarget>, spell: u32, caster: 
     let data: Ptr<SpellDispelData> = if block.is_null() {
         Ptr::NULL
     } else {
-        Ptr::new(e.call(DISPEL_DATA_CONSTRUCT, &args![block]).u32())
+        Ptr::new(
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0082_4340,
+                crate::forms::lifecycle::weather_entry_construct(e, crate::word_as(block))
+            )
+            .addr(),
+        )
     };
     e.set(data, SpellDispelData::spell, spell);
     e.set(data, SpellDispelData::caster, caster);

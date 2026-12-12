@@ -261,8 +261,13 @@ pub fn fn_00504cc0(e: &mut Engine, this: Ptr, other: u32) {
         let name = e.call(NAME_TEXT, &args![theirs]).u32();
         e.call(0x0048_9100, &args![base + 0x164 + index * 0xc, name]);
     }
-    if fn_00504e40(e, Ptr::new(cast)) != 0 {
-        let form = fn_00504e40(e, Ptr::new(cast));
+    if e.call(0x0050_4e40, &engine_core::args![Ptr::<()>::new(cast)])
+        .u32()
+        != 0
+    {
+        let form = e
+            .call(0x0050_4e40, &engine_core::args![Ptr::<()>::new(cast)])
+            .u32();
         let value = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
         e.mem.set_u32(base + 0x218, value);
     } else {
@@ -339,7 +344,10 @@ pub fn fn_00504e80(e: &mut Engine, this: Ptr, other: u32) -> bool {
     }
     let id = e.mem.u32(base + 0x218);
     let form = e.call(LOOKUP_FORM, &args![id]).u32();
-    if form != fn_00504e40(e, Ptr::new(cast)) {
+    if form
+        != e.call(0x0050_4e40, &engine_core::args![Ptr::<()>::new(cast)])
+            .u32()
+    {
         return true;
     }
     let theirs = e

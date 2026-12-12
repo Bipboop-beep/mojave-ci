@@ -92,10 +92,12 @@ pub fn fn_004fbfe0(e: &mut Engine, this: Ptr, other: Ptr) {
         SET_SOUND_LOOP,
         &args![this.addr().wrapping_sub(FORM_PART_OFFSET), sound_loop],
     );
-    fn_004fc060(
-        e,
-        Ptr::new(this.addr() + DATA_OFFSET_IN_FORM_PART),
-        Ptr::new(source.addr() + DATA_OFFSET),
+    e.call(
+        0x004f_c060,
+        &engine_core::args![
+            Ptr::<()>::new(this.addr() + DATA_OFFSET_IN_FORM_PART),
+            Ptr::<()>::new(source.addr() + DATA_OFFSET)
+        ],
     );
     e.call(COPY_ALL_COMPONENTS, &args![this, form_part(source)]);
 }

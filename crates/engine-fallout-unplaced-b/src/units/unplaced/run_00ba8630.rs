@@ -139,7 +139,8 @@ pub fn fn_00ba86c0(
 pub fn fn_00ba86f0(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     let block = e.call(NI_ALLOCATE, &args![OBJECT_SIZE]).u32();
     let clone = if block != 0 {
-        fn_00ba8630(e, Ptr::new(block)).addr()
+        e.call(0x00ba_8630, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };

@@ -1060,7 +1060,15 @@ fn prepare_ray(e: &mut Engine, actor: u32, frame: RayFrame, from: u32, to: u32) 
     let filter = e.mem.u32(frame.filter);
     e.call(0x004a_3f70, &args![frame.ray, filter]);
     e.call(0x004a_3a70, &args![frame.collector]);
-    e.call(0x004a_3fb0, &args![frame.ray, frame.collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3fb0,
+        crate::cell_refs::lifecycle::clear_p_all_collector(
+            e,
+            crate::word_as(frame.ray),
+            crate::word_as(frame.collector)
+        )
+    );
 }
 
 /// The prepared ray cast through the player's cell's physics world (slot 0xc8).

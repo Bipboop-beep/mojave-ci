@@ -23,7 +23,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// Unnamed in the engine map (`thiscall`, one word): the scalar deleting destructor over
 /// [`fn_00864100`]: `operator delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00864130(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00864100(e, this);
+    e.call(0x0086_4100, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

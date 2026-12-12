@@ -61,8 +61,6 @@ const SPRINTF_S: u32 = 0x0040_6d00;
 const STRCAT: u32 = 0x00ec_6380;
 /// `BSStringT`: its constructor, destructor, set (`thiscall`: text, 0) and format (cdecl: string,
 /// format, words).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The file name's split (cdecl: path, the two parts) and the archive look-up (cdecl: a flag, the
@@ -104,7 +102,6 @@ const SOURCE_FILE_NAME: u32 = 0x0106_5720;
 /// `TESRace::GetFaceGenData` (`thiscall`: NPC, data, sex, 1); the round (`00406ce0`, cdecl: a float,
 /// `ST0`) and `_ftol2`.
 const FACE_GEN_DATA_SIZE: u32 = 0xf0;
-const DATA_CONSTRUCT: u32 = 0x005d_d590;
 const DATA_DESTRUCT: u32 = 0x005d_d6f0;
 const NPC_SEX: u32 = 0x005f_0cc0;
 const RACE_FACE_GEN_DATA: u32 = 0x0061_41f0;
@@ -491,7 +488,11 @@ pub fn low_lod_file(e: &mut Engine, out: u32, name: u32) -> u32 {
         let first_word = string + 0x10;
         let copy = string + 0x18;
         let formatted = copy + 0x108;
-        e.call(STRING_CONSTRUCT, &args![string]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37b0,
+            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
+        );
         let answer = if name == 0 {
             0
         } else {
@@ -549,7 +550,11 @@ pub fn low_lod_file(e: &mut Engine, out: u32, name: u32) -> u32 {
                 }
             }
         };
-        e.call(STRING_DESTRUCT, &args![string]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(string))
+        );
         answer
     })
 }
@@ -658,7 +663,11 @@ pub fn queue_face(e: &mut Engine, npc: u32, a2: u32, a3: u32) {
         );
         e.with_stack(FACE_GEN_DATA_SIZE, |e, data| {
             let data = data.addr();
-            e.call(DATA_CONSTRUCT, &args![data]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_d590,
+                crate::scripts::lifecycle::tesscriptfunctions_construct_2(e, crate::word_as(data))
+            );
             let sex = e.call(NPC_SEX, &args![npc]).u32();
             let race = e.call(NPC_RACE, &args![npc]).u32();
             e.call(RACE_FACE_GEN_DATA, &args![race, npc, data, sex, 1u32]);
@@ -787,7 +796,11 @@ fn queue_from_data(e: &mut Engine, npc: u32, data: u32, a2: u32, a3: u32) {
             {
                 continue;
             }
-            e.call(STRING_CONSTRUCT, &args![string]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37b0,
+                crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
+            );
             let texture = slot(e, textures, index);
             textures_path(e, part_buffer, texture);
             queue_texture(e, part_buffer, a2, a3);
@@ -829,7 +842,11 @@ fn queue_from_data(e: &mut Engine, npc: u32, data: u32, a2: u32, a3: u32) {
                 );
                 queue_texture(e, second_extra, a2, a3);
             }
-            e.call(STRING_DESTRUCT, &args![string]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(string))
+            );
         }
 
         for index in 0..8u32 {

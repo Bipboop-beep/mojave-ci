@@ -1433,7 +1433,7 @@ fn rebuild_head(e: &mut Engine, reference: u32) {
     }
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, reference));
     e.vcall(process, VSLOT_PROCESS_58, &args![]);
-    tes_npc_clear_head(e, Ptr::new(base_form));
+    e.call(0x005d_d560, &engine_core::args![Ptr::<()>::new(base_form)]);
     e.with_stack(8, |e, outputs| {
         e.call(
             TES_NPC_INIT_HEAD,
@@ -1448,7 +1448,7 @@ fn rebuild_head(e: &mut Engine, reference: u32) {
         );
     });
     e.with_stack(0xf0, |e, face_gen| {
-        fn_005dd590(e, face_gen);
+        e.call(0x005d_d590, &engine_core::args![face_gen]);
         let race = e.call(TES_NPC_GET_RACE, &args![base_form]).u32();
         e.call(
             TES_RACE_GET_FACE_GEN_DATA,

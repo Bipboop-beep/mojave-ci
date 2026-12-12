@@ -114,7 +114,7 @@ pub fn fn_004bc450(e: &mut Engine, this: Ptr<SceneObject>, source: Ptr) {
     for (index, word) in words.into_iter().enumerate() {
         e.mem.set_u32(target + 4 * index as u32, word);
     }
-    fn_004bc480(e, this, 1);
+    e.call(0x004b_c480, &engine_core::args![this, 1u32]);
 }
 
 // Translated from 004bc480 (decompiled, FalloutNV.exe 1.4.0.525)

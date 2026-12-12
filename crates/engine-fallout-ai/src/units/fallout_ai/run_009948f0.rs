@@ -265,7 +265,7 @@ pub fn fn_00994bd0(e: &mut Engine, this: Ptr, controller: u32, make_debug_window
         let accepts = e.vcall(goal, 0x0, &args![p + 0x205c]).u8() != 0;
         if accepts {
             let plan = e.with_stack(0xe4, |e, node| {
-                fn_00994e60(e, node, p + 0x205c);
+                e.call(0x0099_4e60, &engine_core::args![node, p + 0x205c]);
                 let mut list = e.call(GOAL_LIST, &args![goal]).u32();
                 while has_item(e, list) {
                     let item_slot =

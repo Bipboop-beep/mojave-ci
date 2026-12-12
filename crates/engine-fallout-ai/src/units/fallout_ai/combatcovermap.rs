@@ -181,7 +181,7 @@ pub fn fn_009837b0(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 pub fn fn_00983820(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_TMAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00983880(e, this);
+    e.call(0x0098_3880, &engine_core::args![this]);
 }
 
 // Translated from 00983880 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -423,7 +423,7 @@ pub fn fn_00982d10(e: &mut Engine, this: Ptr) {
         }
     }
     e.call(POINTER_DESTRUCT, &args![pointer]);
-    fn_00983700(e, this);
+    e.call(0x0098_3700, &engine_core::args![this]);
 }
 
 // Translated from 00982df0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -600,7 +600,7 @@ pub fn fn_00983280(e: &mut Engine, this: Ptr, owner: u32, second: u32) {
 /// +0x14..+0x16 and a null `NiPointer` at +0x18 (`00633c90(0)`). Returns
 /// `this`.
 pub fn fn_00983380(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_009836d0(e, this);
+    e.call(0x0098_36d0, &engine_core::args![this]);
     let base = this.addr();
     e.mem.set_u32(base + 0x10, 0);
     e.mem.set_u8(base + 0x14, 0);

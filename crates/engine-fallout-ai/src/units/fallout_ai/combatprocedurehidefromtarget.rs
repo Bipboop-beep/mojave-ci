@@ -221,7 +221,7 @@ pub fn scalar_deleting_destructor(
     this: Ptr<CombatProcedureHideFromTarget>,
     flags: u32,
 ) -> Ptr<CombatProcedureHideFromTarget> {
-    fn_009d6120(e, this.cast());
+    e.call(0x009d_6120, &engine_core::args![this.cast::<()>()]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -428,7 +428,9 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureHideFromTarget>) {
                         }
                     }
                 }
-                let stamp = fn_009d6730(e, combat_state, ebp - 0x128);
+                let stamp = e
+                    .call(0x009d_6730, &engine_core::args![combat_state, ebp - 0x128])
+                    .u32();
                 let cover_time = e.call(TIMESTAMP_TIME, &args![stamp]).f64();
                 if x87_load32(settled) < cover_time {
                     give_up(e);

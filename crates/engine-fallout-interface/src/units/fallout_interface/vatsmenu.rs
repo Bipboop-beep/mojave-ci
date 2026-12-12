@@ -6282,7 +6282,11 @@ fn reset_part(e: &mut Engine, part: u32) {
 /// frame slot `slot`.
 fn new_target(e: &mut Engine, slot: u32) -> u32 {
     let block = e.call(ALLOCATE, &args![0x24u32]).u32();
-    let target = if block != 0 { fn_007f6900(e, block) } else { 0 };
+    let target = if block != 0 {
+        e.call(0x007f_6900, &engine_core::args![block]).u32()
+    } else {
+        0
+    };
     e.mem.set_u32(slot, target);
     target
 }

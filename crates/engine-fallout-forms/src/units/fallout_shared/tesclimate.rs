@@ -154,7 +154,8 @@ pub fn tes_climate_make_default(e: &mut Engine, this: Ptr<TESClimate>) {
     e.call(LIST_REMOVE_ALL_00470470, &args![base + 0x30]);
     let block = e.call(ALLOCATE, &args![0xcu32]).u32();
     let entry = if block != 0 {
-        fn_00824340(e, Ptr::new(block)).addr()
+        e.call(0x0082_4340, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };

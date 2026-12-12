@@ -322,7 +322,10 @@ pub fn fn_00559260(
             if e.vcall(this.addr(), MAP_SLOT_IS_KEYS_EQUAL, &args![key, item_key])
                 .bool()
             {
-                fn_00559900(e, Ptr::new(item + 8), value.cast());
+                e.call(
+                    0x0055_9900,
+                    &engine_core::args![Ptr::<()>::new(item + 8), value.cast::<()>()],
+                );
                 e.call(QUEUED_ATTACH_DESTRUCT, &args![value]);
                 return;
             }
@@ -371,7 +374,10 @@ pub fn fn_005593a0(
     let item = e.mem.u32(position.addr());
     let key = e.mem.u32(item + 4);
     e.mem.set_u32(key_out.addr(), key);
-    fn_00559900(e, value_out.cast(), Ptr::new(item + 8));
+    e.call(
+        0x0055_9900,
+        &engine_core::args![value_out.cast::<()>(), Ptr::<()>::new(item + 8)],
+    );
     let next = e.mem.u32(item);
     if next != 0 {
         e.mem.set_u32(position.addr(), next);
@@ -577,7 +583,7 @@ pub fn fn_00559900(
 /// `fn_00559460`, then frees the array when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn fn_00559940(e: &mut Engine, this: Ptr<NiTArray>, flags: u32) -> Ptr<NiTArray> {
-    fn_00559460(e, this);
+    e.call(0x0055_9460, &engine_core::args![this]);
     free_if_requested(e, this.cast(), flags);
     this
 }
@@ -735,7 +741,10 @@ pub fn fn_00559c30(e: &mut Engine, this: Ptr<NiTPointerList>) {
     while node != 0 {
         let current = node;
         node = e.mem.u32(node);
-        fn_00559c90(e, this, Ptr::new(current));
+        e.call(
+            0x0055_9c90,
+            &engine_core::args![this, Ptr::<()>::new(current)],
+        );
     }
     e.set(this, NiTPointerList::m_uiCount, 0);
     e.set(this, NiTPointerList::m_pkHead, 0);
@@ -810,7 +819,7 @@ pub fn fn_00559df0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 /// destructor` (Xbox PDB): runs the base destructor `fn_00559df0`, then
 /// frees the map when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00559e20(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_00559df0(e, this);
+    e.call(0x0055_9df0, &engine_core::args![this]);
     free_if_requested(e, this.cast(), flags);
     this
 }
@@ -864,7 +873,10 @@ pub fn fn_00559f20(
         e.mem.set_u32(value.addr(), value_child);
         e.mem.set_u32(value.addr() + 4, value_node);
         e.mem.set_u32(value.addr() + 8, value_flag);
-        fn_00559900(e, Ptr::new(item.addr() + 8), value.cast());
+        e.call(
+            0x0055_9900,
+            &engine_core::args![Ptr::<()>::new(item.addr() + 8), value.cast::<()>()],
+        );
         e.call(QUEUED_ATTACH_DESTRUCT, &args![value]);
     });
 }
@@ -876,7 +888,7 @@ pub fn fn_00559f20(
 pub fn fn_00559f90(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), NI_T_MAP_QUEUED_ATTACH_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00559ff0(e, this);
+    e.call(0x0055_9ff0, &engine_core::args![this]);
 }
 
 // Translated from 00559ff0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -907,8 +919,11 @@ pub fn fn_0055a020(e: &mut Engine, this: Ptr<NiTPointerMap>) -> Ptr {
 /// not translated.
 pub fn fn_0055a040(e: &mut Engine, this: Ptr<NiTPointerMap>, item: Ptr) {
     e.with_stack(12, |e, empty| {
-        fn_0055a0c0(e, empty.cast(), 0);
-        fn_00559900(e, Ptr::new(item.addr() + 8), empty.cast());
+        e.call(0x0055_a0c0, &engine_core::args![empty.cast::<()>(), 0u32]);
+        e.call(
+            0x0055_9900,
+            &engine_core::args![Ptr::<()>::new(item.addr() + 8), empty.cast::<()>()],
+        );
         e.call(QUEUED_ATTACH_DESTRUCT, &args![empty]);
     });
     fn_0055a1e0(e, this.byte_add(0x0c), item);
@@ -931,7 +946,7 @@ pub fn fn_0055a0c0(e: &mut Engine, this: Ptr<QueuedAttach>, _unused_1: u32) -> P
 /// deleting destructor` (Xbox PDB): runs the base destructor `fn_00559ff0`,
 /// then frees the map when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0055a130(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_00559ff0(e, this);
+    e.call(0x0055_9ff0, &engine_core::args![this]);
     free_if_requested(e, this.cast(), flags);
     this
 }
@@ -944,7 +959,8 @@ pub fn fn_0055a130(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<
 pub fn fn_0055a160(e: &mut Engine, _this: Ptr) -> Ptr {
     let block = e.call(ALLOCATE, &args![0x14u32]).u32();
     if block != 0 {
-        fn_0055a220(e, Ptr::new(block))
+        e.call(0x0055_a220, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     } else {
         Ptr::new(0)
     }

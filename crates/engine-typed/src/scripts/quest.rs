@@ -80,11 +80,8 @@ pub(super) fn low_u16(word: u32) -> u16 {
 // ---- Callees (by exe address) -----------------------------------------------------------
 
 /// `TESIcon` base constructor (`00402c20`).
-const ICON_CONSTRUCT: u32 = 0x0040_2c20;
 /// `TESFullName` base constructor (`00402d00`).
-const FULL_NAME_CONSTRUCT: u32 = 0x0040_2d00;
 /// The `BSStringT<char>` constructor (`004037b0`).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 /// Writes `TESForm::cFormType` (`004f15a0`, one stack word).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// `this + 0x3c`, the address of the quest data (`005a8080`).
@@ -109,7 +106,6 @@ const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 /// (`004037d0`), the condition list (`006808b0`), the two lists (`0046ffb0`),
 /// `TESFullName` (`00591300`), `TESIcon` (`00402c40`) and `TESForm`
 /// (`00483630`), all `thiscall` with no stack words.
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 
 /// `""` in `.rdata` (`01011584`).
 const EMPTY_TEXT: u32 = 0x0101_1584;
@@ -181,8 +177,16 @@ pub fn fn_0060c4b0(e: &mut Engine, this: Ptr<TESQuest>) -> Ptr<TESQuest> {
         0x0048_cc50,
         crate::forms::component_parts::scriptable_form_construct(e, crate::word_as(base + 0x18))
     );
-    e.call(ICON_CONSTRUCT, &args![base + 0x24]);
-    e.call(FULL_NAME_CONSTRUCT, &args![base + 0x30]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2c20,
+        crate::magic::lifecycle::tes_icon_construct(e, crate::word_as(base + 0x24))
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x30))
+    );
     e.mem.set_u32(base, TES_QUEST_VTABLE);
     e.mem.set_u32(base + 0x18, SCRIPTABLE_FORM_VTABLE);
     e.mem.set_u32(base + 0x24, ICON_VTABLE);
@@ -203,7 +207,11 @@ pub fn fn_0060c4b0(e: &mut Engine, this: Ptr<TESQuest>) -> Ptr<TESQuest> {
         0x0068_0890,
         crate::forms::conditions::construct(e, crate::word_as(base + CONDITIONS))
     );
-    e.call(STRING_CONSTRUCT, &args![base + EDITOR_ID]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(base + EDITOR_ID))
+    );
     e.call(SET_FORM_TYPE, &args![this, u32::from(FORM_TYPE_QUEST)]);
     e.set(this, TESQuest::pScriptLocals, 0u32);
     typed_call!(FAMILY, 0x0060_c740, fn_0060c740(e, this));
@@ -587,7 +595,11 @@ pub fn fn_0060c660(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(t + 0x24, ICON_VTABLE);
     e.mem.set_u32(t + 0x30, FULL_NAME_VTABLE);
     typed_call!(FAMILY, 0x0060_c760, fn_0060c760(e, this));
-    e.call(STRING_DESTRUCT, &args![t + EDITOR_ID]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(t + EDITOR_ID))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0068_08b0,

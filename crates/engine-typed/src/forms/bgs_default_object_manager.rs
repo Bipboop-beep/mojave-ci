@@ -36,7 +36,6 @@ const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `00401680` (`ECX` = file): whether the file's data needs its byte order swapped.
-const NEEDS_SWAP: u32 = 0x0040_1680;
 /// The `DATA` chunk code.
 const CHUNK_DATA: u32 = 0x4154_4144;
 /// The release build's logging stub (`005b5e40`) and its message.
@@ -193,7 +192,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 GET_CHUNK_DATA_SIZED,
                 &args![file, base + OBJECTS_OFFSET, 0x88u32],
             );
-            if e.call(NEEDS_SWAP, &args![file]).bool() {
+            if (typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1680,
+                crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                    e,
+                    crate::word_as(file)
+                )
+            ) != 0)
+            {
                 for index in 0..OBJECT_COUNT {
                     let at = base + OBJECTS_OFFSET + index * 4;
                     let word = e.mem.u32(at);

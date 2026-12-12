@@ -26,7 +26,6 @@ const ZERO: u32 = 0x0101_2060;
 const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
 /// `0056e090` (unnamed in the engine map): `thiscall`, plain `RET`; constructs the 0x60-byte
 /// record `00622d60` keeps on its stack.
-const RECORD_CONSTRUCT: u32 = 0x0056_e090;
 /// `0056e120` (unnamed in the engine map): `thiscall`, plain `RET`; run on `record + 0x20`.
 const RECORD_MEMBER_CONSTRUCT: u32 = 0x0056_e120;
 /// `0056ea90` (unnamed in the engine map): `thiscall`, plain `RET`; the record's destructor.
@@ -83,7 +82,11 @@ pub fn decal_caster_init(e: &mut Engine, this: Ptr, radius: f32, source: u32) {
     e.with_stack(0xb4 + 0x10, |e, raw| {
         let ebp = (raw.addr().wrapping_add(0xb4 + 0xf)) & !0xf;
         let record = ebp.wrapping_sub(0x90);
-        e.call(RECORD_CONSTRUCT, &args![record]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e090,
+            crate::cell_refs::lifecycle::tesobjectrefr_query_2(e, crate::word_as(record))
+        );
         let filter = ebp.wrapping_sub(0x94);
         typed_call!(
             crate::dispatch::FAMILY,

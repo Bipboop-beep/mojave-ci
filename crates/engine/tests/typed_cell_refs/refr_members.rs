@@ -289,12 +289,6 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(RELEASED, held);
         Ret::default()
     });
-    e.register(0x0057_c590, |e, a| {
-        count(e, C_LIST_ADD);
-        let held = e.mem.u32(a[1]);
-        e.mem.set_u32(a[0], held);
-        Ret::default()
-    });
 }
 
 /// `n` bytes of `0x6b`.

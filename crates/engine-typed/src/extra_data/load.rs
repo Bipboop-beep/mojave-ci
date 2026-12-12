@@ -31,7 +31,6 @@ const FILE_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPS: u32 = 0x299;
 /// The byte swaps: a word, the word at +4, two words.
 const SWAP_WORD_AT: u32 = 0x0050_3210;
-const SWAP_TWO_WORDS: u32 = 0x0046_2230;
 /// The log (overridable: by address).
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const MESSAGE_BAD_RAGDOLL: u32 = 0x0101_45ac;
@@ -636,7 +635,14 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
             });
             file_bytes(e, file, data, 8);
             if file_swaps(e, file) {
-                e.call(SWAP_TWO_WORDS, &args![data]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_2230,
+                    crate::forms::lifecycle::tesdatahandler_invoke_swap_word(
+                        e,
+                        crate::word_as(data)
+                    )
+                );
             }
             add_head(e, extra.wrapping_add(EXTRA_PAYLOAD), data);
         }
@@ -753,7 +759,14 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
             });
             file_bytes(e, file, data, 8);
             if file_swaps(e, file) {
-                e.call(SWAP_TWO_WORDS, &args![data]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_2230,
+                    crate::forms::lifecycle::tesdatahandler_invoke_swap_word(
+                        e,
+                        crate::word_as(data)
+                    )
+                );
             }
             typed_call!(
                 FAMILY,

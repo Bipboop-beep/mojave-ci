@@ -1676,7 +1676,7 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
                 .bool()
         {
             let timer = e.call(IDLE_TIMER_GET, &[]).u32();
-            fn_007d5120(e, Ptr::new(timer));
+            e.call(0x007d_5120, &engine_core::args![Ptr::<()>::new(timer)]);
             screenshot_shown = true;
             set_float(e, screenshot_tile, TRAIT_0FA9, 0.0, true);
         } else {
@@ -1705,8 +1705,12 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
                 let blank_text = frame.addr() + 8;
                 e.mem.write(blank_text, &blank);
                 e.call(STRING_CONSTRUCT, &args![text_object]);
-                let title = fn_007d5140(e, Ptr::new(entry));
-                let level = fn_007d5160(e, Ptr::new(entry));
+                let title = e
+                    .call(0x007d_5140, &engine_core::args![Ptr::<()>::new(entry)])
+                    .u32();
+                let level = e
+                    .call(0x007d_5160, &engine_core::args![Ptr::<()>::new(entry)])
+                    .u32();
                 let level_text = setting_text(e, SETTING_011D3B2C);
                 e.call(
                     STRING_FORMAT,
@@ -1724,7 +1728,9 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text_object));
                 set_string(e, level_tile, TRAIT_0FC4, characters, true);
                 level_shown = true;
-                let play_time = fn_007d5180(e, Ptr::new(entry));
+                let play_time = e
+                    .call(0x007d_5180, &engine_core::args![Ptr::<()>::new(entry)])
+                    .u32();
                 let play_time_text = setting_text(e, SETTING_011D3954);
                 e.call(
                     STRING_FORMAT,
@@ -2852,7 +2858,7 @@ pub fn start_menu_initialize_save_load_list_item(e: &mut Engine, tile: Ptr, entr
         e.with_stack(0x1c, |e, frame| {
             let text_object = frame.addr() + 8;
             e.call(STRING_CONSTRUCT, &args![text_object]);
-            let number = fn_007d6950(e, entry);
+            let number = e.call(0x007d_6950, &engine_core::args![entry]).u32();
             e.call(
                 STRING_FORMAT,
                 &args![text_object, FORMAT_SAVE_NUMBER, number],
@@ -2866,7 +2872,7 @@ pub fn start_menu_initialize_save_load_list_item(e: &mut Engine, tile: Ptr, entr
     let location = if e.call(FILE_ENTRY_IS_CORRUPT, &args![entry]).bool() {
         setting_text(e, SETTING_011D46E4)
     } else {
-        fn_007d6970(e, entry)
+        e.call(0x007d_6970, &engine_core::args![entry]).u32()
     };
     set_string(e, tile, TRAIT_1005, location, true);
     let initialized = user_trait(e, TRAIT_NAME_INITIALIZED);

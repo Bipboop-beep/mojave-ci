@@ -93,7 +93,7 @@ pub fn fn_009a3ef0(e: &mut Engine, this: Ptr) {
         }
     });
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_009a4420(e, this);
+    e.call(0x009a_4420, &engine_core::args![this]);
 }
 
 // Translated from 009a4290 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -237,7 +237,7 @@ pub fn combat_target_map_add_target_attacker(
 /// The `CombatTargetData` constructor (`thiscall`): the attackers array (`009a42f0` with 5,
 /// 0) and an empty debug geometry pointer (`00633c90` with 0). Returns `this`.
 pub fn fn_009a40c0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_009a42f0(e, this, 5, 0);
+    e.call(0x009a_42f0, &engine_core::args![this, 5u32, 0u32]);
     e.call(0x0063_3c90, &args![this.addr() + 0x10, 0u32]);
     this
 }

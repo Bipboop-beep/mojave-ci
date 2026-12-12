@@ -2723,7 +2723,6 @@ const ACTOR_MODIFIERS: u32 = 0xd0;
 const MODIFIERS_CHANGED: u32 = 0x0020_0000;
 const OLD_EXTRA_BLOCK: u32 = 0x0080_0000;
 /// `ModifierList`'s destructor, save size, save and load, save and load of a buffer, and revert.
-const MODIFIER_LIST_DESTRUCTOR: u32 = 0x0093_7030;
 const MODIFIER_LIST_SAVE_SIZE: u32 = 0x0093_7ab0;
 const MODIFIER_LIST_SAVE_GAME: u32 = 0x0093_78d0;
 const MODIFIER_LIST_LOAD_GAME: u32 = 0x0093_79c0;
@@ -2827,9 +2826,10 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
         base_process::clear_current_package(e, this)
     );
     typed_call!(FAMILY, 0x0090_70a0, release_acquire_data(e, this));
-    e.call(
-        MODIFIER_LIST_DESTRUCTOR,
-        &args![process.wrapping_add(DAMAGE_MODIFIERS)],
+    typed_call!(
+        FAMILY,
+        0x0093_7030,
+        super::lifecycle::destruct_2(e, crate::word_as(process.wrapping_add(DAMAGE_MODIFIERS)))
     );
     for list in [
         TEMP_LOCATIONS_LIST,

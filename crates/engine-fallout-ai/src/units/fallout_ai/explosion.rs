@@ -1963,13 +1963,17 @@ pub fn fn_009afcc0(e: &mut Engine, this: Ptr) {
     if phantom != 0 {
         let mut index = 0u32;
         loop {
-            let array = fn_009afed0(e, Ptr::new(phantom));
+            let array = e
+                .call(0x009a_fed0, &engine_core::args![Ptr::<()>::new(phantom)])
+                .ptr();
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, array));
             if index >= count {
                 break;
             }
 
-            let array = fn_009afed0(e, Ptr::new(phantom));
+            let array = e
+                .call(0x009a_fed0, &engine_core::args![Ptr::<()>::new(phantom)])
+                .ptr();
             let collidable_slot = e.call(0x0062_9ab0, &args![array, index]).u32();
             let collidable = e.mem.u32(collidable_slot);
             let av_object = e.call(0x004b_5820, &args![collidable]).u32();
@@ -2038,7 +2042,9 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                 0x0055_9450,
                 leaf::word_at_0(e, this.addr() + 0xa0)
             );
-            let array = fn_009afed0(e, Ptr::new(phantom));
+            let array = e
+                .call(0x009a_fed0, &engine_core::args![Ptr::<()>::new(phantom)])
+                .ptr();
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, array));
             if index >= count {
                 break;
@@ -2049,7 +2055,9 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                 0x0055_9450,
                 leaf::word_at_0(e, this.addr() + 0xa0)
             );
-            let array = fn_009afed0(e, Ptr::new(phantom));
+            let array = e
+                .call(0x009a_fed0, &engine_core::args![Ptr::<()>::new(phantom)])
+                .ptr();
             let slot = e.call(0x0062_9ab0, &args![array, index]).u32();
             let collidable = e.mem.u32(slot);
             let owner = e.call(0x004b_59f0, &args![collidable]).u32();
@@ -2676,7 +2684,7 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
                     e.call(0x004a_3e00, &args![first_collector_vector, first_vector]);
                     e.call(0x004a_3e00, &args![second_collector_vector, second_vector]);
 
-                    fn_009b2e30(e, collector, 0);
+                    e.call(0x009b_2e30, &engine_core::args![collector, 0u32]);
                     e.vcall(
                         contact_collector.addr(),
                         0x44,

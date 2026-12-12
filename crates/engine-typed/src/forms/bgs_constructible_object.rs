@@ -40,7 +40,6 @@ const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// `TESTexture::LoadTextureChunk`.
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 /// The message icon's loader.
-const LOAD_MESSAGE_ICON: u32 = 0x0047_a290;
 /// `TESScriptableForm::InitItem`.
 const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 /// `BGSDestructibleObjectForm::LoadChunk`.
@@ -276,9 +275,14 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.call(LOAD_TEXTURE_CHUNK, &args![component(TEXTURE_OFFSET), file]);
             }
             CHUNK_MICO => {
-                e.call(
-                    LOAD_MESSAGE_ICON,
-                    &args![component(MESSAGE_ICON_OFFSET), file],
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_a290,
+                    crate::forms::lifecycle::bgsmessageicon_load_texture_chunk(
+                        e,
+                        crate::word_as(component(MESSAGE_ICON_OFFSET)),
+                        crate::word_as(file)
+                    )
                 );
             }
             CHUNK_SCRI => {

@@ -661,13 +661,19 @@ pub fn tes_effect_shader_setup_particle_shader(e: &mut Engine, this: Ptr, target
         e.mem.u32(base + 0xb0),
         e.mem.u32(base + 0xb4),
     );
-    fn_00507590(e, Ptr::new(target), x, y, z);
+    e.call(
+        0x0050_7590,
+        &engine_core::args![Ptr::<()>::new(target), x, y, z],
+    );
     let (x, y, z) = (
         e.mem.u32(base + 0xb8),
         e.mem.u32(base + 0xbc),
         e.mem.u32(base + 0xc0),
     );
-    fn_005075c0(e, Ptr::new(target), x, y, z);
+    e.call(
+        0x0050_75c0,
+        &engine_core::args![Ptr::<()>::new(target), x, y, z],
+    );
     let value = float_copy(e, base + 0xfc);
     e.call(TARGET_005075F0, &args![target, value]);
     let value = float_copy(e, base + 0x100);

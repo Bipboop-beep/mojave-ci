@@ -23,28 +23,25 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const CREATE_FAILED_FORMAT: u32 = 0x0108_d448;
 
-/// A goal constructor of this file (`thiscall(kind)`).
-type GoalConstructor = fn(&mut Engine, Ptr, u32) -> Ptr;
-
 /// The constructor of each kind (the jump table at `00984a10`, as arms).
-fn goal_constructor(kind: u32) -> Option<GoalConstructor> {
-    let constructor: GoalConstructor = match kind {
-        0 => fn_00985390,  // CombatGoalStayInCombatArea
-        1 => fn_00984e60,  // CombatGoalUseCombatItem
-        2 => fn_00984d40,  // CombatGoalFlee
-        3 => fn_00984cb0,  // CombatGoalAvoidThreats
-        4 => fn_00984dd0,  // CombatGoalActivateCombatItem
-        5 => fn_00985080,  // CombatGoalReachDestination
-        6 => fn_00985180,  // CombatGoalGuard
-        7 => fn_00985200,  // CombatGoalCluster
-        8 => fn_00985100,  // CombatGoalAdvance
-        9 => fn_00985000,  // CombatGoalAmbush
-        10 => fn_00984f80, // CombatGoalFallBack
-        11 => fn_00984ee0, // CombatGoalFlank
-        12 => fn_00984c20, // CombatGoalFindTarget
-        13 => fn_00985300, // CombatGoalFlushTarget
-        14 => fn_00984b20, // CombatGoalKillTarget
-        15 => fn_00985280, // CombatGoalHideFromTarget
+fn goal_constructor(kind: u32) -> Option<u32> {
+    let constructor: u32 = match kind {
+        0 => 0x0098_5390,  // CombatGoalStayInCombatArea
+        1 => 0x0098_4e60,  // CombatGoalUseCombatItem
+        2 => 0x0098_4d40,  // CombatGoalFlee
+        3 => 0x0098_4cb0,  // CombatGoalAvoidThreats
+        4 => 0x0098_4dd0,  // CombatGoalActivateCombatItem
+        5 => 0x0098_5080,  // CombatGoalReachDestination
+        6 => 0x0098_5180,  // CombatGoalGuard
+        7 => 0x0098_5200,  // CombatGoalCluster
+        8 => 0x0098_5100,  // CombatGoalAdvance
+        9 => 0x0098_5000,  // CombatGoalAmbush
+        10 => 0x0098_4f80, // CombatGoalFallBack
+        11 => 0x0098_4ee0, // CombatGoalFlank
+        12 => 0x0098_4c20, // CombatGoalFindTarget
+        13 => 0x0098_5300, // CombatGoalFlushTarget
+        14 => 0x0098_4b20, // CombatGoalKillTarget
+        15 => 0x0098_5280, // CombatGoalHideFromTarget
         _ => return None,
     };
     Some(constructor)
@@ -67,7 +64,7 @@ pub fn combat_goal_create_combat_goal(e: &mut Engine, kind: u32) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    constructor(e, Ptr::new(block), kind)
+    e.call(constructor, &args![block, kind]).ptr()
 }
 
 // Translated from 00984b20 (decompiled, FalloutNV.exe 1.4.0.525)

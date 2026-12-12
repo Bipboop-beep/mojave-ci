@@ -1209,7 +1209,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     let player = e.global::<u32>(0x011d_ea3c);
     e.call(0x0095_ee80, &args![player]);
     let object = e.global::<u32>(0x011d_e45c);
-    e.call(0x008a_8150, &args![object, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x008a_8150,
+        crate::dispatch::lifecycle::set_field_1c(e, crate::word_as(object), 1u8)
+    );
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0108_293cu32);
     if !jip_moves_process_refresh(e) {
         typed_call!(
@@ -3178,7 +3182,15 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
     });
     let player = e.global::<u32>(PLAYER_OBJECT);
     // TESObjectREFR::SetAngleOnReference (Xbox PDB)
-    e.call(0x0086_d490, &args![player, 0x011f_426cu32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0086_d490,
+        crate::cell_refs::lifecycle::tes_object_refr_set_angle_on_reference(
+            e,
+            crate::word_as(player),
+            engine_core::Ptr::new(0x011f_426c)
+        )
+    );
     let player = e.global::<u32>(PLAYER_OBJECT);
     e.vcall(player, 0x88, &args![]);
     let player = e.global::<u32>(PLAYER_OBJECT);
@@ -3254,7 +3266,11 @@ pub fn fn_0086d500(e: &mut Engine, this: Ptr) {
     let first = e.mem.u32(this.addr() + 8);
     let second = e.mem.u32(this.addr() + 0xc);
     if e.call(0x004d_a670, &args![first, second]).u32() == 0 {
-        let detail = e.call(0x0086_d580, &args![]).u32();
+        let detail = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0086_d580,
+            crate::dispatch::lifecycle::get_object(e)
+        );
         e.with_stack(0x204, |e, message| {
             // `sprintf(message, "Failed to initialize renderer.\n%s", detail)`
             e.call(0x00ec_623a, &args![message, 0x0108_2c04u32, detail]);
@@ -4748,11 +4764,23 @@ pub fn fn_0086f260(e: &mut Engine, _this: Ptr) {
         crate::game_update::readers::setting_byte(e, 0x011d_edbcu32)
     );
     let mode_byte = u32::from(e.mem.u8(address));
-    e.call(0x008a_8150, &args![TIMER, mode_byte]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x008a_8150,
+        crate::dispatch::lifecycle::set_field_1c(
+            e,
+            crate::word_as(TIMER),
+            crate::word_as(mode_byte)
+        )
+    );
     if !byte_flag(e, IN_MENU_FLAG) {
         e.call(0x00aa_4e40, &args![]);
     }
-    e.call(0x0077_1520, &args![TIMER]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0077_1520,
+        crate::interface::lifecycle::hudmainmenu_invoke_in_order(e, crate::word_as(TIMER))
+    );
     let value = float_setting(e, 0x011d_1320);
     e.set_global(0x011a_fe60, value);
     let mode = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, MODE_OBJECT));
@@ -5007,7 +5035,11 @@ pub fn main_update_non_render_safe_ai_tasks(e: &mut Engine, this: Ptr) {
             0x0045_37b0,
             crate::ai::actor_update::current_object(e)
         );
-        e.call(0x0087_a6d0, &args![object]);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0087_a6d0,
+            crate::main_unit::lifecycle::invoke_queue_end_input(e, crate::word_as(object))
+        );
         let object = typed_call!(
             crate::ai::FAMILY,
             0x0045_37b0,
@@ -5028,7 +5060,14 @@ pub fn main_update_non_render_safe_ai_tasks(e: &mut Engine, this: Ptr) {
             0x0045_37b0,
             crate::ai::actor_update::current_object(e)
         );
-        e.call(0x0087_a6b0, &args![object]);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0087_a6b0,
+            crate::main_unit::lifecycle::bs_packed_task_queue_thread_begin_input(
+                e,
+                crate::word_as(object)
+            )
+        );
     }
     let address = typed_call!(
         crate::multibound::FAMILY,

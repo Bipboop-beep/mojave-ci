@@ -36,8 +36,6 @@ layout! {
 const LIST_ADD: u32 = 0x0090_5820;
 const ITERATOR_DESTRUCTOR: u32 = 0x0061_f440;
 /// The `BSStringT<char>` destructor `004037d0` (`thiscall`).
-const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
-const ADD_TOPIC_LIST: u32 = 0x0061_f150;
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `005b5e40` (`cdecl`, one word: a message) with the messages at `0107dba8` and
 /// `0107dc20`.
@@ -241,8 +239,16 @@ pub fn fn_0083c720(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 0083c750
 pub fn fn_0083c750(e: &mut Engine, this: Ptr) {
-    e.call(STRING_DESTRUCTOR, &args![this.addr().wrapping_add(0x10)]);
-    e.call(STRING_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this.addr().wrapping_add(0x10)))
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0083c7b0
@@ -283,7 +289,11 @@ pub fn dialogue_item_run_result(e: &mut Engine, this: Ptr<DialogueItem>, value: 
     {
         return;
     }
-    e.call(ADD_TOPIC_LIST, &args![info]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_f150,
+        crate::forms::lifecycle::tes_topic_info_add_topic_list(e, crate::word_as(info))
+    );
     let speaker = e.get(this, DialogueItem::pSpeaker);
     let info = e.get(this, DialogueItem::pInfo);
     e.call(RUN_RESULT, &args![info, value, speaker]);

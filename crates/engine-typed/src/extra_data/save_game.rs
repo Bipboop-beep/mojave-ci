@@ -83,7 +83,6 @@ const TELEPORT_SAVE_SIZE: u32 = 0x0043_a8f0;
 const TELEPORT_SAVE: u32 = 0x0043_a930;
 const TELEPORT_LOAD: u32 = 0x0043_a9a0;
 const TELEPORT_NEW: u32 = 0x0043_a160;
-const TOPIC_NEW: u32 = 0x0083_da50;
 const TOPIC_CHECK: u32 = 0x0096_11e0;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
@@ -789,7 +788,14 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32, reference:
             // The info general topic: new topic data loaded for the reference, set when it checks
             // out, else deleted.
             0x4d => {
-                let topic = new_object(e, 0x2c, |e, block| e.call(TOPIC_NEW, &args![block]).u32());
+                let topic = new_object(e, 0x2c, |e, block| {
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0083_da50,
+                        crate::dispatch::lifecycle::menu_topic_construct(e, crate::word_as(block))
+                    )
+                    .addr()
+                });
                 typed_call!(
                     crate::interface::FAMILY,
                     0x0083_f680,

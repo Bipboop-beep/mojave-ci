@@ -429,7 +429,7 @@ pub fn hk_solver_allocator_scalar_deleting_destructor(
     this: Ptr,
     _unused_1: u32,
 ) -> Ptr {
-    fn_00d5e940(e, this);
+    e.call(0x00d5_e940, &engine_core::args![this]);
     this
 }
 

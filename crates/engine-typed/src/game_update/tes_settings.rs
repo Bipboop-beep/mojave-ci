@@ -48,7 +48,6 @@ const RENDERER_SETTING_VTABLE: u32 = 0x0101_84fc;
 const RENDERER_COLLECTION_VTABLE: u32 = 0x0101_8508;
 /// `Setting`'s constructors with a word (`00404920`) and a float (`0040e130`), and its destructor
 /// body (`00404950`).
-const SETTING_CONSTRUCT_WORD: u32 = 0x0040_4920;
 const SETTING_CONSTRUCT_FLOAT: u32 = 0x0040_e130;
 const SETTING_DESTRUCT: u32 = 0x0040_4950;
 /// The INI setting collection's singleton getter and constructor.
@@ -265,7 +264,16 @@ pub fn setting_byte(e: &mut Engine, this: Ptr, name: Ptr, value: u8) -> Ptr {
 /// `SettingT<INISettingCollection>`'s constructor with a word (`thiscall(this, name, value)`,
 /// `ret 8`): answers `this`.
 pub fn ini_setting_word(e: &mut Engine, this: Ptr, name: Ptr, value: u32) -> Ptr {
-    e.call(SETTING_CONSTRUCT_WORD, &args![this, name, value]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4920,
+        crate::magic::lifecycle::effectitem_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(name),
+            crate::word_as(value)
+        )
+    );
     e.mem.set_u32(this.addr(), INI_SETTING_VTABLE);
     add_to_ini_collection(e, this);
     this

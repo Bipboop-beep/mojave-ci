@@ -74,7 +74,6 @@ const TRAIT_ID: u32 = 0x00a0_1860;
 
 /// The callees by address.
 const PROCESS_OF: u32 = 0x008d_6f30;
-const CLOCK_UPDATE: u32 = 0x0077_1520;
 const UPDATE_COMPASS: u32 = 0x0077_9070;
 const HUD_TILES_UPDATE: u32 = 0x0077_da60;
 const WEAPON_UPDATE: u32 = 0x0077_21c0;
@@ -232,7 +231,11 @@ pub fn do_idle(e: &mut Engine, this: Ptr) {
         return;
     }
     let this = this.addr();
-    e.call(CLOCK_UPDATE, &args![this + 0x224]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0077_1520,
+        crate::interface::lifecycle::hudmainmenu_invoke_in_order(e, crate::word_as(this + 0x224))
+    );
     let scene = e.mem.u32(this + 0x40);
     let landmarks = e.mem.u32(this + 0x34);
     let objectives = e.mem.u32(this + 0x38);

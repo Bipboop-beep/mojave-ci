@@ -34,8 +34,6 @@ const FORM_TYPE_GLOBAL: u32 = 6;
 const GLOBAL_TYPE_SHORT: u8 = 0x73;
 /// `BSStringT<char>`'s constructor (`004037b0`), its destructor (`004037d0`) and its set
 /// (`004037f0`: text, length).
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTROY: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 /// `TESForm::cFormType`'s setter (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
@@ -153,7 +151,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, base));
     e.mem.set_u32(base, TES_GLOBAL_VTABLE);
-    e.call(STRING_CONSTRUCT, &args![base + EDITOR_ID]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(base + EDITOR_ID))
+    );
     e.mem.set_u8(base + TYPE, GLOBAL_TYPE_SHORT);
     e.mem.set_f32(base + VALUE, 0.0);
     e.call(SET_FORM_TYPE, &args![this, FORM_TYPE_GLOBAL]);
@@ -193,7 +195,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    e.call(STRING_DESTROY, &args![base + EDITOR_ID]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(base + EDITOR_ID))
+    );
     typed_call!(FAMILY, 0x0048_3630, tesform::destructor(e, base));
 }
 

@@ -941,7 +941,11 @@ pub fn caster_check_cast(e: &mut Engine, this: Ptr) {
         let message = e.call(0x0040_bef0, &args![item, text, kind]).u32();
         let first = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, message));
         e.call(HUD_MESSAGE, &args![first, 0u32, 0u32, 0u32, seconds, 0u32]);
-        e.call(0x0040_37d0, &args![text]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37d0,
+            crate::magic::lifecycle::destruct(e, crate::word_as(text))
+        );
     });
 }
 

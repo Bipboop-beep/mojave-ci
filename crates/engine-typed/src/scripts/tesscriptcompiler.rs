@@ -165,8 +165,6 @@ const SCRIPT_COMMANDS: u32 = 0x0119_0910;
 const CONSOLE_END_OPCODE: u32 = 0x0119_08f0;
 
 /// `BSStringT<char>`: constructor, destructor, `Set(text, length)` and the C-string assign.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 /// The addresses of a compile data's lists: variables (+0x3C), referenced objects (+0x44) and
@@ -193,7 +191,6 @@ const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// `TESForm::GetFormByEditorID` and `LookupFormByID`.
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 /// `00500910`: constructs a `SCRIPT_REFERENCED_OBJECT` in a new 0x10-byte block.
-const REF_OBJECT_CONSTRUCT: u32 = 0x0050_0910;
 /// `00474cb0`: the length of a form's name (vtable slot 0x130).
 const NAME_LENGTH: u32 = 0x0047_4cb0;
 /// The player reference pointer.
@@ -330,7 +327,14 @@ pub fn script_compile_data_script_compile_data(
 ) -> Ptr<CompileData> {
     engine_core::hitch::one(engine_core::hitch::Count::ScriptCompiles);
     let base = this.addr();
-    e.call(STRING_CONSTRUCT, &args![base.wrapping_add(0xc)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(
+            e,
+            crate::word_as(base.wrapping_add(0xc))
+        )
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0096_a2d0,
@@ -418,7 +422,11 @@ pub fn script_compile_data_destructor(e: &mut Engine, this: Ptr<CompileData>) {
         0x0046_ffb0,
         crate::scene::containers::list_destruct(e, crate::word_as(base.wrapping_add(0x3c)))
     );
-    e.call(STRING_DESTRUCT, &args![base.wrapping_add(0xc)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37d0,
+        crate::magic::lifecycle::destruct(e, crate::word_as(base.wrapping_add(0xc)))
+    );
 }
 
 // Typed from 005ae670
@@ -645,7 +653,7 @@ fn script_error(e: &mut Engine, data: Ptr, format: u32, rest: &[u32]) {
             e.mem.set_u32(list + 4 * i as u32, *word);
         }
         typed_call!(crate::dispatch::FAMILY, 0x0040_7000, crate::dispatch::forward::forward_vsprintf(e, crate::word_as(buffer), crate::word_as(format), crate::word_as(list)));
-        e.call(STRING_CONSTRUCT, &args![string]);
+        typed_call!(crate::magic::FAMILY, 0x0040_37b0, crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string)));
         let line = word_at(e, base, 0x1c);
         let name = string_text(e, base.wrapping_add(0xc));
         e.call(
@@ -665,7 +673,7 @@ fn script_error(e: &mut Engine, data: Ptr, format: u32, rest: &[u32]) {
         // `005AEB66`, which releases the string as the game's does): the string. No answer is
         // read.
         let _ = e.site(0x005a_eb66, &[string]);
-        e.call(STRING_DESTRUCT, &args![string]);
+        typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(string)));
     });
 }
 
@@ -1491,7 +1499,12 @@ pub fn script_compile_data_get_referenced_object(
     )
     .addr();
     let object = if block != 0 {
-        e.call(REF_OBJECT_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_0910,
+            crate::forms::lifecycle::script_referenced_object_initialize(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };

@@ -406,7 +406,9 @@ pub fn combat_procedure_search_display_debug_text(
     let zero: f64 = e.global(0x0101_2060);
     if x87_load32(travelled) >= zero {
         let total = e.with_stack(4, |e, out| {
-            let value = fn_009da550(e, Ptr::new(group), out).addr();
+            let value = e
+                .call(0x009d_a550, &engine_core::args![Ptr::<()>::new(group), out])
+                .u32();
             e.call(0x0097_fa90, &args![value]).f64()
         });
         let hundred: f64 = e.global(0x0101_7a40);

@@ -963,9 +963,9 @@ pub fn fn_00985930(e: &mut Engine, this: Ptr, _unused_1: u32, _unused_2: u32) {
 /// Copies the damage per second, combat strength and cluster of another
 /// `CombatMember` into this one (not the actor or the strategy assignment).
 pub fn fn_00985980(e: &mut Engine, this: Ptr<CombatMember>, other: Ptr<CombatMember>) {
-    let damage = e.get(other, CombatMember::fDamagePerSecond);
+    let damage = engine_core::x87::x87_quiet(e.get(other, CombatMember::fDamagePerSecond));
     e.set(this, CombatMember::fDamagePerSecond, damage);
-    let strength = e.get(other, CombatMember::fCombatStrength);
+    let strength = engine_core::x87::x87_quiet(e.get(other, CombatMember::fCombatStrength));
     e.set(this, CombatMember::fCombatStrength, strength);
     let cluster = e.get(other, CombatMember::pCluster);
     e.set(this, CombatMember::pCluster, cluster);
@@ -1373,7 +1373,7 @@ pub fn fn_009862e0(e: &mut Engine, this: Ptr<CombatGroup>, strategy: Ptr) {
         });
         e.set(this, CombatGroup::fLastGroupStrategyChosenTimeStamp, stored);
         e.set(this, CombatGroup::bStrategyForced, true);
-        fn_009863b0(e, temporary);
+        e.call(0x0098_63b0, &engine_core::args![temporary]);
     });
 }
 
@@ -2210,7 +2210,7 @@ pub fn combat_group_merge_group(
             e.vcall(actor.addr(), 0x3fc, &args![this]);
             let mine = fn_009865f0(e, this, actor);
             if !mine.is_null() {
-                fn_00985980(e, mine, member);
+                e.call(0x0098_5980, &engine_core::args![mine, member]);
             }
         } else {
             let name = e.vcall(actor.addr(), 0x130, &args![]).u32();
@@ -5018,7 +5018,8 @@ pub fn fn_0098d2c0(e: &mut Engine, this: Ptr<CombatGroup>) {
             }
             let memory = e.call(OPERATOR_NEW_SMALL, &args![0x14u32]).u32();
             let cluster = if memory != 0 {
-                fn_0098dc00(e, Ptr::new(memory)).addr()
+                e.call(0x0098_dc00, &engine_core::args![Ptr::<()>::new(memory)])
+                    .u32()
             } else {
                 0
             };
@@ -5238,7 +5239,10 @@ pub fn combat_group_save_game(e: &mut Engine, this: Ptr<CombatGroup>, buffer: Pt
     for index in 0..count {
         let slot = e.call(CLUSTER_AT, &args![clusters, index]).u32();
         let cluster = e.mem.u32(slot);
-        fn_00985ae0(e, Ptr::new(cluster), buffer, this.addr());
+        e.call(
+            0x0098_5ae0,
+            &engine_core::args![Ptr::<()>::new(cluster), buffer, this.addr()],
+        );
     }
     let targets = this.byte_add(CombatGroup::TARGET_ARRAY);
     let count = array_count(e, targets);
@@ -5443,10 +5447,14 @@ pub fn combat_group_load_game(e: &mut Engine, this: Ptr<CombatGroup>, buffer: Pt
         let cluster = if memory == 0 {
             Ptr::NULL
         } else {
-            fn_0098dc00(e, Ptr::new(memory))
+            e.call(0x0098_dc00, &engine_core::args![Ptr::<()>::new(memory)])
+                .ptr()
         };
         e.mem.set_u32(slot, cluster.addr());
-        fn_00985b10(e, cluster, buffer, this.addr());
+        e.call(
+            0x0098_5b10,
+            &engine_core::args![cluster, buffer, this.addr()],
+        );
     }
     let targets = this.byte_add(CombatGroup::TARGET_ARRAY);
     let count = e.call(LOAD_SIZED_VALUE, &args![buffer]).u32();
@@ -6153,9 +6161,9 @@ fn scalar_deleting(
     e: &mut Engine,
     this: Ptr<BSSimpleArray>,
     flags: u32,
-    destruct: fn(&mut Engine, Ptr<BSSimpleArray>),
+    destruct: u32,
 ) -> Ptr<BSSimpleArray> {
-    destruct(e, this);
+    e.call(destruct, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -6170,7 +6178,7 @@ pub fn bs_simple_array_combat_target_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    scalar_deleting(e, this, flags, fn_0098ed60)
+    scalar_deleting(e, this, flags, 0x0098_ed60)
 }
 
 // Translated from 0098f6c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6181,7 +6189,7 @@ pub fn bs_simple_array_combat_member_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    scalar_deleting(e, this, flags, fn_0098f020)
+    scalar_deleting(e, this, flags, 0x0098_f020)
 }
 
 // Translated from 0098f6f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6193,7 +6201,7 @@ pub fn bs_simple_array_combat_search_location_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    scalar_deleting(e, this, flags, fn_0098f2d0)
+    scalar_deleting(e, this, flags, 0x0098_f2d0)
 }
 
 // Translated from 0098f720 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6205,7 +6213,7 @@ pub fn bs_simple_array_combat_search_door_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    scalar_deleting(e, this, flags, fn_0098f4f0)
+    scalar_deleting(e, this, flags, 0x0098_f4f0)
 }
 
 // Translated from 0098f750 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6217,7 +6225,7 @@ pub fn bs_simple_array_combat_group_cluster_pointer_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    scalar_deleting(e, this, flags, fn_0098f540)
+    scalar_deleting(e, this, flags, 0x0098_f540)
 }
 
 // Translated from 0098f780 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6229,7 +6237,7 @@ pub fn bs_simple_array_group_member_data_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    scalar_deleting(e, this, flags, fn_0098f560)
+    scalar_deleting(e, this, flags, 0x0098_f560)
 }
 
 // Translated from 0098f7b0 (decompiled, FalloutNV.exe 1.4.0.525)

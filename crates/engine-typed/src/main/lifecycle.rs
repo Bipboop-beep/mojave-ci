@@ -50,7 +50,11 @@ pub fn fam_thread_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let at = this.addr();
     e.call(0x00aa_6360, &args![this]);
     e.mem.set_u32(at, FAM_THREAD_VTABLE);
-    e.call(0x0096_a2d0, &args![at + OFFSET_34]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(at + OFFSET_34))
+    );
     e.mem.set_u32(at + FIELD_3C, 1);
     let event = e.call(0x00fd_f0cc, &args![0u32, 0u32, 0u32, 0u32]).u32();
     e.mem.set_u32(at + OFFSET_30, event);
@@ -66,9 +70,15 @@ pub fn set_event_invoke_memcpy(e: &mut Engine, this: Ptr, source: Ptr) {
     const OFFSET_34: u32 = 0x34;
     const ARGUMENT_3: u32 = 8;
     const OFFSET_30: u32 = 0x30;
-    e.call(
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
         0x0040_1460,
-        &args![this.addr().wrapping_add(OFFSET_34), source, ARGUMENT_3],
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET_34)),
+            crate::word_as(source),
+            crate::word_as(ARGUMENT_3)
+        )
     );
     let event = e.mem.u32(this.addr().wrapping_add(OFFSET_30));
     e.call(0x00fd_f0d0, &args![event]);
@@ -166,7 +176,11 @@ pub fn bgsreconstructformsinallfilesmap_query_array_element(
     this: Ptr,
     index: u32,
 ) -> u32 {
-    e.call(0x0069_50d0, &args![this, index]).u32()
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_50d0,
+        crate::pathing::search::entry_8(e, crate::word_as(this), crate::word_as(index))
+    )
 }
 
 // Typed from 008447e0
@@ -174,7 +188,11 @@ pub fn bgsreconstructformsinallfilesmap_destruct(e: &mut Engine, this: Ptr) {
     const CELLS_MAP_NITMAP_VTABLE: u32 = 0x0107_ebe8;
     e.mem.set_u32(this.addr(), CELLS_MAP_NITMAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
-    e.call(0x0084_4840, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4840,
+        crate::dispatch::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008448e0
@@ -182,7 +200,11 @@ pub fn bgsreconstructformsinallfilesmap_destruct_2(e: &mut Engine, this: Ptr) {
     const SUB_BLOCKS_MAP_NITMAP_VTABLE: u32 = 0x0107_ec08;
     e.mem.set_u32(this.addr(), SUB_BLOCKS_MAP_NITMAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
-    e.call(0x0084_4940, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4940,
+        crate::dispatch::lifecycle::destruct_2(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008449e0
@@ -190,14 +212,22 @@ pub fn bgsreconstructformsinallfilesmap_destruct_3(e: &mut Engine, this: Ptr) {
     const CELL_BLOCKS_MAP_NITMAP_VTABLE: u32 = 0x0107_ec28;
     e.mem.set_u32(this.addr(), CELL_BLOCKS_MAP_NITMAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
-    e.call(0x0084_4a40, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4a40,
+        crate::dispatch::lifecycle::destruct_3(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00844a90
 pub fn bgsreconstructformsinallfilesmap_construct_3(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x0107_ed08;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0084_53a0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_53a0,
+        crate::save::run_00845230::fn_008453a0(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -205,7 +235,11 @@ pub fn bgsreconstructformsinallfilesmap_construct_3(e: &mut Engine, this: Ptr) -
 pub fn bs_simple_array_destruct(e: &mut Engine, this: Ptr) {
     const ARRAY_VTABLE: u32 = 0x0107_ed08;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 00844e20
@@ -213,7 +247,11 @@ pub fn bgsreconstructformsinallfilesmap_destruct_4(e: &mut Engine, this: Ptr) {
     const FILE_MAP_VTABLE: u32 = 0x0107_ec48;
     e.mem.set_u32(this.addr(), FILE_MAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
-    e.call(0x0084_4e80, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4e80,
+        crate::dispatch::lifecycle::destruct_4(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00867180
@@ -226,7 +264,12 @@ pub fn bgsmovieplayer_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 00867290
 pub fn bgs_movie_player_get_device(e: &mut Engine, _this: Ptr) -> u32 {
     let renderer = e.call(0x004b_c3f0, &args![]).u32();
-    e.call(0x004d_c020, &args![renderer]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c020,
+        crate::cell_refs::fields::renderer_read_u32_at_288(e, crate::word_as(renderer))
+    )
+    .addr()
 }
 
 // Typed from 008672b0
@@ -274,7 +317,11 @@ pub fn bs_packed_task_queue_thread_begin_input(e: &mut Engine, this: Ptr) {
 // Typed from 0087a6d0
 pub fn invoke_queue_end_input(e: &mut Engine, this: Ptr) {
     let queue = Ptr::<()>::new(e.mem.u32(this.addr()));
-    e.call(0x0086_cdd0, &args![queue]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0086_cdd0,
+        crate::main_unit::unit::fn_0086cdd0(e, crate::word_as(queue))
+    );
 }
 
 // Typed from 0087a6f0
@@ -288,7 +335,11 @@ pub fn bs_packed_task_queue_thread_begin_input_2(e: &mut Engine, this: Ptr) {
 pub fn invoke_queue_end_input_2(e: &mut Engine, this: Ptr) {
     const P_SECONDARY_QUEUE: u32 = 4;
     let queue = Ptr::<()>::new(e.mem.u32(this.addr() + P_SECONDARY_QUEUE));
-    e.call(0x0086_cdd0, &args![queue]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0086_cdd0,
+        crate::main_unit::unit::fn_0086cdd0(e, crate::word_as(queue))
+    );
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

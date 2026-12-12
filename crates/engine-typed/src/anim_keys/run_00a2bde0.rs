@@ -37,7 +37,6 @@ const STREAM_WRITE: u32 = 0xc;
 /// The key loaders the array builders and loaders run first (`thiscall`, the stream):
 /// `00a29640` for the rotation keys, `00a26eb0` for the float keys, `00a29580` for the 8-byte
 /// keys.
-const ROTATION_KEY_LOAD_BASE: u32 = 0x00a2_9640;
 const FLOAT_KEY_LOAD_BASE: u32 = 0x00a2_6eb0;
 const SMALL_KEY_LOAD: u32 = 0x00a2_9580;
 
@@ -707,7 +706,15 @@ pub fn float_key_load(e: &mut Engine, this: u32, stream: u32) {
 /// The rotation key's load function (`thiscall`, the stream, `RET 4`): the base part
 /// (`00a29640`), then three 4-byte values into +0x14, +0x18 and +0x1c.
 pub fn rot_key_load(e: &mut Engine, this: u32, stream: u32) {
-    e.call(ROTATION_KEY_LOAD_BASE, &args![this, stream]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_9640,
+        crate::dispatch::lifecycle::ni_color_a_invoke_load_base(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     e.with_stack(4, |e, count| {
         for offset in [0x14, 0x18, 0x1c] {
             read_word(e, stream, this.wrapping_add(offset), count.addr());
@@ -843,7 +850,15 @@ pub fn colour_keys_create(e: &mut Engine, stream: u32, count: u32) -> u32 {
     let keys = alloc_keys(e, count, 0x14, Some(0x00a2_ceb0));
     let mut key = keys;
     for _ in 0..count {
-        e.call(ROTATION_KEY_LOAD_BASE, &args![key, stream]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_9640,
+            crate::dispatch::lifecycle::ni_color_a_invoke_load_base(
+                e,
+                crate::word_as(key),
+                crate::word_as(stream)
+            )
+        );
         key = key.wrapping_add(0x14);
     }
     keys

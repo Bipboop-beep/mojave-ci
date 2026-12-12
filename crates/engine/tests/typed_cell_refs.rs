@@ -18854,7 +18854,6 @@ fn xr_world(e: &mut Engine, seed: u32) -> ExtraWorld {
     e.register(0x005a_e3d0, xr_adds);
     e.register(0x0047_0470, xr_empties);
     e.register(0x005a_e380, xr_count);
-    e.register(0x004d_9380, noted);
     e.register(0x004d_9780, xo_data_compare);
     e.register(0x0040_48e0, |e, a| ret(u32::from(e.mem.u16(a[0] + 4))));
     e.register(XO_FORM_BY_ID, xr_lookup);

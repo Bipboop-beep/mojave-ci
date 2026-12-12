@@ -40,7 +40,8 @@ pub fn fn_0084fc70(e: &mut Engine) {
     let object = if block == 0 {
         0
     } else {
-        fn_0084fda0(e, Ptr::new(block)).addr()
+        e.call(0x0084_fda0, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     };
     e.mem.set_u32(SAVE_LOAD_OBJECT, object);
     let utility = e.call(SYSTEM_UTILITY_INSTANCE, &args![]).u32();
@@ -142,8 +143,11 @@ pub fn fn_0084fbe0(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
     // The two locals: `first`'s value at +0 (low, high), `second`'s at +8.
     e.with_stack(0x10, |e, locals| {
         let l = locals.addr();
-        fn_0084fc50(e, first, Ptr::new(l));
-        fn_0084fc50(e, second, Ptr::new(l + 8));
+        e.call(0x0084_fc50, &engine_core::args![first, Ptr::<()>::new(l)]);
+        e.call(
+            0x0084_fc50,
+            &engine_core::args![second, Ptr::<()>::new(l + 8)],
+        );
         let (first_low, first_high) = (e.mem.u32(l), e.mem.u32(l + 4));
         let (second_low, second_high) = (e.mem.u32(l + 8), e.mem.u32(l + 0xc));
         if first_high > second_high {
@@ -176,7 +180,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// ([`fn_0084fe50`]), then `operator delete` on `this` when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_0084fd70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0084fe50(e, this);
+    e.call(0x0084_fe50, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

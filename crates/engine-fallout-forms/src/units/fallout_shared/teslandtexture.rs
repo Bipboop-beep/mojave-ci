@@ -134,7 +134,7 @@ const SIG_TNAM: u32 = 0x4d41_4e54;
 /// `00483630`).
 pub fn fn_00540d10(e: &mut Engine, this: Ptr<TESLandTexture>) {
     e.mem.set_u32(this.addr(), LAND_TEXTURE_VTABLE);
-    fn_00540dc0(e, this);
+    e.call(0x0054_0dc0, &engine_core::args![this]);
     e.call(0x0046_ffb0, &args![this.addr() + 0x20]);
     e.call(0x0048_3630, &args![this]);
 }

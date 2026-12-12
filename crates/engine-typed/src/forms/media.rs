@@ -87,10 +87,18 @@ fn fistp_truncate_low(value: f64) -> u32 {
 pub fn controller_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, base));
-    e.call(0x0040_2d00, &args![base + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x18))
+    );
     e.mem.set_u32(base, 0x0103_40c4);
     e.mem.set_u32(base + 0x18, 0x0103_40ac);
-    e.call(0x0040_2d00, &args![base + 0x54]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x54))
+    );
     for offset in CONTROLLER_LISTS {
         // The empty list's two words, `0096a2d0` done in place.
         e.mem.set_u32(base + offset, 0);
@@ -743,7 +751,11 @@ pub fn controller_clear_lists(e: &mut Engine, this: Ptr) {
 /// at `01034424` at +8 and the one at `01016410` at +0xC. Answers `this`.
 pub fn track_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x0040_37b0, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37b0,
+        crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(this))
+    );
     e.call(STRING_SET, &args![this, 0u32, 0u32]);
     let value = e.global::<f32>(0x0103_4424);
     e.mem.set_f32(base + 8, x87_quiet(value));
@@ -770,10 +782,18 @@ pub fn track_reset(e: &mut Engine, this: Ptr) {
 pub fn media_set_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, base));
-    e.call(0x0040_2d00, &args![base + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x18))
+    );
     e.mem.set_u32(base, 0x0103_42ec);
     e.mem.set_u32(base + 0x18, 0x0103_42d8);
-    e.call(0x0040_2d00, &args![base + 0x38]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x38))
+    );
     for track in TRACKS {
         typed_call!(
             FAMILY,
@@ -1774,7 +1794,11 @@ const AMMO_COMPONENT_VTABLE: u32 = 0x0103_4484;
 pub fn ammo_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, base));
-    e.call(0x0040_2d00, &args![base + 0x18]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d00,
+        crate::magic::lifecycle::tes_full_name_construct(e, crate::word_as(base + 0x18))
+    );
     e.mem.set_u32(base, AMMO_VTABLE);
     e.mem.set_u32(base + 0x18, AMMO_COMPONENT_VTABLE);
     typed_call!(

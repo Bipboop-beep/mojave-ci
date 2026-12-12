@@ -24,11 +24,9 @@ use super::FAMILY;
 // ---------------------------------------------------------------------------------------------
 
 /// `InitializeCriticalSection` on `ECX`, returns it.
-const INITIALIZE_CRITICAL_SECTION: u32 = 0x0044_fae0;
 /// `TryEnterCriticalSection` on `ECX`.
 const TRY_ENTER_CRITICAL_SECTION: u32 = 0x0044_b130;
 /// `LeaveCriticalSection` on `ECX`.
-const LEAVE_CRITICAL_SECTION: u32 = 0x0082_f1f0;
 /// Frees a level (thiscall on the manager: a zero, the level, a pointer to a flag byte).
 const FREE_LEVEL: u32 = 0x0086_6a90;
 /// The base class destructor of a setting.
@@ -88,9 +86,13 @@ pub fn memory_level_manager_construct(
     e: &mut Engine,
     this: Ptr<MemoryLevelManager>,
 ) -> Ptr<MemoryLevelManager> {
-    e.call(
-        INITIALIZE_CRITICAL_SECTION,
-        &args![this.addr().wrapping_add(0x14)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_fae0,
+        crate::forms::lifecycle::initialize_critical_section_construct(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x14))
+        )
     );
     e.set(
         this,
@@ -168,7 +170,11 @@ pub fn fn_00878080(e: &mut Engine, this: Ptr<MemoryLevelManager>, _unused_1: u32
         .ptr::<()>();
         typed_call!(FAMILY, 0x0087_8130, fn_00878130(e, manager));
     }
-    e.call(LEAVE_CRITICAL_SECTION, &args![lock]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0082_f1f0,
+        crate::main_unit::lifecycle::invoke_leave_critical_section(e, crate::word_as(lock))
+    );
 }
 
 // Typed from 008781e0
@@ -827,7 +833,6 @@ pub fn get_file_size_ex(e: &mut Engine, this: u32, size: u32) -> u32 {
 
 /// The callees of `0084ff90` and the suffix string.
 const CONTENT_NAME: u32 = 0x0084_fec0;
-const CONTENT_PATH: u32 = 0x0084_ff30;
 const CONTENT_SUFFIX: u32 = 0x0107_fac4;
 
 // Typed from 0084ff90
@@ -839,7 +844,15 @@ pub fn fn_0084ff90(e: &mut Engine, this: u32, word: u32, destination: u32, flag:
         let first = frame.addr().wrapping_add(0x21c - 0x218);
         let second = frame.addr().wrapping_add(0x21c - 0x110);
         e.call(CONTENT_NAME, &args![this, word, first]);
-        e.call(CONTENT_PATH, &args![this, second]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_ff30,
+            crate::dispatch::lifecycle::invoke_base_path(
+                e,
+                crate::word_as(this),
+                crate::word_as(second)
+            )
+        );
         typed_call!(
             crate::crt::FAMILY,
             0x0040_6d30,

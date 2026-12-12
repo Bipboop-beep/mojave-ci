@@ -1824,12 +1824,9 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
         let name = e.vcall(body.addr(), 0x14, &[]).u32();
         fn_00613ad0(e, this, sex, name);
     }
-    for (list_of, clear) in [
-        (HAIR_LIST, fn_00613850 as fn(&mut Engine, Ptr)),
-        (EYE_LIST, fn_00613950),
-    ] {
+    for (list_of, clear) in [(HAIR_LIST, 0x0061_3850), (EYE_LIST, 0x0061_3950)] {
         let mut node = e.call(list_of, &args![source]).u32();
-        clear(e, this);
+        e.call(clear, &args![this]);
         while node != 0 {
             let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             if e.mem.u32(at) == 0 {

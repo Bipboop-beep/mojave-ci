@@ -63,7 +63,6 @@ const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
-const FILE_SWAPS: u32 = 0x0040_1680;
 const SWAP_WORD: u32 = 0x0050_3210;
 /// Type descriptors of `TESForm` and `BGSEncounterZone`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -183,7 +182,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     FILE_GET_CHUNK_BYTES,
                     &args![file, this.addr() + OWNER, DATA_SIZE],
                 );
-                if e.call(FILE_SWAPS, &args![file]).bool() {
+                if (typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1680,
+                    crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                        e,
+                        crate::word_as(file)
+                    )
+                ) != 0)
+                {
                     e.call(SWAP_WORD, &args![this.addr() + OWNER]);
                 }
             }

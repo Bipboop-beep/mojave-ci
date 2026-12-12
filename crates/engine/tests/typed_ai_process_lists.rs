@@ -2068,7 +2068,6 @@ fn process_lists_construct() {
             e.register(0x0096_a850, logged::<0x80>);
             e.register(0x004e_e810, logged::<0x81>);
             e.register(0x008c_9330, logged::<0x83>);
-            e.register(0x0090_5e30, logged::<0x84>);
             e.register(0x0086_c6a0, logged::<0x85>);
             e.register(0x0040_3d30, |e, a| {
                 log_words(e, 0x86, a);
@@ -2853,7 +2852,6 @@ fn p2_more(e: &mut Engine) {
     e.register(0x0057_5830, logged::<0xd6>);
     e.register(0x0056_2020, logged::<0xd7>);
     e.register(0x00c3_dfa0, logged::<0xd8>);
-    e.register(0x0045_0b60, logged::<0xd9>);
     e.register(0x008a_81e0, |e, a| {
         log_words(e, 0xda, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x84) })
@@ -3791,7 +3789,6 @@ fn scrap_array_callees(e: &mut Engine) {
     });
     e.register(0x006b_3f40, logged::<0xd6>);
     e.register(0x0084_54f0, logged::<0xd7>);
-    e.register(0x008c_1cb0, logged::<0xd9>);
 }
 
 fn array_callees(e: &mut Engine) {
@@ -4675,7 +4672,6 @@ fn process_lists_p3_resting_and_flush() {
             e.mem.set_u32(vt + VT_SLOTS + 0x1d0, 0x0bad_0000);
             ret(0)
         });
-        e.register(0x0045_0b60, logged::<0x107>);
         let tes = object(e, 0x100);
         e.mem.set_u32(0x011d_ea10, tes);
         e.mem.set_u8(0x011d_8909, case.word(1) as u8);
