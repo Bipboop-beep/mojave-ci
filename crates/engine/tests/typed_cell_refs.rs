@@ -4435,7 +4435,13 @@ use engine_typed::extra_data::{self, EXTRA_DATA};
 
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[0x0040_1170, 0x0040_6d30, 0x0040_6d50, 0x0045_23e0];
+const BATCH_NATIVES: &[u32] = &[
+    0x0040_1170,
+    0x0040_6d30,
+    0x0040_6d50,
+    0x0045_23e0,
+    0x0045_3490,
+];
 
 /// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
 /// so here they go by address.

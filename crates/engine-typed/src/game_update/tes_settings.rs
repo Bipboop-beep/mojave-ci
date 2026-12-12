@@ -22,7 +22,7 @@ const CELL_WATER_HEIGHT_AT: u32 = 0x0054_7250;
 const CELL_GET_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// `TESWorldSpace::GetCellFromWorldCoord(position)` and `GetCellFromCellCoord(x, y)`.
 const WORLD_SPACE_CELL_AT_POSITION: u32 = 0x0058_7550;
-const WORLD_SPACE_CELL_AT_COORDINATES: u32 = 0x0058_75a0;
+pub(super) const WORLD_SPACE_CELL_AT_COORDINATES: u32 = 0x0058_75a0;
 /// A world space's default water height (+0x7c).
 const WORLD_SPACE_WATER_HEIGHT: u32 = 0x7c;
 /// The `TESObjectCELL` function `0045cda0` runs on every loaded cell.
@@ -75,7 +75,7 @@ fn water_height_at(e: &mut Engine, cell: u32, position: Ptr, height: u32) -> boo
         .bool()
 }
 
-fn world_space(e: &mut Engine) -> u32 {
+pub(super) fn world_space(e: &mut Engine) -> u32 {
     let tes = Ptr::<TES>::new(e.mem.u32(TES_SINGLETON));
     typed_call!(
         multibound::FAMILY,

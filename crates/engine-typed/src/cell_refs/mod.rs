@@ -81,7 +81,7 @@ pub mod scene;
 pub mod scenegraph;
 pub mod script;
 
-use crate::{dispatch, draw, slot_target};
+use crate::{dispatch, draw, game_update, slot_target};
 use engine_core::ptr::Ptr;
 use engine_core::typed::{leaf, Family, FamilyId, Threads};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -202,9 +202,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
 const CELL_LOAD_3D: u32 = 0x0054_5cf0;
 /// The cell's scripts' run (`(cell, 0, 0)`).
 const CELL_RUN_SCRIPTS: u32 = 0x0054_c740;
-/// The `TES` object (a global) and its test of the cell (`(tes, cell)`).
+/// The global `TES` pointer.
 const TES_POINTER: u32 = 0x011d_ea10;
-const TES_CELL_TEST: u32 = 0x0045_3490;
 /// The three-float vector constructor and the call that sets the cell 3D's translation from it.
 const VECTOR3_CONSTRUCT: u32 = 0x0043_d410;
 const NODE_SET_LOCAL_TRANSLATE: u32 = 0x00a5_9c60;
@@ -361,7 +360,12 @@ pub fn references_after_load(e: &mut Engine, this: u32, flag: u8) {
         cell_file::restore_leveled_bases(e, this, u32::from(scripts))
     );
     let tes = e.global::<u32>(TES_POINTER);
-    if e.call(TES_CELL_TEST, &args![tes, this]).bool() {
+    if typed_call!(
+        game_update::FAMILY,
+        0x0045_3490,
+        game_update::tes_buffers::contains(e, tes, this)
+    ) != 0
+    {
         if node_3d != 0 {
             e.with_stack(12, |e, vector| {
                 e.call(VECTOR3_CONSTRUCT, &args![vector, 0.0f32, 0u32, 0u32]);

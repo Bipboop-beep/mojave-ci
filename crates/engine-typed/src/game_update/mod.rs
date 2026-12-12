@@ -138,6 +138,7 @@ pub mod player_steps;
 pub mod readers;
 pub mod script_blocks;
 pub mod scripts;
+pub mod tes_buffers;
 pub mod tes_cells;
 pub mod tes_helpers;
 pub mod tes_settings;
@@ -421,6 +422,18 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0045_d190, tes_settings::make_renderer_collection()),
         entry!(0x0045_d220, tes_settings::renderer_collection_construct(Ptr) -> Ptr),
         entry!(0x0045_d240, tes_settings::renderer_collection_destruct(Ptr)),
+        entry!(0x0045_2ed0, tes_buffers::all_cells_in_grid_loaded(u32) -> bool),
+        entry!(0x0045_3490, tes_buffers::contains(u32, u32) -> u8),
+        entry!(0x0045_4b90, tes_buffers::add_to_buffer(u32, u32)),
+        entry!(0x0045_4bd0, tes_buffers::contains_interior(u32, u32) -> bool),
+        entry!(0x0045_4c20, tes_buffers::add_interior(u32, u32)),
+        entry!(0x0045_4d50, tes_buffers::unload_interiors(u32, u8) -> i32),
+        entry!(0x0045_4e20, tes_buffers::contains_exterior(u32, u32) -> bool),
+        entry!(0x0045_4e70, tes_buffers::add_exterior(u32, u32)),
+        entry!(0x0045_4fc0, tes_buffers::sort_exteriors(u32)),
+        entry!(0x0045_5130, tes_buffers::move_after_loaded(u32, u32)),
+        entry!(0x0045_5200, tes_buffers::unload_exteriors(u32, u8, u32) -> i32),
+        entry!(0x0045_5330, tes_buffers::remove_interior(u32, u32)),
         entry!(0x0045_23e0, tes_cells::reference_has_flags(u32, u32) -> bool),
         entry!(0x0045_2420, tes_cells::loaded_has_flags(u32, u32) -> bool),
         entry!(0x0045_2460, tes_cells::form_has_flags(u32, u32) -> bool),
