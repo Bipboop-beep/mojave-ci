@@ -41,6 +41,8 @@ mod game_wrappers;
 mod runtime;
 #[path = "typed_crt/stat.rs"]
 mod stat;
+#[path = "typed_crt/static_init.rs"]
+mod static_init;
 #[path = "typed_crt/stdio.rs"]
 mod stdio;
 #[path = "typed_crt/text_arith.rs"]

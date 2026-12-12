@@ -127,6 +127,7 @@ pub mod seh;
 pub mod sort;
 pub mod startup;
 pub mod stat;
+pub mod static_init;
 pub mod stdio;
 pub mod stdio_b;
 pub mod str2;
@@ -814,6 +815,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(string_b::funcs());
     all.extend(thread_data::funcs());
     all.extend(runtime::funcs());
+    all.extend(static_init::funcs());
     all.extend(text::funcs());
     all.extend(arith::funcs());
     all.extend(cvt::funcs());

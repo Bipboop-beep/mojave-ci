@@ -211,6 +211,11 @@ fn onexit_nolock() {
         .assert_same();
 }
 
+pub(super) fn atexit_world(e: &mut Engine, shape: u32) {
+    onexit_table(e, shape, 0x10, 2);
+    lock_world(e);
+}
+
 /// A null function and another, handed to `__onexit` (the family's) over an empty table in a block
 /// with room, which stores it, and over a table whose end is below its start, which answers 0.
 /// The exit lock's section is set up ([`lock_world`]).
@@ -220,8 +225,7 @@ fn atexit() {
         .common()
         .inputs(&[Input::Of(&[0, HANDLER_A]), Input::Of(&[0, 4])])
         .setup(|e, case| {
-            onexit_table(e, case.word(1), 0x10, 2);
-            lock_world(e);
+            atexit_world(e, case.word(1));
             vec![case.word(0)]
         })
         .run()
