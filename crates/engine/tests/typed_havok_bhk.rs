@@ -90,10 +90,6 @@ mod phantom_area {
     const PHANTOM_DESTRUCTOR: u32 = 0x00c9_f3b0;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
-    const WORLD_OBJECT_COPY_MEMBERS: u32 = 0x00c8_5900;
-    const WORLD_OBJECT_LOAD_BINARY: u32 = 0x00c8_5f20;
-    const WORLD_OBJECT_SAVE_BINARY: u32 = 0x00c8_6060;
-    const WORLD_OBJECT_COPY_CINFO: u32 = 0x00c8_5880;
     const PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f480;
     const WRITE_AABB: u32 = 0x0062_88c0;
     const HKP_AABB_PHANTOM_CONSTRUCT: u32 = 0x00cf_2cb0;
@@ -163,7 +159,6 @@ mod phantom_area {
             e.register(REF_OBJECT_CONSTRUCT, nothing);
             e.register(CLONE_LOCK, nothing);
             e.register(CLONE_UNLOCK, nothing);
-            e.register(WORLD_OBJECT_COPY_MEMBERS, nothing);
             let this = e.mem.alloc(0x18);
             vec![this, 0x7700]
         })
@@ -196,7 +191,6 @@ mod phantom_area {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (this, stream, _) = swap_setup(e, c.word(0) as u8);
-            e.register(WORLD_OBJECT_LOAD_BINARY, nothing);
             vec![this, stream]
         })
         .run()
@@ -213,7 +207,6 @@ mod phantom_area {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (this, stream, _) = swap_setup(e, c.word(0) as u8);
-            e.register(WORLD_OBJECT_SAVE_BINARY, nothing);
             vec![this, stream]
         })
         .run()
@@ -229,7 +222,6 @@ mod phantom_area {
         .hk()
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
-            e.register(WORLD_OBJECT_COPY_CINFO, nothing);
             e.register(WRITE_AABB, |e, a| {
                 for lane in 0..8u32 {
                     e.mem.set_u32(a[1] + 4 * lane, 0x100 + lane);
@@ -330,7 +322,6 @@ mod phantom_area {
             e.mem.set_u32(word, 0x66);
             let block = e.mem.alloc(0x80) + 5;
             e.register_double(MEMORY_ALLOCATE, move |_, _| answer(block));
-            e.register(WORLD_OBJECT_COPY_CINFO, nothing);
             e.register(WRITE_AABB, nothing);
             let this = e.mem.alloc(0x18);
             match c.word(0) {
@@ -2967,6 +2958,7 @@ mod blend_area {
             .goes_by_address(&[0x0045_78c0, 0x0065_3290])
             .goes_by_address(&[0x004f_0180])
             .goes_by_address(&[0x00a6_8bf0, 0x00a6_df40])
+            .goes_by_address(&[0x008c_ffa0])
             .inputs(&[Input::Word, Input::Word, Input::Word])
             .setup(move |e, _| {
                 if blend == 4 {
@@ -4676,6 +4668,7 @@ mod blend_controller_area {
             ))
             .hk()
             .goes_by_address(&[0x0045_8620, 0x0096_ae90])
+            .goes_by_address(&[0x00a5_9af0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 e.map(CLASS_NAME_POINTER, 4);
@@ -5750,12 +5743,10 @@ mod blend_controller_area {
         const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
         const SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eb30;
         const SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_ed30;
-        const WORLD_OBJECT_COPY_MEMBERS: u32 = 0x00c8_5900;
         const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
         const CLONE_LOCK: u32 = 0x00c8_76f0;
         const CLONE_UNLOCK: u32 = 0x00c8_7700;
         const OPERATOR_NEW: u32 = 0x00aa_13e0;
-        const HAVOK_PHANTOM_CONSTRUCT: u32 = 0x00d4_ce10;
         const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
         const GET_VIEWER_STRING: u32 = 0x00a7_d330;
         const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
@@ -5872,7 +5863,6 @@ mod blend_controller_area {
                 e.register(CLONE_LOCK, nothing);
                 e.register(CLONE_UNLOCK, nothing);
                 e.register(OBJECT_CONSTRUCT, nothing);
-                e.register(WORLD_OBJECT_COPY_MEMBERS, nothing);
                 let block = if c.word(0) != 0 { e.mem.alloc(0x18) } else { 0 };
                 e.register_double(OPERATOR_NEW, move |_, _| answer(block));
                 let this = e.mem.alloc(0x18);
@@ -5900,11 +5890,6 @@ mod blend_controller_area {
                 e.mem.set_u32(allocator, 0x7001_1000);
                 route_memory(e, router);
                 e.register(ALLOC_SLOT, |e, a| e.mem.alloc(a[1]).into_ret());
-                e.register(HAVOK_PHANTOM_CONSTRUCT, |e, a| {
-                    let bytes = e.mem.bytes(a[2], 0x40);
-                    e.mem.write(a[0] + 0x10, &bytes);
-                    answer(a[0])
-                });
                 e.register(REMOVE_REFERENCE, nothing);
                 e.register(HAVOK_SLOT_8C, nothing);
                 e.register(HAVOK_SLOT_BC, nothing);
@@ -6097,8 +6082,6 @@ mod blend_controller_area {
         const MOTOR1_LOAD: u32 = 0x00cf_41c0;
         const MOTOR1_SAVE: u32 = 0x00cf_4260;
         const MOTOR2_CONSTRUCT: u32 = 0x00cf_43b0;
-        const MOTOR2_LOAD: u32 = 0x00cf_4400;
-        const MOTOR2_SAVE: u32 = 0x00cf_4490;
         const MOTOR3_CONSTRUCT: u32 = 0x00cf_45d0;
         const MOTOR3_LOAD: u32 = 0x00cf_4600;
         const MOTOR3_SAVE: u32 = 0x00cf_4670;
@@ -7043,7 +7026,7 @@ mod blend_controller_area {
                 for construct in [MOTOR1_CONSTRUCT, MOTOR2_CONSTRUCT, MOTOR3_CONSTRUCT] {
                     e.register(construct, |_, a| answer(a[0]));
                 }
-                quiet(e, &[MOTOR1_LOAD, MOTOR2_LOAD, MOTOR3_LOAD]);
+                quiet(e, &[MOTOR1_LOAD, MOTOR3_LOAD]);
                 e.mem.set_u32(reader + 0x10, c.word(0));
                 vec![0, stream]
             })
@@ -7061,7 +7044,7 @@ mod blend_controller_area {
             .inputs(&[Input::Of(&[0, 1, 2, 3, 9])])
             .setup(|e, c| {
                 let (stream, _, _) = stream_fixture(e);
-                quiet(e, &[MOTOR1_SAVE, MOTOR2_SAVE, MOTOR3_SAVE]);
+                quiet(e, &[MOTOR1_SAVE, MOTOR3_SAVE]);
                 let motor = if c.word(0) == 0 {
                     0
                 } else {

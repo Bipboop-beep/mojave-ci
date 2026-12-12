@@ -477,6 +477,7 @@ fn multibound_add() {
     Diff::new(entry!(0x0045_b070, pass::add(Ptr<_>, u32)))
         .goes_by_address(BATCH_NATIVES)
         .common()
+        .goes_by_address(&[0x0045_bc40, 0x0045_bc60, 0x0045_c620])
         .inputs(&pass_inputs())
         .max_cases(320)
         .setup(|e, case| {
@@ -496,6 +497,7 @@ fn multibound_remove() {
     Diff::new(entry!(0x0045_bc80, pass::remove(Ptr<_>, u8, u8)))
         .goes_by_address(BATCH_NATIVES)
         .common()
+        .goes_by_address(&[0x0045_c4a0, 0x0045_c4c0, 0x0045_c4e0, 0x0045_c570])
         .inputs(&inputs)
         .max_cases(320)
         .setup(|e, case| {
@@ -520,6 +522,7 @@ fn multibound_add_object() {
     .common()
     // The culling family's box test, reached directly, makes its corners and plane distances in place.
     .ignore_calls(&[0x00c3_9270, 0x0049_da80])
+    .goes_by_address(&[0x0045_c620])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -1170,6 +1173,7 @@ fn multibound_sphere_forwarders_and_members() {
     // GetViewerStrings: each string added through a local word.
     Diff::new(entry!(0x00c4_fe30, sphere::get_viewer_strings(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x0096_a610])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             e.map(0x0120_3000, 0x1000);
@@ -1538,6 +1542,7 @@ fn multibound_obb_members() {
     // GetViewerStrings adds the type and the axis strings.
     Diff::new(entry!(0x00c3_6580, obb::get_viewer_strings(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x0096_a610])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             e.map(0x0120_2000, 0x1000);
@@ -1711,6 +1716,7 @@ fn multibound_obb_geometry() {
     // an unknown type.
     Diff::new(entry!(0x00c3_69b0, obb::check_bound_other(Ptr, Ptr) -> u32))
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x00a6_9940])
         .inputs(&[Input::Of(&[1, 2, 3, 5])])
         .setup(|e, case| {
             e.map(0x011f_4000, 0x1000);
@@ -2093,6 +2099,7 @@ fn multibound_node_members() {
     // GetViewerStrings: the class name and the mode name.
     Diff::new(entry!(0x00c4_6e70, node::get_viewer_strings(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x0096_a610])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0120_2000, 0x1000);
@@ -2319,6 +2326,7 @@ fn multibound_room_members() {
     // The destructor: every member emptied in the exe's order.
     Diff::new(entry!(0x00c3_9770, room::destruct(Ptr)))
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x0045_c520, 0x00b7_1300])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.map(0x0109_b000, 0x1000);
@@ -2674,6 +2682,7 @@ fn multibound_room_bounds() {
     // the rest merged).
     Diff::new(entry!(0x00c3_9d50, room::update_world_bound(Ptr)))
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x0054_67e0, 0x00a7_f3f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0101_2000, 0x1000);
@@ -2760,7 +2769,7 @@ fn room_world(e: &mut Engine, angles: [u32; 3], fails: bool) -> u32 {
         }
         ret(at)
     });
-    for ctor in [0x00c3_7ec0, 0x00c3_6310, 0x00c3_9640, 0x00c3_5e00] {
+    for ctor in [0x00c3_7ec0, 0x00c3_5e00] {
         e.register(ctor, |e, a| {
             let vt = e.mem.alloc(0xc0);
             e.mem.set_u32(vt + 0xb8, VT_FN + 0xb8);

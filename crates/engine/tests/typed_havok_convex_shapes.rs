@@ -1771,7 +1771,6 @@ mod convex_transform_shape {
     const REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
     const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
     const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-    const ENDIAN: u32 = 0x00c8_c020;
     const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
     const COPY_POINT: u32 = 0x0045_8620;
     const HK_TRANSFORM_CONSTRUCT: u32 = 0x00d5_d7a0;
@@ -1999,7 +1998,6 @@ mod convex_transform_shape {
         .setup(|e, c| {
             e.register(STREAM_UNNAMED_READ, nothing);
             e.register(SHAPE_LOAD_BINARY, nothing);
-            e.register(ENDIAN, nothing);
             let this = object_with_slots(e, 0x100, &[(0xb4, SLOT_B4)]);
             let cinfo = e.mem.alloc(0x60);
             e.mem.set_u32(this + 0xc, cinfo);
@@ -2022,7 +2020,6 @@ mod convex_transform_shape {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
-            e.register(ENDIAN, nothing);
             e.register(SHAPE_SAVE_BINARY, nothing);
             let zero = e.mem.alloc(0);
             let (this, _, _) = transform_shape(e, zero);

@@ -1938,6 +1938,7 @@ fn havok_bv_tree_process() {
         agents::bv_tree_process(Ptr, u32, u32, u32, u32) -> u32
     ))
     .allow_nan_payloads()
+    .goes_by_address(&[0x00d2_d4b0])
     .max_calls(MAX_CALLS)
     .float_sweep(FLOAT_SWEEP)
     .goes_by_address(&[0x00c8_5750, 0x00cb_21e0])
@@ -16020,6 +16021,7 @@ fn havok_capsule_shape_cast_ray() {
         hkp_capsule_shape::cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00ec_6040])
     .inputs(&inputs(&[
         &SWEPT8,
         &SWEPT8,
@@ -16623,6 +16625,7 @@ fn wind_scene(e: &mut Engine, c: &Case, nodes: u32) -> u32 {
 fn havok_wind_listener_update() {
     Diff::new(entry!(0x00c7_4570, wind_listener::update(Ptr, f32)))
         .hk()
+        .goes_by_address(&[0x00ec_62c0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::F32Swept(0x3f80_0000),
@@ -16731,6 +16734,7 @@ fn havok_motor_get_viewer_strings() {
         velocity_constraint_motor::get_viewer_strings(u32, u32)
     ))
     .hk()
+    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Of(&[0, 2, 4, 6])])
     .setup(|e, c| {
         world(e);
@@ -17014,6 +17018,7 @@ fn havok_world_m_bounds() {
 fn havok_world_m_get_viewer_strings() {
     Diff::new(entry!(0x00c9_a2c0, world_m::get_viewer_strings(Ptr, u32)))
         .hk()
+        .goes_by_address(&[0x0045_8620, 0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1, 4, 6])])
         .setup(|e, c| {
             world(e);
@@ -17053,18 +17058,6 @@ const CONSTRAINT_CLONE_UNLOCK: u32 = 0x00c8_7700;
 
 const CONSTRAINT_MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
-
-const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
-
-const CONSTRAINT_CINFO_LOAD: u32 = 0x00c8_a230;
-
-const CONSTRAINT_CINFO_SAVE: u32 = 0x00c8_a280;
-
-const CONSTRAINT_CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
-
-const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
-
 const CONSTRAINT_SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 
 const CONSTRAINT_SIZED_DELETE: u32 = 0x00aa_1460;
@@ -17096,7 +17089,6 @@ fn havok_wheel_constraint_destruct() {
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(WHEEL_COUNT, 5);
             e.register_double(CONSTRAINT_SERIALIZABLE_KILL, |_, _| Ret::default());
-            e.register_double(CONSTRAINT_DESTRUCT, |_, _| Ret::default());
             let this = block(e, 0x10, &[0x5555_5555; 4]);
             vec![this]
         })
@@ -17125,7 +17117,6 @@ fn havok_wheel_constraint_scalar_deleting_destructor() {
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(WHEEL_COUNT, 3);
         e.register_double(CONSTRAINT_SERIALIZABLE_KILL, |_, _| Ret::default());
-        e.register_double(CONSTRAINT_DESTRUCT, |_, _| Ret::default());
         e.register_double(CONSTRAINT_SIZED_DELETE, |_, _| Ret::default());
         let this = block(e, 0x10, &[0x5555_5555; 4]);
         vec![this, c.word(0)]
@@ -17138,6 +17129,7 @@ fn havok_wheel_constraint_scalar_deleting_destructor() {
 fn havok_wheel_constraint_factory() {
     Diff::new(entry!(0x00cc_5130, wheel_constraint::factory() -> u32))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             constraint_counters(e);
@@ -17199,7 +17191,6 @@ fn havok_wheel_constraint_cinfo_clone_data() {
     .setup(|e, c| {
         havok_allocator(e);
         e.register_double(WHEEL_DATA_CONSTRUCT, |_, a| ret(a[0]));
-        e.register_double(CONSTRAINT_CINFO_CLONE_DATA, |_, _| ret(0x55));
         let holder = block(e, 0x20, &[0; 8]);
         let source = block(e, 0x160, &[0x1111_1111; 0x58]);
         e.mem.set_u32(holder + 4, source);
@@ -17255,7 +17246,6 @@ fn havok_wheel_constraint_create_clone() {
         e.register_double(CONSTRAINT_CONSTRUCT, |_, _| Ret::default());
         e.register_double(CONSTRAINT_CLONE_LOCK, |_, _| Ret::default());
         e.register_double(CONSTRAINT_CLONE_UNLOCK, |_, _| Ret::default());
-        e.register_double(CONSTRAINT_COPY_MEMBERS, |_, _| Ret::default());
         let this = block(e, 0x10, &[0x5555_5555; 4]);
         vec![this, 0x1234]
     })
@@ -17284,7 +17274,6 @@ fn havok_wheel_constraint_create_cinfo() {
                 ret(e.mem.alloc(a[1]))
             }
         });
-        e.register_double(CONSTRAINT_ADOPT_CINFO, |_, _| Ret::default());
         let this = block(e, 0x10, &[0; 4]);
         if holder {
             e.mem.set_u32(this + 8, 0x77);
@@ -17317,7 +17306,6 @@ fn havok_wheel_constraint_load_binary() {
     Diff::new(entry!(0x00cc_55a0, wheel_constraint::load_binary(Ptr, u32)))
         .hk()
         .setup(|e, _| {
-            e.register_double(CONSTRAINT_CINFO_LOAD, |_, _| Ret::default());
             e.register_double(WHEEL_READ, |e, a| {
                 e.mem.write(a[1], &vec![0x5a; a[2] as usize]);
                 ret(a[2])
@@ -17334,7 +17322,6 @@ fn havok_wheel_constraint_save_binary() {
     Diff::new(entry!(0x00cc_5730, wheel_constraint::save_binary(Ptr, u32)))
         .hk()
         .setup(|e, _| {
-            e.register_double(CONSTRAINT_CINFO_SAVE, |_, _| Ret::default());
             e.register_double(WHEEL_WRITE, |_, a| ret(a[2]));
             let (stream, holder) = wheel_stream(e, 0x250, 0xc, WHEEL_WRITE);
             vec![holder, stream]
@@ -17346,12 +17333,6 @@ fn havok_wheel_constraint_save_binary() {
 // ---- bhkUnaryAction ----
 
 const UA_COUNT: u32 = 0x0126_8118;
-
-const UA_ACTION_DESTRUCT: u32 = 0x00c8_7970;
-
-const UA_ACTION_COPY_CINFO: u32 = 0x00c8_79e0;
-
-const UA_ACTION_GET_VIEWER: u32 = 0x00c8_7be0;
 
 const UA_SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 
@@ -17412,7 +17393,6 @@ fn havok_unary_action_destructor() {
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(UA_COUNT, 9);
             e.register_double(UA_SERIALIZABLE_KILL, |_, _| Ret::default());
-            e.register_double(UA_ACTION_DESTRUCT, |_, _| Ret::default());
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
@@ -17441,7 +17421,6 @@ fn havok_unary_action_fill_cinfo() {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
-            e.register_double(UA_ACTION_COPY_CINFO, |_, _| Ret::default());
             let entity = if c.word(0) != 0 { 0x5555 } else { 0 };
             let (this, _, _) = unary_action(e, entity);
             let cinfo = e.mem.alloc(0x40);
@@ -17625,7 +17604,6 @@ fn havok_unary_action_get_viewer_strings() {
     .inputs(&[Input::Of(&[0, 4, 6])])
     .setup(|e, c| {
         world(e);
-        e.register_double(UA_ACTION_GET_VIEWER, |_, _| Ret::default());
         e.register_double(UA_VIEWER, |_, _| ret(0x7e57));
         e.register_double(UA_FORMAT, |_, _| Ret::default());
         e.register_double(UA_VIEWER_TEXT, |_, a| ret(0x9000 + a[0]));
@@ -17652,16 +17630,6 @@ const TS_COUNT_SHAPE: u32 = 0x0126_80f8;
 const TS_COUNT_SPHERE_REP: u32 = 0x0126_8274;
 
 const TS_COUNT_CONVEX: u32 = 0x0126_8250;
-
-const TS_CONVEX_DESTRUCT: u32 = 0x00c9_fb00;
-
-const TS_CONVEX_COPY_CINFO: u32 = 0x00c9_fb70;
-
-const TS_CONVEX_LOAD: u32 = 0x00c9_fbc0;
-
-const TS_CONVEX_SAVE: u32 = 0x00c9_fc00;
-
-const TS_CONVEX_GET_VIEWER: u32 = 0x00c9_fc50;
 
 const TS_SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 
@@ -18896,12 +18864,6 @@ fn havok_caching_shape_phantom_remove_overlapping_collidable() {
     .inputs(&[Input::Of(&[0x1111, 0]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
-        e.register(0x00ca_9520, |e, a| {
-            log(e, 0x9520, a[0]);
-            log(e, 0x9521, a[1]);
-            log(e, 0x9522, a[2]);
-            ret(0)
-        });
         let agent = logging_agent(e);
         let collidable = block(e, 0x20, &[c.word(0), 0x1234]);
         let aimed = e.mem.alloc(0x20);
@@ -19041,7 +19003,6 @@ fn havok_caching_shape_phantom_add_overlapping_collidable() {
     .inputs(&[Input::Of(&[0x1111, 0]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         agent_world(e);
-        e.register(0x00ca_94c0, |_, _| ret(0));
         e.register(0x00cf_a7d0, |e, a| {
             let table = 0x0700_0000;
             e.mem.set_u32(a[0], table);
@@ -20082,7 +20043,6 @@ fn havok_triangle_shape_destructor() {
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(TS_COUNT_TRIANGLE, 9);
             e.register_double(TS_SERIALIZABLE_KILL, |_, _| Ret::default());
-            e.register_double(TS_CONVEX_DESTRUCT, |_, _| Ret::default());
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
@@ -20127,7 +20087,6 @@ fn havok_triangle_shape_scalar_deleting_destructor() {
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(TS_COUNT_TRIANGLE, 3);
         e.register_double(TS_SERIALIZABLE_KILL, |_, _| Ret::default());
-        e.register_double(TS_CONVEX_DESTRUCT, |_, _| Ret::default());
         e.register_double(TS_SIZED_DELETE, |_, _| Ret::default());
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         vec![this, c.word(0)]
@@ -20162,7 +20121,6 @@ fn havok_triangle_shape_copy_cinfo() {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
-            e.register_double(TS_CONVEX_COPY_CINFO, |_, _| Ret::default());
             e.register_double(TS_COPY_VECTOR, |e, a| {
                 let row = e.mem.bytes(a[1], 16);
                 e.mem.write(a[0], &row);
@@ -20189,6 +20147,7 @@ fn havok_triangle_shape_allocate_and_construct() {
         triangle_shape::allocate_and_construct() -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         ts_counters(e);
@@ -20237,7 +20196,6 @@ fn havok_triangle_shape_load_binary() {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
-            e.register_double(TS_CONVEX_LOAD, |_, _| Ret::default());
             let (this, _) = triangle_shape(e);
             let cinfo = ts_cinfo_with_vertices(e, this);
             e.mem.set_u32(cinfo + 0x40, 0x55);
@@ -20255,7 +20213,6 @@ fn havok_triangle_shape_save_binary() {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
-            e.register_double(TS_CONVEX_SAVE, |_, _| Ret::default());
             let (this, _) = triangle_shape(e);
             ts_cinfo_with_vertices(e, this);
             let stream = block(e, 0x300, &[0; 0xc0]);
@@ -20273,6 +20230,7 @@ fn havok_triangle_shape_create_clone() {
         triangle_shape::create_clone(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         ts_counters(e);
@@ -20319,7 +20277,6 @@ fn havok_triangle_shape_create_cinfo() {
             }
             ret(block)
         });
-        e.register_double(TS_CONVEX_COPY_CINFO, |_, _| Ret::default());
         e.register_double(TS_COPY_VECTOR, |_, _| Ret::default());
         let (this, _) = triangle_shape(e);
         if !has_shape {
@@ -20384,7 +20341,6 @@ fn havok_triangle_shape_get_viewer_strings() {
     .setup(|e, c| {
         world(e);
         e.mem.set_u32(TS_CLASS_TEXT, 0x1111);
-        e.register_double(TS_CONVEX_GET_VIEWER, |_, _| Ret::default());
         e.register_double(TS_VIEWER_STRING, |_, a| ret(a[0] + 1));
         e.register_double(0x0096_ad30, |_, _| Ret::default());
         e.register_double(0x0096_ae90, |e, a| {
@@ -20410,18 +20366,6 @@ const HF_COUNT_TRI: u32 = 0x0126_834c;
 const HF_COUNT_SHAPE: u32 = 0x0126_80f8;
 
 const HF_COUNT_BV_TREE: u32 = 0x0126_82cc;
-
-const HF_BASE_DESTRUCT: u32 = 0x00ca_4da0;
-
-const HF_BASE_COPY_CINFO: u32 = 0x00ca_4e10;
-
-const HF_BASE_COPY_MEMBERS: u32 = 0x00ca_4e50;
-
-const HF_BASE_LOAD: u32 = 0x00ca_4ec0;
-
-const HF_BASE_SAVE: u32 = 0x00ca_4f80;
-
-const HF_BASE_GET_VIEWER: u32 = 0x00ca_5190;
 
 const HF_CINFO_CONSTRUCT: u32 = 0x0062_2490;
 
@@ -20542,7 +20486,6 @@ fn havok_hf_destructor() {
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(HF_COUNT_TRI, 9);
             e.register_double(UA_SERIALIZABLE_KILL, |_, _| Ret::default());
-            e.register_double(HF_BASE_DESTRUCT, |_, _| Ret::default());
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
@@ -20558,7 +20501,6 @@ fn havok_hf_copy_members() {
     ))
     .hk()
     .setup(|e, _| {
-        e.register_double(HF_BASE_COPY_MEMBERS, |_, _| Ret::default());
         let (this, _) = hf_shape(e);
         vec![this, 0x9999, 0x7777]
     })
@@ -20576,7 +20518,6 @@ fn havok_hf_copy_cinfo() {
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         // bit 0: a Havok shape; bit 1: a child; bit 2: a description; bit 3: NaN bounds.
-        e.register_double(HF_BASE_COPY_CINFO, |_, _| Ret::default());
         let source = e.mem.alloc(0x80);
         if c.word(0) & 8 != 0 {
             e.mem.set_u32(source + 0x58, 0x7f80_0001);
@@ -20626,7 +20567,6 @@ fn havok_hf_load_binary() {
     .hk()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
-        e.register_double(HF_BASE_LOAD, |_, _| Ret::default());
         let (this, _) = hf_shape(e);
         hf_cinfo_with_words(e, this);
         let stream = block(e, 0x300, &[0; 0xc0]);
@@ -20646,7 +20586,6 @@ fn havok_hf_save_binary() {
     .hk()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
-        e.register_double(HF_BASE_SAVE, |_, _| Ret::default());
         let (this, _) = hf_shape(e);
         hf_cinfo_with_words(e, this);
         let stream = block(e, 0x300, &[0; 0xc0]);
@@ -20772,6 +20711,7 @@ fn havok_hf_create_clone() {
         height_field_bv_tree::create_clone(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         hf_counters(e);
@@ -20808,7 +20748,6 @@ fn havok_hf_create_cinfo() {
         let fail = c.word(0) & 4 != 0;
         hf_allocator(e);
         e.register_double(HF_CINFO_CONSTRUCT, |_, a| ret(a[0]));
-        e.register_double(HF_BASE_COPY_CINFO, |_, _| Ret::default());
         if fail {
             e.register_double(HF_ALLOC_SLOT, |_, _| Ret::default());
         }
@@ -20850,6 +20789,7 @@ fn havok_hf_kill_cinfo() {
 fn havok_hf_init() {
     Diff::new(entry!(0x00cb_0820, height_field_bv_tree::init(Ptr, u32)))
         .hk()
+        .goes_by_address(&[0x00ec_62c0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             hf_allocator(e);
@@ -20908,7 +20848,6 @@ fn havok_hf_get_viewer_strings() {
     .setup(|e, c| {
         world(e);
         e.mem.set_u32(HF_CLASS_TEXT, 0x1111);
-        e.register_double(HF_BASE_GET_VIEWER, |_, _| Ret::default());
         e.register_double(HF_VIEWER_STRING, |_, a| ret(a[0] + 1));
         e.register_double(0x0096_ad30, |_, _| Ret::default());
         e.register_double(0x0096_ae90, |e, a| {
@@ -20976,10 +20915,6 @@ const WO_STRING_CREATE: u32 = 0x00a5_b690;
 const WO_SET_NAME: u32 = 0x00a5_b950;
 
 const WO_EMPTY_STRING: u32 = 0x0109_b220;
-
-const WO_FILTER_COLOR: u32 = 0x00c8_4470;
-
-const WO_FILTER_VIEWER: u32 = 0x00c8_49b0;
 
 const WO_CLASS_NAME: u32 = 0x0126_8110;
 
@@ -21165,6 +21100,7 @@ const WO_SLOT_D8: u32 = 0x0e07_00d8;
 fn havok_world_object_link_object() {
     Diff::new(entry!(0x00c8_59e0, world_object::link_object(Ptr, u32)))
         .hk()
+        .goes_by_address(&[0x0065_3290, 0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 7, 11])])
         .setup(|e, c| {
             e.register_double(WO_SERIALIZABLE_LINK_OBJECT, |_, _| Ret::default());
@@ -21357,10 +21293,6 @@ fn havok_world_object_create_display_geometry() {
             Ret::default()
         });
         e.register_double(WO_INTERLOCKED_DEC, |_, _| Ret::default());
-        e.register_double(WO_FILTER_COLOR, |e, a| {
-            e.mem.set_u32(a[1], 0x1111);
-            Ret::default()
-        });
         let target = object(e, 0x100, &[(0xd4, WO_SLOT_D4)], &[0; 8]);
         e.register_double(WO_SLOT_D4, |_, _| Ret::default());
         let (this, havok) = wo_chain(e, &[], target);
@@ -21495,7 +21427,6 @@ fn havok_world_object_get_viewer_strings() {
         e.register_double(WO_FORMAT_TEXT, |_, _| Ret::default());
         e.register_double(WO_NI_VIEWER_TEXT, |_, a| ret(0x9000 + a[0]));
         e.register_double(WO_NI_VIEWER, |_, _| ret(0x7000));
-        e.register_double(WO_FILTER_VIEWER, |_, _| Ret::default());
         e.register_double(0x0096_ad30, |_, _| Ret::default());
         e.register_double(0x0096_ae90, |_, _| Ret::default());
         e.mem.set_u32(WO_CLASS_NAME, 0x1234);
@@ -21708,6 +21639,7 @@ fn havok_transform_shape_allocate_and_construct() {
         transform_shape::allocate_and_construct() -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.map(0x0126_8000, 0x1000);
@@ -21899,6 +21831,7 @@ fn havok_transform_shape_copy_cinfo() {
 fn havok_transform_shape_create_clone() {
     Diff::new(entry!(0x00c8_c4d0, transform_shape::create_clone(Ptr, u32) -> Ptr))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(0x0126_8000, 0x1000);
@@ -21996,6 +21929,7 @@ fn havok_transform_shape_build_display_geometry() {
         transform_shape::build_display_geometry(Ptr, u32, u32)
     ))
     .hk()
+    .goes_by_address(&[0x0045_8620, 0x00a5_ecb0, 0x00aa_13e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         e.map(TR_EMPTY_FIXED_STRING, 4);
@@ -22033,6 +21967,7 @@ fn havok_transform_shape_build_display_geometry() {
 fn havok_transform_shape_create_cinfo() {
     Diff::new(entry!(0x00c8_ca60, transform_shape::create_cinfo(Ptr, Ptr) -> u32))
         .hk()
+        .goes_by_address(&[0x0066_d550])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             e.register_double(TR_POOL_ALLOCATE, |e, a| ret(e.mem.alloc(a[1])));
@@ -22070,6 +22005,7 @@ fn havok_transform_shape_get_viewer_strings() {
         transform_shape::get_viewer_strings(Ptr, u32)
     ))
     .hk()
+    .goes_by_address(&[0x0045_8620, 0x0096_ae90])
     .inputs(&[Input::Of(&[0, 4, 6])])
     .setup(|e, c| {
         world(e);
@@ -22103,6 +22039,7 @@ fn havok_env_target_entry_construct() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0053_8f40])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(40)
     .setup(|e, c| {
@@ -22179,6 +22116,7 @@ fn havok_env_set_current_target() {
         zone_target::set_current_target(Ptr, Ptr)
     ))
     .hk()
+    .goes_by_address(&[0x0087_e9b0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {
@@ -22225,6 +22163,7 @@ fn havok_env_zone_entry_add_target() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0053_8f40])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(40)
     .setup(|e, c| {
@@ -22258,6 +22197,7 @@ fn havok_env_zone_entry_add_target_derived() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0053_8f40])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(40)
     .setup(|e, c| {
@@ -22290,6 +22230,7 @@ fn havok_env_zone_entry_derived_construct() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0053_8f40])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(40)
     .setup(|e, c| {
@@ -22307,6 +22248,7 @@ fn havok_env_release_entries() {
     Diff::new(entry!(0x0061_fea0, zone_target::release_entries(Ptr)))
         .hk()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0087_e9b0])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -22360,6 +22302,7 @@ fn havok_env_small_entry_create() {
         zone_target::small_entry_create(Ptr, u32, u32) -> u32
     ))
     .hk()
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {
@@ -22387,6 +22330,7 @@ fn havok_env_create_target_entry() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0053_8f40])
     .inputs(&[Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {
@@ -22414,6 +22358,7 @@ fn havok_env_listener_scalar_deleting_destructor() {
         zone_target::listener_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, _| {
@@ -22477,6 +22422,7 @@ fn havok_env_island_activation_scalar_deleting_destructor() {
         island_activation::island_activation_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -22539,6 +22485,7 @@ fn havok_env_acoustic_scalar_deleting_destructor() {
         acoustic_space::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -22577,6 +22524,7 @@ fn havok_env_acoustic_entity_removed_callback() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_b560, 0x0046_0140, 0x004e_af60])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {
@@ -22645,6 +22593,7 @@ fn havok_env_acoustic_contact_added() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_5430, 0x0043_b560, 0x004e_af60])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| contact_setup(e, c.word(0), c.word(1)))
@@ -22660,6 +22609,7 @@ fn havok_env_acoustic_contact_removed() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_b560, 0x004e_af60, 0x0084_4700])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| contact_setup(e, c.word(0), c.word(1)))
@@ -22671,6 +22621,7 @@ fn havok_env_acoustic_contact_removed() {
 fn havok_env_acoustic_queue_removal() {
     Diff::new(entry!(0x0061_f870, acoustic_space::queue_removal(Ptr, Ptr)))
         .hk()
+        .goes_by_address(&[0x0084_4700])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x28, &[0x5555_5555; 10]);
@@ -22690,6 +22641,7 @@ fn havok_env_acoustic_cancel_removal() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_5430])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .max_cases(20)
     .setup(|e, c| {
@@ -22712,6 +22664,7 @@ fn havok_env_acoustic_flush_removals() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x004b_9ba0, 0x006b_7f20])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 0x28, &[0x5555_5555; 10]);
@@ -22731,6 +22684,7 @@ fn havok_env_acoustic_update() {
     Diff::new(entry!(0x0061_f940, acoustic_space::update(Ptr, u32)))
         .hk()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_5430, 0x004b_9ba0, 0x006b_7f20, 0x0084_4700])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x28, &[0x5555_5555; 10]);
@@ -22748,6 +22702,7 @@ fn havok_env_acoustic_update() {
 fn havok_env_acoustic_map_construct() {
     Diff::new(entry!(0x0061_fa10, acoustic_space::map_construct(Ptr, u32) -> Ptr))
         .hk()
+        .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Of(&[0, 2, 7])])
         .max_cases(10)
         .setup(|e, c| {
@@ -22767,6 +22722,7 @@ fn havok_env_acoustic_map_scalar_deleting_destructor() {
         acoustic_space::map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -22784,6 +22740,7 @@ fn havok_env_acoustic_map_scalar_deleting_destructor() {
 fn havok_env_acoustic_map_base_construct() {
     Diff::new(entry!(0x0061_fa70, acoustic_space::map_base_construct(Ptr, u32) -> Ptr))
         .hk()
+        .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Of(&[0, 2, 7])])
         .max_cases(10)
         .setup(|e, c| {
@@ -22839,6 +22796,7 @@ fn havok_env_acoustic_map_base_scalar_deleting_destructor() {
         acoustic_space::map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -22886,6 +22844,15 @@ fn havok_env_camera_caster_construct() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x004a_e750,
+        0x0056_ea90,
+        0x0059_ce80,
+        0x0063_3c90,
+        0x0066_b0d0,
+        0x008c_71b0,
+        0x00aa_13e0,
+    ])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(60)
     .setup(|e, c| {
@@ -22917,6 +22884,7 @@ fn havok_env_camera_caster_release() {
         camera_caster::camera_caster_release(Ptr)
     ))
     .hk()
+    .goes_by_address(&[0x0045_cec0])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 8, &[0x1111_1111, 0x2222_2222]);
@@ -22935,6 +22903,14 @@ fn havok_env_camera_make_phantoms() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x004a_e750,
+        0x0056_ea90,
+        0x0059_ce80,
+        0x0066_b0d0,
+        0x008c_71b0,
+        0x00aa_13e0,
+    ])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(60)
     .setup(|e, c| {
@@ -22990,6 +22966,18 @@ fn havok_env_camera_caster_pick() {
     .hk()
     .goes_by_address(&[0x0055_9450, 0x0068_15c0, 0x0072_6070, 0x0044_ddc0])
     .ignore_calls(&[0x0062_6790])
+    .goes_by_address(&[
+        0x0040_1050,
+        0x0043_b540,
+        0x0045_6610,
+        0x0045_8620,
+        0x0046_0140,
+        0x004a_3e00,
+        0x0056_f930,
+        0x0080_7770,
+        0x008c_71b0,
+        0x0093_06d0,
+    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -23078,6 +23066,7 @@ fn havok_env_camera_all_collector_construct() {
     ))
     .hk()
     .ignore_calls(&[0x0062_6790])
+    .goes_by_address(&[0x0040_1050])
     .max_cases(1)
     .setup(|e, _| {
         camera_constants(e);
@@ -23131,6 +23120,7 @@ fn havok_env_camera_cd_collector_deleting_destructor() {
         camera_caster::cd_point_collector_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .hk()
+    .goes_by_address(&[0x0044_edb0])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23150,6 +23140,7 @@ fn havok_env_camera_cd_collector_free() {
         camera_caster::cd_point_collector_free(u32)
     ))
     .hk()
+    .goes_by_address(&[0x0044_edb0])
     .inputs(&[Input::Of(&[0, 0x1234])])
     .max_cases(10)
     .setup(|e, a| {
@@ -23202,6 +23193,7 @@ fn havok_env_camera_all_collector_deleting_destructor() {
         camera_caster::all_cd_point_collector_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .hk()
+    .goes_by_address(&[0x0044_edb0])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23222,6 +23214,7 @@ fn havok_env_camera_all_collector_free() {
         camera_caster::all_cd_point_collector_free(u32)
     ))
     .hk()
+    .goes_by_address(&[0x0044_edb0])
     .inputs(&[Input::Of(&[0, 0x1234])])
     .max_cases(10)
     .setup(|e, a| {
@@ -23336,7 +23329,6 @@ fn havok_env_camera_character_proxy_position() {
         e.mem
             .set_u32(this + 8, if c.word(0) == 0 { 0 } else { 0x9000 });
         e.register(0x0045_8b20, |_, _| 0x0126_7e30u32.into_ret());
-        e.register(0x00c8_9720, |_, _| Ret::default());
         e.register(0x00ca_c910, |_, a| (a[0] + 0x40).into_ret());
         vec![this]
     })
@@ -23368,6 +23360,7 @@ fn havok_env_camera_hit_array_construct() {
         camera_caster::hit_array_construct(u32, u32) -> u32
     ))
     .hk()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23387,6 +23380,7 @@ fn havok_env_camera_world_linear_cast() {
         camera_caster::world_linear_cast(u32, u32, u32, u32, u32)
     ))
     .hk()
+    .goes_by_address(&[0x00a2_9680])
     .inputs(&[Input::Of(&[0, 1])])
     .max_cases(10)
     .setup(|e, c| {
@@ -23423,6 +23417,7 @@ fn havok_env_cell_mopp_scalar_deleting_destructor() {
         cell_mopp::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0049_6910, 0x004d_ffa0, 0x0099_38b0, 0x00aa_1460])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23442,6 +23437,7 @@ fn havok_env_cell_mopp_scalar_deleting_destructor() {
 fn havok_env_cell_mopp_destructor_body() {
     Diff::new(entry!(0x0062_1dc0, cell_mopp::destructor_body(Ptr)))
         .hk()
+        .goes_by_address(&[0x0049_6910, 0x004d_ffa0, 0x0099_38b0])
         .max_cases(1)
         .setup(|e, _| {
             mopp_world(e);
@@ -23475,6 +23471,7 @@ fn havok_env_cell_mopp_list_destructor() {
 fn havok_env_cell_mopp_remove_bodies_and_clear() {
     Diff::new(entry!(0x0062_1e60, cell_mopp::remove_bodies_and_clear(Ptr)))
         .hk()
+        .goes_by_address(&[0x004d_ffa0, 0x0099_38b0])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -23510,6 +23507,7 @@ fn havok_env_cell_mopp_remove_bodies() {
     Diff::new(entry!(0x0062_1e80, cell_mopp::remove_bodies(Ptr)))
         .hk()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0099_38b0])
         .max_cases(1)
         .setup(|e, _| {
             mopp_world(e);
@@ -23529,6 +23527,7 @@ fn havok_env_cell_mopp_owner_of_bodies() {
     Diff::new(entry!(0x0062_1ef0, cell_mopp::owner_of_bodies(Ptr) -> u32))
         .hk()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0099_38b0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_cases(10)
         .setup(|e, c| {
@@ -23593,6 +23592,17 @@ fn havok_env_cell_mopp_create() {
     .hk()
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0062_0b80])
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0045_cec0,
+        0x004a_3e90,
+        0x0056_d360,
+        0x0056_d380,
+        0x0056_f0f0,
+        0x0063_3c90,
+        0x00aa_13e0,
+        0x00ec_62c0,
+    ])
     .inputs(&[Input::Of(&[0, 1]), Input::F32, Input::Of(&[0, 1])])
     .max_cases(40)
     .setup(|e, c| {
@@ -23663,6 +23673,7 @@ fn havok_env_cell_mopp_tri_sampled_shape_construct() {
         cell_mopp::tri_sampled_height_field_bv_tree_shape_construct(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00ec_62c0])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23737,7 +23748,6 @@ fn havok_env_cell_mopp_bv_tree_shape_scalar_deleting_destructor() {
     .max_cases(20)
     .setup(|e, c| {
         let this = block(e, 0x20, &[0x5555_5555; 8]);
-        e.register(0x00ca_4da0, |_, _| Ret::default());
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
@@ -23774,7 +23784,6 @@ fn havok_env_cell_mopp_tri_sampled_shape_scalar_deleting_destructor() {
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(HF_COUNT_TRI, 9);
         e.register_double(UA_SERIALIZABLE_KILL, |_, _| Ret::default());
-        e.register_double(HF_BASE_DESTRUCT, |_, _| Ret::default());
         e.register(0x00aa_1460, |_, _| Ret::default());
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         vec![this, c.word(0)]
@@ -23832,7 +23841,6 @@ fn havok_env_decal_caster_init() {
             0x008c_71b0,
             0x004a_39f0,
             0x0059_ce80,
-            0x00c8_2870,
         ] {
             e.register(addr, |_, _| Ret::default());
         }
@@ -23860,6 +23868,7 @@ fn havok_env_decal_name_phantom() {
     Diff::new(entry!(0x0062_2f20, decal_caster::name_phantom(Ptr, u32)))
         .hk()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x004a_e750])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .max_cases(20)
         .setup(|e, c| {
@@ -23897,6 +23906,7 @@ fn havok_env_decal_list_link() {
     Diff::new(entry!(0x0062_3070, decal_caster::list_link(Ptr) -> u32))
         .hk()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0046_0140])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -23915,6 +23925,13 @@ fn havok_env_decal_cast_target() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0046_0140,
+        0x004a_3e00,
+        0x004a_3e90,
+        0x004a_e6c0,
+        0x00a2_9680,
+    ])
     .inputs(&[Input::Word, Input::Word, Input::F32])
     .max_cases(20)
     .setup(|e, c| {
@@ -23952,6 +23969,7 @@ fn havok_env_decal_pair_records() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x004a_3e00, 0x004a_e750, 0x00a2_9680])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23980,6 +23998,7 @@ fn havok_env_decal_consume_record() {
     Diff::new(entry!(0x0062_30f0, decal_caster::consume_record(Ptr, u32)))
         .hk()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x004a_3e00])
         .inputs(&[Input::Word])
         .max_cases(20)
         .setup(|e, c| {
@@ -24000,6 +24019,7 @@ fn havok_env_decal_target_pointer_slot() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x004a_e750])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24066,6 +24086,7 @@ fn havok_env_decal_owner_set_value() {
     Diff::new(entry!(0x0062_3310, decal_caster::owner_set_value(Ptr, f32)))
         .hk()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x004a_3e90, 0x004a_e6c0])
         .inputs(&[Input::Of(&[0, 1]), Input::F32])
         .max_cases(20)
         .setup(|e, c| {
@@ -24114,6 +24135,7 @@ fn havok_env_contact_listener_scalar_deleting_destructor() {
         collision_listener::hkp_contact_listener_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24133,6 +24155,7 @@ fn havok_env_listener_base_scalar_deleting_destructor() {
         collision_listener::listener_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24169,6 +24192,7 @@ fn havok_env_fo_collision_listener_scalar_deleting_destructor() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0046_ffb0])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24191,6 +24215,7 @@ fn havok_env_fo_collision_listener_destructor() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0046_ffb0])
     .max_cases(1)
     .setup(|e, _| {
         e.map(0x011c_c000, 0x1000);
@@ -24212,6 +24237,15 @@ fn havok_env_process_damage_queue() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0042_f760,
+        0x0045_cec0,
+        0x004a_e750,
+        0x0056_f930,
+        0x0063_f7b0,
+        0x008c_7aa0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_cases(10)
     .setup(|e, c| {
@@ -24271,6 +24305,7 @@ fn havok_env_damage_record_scalar_deleting_destructor() {
         collision_listener::damage_record_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0040_1030, 0x0042_f760, 0x0045_cec0])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24291,6 +24326,7 @@ fn havok_env_damage_record_destructor() {
         collision_listener::damage_record_destructor(Ptr)
     ))
     .hk()
+    .goes_by_address(&[0x0042_f760, 0x0045_cec0])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 0x10, &[0x5555_5555; 4]);
@@ -24310,6 +24346,14 @@ fn havok_env_contact_damage() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_8820,
+        0x0042_f730,
+        0x0042_f780,
+        0x0063_3c90,
+        0x0066_b0d0,
+    ])
     .inputs(&[Input::F32, Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {
@@ -24361,6 +24405,7 @@ fn havok_env_damage_record_construct() {
         collision_listener::damage_record_construct(Ptr) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0042_f730, 0x0042_f780, 0x0063_3c90, 0x0066_b0d0])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 0x10, &[0x5555_5555; 4]);
@@ -24378,6 +24423,7 @@ fn havok_env_clear_records() {
     Diff::new(entry!(0x0062_3c50, collision_listener::clear_records(Ptr)))
         .hk()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1030, 0x0042_f760, 0x0045_cec0, 0x0063_f7b0])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x10, &[0x5555_5555, 0, 0, 0]);
@@ -24474,6 +24520,13 @@ fn havok_env_contact_point_added() {
     .hk()
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x0043_b4d0])
+    .goes_by_address(&[
+        0x0040_8820,
+        0x0043_b540,
+        0x0045_8620,
+        0x0045_87d0,
+        0x008c_71b0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_cases(10)
     .setup(|e, c| {
@@ -24543,6 +24596,7 @@ fn havok_env_offer_contact() {
         collision_listener::offer_contact(Ptr, u32, Ptr)
     ))
     .hk()
+    .goes_by_address(&[0x009b_4950])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24569,6 +24623,7 @@ fn havok_mopp_modifier_scalar_deleting_destructor() {
         mopp::mopp_modifier_scalar_deleting_destructor(Ptr, u8) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0x1000_0000]), Input::Flag])
     .setup(|e, c| {
         e.register_double(0x0040_1030, |_, _| Ret::default());
@@ -25798,6 +25853,7 @@ fn havok_actions_reorient_apply() {
     .hk()
     // The arc cosine's own leaves, whose direct branch another test runs.
     .goes_by_address(&[0x00ed_2808, 0x00ed_5ae4, 0x00ed_5abb])
+    .goes_by_address(&[0x00ec_a1d0])
     .float_sweep(0)
     .inputs(&[
         Input::Of(&[0x1000]),
@@ -26101,6 +26157,7 @@ fn havok_rigid_body_update_cached_shape_info() {
         rigid_body::rigid_body_update_cached_shape_info(Ptr, Ptr, Ptr)
     ))
     .hk()
+    .goes_by_address(&[0x00ec_6040])
     .inputs(&SWEPT8)
     .setup(|e, c| {
         rigid_world(e);
@@ -26129,6 +26186,7 @@ fn havok_rigid_body_set_center_of_mass_local() {
         rigid_body::rigid_body_set_center_of_mass_local(Ptr, Ptr)
     ))
     .hk()
+    .goes_by_address(&[0x00ec_6040])
     .inputs(&SWEPT8)
     .setup(|e, c| {
         rigid_world(e);
@@ -27441,6 +27499,7 @@ fn havok_viewers_inertia_callback() {
         viewers::inertia_post_simulation_callback(Ptr, u32)
     ))
     .hk()
+    .goes_by_address(&[0x00ec_6040])
     .inputs(&[Input::Of(&[0x1000]), Input::Of(&[1, 0, 2])])
     .setup(|e, c| {
         for page in [
@@ -27577,6 +27636,7 @@ fn havok_rigid_body_set_shape() {
     // recomputed or not), and its world: none, unlocked or locked.
     Diff::new(entry!(0x00ca_84b0, rigid_body::rigid_body_set_shape(Ptr, Ptr) -> bool))
         .hk()
+        .goes_by_address(&[0x00ec_6040])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 0x3f80_0000]),
