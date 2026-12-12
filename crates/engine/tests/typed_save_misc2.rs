@@ -816,6 +816,7 @@ fn record_00867890_folds_the_hour_into_days() {
     ))
     .goes_by_address(&[0x0086_7a20])
     .goes_by_address(&[0x0048_39c0])
+    .goes_by_address(&[0x0046_dce0])
     .setup(|e, _| {
         e.map(0x0103_5000, 0x1000);
         e.set_global(0x0103_56d8, 24.0f64);
@@ -1223,6 +1224,7 @@ fn header_0084dab0_fills_the_entry() {
             0x0086_49a0,
             0x00ec_6130,
         ])
+        .goes_by_address(&[0x0040_e500, 0x0041_fd00, 0x0098_4f60])
         .setup(|e, _| {
             let log: Log = Default::default();
             header_entry_engine(e, &log, 0x30, b'x');
@@ -1252,6 +1254,7 @@ fn header_0084dab0_uses_the_default_name_and_the_signed_size() {
             0x0086_49a0,
             0x00ec_6130,
         ])
+        .goes_by_address(&[0x0040_e500, 0x0041_fd00, 0x0098_4f60])
         .setup(|e, _| {
             let log: Log = Default::default();
             header_entry_engine(e, &log, 0x8000_0030, b'|');
@@ -1380,6 +1383,7 @@ fn header_0084d4b0_saves_the_header() {
         header::bgssaveloadheader_save_header(Ptr)
     ))
     .saving_header()
+    .goes_by_address(&[0x004d_c1f0, 0x004d_c200])
     .setup(|e, _| {
         let log: Log = Default::default();
         let file = header_save_engine(e, &log, false, 100);
@@ -1399,6 +1403,7 @@ fn header_0084d4b0_saves_without_a_screenshot() {
         header::bgssaveloadheader_save_header(Ptr)
     ))
     .saving_header()
+    .goes_by_address(&[0x004d_c1f0, 0x004d_c200])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[3, 5, 6, 8, 10, 30]), Input::Of(&[4, 6, 100])])
     .setup(|e, case| {
@@ -2520,6 +2525,7 @@ fn initial_0084eb80_saves_the_initial_data() {
         0x008c_71b0,
         0x008d_6f30,
     ])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         initial_engine(e);
@@ -2724,6 +2730,7 @@ fn initial_0084f8e0_creates_the_reference() {
 #[test]
 fn misc_small_008659a0_constructs_the_sub_buffer() {
     Diff::new(entry!(0x008659a0, misc_small::fn_008659a0(Ptr) -> Ptr))
+        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             e.register_double(0x0044_dee0, |e, a| {
                 e.mem.set_u32(a[0], 0);
@@ -2742,6 +2749,7 @@ fn misc_small_00840f70_builds_the_form_flag_word() {
     Diff::new(entry!(0x00840f70, misc_small::fn_00840f70(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0084_e3a0, 0x0055_9450])
         .goes_by_address(&[0x0040_1170, 0x0042_80f0, 0x0046_9860, 0x0084_1100])
+        .goes_by_address(&[0x0044_dee0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             let types = [0x3au32, 0x3b, 0x3c, 0x39, 0x47, 0x69, 0x40, 0x68];

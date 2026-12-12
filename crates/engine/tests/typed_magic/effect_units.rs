@@ -83,6 +83,7 @@ fn associated_item_effect_construct() {
         effect_classes::associated_item_effect_construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .goes_by_address(&[0x0082_5c00])
+    .goes_by_address(&[0x005f_5f80])
     .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_6c20);

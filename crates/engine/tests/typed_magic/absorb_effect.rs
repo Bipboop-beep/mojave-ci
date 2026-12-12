@@ -283,6 +283,7 @@ fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
             0x00a5_ecb0,
             0x00aa_13e0,
         ])
+        .goes_by_address(&[0x0044_8a80])
         .inputs(&[Input::F32, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -416,6 +417,7 @@ fn start3d_builds_the_bolt_between_the_spines() {
             0x00a5_ecb0,
             0x00aa_13e0,
         ])
+        .goes_by_address(&[0x0044_8a80])
         .setup(|e, _| {
             globals(e);
             pointers(e);
@@ -500,6 +502,7 @@ fn start3d_without_a_caster_stops_after_the_flags() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0066_b0d0, 0x00a5_bdd0, 0x00a5_ecb0, 0x00aa_13e0])
+        .goes_by_address(&[0x0044_8a80])
         .setup(|e, _| {
             pointers(e);
             quiet_start3d(e);
@@ -669,6 +672,7 @@ fn finish_init_load_game_passes_the_word_then_starts_the_3d() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0066_b0d0, 0x00a5_bdd0, 0x00a5_ecb0, 0x00aa_13e0])
+    .goes_by_address(&[0x0044_8a80])
     .inputs(&[Input::Word])
     .max_cases(16)
     .setup(|e, case| {

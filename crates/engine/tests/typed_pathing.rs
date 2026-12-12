@@ -1213,6 +1213,29 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0082_2860,
     0x0082_28f0,
     0x008c_dd90,
+    0x0040_1500,
+    0x0044_b4b0,
+    0x0044_d7f0,
+    0x0044_dee0,
+    0x0046_0340,
+    0x0046_4f30,
+    0x004f_f7e0,
+    0x0050_5c00,
+    0x0050_7e10,
+    0x0050_8050,
+    0x0055_2ba0,
+    0x0055_4650,
+    0x005b_b4d0,
+    0x005d_43c0,
+    0x0061_3fb0,
+    0x006e_cd40,
+    0x0072_ba80,
+    0x0097_9260,
+    0x0098_4230,
+    0x0099_62d0,
+    0x0099_e040,
+    0x009a_cce0,
+    0x009b_0bd0,
 ];
 
 trait Common {
@@ -36520,9 +36543,10 @@ fn run_update_cycle() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_39c0)
-        .inputs(&[Input::Of(&[0, 1]), Input::Word])
+        .inputs(&[Input::Of(&[0, 1]), Input::Word, Input::Flag])
         .setup(|e, case| {
             batch24c_stubs(e);
+            render_for_update(e, case.word(0), case.word(2) != 0);
             e.mem.set_u8(0x011d_73e8, case.word(0) as u8);
             e.mem.set_u32(OM_FRAME_TIME, case.word(1));
             e.mem.set_u32(OM_QUEUE_COUNT, 0);
@@ -62393,6 +62417,47 @@ fn navmeshrender_detach_geometry() {
     .assert_same();
 }
 
+fn render_for_update(e: &mut Engine, interior: u32, draw: bool) -> Ptr<NavMeshRender> {
+    const RENDERER: u32 = 0x011d_6e2c;
+    e.map(0x011d_6000, 0x1000);
+    let root = e.mem.alloc(4);
+    e.mem.set_u32(0x011d_6e5c, root);
+    e.mem.set_u32(root, 0x1234);
+    for address in [
+        0x00a5_a040,
+        0x00a5_9c60,
+        0x0043_d410,
+        0x004d_ef90,
+        0x0043_8af0,
+        0x0042_5fd0,
+        0x0043_d4d0,
+        0x0054_4c30,
+        0x0054_4c60,
+        0x0054_ddd0,
+        0x0058_75a0,
+    ] {
+        e.register(address, |_, _| ret(0));
+    }
+    let tes = e.mem.alloc(0x80);
+    e.mem.set_u32(0x011d_ea10, tes);
+    let cell = e.mem.alloc(0x30);
+    install_current_cell(e, cell);
+    e.register(0x0042_5fd0, |e, a| ret(e.mem.u32(a[0] + 0x24) & 1));
+    e.mem.set_u32(cell + 0x24, interior);
+    e.register(0x0043_d4d0, |_, _| ret(0x011c_63cc));
+    e.map(0x011c_6000, 0x1000);
+    e.mem.set_u32(0x011c_63cc, 3);
+    e.register(0x0054_4c30, |_, _| ret(0u32));
+    e.register(0x0054_4c60, |_, _| ret(0u32));
+    e.register(0x0054_ddd0, |_, _| ret(0x1000));
+    e.register(0x0058_75a0, |_, _| ret(0u32));
+    let render = e.new_object::<NavMeshRender>();
+    e.mem
+        .set_u8(render.addr() + NavMeshRender::bDraw.off, u8::from(draw));
+    e.mem.set_u32(RENDERER, render.addr());
+    render
+}
+
 #[test]
 fn navmeshrender_redraw() {
     Diff::new(entry!(
@@ -62412,40 +62477,7 @@ fn navmeshrender_redraw() {
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
-        e.map(0x011d_6000, 0x1000);
-        let root = e.mem.alloc(4);
-        e.mem.set_u32(0x011d_6e5c, root);
-        e.mem.set_u32(root, 0x1234);
-        for address in [
-            0x00a5_a040,
-            0x00a5_9c60,
-            0x0043_d410,
-            0x004d_ef90,
-            0x0043_8af0,
-            0x0042_5fd0,
-            0x0043_d4d0,
-            0x0054_4c30,
-            0x0054_4c60,
-            0x0054_ddd0,
-            0x0058_75a0,
-            0x0055_2ba0,
-        ] {
-            e.register(address, |_, _| ret(0));
-        }
-        let tes = e.mem.alloc(0x80);
-        e.mem.set_u32(0x011d_ea10, tes);
-        let cell = e.mem.alloc(0x30);
-        install_current_cell(e, cell);
-        e.register(0x0042_5fd0, |e, a| ret(e.mem.u32(a[0] + 0x24) & 1));
-        e.mem.set_u32(cell + 0x24, case.word(1));
-        e.register(0x0043_d4d0, |_, _| ret(0x011c_63cc));
-        e.map(0x011c_6000, 0x1000);
-        e.mem.set_u32(0x011c_63cc, 3);
-        e.register(0x0054_4c30, |_, _| ret(0u32));
-        e.register(0x0054_4c60, |_, _| ret(0u32));
-        e.register(0x0054_ddd0, |_, _| ret(0x1000));
-        e.register(0x0058_75a0, |_, _| ret(0u32));
-        let render = e.new_object::<NavMeshRender>();
+        let render = render_for_update(e, case.word(1), false);
         vec![render.addr()]
     })
     .run()

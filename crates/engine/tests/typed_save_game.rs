@@ -1645,6 +1645,7 @@ fn game_00847590() {
         0x0086_5e70,
         0x0089_1170,
     ])
+    .goes_by_address(&[0x0051_f550])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1681,6 +1682,7 @@ fn game_00847660() {
             0x0086_49a0,
             0x0089_1170,
         ])
+        .goes_by_address(&[0x0051_f550])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);

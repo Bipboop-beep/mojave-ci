@@ -204,6 +204,7 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&process::PROCESS)
             .goes_by_address(&[
+                0x0040_7800,
                 0x005a_c740,
                 0x0086_7c60,
                 0x0086_7d20,
@@ -717,7 +718,7 @@ fn process_hour_rounding() {
 // ---- The clean-up when a reference goes away (`0096f600`, `00976680`) ----
 
 /// The exe functions the clean-up calls by address, each a stand-in that logs its words and answers
-/// from [`FORGET_ANSWERS`] by its index here, but the AI family's (indexes 3, 5, 8, 15, 17, 21, 25,
+/// from [`FORGET_ANSWERS`] by its index here, but the AI family's (indexes 3, 5, 8, 14, 15, 17, 21, 25,
 /// 33 and 34), which run as themselves: their answers are still drawn, so the others' stay. The
 /// package target (`00881650`, index 3) reads the process's +0xc, which holds its answer
 /// ([`forget_actor`]); the others answer from the stand-ins and slots they ask, and the actors here
@@ -787,7 +788,7 @@ fn forget_callees(e: &mut Engine) {
     macro_rules! each {
         ($($i:literal)*) => { $( e.register(FORGET_CALLEES[$i], forget_callee::<$i>); )* };
     }
-    each!(0 1 2 4 6 7 9 10 11 12 13 14 16 18 19 20 22 23 24 27 28 29 30 31 32 35 37);
+    each!(0 1 2 4 6 7 9 10 11 12 13 16 18 19 20 22 23 24 27 28 29 30 31 32 35 37);
     // The target setter takes the projectile out of the slot [`LEAVES_ITS_SLOT`] names,
     // once, as the array's removal (`0096aa40`) does: the level's tail one lower, the element at the
     // new tail moved into the slot (unless the slot is that last one) and the new tail's slot emptied.

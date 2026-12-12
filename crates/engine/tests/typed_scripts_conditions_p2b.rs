@@ -973,6 +973,7 @@ fn fn_005a3b90_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0040_1170])
+    .goes_by_address(&[0x0051_6bf0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);

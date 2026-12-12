@@ -1145,6 +1145,7 @@ fn magic_target_check_addiction() {
     ))
     .target()
     .goes_by_address(&[0x0048_7f50])
+    .goes_by_address(&[0x0064_4a50])
     .inputs(&[
         // The item, a withdrawal effect, a chance, an actor: one missing, or none.
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -1213,6 +1214,7 @@ fn magic_target_check_addiction_chance() {
     ))
     .target()
     .goes_by_address(&[0x0048_7f50])
+    .goes_by_address(&[0x0064_4a50])
     .inputs(&[
         Input::Of(CHANCES),
         Input::Of(&[0, 0x3d8f_5c29, 0x3e94_7ae1, 0x7f80_0001]),
@@ -1245,6 +1247,7 @@ fn magic_target_check_addiction_usage() {
     ))
     .target()
     .goes_by_address(&[0x0048_7f50])
+    .goes_by_address(&[0x0064_4a50])
     .inputs(&[Input::F32, Input::F32])
     .max_cases(700)
     .float_sweep(400)
@@ -1658,6 +1661,7 @@ fn magic_target_add_target() {
     ))
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[
         Input::Of(&[1, 0, 2]),
         Input::Of(&[0, ARCHETYPE_40]),
@@ -1695,6 +1699,7 @@ fn magic_target_check_add_effect_refusals() {
     ))
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         // The spell type, the archetype's flags and the spell's slot 0x1c.
@@ -1752,6 +1757,7 @@ fn magic_target_check_add_effect_usage_monitor() {
     ))
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[
         Input::Of(CHOICES_16),
         Input::Of(ENDS),
@@ -1789,6 +1795,7 @@ fn magic_target_check_add_effect_usage_sum() {
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::F32, Input::F32, Input::Of(NAN_CHOICES)])
     .max_cases(700)
     .float_sweep(200)
@@ -1830,6 +1837,7 @@ fn magic_target_check_add_effect_duration() {
     ))
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -1888,6 +1896,7 @@ fn magic_target_check_add_effect_limb() {
     ))
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[
         Input::Of(&[0x22, 0x23, 0x21, 0x24]),
         Input::Of(&[0x011a_13d0, 0x011a_118c, 0]),
@@ -1933,6 +1942,7 @@ fn magic_target_add_target_takes_the_picked_limb() {
     .target()
     .ignore_calls(&[0x0081_0fd0, 0x0040_3c80, 0x0070_ed80, 0x0055_9450])
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| adding_limb(e).0)
     .run()
@@ -1954,6 +1964,7 @@ fn magic_target_check_add_effect_replaces() {
     ))
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[
         Input::Of(&[0, 5, 6, 7, 8, 9, 4]),
         Input::Of(&[0x4120_0000, 0, 0x8000_0000, 0xbf80_0000, 0x7fc0_0000]),
@@ -2001,6 +2012,7 @@ fn magic_target_check_add_effect_excludes() {
     ))
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[
         Input::Of(CHOICES_16),
         Input::Of(ENDS),
@@ -2040,6 +2052,7 @@ fn magic_target_check_add_effect_copy() {
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[
         Input::Of(&[1, 0]),
         Input::Of(&[1, 0]),
@@ -2086,6 +2099,7 @@ fn magic_target_check_add_effect_inserts_in_order() {
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .inputs(&[
         // The first word of the copy's item, which its name and so its order come from.
         Input::Of(&[5, 1, 3, 7, 9]),

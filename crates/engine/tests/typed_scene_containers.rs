@@ -540,6 +540,7 @@ fn point_array_new() {
 fn point_array_destruct() {
     Diff::new(entry!(0x0049_f1f0, containers::point_array_destruct(Ptr)))
         .families()
+        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             stand_ins(e);

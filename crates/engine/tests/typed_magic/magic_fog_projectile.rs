@@ -254,6 +254,7 @@ fn constructor_initialises_the_fog() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0081_9a90, 0x0081_9ca0])
     .family(&engine_typed::draw_f::DRAW_F)
+.goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
 .control_words(&super::ROUNDING_BY_THREAD)
     .goes_by_address(&[0x0040_3e20, 0x0041_8900, 0x0041_a250, 0x0048_3710, 0x0057_0f70, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
@@ -389,6 +390,7 @@ fn particles_are_scaled_through_the_tree() {
             0x0065_3270,
         ])
         .goes_by_address(&[0x0063_9aa0])
+        .goes_by_address(&[0x0075_9450, 0x0098_adb0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let is_system = case.word(0) != 0;
@@ -453,6 +455,7 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
             0x0065_3270,
             0x00a5_9c60,
         ])
+        .goes_by_address(&[0x0098_adb0])
         .control_words(&super::ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -529,6 +532,7 @@ fn controller_setup_asks_the_reference_first() {
             0x00c7_0c90,
         ])
         .goes_by_address(&[0x004b_ae00, 0x0080_6eb0])
+        .goes_by_address(&[0x0052_5420])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -678,6 +682,7 @@ fn save_and_load_the_records() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_4ce0, 0x0048_4d20, 0x0081_0fd0, 0x0082_5c00])
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let version_old = case.word(0) != 0;
@@ -719,6 +724,7 @@ fn load_reads_the_records() {
         .goes_by_address(&[0x0081_9830])
         .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0048_4d00, 0x0048_4d40])
         .goes_by_address(&[0x0081_aa80])
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[Input::Of(&[0x2f, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -784,6 +790,7 @@ fn init_load_game_resolves_the_records() {
         0x0081_0fd0,
         0x008d_6f30,
     ])
+    .goes_by_address(&[0x004f_d400, 0x008d_f040])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_node = case.word(0) != 0;

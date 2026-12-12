@@ -324,6 +324,10 @@ impl Common for Diff {
         self.family(&scripts::SCRIPTS)
             .family(&leaf::LEAVES)
             .goes_by_address(&[
+                0x0043_c490,
+                0x004a_3ae0,
+                0x004e_d270,
+                0x0064_47d0,
                 0x0040_1030,
                 0x0040_1170,
                 0x0041_81e0,

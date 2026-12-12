@@ -114,6 +114,7 @@ fn save_size() {
         0x0081_ad00,
         fog_projectile::save_size(Ptr, u32) -> u16
     ))
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Word])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -153,6 +154,7 @@ fn add_debug_sphere() {
             0x00aa_13e0,
             0x00c8_4470,
         ])
+        .goes_by_address(&[0x009c_dae0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);

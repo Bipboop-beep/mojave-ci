@@ -345,6 +345,7 @@ fn update_damages_the_player() {
             0x0097_3fd0,
             0x00aa_13e0,
         ])
+        .goes_by_address(&[0x0098_4f60])
         .inputs(&[Input::Of(words), Input::F32])
         .setup(|e, c| {
             let w = world(
@@ -385,6 +386,7 @@ fn hit_effect_on_is_skipped_or_deleted() {
             0x0097_3fd0,
             0x00aa_13e0,
         ])
+        .goes_by_address(&[0x0098_4f60])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let w = world(e, false, 2.5);
@@ -416,6 +418,7 @@ fn save_size_save_and_load_by_version() {
         };
         Diff::new(entry!(0x0082_a390, sun::sun_get_save_size(Ptr, u32) -> u16))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x008d_f040])
             .inputs(&[])
             .setup(setup)
             .run()

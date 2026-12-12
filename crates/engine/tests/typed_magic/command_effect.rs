@@ -88,6 +88,7 @@ fn rig(
 #[test]
 fn forwarder_fn_0080b640_forwards_this_and_the_argument() {
     Diff::new(entry!(0x0080_b640, effect::fn_0080b640(Ptr, u32) -> bool))
+        .goes_by_address(&[0x0040_1290])
         .inputs(&[Input::Word])
         .max_cases(16)
         .setup(|e, case| {

@@ -209,6 +209,7 @@ fn magic_copy_from() {
         .family(&game_update::GAME_UPDATE)
         .goes_by_address(&[0x00ec_43fb, 0x0048_51b0, 0x0047_0470])
         .goes_by_address(&[0x004e_e4b0])
+        .goes_by_address(&[0x0040_7800, 0x0044_2a80, 0x004f_ebd0, 0x008d_8500])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 0x4000, !0x4000]),

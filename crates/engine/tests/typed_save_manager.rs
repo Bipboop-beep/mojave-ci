@@ -1040,6 +1040,7 @@ fn save_00850c20() {
             0x00ad_84e0,
         ])
         .goes_by_address(&[0x005b_4940])
+        .goes_by_address(&[0x005b_b4d0])
         .setup(|e, _| {
             ops_world(e);
             e.mem.set_u32(OPS + 4, 0);
@@ -1083,6 +1084,7 @@ fn save_00850d60() {
             0x00ad_8740,
         ])
         .goes_by_address(&[0x004b_a8d0])
+        .goes_by_address(&[0x007d_0bb0, 0x007d_0bd0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             ops_world(e);
@@ -1649,6 +1651,7 @@ fn save_008503b0() {
         0x0084_ab20,
         0x0084_e250,
     ])
+    .goes_by_address(&[0x0056_21d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let manager = save_world(e);

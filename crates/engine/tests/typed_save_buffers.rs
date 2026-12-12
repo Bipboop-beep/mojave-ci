@@ -110,6 +110,7 @@ fn load_form_008a81c0_reads_the_version() {
 fn load_form_008643b0_constructs() {
     Diff::new(entry!(0x008643b0, load_form_buffer::construct(Ptr) -> Ptr))
         .family(&engine_typed::save::SAVE)
+        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             e.register_double(0x0044_dee0, |e, a| {
                 e.mem.set_u32(a[0], 0);
@@ -130,6 +131,7 @@ fn load_form_00864450_constructs_the_header() {
         load_form_buffer::construct_header(Ptr) -> Ptr
     ))
     .family(&engine_typed::save::SAVE)
+    .goes_by_address(&[0x0044_dee0])
     .setup(|e, _| {
         e.register_double(0x0044_dee0, |e, a| {
             e.mem.set_u32(a[0], 0);
@@ -783,6 +785,7 @@ fn sub_buffer_00865870_makes_a_map_item() {
     Diff::new(entry!(0x00865870, load_game_sub_buffer::fn_00865870(Ptr) -> Ptr))
         .family(&engine_typed::save::SAVE)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             common_doubles(e);
             let this = e.mem.alloc(0x10);
@@ -964,6 +967,7 @@ fn sub_buffer_00864b00_loads_an_animation() {
     .goes_by_address(&[0x007a_f430, 0x0084_e3a0])
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0070_37c0])
     .goes_by_address(&[0x0081_db60])
+    .goes_by_address(&[0x0044_dee0])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -994,6 +998,7 @@ fn sub_buffer_00864c50_loads_a_char_controller() {
     .goes_by_address(&[0x0084_e3a0])
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0070_37c0])
     .goes_by_address(&[0x0081_db60])
+    .goes_by_address(&[0x0044_dee0])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -1021,6 +1026,7 @@ fn sub_buffer_00864d80_loads_havok_data() {
     .goes_by_address(&[0x0084_e3a0])
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0070_37c0])
     .goes_by_address(&[0x0081_db60])
+    .goes_by_address(&[0x0044_dee0])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -1046,6 +1052,7 @@ fn sub_buffer_00864e20_creates_a_load_form_buffer() {
     ))
     .family(&engine_typed::save::SAVE)
     .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0070_37c0])
+    .goes_by_address(&[0x0044_dee0])
     .setup(|e, _| {
         common_doubles(e);
         e.register_double(0x0070_37c0, |_, _| Ret::default());
@@ -1070,6 +1077,7 @@ fn sub_buffer_008652f0_queues_nothing_for_empty_data() {
     ))
     .family(&engine_typed::save::SAVE)
     .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0044_dee0])
     .setup(|e, _| {
         e.register_double(0x0044_dee0, |e, a| {
             e.mem.set_u32(a[0], 0);
@@ -1214,6 +1222,7 @@ fn sub_buffer_00865900_makes_an_item() {
     Diff::new(entry!(0x00865900, load_game_sub_buffer::fn_00865900(Ptr) -> u32))
         .family(&engine_typed::save::SAVE)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0044_dee0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             if c.word(0) != 0 {
@@ -1237,6 +1246,7 @@ fn sub_buffer_00865900_makes_an_item() {
 fn save_form_008659c0_constructs() {
     Diff::new(entry!(0x008659c0, save_form_buffer::construct(Ptr) -> Ptr))
         .family(&engine_typed::save::SAVE)
+        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             e.register_double(0x0044_dee0, |e, a| {
                 e.mem.set_u32(a[0], 0);

@@ -1690,6 +1690,7 @@ fn game_00847590_save_plugin_list() {
         0x0086_5e70,
         0x0089_1170,
     ])
+    .goes_by_address(&[0x0051_f550])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);

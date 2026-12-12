@@ -139,6 +139,7 @@ fn active_effect_destructs() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0046_1310, 0x0047_02f0, 0x0047_0470, 0x0048_3710])
+    .goes_by_address(&[0x0098_4f60])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         destruct_world(e, c.word(0) != 0, c.word(1) != 0);
@@ -166,6 +167,7 @@ fn active_effect_deletes() {
         0x0047_0470,
         0x0048_3710,
     ])
+    .goes_by_address(&[0x0098_4f60])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         destruct_world(e, c.word(0) != 0, c.word(1) != 0);

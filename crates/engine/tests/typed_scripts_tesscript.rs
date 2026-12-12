@@ -1462,6 +1462,7 @@ fn scripts_form_save_and_header_chunk() {
         0x0048_5680,
         0x0048_5990,
     ])
+    .goes_by_address(&[0x0040_1500])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(CONFIG, 0x1000);
@@ -1810,6 +1811,7 @@ fn scripts_copy_result_script() {
         0x00ec_6130,
     ])
     .goes_by_address(&[0x005e_2910])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -2368,6 +2370,7 @@ fn scripts_old_load_format() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0048_39c0, 0x0082_5c00])
+    .goes_by_address(&[0x004f_d3c0, 0x008d_f040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let variant = case.word(0);

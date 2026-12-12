@@ -153,6 +153,7 @@ fn listener_delete() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1030, 0x006c_0150])
+    .goes_by_address(&[0x0055_4650])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         listener_world(e, false);
@@ -169,6 +170,7 @@ fn listener_destruct_entry() {
         telekinesis::listener_destruct_entry(Ptr)
     ))
     .goes_by_address(&[0x006c_0150])
+    .goes_by_address(&[0x0055_4650])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         listener_world(e, false);
@@ -1141,6 +1143,7 @@ fn save_load_and_finish_init() {
     Diff::new(entry!(0x0082_b190, tk::tk_get_save_size(Ptr, u32) -> u16))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[])
         .setup(setup)
         .run()

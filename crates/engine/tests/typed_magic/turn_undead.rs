@@ -279,6 +279,7 @@ fn save_and_load_the_turned_byte() {
     Diff::new(entry!(0x0082_b750, turn::turn_undead_save_game(Ptr, u32)))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[])
         .setup(setup)
         .run()
