@@ -1370,9 +1370,17 @@ fn set_3d_tes_object_refr_set_3d() {
         set_3d::tes_object_refr_set_3d(Ptr, u32, bool)
     ))
     .in_world()
+    .goes_by_address(&[0x0045_23e0])
     .inputs(&[Input::Of(SEEDS), Input::Flag, Input::Of(&[0u32, 1, 2])])
     .setup(|e, case| {
         let r = world(e, case.word(0));
+        const LOADED_DATA: u32 = 0x64;
+        const FLAGS: u32 = 0x10;
+        const HELD_BY_LOADER: u32 = 4;
+        let old = e.mem.u32(r + LOADED_DATA);
+        if old != 0 && case.word(1) != 0 {
+            e.mem.set_u32(old + FLAGS, HELD_BY_LOADER);
+        }
         let variant = case.word(2);
         let node = if variant == 1 { 0 } else { scene_node(e, 0) };
         let count = [0, 2, u32::MAX][variant as usize];

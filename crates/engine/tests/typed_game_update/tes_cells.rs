@@ -443,3 +443,17 @@ fn data_face_count() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn cell_water_uses_only_the_water_bit() {
+    const ADDRESS: u32 = 0x0062_4700;
+    Diff::new(entry!(0x0045_2440, cells::is_cell_water(u32) -> bool))
+        .pass(compare)
+        .inputs(&[Input::Of(&[0, 0x4000_0000, 0xbfff_ffff, u32::MAX])])
+        .setup(|e, case| {
+            e.register(ADDRESS, |_, a| ret(a[0] + FORM_FLAGS));
+            vec![object(e, FORM_FLAGS, case.word(0))]
+        })
+        .run()
+        .assert_same();
+}

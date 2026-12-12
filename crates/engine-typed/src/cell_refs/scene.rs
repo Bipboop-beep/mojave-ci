@@ -8,7 +8,7 @@
 //! **Native.** The order of work and every call that does work stay the exe's. Done in place: the
 //! form type (`00401170`, the byte at +4), the reference's form flags it tests (`00564e60`'s
 //! `0x8000` on the reference or its base form, `005651e0`'s `0x80000`, `00452370`'s `0x1000000`),
-//! the base form's flag `0x40000000` (`00452440`, the word at +0x48), the source's node
+//! the source's node
 //! (`005d8710`, the counted pointer at +0x34), the node's parent (`009611e0`, +0x18), the shadow
 //! scene node (`00450b80`, the table at `011f91c8`), the cell's state (`00450fd0`, the byte at
 //! +0x26) and its count of references seen from a distance (`00452390`, the 16-bit word at +0xaa),
@@ -41,8 +41,8 @@
 use super::FAMILY;
 use super::{answers_true, base_form, init_action_list, is_actor, kind_test, script, slot_3d};
 use super::{
-    CELL_ATTACH_REFERENCE_3D, CELL_LOAD_3D, FORM_FLAGS_48, FORM_FLAG_NO_ATTACH, FORM_TYPE_23,
-    GAME_LOADER_FLAGS, GAME_LOADER_POINTER, PROCESS_LISTS, REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST,
+    CELL_ATTACH_REFERENCE_3D, CELL_LOAD_3D, FORM_TYPE_23, GAME_LOADER_FLAGS, GAME_LOADER_POINTER,
+    PROCESS_LISTS, REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST,
     SCRIPT_SET_ACTION_FLAG, SLOT_KIND_STEP,
 };
 use crate::{dispatch, draw, game_update, slot_target};
@@ -343,7 +343,7 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
     let base = base_form(e, reference);
     if e.mem.u8(base.wrapping_add(4)) == FORM_TYPE_23 {
         let base = base_form(e, reference);
-        if e.mem.u32(base.wrapping_add(FORM_FLAGS_48)) & FORM_FLAG_NO_ATTACH != 0 {
+        if super::base_is_cell_water(e, base) {
             attach = false;
         }
     }

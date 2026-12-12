@@ -4,10 +4,9 @@
 //! The world: the globals' pages filled with `0x6b6b6b6b`, then the words each function reads set
 //! from a seed; a `TES` of the pattern whose interior cell (+0x34), grid (+8) and cell arrays (+0x38,
 //! +0x3c) come from the seed, with cells that have a 3D root or not, children nodes or null slots,
-//! and the interior and water flags or not. What stands in: every callee by address. Each folds its
-//! words into a hash and counts its calls in memory and answers a word from the seed; the two steps
-//! of `004539a0` also move `TES`'s interior cell, so a reread the exe makes shows. The extra data
-//! getter `0041b9a0` (the cell's Havok world) goes by address and stands in.
+//! and the interior and water flags or not. The stand-ins fold their
+//! words into a hash and count their calls. The pin test during reset changes the current interior.
+//! The extra data getter `0041b9a0` (the cell's Havok world) goes by address and stands in.
 
 use engine as _;
 use engine_core::prelude::*;
@@ -61,15 +60,12 @@ const CELL_HAVOK_WORLD: u32 = 0x0041_b9a0;
 
 /// The callees that stand in, by index: stand-in `K` counts at `COUNTS + 4K` and answers
 /// `ANSWERS + 4K`.
-const STAND_INS: [u32; 22] = [
+const STAND_INS: [u32; 18] = [
     0x00fd_f05c, // EnterCriticalSection
     0x0082_f1f0, // the leave
     0x0045_1570,
     0x0045_1520,
-    0x0045_5200,
-    0x0045_4bd0,
     0x0046_2290,
-    0x0045_4d50,
     0x008d_7dc0,
     0x00af_e0d0,
     0x0055_4910,
@@ -77,7 +73,6 @@ const STAND_INS: [u32; 22] = [
     0x0055_49d0,
     0x004b_ae20,
     0x00c6_7430,
-    0x0045_4380,
     0x004b_aca0,
     0x004e_7ff0,
     0x0055_7990,
@@ -85,12 +80,10 @@ const STAND_INS: [u32; 22] = [
     0x0054_97a0, // the cell's node
     VT_SLOT_8,
 ];
-const RESET_STEP_A: u32 = 4;
-const KEEPS_CELL: u32 = 5;
-const WATER_NODE: u32 = 17;
-const CELL_TOGGLE: u32 = 18;
-const HAVOK_WORLD: u32 = 19;
-const CELL_NODE: u32 = 20;
+const WATER_NODE: u32 = 13;
+const CELL_TOGGLE: u32 = 14;
+const HAVOK_WORLD: u32 = 15;
+const CELL_NODE: u32 = 16;
 /// The `.hkx` suffix the save appends.
 const HKX_SUFFIX: u32 = 0x0101_7cec;
 /// The grid's slot 8, registered here.
@@ -98,8 +91,6 @@ const VT_SLOT_8: u32 = 0x00ff_4008;
 
 const CONTROL: u32 = 0x0300_0000;
 const HASH: u32 = CONTROL;
-/// The interior cells the two steps of `004539a0` leave in `TES`.
-const MOVED_CELL: u32 = CONTROL + 4;
 const COUNTS: u32 = CONTROL + 0x100;
 const ANSWERS: u32 = CONTROL + 0x200;
 /// The children nodes made: their count, then their addresses.
@@ -124,10 +115,6 @@ fn stand_in<const K: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     let count = COUNTS + 4 * K;
     let n = e.mem.u32(count);
     e.mem.set_u32(count, n + 1);
-    if K == RESET_STEP_A || K == KEEPS_CELL {
-        let cell = e.mem.u32(MOVED_CELL + 4 * (K - RESET_STEP_A));
-        e.mem.set_u32(a[0] + 0x34, cell);
-    }
     ret(e.mem.u32(ANSWERS + 4 * K))
 }
 
@@ -156,7 +143,7 @@ fn world(e: &mut Engine, seed: u32) {
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    register!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21);
+    register!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -323,35 +310,61 @@ fn tes_setting_011c3c90() {
 
 #[test]
 fn tes_reset() {
-    // The interior cell before and after each step: none, a cell, or one that comes or goes.
-    const CELLS: &[[u32; 3]] = &[
-        [0, 0, 0],
-        [0x0700_0000, 0x0700_0000, 0x0700_0000],
-        [0, 0x0710_0000, 0x0720_0000],
-        [0x0730_0000, 0, 0x0740_0000],
-        [0x0750_0000, 0x0760_0000, 0],
+    const PINNED: u32 = 0x0055_7090;
+    const INTERIOR: u32 = 0x34;
+    const INSIDE: u32 = 0x38;
+    const OUTSIDE: u32 = 0x3c;
+    const WORLD: u32 = 0x88;
+    const SLOT: u32 = 4;
+    const STATE: u32 = 0x26;
+    const UNLOADED: u8 = 3;
+    const OTHER: u32 = 0x0740_0000;
+    const CELLS: &[[u32; 2]] = &[
+        [0, 0],
+        [0x0700_0000, 0x0700_0000],
+        [0, 0x0710_0000],
+        [0x0730_0000, 0],
+        [0x0750_0000, 0x0760_0000],
     ];
     Diff::new(entry!(0x0045_39a0, tes_helpers::reset(Ptr, u8, u8)))
         .common()
         .family(&draw::DRAW)
         .family(&dispatch::DISPATCH)
         .family(&scene::SCENE)
+        .family(&multibound::MULTIBOUND)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::ai::AI)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, 1, 0x100]),
             Input::Of(&[0, 1, 0x200]),
-            Input::Of(&[0, 1, 0x1234_5600, 0x0000_0101]),
+            Input::Flag,
             Input::Of(&[0, 0x0123_4560]),
         ])
         .setup(|e, case| {
             let cells = CELLS[case.word(0) as usize];
             world(e, case.word(0));
-            answer(e, KEEPS_CELL, case.word(3));
-            e.mem.set_u32(MOVED_CELL, cells[1]);
-            e.mem.set_u32(MOVED_CELL + 4, cells[2]);
             e.mem.set_u32(DATA_HANDLER, case.word(4));
             e.mem.set_u32(AUDIO, 0x0a00_0000 + case.word(0));
             let tes = tes(e, cells[0]);
+            let inside = e.mem.alloc(SLOT);
+            let outside = e.mem.alloc(SLOT);
+            let cell = e.mem.alloc(STATE + 1);
+            e.mem.set_u8(cell + STATE, UNLOADED);
+            e.mem.set_u32(outside, cell);
+            e.mem
+                .set_u32(inside, if case.word(3) == 0 { OTHER } else { cells[1] });
+            e.mem.set_u32(LISTED_CELLS_VALUE, 1);
+            e.mem.set_u32(LOADED_CELLS_VALUE, 1);
+            e.mem.set_u32(tes + INSIDE, inside);
+            e.mem.set_u32(tes + OUTSIDE, outside);
+            e.mem.set_u32(tes + WORLD, 0);
+            e.register_double(PINNED, move |e, args| {
+                if args[0] == cell {
+                    e.mem.set_u32(tes + INTERIOR, cells[1]);
+                }
+                ret(0)
+            });
             // `004539a0`'s list at +0x8c, empty.
             e.mem.set_u32(tes + 0x90, 0);
             vec![tes, case.word(1), case.word(2)]
@@ -465,7 +478,8 @@ fn world_owner(e: &mut Engine, seed: u32, kind: u32) {
     };
     let tes = tes(e, cell);
     e.mem.set_u32(TES, tes);
-    let worlds = [0, 0x0780_0000 + seed];
+    const WORLD_SIZE: u32 = 0x20;
+    let worlds = [0, patterned(e, WORLD_SIZE)];
     answer(e, HAVOK_WORLD, worlds[(seed & 1) as usize]);
     e.mem
         .set_u32(EXTERIOR_WORLD, worlds[((seed >> 1) & 1) as usize]);
@@ -775,6 +789,17 @@ fn tes_grid_cell() {
             e.mem.set_u32(tes + 8, grid);
             vec![tes, case.word(0), case.word(1)]
         })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn world_toggle_writes_one_byte() {
+    const WORLD_SIZE: u32 = 0x20;
+    Diff::new(entry!(0x0045_4380, tes_helpers::set_world_toggle(u32, u8)))
+        .common()
+        .inputs(&[Input::Of(ANSWER_WORDS)])
+        .setup(|e, case| vec![patterned(e, WORLD_SIZE), case.word(0)])
         .run()
         .assert_same();
 }

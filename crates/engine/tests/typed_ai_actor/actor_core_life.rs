@@ -252,6 +252,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0043_b230,
     0x0065_3270,
     0x0042_2700,
+    0x0056_fac0,
 ];
 
 /// The stand-ins (each tag answers its word) and the exe's pages.

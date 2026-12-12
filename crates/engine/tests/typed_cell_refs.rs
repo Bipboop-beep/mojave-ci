@@ -572,17 +572,8 @@ fn references_after_load() {
     // The reattach check's ask of the game loader's flag (the extra data family's).
     .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
-    // Read in place: the game loader's flag, the extra list, the form type, the base form's flag
-    // test and its two steps, the cell's list.
-    .ignore_calls(&[
-        0x0042_ce10,
-        0x005d_43c0,
-        0x0040_1170,
-        0x0045_2440,
-        0x0045_2460,
-        0x0062_4700,
-        0x0096_04f0,
-    ])
+    // Read in place: the game loader's flag, the extra list, the form type, and the cell's list.
+    .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .run()
@@ -607,15 +598,7 @@ fn references_after_load_with_the_list_in_sight() {
     // `GetRefPersists`' file and data handler test, `GetEncounterZone`'s extra data zone.
     .goes_by_address(&[0x0048_4e60, 0x0042_26e0, 0x0042_1c30])
     .ignore_calls(QUEUE_INLINED)
-    .ignore_calls(&[
-        0x0042_ce10,
-        0x005d_43c0,
-        0x0040_1170,
-        0x0045_2440,
-        0x0045_2460,
-        0x0062_4700,
-        0x0096_04f0,
-    ])
+    .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
     .inputs(&[Input::Of(SEEDS), Input::Of(DETACHES), Input::Flag])
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![walked_world(e, case.word(0), case.word(1)), case.word(2)])
@@ -2149,7 +2132,6 @@ const SCENE_INLINED: &[u32] = &[
     0x0045_0ff0,
     0x0042_ce10,
     0x0043_0830,
-    0x0045_2440,
     0x0045_2480,
     0x0045_bb80,
     0x0048_3710,
@@ -4447,6 +4429,8 @@ const BATCH_NATIVES: &[u32] = &[
     0x0040_6d30,
     0x0040_6d50,
     0x0045_23e0,
+    0x0045_2440,
+    0x0045_3490,
 ];
 
 /// The scene family's functions these tests reach through `typed_call!`: their own tests run them,

@@ -57,6 +57,12 @@ pub fn loaded_has_flags(e: &mut Engine, data: u32, mask: u32) -> bool {
     e.mem.u32(data.wrapping_add(LOADED_FLAGS)) & mask != 0
 }
 
+// Typed from 00452440
+pub fn is_cell_water(e: &mut Engine, base: u32) -> bool {
+    const CELL_WATER: u32 = 0x4000_0000;
+    typed_call!(FAMILY, 0x0045_2460, form_has_flags(e, base, CELL_WATER))
+}
+
 // Typed from 00452460
 pub fn form_has_flags(e: &mut Engine, form: u32, mask: u32) -> bool {
     let flags = e.call(FORM_FLAGS_ADDRESS, &args![form]).u32();

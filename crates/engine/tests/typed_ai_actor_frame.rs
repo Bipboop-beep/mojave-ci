@@ -843,6 +843,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0081_8b10,
     0x0086_7e30,
     0x0086_7ef0,
+    0x0057_2380,
 ];
 
 /// The common part of every test here, and of those whose bodies make calls the typed side does in

@@ -299,11 +299,7 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
             && base_form_is(e, this, u32::from(FORM_TYPE_23))
             && !{
                 let base = base_form(e, this);
-                typed_call!(
-                    crate::cell_refs::FAMILY,
-                    0x0045_2440,
-                    crate::cell_refs::tes::fn_00452440(e, crate::word_as(base))
-                )
+                super::base_is_cell_water(e, base)
             }
         {
             check_water_multibound(e, this, frame);

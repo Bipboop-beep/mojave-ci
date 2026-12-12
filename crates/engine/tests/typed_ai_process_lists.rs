@@ -782,6 +782,8 @@ impl Common for Diff {
                 0x0040_6d70,
             ])
             .goes_by_address(&[
+                0x0057_22c0,
+                0x0057_23b0,
                 0x0042_2480,
                 0x0049_3bb0,
                 0x0071_9b20,

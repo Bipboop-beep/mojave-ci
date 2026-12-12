@@ -12,7 +12,9 @@
 //! (`00451010`). `TES`'s interior cell is read again after each call that may change it, as the
 //! exe asks for it again.
 
-use super::{cell_frame, cells, grid_slot, readers, FAMILY, TES_GRID, TES_INTERIOR_CELL};
+use super::{
+    cell_frame, cells, grid_slot, readers, tes_buffers, FAMILY, TES_GRID, TES_INTERIOR_CELL,
+};
 use crate::{crt, dispatch, draw, multibound, scene};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet;
@@ -30,14 +32,15 @@ const SETTING_VALUE: u32 = 4;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const LEAVE_CRITICAL_SECTION: u32 = 0x0082_f1f0;
 /// `TESDataHandler`'s instance pointer.
-const DATA_HANDLER: u32 = 0x011c_3f2c;
+pub(super) const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// The grid's slot `00453940` calls (no stack words) and the two `cdecl` setters after it.
 const GRID_SLOT_8: u32 = 0x08;
 const RESET_FIRST: u32 = 0x0045_1570;
 const SET_FLAG_BYTE: u32 = 0x0045_1520;
 /// The integer setting `00453980` answers.
-const LOADED_CELLS_SETTING: u32 = 0x011c_3c90;
-const UNLOAD_CELL: u32 = 0x0046_2290;
+pub(super) const LOADED_CELLS_SETTING: u32 = 0x011c_3c90;
+/// `004539a0`'s callees by address.
+pub(super) const UNLOAD_CELL: u32 = 0x0046_2290;
 const CLEAR_ITEM: u32 = 0x008d_7dc0;
 /// `TES`'s byte `004539a0` sets last.
 const TES_BYTE_B4: u32 = 0xb4;
@@ -77,10 +80,10 @@ const KIND_FLAGS: u32 = 0x011c_a08c;
 const KIND_WATER: i32 = 0xb;
 const KIND_LAST: i32 = 8;
 const KIND_NOT_ON_GRID: i32 = 6;
-const LISTED_CELLS_SETTING: u32 = 0x011c_3e38;
+pub(super) const LISTED_CELLS_SETTING: u32 = 0x011c_3e38;
 const GRIDS_TO_LOAD: u32 = 0x011c_63cc;
-const TES_CELLS_38: u32 = 0x38;
-const TES_CELLS_3C: u32 = 0x3c;
+pub(super) const TES_CELLS_38: u32 = 0x38;
+pub(super) const TES_CELLS_3C: u32 = 0x3c;
 const WATER_NODE: u32 = 0x004e_7ff0;
 const CELL_TOGGLE: u32 = 0x0055_7990;
 
@@ -92,7 +95,7 @@ fn interior_cell(e: &Engine, tes: u32) -> u32 {
     e.mem.u32(tes.wrapping_add(TES_INTERIOR_CELL))
 }
 
-fn tes_grid(e: &Engine, tes: u32) -> u32 {
+pub(super) fn tes_grid(e: &Engine, tes: u32) -> u32 {
     e.mem.u32(tes.wrapping_add(TES_GRID))
 }
 
@@ -188,36 +191,27 @@ pub fn reset(e: &mut Engine, this: Ptr, first: u8, second: u8) {
         dispatch::refs::nothing_1(e, audio)
     );
     typed_call!(
-        crate::cell_refs::FAMILY,
+        FAMILY,
         0x0045_5200,
-        crate::cell_refs::tes::fn_00455200(
-            e,
-            crate::word_as(this),
-            crate::word_as(u32::from(first)),
-            engine_core::Ptr::new(0)
-        )
+        tes_buffers::unload_exteriors(e, this.addr(), first, 0)
     );
     let cell = interior_cell(e, this.addr());
     if cell != 0 && first == 0 && {
         let cell = interior_cell(e, this.addr());
-        u8::from(typed_call!(
-            crate::cell_refs::FAMILY,
+        !typed_call!(
+            FAMILY,
             0x0045_4bd0,
-            crate::cell_refs::tes::fn_00454bd0(e, crate::word_as(this), crate::word_as(cell))
-        )) == 0
+            tes_buffers::contains_interior(e, this.addr(), cell)
+        )
     } {
         let cell = interior_cell(e, this.addr());
         let handler = e.global::<u32>(DATA_HANDLER);
         e.call(UNLOAD_CELL, &args![handler, cell]);
     }
     typed_call!(
-        crate::cell_refs::FAMILY,
+        FAMILY,
         0x0045_4d50,
-        crate::cell_refs::tes::fn_00454d50(
-            e,
-            crate::word_as(this),
-            crate::word_as(u32::from(first))
-        )
+        tes_buffers::unload_interiors(e, this.addr(), first)
     );
     if first == 0 && second == 0 {
         e.call(CLEAR_ITEM, &args![this, 0u32]);
@@ -329,15 +323,7 @@ pub fn toggle_world(e: &mut Engine, _this: Ptr) {
     let world = current_world(e);
     let old = u8::from(flag == 0);
     if world != 0 {
-        typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0045_4380,
-            crate::cell_refs::tes::fn_00454380(
-                e,
-                crate::word_as(world),
-                crate::word_as(u32::from(old))
-            )
-        );
+        typed_call!(FAMILY, 0x0045_4380, set_world_toggle(e, world, old));
     }
     typed_call!(FAMILY, 0x0045_6c90, set_ragdoll_byte(e, old));
 }
@@ -502,4 +488,10 @@ pub(super) fn setting_address(e: &mut Engine, setting: u32) -> u32 {
 pub(super) fn setting_word(e: &mut Engine, setting: u32) -> u32 {
     let value = setting_address(e, setting);
     e.mem.u32(value)
+}
+
+// Typed from 00454380
+pub fn set_world_toggle(e: &mut Engine, world: u32, value: u8) {
+    const TOGGLE: u32 = 0x15;
+    e.mem.set_u8(world.wrapping_add(TOGGLE), value);
 }

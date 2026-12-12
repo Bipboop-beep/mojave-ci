@@ -423,11 +423,7 @@ pub fn init_havok_for_placeable_water(e: &mut Engine, this: u32) {
     let base = base_form(e, this);
     e.with_stack(FRAME + FRAME_ALIGN, |e, frame| {
         let ebp = (frame.addr() + FRAME + FRAME_ALIGN - 1) & !(FRAME_ALIGN - 1);
-        if typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0045_2440,
-            crate::cell_refs::tes::fn_00452440(e, crate::word_as(base))
-        ) {
+        if super::base_is_cell_water(e, base) {
             cell_box(e, ebp, this, world);
         } else {
             own_shape(e, ebp, this, world);
