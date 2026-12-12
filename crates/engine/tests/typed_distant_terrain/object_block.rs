@@ -1780,6 +1780,7 @@ fn prepares_regular_and_stinger_geometry_when_needed() {
     .family(&setup::SETUP)
     .goes_by_address(&[0x0040_30b0, 0x00a5_9d30])
     .goes_by_address(&[0x0063_3ba0])
+    .goes_by_address(&[0x0094_db80])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(move |e, case| {
         let world = World::new(e);
@@ -1905,7 +1906,7 @@ fn prepares_stinger_leaf_geometry_and_skips_empty_children() {
     .family(&multibound::MULTIBOUND)
     .family(&scene::SCENE)
     .family(&setup::SETUP)
-    .goes_by_address(&[0x0063_3ba0])
+    .goes_by_address(&[0x0063_3ba0, 0x0094_db80])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(move |e, case| {
         let world = World::new(e);

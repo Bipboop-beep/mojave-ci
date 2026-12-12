@@ -596,7 +596,7 @@ pub fn billboard_callees(e: &mut Engine, case: u32, kind: u32) {
     });
     constructor(e, LIGHTING_CONSTRUCT, 1, 0x104);
     stand_in(e, 0x0043_91c0, 1, |e, _| object(e, 0x1c, 0).into_ret());
-    for setter in [0x0049_ed90, 0x0043_93c0, 0x0043_93e0, 0x0094_db80] {
+    for setter in [0x0043_93e0, 0x0094_db80] {
         stand_in(e, setter, 2, |_, _| Ret::default());
     }
     if case == NO_ALPHA {
@@ -670,6 +670,7 @@ fn geometry_create_billboard() {
         words
     })
     .goes_by_address(&[0x00aa_13e0])
+    .expect_stops(|case| case.word(0) == NO_ALPHA)
     .run()
     .assert_same();
 }
@@ -699,11 +700,19 @@ fn geometry_create_billboard_reaches_its_branches() {
         (SHADER_NONE, 1, [2, 1, 1, 2, 0]),
         (NO_SHAPE, 1, [2, 0, 1, 2, 0]),
         (NO_LIGHTING, 1, [2, 1, 0, 2, 1]),
-        (NO_ALPHA, 1, [2, 1, 1, 1, 1]),
         (NO_BILLBOARD_DATA, 1, [2, 1, 1, 2, 1]),
     ] {
         assert_eq!(made(case, kind), expected, "case {case}, type {kind:#x}");
     }
+    let mut e = Engine::new_untyped_for_test();
+    let words = billboard_setup(&mut e, NO_ALPHA, 1);
+    e.call_log = Some(Vec::new());
+    let stop =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| e.call(0x0066_9500, &words)));
+    assert!(stop.is_err());
+    let calls = e.call_log.unwrap();
+    assert_eq!(calls.last().map(|call| call.0), Some(0x0063_3ba0));
+    assert_eq!(calls.last().unwrap().1[0], 0);
 }
 
 /// The billboard is made with SpeedTree's camera at the origin, looking along -y, and at level 0, and

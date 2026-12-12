@@ -1223,6 +1223,7 @@ fn setup_world_parts() {
     Diff::new(entry!(0x0087_27d0, world::water_stages(Ptr<_>)))
         .common()
         .goes_by_address(&[0x004e_2120])
+        .goes_by_address(&[0x004e_2120])
         .inputs(&inputs)
         .setup(first_only)
         .run()

@@ -3495,6 +3495,7 @@ fn instance_iterator_destructors() {
 fn instance_iterator_deletes() {
     Diff::new(entry!(0x0044_9ae0, instances::model_key_iterator_delete(u32, u32) -> u32))
         .iterator_delete_case()
+        .goes_by_address(&[0x0044_31d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_9b10, instances::model_iterator_delete(u32, u32) -> u32))
@@ -3503,6 +3504,7 @@ fn instance_iterator_deletes() {
         .assert_same();
     Diff::new(entry!(0x0044_9b40, instances::kf_key_iterator_delete(u32, u32) -> u32))
         .iterator_delete_case()
+        .goes_by_address(&[0x0044_3220])
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_9b70, instances::kf_iterator_delete(u32, u32) -> u32))
@@ -3525,14 +3527,17 @@ fn instance_iterator_deletes() {
 fn instance_map_deletes() {
     Diff::new(entry!(0x0044_9a50, instances::model_map_delete(u32, u32) -> u32))
         .deleting_case()
+        .goes_by_address(&[0x0044_9c30])
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_9a80, instances::kf_model_map_delete(u32, u32) -> u32))
         .deleting_case()
+        .goes_by_address(&[0x0044_9d40])
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_9ab0, instances::loaded_file_map_delete(u32, u32) -> u32))
         .deleting_case()
+        .goes_by_address(&[0x0044_9ea0])
         .run()
         .assert_same();
 }

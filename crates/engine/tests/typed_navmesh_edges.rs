@@ -618,6 +618,7 @@ fn rebuild_edge_pairs() {
     .goes_by_address(&[0x0097_8bc0])
     .goes_by_address(&[0x005e_f650])
     .goes_by_address(&[0x0072_ba80])
+    .goes_by_address(&[0x0072_ba80])
     .control_words(&TRANSLATED_CENTER_WORDS)
     .inputs(&[Input::Of(&MESHES)])
     .setup(|e, case: &Case| {

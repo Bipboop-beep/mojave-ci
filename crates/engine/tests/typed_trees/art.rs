@@ -203,23 +203,13 @@ fn art_world(e: &mut Engine, case: &Case) {
         e,
         &[
             (0x0043_9410, 2),
-            (0x0043_93c0, 2),
-            (0x0049_ed90, 2),
             (0x0043_93e0, 2),
             (0x00aa_4060, 2),
             (SET_ADDITIONAL_DATA, 2),
             (PRECACHE_GEOMETRY, 5),
         ],
     );
-    // `GetCurrentThreadId` and `InterlockedCompareExchange`, for the lock of the property update.
-    stand_in(e, 0x00fd_f1d0, 0, |_, _| 0x1234u32.into_ret());
-    stand_in(e, 0x00fd_f1bc, 3, |e, a| {
-        let old = e.mem.u32(a[0]);
-        if old == a[2] {
-            e.mem.set_u32(a[0], a[1]);
-        }
-        old.into_ret()
-    });
+    crate::lock_imports(e);
     e.map(0x011f_5000, 0x1000);
     stand_in(e, 0x0043_91c0, 1, |_, a| (a[0] + 8).into_ret());
     stand_in(e, 0x00c6_b910, 1, |_, a| a[0].into_ret());
@@ -378,7 +368,7 @@ fn art_create_reaches_every_branch() {
                     && logged(e, TRI_SHAPE_CONSTRUCT).is_empty()
             }),
             ("a second alpha property", |e| {
-                logged(e, 0x0049_ed90).len() >= 4
+                logged(e, 0x0043_91c0).len() >= 2
             }),
         ],
     );

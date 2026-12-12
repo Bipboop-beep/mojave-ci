@@ -1027,6 +1027,7 @@ fn header_0084dda0_loads_the_screenshot() {
         0x0084_6440,
         0x00aa_13e0,
     ])
+    .goes_by_address(&[0x0043_b1b0])
     .setup(|e, _| {
         e.map(0x011a_a2e8, 0x44);
         e.mem.set_u32(0x011a_a2e8, 0xdead_beef);
@@ -1065,6 +1066,7 @@ fn header_0084dda0_skips_construction_when_the_allocation_fails() {
         0x0084_6440,
         0x00aa_13e0,
     ])
+    .goes_by_address(&[0x0043_b1b0])
     .setup(|e, _| {
         e.map(0x011a_a2e8, 0x44);
         let log: Log = Default::default();
@@ -1140,6 +1142,7 @@ fn header_0084d8c0_loads_the_header() {
             0x00ec_6130,
             0x00ec_61c0,
         ])
+        .goes_by_address(&[0x0040_8b20])
         .setup(move |e, _| {
             header_reader_engine(e, size, byte);
             let file = e.mem.alloc(8);
@@ -1172,6 +1175,7 @@ fn header_0084d8c0_answers_zero_or_minus_one() {
     ))
     .goes_by_address(&[0x0084_da90])
     .goes_by_address(&[0x0084_6300, 0x00ec_6130, 0x00ec_61c0])
+    .goes_by_address(&[0x0040_8b20])
     .setup(|e, _| {
         header_reader_engine(e, 0x30, b'|');
         e.register_double(0x0040_8b20, |_, _| ret(1));
@@ -1225,6 +1229,7 @@ fn header_0084dab0_fills_the_entry() {
             0x00ec_6130,
         ])
         .goes_by_address(&[0x0040_e500, 0x0041_fd00, 0x0098_4f60])
+        .goes_by_address(&[0x0040_8b20, 0x0043_7730, 0x0061_cc40])
         .setup(|e, _| {
             let log: Log = Default::default();
             header_entry_engine(e, &log, 0x30, b'x');
@@ -1255,6 +1260,7 @@ fn header_0084dab0_uses_the_default_name_and_the_signed_size() {
             0x00ec_6130,
         ])
         .goes_by_address(&[0x0040_e500, 0x0041_fd00, 0x0098_4f60])
+        .goes_by_address(&[0x0040_8b20, 0x0043_7730, 0x0061_cc40])
         .setup(|e, _| {
             let log: Log = Default::default();
             header_entry_engine(e, &log, 0x8000_0030, b'|');
@@ -1504,6 +1510,7 @@ fn history_0084e020_adds_a_formatted_note() {
         )
     ))
     .goes_by_address(&[0x0040_1000, 0x0040_6d30, 0x0040_8d60])
+    .goes_by_address(&[0x0040_7000])
     .setup(|e, _| {
         let enabled = e.mem.alloc(4);
         e.mem.set_u8(enabled, 1);

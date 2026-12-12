@@ -1065,6 +1065,7 @@ fn process_null_out_target_ref() {
     .ignore_calls(FORGET_IN_PLACE)
     .goes_by_address(&[0x005e_3fa0])
     .goes_by_address(&[0x0056_8ab0, 0x0057_bd60])
+    .goes_by_address(&[0x0056_8ab0, 0x0057_bd60])
     .max_cases(320)
     .inputs(&inputs)
     .setup(|e, case| {
@@ -1088,6 +1089,7 @@ fn process_reference_destructed() {
     .ignore_calls(FORGET_IN_PLACE)
     // The actors close to the player, which the translation calls as a Rust function.
     .goes_by_address(&[0x0042_0ba0])
+    .goes_by_address(&[0x0057_bd60])
     .goes_by_address(&[0x0057_bd60])
     .max_cases(160)
     .inputs(&forget_inputs())
@@ -1581,6 +1583,7 @@ fn process_update_crimes() {
     Diff::new(entry!(0x0097_23f0, update::update_crimes(Ptr<_>)))
         .common()
         .ignore_calls(&[0x0068_15c0, 0x0072_6070])
+        .goes_by_address(&[0x008f_25e0])
         .goes_by_address(&[0x008f_25e0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 7, 0xffff_fffd])])
         .setup(|e, case| {

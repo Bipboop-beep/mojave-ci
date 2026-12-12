@@ -193,7 +193,16 @@ pub(super) fn manager_world(e: &mut Engine) {
             e.mem.set_u32(vtable + 4 * slot, function);
         }
     }
-    stand_in(e, 0x0048_6a90, 1, |e, _| dirty(e, 0xc).into_ret());
+    const FREE_HEAD: u32 = 0x011c_5f58;
+    const TREE_SLOT: u32 = 0x011f_95e8;
+    const MAP_NODE_SIZE: u32 = 0xc;
+    e.map(0x011c_5000, 0x1000);
+    e.map(0x011f_9000, 0x1000);
+    e.mem.set_u32(TREE_SLOT, 0);
+    let node = dirty(e, MAP_NODE_SIZE);
+    e.mem.set_u32(node, 0);
+    e.mem.set_u32(FREE_HEAD, node);
+    crate::lock_imports(e);
     stand_ins(
         e,
         &[
@@ -284,9 +293,7 @@ fn construct_world(e: &mut Engine, refused: u32, full_lod: u32, scale: u32) {
         }
         Ret::default()
     });
-    for setter in [0x0043_93c0, 0x0043_93e0, 0x0049_ed90] {
-        stand_in(e, setter, 2, |_, _| Ret::default());
-    }
+    stand_in(e, 0x0043_93e0, 2, |_, _| Ret::default());
     // `TlsAlloc`, for the background-loaded tree map's interfaces.
     stand_in(e, 0x00fd_f048, 0, |_, _| 7.into_ret());
 }
@@ -329,7 +336,7 @@ fn manager_construct_reaches() {
             assert_eq!(e.mem.u32(manager + missing), 0);
             assert_eq!(
                 e.call_log.unwrap().last(),
-                Some(&(0x0094_db80, vec![0, 0x54]))
+                Some(&(0x0063_3ba0, vec![0, 1, 0x200]))
             );
             continue;
         }
@@ -365,7 +372,7 @@ fn full_manager(e: &mut Engine, map: bool, models: bool) -> u32 {
     }
     let shadow = counted(e, 1);
     e.mem.set_u32(SHADER_CANOPY_SHADOW, shadow);
-    stand_ins(e, &[(0x0045_1570, 1), (0x0045_1520, 1)]);
+    stand_ins(e, &[(0x0045_1520, 1)]);
     manager
 }
 
@@ -414,7 +421,7 @@ fn create_world(e: &mut Engine, exists: bool, refused: u32) {
         full_manager(e, true, true);
         // `full_manager` made the world again.
         construct_world(e, refused, 2, 9);
-        stand_ins(e, &[(0x0045_1570, 1), (0x0045_1520, 1)]);
+        stand_ins(e, &[(0x0045_1520, 1)]);
     }
 }
 
@@ -866,7 +873,7 @@ fn canopy_world(e: &mut Engine, shadow: u32, refused: u32) {
         pixel_data(e, pixels).into_ret()
     });
     stand_in(e, 0x0043_8170, 2, |e, _| dirty(e, 8).into_ret());
-    stand_in(e, 0x0043_b1b0, 1, |_, _| 0x0555_4444.into_ret());
+    stand_in(e, 0x0043_b1d0, 1, |_, _| 0x0555_4444.into_ret());
     constructor(e, 0x00a5_ff10, 3);
 }
 
