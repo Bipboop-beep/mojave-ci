@@ -114,9 +114,9 @@ fn set_array_size(e: &mut Engine, array: u32, wanted: u32) {
 // Translated from 00d53200 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `hkConstraintChainCinfo::LoadBinary` (Xbox PDB), `(stream)`: reads the link ids from the
 /// stream (`00a64670`), then the base Cinfo load (`00c8a230`).
-pub fn hk_constraint_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+pub fn hk_constraint_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
     e.call(READ_MULTIPLE_LINK_IDS, &args![stream]);
-    e.call(CINFO_LOAD_BINARY, &args![this, stream]);
+    e.call(CINFO_LOAD_BINARY, &args![this, stream]).u32()
 }
 
 // Translated from 00d53220 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -203,7 +203,7 @@ pub fn bhk_constraint_chain_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> b
 /// called as `(output, buffer, size, &size, 1)`, advancing the object's position at `+4`),
 /// writes the link id of the wrapper (`+0xc`) of each entity (the stream's virtual `+0x30`; 0
 /// for a null entity), then the base Cinfo save (`00c8a280`).
-pub fn hk_constraint_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+pub fn hk_constraint_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
     let output = e.mem.u32(stream.addr() + 0x250);
     let writer = e.mem.u32(output + 0xc);
     let count = e.mem.u32(this.addr() + 0x18);
@@ -231,7 +231,7 @@ pub fn hk_constraint_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: 
         e.vcall(stream.addr(), 0x30, &args![wrapper]);
         index += 1;
     }
-    e.call(CINFO_SAVE_BINARY, &args![this, stream]);
+    e.call(CINFO_SAVE_BINARY, &args![this, stream]).u32()
 }
 
 // Translated from 00d533e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -585,12 +585,12 @@ pub fn bhk_constraint_chain_copy_members(e: &mut Engine, this: Ptr, source: Ptr,
 /// This unit's translated functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x00d5_3200, hk_constraint_chain_cinfo_load_binary(Ptr, Ptr)),
+        entry!(0x00d5_3200, hk_constraint_chain_cinfo_load_binary(Ptr, Ptr) -> u32),
         entry!(0x00d5_3220, bhk_constraint_chain_destructor(Ptr)),
         entry!(0x00d5_3290, bhk_constraint_chain_save_binary(Ptr, Ptr)),
         entry!(0x00d5_32a0, bhk_constraint_chain_register_streamables(Ptr, Ptr) -> u8),
         entry!(0x00d5_32f0, bhk_constraint_chain_is_equal(Ptr, Ptr) -> bool),
-        entry!(0x00d5_3360, hk_constraint_chain_cinfo_save_binary(Ptr, Ptr)),
+        entry!(0x00d5_3360, hk_constraint_chain_cinfo_save_binary(Ptr, Ptr) -> u32),
         entry!(0x00d5_33e0, bhk_constraint_chain_init(Ptr, Ptr)),
         entry!(0x00d5_34e0, bhk_constraint_chain_add(Ptr, Ptr) -> bool),
         entry!(0x00d5_35d0, bhk_constraint_chain_remove(Ptr) -> u8),

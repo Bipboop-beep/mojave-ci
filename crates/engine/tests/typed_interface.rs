@@ -3024,6 +3024,7 @@ fn interface_handle_queued_menu_open_diff() {
         QUEUED,
         put_queued,
     )
+    .goes_by_address(&[0x0048_f200, 0x00ec_43fb])
     .run()
     .assert_same();
 }
@@ -6584,7 +6585,6 @@ fn no_family_past_its_gate_holds_an_overridable_address() {
         // The families converted since, overridden by a plugin that is not built in or by a
         // script or frame function.
         ("anim_keys", 0x00a2_e1b0),
-        ("cell_refs", 0x0045_5490),
         ("main", 0x0086_e650),
         ("main", 0x0086_ff70),
         ("pathing", 0x0068_f320),

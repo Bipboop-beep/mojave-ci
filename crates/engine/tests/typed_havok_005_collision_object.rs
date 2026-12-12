@@ -115,7 +115,7 @@ mod collision_object {
     fn register_streamables_and_is_equal_forward_to_their_targets() {
         Diff::new(entry!(
             0x00c8_7fa0,
-            co::bhk_collision_object_register_streamables(Ptr, Ptr) -> u8
+            co::bhk_collision_object_register_streamables(Ptr, Ptr) -> u32
         ))
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {

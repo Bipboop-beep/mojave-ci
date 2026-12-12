@@ -480,7 +480,8 @@ mod tests {
             let (mut e, _, record) = setup();
             assert_eq!(fn_00845690(&mut e, record, flags), record);
             let log = e.call_log.as_ref().unwrap();
-            assert_eq!(log[0], (0x00702220, vec![record.addr() + 4]));
+            assert_eq!(log[0], (0x008456c0, vec![record.addr()]));
+            assert_eq!(log[1], (0x00702220, vec![record.addr() + 4]));
             assert_eq!(calls(&e, 0x00401030).len(), (flags & 1) as usize);
         }
     }
@@ -641,7 +642,10 @@ mod tests {
                     .iter()
                     .map(|(a, _)| *a)
                     .collect();
-                assert_eq!(addresses, [0x009a4250, 0x00702220, 0x00401030, 0x00405430]);
+                assert_eq!(
+                    addresses,
+                    [0x009a4250, 0x00845690, 0x008456c0, 0x00702220, 0x00401030, 0x00405430]
+                );
             }
         }
     }

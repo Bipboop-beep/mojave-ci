@@ -88,7 +88,6 @@ const FLOAT_MAX: u32 = 0x0101_6970;
 const PLAYER: u32 = 0x011d_ea3c;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 const FTOL: u32 = 0x00ec_62c0;
-const GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
 const DISTANCE_TO_POINT: u32 = 0x0057_2380;
 const ACTOR_EXCLUDED: u32 = 0x008a_ce90;
 const GET_SCALE: u32 = 0x0056_7400;
@@ -154,16 +153,21 @@ fn find_targets_in_area_walks_the_reference_list() {
                 (0x1f4, 0x0300_01f4),
             ],
         );
-        let target = object(e, &[(0, 0x0300_0000)]);
+        let target = if actor == 0 {
+            let target = object(e, &[(0, 0x0300_0000), (0xc, 0x0300_000c)]);
+            e.register(0x0300_000c, |_, _| ret(0));
+            target
+        } else {
+            let target = super::actor_target(e, actor);
+            e.mem.set_u32(e.mem.u32(target), 0x0300_0000);
+            target
+        };
         e.register_double(0x0300_0000, |_, _| ret(1));
         e.register_double(0x0300_019c, move |_, _| {
             ret(if w & 2 != 0 { target } else { 0 })
         });
         e.register_double(0x0300_01d0, |_, _| ret(1));
         e.register_double(0x0300_01f4, |e, _| ret(e.mem.alloc(0xc)));
-        e.register_double(GET_TARGET_AS_ACTOR, move |_, _| {
-            ret(if w & 0x40 != 0 { actor } else { 0 })
-        });
         e.register_double(DISTANCE_TO_POINT, move |_, _| Ret {
             st0: if w & 0x20 != 0 { 100.0 } else { 1.0 },
             ..Ret::default()

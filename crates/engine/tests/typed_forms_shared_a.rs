@@ -64,7 +64,6 @@ const ITEM_TYPE: u8 = 0x1f;
 
 /// The one-line bodies the typed code does in place.
 const IN_PLACE: &[u32] = &[
-    0x0040_1660, // the file's chunk size
     0x0040_2d30, // the base component's constructor
     0x0048_7220, // TESHealthForm::InitializeDataComponent
     0x008c_6060, // the image space form's clear

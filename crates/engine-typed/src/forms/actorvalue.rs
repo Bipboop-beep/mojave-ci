@@ -1159,7 +1159,7 @@ pub fn actor_value_info_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 e.call(0x0048_2d50, &args![component(DESCRIPTION), file]);
             }
             CHUNK_EDID => {
-                let size = e.call(0x0040_1660, &args![file]).u32();
+                let size = super::form_components::chunk_size(e, file);
                 // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
                     e.call(0x0047_2890, &args![file, text, 0x200u32]);
@@ -1170,8 +1170,8 @@ pub fn actor_value_info_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 e.vcall(base, 0xe0, &args![file]);
             }
             CHUNK_ANAM => {
-                if e.call(0x0040_1660, &args![file]).u32() != 0 {
-                    let size = e.call(0x0040_1660, &args![file]).u32();
+                if super::form_components::chunk_size(e, file) != 0 {
+                    let size = super::form_components::chunk_size(e, file);
                     e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
                         e.call(0x0047_2890, &args![file, text, 0u32]);
                         e.call(0x0043_8390, &args![at(base, ABBREVIATION), text]);

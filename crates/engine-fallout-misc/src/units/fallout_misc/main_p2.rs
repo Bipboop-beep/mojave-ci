@@ -6009,6 +6009,7 @@ mod tests {
                 0x0087_a6f0,
                 0x0070_94f0,
                 GET_GLOBAL_011D8A80,
+                0x0087_0680,
                 0x0070_6320,
                 0x00a0_d9e0,
                 0x00a0_e770,
@@ -8211,6 +8212,7 @@ mod tests {
             addrs(&log),
             vec![
                 0x005d_8b10,
+                0x0087_2ea0,
                 0x00a6_9400,
                 0x0063_3c90,
                 0x0063_3c90,
@@ -8242,13 +8244,23 @@ mod tests {
         assert_eq!(ret.u32(), culler);
         assert_eq!(
             log,
-            vec![(0x00a6_93e0, vec![culler]), (0x0040_1030, vec![culler])]
+            vec![
+                (0x0087_2f30, vec![culler]),
+                (0x00a6_93e0, vec![culler]),
+                (0x0040_1030, vec![culler])
+            ]
         );
         let (ret, log) = r.run(0x0087_2f00, &args![culler, 0u32]);
         assert_eq!(ret.u32(), culler);
-        assert_eq!(log, vec![(0x00a6_93e0, vec![culler])]);
+        assert_eq!(
+            log,
+            vec![(0x0087_2f30, vec![culler]), (0x00a6_93e0, vec![culler])]
+        );
         let (_, log) = r.run(0x0087_2f00, &args![culler, 2u32]);
-        assert_eq!(log, vec![(0x00a6_93e0, vec![culler])]);
+        assert_eq!(
+            log,
+            vec![(0x0087_2f30, vec![culler]), (0x00a6_93e0, vec![culler])]
+        );
         let (_, log) = r.run(0x0087_2f30, &args![culler]);
         assert_eq!(log, vec![(0x00a6_93e0, vec![culler])]);
     }
@@ -11610,10 +11622,16 @@ mod tests_third {
         r.e.mem.set_u32(0x6000, 0x55);
         let (ret, log) = r.run(0x0087_7e10, &args![0x5000u32, 2u32, 0x6000u32]);
         assert_eq!(ret.u32(), 2);
-        assert!(log.is_empty());
+        assert_eq!(log, vec![(0x0087_7e50, vec![0x5000, 2, 0x6000])]);
         let (ret, log) = r.run(0x0087_7e10, &args![0x5000u32, 4u32, 0x6000u32]);
         assert_eq!(ret.u32(), 4);
-        assert_eq!(log, vec![(0x0096_ad30, vec![0x5000, 7])]);
+        assert_eq!(
+            log,
+            vec![
+                (0x0096_ad30, vec![0x5000, 7]),
+                (0x0087_7e50, vec![0x5000, 4, 0x6000])
+            ]
+        );
     }
 
     #[test]

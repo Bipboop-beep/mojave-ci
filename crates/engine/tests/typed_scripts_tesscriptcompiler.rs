@@ -1670,6 +1670,7 @@ fn message_box_compile_text_variables_and_time() {
         tesscriptcompiler::fn_005b3c40(u16, u32, u32, Ptr<tesscriptcompiler::CompileData>) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005b_3cd0])
     .inputs(&[])
     .setup(|e, _| {
         world(e);
@@ -1708,6 +1709,7 @@ fn message_box_compile_text_variables_and_time() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005a_f310, 0x005a_f5f0, 0x005a_fad0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);

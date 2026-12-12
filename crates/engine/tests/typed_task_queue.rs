@@ -470,6 +470,7 @@ fn task_queue_simple_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -511,6 +512,7 @@ fn task_queue_producers_with_arguments() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_b460])
     .inputs(&[Input::Word, Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -667,6 +669,7 @@ fn task_queue_array_vtables() {
         arrays::actor_sync_array_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&task_queue::TASK_QUEUE)
+    .goes_by_address(&[0x0040_1030, 0x0084_54f0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -711,6 +714,7 @@ fn task_queue_array_storage() {
     // fn_0087d3d0: no entries and several.
     Diff::new(entry!(0x0087_d3d0, arrays::fn_0087d3d0(Ptr, Ptr, u32)))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x006e_6da0])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             world(e);
@@ -744,6 +748,7 @@ fn task_queue_deleting_destructors() {
         arrays::node_array_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&task_queue::TASK_QUEUE)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -895,6 +900,7 @@ fn task_queue_target_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0082_2b40])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -943,6 +949,7 @@ fn task_queue_more_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -981,6 +988,7 @@ fn task_queue_more_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_b460])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1401,6 +1409,7 @@ fn task_queue_object_helpers() {
     // fn_0087cea0: the helper answers zero (release) or not.
     Diff::new(entry!(0x0087_cea0, interface::fn_0087cea0(Ptr)))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x0040_1030, 0x0040_19a0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -1412,6 +1421,7 @@ fn task_queue_object_helpers() {
     // fn_0087cee0: the bit test's answer.
     Diff::new(entry!(0x0087_cee0, interface::fn_0087cee0(Ptr) -> bool))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x0062_1270])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);

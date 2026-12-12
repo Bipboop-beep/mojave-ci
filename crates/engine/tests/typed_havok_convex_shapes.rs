@@ -2115,6 +2115,7 @@ mod convex_transform_shape {
             tf::bhk_convex_transform_shape_create_clone(Ptr, u32) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);

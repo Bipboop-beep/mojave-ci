@@ -3492,7 +3492,7 @@ mod tests {
                 0x100u32.into_ret()
             });
             e.call(0x0087b990, &[task]);
-            assert_eq!(recorded(&mut e).len(), if associated { 3 } else { 2 });
+            assert_eq!(recorded(&mut e).len(), if associated { 4 } else { 3 });
         }
         for actor in [0u32, 0x123] {
             let (mut e, task) = dispatch_setup(17, &[actor, 0x456]);
@@ -3509,7 +3509,7 @@ mod tests {
                 Ret::default()
             });
             e.call(0x0087b990, &[task]);
-            assert_eq!(recorded(&mut e).len(), if actor == 0 { 2 } else { 3 });
+            assert_eq!(recorded(&mut e).len(), if actor == 0 { 3 } else { 4 });
         }
     }
     #[test]
@@ -3764,7 +3764,7 @@ mod tests {
                 if present {
                     vec![
                         0x009306d0, 0x0f005050, 0x005620e0, 0x00458b20, 0x0080fb00, 0x005d10f0,
-                        0x00621270, 0x00c6e030,
+                        0x0087cee0, 0x00621270, 0x00c6e030,
                     ]
                 } else {
                     vec![0x009306d0]

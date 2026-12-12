@@ -241,7 +241,8 @@ pub fn fn_00ccdd00(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(0x00cc_dc40, &engine_core::args![Ptr::<()>::new(block)]).ptr()
+    e.call(0x00cc_dc40, &engine_core::args![Ptr::<()>::new(block)])
+        .ptr()
 }
 
 // Translated from 00ccdd70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -258,7 +259,10 @@ pub fn bhk_convex_vertices_shape_copy_members(
     let cinfo = cinfo_of(e, this);
     let scale = f32::from_bits(x87_quiet_bits(e.mem.u32(process + 0x10)));
     if scale != 1.0 {
-        e.call(0x00cc_dc90, &engine_core::args![Ptr::<()>::new(cinfo), scale]);
+        e.call(
+            0x00cc_dc90,
+            &engine_core::args![Ptr::<()>::new(cinfo), scale],
+        );
     }
     e.call(SHAPE_COPY_MEMBERS, &args![this, source, process]);
 }
@@ -967,7 +971,9 @@ mod tests {
             vec![
                 0x00ccde60,
                 CLONE_LOCK,
+                0x00ccdd00,
                 OPERATOR_NEW,
+                0x00ccdc40,
                 BASE_CONSTRUCT,
                 0x0900_0101,
                 CLONE_UNLOCK

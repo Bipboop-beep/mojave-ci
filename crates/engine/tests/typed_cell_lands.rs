@@ -2261,6 +2261,19 @@ fn fn_00537eb0_releases_the_scene_objects() {
         .assert_same();
 }
 
+const GEOMETRY_DATA: u32 = 0xb8;
+const VERTEX_COUNT: u32 = 8;
+const VERTEX_POSITIONS: u32 = 0x20;
+
+fn construct_tri_strips(e: &mut Engine, a: &[u32]) -> Ret {
+    let data = e.mem.alloc(0x40);
+    e.mem.set_u32(a[0] + GEOMETRY_DATA, data);
+    e.mem
+        .set_u16(data + VERTEX_COUNT, u16::try_from(a[1]).unwrap());
+    e.mem.set_u32(data + VERTEX_POSITIONS, a[2]);
+    ret(a[0])
+}
+
 #[test]
 fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
     Diff::new(entry!(
@@ -2285,7 +2298,7 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
         e.register(0x0040_1460, mem_copy);
         e.register(0x00aa_1070, allocate);
         e.register(0x00aa_13e0, allocate);
-        e.register(0x00a7_1c40, |_, a| ret(a[0]));
+        e.register(0x00a7_1c40, construct_tri_strips);
         e.register(0x0044_0460, nothing);
         e.register(0x0040_6d00, format_string);
         e.register(0x0043_8170, |_, a| ret(a[0] + 8));
@@ -2323,6 +2336,28 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
         .family(&CELL_REFS)
         .family(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1050,
+            0x0040_1460,
+            0x0040_30b0,
+            0x0040_3d30,
+            0x0041_bb10,
+            0x0043_9680,
+            0x0043_b230,
+            0x0043_d410,
+            0x0044_0460,
+            0x0045_0f90,
+            0x0045_c9a0,
+            0x0046_0140,
+            0x0054_5cb0,
+            0x0066_29f0,
+            0x00a5_9c60,
+            0x00a5_a040,
+            0x00a6_7090,
+            0x00a7_ee30,
+            0x00aa_13e0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);
@@ -2340,7 +2375,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x0040_1460, mem_copy);
             e.register(0x00aa_1070, allocate);
             e.register(0x00aa_13e0, allocate);
-            e.register(0x00a7_1c40, |_, a| ret(a[0]));
+            e.register(0x00a7_1c40, construct_tri_strips);
             e.register(0x0044_0460, nothing);
             e.register(0x0040_6d00, format_string);
             e.register(0x0043_8170, |_, a| ret(a[0] + 8));
@@ -2356,13 +2391,17 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
                 Ret::default()
             });
             e.register(0x0043_9410, nothing);
-            e.register(0x0045_6650, first_word);
-            e.register(0x0049_ec60, first_word);
+            e.register(0x0049_ec60, |e, a| {
+                ret(e
+                    .mem
+                    .u32(e.mem.u32(a[0] + GEOMETRY_DATA) + VERTEX_POSITIONS))
+            });
             e.register(0x0046_0140, first_word);
             e.register(0x00a7_ee30, nothing);
             const GEOMETRY_GET_DATA: u32 = 0x0054_95f0;
-            const GEOMETRY_BYTES: u32 = 0x40;
-            e.register(GEOMETRY_GET_DATA, |e, _| ret(e.mem.alloc(GEOMETRY_BYTES)));
+            e.register(GEOMETRY_GET_DATA, |e, a| {
+                ret(e.mem.u32(a[0] + GEOMETRY_DATA))
+            });
             e.register(0x00a6_7090, nothing);
             e.register(0x0066_29f0, first_word);
             e.register(0x0043_b230, |_, _| ret(ROOT));

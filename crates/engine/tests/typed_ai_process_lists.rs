@@ -175,8 +175,18 @@ fn answer(e: &mut Engine, object: u32, slot: u32, word: u32) {
 
 /// The stand-ins and the exe's data.
 fn stand_ins(e: &mut Engine) {
+    const ALLOCATE_BYTES: u32 = 0x00aa_1070;
+    const INITIALIZE_CRITICAL_SECTION: u32 = 0x00fd_f054;
+    e.register(ALLOCATE_BYTES, |e, a| ret(e.mem.alloc(a[0])));
+    e.register(INITIALIZE_CRITICAL_SECTION, |_, _| ret(0));
+    const GET_TICK_COUNT: u32 = 0x00fd_f060;
+    e.register(GET_TICK_COUNT, |_, _| ret(150));
     e.map(LOG, 0x4000);
     for page in [
+        0x010f_2000,
+        0x011a_3000,
+        0x011c_1000,
+        0x011d_d000,
         0x0101_2000,
         0x0101_6000,
         0x0103_0000,
@@ -201,6 +211,12 @@ fn stand_ins(e: &mut Engine) {
     ] {
         e.map(page, 0x1000);
     }
+    const BODY_CONTROL_WORD: u32 = 0x010f_2a98;
+    const AUDIO_MANAGER_INITIALIZED: u32 = 0x011f_7078;
+    e.mem.set_u16(BODY_CONTROL_WORD, 0x137f);
+    e.mem.set_u32(AUDIO_MANAGER_INITIALIZED, 1);
+    e.register(0x004b_f220, |_, _| ret(0));
+    e.register(0x004c_8c10, |_, _| ret(0));
     e.mem.set_f32(REST_AMOUNT, 2.0);
     // The exe's doubles 0.0 and 1.0 the translations compare with, 1000.0 (milliseconds a second)
     // and the float the player's followers get (`01084838`).
@@ -210,7 +226,7 @@ fn stand_ins(e: &mut Engine) {
     macro_rules! slots {
         ($($s:literal)*) => { $( e.register(VT_FN + $s, slot::<$s>); )* };
     }
-    slots!(0x0 0x10 0x20 0x24 0x48 0x70 0xc8 0xd8 0x100 0x160 0x1d0 0x20c 0x220 0x224 0x22c 0x25c 0x268 0x27c 0x280 0x288 0x28c 0x2b0 0x2b8 0x2d8 0x2f8 0x348 0x350 0x360 0x3ac 0x434 0x5f8 0x5fc
+    slots!(0x0 0x10 0x20 0x24 0x48 0x70 0xc8 0xd8 0x100 0x160 0x1cc 0x1d0 0x1e4 0x20c 0x220 0x224 0x22c 0x25c 0x268 0x27c 0x280 0x288 0x28c 0x2a8 0x2b0 0x2b8 0x2d8 0x2f8 0x348 0x350 0x360 0x3ac 0x434 0x4bc 0x5f8 0x5fc
         0x4 0xc 0x14 0x30 0x34 0x40 0x144 0x148 0x3d8 0x3dc 0x3e8 0x37c 0xfc 0x230 0x4b8 0x700);
     e.register(VT_FN + 0x2b4, slot_float::<0x2b4>);
     e.register(VT_FN + 0x4b0, slot_float::<0x4b0>);
@@ -2465,8 +2481,7 @@ fn process_lists_p2_publish_calendar() {
         .setup(|e, case| {
             let lists = world(e, case.word(0));
             p2_callees(e);
-            const ALLOCATE_BYTES: u32 = 0x00aa_1070;
-            e.register(ALLOCATE_BYTES, |e, a| ret(e.mem.alloc(a[0])));
+
             e.register(0x0086_7c60, logged::<0xa8>);
             e.register(0x0086_7d20, logged::<0xa9>);
             map(e, 0x011a_39c4);
@@ -2733,6 +2748,7 @@ fn process_lists_p2_crime_lists() {
         process_lists::remove_actor_crimes(Ptr, u32)
     ))
     .common()
+    .goes_by_address(&[0x0047_eb90])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = crime_world(e, case.word(0));
@@ -3387,6 +3403,14 @@ fn process_lists_p2_effect_lists() {
         process_lists::remove_caster_effects(Ptr, u32)
     ))
     .common()
+    .goes_by_address(&[
+        0x0045_cec0,
+        0x0049_0e40,
+        0x004a_4460,
+        0x0063_1620,
+        0x0063_3c90,
+        0x00ec_43fb,
+    ])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = effect_world(e, case.word(0));
@@ -3408,6 +3432,7 @@ fn process_lists_p2_effect_lists() {
         process_lists::update_temp_effects(Ptr, f32)
     ))
     .common()
+    .goes_by_address(&[0x0045_cec0, 0x004a_4460, 0x0063_1620, 0x0063_3c90])
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 0x3f80_0000])])
     .setup(|e, case| {
         let lists = effect_world(e, case.word(0));
@@ -3556,6 +3581,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
     .assert_same();
     Diff::new(entry!(0x0097_4af0, process_lists::fn_00974af0(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x0043_b300, 0x0046_1310, 0x004a_4460])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             let lists = effect_world(e, case.word(0));
@@ -3571,6 +3597,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         process_lists::fn_00974b80(Ptr, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x0043_b300, 0x0046_1310, 0x004a_4460, 0x0055_b980])
     .inputs(&[
         Input::Of(&SEEDS[..8]),
         Input::Of(&[0, 1, 2]),
@@ -3588,6 +3615,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
     .assert_same();
     Diff::new(entry!(0x0097_4c30, process_lists::fn_00974c30(Ptr)))
         .common()
+        .goes_by_address(&[0x0043_b300, 0x004a_4460, 0x0092_9260])
         .inputs(&[Input::Of(&SEEDS[..8])])
         .setup(|e, case| {
             let lists = effect_world(e, case.word(0));
@@ -4058,6 +4086,7 @@ fn process_lists_p3_actor_loops() {
         .inputs(&[Input::Of(&SEEDS[..8])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
+            e.map(0x0118_7000, 0x1000);
             give_processes(e, lists);
             vec![lists]
         })
@@ -4069,6 +4098,7 @@ fn process_lists_p3_actor_loops() {
         .inputs(&[Input::Of(&SEEDS[..8])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
+            e.map(0x0118_7000, 0x1000);
             give_processes(e, lists);
             vec![lists]
         })
@@ -4297,6 +4327,7 @@ fn process_lists_p3_crime_save_and_load() {
         process_lists::processlists_save_game_ov2(Ptr, u32)
     ))
     .common()
+    .goes_by_address(&[0x0086_5e50, 0x0086_5ff0])
     .inputs(&[Input::Of(&SEEDS[..8])])
     .setup(|e, case| {
         save_callees(e);
@@ -4312,6 +4343,7 @@ fn process_lists_p3_crime_save_and_load() {
         process_lists::processlists_load_game(Ptr, u32)
     ))
     .common()
+    .goes_by_address(&[0x0086_4980])
     .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 0x12, 0x20])])
     .setup(|e, case| {
         save_callees(e);
@@ -4426,9 +4458,11 @@ fn process_lists_p3_dialog_projectiles_and_crimes() {
         process_lists::processlists_kill_all_projectiles(Ptr)
     ))
     .common()
+    .ignore_calls(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS[..8])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
+        e.map(0x011c_a000, 0x1000);
         e.register(VT_FN + 0xc4, slot::<0xc4>);
         e.register(0x00ec_43fb, |e, a| {
             log_words(e, 0xee, a);
@@ -4576,7 +4610,9 @@ fn process_lists_p3_resting_and_flush() {
         // An actor is dropped once (its destructor stand-in marks it) and skipped after.
         e.register(VT_FN + 0x10, |e, a| {
             log_words(e, 0x10b, a);
-            e.mem.set_u8(a[0] + 0xe00, 1);
+            const PERSISTENT: u32 = 0x400;
+            let flags = e.mem.u32(a[0] + 8);
+            e.mem.set_u32(a[0] + 8, flags | PERSISTENT);
             ret(0)
         });
         e.register(0x0057_15d0, |e, a| {
@@ -4594,6 +4630,7 @@ fn process_lists_p3_resting_and_flush() {
     // 009764a0: an actor near the player in combat, or that would attack.
     Diff::new(entry!(0x0097_64a0, process_lists::fn_009764a0(Ptr, u8) -> bool))
         .common()
+        .goes_by_address(&[0x0042_e800])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Flag])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
@@ -4713,6 +4750,7 @@ fn process_lists_p3_effect_task_and_shutdown() {
     // 00975c50: the temporary effects shut down.
     Diff::new(entry!(0x0097_5c50, process_lists::fn_00975c50(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x004a_4460])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Word])
         .setup(|e, case| {
             let lists = effect_world(e, case.word(0));
@@ -4736,10 +4774,12 @@ macro_rules! p3_slots {
 fn process_lists_p3_radiation() {
     Diff::new(entry!(0x0097_77a0, process_lists::fn_009777a0(Ptr)))
         .common()
+        .goes_by_address(&[0x0042_2320, 0x0042_2450, 0x004b_9ba0, 0x006b_7f20])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
             p2_callees(e);
+            give_processes(e, lists);
             p3_slots!(e, 0x258 0x768 0x1f4);
             e.register(0x004b_9ba0, |e, a| {
                 log_words(e, 0x12b, a);

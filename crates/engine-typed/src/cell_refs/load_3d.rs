@@ -798,8 +798,8 @@ fn set_up_actor(e: &mut Engine, actor: u32, creature: u32, loading: bool, frame:
             crate::word_as(ANIMATION_GROUP),
             crate::word_as(u32::MAX),
             0.0f32,
-            crate::word_as(u32::MAX)
-        )
+            u8::MAX
+        ); words animation, ANIMATION_PLAY_KIND, ANIMATION_GROUP, u32::MAX, 0.0f32, u32::MAX
     );
     let section = typed_call!(
         crate::animation::FAMILY,

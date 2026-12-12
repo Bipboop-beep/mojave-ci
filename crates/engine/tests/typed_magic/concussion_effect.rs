@@ -96,8 +96,14 @@ fn check_target_needs_an_actor_answering_false_twice() {
     .setup(|e, case| {
         let actor = object_with_slots(e, 0x7000, &[(0x22c, case.word(0)), (0x2e8, case.word(1))]);
         let present = case.word(2) != 0;
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
-        vec![0, if present { 0x10 } else { 0 }]
+        vec![
+            0,
+            if present {
+                super::actor_target(e, actor)
+            } else {
+                0
+            },
+        ]
     })
     .run()
     .assert_same();
@@ -197,6 +203,7 @@ fn update_adds_time_and_checks_an_actor_target() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_3e20, 0x0045_34f0, 0x008b_e870])
     .inputs(&[Input::F32, Input::F32, Input::Flag])
     .max_cases(32)
     .float_sweep(8)
@@ -205,10 +212,7 @@ fn update_adds_time_and_checks_an_actor_target() {
         e.mem.set_f32(this + 0x48, case.f32(1));
         e.register(0x0045_34f0, ok);
         let target = case.word(2) != 0;
-        e.register_double(0x0059_bb30, move |_, _| {
-            ret(if target { 0x3000 } else { 0 })
-        });
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, if target { actor } else { 0 });
         vec![this, case.f32(0).to_bits()]
     })
     .run()

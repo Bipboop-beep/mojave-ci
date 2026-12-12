@@ -277,8 +277,8 @@ fn start_loads_the_setting_model_and_reads_its_time() {
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
-        e.register(0x0059_bb30, |_, _| ret(0x7000));
-        e.register(0x0082_2b40, |_, _| ret(0x7100));
+        let actor = object(e, &[]);
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         let spell_type = if case.word(0) != 0 { 4 } else { 1 };
         spell_setup(e, this, spell_type);
@@ -330,14 +330,14 @@ fn update_keeps_the_weapon_set_up_and_dispels_for_the_player() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_ab70, 0x0067_33e0, 0x008a_6970, 0x00ec_43fb])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         e.set(Ptr::new(this), BoundItemEffect::bSetupItem, 1);
         let actor = object(e, &[(0x190, 0)]);
         e.set_global(0x011d_ea3c, actor);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(e, &[(0x4000, 0x0118_3998, 0x4100)]);
         let held = change(e, 0x4100);
@@ -363,13 +363,13 @@ fn update_sets_up_a_worn_armor() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_ab70, 0x0067_33e0, 0x00ec_43fb])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         e.set(Ptr::new(this), BoundItemEffect::bSetupItem, 1);
         let actor = object(e, &[(0x190, 0)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(e, &[(0x4000, 0x0118_3a34, 0x4200)]);
         e.register(0x004b_f220, |_, _| ret(0x8000));
@@ -406,8 +406,7 @@ fn summon_swaps_the_held_weapon() {
         e.register(0x0040_a300, |_, _| ret(0));
         e.register(0x0040_64d0, |_, _| ret(0));
         let actor = object(e, &[(0x190, 0)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         let old_weapon = model_form(e, 0x66);
         casts(
@@ -464,8 +463,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         e.register(0x0040_a300, |_, _| ret(0));
         e.register(0x0040_64d0, |_, _| ret(0));
         let actor = object(e, &[(0x190, 0)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(
             e,
@@ -505,12 +503,20 @@ fn finish_gives_the_displaced_weapon_back() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0041_b040,
+        0x0057_5610,
+        0x0067_33e0,
+        0x0070_37c0,
+        0x0088_c650,
+        0x0088_c790,
+        0x00ec_43fb,
+    ])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         let actor = object(e, &[(0x17c, 0), (0x1d0, 1)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(e, &[(0x4000, 0x0118_3998, 0x4100)]);
         e.register(0x004b_f220, |_, _| ret(0x8000));
@@ -559,8 +565,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         e.set(Ptr::new(this), BoundItemEffect::bSpellModelCached, 1);
         let actor = object(e, &[(0x17c, 0), (0x1d0, 1)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(e, &[(0x4000, 0x0118_3a34, 0x4200)]);
         e.register(0x004b_f220, |_, _| ret(0x8000));
@@ -742,8 +747,7 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         e.register(0x008d_f040, |_, _| ret(0x60));
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         let actor = object(e, &[(0x190, 0)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         let weapon = model_form(e, 0x77);
         casts(
             e,

@@ -814,7 +814,11 @@ pub fn bhk_blend_controller_do_hit(e: &mut Engine, object: Ptr, pass_through: f3
     }
     let pass = x87_quiet(pass_through);
     for_each_child(e, object.addr(), |e, child| {
-        bhk_blend_controller_do_hit(e, Ptr::new(child), pass, quad);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_b250,
+            bhk_blend_controller_do_hit(e, Ptr::new(child), pass, quad)
+        );
     });
 }
 
@@ -933,7 +937,11 @@ pub fn fn_00c9b470(e: &mut Engine, object: Ptr, key_time: f32) {
     }
     let pass = x87_quiet(key_time);
     for_each_child(e, object.addr(), |e, child| {
-        fn_00c9b470(e, Ptr::new(child), pass);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_b470,
+            fn_00c9b470(e, Ptr::new(child), pass)
+        );
     });
 }
 
@@ -1068,13 +1076,17 @@ pub fn bhk_blend_controller_do_knock_down(
     }
     let pass_key_time = x87_quiet(key_time);
     for_each_child(e, object.addr(), |e, child| {
-        bhk_blend_controller_do_knock_down(
-            e,
-            Ptr::new(child),
-            position,
-            _pass_through,
-            pass_key_time,
-            apply_only,
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_b670,
+            bhk_blend_controller_do_knock_down(
+                e,
+                Ptr::new(child),
+                position,
+                _pass_through,
+                pass_key_time,
+                apply_only,
+            )
         );
     });
 }

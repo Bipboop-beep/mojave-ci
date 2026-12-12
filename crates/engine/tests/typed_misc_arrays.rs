@@ -212,6 +212,13 @@ fn misc_arrays_array_operations() {
         misc_arrays::arrays::fn_00869680(Ptr<NiTArray>, u32, Ptr) -> u32
     ))
     .family(&misc_arrays::MISC_ARRAYS)
+    .goes_by_address(&[
+        0x004b_0460,
+        0x0060_bef0,
+        0x0063_3c90,
+        0x006e_5cc0,
+        0x00ec_658f,
+    ])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -223,6 +230,7 @@ fn misc_arrays_array_operations() {
     // 008696c0: the deallocation.
     Diff::new(entry!(0x0086_96c0, misc_arrays::arrays::fn_008696c0(u32)))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -236,6 +244,7 @@ fn misc_arrays_array_operations() {
         misc_arrays::arrays::fn_008696e0(Ptr<NiTArray>, u32)
     ))
     .family(&misc_arrays::MISC_ARRAYS)
+    .goes_by_address(&[0x0040_1000, 0x0040_1030])
     .inputs(&[Input::Of(&[2, 4, 1, 0])])
     .setup(|e, c| {
         world(e);
@@ -283,6 +292,7 @@ fn misc_arrays_array_classes() {
         .assert_same();
     Diff::new(entry!(0x0086_9b90, misc_arrays::arrays::fn_00869b90(Ptr)))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .setup(|e, _| {
             world(e);
             vec![array(e, 2, 1, 1, &[0x11])]
@@ -291,6 +301,7 @@ fn misc_arrays_array_classes() {
         .assert_same();
     Diff::new(entry!(0x0086_9ce0, misc_arrays::arrays::fn_00869ce0(Ptr)))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .setup(|e, _| {
             world(e);
             vec![array(e, 2, 1, 1, &[0x11])]
@@ -299,6 +310,7 @@ fn misc_arrays_array_classes() {
         .assert_same();
     Diff::new(entry!(0x0086_9e30, misc_arrays::arrays::fn_00869e30(Ptr)))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x004b_0220])
         .setup(|e, _| {
             world(e);
             vec![array(e, 2, 1, 1, &[0x11])]
@@ -450,6 +462,7 @@ fn misc_arrays_scalar_deleting_destructors() {
         .assert_same();
     Diff::new(entry!(0x00869a70, misc_arrays::arrays::fn_00869a70(Ptr, u32) -> Ptr))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -459,6 +472,7 @@ fn misc_arrays_scalar_deleting_destructors() {
         .assert_same();
     Diff::new(entry!(0x00869b40, misc_arrays::arrays::fn_00869b40(Ptr, u32) -> Ptr))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -468,6 +482,7 @@ fn misc_arrays_scalar_deleting_destructors() {
         .assert_same();
     Diff::new(entry!(0x00869bc0, misc_arrays::arrays::fn_00869bc0(Ptr, u32) -> Ptr))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);

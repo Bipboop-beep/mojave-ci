@@ -4,13 +4,13 @@
 //! `TESImageSpaceModifiableForm`'s constructor and save.
 //!
 //! **Native.** The one-line bodies the exe calls are done in place, each the body it holds
-//! (checked in the exe): a file's current chunk size (`00401660`, its word at +0x25c), the base
+//! (checked in the exe): the base
 //! component's constructor (`00402d30`, whose vtable the class's own replaces at once),
 //! `TESHealthForm::InitializeDataComponent` (`00487220`, the health set to 100) and the image space
 //! form's clear of its modifier (`008c6060`). The empty base destructor (`00483710`) is left out.
 //! A form's id (`0084e3a0`) is the leaves' typed call, the RTTI cast the C runtime's, the string
 //! compare (`00408a80`) the magic family's and the chunk writer this family's. What stays a call
-//! by address: the file's chunk type and data, the string setter, and the name's text, length and
+//! by address: the file's chunk type, size and data, the string setter, and the name's text, length and
 //! set.
 //!
 //! No floats.
@@ -26,7 +26,7 @@ use engine_core::{args, typed_call, Engine, Ptr};
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 /// The file's current chunk size (`00401660`).
-const FILE_CHUNK_SIZE: u32 = 0x25c;
+const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 /// The chunk `FULL`.
 const CHUNK_FULL: u32 = 0x4c4c_5546;
 /// The string setter at `00489100` (`thiscall`: the text, null for none).
@@ -63,6 +63,10 @@ fn as_full_name(e: &mut Engine, other: u32) -> u32 {
     )
 }
 
+pub(super) fn chunk_size(e: &mut Engine, file: u32) -> u32 {
+    e.call(FILE_CHUNK_SIZE, &args![file]).u32()
+}
+
 // Typed from 00487050
 /// `TESFullName`'s `FULL` chunk read (`cdecl`: component, file): the chunk read into a stack
 /// buffer of its size and set as the name, or a null name for an empty chunk. `_alloca_probe_16`
@@ -76,11 +80,11 @@ pub fn load_full_name(e: &mut Engine, component: u32, file: u32) {
     if e.call(FILE_CHUNK_TYPE, &args![file]).u32() != CHUNK_FULL {
         return;
     }
-    if e.mem.u32(file.wrapping_add(FILE_CHUNK_SIZE)) == 0 {
+    if chunk_size(e, file) == 0 {
         e.call(SET_STRING, &args![component, 0u32]);
         return;
     }
-    let size = e.mem.u32(file.wrapping_add(FILE_CHUNK_SIZE));
+    let size = chunk_size(e, file);
     let reserved = size.checked_add(15).map_or(u32::MAX, |padded| padded & !15);
     // The stack-full stop `with_stack`'s frame makes, before the block check's heap is asked for
     // the saturated size.

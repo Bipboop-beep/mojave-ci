@@ -973,6 +973,7 @@ fn references_in_range_through_doors() {
         cell_walks::references_in_range_through_doors(u32, u32, f32, u32, f32, u32, u32) -> bool
     ))
     .walks_case()
+    .goes_by_address(&[0x0048_f200])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(LIMITS),
@@ -1004,6 +1005,7 @@ fn references_in_range_through_doors_rounds_the_room_by_thread() {
             cell_walks::references_in_range_through_doors(u32, u32, f32, u32, f32, u32, u32) -> bool
         ))
         .walks_case()
+        .goes_by_address(&[0x0048_f200])
         .control_words(&[control])
         .inputs(&[Input::Of(SEEDS), Input::Flag])
         .setup(|e, case| {
@@ -1347,6 +1349,7 @@ fn jip(e: &mut Engine, mode: u32) {
 fn reattach_references() {
     Diff::new(entry!(0x0054_df30, cell_walks::reattach_references(u32) -> u8))
         .walks_case()
+        .goes_by_address(&[0x0086_7e30])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(JIP),

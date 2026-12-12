@@ -500,8 +500,7 @@ pub fn hk_ball_socket_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream:
             crate::word_as(this),
             crate::word_as(stream)
         )
-    );
-    0
+    )
 }
 
 // Typed from 00cc8f60
@@ -520,8 +519,7 @@ pub fn hk_ball_socket_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream:
             crate::word_as(this),
             crate::word_as(stream)
         )
-    );
-    0
+    )
 }
 
 // Typed from 00cc9020

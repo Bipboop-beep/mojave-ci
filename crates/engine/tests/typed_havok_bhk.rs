@@ -2966,6 +2966,7 @@ mod blend_area {
             .hk()
             .goes_by_address(&[0x0045_78c0, 0x0065_3290])
             .goes_by_address(&[0x004f_0180])
+            .goes_by_address(&[0x00a6_8bf0, 0x00a6_df40])
             .inputs(&[Input::Word, Input::Word, Input::Word])
             .setup(move |e, _| {
                 if blend == 4 {
@@ -3199,6 +3200,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_register_streamables(Ptr, Ptr) -> u32
         ))
         .goes_by_address(&[0x00c8_7fa0])
+        .goes_by_address(&[0x00cb_7610])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c8_7fa0, |_, a| answer(a[0] ^ a[1]));
@@ -3211,6 +3213,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_save_binary(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00c6_5820])
+        .goes_by_address(&[0x00c8_19f0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let stream = e.mem.alloc(0x300);
@@ -3228,6 +3231,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_is_equal(Ptr, Ptr) -> u8
         ))
         .goes_by_address(&[0x00c8_7fb0])
+        .goes_by_address(&[0x00c8_15b0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c8_7fb0, |_, _| true.into_ret());
@@ -4262,6 +4266,7 @@ mod blend_controller_area {
         Diff::new(entry!(0x00c9_bdf0, blend_controller::fn_00c9bdf0(Ptr, f32)))
             .hk()
             .goes_by_address(&[0x004a_e750, 0x0044_ddc0])
+            .goes_by_address(&[0x0043_b4f0])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 e.register(READ_OBJECT_FLAGS, |e, a| {
@@ -6982,7 +6987,7 @@ mod blend_controller_area {
                 bhk_constraint::hk_constraint_cinfo_load_binary(
                     Ptr<bhk_constraint::HkConstraintCinfo>,
                     u32,
-                )
+                ) -> u32
             ))
             .hk()
             .inputs(&[Input::Of(&[0])])
@@ -7005,7 +7010,7 @@ mod blend_controller_area {
                 bhk_constraint::hk_constraint_cinfo_save_binary(
                     Ptr<bhk_constraint::HkConstraintCinfo>,
                     u32,
-                )
+                ) -> u32
             ))
             .hk()
             .inputs(&[Input::Of(&[0])])

@@ -540,15 +540,23 @@ fn save_and_load(mut e: Engine) -> (Vec<[u8; 3]>, Vec<u8>, Vec<u32>) {
     e.map(0x011d_e000, 0x1000);
     let manager = block(&mut e, 0x10, &[0, 0, 0, 0]);
     e.mem.set_u32(0x011d_e134, manager);
+    const FILE_HANDLE: u32 = 0x104;
+    const REAL_READ: u32 = 0x0046_2d80;
+    const REAL_WRITE: u32 = 0x0047_3180;
+    let save_file = e.mem.alloc(0x110);
+    let handle = e.mem.alloc(4);
+    e.mem.set_u32(save_file + FILE_HANDLE, handle);
     let file = Rc::new(RefCell::new((Vec::<u8>::new(), 0usize)));
     let f = Rc::clone(&file);
-    e.register_double(0x0084_5d00, move |e, a| {
+    e.register_double(REAL_WRITE, move |e, a| {
+        assert_eq!(a[0], handle);
         let bytes = e.mem.bytes(a[1], a[2]).to_vec();
         f.borrow_mut().0.extend_from_slice(&bytes);
         ret(a[2])
     });
     let f = Rc::clone(&file);
-    e.register_double(0x0084_5d20, move |e, a| {
+    e.register_double(REAL_READ, move |e, a| {
+        assert_eq!(a[0], handle);
         let (data, at) = &mut *f.borrow_mut();
         let n = (a[2] as usize).min(data.len() - *at);
         let bytes = data[*at..*at + n].to_vec();
@@ -581,9 +589,9 @@ fn save_and_load(mut e: Engine) -> (Vec<[u8; 3]>, Vec<u8>, Vec<u32>) {
             e.call(0x0086_5db0, &args![buffer, id, 0u32]);
         }
     }
-    e.call(0x0084_6e00, &args![map, 0u32]);
+    e.call(0x0084_6e00, &args![map, save_file]);
     let loaded = form_id_map(&mut e, 37, 0, 0);
-    e.call(0x0084_6e70, &args![loaded, 0u32]);
+    e.call(0x0084_6e70, &args![loaded, save_file]);
     e.mem.set_u32(game + 8, loaded);
     let index = e.mem.alloc(4);
     // The indices the buffer holds: three bytes and the separator each.

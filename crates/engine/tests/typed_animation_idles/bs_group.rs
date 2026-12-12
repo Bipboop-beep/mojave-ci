@@ -26,7 +26,6 @@ use engine_typed::animation::helpers::Animation;
 const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
 const SEQUENCE_DESTRUCT: u32 = 0x004e_eb00;
 const BIP_NODE_UPDATE_BIP_ONLY: u32 = 0x004e_fe80;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
 const ANIMATION_KILL_GROUPS: u32 = 0x0049_6280;
 const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
@@ -36,7 +35,6 @@ const NODE_WORLD_TRANSLATION: u32 = 0x0043_c490;
 const INI_COLLECTION_INSTANCE: u32 = 0x0044_f560;
 /// The play group's call (`00494740`), stood in by the runtime's world; the lip driver's start
 /// needs it to store the new sequence into slot 3, so this module re-registers it.
-const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
 /// The `Animation` fields the tail's tests touch: slot 3's sequence, the time, the lip time,
 /// the replay delays and the skip flags.
 const SLOT_3: u32 = 0xe0 + 3 * 4;
@@ -59,10 +57,6 @@ fn world_for(e: &mut Engine) {
     });
     e.register(BIP_NODE_UPDATE_BIP_ONLY, |e, a| {
         log_call(e, BIP_NODE_UPDATE_BIP_ONLY, a);
-        ret(0)
-    });
-    e.register(ANIMATION_CLEAR_GROUP, |e, a| {
-        log_call(e, ANIMATION_CLEAR_GROUP, a);
         ret(0)
     });
     e.register(ANIMATION_KILL_GROUPS, |e, a| {
@@ -376,12 +370,6 @@ fn lip_driver_starts_the_group_and_updates_the_new_sequence() {
             world_for(e);
             let sequence = sequence_block(e);
             e.mem.set_u32(START_GROUP_ANSWER, sequence);
-            e.register(ANIMATION_PLAY_GROUP, |e, a| {
-                log_call(e, ANIMATION_PLAY_GROUP, a);
-                let sequence = e.mem.u32(START_GROUP_ANSWER);
-                e.mem.set_u32(a[0] + SLOT_3, sequence);
-                ret(sequence)
-            });
             e.mem.set_f32(BEGIN_TIME_ANSWER, 2.0);
             let this = e.mem.alloc(0x13c);
             e.mem.set_f32(this + 0xd0, 1.5);

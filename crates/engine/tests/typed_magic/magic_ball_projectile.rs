@@ -110,7 +110,6 @@ const CONTROLLER_INFO_CONSTRUCT: u32 = 0x00c6_da50;
 const CONTROLLER_INFO_DESTRUCT: u32 = 0x00c6_de10;
 const CONTROLLER_INFO_SET_NODE: u32 = 0x008a_c890;
 const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
-const CONTROLLER_INFO_SET_FLOAT: u32 = 0x0040_7860;
 const ALLOCATE_OBJECT: u32 = 0x00aa_13e0;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
@@ -736,7 +735,6 @@ fn controller_rig(e: &mut Engine, word: u32) -> u32 {
     e.register(CONTROLLER_INFO_DESTRUCT, ok);
     e.register(CONTROLLER_INFO_SET_NODE, ok);
     e.register(CONTROLLER_INFO_SET_WORLD, ok);
-    e.register(CONTROLLER_INFO_SET_FLOAT, ok);
     e.register(VECTOR_SCALE_COPY, ok);
     e.register(INFO_FILTER_SET, ok);
     e.register(POINTER_ASSIGN, ok);
@@ -764,6 +762,23 @@ fn controller_setup_reuses_or_builds_one() {
     Diff::new(entry!(0x0080_feb0, projectile::fn_0080feb0(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0045_43c0,
+            0x0047_c850,
+            0x004a_3e00,
+            0x0062_9670,
+            0x0063_3c90,
+            0x0066_b0d0,
+            0x008a_c890,
+            0x008d_6f30,
+            0x0093_06d0,
+            0x00aa_13e0,
+            0x00c6_d7a0,
+            0x00c6_da50,
+            0x00c6_de10,
+            0x00c6_e050,
+            0x00c7_0c90,
+        ])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])

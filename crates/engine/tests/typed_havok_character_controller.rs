@@ -260,17 +260,13 @@ mod controller_area {
     }
 
     const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
-    const POINT_COLLECTOR_CONSTRUCT: u32 = 0x00cd_3410;
     const COUNT_CHARACTER_PROXY: u32 = 0x0126_8340;
     const HKP_CHECK_SUPPORT: u32 = 0x00ca_fd00;
     const INTEGRATE_WITH_COLLECTORS: u32 = 0x00ca_fbd0;
-    const POINT_COLLECTOR_HANDLE_COLLISIONS: u32 = 0x00cd_32b0;
-    const POINT_COLLECTOR_DESTRUCT: u32 = 0x00cd_3490;
     const CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_bf50;
     const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eb30;
     const GET_STATE: u32 = 0x00ca_9600;
-    const COLLISION_BOX_INIT: u32 = 0x00cb_e9f0;
     const ALLOC_SLOT: u32 = 0x7000_0004;
     const HAVOK_SLOT_8C: u32 = 0x7000_008c;
     const HAVOK_SLOT_BC: u32 = 0x7000_00bc;
@@ -332,7 +328,6 @@ mod controller_area {
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 e.register(REF_OBJECT_CONSTRUCT, nothing);
-                e.register(POINT_COLLECTOR_CONSTRUCT, nothing);
                 e.map(COUNT_CHARACTER_PROXY, 4);
                 e.set_global(COUNT_CHARACTER_PROXY, 10u32);
                 let this = e.mem.alloc(0x3e0);
@@ -391,14 +386,7 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0x30])])
         .setup(|e, c| {
-            for call in [
-                POINT_COLLECTOR_CONSTRUCT,
-                INTEGRATE_WITH_COLLECTORS,
-                POINT_COLLECTOR_HANDLE_COLLISIONS,
-                POINT_COLLECTOR_DESTRUCT,
-            ] {
-                e.register(call, nothing);
-            }
+            e.register(INTEGRATE_WITH_COLLECTORS, nothing);
             let this = e.mem.alloc(0x40);
             if c.word(0) != 0 {
                 e.mem.set_u32(this + 8, 0x1234);
@@ -603,14 +591,13 @@ mod controller_area {
                 e.set_global(counter, 10u32);
             }
             e.register(REF_OBJECT_CONSTRUCT, nothing);
-            e.register(COLLISION_BOX_INIT, nothing);
+
             vec![e.mem.alloc(0x18), 0x1234, 0x5678]
         })
         .run()
         .assert_same();
     }
 
-    const COLLISION_BOX_DESTRUCT: u32 = 0x00cb_e880;
     const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
     const LIST_SHAPE_INIT: u32 = 0x00c8_b090;
     const LIST_SHAPE_DESTRUCT: u32 = 0x00c8_adf0;
@@ -619,10 +606,7 @@ mod controller_area {
     const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
     const SCOPE_WORD: u32 = 0x2b4;
     const HKP_GET_POSITION: u32 = 0x00ca_c910;
-    const WORLD_REMOVE_PHANTOM: u32 = 0x00c9_2c70;
-    const WORLD_ADD_PHANTOM: u32 = 0x00c9_36a0;
     const UN_MARK_SLOT: u32 = 0x7002_0098;
-    const COLLISION_BOX_UPDATE: u32 = 0x00cb_e8d0;
     const INVERSE_SCALE: u32 = 0x0126_7bcc;
     const SHAPE_SET: u32 = 0x7000_000c;
     const DELETE_THIS: u32 = 0x7000_0004;
@@ -649,7 +633,6 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
-            e.register(COLLISION_BOX_DESTRUCT, nothing);
             e.register(MEMORY_DEALLOCATE, nothing);
             let block = e.mem.alloc(0x40);
             let this = block + 8;
@@ -767,9 +750,7 @@ mod controller_area {
             e.mem
                 .set_u32(phantom + 8, if case == 4 { world } else { 0 });
             e.mem.set_u32(proxy + 0x30, phantom);
-            for call in [HKP_GET_POSITION, WORLD_REMOVE_PHANTOM, WORLD_ADD_PHANTOM] {
-                e.register(call, nothing);
-            }
+            e.register(HKP_GET_POSITION, nothing);
             put_vtable_at(e, 0x7000_2000, &[(0xc, SHAPE_SET)]);
             e.register(SHAPE_SET, nothing);
             e.mem.set_u32(phantom, 0x7000_2000);
@@ -793,7 +774,6 @@ mod controller_area {
             .hk()
             .inputs(&[Input::Flag])
             .setup(|e, c| {
-                e.register(COLLISION_BOX_UPDATE, nothing);
                 let this = controller(e);
                 if c.word(0) != 0 {
                     e.mem.set_u32(this + 0x598, 0x1234);
@@ -1203,6 +1183,7 @@ mod controller_area {
         // property is there already; 3: the phantom has no Havok object.
         Diff::new(entry!(0x00c6_e050, cc::fn_00c6e050(Ctl, u32, i32)))
             .hk()
+            .goes_by_address(&[0x00a2_9680])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word, Input::Word])
             .setup(|e, c| {
                 let case = c.word(0);
@@ -1516,6 +1497,7 @@ mod controller_area {
             cc::bhk_character_controller_get_fall_distance(Ctl) -> f32
         ))
         .hk()
+        .goes_by_address(&[0x0045_8620])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let this = controller(e);
@@ -1781,6 +1763,7 @@ mod controller_area {
             cc::bhk_character_controller_build_display_geometry(Ctl, u32)
         ))
         .hk()
+        .goes_by_address(&[0x0045_8620, 0x0065_3290, 0x00a5_ecb0, 0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -1872,6 +1855,7 @@ mod controller_area {
             cc::bhk_character_controller_kill_display_geometry(Ctl)
         ))
         .hk()
+        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2199,7 +2183,6 @@ mod controller_area {
     const STATE_CONSTRUCT_5: u32 = 0x00cd_44c0;
     const STATE_CONSTRUCT_1: u32 = 0x00cd_4260;
     const STATE_CONSTRUCT_2: u32 = 0x00cd_3f90;
-    const STATE_CONSTRUCT_6: u32 = 0x00cd_3c90;
 
     #[test]
     fn cinfo_construction_with_and_without_states() {
@@ -2246,7 +2229,6 @@ mod controller_area {
                     STATE_CONSTRUCT_5,
                     STATE_CONSTRUCT_1,
                     STATE_CONSTRUCT_2,
-                    STATE_CONSTRUCT_6,
                 ] {
                     e.register(construct, |_, a| answer(a[0]));
                 }
@@ -2310,7 +2292,6 @@ mod controller_area {
                     STATE_CONSTRUCT_5,
                     STATE_CONSTRUCT_1,
                     STATE_CONSTRUCT_2,
-                    STATE_CONSTRUCT_6,
                 ] {
                     e.register(construct, |_, a| answer(a[0]));
                 }
@@ -2400,7 +2381,6 @@ mod controller_area {
         .assert_same();
     }
 
-    const PROXY_LEAVE_WORLD: u32 = 0x00ca_c680;
     const HUNDREDTH: u32 = 0x0101_6408;
     const RGB_FROM_FLOATS: u32 = 0x00ca_bb30;
     const SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
@@ -2453,7 +2433,7 @@ mod controller_area {
             e.mem.set_u32(collision_box, 0x7004_0000);
             e.register(WORLD_SLOT, nothing);
             e.register(LEAVE_SLOT, nothing);
-            e.register(PROXY_LEAVE_WORLD, nothing);
+
             e.register(RGB_FROM_FLOATS, |_, _| answer(0x00ff_00ff));
             e.register(SET_DEBUG_OBJECT_COLOR, nothing);
             let new_world = match case {
@@ -2480,6 +2460,7 @@ mod controller_area {
             cc::bhk_character_controller_change_size(Ctl, f32)
         ))
         .hk()
+        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::F32])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2574,6 +2555,7 @@ mod controller_area {
         // 0: not in a world; 1: in one (the listener is removed).
         Diff::new(entry!(0x00c7_05c0, cc::fn_00c705c0(Ctl)))
             .hk()
+            .goes_by_address(&[0x00ec_5fce])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 let case = c.word(0);
@@ -2653,6 +2635,7 @@ mod controller_area {
     fn controller_deleting_destructor() {
         Diff::new(entry!(0x00c7_0c60, cc::fn_00c70c60(Ctl, u8) -> Ctl))
             .hk()
+            .goes_by_address(&[0x00ec_5fce])
             .inputs(&[Input::Word, Input::Flag])
             .setup(|e, c| {
                 let this = bare_controller(e);
@@ -2666,6 +2649,7 @@ mod controller_area {
     fn listener_thunk_deletes_through_the_destructor() {
         Diff::new(entry!(0x00c7_0810, cc::fn_00c70810(Ptr, u8) -> Ptr))
             .hk()
+            .goes_by_address(&[0x00ec_5fce])
             .inputs(&[Input::Word, Input::Flag])
             .setup(|e, c| {
                 let this = bare_controller(e);
@@ -2679,6 +2663,7 @@ mod controller_area {
     fn context_thunk_deletes_through_the_destructor() {
         Diff::new(entry!(0x00c7_0820, cc::fn_00c70820(Ptr, u8) -> Ptr))
             .hk()
+            .goes_by_address(&[0x00ec_5fce])
             .inputs(&[Input::Word, Input::Flag])
             .setup(|e, c| {
                 let this = bare_controller(e);
@@ -3011,6 +2996,7 @@ mod controller_area {
             cc::bhk_character_controller_character_interaction_callback(Ptr, u32, Ptr, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x0045_8620, 0x0080_7080, 0x00ec_6040])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Word,

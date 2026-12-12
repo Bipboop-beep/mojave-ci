@@ -149,11 +149,6 @@ fn world(e: &mut Engine) {
     e.register(FOOD_MULTIPLIER, |_, _| st0(0.999_999_952_316_284_1));
     e.mem.set_u32(PLAYER, player);
     // The list's constructor, append and first-node removal.
-    e.register(0x0096_a2d0, |e, a| {
-        e.mem.set_u32(a[0], 0);
-        e.mem.set_u32(a[0] + 4, 0);
-        ret(a[0])
-    });
     e.register(0x0090_5820, |e, a| {
         let item = e.mem.u32(a[1]);
         append(e, a[0], item);
@@ -265,7 +260,6 @@ fn world(e: &mut Engine) {
     });
     e.register(0x0040_3c60, |e, a| ret(e.mem.u32(a[0] + 0x5c)));
     e.register(0x0058_6150, |e, a| ret(e.mem.u32(a[0] + 0x9c)));
-    e.register(0x0081_0fd0, |e, a| ret(e.mem.u32(a[0] + 0x98)));
     e.register(0x0040_3c80, |_, a| ret(u32::from(a[0] & a[1] != 0)));
     e.register(0x0040_46b0, |e, a| {
         e.mem.set_u32(a[1], STRINGS + 0x20);
@@ -549,6 +543,7 @@ impl MagicFamilies for Diff {
 fn magic_item_constructor() {
     Diff::new(entry!(0x0040_2c90, list::magic_item_new(Ptr) -> Ptr))
         .magic()
+        .goes_by_address(&[0x0096_a2d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -565,6 +560,7 @@ fn magic_effect_list_constructor() {
         list::new(Ptr<list::EffectItemList>) -> Ptr<list::EffectItemList>
     ))
     .magic()
+    .goes_by_address(&[0x0096_a2d0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         world(e);
@@ -1020,6 +1016,7 @@ fn magic_effect_list_build_menu_string() {
     .family(&engine_typed::ai::AI)
     .goes_by_address(&crt_members())
     .goes_by_address(&[0x007e_0b20, 0x0040_6de0, 0x0040_6db0])
+    .goes_by_address(&[0x0066_eb00])
     .inputs(&[
         Input::Of(VARIANTS),
         Input::Of(&[0, 1]),

@@ -390,10 +390,6 @@ pub fn runtime_stand_ins(e: &mut Engine) {
         log_call(e, 0x0044_5200, a);
         ret(e.mem.u32(LOAD_IDLE_KF_ANSWER))
     });
-    e.register(0x0045_a5e0, |e, a| {
-        log_call(e, 0x0045_a5e0, a);
-        ret(0)
-    });
     e.register(0x0044_54d0, |e, a| {
         log_call(e, 0x0044_54d0, a);
         ret(0)
@@ -443,25 +439,6 @@ pub fn runtime_stand_ins(e: &mut Engine) {
             log(e, (0x5b5e & 0xff00) | i, *w);
         }
         ret(0)
-    });
-    // The animation's adds, plays and starts (the game's code, called by address).
-    e.register(0x0049_0500, |e, a| {
-        log_call(e, 0x0049_0500, a);
-        ret(e.mem.u32(ADD_ANIMATION_ANSWER))
-    });
-    e.register(0x0049_4740, |e, a| {
-        log_call(e, 0x0049_4740, a);
-        ret(e.mem.u32(START_GROUP_ANSWER))
-    });
-    e.register(0x0049_49a0, |e, a| {
-        log_call(e, 0x0049_49a0, a);
-        ret(e.mem.u32(START_GROUP_ANSWER))
-    });
-    // The special idle's pieces the other modules hand to (`00490e40`, `005ff770`,
-    // `004d8a00`, `008d7dc0`).
-    e.register(0x0049_0e40, |e, a| {
-        log_call(e, 0x0049_0e40, a);
-        ret(e.mem.u32(IDLE_SEQUENCE_ANSWER))
     });
     e.register(0x005f_f770, |e, a| {
         log_call(e, 0x005f_f770, a);

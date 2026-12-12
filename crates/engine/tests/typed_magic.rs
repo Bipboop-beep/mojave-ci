@@ -31,6 +31,27 @@ fn block(e: &mut Engine, size: u32, words: &[u32]) -> u32 {
     at
 }
 
+const ACTOR_TARGET: u32 = 0x94;
+const TARGET_IS_ACTOR: u32 = 0xc;
+
+fn actor_target(e: &mut Engine, actor: u32) -> u32 {
+    if actor == 0 {
+        return 0;
+    }
+    let vtable = block(e, 0x20, &[]);
+    let target = actor + ACTOR_TARGET;
+    e.mem.set_u32(target, vtable);
+    let is_actor = vtable + TARGET_IS_ACTOR;
+    e.mem.set_u32(is_actor, is_actor);
+    e.register(is_actor, |_, _| ret(1));
+    target
+}
+
+fn target_of_effect(e: &mut Engine, actor: u32) {
+    let target = actor_target(e, actor);
+    e.register_double(0x0059_bb30, move |_, _| ret(target));
+}
+
 /// Links `items` into the list that starts at `node`, with an empty node after them when `tail`.
 fn link(e: &mut Engine, mut node: u32, items: &[u32], tail: bool) {
     for (k, &item) in items.iter().enumerate() {

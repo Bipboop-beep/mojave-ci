@@ -884,7 +884,7 @@ pub fn bhk_s_p_collision_object_register_streamables(
     this: Ptr,
     stream: Ptr,
 ) -> u32 {
-    u32::from(typed_call!(
+    typed_call!(
         crate::havok::FAMILY,
         0x00c8_7fa0,
         crate::havok::collision_object::bhk_collision_object_register_streamables(
@@ -892,7 +892,7 @@ pub fn bhk_s_p_collision_object_register_streamables(
             crate::word_as(this),
             crate::word_as(stream)
         )
-    ))
+    )
 }
 
 // Typed from 00c825b0

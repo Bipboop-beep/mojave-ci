@@ -420,7 +420,11 @@ pub fn bhk_convex_vertices_shape_create_cinfo(e: &mut Engine, this: Ptr, created
         }
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if e.mem.u32(this.addr() + 8) != 0 {
-            bhk_convex_vertices_shape_copy_cinfo(e, this, cinfo);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cc_e010,
+                bhk_convex_vertices_shape_copy_cinfo(e, this, cinfo)
+            );
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

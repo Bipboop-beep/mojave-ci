@@ -74,8 +74,7 @@ fn rig(
     let commander_object = object(e, &[(0x27c, commander_package)]);
     e.mem.set_u32(actor + 0x68, actor_object);
     e.mem.set_u32(commander + 0x68, commander_object);
-    e.register(0x0059_bb30, |_, _| ret(0x7000));
-    e.register_double(0x0082_2b40, move |_, _| ret(actor));
+    super::target_of_effect(e, actor);
     for addr in [
         0x0080_3e80,
         0x0045_34f0,

@@ -5477,6 +5477,7 @@ fn misc_018_int_seen_sections() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_4430])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.map(0x011a_3000, 0x1000);

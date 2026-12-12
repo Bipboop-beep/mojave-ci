@@ -1079,6 +1079,7 @@ fn process_reference_destructed() {
     .goes_by_address(&[0x0040_3d30, 0x0067_8610])
     .ignore_calls(FORGET_IN_PLACE)
     // The actors close to the player, which the translation calls as a Rust function.
+    .goes_by_address(&[0x0042_0ba0])
     .max_cases(160)
     .inputs(&forget_inputs())
     .setup(|e, case| {
@@ -1261,6 +1262,7 @@ fn process_parallel_update_animation_scenegraph() {
     // The controllers' set (`00a5c000`, the scene family's, a typed call from the pass's set-up and end):
     // by address to it on both sides here (typed_dispatch's scene_set_controllers compares it).
     .goes_by_address(&[0x00a5_c000, 0x0096_c950])
+    .goes_by_address(&[0x0087_cf10, 0x0097_89e0, 0x0097_8a80])
     .inputs(&[Input::Of(&[0, 3, 5]), Input::Flag, Input::Of(&[0, 1, 13])])
     .setup(|e, case| {
         stand_ins(e);

@@ -15,12 +15,9 @@ use engine_typed::animation::{helpers::Animation, special};
 use engine_typed::pathing::PATHING;
 
 /// The sequence of the group a form falls back to: it answers its only argument.
-const SEQUENCE_OF_GROUP: u32 = 0x0048_f7f0;
 /// The byte speed of a group, at +0x14 of it: the blend-out reads it as a word.
-const GROUP_BYTE_SPEED: u32 = 0x0049_5520;
 /// Clearing the animation group of an actor at a slot, standing in for the
 /// `clear group` function under test elsewhere.
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
 /// The fixed string's `c_str`, which turns a form's name word into a word.
 const FIXED_STRING_CSTR: u32 = 0x0043_b1b0;
 /// The idle process's slot for the queue handoff, at `VT_FN` of its vtable.
@@ -67,20 +64,8 @@ fn world_for(e: &mut Engine) {
         ret(e.mem.u32(a[0]))
     });
     // The sequence of the group answers its argument.
-    e.register(SEQUENCE_OF_GROUP, |e, a| {
-        log_call(e, SEQUENCE_OF_GROUP, a);
-        ret(a[0])
-    });
     // The byte speed of a group, at +0x14 of it.
-    e.register(GROUP_BYTE_SPEED, |e, a| {
-        log_call(e, GROUP_BYTE_SPEED, a);
-        ret(e.mem.u32(a[0] + 0x14) & 0xff)
-    });
     // Clearing the group answers 0.
-    e.register(ANIMATION_CLEAR_GROUP, |e, a| {
-        log_call(e, ANIMATION_CLEAR_GROUP, a);
-        ret(0)
-    });
     // The idle process's slot for the queue handoff.
     e.register(VT_FN + SLOT_PROCESS_SET_IDLE, |e, a| {
         log_call(e, VT_FN + SLOT_PROCESS_SET_IDLE, a);

@@ -118,7 +118,7 @@ mod constraint_chain {
     fn cinfo_load_binary_reads_the_link_ids_then_the_base() {
         Diff::new(entry!(
             0x00d5_3200,
-            cc::hk_constraint_chain_cinfo_load_binary(Ptr, Ptr)
+            cc::hk_constraint_chain_cinfo_load_binary(Ptr, Ptr) -> u32
         ))
         .goes_by_address(&[CINFO_LOAD_BINARY])
         .inputs(&[Input::Word, Input::Word])
@@ -226,7 +226,7 @@ mod constraint_chain {
     fn cinfo_save_binary_writes_the_count_and_the_link_ids() {
         Diff::new(entry!(
             0x00d5_3360,
-            cc::hk_constraint_chain_cinfo_save_binary(Ptr, Ptr)
+            cc::hk_constraint_chain_cinfo_save_binary(Ptr, Ptr) -> u32
         ))
         .goes_by_address(&[CINFO_SAVE_BINARY])
         .inputs(&[Input::Word, Input::Word])

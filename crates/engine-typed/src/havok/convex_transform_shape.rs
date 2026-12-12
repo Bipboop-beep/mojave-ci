@@ -395,7 +395,7 @@ pub fn bhk_convex_transform_shape_can_share(e: &mut Engine, this: Ptr, other: u3
 pub fn bhk_convex_transform_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let old = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let clone = fn_00ccea70(e);
+    let clone = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_ea70, fn_00ccea70(e));
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
     e.call(CLONE_UNLOCK, &args![]);
     leave_scope(e, old);
@@ -435,7 +435,11 @@ pub fn bhk_convex_transform_shape_create_cinfo(e: &mut Engine, this: Ptr, create
         let has_shape = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_shape {
-            bhk_convex_transform_shape_copy_cinfo(e, this, cinfo);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cc_ea00,
+                bhk_convex_transform_shape_copy_cinfo(e, this, cinfo)
+            );
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

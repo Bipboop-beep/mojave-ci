@@ -157,14 +157,19 @@ struct World {
     buckets: u32,
 }
 
-/// A map of words with the exe's hash, compare, `ClearValue` and delete (into the items' pool), 37
-/// buckets and `entries`, at `map`.
-fn word_map(e: &mut Engine, map: u32, entries: &[(u32, u32)]) {
+fn word_map_vtable(e: &mut Engine) -> u32 {
     let vtable = e.mem.alloc(0x1c);
     e.mem.set_u32(vtable + 4, 0x006c_6a60);
     e.mem.set_u32(vtable + 8, 0x006b_81d0);
     e.mem.set_u32(vtable + 0x10, 0x0045_34f0);
     e.mem.set_u32(vtable + 0x18, 0x0066_6050);
+    vtable
+}
+
+/// A map of words with the exe's hash, compare, `ClearValue` and delete (into the items' pool), 37
+/// buckets and `entries`, at `map`.
+fn word_map(e: &mut Engine, map: u32, entries: &[(u32, u32)]) {
+    let vtable = word_map_vtable(e);
     let table = e.mem.alloc(4 * 37);
     for (i, word) in [vtable, 37, table, entries.len() as u32].iter().enumerate() {
         e.mem.set_u32(map + 4 * i as u32, *word);
@@ -284,6 +289,96 @@ fn held_references(e: &Engine, game: u32) -> Held {
     }
 }
 
+const CELL_TYPE: u8 = 0x39;
+const REFERENCE_TYPE: u8 = 0x3a;
+const INITIAL_DATA_SIZES: [u8; 7] = [0, 8, 10, 4, 27, 31, 34];
+const TYPE_TABLE: u32 = 0x011a_2428;
+const INDEX_BYTES: u32 = 0x011d_e360;
+const INDEX_COUNT: u32 = 0x011d_e3e0;
+const GAME: u32 = 0x011d_df38;
+
+fn stored_world(e: &mut Engine) {
+    const CALENDAR: u32 = 0x011d_e7b8;
+    const GAME_DAYS_PASSED: u32 = 0x10;
+    const HOURS_PER_DAY: u32 = 0x0103_56d8;
+    const INITIAL_TYPES: u32 = 0x011a_2230;
+    const SIZE_TYPE_SIZES: u32 = 0x011a_2040;
+    const NOTES_ENABLED: u32 = 0x011d_e0a4;
+    for page in [0x011d_d000, 0x011d_e000, 0x011a_2000, 0x0103_5000] {
+        e.map(page, 0x1000);
+    }
+    let days = e.mem.alloc(0x30);
+    e.mem.set_u32(CALENDAR + GAME_DAYS_PASSED, days);
+    e.mem.set_f64(HOURS_PER_DAY, 24.0);
+    e.register(0x0052_6ac0, |_, _| Ret {
+        st0: 100_000.0 / 24.0,
+        ..Ret::default()
+    });
+    e.mem.set_u8(NOTES_ENABLED + 4, 0);
+    e.mem.set_u32(INDEX_COUNT, 0x37);
+    for (index, size) in (0u32..).zip([1, 2, 4]) {
+        e.mem.set_u32(SIZE_TYPE_SIZES + 4 * index, size);
+    }
+    for (index, kind) in [(0u8, REFERENCE_TYPE), (7, CELL_TYPE)] {
+        e.mem
+            .set_u32(TYPE_TABLE + 4 * u32::from(index), u32::from(kind));
+        e.mem.set_u8(INDEX_BYTES + u32::from(kind), index);
+    }
+    for (i, size) in (0u32..).zip(INITIAL_DATA_SIZES) {
+        e.mem.write(
+            INITIAL_TYPES + i * 3,
+            &[size, u8::from(i >= 4), u8::from((1..=3).contains(&i))],
+        );
+    }
+}
+
+/// A change record has a type byte, a version and a one-byte size here. The
+/// initial data after them is packed, with two-byte cell or three-byte reference IDs.
+fn stored(e: &mut Engine, ids: &mut Vec<(u32, u32)>, change: u32, kind: u8, data: &[u32]) {
+    const BUFFER_SIZE: u8 = 0x40;
+    const HEADER: u32 = 3;
+    const CHANGED_CELL: u32 = 0x1000_0000;
+    const SMALL_CELL: u32 = 0x2000_0000;
+    let index = u16::try_from(ids.len() + 1).unwrap();
+    ids.push((u32::from(index), data[0]));
+    let flags = e.mem.u32(change);
+    let block = e.mem.alloc(HEADER + u32::from(BUFFER_SIZE));
+    let type_index = e.mem.u8(INDEX_BYTES + u32::from(kind));
+    e.mem.write(block, &[type_index, 7, BUFFER_SIZE]);
+    e.mem.set_u32(change + 4, block);
+    let start = block + HEADER;
+    let record = if kind == CELL_TYPE {
+        if flags & SMALL_CELL != 0 {
+            e.mem.set_u16(start, index);
+            e.mem.set_u8(start + 2, data[1].to_le_bytes()[0]);
+            e.mem.set_u8(start + 3, data[2].to_le_bytes()[0]);
+            e.mem.set_u32(start + 4, data[3]);
+            1
+        } else if flags & CHANGED_CELL != 0 {
+            e.mem.set_u16(start, index);
+            e.mem.write(start + 2, &data[1].to_le_bytes()[..2]);
+            e.mem.write(start + 4, &data[2].to_le_bytes()[..2]);
+            e.mem.set_u32(start + 6, data[3]);
+            2
+        } else {
+            e.mem.set_u32(start, data[3]);
+            3
+        }
+    } else {
+        let [high, low] = index.to_be_bytes();
+        e.mem.write(start, &[0, high, low]);
+        e.mem.set_u32(start + 3, data[5]);
+        e.mem.set_u32(start + 7, data[6]);
+        if flags & 8 != 0 {
+            6
+        } else {
+            4
+        }
+    };
+    let value = start + u32::from(INITIAL_DATA_SIZES[record]) + 1;
+    e.mem.set_u8(value, 4 << 2);
+}
+
 /// A late playthrough's changes map and game, as [`World`] says.
 fn cleanup_world(e: &mut Engine, w: World) -> u32 {
     heap(e);
@@ -303,7 +398,7 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
     e.mem.set_u32(0x011c_3f2c, data_handler);
     // The leaves.
     e.register(0x0046_23f0, |_, _| ret(1)); // the thread flag
-    e.register(0x0086_7e30, |_, _| ret(100_000)); // the calendar's stamp
+    stored_world(e);
     e.register(0x0052_6100, |_, _| ret(72)); // the expiry limit
     e.register(0x0058_7410, |_, a| ret((a[0] << 16) | a[1]));
     e.register(0x0040_6d90, |_, a| ret(f32::from_bits(a[0]) as i32 as u32));
@@ -325,7 +420,6 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
     });
     e.register(SLOT_FNS + 0x1f4, |e, a| ret(e.mem.u32(a[0] + 0x2c)));
     // The changes map's removal, the flags' clear, the reference's move, the warning, the note.
-    e.register(0x0084_5a20, |_, _| Ret::default());
     e.register(0x0056_2210, |e, a| {
         let flags = e.mem.u32(a[0]);
         e.mem.set_u32(a[0], flags & !a[1]);
@@ -333,23 +427,6 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
     });
     e.register(0x0056_1ef0, |_, _| Ret::default());
     e.register(0x0084_5cc0, |_, _| Ret::default());
-    e.register(0x0084_dff0, |_, _| Ret::default());
-    // The stored buffers: their type, the data (copied out), the header and value sizes, the buffer
-    // rebuilt, the references map. The initial data's kind is the exe's (`0084e730`, translated).
-    e.register(0x0085_3640, |e, a| ret(u32::from(e.mem.u8(a[0]))));
-    e.register(0x0086_6390, |e, a| ret(e.mem.u32(a[0]) + 0x10));
-    e.register(0x0084_e930, |e, a| {
-        let bytes = e.mem.bytes(a[0], 0x30);
-        e.mem.write(a[2], &bytes);
-        Ret::default()
-    });
-    e.register(0x0084_e800, |_, _| ret(0x20));
-    e.register(0x0084_6080, |e, a| {
-        e.mem.set_u32(a[1], 4);
-        ret(1)
-    });
-    e.register(0x0086_63e0, |_, _| ret(0x40));
-    e.register(0x0086_65d0, |_, _| Ret::default());
     let vtable = e.mem.alloc(0x800);
     for slot in (0..0x800).step_by(4) {
         e.mem.set_u32(vtable + slot, SLOT_FNS + slot);
@@ -380,8 +457,7 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
     // The changes map: a NiTPointerMap<u32, BGSFormChange*> (vtable slot 4 is the exe's
     // `006c6a60`).
     let buckets = w.buckets;
-    let map_vtable = e.mem.alloc(0x20);
-    e.mem.set_u32(map_vtable + 4, 0x006c_6a60);
+    let map_vtable = word_map_vtable(e);
     let map = e.mem.alloc(0x10);
     e.mem.set_u32(map, map_vtable);
     e.mem.set_u32(map + 4, buckets);
@@ -398,19 +474,10 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
         e.mem.set_u32(item + 4, id);
         e.mem.set_u32(item + 8, change);
         e.mem.set_u32(bucket, item);
+        e.mem.set_u32(map + 0xc, e.mem.u32(map + 0xc) + 1);
         change
     };
-    // A stored (unloaded) form buffer: its type at +0, a flag byte at +1, and from +0x10 the
-    // initial data the stand-in of `0084e930` copies out.
-    let stored = |e: &mut Engine, change: u32, kind: u8, data: &[u32]| {
-        let block = e.mem.alloc(0x60);
-        e.mem.set_u8(block, kind);
-        e.mem.set_u8(block + 1, 7);
-        for (i, w) in data.iter().enumerate() {
-            e.mem.set_u32(block + 0x10 + 4 * i as u32, *w);
-        }
-        e.mem.set_u32(change + 4, block);
-    };
+    let mut ids = Vec::new();
     let side = (w.cells as f64).sqrt().ceil() as u32;
     // Cell `c`'s grid square (i32 bits). About half of the Mojave's grid is below zero: x runs
     // from -side/2 in every row and the expired cells' rows straddle y = 0, so expired cells and
@@ -448,7 +515,7 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
         let change = add(e, id, 0x4000_0000 | kind_flag);
         if c < w.buffered {
             let area = WORLD + c % w.worlds;
-            stored(e, change, 0x39, &[area, f.x, f.y, detached]);
+            stored(e, &mut ids, change, 0x39, &[area, f.x, f.y, detached]);
         } else {
             forms.insert(id, cell);
         }
@@ -480,7 +547,7 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
             let area = WORLD + c % w.worlds;
             let x = in_square(f.x).to_bits();
             let y = in_square(f.y).to_bits();
-            stored(e, change, 0x3a, &[area, 0, 0, 0, 0, x, y]);
+            stored(e, &mut ids, change, 0x3a, &[area, 0, 0, 0, 0, x, y]);
             placed.push((area, id, [x, y, 0]));
         } else {
             forms.insert(id, reference);
@@ -568,13 +635,13 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
             add(e, rid, flags);
             forms.insert(rid, r);
             let change = add(e, rid + 2, flags);
-            stored(e, change, 0x3a, &[0x0012_0000, 0, 0, 0, 0, 0, 0]);
+            stored(e, &mut ids, change, 0x3a, &[0x0012_0000, 0, 0, 0, 0, 0, 0]);
             placed.push((0x0012_0000, rid + 2, [0; 3]));
         }
         // A stored reference in an expired interior cell (its data naming the cell), flags 0xc.
         let cell = 0x0010_0000 + w.buffered;
         let change = add(e, 0x0023_0001, 0xc);
-        stored(e, change, 0x3a, &[cell, 0, 0, 0, 0, 0, 0]);
+        stored(e, &mut ids, change, 0x3a, &[cell, 0, 0, 0, 0, 0, 0]);
         placed.push((cell, 0x0023_0001, [0; 3]));
         // Created references (0xff ids) in an expired exterior cell, live and stored, flags 4 and
         // 0xc: the exe passes over them.
@@ -588,7 +655,13 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
             add(e, rid, flags);
             forms.insert(rid, r);
             let change = add(e, rid + 2, flags);
-            stored(e, change, 0x3a, &[WORLD + c % w.worlds, 0, 0, 0, 0, fx, fy]);
+            stored(
+                e,
+                &mut ids,
+                change,
+                0x3a,
+                &[WORLD + c % w.worlds, 0, 0, 0, 0, fx, fy],
+            );
         }
         // A flagged cell detached at time 0, and a flagged entry whose form is not found.
         let zero = form(
@@ -608,7 +681,13 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
         add(e, 0x0013_0001, 0x4000_0000);
         // A stored reference of initial data kind 0 (flags without 2, 4 or 8) in an expired cell.
         let change = add(e, 0x0023_0000, 0x10);
-        stored(e, change, 0x3a, &[WORLD + c % w.worlds, 0, 0, 0, 0, fx, fy]);
+        stored(
+            e,
+            &mut ids,
+            change,
+            0x3a,
+            &[WORLD + c % w.worlds, 0, 0, 0, 0, fx, fy],
+        );
     }
     for (i, world) in worlds.iter().enumerate() {
         forms.insert(WORLD + i as u32, *world);
@@ -619,6 +698,11 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
     FORMS.with(|f| *f.borrow_mut() = forms);
     let game = e.mem.alloc(0x250);
     e.mem.set_u32(game, map);
+    e.mem.set_u32(GAME, game);
+    let id_map = e.mem.alloc(0x24);
+    word_map(e, id_map + 0x10, &ids);
+    e.mem.set_u32(game + 8, id_map);
+    e.mem.set_u32(game + 0xc, id_map);
     let references = references_map(e, &placed);
     e.mem.set_u32(game + 0x10, references);
     let history = e.mem.alloc(0x10);
@@ -771,7 +855,7 @@ fn typed_cleanup_expired_data_matches_the_translation() {
     );
     assert_eq!(count(&exe_log, 0x0086_65d0), 15, "stored buffers rebuilt");
     assert_eq!(
-        count(&exe_log, 0x0040_5430),
+        count(&exe_log, 0x0040_5430) - count(&exe_log, 0x0084_5a20),
         8,
         "kind 6: the references map's entry"
     );
@@ -919,7 +1003,13 @@ fn cleanup_expired_data_diff() {
     // The flag compare (`00822510`) is the scene family's, and the interior test (`00425fd0`) the
     // world space getter asks the game update family's, off here; the float round (`00406d90`) is
     // ours: by address on both sides.
-    .goes_by_address(&[0x0082_2510, 0x0042_5fd0, 0x0040_6d90])
+    .goes_by_address(&[
+        0x0082_2510,
+        0x0042_5fd0,
+        0x0040_6d90,
+        0x0040_6cc0,
+        0x0040_8d60,
+    ])
     // The expiry queue: its construction, inserts, finds, flush and destruction.
     .ignore_calls(&[0x0084_b8b0, IN_PLACE[0], IN_PLACE[1]])
     .inputs(&[Input::Of(&[0, 1])])

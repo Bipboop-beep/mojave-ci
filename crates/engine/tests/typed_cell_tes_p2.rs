@@ -2674,7 +2674,6 @@ control_answers!(
     answer_control_36 => 9,
     answer_control_40 => 10,
     answer_control_44 => 11,
-    answer_control_48 => 12,
     answer_control_264 => 66,
     answer_control_268 => 67,
     answer_control_272 => 68,

@@ -33,9 +33,8 @@ use engine_core::{args, typed_call, Engine};
 const PLAYER: u32 = 0x011d_ea3c;
 /// The object `00976680` first tells about the reference (`00992920`).
 const OBSERVER: u32 = 0x011f_1958;
-/// The process lists' process array, their alive actor list and their temp list.
+/// The process lists' process array and temp list.
 const MOB_PROCESS_ARRAY: u32 = 0x04;
-const ALIVE_ACTOR_LIST: u32 = 0x80;
 const TEMP_SHOULD_MOVE_LIST: u32 = 0x78;
 /// A list's removal of the value a word points at (`00905330`).
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -554,8 +553,11 @@ pub fn null_out_target_ref(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
 
     if is_actor(e, target) {
         leave_player_followers(e, player, target);
-        // `0096e2f0`: the alive actor list loses it.
-        list_remove_value(e, this.addr().wrapping_add(ALIVE_ACTOR_LIST), target);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_e2f0,
+            crate::ai::process_lists::remove_alive_actor(e, Ptr::new(this.addr()), target)
+        );
     }
     if word_70(e, player) == target {
         e.call(0x0057_bd60, &args![player, 0u32]);

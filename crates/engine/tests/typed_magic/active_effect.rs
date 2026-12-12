@@ -55,7 +55,6 @@ const ROUND: u32 = 0x0040_4040;
 const SOUND_POINTER: u32 = 0x007d_f1d0;
 const SOUND_OBJECT: u32 = 0x004f_d3e0;
 const SOUND_INIT: u32 = 0x0041_a250;
-const TARGET_AS_ACTOR: u32 = 0x0082_2b40;
 const FILL: u32 = 0x004e_75d0;
 const WORD_FN: u32 = 0x005e_39b0;
 const ACTOR_SOUND: u32 = 0x0093_3150;
@@ -131,6 +130,12 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
     }
     e.mem.set_u32(this, vtable);
     this
+}
+
+fn saved_target(e: &mut Engine) -> u32 {
+    let actor = object(e, &[]);
+    e.mem.set_u32(actor + 0xc, 0xd00);
+    super::actor_target(e, actor)
 }
 
 fn effect(e: &mut Engine) -> Ptr<effect::ActiveEffect> {
@@ -756,9 +761,7 @@ const SAVE_FORM_ID_OV2: u32 = 0x0086_5df0;
 const START_VALUE: u32 = 0x0086_5f20;
 const SAVE_VALUE: u32 = 0x0086_5f60;
 const SAVE_VALUE_OV2: u32 = 0x0086_5ff0;
-const TARGET_ID: u32 = 0x0082_54c0;
 const ITEM_ID: u32 = 0x0040_a1e0;
-const TARGET_BY_ID: u32 = 0x0082_5550;
 const ITEM_BY_ID: u32 = 0x0040_a250;
 const ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
 const ALLOCATE_HIT: u32 = 0x00aa_13e0;
@@ -878,7 +881,6 @@ fn save_world(e: &mut Engine, version: u8, blocks: bool) {
     // GetMagicCasterFormID is native now: the null object's vtable answers +0x2C with 0,
     // and the RTTI cast is answered.
     answer(e, RT_CAST, 0);
-    answer(e, TARGET_ID, 0x0d00);
     answer(e, ITEM_ID, 0x0e00);
     answer(e, ADD_TEMP_EFFECT, 0);
     answer(e, 0x0080_3e80, 0);
@@ -909,7 +911,6 @@ fn save_world(e: &mut Engine, version: u8, blocks: bool) {
     let made = object(e, &[]);
     // GetMagicCasterByNumericID is native now: the form lookup answers nothing.
     answer(e, FORM_LOOKUP, 0);
-    answer(e, TARGET_BY_ID, made);
     answer(e, ITEM_BY_ID, made);
     answer(e, NAME_130, 0x7777);
 
@@ -1045,6 +1046,7 @@ fn save_game_writes_the_effect_and_its_hit_effects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0082_5c00, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = [0x29u8, 0x2a, 0x41, 0x48][c.word(0) as usize];
@@ -1055,7 +1057,8 @@ fn save_game_writes_the_effect_and_its_hit_effects() {
         e.mem.set_u32(caster, caster_vt);
         e.mem.set_u32(caster_vt + 0x2c, NULL_SLOT);
         e.set(this, effect::ActiveEffect::pCaster, caster);
-        e.set(this, effect::ActiveEffect::pTarget, 0x222);
+        let target = saved_target(e);
+        e.set(this, effect::ActiveEffect::pTarget, target);
         e.set(this, effect::ActiveEffect::pSource, 0x333);
         e.set(this, effect::ActiveEffect::iFlags, 0x101);
         let hits = hit_list(e, c.word(1));
@@ -1074,6 +1077,7 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0047_0440, 0x00aa_13e0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -1111,6 +1115,7 @@ fn init_load_game_turns_ids_into_objects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_39c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let selector = c.word(0);
@@ -1121,10 +1126,11 @@ fn init_load_game_turns_ids_into_objects() {
             effect::ActiveEffect::pCaster,
             if selector & 1 != 0 { 0x111 } else { 0 },
         );
+        let target = saved_target(e);
         e.set(
             this,
             effect::ActiveEffect::pTarget,
-            if selector & 2 != 0 { 0x222 } else { 0 },
+            if selector & 2 != 0 { target } else { 0 },
         );
         e.set(this, effect::ActiveEffect::pSource, 0x333);
         let item = hit_effect(e, &[(0xdc, LOAD_DC)]);
@@ -1148,6 +1154,7 @@ fn finish_init_load_game_adds_temp_effects_and_restarts_the_sound() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x004f_d3e0, 0x007d_f1d0, 0x0097_3fd0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1257,6 +1264,7 @@ fn list_size_counts_the_effects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_39c0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, c.word(0) & 1 != 0);
@@ -1280,6 +1288,7 @@ fn save_effect_list_writes_a_block_and_a_count() {
     Diff::new(entry!(0x0080_5b40, effect::fn_00805b40(u32, u32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x004f_d3e0, 0x0082_5c00])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             save_world(e, 0x2a, c.word(0) & 1 != 0);
@@ -1298,6 +1307,7 @@ fn load_effect_list_reverts_then_inserts() {
     Diff::new(entry!(0x0080_5d40, effect::fn_00805d40(u32, u32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0047_0470, 0x0082_5c00])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let blocks = c.word(0) != 0;
@@ -1391,6 +1401,13 @@ fn save_game_buffer_writes_the_effect_and_hit_effects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0086_5db0,
+        0x0086_5df0,
+        0x0086_5e50,
+        0x0086_5f20,
+        0x0086_5ff0,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1416,6 +1433,16 @@ fn load_game_buffer_reads_the_effect_and_hit_effects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0047_0440,
+        0x0048_39c0,
+        0x0086_48a0,
+        0x0086_48e0,
+        0x0086_4980,
+        0x0086_4a60,
+        0x00aa_13e0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1446,6 +1473,7 @@ fn init_load_game_buffer_turns_ids_into_objects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_39c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let selector = c.word(0);
@@ -1483,6 +1511,7 @@ fn finish_load_game_runs_the_hit_effects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x007d_f1d0, 0x0097_3fd0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1511,6 +1540,14 @@ fn save_one_effect_of_a_list() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0082_5c00,
+        0x0086_5db0,
+        0x0086_5e50,
+        0x0086_5f20,
+        0x0086_5f60,
+        0x0086_5ff0,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1547,6 +1584,7 @@ fn load_one_effect_of_a_list() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0049_bb50, 0x0086_48e0, 0x0086_4980, 0x0086_4a60])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1576,6 +1614,14 @@ fn save_effect_list_buffer_writes_each_effect() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0082_5c00,
+        0x0086_5db0,
+        0x0086_5e50,
+        0x0086_5f20,
+        0x0086_5f60,
+        0x0086_5ff0,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1603,6 +1649,13 @@ fn load_effect_list_buffer_reverts_then_loads() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0047_0470,
+        0x0049_bb50,
+        0x0086_48e0,
+        0x0086_4980,
+        0x0086_4a60,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1670,6 +1723,7 @@ fn revert_list_destroys_the_effects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0047_0470])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1692,6 +1746,15 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0041_8900,
+        0x0041_a250,
+        0x0045_3a70,
+        0x0048_3710,
+        0x004f_d3e0,
+        0x007d_f1d0,
+        0x00ad_73b0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         let selector = c.word(0);
@@ -1709,7 +1772,14 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         e.register_double(SOUND_OBJECT, move |_, _| {
             ret(if selector & 2 != 0 { sound_object } else { 0 })
         });
-        let target_object = object(e, &[(4, TARGET_REFERENCE)]);
+        let target_object = if selector & 4 != 0 {
+            let actor = object(e, &[]);
+            let target = super::actor_target(e, actor);
+            e.mem.set_u32(e.mem.u32(target) + 4, TARGET_REFERENCE);
+            target
+        } else {
+            object(e, &[(4, TARGET_REFERENCE)])
+        };
         answer(e, EFFECT_TARGET, target_object);
         let reference = object(e, &[(0x1f4, REFERENCE_POSITION)]);
         answer(e, TARGET_REFERENCE, reference);
@@ -1719,11 +1789,6 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         e.mem.set_u32(position + 8, 0x7f80_0001);
         answer(e, REFERENCE_POSITION, position);
         answer(e, SOUND_INIT, 0);
-        answer(
-            e,
-            TARGET_AS_ACTOR,
-            if selector & 4 != 0 { 0x6000 } else { 0 },
-        );
         e.register_double(SETTING_FLAG, move |_, _| ret(u32::from(selector & 8 != 0)));
         let filled = e.mem.alloc(8);
         e.mem.set_u32(filled + 4, 0x99);

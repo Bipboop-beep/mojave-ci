@@ -208,8 +208,8 @@ pub fn bhk_collision_object_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
 
 // Translated from 00c87fa0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `bhkCollisionObject::RegisterStreamables` (Xbox PDB): a 5-byte jump to `00c6b730` (engine map: `bhkNiCollisionObject::RegisterStreamables`), passing on `this` and its one argument; returns the target result. Return type (bool): Xbox PDB public name `?RegisterStreamables@bhkCollisionObject@@UAA_NAAVNiStream@@@Z`.
-pub fn bhk_collision_object_register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> u8 {
-    e.call(JUMP_TARGET_00C87FA0, &args![this, stream]).u8()
+pub fn bhk_collision_object_register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
+    e.call(JUMP_TARGET_00C87FA0, &args![this, stream]).u32()
 }
 
 // Translated from 00c87fb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -645,7 +645,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c6_5800, bhk_collision_object_load_binary(Ptr, Ptr)),
         entry!(0x00c6_5810, bhk_collision_object_link_object(Ptr, Ptr)),
         entry!(0x00c6_5820, bhk_collision_object_save_binary(Ptr, Ptr)),
-        entry!(0x00c8_7fa0, bhk_collision_object_register_streamables(Ptr, Ptr) -> u8),
+        entry!(0x00c8_7fa0, bhk_collision_object_register_streamables(Ptr, Ptr) -> u32),
         entry!(0x00c8_7fb0, bhk_collision_object_is_equal(Ptr, Ptr) -> u8),
     ]
 }

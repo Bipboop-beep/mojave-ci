@@ -4648,7 +4648,6 @@ const XD_NOTED: &[u32] = &[
     0x0043_8f50,
     0x0043_9120,
     0x004a_4d40,
-    0x0053_7e90,
     0x0047_0470,
     0x0090_5820,
     XD_SLOT_3_FN,
@@ -6466,6 +6465,7 @@ fn xd_add_extra_copy() {
     .setup(|e, case| {
         let seed = case.word(1);
         let w = xd_world(e, seed);
+        e.register(0x0053_7e90, noted);
         let mut d = Draw(seed ^ case.word(0).wrapping_mul(0x27d4_eb2d));
         let extra = if d.next(16) == 0 {
             0
@@ -9421,7 +9421,6 @@ fn xp_stand_ins(e: &mut Engine) {
     e.register(0x0043_5820, built_list::<0x78>);
     e.register(0x0043_58a0, built_list::<0x79>);
     e.register(0x0057_c850, xp_visited_find);
-    e.register(0x0084_d310, xp_visited_insert);
     e.register(0x0067_c720, |e, a| {
         ret((e.mem.u32(a[0]) ^ e.mem.u32(a[1])) & 1)
     });
@@ -9557,6 +9556,7 @@ fn xp_references(e: &mut Engine, d: &mut Draw) -> Vec<u32> {
 /// them (placed or not).
 fn xp_rooms_world(e: &mut Engine, seed: u32) -> (ExtraWorld, Vec<u32>) {
     let w = xd_world(e, seed);
+    e.register(0x0084_d310, xp_visited_insert);
     let mut d = Draw(seed.wrapping_mul(0x6c07_8965) ^ 0x0042_08b0);
     let refs = xp_references(e, &mut d);
     let placed = place_kind(e, &w, seed, 0x7b);

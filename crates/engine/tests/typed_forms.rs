@@ -177,7 +177,6 @@ const IN_PLACE: &[u32] = &[
     0x0046_4df0, // the file's master list
     0x0047_3c70, // the end of the file's chain
     0x0047_3250, // the file's compile index
-    0x0040_1660, // the file's chunk size
     0x0040_1680, // the file's big-endian byte
     0x0048_2f20, // the data handler's flag byte
     0x0040_1280, // the form's name
@@ -15671,6 +15670,7 @@ fn av_owner_clamped_actor_value() {
     ))
     .forms()
     .translation_calls_plainly(&[0x00ed_4563])
+    .goes_by_address(&[0x0040_6d70, 0x0040_ebd0])
     .inputs(&[Input::Of(&[3, 4, 5])])
     .setup(|e, case| {
         world(e);
@@ -16022,7 +16022,6 @@ fn av_info_load() {
         actorvalue::actor_value_info_load(u32, u32) -> bool
     ))
     .family(&FORMS)
-    .ignore_calls(&[0x0040_1660])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         use std::cell::RefCell;

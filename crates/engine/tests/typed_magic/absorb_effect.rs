@@ -313,8 +313,7 @@ fn update_doubles(e: &mut Engine, _caster: u32, target: u32) {
     e.register(0x0080_3e80, ok);
     e.register(0x0070_5cf0, |_, _| ret(0));
     e.register(0x0049_5460, |_, _| st0(2.0));
-    e.register_double(0x0059_bb30, move |_, _| ret(u32::from(target != 0)));
-    e.register_double(0x0082_2b40, move |_, _| ret(target));
+    super::target_of_effect(e, target);
     e.register(0x0057_23b0, |_, _| st0(100.0));
     e.register(0x0064_63e0, |_, a| st0(f64::from(f32::from_bits(a[0]))));
 }
@@ -324,6 +323,7 @@ fn update_drains_and_dispels_out_of_reach() {
     Diff::new(entry!(0x0080_3120, effect::absorb_effect_update(Ptr, f32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0049_5460, 0x0070_5cf0, 0x0082_5c00])
         .inputs(&[Input::F32, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -350,6 +350,7 @@ fn update_dispels_without_live_actors_and_skips_the_drain_when_detrimental() {
     Diff::new(entry!(0x0080_3120, effect::absorb_effect_update(Ptr, f32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0070_5cf0, 0x0082_5c00])
         .inputs(&[Input::F32, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {

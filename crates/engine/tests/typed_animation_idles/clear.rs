@@ -39,21 +39,16 @@ const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const MANAGER_PALETTE: u32 = 0x0053_7bd0;
 const PALETTE_OBJECT_RESET: u32 = 0x00a6_e960;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
-const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
 const SEQUENCE_RETARGET: u32 = 0x004e_edd0;
 const SEQUENCE_PREPARE: u32 = 0x004e_ee00;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const FIXED_STRING_CSTR: u32 = 0x0043_b1b0;
-const SEQUENCE_OF_GROUP: u32 = 0x0048_f7f0;
-const GROUP_BYTE_SPEED: u32 = 0x0049_5520;
-const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const WEAPON_SELECTOR: u32 = 0x390;
 const CURRENT_WEAPON: u32 = 0x148;
 const IRON_SIGHTS: u32 = 0x404;
 const WEAPON_OUT: u32 = 0x44c;
 const POWER_ARMOR: u32 = 0x6ec;
 const BACK_PACK: u32 = 0x6f4;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
 
 /// The blend time and movement scale settings (the floats at +4 of each).
 const SETTING_BLEND_TIME: u32 = 0x011c_5700;
@@ -160,10 +155,6 @@ fn world_for(e: &mut Engine) {
         }
         ret(0)
     });
-    e.register(MANAGER_DEACTIVATE_ALL, |e, a| {
-        log_call(e, MANAGER_DEACTIVATE_ALL, a);
-        ret(0)
-    });
     e.register(SEQUENCE_RETARGET, |e, a| {
         log_call(e, SEQUENCE_RETARGET, a);
         ret(0)
@@ -175,14 +166,6 @@ fn world_for(e: &mut Engine) {
     e.register(FIXED_STRING_CSTR, |e, a| {
         log_call(e, FIXED_STRING_CSTR, a);
         ret(e.mem.u32(a[0]))
-    });
-    e.register(SEQUENCE_OF_GROUP, |e, a| {
-        log_call(e, SEQUENCE_OF_GROUP, a);
-        ret(a[0])
-    });
-    e.register(GROUP_BYTE_SPEED, |e, a| {
-        log_call(e, GROUP_BYTE_SPEED, a);
-        ret(e.mem.u32(a[0] + 0x14) & 0xff)
     });
     for slot in [
         CURRENT_WEAPON,
@@ -197,14 +180,6 @@ fn world_for(e: &mut Engine) {
             ret(0)
         });
     }
-    e.register(PICK_BEST_ANIMATION, |e, a| {
-        log_call(e, PICK_BEST_ANIMATION, a);
-        ret(a[1])
-    });
-    e.register(ANIMATION_CLEAR_GROUP, |e, a| {
-        log_call(e, ANIMATION_CLEAR_GROUP, a);
-        ret(0)
-    });
 }
 
 /// A stand-in vtable of `slots` bytes at a fresh block, every slot its `VT_FN` answer.

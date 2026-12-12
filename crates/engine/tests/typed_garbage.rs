@@ -344,6 +344,7 @@ fn garbage_array_classes() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0045_cec0, 0x0063_3c90, 0x006e_5cc0])
     .setup(|e, _| {
         world(e);
         vec![array(e, 2, 1, &[0x11])]
@@ -357,6 +358,7 @@ fn garbage_array_classes() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0045_cec0, 0x0055_9a40, 0x0063_3c90, 0x006e_5cc0])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         world(e);

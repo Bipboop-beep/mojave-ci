@@ -509,8 +509,8 @@ fn attach_rig(e: &mut Engine, scenario: u32, is_player: bool) -> u32 {
     e.register(node_vtable + 0xdc, ok);
     e.mem.set_u32(PLAYER, if is_player { actor } else { 1 });
     e.register_double(PLAYER_NODE, move |_, _| ret(node));
-    e.register_double(GET_MAGIC_TARGET, |_, _| ret(0x6000));
-    e.register_double(GET_TARGET_AS_ACTOR, move |_, _| ret(actor));
+    let target = super::actor_target(e, actor);
+    e.register_double(GET_MAGIC_TARGET, move |_, _| ret(target));
     e.register_double(GET_SPELL_EFFECT_LIGHT, move |_, _| {
         ret(if scenario == 4 { 1 } else { 0 })
     });
@@ -566,6 +566,25 @@ fn attach_light_builds_places_and_attaches_the_light() {
     Diff::new(entry!(0x0080_e970, effect::light_effect_attach_light(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0043_d4d0,
+            0x0045_0b80,
+            0x0045_cec0,
+            0x0049_5460,
+            0x004b_c2e0,
+            0x0056_7400,
+            0x0057_2750,
+            0x0057_2770,
+            0x0063_3c90,
+            0x0066_b0d0,
+            0x006d_2c40,
+            0x007d_f1d0,
+            0x0088_53a0,
+            0x0095_0bb0,
+            0x00aa_13e0,
+            0x00b5_c940,
+        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, jip_patches::FIXES | jip_patches::INSTALLED]),

@@ -2028,7 +2028,7 @@ mod n088_tests {
                 (4, true, Some(PROCESS_LISTS_REVERT_00975B60)),
                 (5, true, Some(COMBAT_MANAGER_REVERT_00993800)),
                 (6, true, Some(INTERFACE_REVERT_00706AE0)),
-                (7, true, Some(REVERT_004E0870)),
+                (7, true, Some(0x0084_d160)),
                 (8, false, None),
                 (9, true, Some(ACTOR_CAUSE_REVERT_0066E910)),
                 (10, true, Some(FALLOUT_RADIO_REVERT)),
@@ -2042,7 +2042,8 @@ mod n088_tests {
         // Type 3 with the flag: the globals go to the reconstruct map.
         let with_flag = answers(&mut e, 0x0084_c330, &[3], &[1]);
         assert!(with_flag[0].0);
-        assert_eq!(with_flag[0].1[0].0, RECONSTRUCT_MAP_007AF430);
+        assert_eq!(with_flag[0].1[0].0, 0x0084_ced0);
+        assert_eq!(with_flag[0].1[1].0, RECONSTRUCT_MAP_007AF430);
     }
 
     #[test]

@@ -86,7 +86,7 @@ fn set_array_size(e: &mut Engine, array: u32, wanted: u32) {
 // Typed from 00d53200
 /// `hkConstraintChainCinfo::LoadBinary`, `(stream)`: reads the link ids from the stream
 /// (`00a64670`), then the base Cinfo load (`00c8a230`).
-pub fn hk_constraint_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+pub fn hk_constraint_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
     e.call(READ_MULTIPLE_LINK_IDS, &args![stream]);
     typed_call!(
         FAMILY,
@@ -96,7 +96,7 @@ pub fn hk_constraint_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: 
             Ptr::new(this.addr()),
             stream.addr()
         )
-    );
+    )
 }
 
 // Typed from 00d53220
@@ -197,7 +197,7 @@ pub fn bhk_constraint_chain_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> b
 /// `(output, buffer, size, &size, 1)`, advancing the object's position at `+4`), writes the
 /// link id of the wrapper (`+0xc`) of each entity (the stream's virtual `+0x30`; 0 for a null
 /// entity), then the base Cinfo save (`00c8a280`).
-pub fn hk_constraint_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+pub fn hk_constraint_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
     let output = e.mem.u32(stream.addr() + 0x250);
     let writer = e.mem.u32(output + 0xc);
     let count = e.mem.u32(this.addr() + 0x18);
@@ -233,7 +233,7 @@ pub fn hk_constraint_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: 
             Ptr::new(this.addr()),
             stream.addr()
         )
-    );
+    )
 }
 
 // Typed from 00d533e0

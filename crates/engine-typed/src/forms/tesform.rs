@@ -19,7 +19,7 @@
 //! buffer and size (`00473070`, `00473080`), the save/load stub (`0047c850`, false: the id remap
 //! after it never runs), the store of a word (`008c71b0`), the files' master flag (`00471c20`, bit
 //! 0 of +0x3e8), master list (`00464df0`, +0x3ec), chain end (`00473c70`), compile index
-//! (`00473250`, +0x40c), chunk size (`00401660`, +0x25c) and big-endian byte (`00401680`, +0x299),
+//! (`00473250`, +0x40c) and big-endian byte (`00401680`, +0x299),
 //! the data handler's flag byte (`00482f20`, +0x620), the form's name getter (`00401280`, the empty
 //! name `01011584`), the base component's and the empty list's constructors (`00402d30`,
 //! `0096a2d0`), the component collection's (`0047c050`: 0x98 zero bytes), and the components'
@@ -115,7 +115,6 @@ const FILE_FLAGS: u32 = 0x3e8;
 const FILE_MASTERS: u32 = 0x3ec;
 const FILE_PARENT: u32 = 4;
 const FILE_COMPILE_INDEX_AT: u32 = 0x40c;
-const FILE_CHUNK_SIZE_AT: u32 = 0x25c;
 const FILE_SWAPPED_AT: u32 = 0x299;
 /// `TESDataHandler`'s byte that keeps new forms from taking an id (`00482f20`).
 const DATA_HANDLER_NO_IDS: u32 = 0x620;
@@ -1958,7 +1957,7 @@ fn quality_byte(value: f32) -> u32 {
 /// while the offset is inside the chunk, the attributes always); the quality is chopped to an
 /// integer and set as a byte. Words are swapped when the file is big-endian.
 pub fn load_data(e: &mut Engine, this: u32, file: u32, destination: u32, start: u16) {
-    let size = low_half(e.mem.u32(file.wrapping_add(FILE_CHUNK_SIZE_AT)));
+    let size = low_half(super::form_components::chunk_size(e, file));
     e.with_stack(u32::from(size).max(1), |e, buffer| {
         let buffer = buffer.addr();
         let at = |offset: u16| buffer.wrapping_add(u32::from(offset));

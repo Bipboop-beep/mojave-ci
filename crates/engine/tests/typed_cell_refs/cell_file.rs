@@ -725,6 +725,7 @@ fn find_in_master_file() {
 fn load_all_temp_data() {
     Diff::new(entry!(0x0055_0340, cell_file::load_all_temp_data(u32) -> bool))
         .file_case()
+        .goes_by_address(&[0x0084_9cc0])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![file_world(e, case.word(0), false).cell])
         .run()
@@ -748,6 +749,7 @@ fn load_temp_data_from_file() {
         cell_file::load_temp_data_from_file(u32, u32) -> bool
     ))
     .on_cell_and_file()
+    .goes_by_address(&[0x0084_9cc0])
     .run()
     .assert_same();
 }
@@ -1047,6 +1049,7 @@ const REF_SEEDS: &[u32] = &[
 fn unload_temp_data() {
     Diff::new(entry!(0x0055_08b0, cell_file::unload_temp_data(u32)))
         .file_case()
+        .goes_by_address(&[0x0084_9730, 0x0084_a700])
         .inputs(&[Input::Of(REF_SEEDS)])
         .setup(|e, case| vec![ref_world(e, case.word(0))])
         .run()
@@ -1060,6 +1063,7 @@ fn restore_leveled_bases() {
         cell_file::restore_leveled_bases(u32, u32)
     ))
     .file_case()
+    .goes_by_address(&[0x0086_7e30])
     .inputs(&[Input::Of(REF_SEEDS), Input::Of(&[0, 0x6b6b_6b6b])])
     .max_cases(REF_SEEDS.len() * 2)
     .setup(|e, case| vec![ref_world(e, case.word(0)), case.word(1)])

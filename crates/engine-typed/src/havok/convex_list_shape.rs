@@ -600,7 +600,11 @@ pub fn bhk_convex_list_shape_create_cinfo(e: &mut Engine, this: Ptr, created: Pt
         let has_list = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_list {
-            bhk_convex_list_shape_copy_cinfo(e, this, cinfo);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cc_fe50,
+                bhk_convex_list_shape_copy_cinfo(e, this, cinfo)
+            );
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

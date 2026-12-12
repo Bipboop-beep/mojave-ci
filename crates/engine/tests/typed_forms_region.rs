@@ -20,7 +20,6 @@ const DATA_SIZE: u32 = 8;
 const DATA_OVERRIDE: u32 = 4;
 const DATA_IGNORE: u32 = 5;
 const DATA_PRIORITY: u32 = 6;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const WEATHER_LIST_CONSTRUCT: u32 = 0x0058_22c0;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
@@ -106,8 +105,6 @@ const MANAGER_DATA: u32 = 0x011c_7f10;
 const DATA_CHUNK: u32 = 0x5441_4452;
 const REGION_DATA: u32 = 0x18;
 const REGION_POINTS: u32 = 0x1c;
-const IS_IMPOSTER: u32 = 0x0056_4f00;
-const SET_IMPOSTER: u32 = 0x0056_4f40;
 const ROOT_FN: u32 = 0x0300_1100;
 const ROOT_NODE_FN: u32 = 0x0300_1110;
 const ROOT_SLOT: u32 = 0x1d0;
@@ -229,7 +226,7 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
             e.map(0x011c_3f2c, WORD_SIZE);
             let manager = list_item(e, 0, 0);
             e.mem.set_u32(TEST_VTABLE + 0x24, LOAD_DATA_FN);
-            e.register_double(0x0074_0940, move |_, _| manager.into_ret());
+            loading_manager(e, manager);
             e.register(LOAD_DATA_FN, |e, a| {
                 e.mem
                     .set_u32(a[0] + COPY_VALUE, e.mem.u32(a[0] + COPY_VALUE) + 1);
@@ -355,7 +352,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
             }
             ((7..=13).contains(&scenario)).into_ret()
         });
-        e.register_double(0x0045_7910, |_, _| 0.616_441_4f64.into_ret());
         let regions = dirty_region(e, RECORD_SIZE);
         region_list(e, regions + WORD_SIZE, 0);
         let region = dirty_region(e, 0x28);
@@ -389,7 +385,8 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         .record()
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::cell_refs::CELL_REFS)
-        .translation_calls_plainly(&[0x00ec_a228, 0x00ed_9b1e])
+        .translation_calls_plainly(&[0x00ec_a228, 0x00ed_9b1e, 0x0040_19d0])
+        .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .control_words(&ROUNDING_BY_THREAD)
         .max_cases(4000)
         .inputs(&[
@@ -911,16 +908,22 @@ fn derived_data_filters_regions_merges_or_overrides_and_reuses_only_matching_cac
         .assert_same();
 }
 
+fn loading_manager(e: &mut Engine, manager: u32) {
+    const DATA_HANDLER: u32 = 0x011c_3f2c;
+    const LOADING_MANAGER: u32 = 0x624;
+    let handler = e.mem.alloc(LOADING_MANAGER + WORD_SIZE);
+    e.set_global(DATA_HANDLER, handler);
+    e.mem.set_u32(handler + LOADING_MANAGER, manager);
+}
+
 fn grass_record_fixture(e: &mut Engine, loading: u32, object_kind: u32, parent_kind: u32) -> u32 {
     const TES: u32 = 0x011c_3f2c;
-    const LOADING_HOLDER: u32 = 0x0074_0940;
     const LOADING_REGION: u32 = 0x0300_1210;
     const HAS_NAME: u32 = 0x0047_4cb0;
     const FILE_INDEX: u32 = 0x40c;
     install_sound_records(e, 0, 6);
     e.map(TES, WORD_SIZE);
     e.map(0x011d_e45c, WORD_SIZE);
-    e.set_global(TES, u32::from(loading != 0));
     let holder = e.mem.alloc(WORD_SIZE);
     let table = e.mem.alloc(WORD_SIZE);
     e.mem.set_u32(holder, table);
@@ -935,7 +938,7 @@ fn grass_record_fixture(e: &mut Engine, loading: u32, object_kind: u32, parent_k
     e.mem.set_u8(file + FILE_INDEX, 0x45);
     e.mem.set_u32(region + 0x10, file);
     e.mem.set_u32(region + 0x14, 0);
-    e.register_double(LOADING_HOLDER, move |_, _| holder.into_ret());
+    loading_manager(e, holder);
     e.register_double(LOADING_REGION, move |_, _| {
         (if loading < 2 { 0 } else { region }).into_ret()
     });
@@ -1656,11 +1659,24 @@ fn imposter_reference(e: &mut Engine, mode: u32) -> u32 {
         e.register(at, |e, a| e.mem.u32(a[0] + MEMBER).into_ret());
     }
     e.register(VIRTUAL_NAME, |_, _| 0x1234_5678u32.into_ret());
-    e.register_double(IS_IMPOSTER, |e, a| {
-        (e.mem.u8(a[0] + DATA_OVERRIDE) != 0).into_ret()
+    const EXTRA_FLAGS: u32 = 0xc;
+    const FIND_EXTRA: u32 = 0x0052_7080;
+    const SET_FLAGS: u32 = 0x0041_fd00;
+    const MARK_SLOT: u32 = 0x48;
+    const MARK_CHANGED: u32 = 0x0300_1230;
+    let extra = e.mem.alloc(EXTRA_FLAGS + WORD_SIZE);
+    e.mem.set_u32(extra + EXTRA_FLAGS, (mode & 1) << 1);
+    e.register_double(FIND_EXTRA, move |_, a| {
+        assert_eq!(a[1], 0x92);
+        extra.into_ret()
     });
-    e.register(SET_IMPOSTER, |e, a| {
-        e.mem.set_u8(a[0] + DATA_OVERRIDE, a[1] as u8);
+    e.register(SET_FLAGS, |e, a| {
+        e.mem.set_u32(a[0] + EXTRA_FLAGS, a[1]);
+        Ret::default()
+    });
+    e.mem.set_u32(table + MARK_SLOT, MARK_CHANGED);
+    e.register(MARK_CHANGED, |_, a| {
+        assert_eq!(a[1], 0x8000_0000);
         Ret::default()
     });
     e.register(0x005b_5e40, |_, _| Ret::default());
@@ -1678,8 +1694,6 @@ fn imposter_visibility_preserves_root_and_child_paths() {
             ])
             .setup(move |e, case| {
                 let reference = imposter_reference(e, case.word(0));
-                e.mem
-                    .set_u8(reference + DATA_OVERRIDE, (case.word(0) & 1) as u8);
                 let this = if address == 0x004f_2480 {
                     let list = dirty_region(e, RECORD_SIZE);
                     let head = list + MEMBER;
@@ -3836,19 +3850,17 @@ fn dirty_region(e: &mut Engine, size: u32) -> u32 {
 }
 
 fn install_lists(e: &mut Engine) {
-    for address in [LIST_CONSTRUCT, WEATHER_LIST_CONSTRUCT] {
-        e.register(address, |e, a| {
-            e.mem.set_u32(a[0], 0);
-            e.mem.set_u32(a[0] + Y, 0);
-            a[0].into_ret()
-        });
-    }
+    e.register(WEATHER_LIST_CONSTRUCT, |e, a| {
+        e.mem.set_u32(a[0], 0);
+        e.mem.set_u32(a[0] + Y, 0);
+        a[0].into_ret()
+    });
 }
 
 #[test]
 fn data_constructors_and_destructor_preserve_padding() {
     let check = |diff: Diff| {
-        diff.family(&FORMS).setup(|e, _| {
+        diff.family(&FORMS).family(&ai::AI).setup(|e, _| {
             install_lists(e);
             vec![dirty_region(e, 0x20)]
         })
@@ -3960,6 +3972,7 @@ fn load_data_handles_null_header_and_override_side_effects() {
 fn construct_grass_list_stores_only_the_ownership_byte() {
     Diff::new(entry!(0x004f_5db0, region::construct_grass_list(Ptr, u8) -> Ptr))
         .family(&FORMS)
+        .family(&ai::AI)
         .inputs(&[Input::Of(&[0, 1, 0x1ff])])
         .setup(|e, case| {
             install_lists(e);
@@ -3973,6 +3986,7 @@ fn construct_grass_list_stores_only_the_ownership_byte() {
 fn construct_grass_data_handles_allocation_failure_and_dirty_list() {
     Diff::new(entry!(0x004f_15f0, region::construct_grass_data(Ptr) -> Ptr))
         .family(&FORMS)
+        .family(&ai::AI)
         .family(&crt::CRT)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
