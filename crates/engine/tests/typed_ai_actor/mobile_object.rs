@@ -206,7 +206,7 @@ const BY_ADDRESS: [u32; 57] = [
 const BY_ADDRESS_BELOW: [u32; 2] = [0x0041_0140, 0x0043_9ef0];
 
 /// Callees that answer nothing.
-const NOTHING: [u32; 44] = [
+const NOTHING: [u32; 43] = [
     0x0066_ca00,
     0x0086_5df0,
     0x0055_a2f0,
@@ -310,12 +310,6 @@ fn answers_float<const TAG: u32>(e: &mut Engine, _: &[u32]) -> Ret {
     ret_f(f64::from(f32::from_bits(answer_of(e, TAG))))
 }
 
-/// Answers the tag's two words as a double in ST0.
-fn answers_double<const TAG: u32>(e: &mut Engine, _: &[u32]) -> Ret {
-    let bits = u64::from(answer_of(e, TAG + 1)) << 32 | u64::from(answer_of(e, TAG));
-    ret_f(f64::from_bits(bits))
-}
-
 /// A slot's stand-in: the object's word for it.
 fn slot<const SLOT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     let vt = e.mem.u32(a[0]);
@@ -359,13 +353,6 @@ fn make_sound(e: &mut Engine, a: &[u32]) -> Ret {
     e.mem.set_u32(a[1] + 4, 1);
     e.mem.set_u32(a[1] + 8, 2);
     ret(a[1])
-}
-
-/// `TESSaveLoadGame`'s data read: the saved level byte written into the buffer.
-fn read_level(e: &mut Engine, a: &[u32]) -> Ret {
-    let byte = e.mem.u8(ANSWERS + 4 * T_SAVED_LEVEL);
-    e.mem.set_u8(a[1], byte);
-    Ret::default()
 }
 
 /// The stand-ins and the globals' pages.

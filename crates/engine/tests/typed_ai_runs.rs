@@ -1474,13 +1474,7 @@ fn contact_world(e: &mut Engine, variant: u32) -> Vec<u32> {
         eax: a[0],
         ..Ret::default()
     });
-    for address in [
-        0x0052_5340,
-        0x0043_9180,
-        0x009e_e040,
-        0x004f_9bf0,
-        0x0081_5870,
-    ] {
+    for address in [0x0052_5340, 0x0043_9180, 0x004f_9bf0, 0x0081_5870] {
         e.register(address, |_, _| Ret::default());
     }
     e.register(0x0045_7880, |_, _| Ret {

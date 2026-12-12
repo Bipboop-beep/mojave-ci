@@ -872,13 +872,6 @@ fn new_task(e: &mut Engine, block: u32, kind: u32, reference: u32, priority: u32
     e.mem.set_u32(block + TASK_KIND, kind);
 }
 
-fn constructor<const KIND: u32>(e: &mut Engine, a: &[u32]) -> Ret {
-    // The player's takes the priority only.
-    let (reference, priority) = if KIND == 0 { (0, a[1]) } else { (a[1], a[2]) };
-    new_task(e, a[0], KIND, reference, priority);
-    ret(a[0])
-}
-
 fn queue_stand_ins(e: &mut Engine) {
     for page in [0x011c_3000, 0x011d_d000, 0x011d_e000] {
         e.map(page, 0x1000);
@@ -1321,7 +1314,6 @@ const A_CONTROL: u32 = 0x0320_0000;
 const A_LOCK_DEPTH: u32 = A_CONTROL;
 const A_LOCKED: u32 = A_CONTROL + 4;
 const A_UNLOCKED: u32 = A_CONTROL + 8;
-const A_ADDON_NODES: u32 = A_CONTROL + 0xc;
 const A_LOADED: u32 = A_CONTROL + 0x18;
 const A_REMOVED: u32 = A_CONTROL + 0x2c;
 const A_MOVE_TO: u32 = A_CONTROL + 0x34;
@@ -7118,9 +7110,7 @@ fn xf_stand_ins(e: &mut Engine) {
     }
     // `CheckEnableParentLoop` (`0056aac0`, this family's) runs as itself: its visited set stands
     // in, its answer the byte it writes, a coin.
-    for addr in [0x0084_d310] {
-        e.register(addr, nothing);
-    }
+    e.register(0x0084_d310, nothing);
     e.register(0x0057_c850, |e, a| {
         let seen = xf_draw(e, 2);
         e.mem.set_u8(a[2], seen as u8);

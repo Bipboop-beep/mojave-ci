@@ -28,7 +28,6 @@ mod character_proxy {
 
     const SCOPE_WORD: u32 = 0x2b4;
     const MEMORY_ROUTER: u32 = 0x00c8_5750;
-    const HKP_CHARACTER_PROXY_CONSTRUCT: u32 = 0x00ca_da70;
     const HKP_CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_db00;
     const ENTITY_REMOVE_LISTENER: u32 = 0x00c9_c670;
     const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;

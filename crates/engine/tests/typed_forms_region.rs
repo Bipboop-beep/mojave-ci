@@ -57,7 +57,6 @@ const LIST_OWNS: u32 = 0xc;
 const COPY_VALUE: u32 = 0xc;
 const FULL_MASK: u32 = 0x011c_7f0c;
 const OTHER_MASK: u32 = 0x011c_7ef8;
-const GET_CHUNK: u32 = 0x0047_26b0;
 const ACTUAL_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPPED_AT: u32 = 0x299;
 const READ_CHUNK: u32 = 0x0047_2890;
@@ -108,7 +107,6 @@ const SOUND_INCIDENTAL_CHUNK: u32 = 0x4953_4452;
 const SOUND_BATTLE_CHUNK: u32 = 0x4253_4452;
 const SOUND_CHUNK: u32 = 0x4453_4452;
 const SOUND_MUSIC_CHUNK: u32 = 0x444d_4452;
-const READ_WORD: u32 = 0x0047_27f0;
 const SWAP_SOUND: u32 = 0x005a_6b10;
 
 #[test]
@@ -211,7 +209,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
     const GRASS_TABLE: u32 = 0x0300_3000;
     const SLOT_ANSWER: u32 = 0x0300_4000;
     const HUNDRED: u32 = 0x0101_7a40;
-    const GET_CELL: u32 = 0x0046_1bc0;
     const GET_LAND: u32 = 0x0054_6fb0;
     const WATER: u32 = 0x0054_71e0;
     const HEIGHT: u32 = 0x0053_f180;
@@ -591,8 +588,8 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
         ])
         .setup(|e, case| {
             let this = sound_io_fixture(e, case.word(0), false, 0);
-            let mode = case.word(1);
-            let mut draw = 0;
+            let _mode = case.word(1);
+            let _draw = 0;
             e.register(0x0090_5330, |e, a| {
                 remove_list_item(e, a[0], e.mem.u32(a[1]));
                 Ret::default()
@@ -945,7 +942,7 @@ fn grass_data_loading_checks_tag_size_and_allocation_and_keeps_only_valid_object
                 GRASS_VTABLE,
                 &[VIRTUAL_DELETE, OBJECT_GETTER, VIRTUAL_DELETE, PARENT_GETTER],
             );
-            let tag = if case.word(0) == 1 {
+            let _tag = if case.word(0) == 1 {
                 MAP_CHUNK
             } else {
                 GRASS_CHUNK
@@ -992,7 +989,6 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
     const ALLOCATOR_REFERENCE: u32 = 0x011f_6080;
     const PIXEL_CONSTRUCT: u32 = 0x00a7_c190;
     const PROPERTY_CONSTRUCT: u32 = 0x00a6_abb0;
-    const RANDOM_FLOAT: u32 = 0x0047_6b70;
     const RANDOM_MAX: u32 = 0x0102_3cd8;
     const PIXEL_BYTES: u32 = 64 * 64 * 4;
     Diff::new(entry!(0x004f_2ee0, region::default_full_mask() -> Ptr))
@@ -1038,7 +1034,7 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
                 e.mem.set_u32(a[0] + 0x60, 1);
                 a[0].into_ret()
             });
-            let mut draws = 0;
+            let _draws = 0;
             e.register(0x0043_8170, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 a[0].into_ret()
@@ -1427,7 +1423,7 @@ fn point_loader_checks_size_and_updates_all_four_bounds() {
             }
 
             let size = case.word(0);
-            let tag = if case.word(1) == 2 { 0 } else { 0x444c_5052u32 };
+            let _tag = if case.word(1) == 2 { 0 } else { 0x444c_5052u32 };
             let file = region_file(e, size);
             let mode = case.word(1);
             e.register_double(READ_CHUNK, move |e, a| {
@@ -1677,7 +1673,7 @@ fn imposter_insert_and_load_walk_ids_and_preserve_duplicates() {
                 }
 
                 let size = case.word(0) * WORD_SIZE;
-                let tag = if case.word(1) == 1 {
+                let _tag = if case.word(1) == 1 {
                     MAP_CHUNK
                 } else {
                     IMPOSTER_CHUNK
@@ -1729,7 +1725,7 @@ fn manager_load_dispatches_each_chunk_and_keeps_current_data() {
     const INIT: u32 = 0x0300_1130;
     const LOAD: u32 = 0x0300_1140;
     const CAST_BASE: u32 = 0x0300_1200;
-    for tag in [
+    for _tag in [
         DATA_CHUNK,
         0x5457_4452,
         MAP_CHUNK,

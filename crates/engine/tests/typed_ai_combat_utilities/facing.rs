@@ -60,7 +60,6 @@ const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 
 /// Extra non-native callees reached inside `009a88e0` / `009a9a20` during cross-chunk tests.
 const ASIN: u32 = 0x004b_54c0;
-const CONTAINS_ACTION: u32 = 0x0098_1940;
 const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 
 /// Scratch page for stand-in vtable callbacks and state.

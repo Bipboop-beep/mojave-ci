@@ -121,7 +121,6 @@ const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const BASE_IS_CELL_WATER: u32 = 0x0045_2440;
 const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
-const CINFO_DROP: u32 = 0x0056_d730;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
 
 const QUATERNION_NEW: u32 = 0x0062_40d0;

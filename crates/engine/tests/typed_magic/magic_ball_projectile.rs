@@ -96,8 +96,6 @@ const EIGHT: u32 = 0x0102_40b0;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 const UPDATE_DATA_INIT: u32 = 0x0043_d410;
 const NODE_UPDATE: u32 = 0x00a5_9c60;
-const MAGIC_LIGHT_DESTRUCTOR: u32 = 0x0081_c240;
-const MAGIC_LIGHT_CONSTRUCTOR: u32 = 0x0081_bf80;
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 const MAGIC_LIGHT_TRANSFER: u32 = 0x0081_c4a0;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
@@ -515,7 +513,6 @@ fn destructor_releases_the_sound_and_the_light() {
                 SOUND_HANDLE_RELEASE,
                 SOUND_HANDLE_DESTRUCT,
                 MAGIC_PROJECTILE_DESTRUCTOR,
-                MAGIC_LIGHT_DESTRUCTOR,
                 DEALLOCATE,
             ] {
                 e.register(addr, ok);

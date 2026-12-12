@@ -268,7 +268,6 @@ mod controller_area {
 
     const COUNT_CHARACTER_PROXY: u32 = 0x0126_8340;
     const HKP_CHECK_SUPPORT: u32 = 0x00ca_fd00;
-    const INTEGRATE_WITH_COLLECTORS: u32 = 0x00ca_fbd0;
     const CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_bf50;
     const GET_STATE: u32 = 0x00ca_9600;
     const ALLOC_SLOT: u32 = 0x7000_0004;

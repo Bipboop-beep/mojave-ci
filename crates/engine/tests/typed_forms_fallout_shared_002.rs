@@ -613,7 +613,6 @@ fn bgs_005899f0_acoustic_space_init_item() {
 // ---------------------------------------------------------------------------
 
 const FILE_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const ACTUAL_CHUNK_SIZE: u32 = 0x25c;
 const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
@@ -642,7 +641,7 @@ fn file_world(e: &mut Engine, form_type: u32, chunks: Vec<u32>) {
     use std::rc::Rc;
     let queue = Rc::new(RefCell::new(chunks));
     e.register_double(FILE_FORM_TYPE, move |_, _| ret(form_type));
-    let q = queue.clone();
+    let _q = queue.clone();
     let q = queue.clone();
     e.register_double(FILE_CHUNK_DATA, |e, a| {
         e.mem.set_u32(a[1], 0x0101_0101);
@@ -1109,7 +1108,6 @@ fn bgs_00474fc0_biped_list_compare() {
 
 const BYTE_SWAP: u32 = 0x0040_1080;
 const STRING_SET: u32 = 0x0040_37f0;
-const CHUNK_TAG: u32 = 0x0047_26b0;
 const CHUNK_DATA: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_SWAPPED_AT: u32 = 0x299;
@@ -1183,7 +1181,7 @@ fn body_part_file(e: &mut Engine, version: u32, tags: Vec<u32>) {
     use std::cell::RefCell;
     use std::rc::Rc;
     let queue = Rc::new(RefCell::new(tags));
-    let q = queue.clone();
+    let _q = queue.clone();
     e.register_double(CHUNK_DATA, |e, a| {
         if a[2] == 0 {
             e.mem.set_u32(a[1], 0x1111_1111);
@@ -1418,7 +1416,6 @@ const BODY_PART_NODE_NAME: u32 = 0x007f_a950;
 const FORM_FLAG_8_TEST: u32 = 0x0040_13e0;
 const FORM_LOAD_FORM: u32 = 0x0048_5110;
 const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
@@ -1602,7 +1599,7 @@ fn bd_file(e: &mut Engine, form_type: u32, tags: Vec<u32>, part_loads: bool, war
     let queue = Rc::new(RefCell::new(tags));
     let warnings = Rc::new(RefCell::new(warnings));
     e.register_double(FILE_GET_FORM_TYPE, move |_, _| ret(form_type));
-    let q = queue.clone();
+    let _q = queue.clone();
     let q = queue.clone();
     e.register_double(FILE_GET_CHUNK_BYTES, |e, a| {
         e.mem.write(a[1], b"text\0");
@@ -2665,7 +2662,7 @@ fn cp_0058a9e0_load() {
                 ],
             );
             e.register_double(CP_CONDITIONS_OF, |_, a| ret(a[0] + 0x18));
-            let q = queue.clone();
+            let _q = queue.clone();
             let q = queue;
             e.register_double(0x0047_2890, |_, _| Ret::default());
             e.register_double(0x0047_27f0, |e, a| {

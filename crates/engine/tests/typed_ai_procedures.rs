@@ -135,7 +135,6 @@ fn find_first_blast_node() {
 #[test]
 fn vats_command_construct() {
     const OPERATOR_NEW: u32 = 0x0040_1000;
-    const HIT_DATA_CONSTRUCT: u32 = 0x009b_4d90;
     Diff::new(entry!(0x009c_a4a0, run_009ca4a0::construct(Ptr) -> Ptr))
         .family(&AI)
         .goes_by_address(&[0x0040_1000])
@@ -152,7 +151,6 @@ fn vats_command_construct() {
 #[test]
 fn vats_command_initialize() {
     const OPERATOR_NEW: u32 = 0x0040_1000;
-    const HIT_DATA_CONSTRUCT: u32 = 0x009b_4d90;
     Diff::new(entry!(0x009c_a500, run_009ca4a0::initialize(Ptr)))
         .family(&AI)
         .goes_by_address(&[0x0040_1000])

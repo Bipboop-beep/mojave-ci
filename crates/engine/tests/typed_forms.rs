@@ -139,7 +139,6 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 const BUFFER_REALLOC: u32 = 0x0042_f5d0;
 const MAP_LOOKUP: u32 = 0x0085_3130;
 const LOAD_BUFFER_READ: u32 = 0x0086_4980;
-const SAVE_LOAD_LOAD_DATA: u32 = 0x0085_79e0;
 const FORM_NAME_KEY: u32 = 0x0047_4cb0;
 const LIST_POP_NODE: u32 = 0x0063_f7b0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
@@ -15136,7 +15135,6 @@ fn av_callees(e: &mut Engine) {
         0x0040_2c20,
         0x0040_1290,
         0x0043_8390,
-        0x0047_26b0,
         0x0048_e3d0,
     ] {
         e.register(address, |_, _| Ret::default());
@@ -16011,7 +16009,7 @@ fn av_info_load() {
         e.register(0x00ab_0134, |_, _| Ret::default());
         e.register(0x00ab_00e0, |_, _| Ret::default());
         let file = e.mem.alloc(0x410);
-        let kind = case.word(0);
+        let _kind = case.word(0);
         let stream: Vec<(u32, u32)> = match case.word(1) {
             0 => vec![
                 (AV_CHUNK_FULL, 8),
@@ -16027,7 +16025,7 @@ fn av_info_load() {
             _ => vec![(0, 0)],
         };
         let chunks = Rc::new(RefCell::new(stream));
-        let c = chunks.clone();
+        let _c = chunks.clone();
         let c = chunks.clone();
         vec![this, file]
     })
@@ -16810,8 +16808,8 @@ fn globals_load() {
                 vec![0x444e_424f, 0x4d41_4e46, 0x5654_4c46, 0x0101_0101],
                 0usize,
             )));
-            let form_type = case.word(0);
-            let c0 = chunks.clone();
+            let _form_type = case.word(0);
+            let _c0 = chunks.clone();
             let c1 = chunks.clone();
             e.register(0x0040_1660, |_, _| ret(8));
             e.register(0x0047_2890, |_, _| Ret::default());
@@ -17507,9 +17505,8 @@ fn media_controller_load() {
                 ],
                 0usize,
             )));
-            let c = chunks.clone();
+            let _c = chunks.clone();
             let c1 = chunks.clone();
-            let c2 = chunks.clone();
             e.register(0x0047_2890, |_, _| Ret::default());
             e.register(0x0040_1660, |_, _| ret(8));
             e.register(0x005a_e3d0, |_, _| Ret::default());
@@ -18152,7 +18149,7 @@ fn media_ammo_effect_destructors() {
 fn media_ammo_effect_load() {
     use std::cell::RefCell;
     use std::rc::Rc;
-    for (form_type, swap, chunks) in [(0x72u32, 1u32, true), (0x72, 0, true), (0x71, 0, false)] {
+    for (_form_type, swap, chunks) in [(0x72u32, 1u32, true), (0x72, 0, true), (0x71, 0, false)] {
         Diff::new(entry!(0x0059_9d70, media::ammo_effect_load(Ptr, Ptr) -> bool))
             .ignore_calls(&[0x0040_1660, 0x0040_1680])
             .goes_by_address(&[0x0048_5110, 0x0048_4ab0, 0x0048_61f0])
@@ -18169,7 +18166,7 @@ fn media_ammo_effect_load() {
                     },
                     0usize,
                 )));
-                let q = queue.clone();
+                let _q = queue.clone();
                 let q1 = queue.clone();
                 e.register(0x0040_1660, |_, _| ret(8));
                 e.register(0x0047_2890, |_, _| Ret::default());
@@ -18649,8 +18646,8 @@ fn ls_category_load_save_copy_compare() {
                 vec![0x4449_4445u32, 0x444e_424f, 0x4c4c_5546, 0x4154_4144],
                 0usize,
             )));
-            let form_type = case.word(0);
-            let c = chunks.clone();
+            let _form_type = case.word(0);
+            let _c = chunks.clone();
             let c1 = chunks.clone();
             e.register(0x0047_2890, |_, _| Ret::default());
             let this = e.mem.alloc(0x28);

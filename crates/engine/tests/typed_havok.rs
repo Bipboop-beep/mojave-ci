@@ -17333,7 +17333,6 @@ const UA_BASE_EQUAL: u32 = 0x00ba_87d0;
 
 const UA_WORLD_ADD: u32 = 0x00c6_b3c0;
 
-const UA_OSTREAM_APPEND: u32 = 0x00cc_01c0;
 
 const UA_ERROR_HANDLER: u32 = 0x0126_8360;
 
@@ -20861,8 +20860,6 @@ const WO_RTTI_LINKED_FIRST: u32 = 0x0126_82e8;
 
 const WO_RTTI_LINKED_SECOND: u32 = 0x0126_82dc;
 
-const WO_MOPP_CONSTRUCT: u32 = 0x00cc_a4e0;
-
 const WO_STREAM_PREPARE: u32 = 0x00a6_45b0;
 
 const WO_DISPLAY_CONSTRUCT: u32 = 0x00a5_ecb0;
@@ -21447,8 +21444,6 @@ const TR_CLASS_TEXT: u32 = 0x0126_81b4;
 const TR_MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
 
 const TR_COPY_POINT: u32 = 0x0045_8620;
-
-const TR_HK_TRANSFORM_CONSTRUCT: u32 = 0x00cf_5990;
 
 const TR_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
@@ -26916,9 +26911,7 @@ fn havok_rigid_body_ctor_fixed_motion() {
             e.mem.set_u32(cinfo + 0x04, 0);
             e.mem.set_u32(cinfo + 0xb0, c.word(4));
             motion_construct_double(e, 0x00d1_dfa0);
-            for address in [0x00ca_9360, 0x00cc_01c0] {
-                e.register_double(address, |_, _| Ret::default());
-            }
+            e.register_double(0x00ca_9360, |_, _| Ret::default());
             // The six-motion type's constructor (motion type 6), with its vtable's slots.
             motion_construct_double(e, 0x00d1_e690);
             // The shape key level's limit: above the level, so the assertion block runs.
@@ -27017,7 +27010,7 @@ fn havok_rigid_body_clone() {
             e.mem.set_u32(this + 0xe0, motion);
             // The cinfo constructor and the callees of the new body's construction.
             motion_construct_double(e, 0x00d1_dfa0);
-            for address in [0x00ca_9360, 0x00d2_1960, 0x00cb_0c10] {
+            for address in [0x00ca_9360, 0x00d2_1960] {
                 e.register_double(address, |_, _| Ret::default());
             }
             e.register_double(0x00c8_6430, |_, _| ret_f(1.0));
