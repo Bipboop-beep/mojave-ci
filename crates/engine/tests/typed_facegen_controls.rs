@@ -287,6 +287,7 @@ const MATRIX_VECTOR: &[u32] = &[
     0x0044_a040,
     0x0043_b1d0,
     0x0044_dee0,
+    0x0060_b3f0,
 ];
 
 impl Face for Diff {

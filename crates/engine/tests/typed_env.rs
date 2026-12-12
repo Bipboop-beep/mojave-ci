@@ -258,6 +258,7 @@ fn init_havok_system_builds_the_singletons() {
         .goes_by_address(&[0x0056_09f0])
         .goes_by_address(&[0x004a_dd50])
         .goes_by_address(&[0x004a_4840, 0x00cb_0db0])
+        .goes_by_address(&[0x0046_2d40])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -449,6 +450,7 @@ fn havok_error_constructor_disables_the_start_up_reports() {
     .goes_by_address(&[0x0040_6d50, 0x0053_8ef0])
     .goes_by_address(&[0x0056_09f0])
     .goes_by_address(&[0x004a_4840])
+    .goes_by_address(&[0x0046_2d40])
     .setup(|e, _| {
         world(e);
         put_exe_strings(e);
@@ -478,6 +480,7 @@ fn set_enabled_removes_or_inserts() {
     ))
     .family(&env::ENV)
     .goes_by_address(&[0x0056_09f0])
+    .goes_by_address(&[0x00cb_1fb0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -608,6 +611,7 @@ fn message_without_an_id_asks_the_disabled_list() {
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[0x0040_6d50])
+    .goes_by_address(&[0x0046_2d40])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -912,6 +916,7 @@ fn the_error_deleting_destructor_frees_with_bit_zero() {
     .goes_by_address(&[0x0053_8eb0, 0x00a2_9680, 0x00c8_5750])
     .goes_by_address(&[0x0056_d6c0])
     .goes_by_address(&[0x004a_4840, 0x0057_c530])
+    .goes_by_address(&[0x00cb_1a90])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         world(e);
@@ -936,6 +941,7 @@ fn the_error_destructor_frees_the_report_names_and_the_containers() {
     .goes_by_address(&[0x00a2_9680, 0x00c8_5750])
     .goes_by_address(&[0x0056_d6c0])
     .goes_by_address(&[0x004a_4840, 0x0057_c530])
+    .goes_by_address(&[0x00cb_1a90])
     .setup(|e, _| {
         world(e);
         container_doubles(e);
@@ -952,6 +958,7 @@ fn fn_00625bd0_destroys_the_map() {
         .family(&env::ENV)
         .goes_by_address(&[0x00a2_9680])
         .goes_by_address(&[0x004a_4840])
+        .goes_by_address(&[0x00cb_1a90])
         .setup(|e, _| {
             world(e);
             container_doubles(e);
@@ -1002,6 +1009,7 @@ fn is_report_enabled_looks_for_the_file_and_line() {
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[0x0040_6d50])
+    .goes_by_address(&[0x0046_2d40])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1032,6 +1040,7 @@ fn enable_report_removes_the_entry() {
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&facegen::FACEGEN)
     .goes_by_address(&[0x0040_6d50, 0x0062_6790, 0x00c8_5750])
+    .goes_by_address(&[0x0046_2d40])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
@@ -1060,6 +1069,7 @@ fn disable_report_appends_the_base_name_and_line() {
     .family(&env::ENV)
     .goes_by_address(&[0x0040_6d50])
     .goes_by_address(&[0x004a_4840])
+    .goes_by_address(&[0x0046_2d40])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1570,6 +1580,7 @@ fn fn_006264f0_clears_and_deallocates() {
         .family(&env::ENV)
         .goes_by_address(&[0x00a2_9680])
         .goes_by_address(&[0x004a_4840])
+        .goes_by_address(&[0x00cb_1a90])
         .setup(|e, _| {
             world(e);
             container_doubles(e);
@@ -1621,6 +1632,7 @@ fn fn_006264b0_forwards_to_the_count_target() {
         u32
     ) -> u32))
     .family(&env::ENV)
+    .goes_by_address(&[0x00cb_1fb0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);

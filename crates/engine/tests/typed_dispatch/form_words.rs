@@ -237,6 +237,7 @@ fn string_map_delete() {
     Diff::new(entry!(0x0040_55a0, string_map::map_delete(Ptr, u32) -> Ptr))
         .family(&dispatch::DISPATCH)
         .goes_by_address(&[0x0040_1030])
+        .goes_by_address(&[0x0040_5230])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe, 0xffff_ffff])])
         .setup(|e, c| {
             map_world(e);

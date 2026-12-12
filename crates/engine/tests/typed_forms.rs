@@ -30,6 +30,8 @@ mod crt_fixture;
 
 #[path = "typed_forms/chunks.rs"]
 mod chunks;
+#[path = "typed_ai/locks.rs"]
+mod locks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -211,7 +213,6 @@ const ANSWERED: [u32; 86] = [
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
     0x0047_0140, // its add
-    0x0047_01d0, // its constructor
     0x0086_3db0, // its clear
     0x0048_6ab0, // the editor id map's
     0x0043_8af0, // a map's clear
@@ -383,16 +384,8 @@ macro_rules! answered {
 /// The world every case starts from.
 fn world(e: &mut Engine) {
     const WARNINGS: u32 = 0x0120_2d6c;
-    const INCREMENT: u32 = 0x00fd_f1c0;
-    const DECREMENT: u32 = 0x00fd_f1c4;
     e.map(WARNINGS, 4);
-    for (address, change) in [(INCREMENT, 1), (DECREMENT, u32::MAX)] {
-        e.register_double(address, move |e, a| {
-            let n = e.mem.u32(a[0]).wrapping_add(change);
-            e.mem.set_u32(a[0], n);
-            ret(n)
-        });
-    }
+    locks::install(e);
     for page in [
         0x011c_5000,
         0x011c_3000,
@@ -460,7 +453,6 @@ fn world(e: &mut Engine) {
         0x0046_ffb0,
         0x0048_6b80,
         0x0047_0140,
-        0x0047_01d0,
         0x0086_3db0,
         0x0048_6ab0,
         0x0043_8af0,

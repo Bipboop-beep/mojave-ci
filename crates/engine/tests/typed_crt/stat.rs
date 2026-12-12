@@ -841,6 +841,7 @@ fn dtoxmode() {
     let paths: &'static [u32] = paths.leak();
     Diff::new(entry!(0x00ed_7185, stat::dtoxmode(u32, Ptr) -> u32))
         .common()
+        .goes_by_address(&[0x00ec_858a])
         .inputs(&[Input::Of(ATTRIBUTES), Input::Of(paths), Input::Of(&[4, 3])])
         .setup(|e, case| {
             locales(e, case.word(2));

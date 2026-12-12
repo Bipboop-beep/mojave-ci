@@ -2271,4 +2271,6 @@ const STREAM_CALLS: &[u32] = &[
     0x00ec_34d4,
     0x00ec_35d7,
     0x00ec_38a9,
+    0x00ec_3599,
+    0x00ec_3740,
 ];

@@ -102,6 +102,7 @@ fn clone_pool_construct() {
 fn clone_pool_make_clones() {
     Diff::new(entry!(0x004b_0910, clone_pool::make_clones(Ptr, Ptr, u32)))
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x004a_d050, 0x004a_d270])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 2])])
         .setup(|e, case| {
             world(e);

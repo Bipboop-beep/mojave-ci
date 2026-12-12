@@ -249,6 +249,7 @@ impl ExitDiff for Diff {
 fn vector() {
     Diff::new(entry!(0x00fc_9090, static_exit::destroy_array_1()))
         .with_vector(0x011c_5d10, 0x18 * 0x14)
+        .goes_by_address(&[0x0040_37d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fc_9a10, static_exit::destroy_array_2()))

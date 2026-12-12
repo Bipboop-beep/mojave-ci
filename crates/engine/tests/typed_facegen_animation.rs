@@ -621,6 +621,7 @@ fn animation_destructors() {
         animation::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .faces()
+    .goes_by_address(&[0x004a_1a30])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(move |e, case: &Case| {
         let this = setup(e, case);
@@ -1249,6 +1250,7 @@ fn animation_head_track_vector() {
         animation::set_head_track_vector(Ptr<_>, f32, f32, f32, u32)
     ))
     .faces()
+    .goes_by_address(&[0x0043_9090])
     .inputs(&[Input::F32, Input::F32, Input::F32, Input::Flag, Input::Flag])
     .max_cases(96)
     .setup(|e, case: &Case| {
@@ -1297,6 +1299,7 @@ fn animation_eyes() {
         animation::modify_eye_heading_and_pitch(Ptr<_>, i32, Ptr<_>, Ptr<_>, f32)
     ))
     .faces()
+    .goes_by_address(&[0x0047_6b70])
     .inputs(&[
         Input::Of(&[
             0xffff_fffe,

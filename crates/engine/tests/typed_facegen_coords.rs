@@ -113,6 +113,7 @@ fn facegen_coords_sum() {
     .translation_calls_plainly(&[0x0065_29a0])
     .family(&engine_typed::scripts::SCRIPTS)
     .goes_by_address(&[0x0043_b1d0, 0x0044_dee0, 0x0060_b980])
+    .goes_by_address(&[0x0060_b340, 0x0060_b3f0, 0x0060_b980])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         // The second block's length against the first's: the same, 3 or 20 longer, one shorter.
@@ -368,6 +369,7 @@ fn facegen_coords_init() {
     Diff::new(entry!(0x0065_21f0, coords::init_coordinates(u32)))
         .family(&leaf::LEAVES)
         // No block, a new one, one already sized otherwise.
+        .goes_by_address(&[0x0060_b340])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
             globals(e);
@@ -664,6 +666,7 @@ fn facegen_coords_debug_sweep() {
             0x0065_a970,
         ])
         .translation_calls_plainly(&[0x0065_2230])
+        .goes_by_address(&[0x005d_9fb0, 0x0060_1800, 0x0060_3ad0, 0x0060_7310])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
         ])])
@@ -753,6 +756,7 @@ fn facegen_coords_differ() {
 fn facegen_coords_difference() {
     Diff::new(entry!(0x0065_2e00, coords::difference(u32, u32, u32, u8)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0060_b340])
         .inputs(&[
             Input::Of(&[0, 2, 3, 4]),
             // The second block's length against the first's: the same, longer, one shorter.
@@ -801,6 +805,7 @@ fn facegen_coords_copy() {
         coords::copy_coordinates(u32, u32, u8, u8)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0060_b340])
     .inputs(&[
         Input::Of(&[0, 2, 3]),
         // Both blocks, no source, no destination.

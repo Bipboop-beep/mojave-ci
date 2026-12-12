@@ -1031,6 +1031,7 @@ fn facegen_ninode_fix_skin_instances() {
         ninode::fix_skin_instances(Ptr<_>, u32, u8)
     ))
     .common()
+    .goes_by_address(&[0x0043_fad0, 0x004a_dda0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]),
         Input::Of(&[1, 0]),

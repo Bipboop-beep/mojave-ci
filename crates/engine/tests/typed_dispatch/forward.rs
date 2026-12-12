@@ -326,7 +326,7 @@ fn forward_from_00462ec0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0046_9880, forward::tesdatahandler_forward_mbscmp(u32, u32) -> i32))
-        .with_forward(2, 0x00ec_8244, false)
+        .with_forward(2, 0x00ec_811d, false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0046_e850, forward::tesdatahandler_forward_make_path_s(Ptr, u32, Ptr, Ptr, Ptr, Ptr) -> i32)).with_forward(6, 0x00ec_825b, false).run().assert_same();
@@ -1868,7 +1868,14 @@ fn forward_from_007d9ec0() {
         0x0084_3220,
         forward::bgsreconstructformsinallfilesmap_forward(Ptr)
     ))
-    .with_forward(1, 0x0084_4ff0, false)
+    .family(&DISPATCH)
+    .goes_by_address(&[0x0072_ba80])
+    .inputs(&[Input::Of(&[0, 0x40])])
+    .setup(|e, case| {
+        const ARRAY_BYTES: u32 = 0x10;
+        super::stand_ins(e);
+        vec![super::block(e, ARRAY_BYTES, &[0, case.word(0), 3, 8])]
+    })
     .run()
     .assert_same();
 }
@@ -2446,7 +2453,21 @@ fn forward_from_009ed010() {
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_9d50, forward::forward_26(Ptr, Ptr) -> u32))
-        .with_forward(2, 0x009f_9c80, false)
+        .family(&DISPATCH)
+        .inputs(&[Input::Flag, Input::Of(WORDS)])
+        .setup(|e, c| {
+            const MEDIA_TYPE_BYTES: u32 = 0x48;
+            const COPY_MEDIA_TYPE: u32 = 0x009f_9bb0;
+            let destination = e.mem.alloc(MEDIA_TYPE_BYTES);
+            let source = if c.word(0) == 0 {
+                destination
+            } else {
+                e.mem.alloc(MEDIA_TYPE_BYTES)
+            };
+            let hr = c.word(1);
+            e.register_double(COPY_MEDIA_TYPE, move |_, _| result(hr, 0));
+            vec![destination, source]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_dd50, forward::adjust_and_forward_29(Ptr, u32) -> u32))

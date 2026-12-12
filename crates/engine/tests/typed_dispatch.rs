@@ -5016,6 +5016,7 @@ fn misc_018_read_setting() {
         misc_018::game_setting_collection_read_setting(Ptr<_>, Ptr<_>) -> u8
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Word])
     .max_cases(32)
     .setup(world)

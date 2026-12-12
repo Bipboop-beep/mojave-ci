@@ -909,6 +909,7 @@ fn av_0067_01a0_info_load() {
 fn av_0067_03b0_info_save() {
     Diff::new(entry!(0x0067_03b0, actorvalue::actor_value_info_save(u32)))
         .goes_by_address(&[0x0040_48e0, 0x0048_7010, 0x0048_e370])
+        .goes_by_address(&[0x0048_2cb0])
         .inputs(&[Input::Of(&[0, 3])])
         .goes_by_address(&[0x0048_55a0, 0x0048_56f0, 0x0048_5680, 0x0055_9450])
         .setup(|e, case| {
