@@ -104,7 +104,6 @@ const START_LOCATION_POSITION: u32 = 4;
 const VISITED_SIZE: u32 = 0x10;
 const VISITED_BUILD: u32 = 0x0057_c470;
 const VISITED_ARGUMENT: u32 = 0x25;
-const VISITED_ADD: u32 = 0x0084_d310;
 const VISITED_TEST: u32 = 0x0057_c850;
 const VISITED_DROP: u32 = 0x0057_c8d0;
 const SEEN_SIZE: u32 = 4;
@@ -137,8 +136,6 @@ const RADIO_FLOAT_0: u32 = 0;
 const RADIO_WORD_4: u32 = 4;
 const RADIO_FLOAT_8: u32 = 8;
 const RADIO_WORD_C: u32 = 0xc;
-/// The large object test's other tests and the size it compares with (`700.0`, a double).
-const LARGE_FIRST_TEST: u32 = 0x0056_4e60;
 const LARGE_SECOND_TEST: u32 = 0x0044_4ed0;
 const LARGE_SIZE: u32 = 0x0103_00a8;
 /// `TESForm::iFormFlags` (Xbox PDB, +8) and its flag `0x8000000`.
@@ -342,7 +339,16 @@ pub fn check_enable_parent_loop(e: &mut Engine, this: u32) -> bool {
                     acyclic = false;
                     continue;
                 }
-                e.call(VISITED_ADD, &args![visited, link, 1u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_d310,
+                    crate::save::global_data::fn_0084d310(
+                        e,
+                        crate::word_as(visited),
+                        crate::word_as(link),
+                        1u8
+                    )
+                );
                 if typed_call!(
                     crate::dispatch::FAMILY,
                     0x0040_13e0,
@@ -736,7 +742,11 @@ pub fn radio_data_4(e: &mut Engine, this: u32) -> u32 {
 /// when `00444ed0` holds or without a base form, else whether the base form's bound size
 /// (`0050ebf0`) is greater than the double at `010300a8` (700.0).
 pub fn is_large_object(e: &mut Engine, this: u32) -> bool {
-    if e.call(LARGE_FIRST_TEST, &args![this]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0056_4e60,
+        crate::forms::fallout_shared::flag_8000_or_related(e, crate::word_as(this))
+    ) {
         return true;
     }
     if is_actor(e, this) || e.call(LARGE_SECOND_TEST, &args![this]).bool() {

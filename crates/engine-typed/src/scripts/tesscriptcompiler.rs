@@ -161,53 +161,25 @@ image! {
 /// command table (opcodes 0x1000 to 0x127f).
 const CONSOLE_COMMANDS: u32 = 0x0118_e8e0;
 const SCRIPT_COMMANDS: u32 = 0x0119_0910;
-/// `ScriptCompiler::GetFunctionDef` (`005b1120`), called by address from this unit.
-const GET_FUNCTION_DEF: u32 = 0x005b_1120;
 /// The opcode word (+8) of the entry just past the console table.
 const CONSOLE_END_OPCODE: u32 = 0x0119_08f0;
 
-/// `operator new` (`00401000`) and `operator delete` (`00401030`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// The game's `memset` (`00403d30`) and `memcpy` (`00401460`).
-const MEMSET: u32 = 0x0040_3d30;
-const MEMCPY: u32 = 0x0040_1460;
 /// `BSStringT<char>`: constructor, destructor, `Set(text, length)` and the C-string assign.
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_ASSIGN: u32 = 0x0043_8390;
-/// `BSStringT<char>::StrCmp(text, ignore case)`.
-const STRING_COMPARE: u32 = 0x0040_8a80;
 /// The list helpers: remove the first item, add at the tail, construct, destruct.
 const LIST_POP_FIRST: u32 = 0x0063_f7b0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 /// The addresses of a compile data's lists: variables (+0x3C), referenced objects (+0x44) and
 /// lines (+0x50).
 const VARIABLE_LIST_OF: u32 = 0x005a_8080;
 const REF_OBJECT_LIST_OF: u32 = 0x005d_43c0;
 const LINE_LIST_OF: u32 = 0x0061_3790;
-/// The deleting destructors of a referenced object (`005aa3f0`) and a script variable
-/// (`0061cb30`).
-const REF_OBJECT_DELETE: u32 = 0x005a_a3f0;
 const VARIABLE_DELETE: u32 = 0x0061_cb30;
-/// `calloc(count, size)` on the memory manager (`005aaee0`).
-const CALLOCATE: u32 = 0x005a_aee0;
 
-/// The C runtime and string helpers: `strlen` (`00ec6130`), the game's length
-/// (`0044a670`), `_strnicmp` (`00ec7ec0`), `isalnum` (`00ec89e9`), `isalpha` (`00ec86e1`),
-/// `strchr` (`00ec7690`), `strtoul` (`00ec8d33`), `strcpy_s` (`00406d30`), `_stricmp`
-/// (`00404dc0`), `vsprintf` (`00407000`) and the string printf (`00406f60`).
-const STRLEN: u32 = 0x00ec_6130;
-const TEXT_LENGTH: u32 = 0x0044_a670;
-const STRNICMP: u32 = 0x00ec_7ec0;
 const ISALNUM: u32 = 0x00ec_89e9;
-const ISALPHA: u32 = 0x00ec_86e1;
-const STRCHR: u32 = 0x00ec_7690;
-const STRTOUL: u32 = 0x00ec_8d33;
-const STRCPY_S: u32 = 0x0040_6d30;
 const STRICMP: u32 = 0x0040_4dc0;
 const VSPRINTF: u32 = 0x0040_7000;
 const STRING_PRINTF: u32 = 0x0040_6f60;
@@ -216,22 +188,10 @@ const PREPARE_MESSAGE: u32 = 0x0046_4f30;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SCRIPT_LOG: u32 = 0x005b_5e40;
 
-/// `__RTDynamicCast` and the RTTI type descriptors of `TESForm`, `TESObjectREFR` and
-/// `TESQuest`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const TYPE_TES_QUEST: u32 = 0x0118_6500;
 
-/// `TESObjectREFR::InitScript` (`00565730`), `GetScriptPointer` (`005673c0`) and
-/// `GetRefPersists` (`005653d0`).
-const REFR_INIT_SCRIPT: u32 = 0x0056_5730;
-const REFR_SCRIPT: u32 = 0x0056_73c0;
-const REFR_PERSISTS: u32 = 0x0056_53d0;
-/// `00401170`: a form's type byte.
-const FORM_TYPE: u32 = 0x0040_1170;
-/// `TESScriptableForm::GetFormScript`.
-const FORM_SCRIPT: u32 = 0x0048_26d0;
 /// `Script::FindVariable(name, id output)`.
 const SCRIPT_FIND_VARIABLE: u32 = 0x005a_c6a0;
 /// `TESDataHandler::GetGlobal` on the object at `011c3f2c`.
@@ -239,19 +199,10 @@ const GET_GLOBAL: u32 = 0x0046_1700;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// `TESForm::GetFormByEditorID` and `LookupFormByID`.
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
-const LOOKUP_FORM: u32 = 0x0048_39c0;
 /// `00500910`: constructs a `SCRIPT_REFERENCED_OBJECT` in a new 0x10-byte block.
 const REF_OBJECT_CONSTRUCT: u32 = 0x0050_0910;
-/// `00500940(script)`: its header.
-const SCRIPT_HEADER_OF: u32 = 0x0050_0940;
 /// `007f7c90(script, flag)`: the script's compiled flag.
 const SCRIPT_COMPILED_FLAG: u32 = 0x007f_7c90;
-/// `Script::Init` (`005aaf20`).
-const SCRIPT_INIT: u32 = 0x005a_af20;
-/// `0055b980(script)`: its text.
-const SCRIPT_TEXT: u32 = 0x0055_b980;
-/// `005ab7f0(list, list, 0)`: copies a script's referenced objects.
-const COPY_REF_OBJECTS: u32 = 0x005a_b7f0;
 /// `00474cb0`: the length of a form's name (vtable slot 0x130).
 const NAME_LENGTH: u32 = 0x0047_4cb0;
 /// The player reference pointer.
@@ -332,11 +283,19 @@ fn empty_list_with(e: &mut Engine, this: u32, list_of: u32, how: ItemDelete) {
         let item = node_item(e, list);
         match how {
             ItemDelete::Line => {
-                e.call(OPERATOR_DELETE, &args![item]);
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_1030,
+                    crate::draw_f::memory::operator_delete(e, crate::word_as(item))
+                );
             }
             ItemDelete::ReferencedObject => {
                 if item != 0 {
-                    e.call(REF_OBJECT_DELETE, &args![item, 1u32]);
+                    typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005a_a3f0,
+                        crate::scripts::tesscript::fn_005aa3f0(e, crate::word_as(item), 1u32)
+                    );
                 }
             }
             ItemDelete::Variable => {
@@ -369,19 +328,52 @@ pub fn script_compile_data_script_compile_data(
     engine_core::hitch::one(engine_core::hitch::Count::ScriptCompiles);
     let base = this.addr();
     e.call(STRING_CONSTRUCT, &args![base.wrapping_add(0xc)]);
-    e.call(LIST_CONSTRUCT, &args![base.wrapping_add(0x3c)]);
-    e.call(LIST_CONSTRUCT, &args![base.wrapping_add(0x44)]);
-    e.call(LIST_CONSTRUCT, &args![base.wrapping_add(0x50)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base.wrapping_add(0x3c)))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base.wrapping_add(0x44)))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base.wrapping_add(0x50)))
+    );
     e.mem.set_u32(base.wrapping_add(0x1c), 0);
     e.mem.set_u32(base.wrapping_add(4), 0);
     e.mem.set_u32(base.wrapping_add(0x24), 0);
-    let output = e.call(CALLOCATE, &args![1u32, 0x4000u32]).u32();
+    let output = typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_aee0,
+        crate::scripts::tesscript::fn_005aaee0(e, 1u32, 0x4000u32)
+    );
     e.mem.set_u32(base.wrapping_add(0x20), output);
     let output = word_at(e, base, 0x20);
-    e.call(MEMSET, &args![output, 0u32, 4u32]);
-    e.call(MEMSET, &args![base.wrapping_add(0x28), 0u32, 0x14u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, crate::word_as(output), crate::word_as(0u32), 4u32)
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(base.wrapping_add(0x28)),
+            crate::word_as(0u32),
+            0x14u32
+        )
+    );
     let output = word_at(e, base, 0x20);
-    e.call(MEMSET, &args![output, 0u32, 4u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, crate::word_as(output), crate::word_as(0u32), 4u32)
+    );
     e.mem.set_u32(base.wrapping_add(8), 0);
     e.mem.set_u8(base.wrapping_add(0x18), 0);
     e.mem.set_u32(base.wrapping_add(0x4c), 0);
@@ -403,24 +395,35 @@ pub fn script_compile_data_destructor(e: &mut Engine, this: Ptr<CompileData>) {
     fn_005ae6c0(e, this);
     fn_005ae730(e, this);
     let output = word_at(e, base, 0x20);
-    e.call(OPERATOR_DELETE, &args![output]);
-    e.call(LIST_DESTRUCT, &args![base.wrapping_add(0x50)]);
-    e.call(LIST_DESTRUCT, &args![base.wrapping_add(0x44)]);
-    e.call(LIST_DESTRUCT, &args![base.wrapping_add(0x3c)]);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(output))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(base.wrapping_add(0x50)))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(base.wrapping_add(0x44)))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(base.wrapping_add(0x3c)))
+    );
     e.call(STRING_DESTRUCT, &args![base.wrapping_add(0xc)]);
 }
 
 // Typed from 005ae670
-/// Unnamed in the map (`ECX` = compile data): deletes every line (`operator delete`) of the
-/// line list (`00613790`), removing the first item until the list is empty.
 pub fn fn_005ae670(e: &mut Engine, this: Ptr<CompileData>) {
     empty_list_with(e, this.addr(), LINE_LIST_OF, ItemDelete::Line);
 }
 
 // Typed from 005ae6c0
-/// Unnamed in the map (`ECX` = compile data): deletes every referenced object (`005aa3f0`
-/// with 1, skipping null items) of the referenced object list (`005d43c0`), removing the
-/// first item until the list is empty.
 pub fn fn_005ae6c0(e: &mut Engine, this: Ptr<CompileData>) {
     empty_list_with(
         e,
@@ -431,9 +434,6 @@ pub fn fn_005ae6c0(e: &mut Engine, this: Ptr<CompileData>) {
 }
 
 // Typed from 005ae730
-/// Unnamed in the map (`ECX` = compile data): deletes every variable (`0061cb30` with 1,
-/// skipping null items) of the variable list (`005a8080`), removing the first item until the
-/// list is empty.
 pub fn fn_005ae730(e: &mut Engine, this: Ptr<CompileData>) {
     empty_list_with(e, this.addr(), VARIABLE_LIST_OF, ItemDelete::Variable);
 }
@@ -450,24 +450,51 @@ pub fn fn_005ae730(e: &mut Engine, this: Ptr<CompileData>) {
 /// (`TESDataHandler::GetGlobal`) that `GetReferencedObject` accepts (kind `'G'`, id 0). Not
 /// found: id and kind cleared, false.
 pub fn script_compile_data_get_variable(e: &mut Engine, this: Ptr<CompileData>, word: u32) -> bool {
-    let length = e.call(TEXT_LENGTH, &args![word]).u32();
+    let length = typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a670,
+        crate::forms::debug_string::text_length(e, crate::word_as(word))
+    );
     let form = word_at(e, word, 0x210);
     if form != 0 {
         let mut script = 0u32;
-        let reference = e
-            .call(
-                RT_DYNAMIC_CAST,
-                &args![form, 0u32, TYPE_TES_FORM, TYPE_TES_OBJECT_REFR, 0u32],
+        let reference = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(form),
+                0u32,
+                crate::word_as(TYPE_TES_FORM),
+                crate::word_as(TYPE_TES_OBJECT_REFR),
+                0u32
             )
-            .u32();
+        );
         if reference != 0 {
-            e.call(REFR_INIT_SCRIPT, &args![reference]);
-            script = e.call(REFR_SCRIPT, &args![reference]).u32();
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_5730,
+                crate::cell_refs::script::init_script(e, crate::word_as(reference))
+            );
+            script = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_73c0,
+                crate::cell_refs::refr_ownership::script_pointer(e, crate::word_as(reference))
+            );
         } else if word_at(e, word, 0x210) != 0 {
             let form = word_at(e, word, 0x210);
-            if e.call(FORM_TYPE, &args![form]).u32() == 0x47 {
+            if u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+            )) == 0x47
+            {
                 let form = word_at(e, word, 0x210);
-                script = e.call(FORM_SCRIPT, &args![form]).u32();
+                script = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0048_26d0,
+                    crate::cell_refs::script::form_script(e, crate::word_as(form))
+                );
             }
         }
         if script == 0 {
@@ -492,7 +519,11 @@ pub fn script_compile_data_get_variable(e: &mut Engine, this: Ptr<CompileData>, 
         e.mem.set_u8(word.wrapping_add(0x204), 0);
         return false;
     }
-    let mut node = e.call(VARIABLE_LIST_OF, &args![this.addr()]).u32();
+    let mut node = typed_call!(
+        crate::multibound::FAMILY,
+        0x005a_8080,
+        crate::multibound::getters::address_3c(e, crate::word_as(this.addr()))
+    );
     clear_variable_id(e, word);
     while node != 0 {
         let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -501,7 +532,19 @@ pub fn script_compile_data_get_variable(e: &mut Engine, this: Ptr<CompileData>, 
         }
         let variable = node_item(e, node);
         let name = string_text(e, variable.wrapping_add(0x18));
-        if e.call(STRNICMP, &args![name, word, length]).u32() == 0 {
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ec0,
+            crate::crt::string::strnicmp(
+                e,
+                crate::word_as(name),
+                crate::word_as(word),
+                crate::word_as(length)
+            )
+        ))
+        .u32()
+            == 0
+        {
             let name = string_text(e, variable.wrapping_add(0x18));
             let next = e.mem.i8(name.wrapping_add(length));
             if e.call(ISALNUM, &args![next as i32]).u32() == 0 && next != 0x2d && next != 0x5f {
@@ -668,13 +711,25 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
         Some(2) => return true,
         Some(_) => {}
     }
-    let header = e.call(SCRIPT_HEADER_OF, &args![script]).u32();
+    let header = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(script))
+    );
     let quest = e.mem.u8(header.wrapping_add(0x10));
     e.mem.set_u8(base.wrapping_add(0x38), quest);
-    let header = e.call(SCRIPT_HEADER_OF, &args![script]).u32();
+    let header = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(script))
+    );
     let magic = e.mem.u8(header.wrapping_add(0x11));
     e.mem.set_u8(base.wrapping_add(0x39), magic);
-    let header = e.call(SCRIPT_HEADER_OF, &args![script]).u32();
+    let header = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(script))
+    );
     let last_id = word_at(e, header, 0xc);
     e.mem.set_u32(base.wrapping_add(0x34), last_id);
     if word_at(e, base, 0) != 0 {
@@ -720,7 +775,11 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
     {
         return false;
     }
-    e.call(SCRIPT_INIT, &args![script, data]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_af20,
+        crate::scripts::tesscript::script_init(e, crate::word_as(script), crate::word_as(data))
+    );
     e.call(SCRIPT_COMPILED_FLAG, &args![script, 1u32]);
     true
 }
@@ -747,12 +806,44 @@ pub fn script_compiler_compile_partial_script(
         script_compile_data_script_compile_data(e, data.cast());
         e.mem.set_u32(base + 8, compiler);
         e.mem.set_u8(base + 0x18, 1);
-        let named = if reference != 0 && e.call(REFR_SCRIPT, &args![reference]).u32() != 0 {
-            let source = e.call(REFR_SCRIPT, &args![reference]).u32();
-            let header = e.call(SCRIPT_HEADER_OF, &args![source]).u32();
-            e.call(MEMCPY, &args![base + 0x28, header, 0x14u32]);
+        let named = if reference != 0
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_73c0,
+                crate::cell_refs::refr_ownership::script_pointer(e, crate::word_as(reference))
+            ) != 0
+        {
+            let source = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_73c0,
+                crate::cell_refs::refr_ownership::script_pointer(e, crate::word_as(reference))
+            );
+            let header = typed_call!(
+                crate::scripts::FAMILY,
+                0x0050_0940,
+                crate::scripts::run::plus_18(e, crate::word_as(source))
+            );
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(base + 0x28),
+                    crate::word_as(header),
+                    0x14u32
+                )
+            );
             let list = e.call(REF_OBJECT_LIST_OF, &args![source]).u32();
-            e.call(COPY_REF_OBJECTS, &args![list, base + 0x44, 0u32]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_b7f0,
+                crate::scripts::tesscript::fn_005ab7f0(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(base + 0x44),
+                    0u32
+                )
+            );
             source
         } else {
             script
@@ -767,7 +858,11 @@ pub fn script_compiler_compile_partial_script(
                 .u32(COMPILER_NAMES.wrapping_add(index.wrapping_mul(4)));
             e.call(STRING_ASSIGN, &args![base + 0xc, compiler_name]);
         }
-        let text = e.call(SCRIPT_TEXT, &args![script]).u32();
+        let text = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0055_b980,
+            crate::ai_queries::queries::word_at_2c(e, crate::word_as(script))
+        );
         e.mem.set_u32(base, text);
         let compiled = script_compiler_compile(e, this, script, data.cast());
         script_compile_data_destructor(e, data.cast());
@@ -779,7 +874,11 @@ pub fn script_compiler_compile_partial_script(
 
 /// Deletes a line (`operator delete`) and answers 0xFFFF, `GetNextExpression`'s "no line".
 fn drop_line(e: &mut Engine, line: u32) -> u32 {
-    e.call(OPERATOR_DELETE, &args![line]);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(line))
+    );
     0xffff
 }
 
@@ -800,11 +899,20 @@ pub fn script_compiler_get_next_expression(
 ) -> u32 {
     let base = data.addr();
     let input = word_at(e, base, 0);
-    let length = e.call(STRLEN, &args![input]).u32();
+    let length = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6130,
+        crate::crt::string::strlen(e, crate::word_as(input))
+    );
     if word_at(e, base, 4) >= length {
         return 0xffff;
     }
-    let block = e.call(OPERATOR_NEW, &args![0x41cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x41cu32)
+    )
+    .addr();
     let line = if block != 0 {
         script_line_script_line(e, Ptr::new(block)).addr()
     } else {
@@ -863,7 +971,16 @@ pub fn script_compiler_get_next_expression(
         let opcode = word_at(e, word, 0x208);
         e.mem.set_u32(line.wrapping_add(0x410), opcode);
         let rest = line.wrapping_add(word_at(e, line, 0x208)).wrapping_add(4);
-        e.call(STRCPY_S, &args![line.wrapping_add(4), 0x200u32, rest]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(line.wrapping_add(4)),
+                0x200u32,
+                crate::word_as(rest)
+            )
+        );
         let size = word_at(e, line, 0x204).wrapping_sub(word_at(e, line, 0x208));
         e.mem.set_u32(line.wrapping_add(0x204), size);
         let number = e.mem.u32(line);
@@ -899,9 +1016,6 @@ pub fn script_compiler_get_next_expression(
 }
 
 // Typed from 005af310
-/// Unnamed in the map (`ECX`; the word constructor): clears the word's fields (+0x200 index,
-/// +0x20C id, +0x204 kind, +0x208 opcode, +0x210 form) and its text (0x200 bytes, `memset`).
-/// Returns `this`.
 pub fn fn_005af310(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base.wrapping_add(0x200), 0);
@@ -909,7 +1023,11 @@ pub fn fn_005af310(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u8(base.wrapping_add(0x204), 0);
     e.mem.set_u32(base.wrapping_add(0x208), 0);
     e.mem.set_u32(base.wrapping_add(0x210), 0);
-    e.call(MEMSET, &args![base, 0u32, 0x200u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, crate::word_as(base), crate::word_as(0u32), 0x200u32)
+    );
     this
 }
 
@@ -923,8 +1041,26 @@ pub fn script_line_script_line(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base.wrapping_add(0x208), 0);
     e.mem.set_u32(base.wrapping_add(0x40c), 0);
     e.mem.set_u32(base.wrapping_add(0x418), 0);
-    e.call(MEMSET, &args![base.wrapping_add(4), 0u32, 0x200u32]);
-    e.call(MEMSET, &args![base.wrapping_add(0x20c), 0u32, 0x200u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(base.wrapping_add(4)),
+            crate::word_as(0u32),
+            0x200u32
+        )
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(base.wrapping_add(0x20c)),
+            crate::word_as(0u32),
+            0x200u32
+        )
+    );
     this
 }
 
@@ -995,12 +1131,33 @@ pub fn script_compiler_get_next_word(
             report(e, data.cast(), TEXT_MISMATCHED_QUOTES);
             return 0;
         }
-        let first = e.call(STRCHR, &args![at(e), 0x22u32]).u32();
+        let first = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7690,
+            crate::crt::string::strchr(e, crate::word_as(at(e)), 0x22u32)
+        );
         e.mem.set_u8(first, 0x20);
-        let second = e.call(STRCHR, &args![at(e), 0x22u32]).u32();
+        let second = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7690,
+            crate::crt::string::strchr(e, crate::word_as(at(e)), 0x22u32)
+        );
         e.mem.set_u8(second, 0);
-        e.call(STRCPY_S, &args![word, 0x200u32, first.wrapping_add(1)]);
-        length = e.call(TEXT_LENGTH, &args![word]).u32();
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(word),
+                0x200u32,
+                crate::word_as(first.wrapping_add(1))
+            )
+        );
+        length = typed_call!(
+            crate::forms::FAMILY,
+            0x0044_a670,
+            crate::forms::debug_string::text_length(e, crate::word_as(word))
+        );
         e.mem.set_u8(first, 0x22);
         e.mem.set_u8(second, 0x22);
         let moved = length.wrapping_add(e.mem.u32(position)).wrapping_add(2);
@@ -1033,7 +1190,12 @@ pub fn script_compiler_get_next_word(
             e.mem.set_u32(position, moved);
             if e.mem.i8(word.wrapping_add(length).wrapping_sub(1)) == 0x2e {
                 let first = e.mem.i8(word);
-                if e.call(ISALPHA, &args![first as i32]).u32() != 0 {
+                if typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_86e1,
+                    crate::crt::misc5::isalpha(e, crate::word_as(first as i32))
+                ) != 0
+                {
                     return read_after_reference(
                         e,
                         data,
@@ -1063,19 +1225,31 @@ pub fn script_compiler_get_next_word(
         let index = word_at(e, word, 0x200);
         let object = script_compile_data_get_referenced_object_ov2(e, data, index);
         let form = word_at(e, object, 8);
-        let reference = e
-            .call(
-                RT_DYNAMIC_CAST,
-                &args![form, 0u32, TYPE_TES_FORM, TYPE_TES_OBJECT_REFR, 0u32],
+        let reference = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(form),
+                0u32,
+                crate::word_as(TYPE_TES_FORM),
+                crate::word_as(TYPE_TES_OBJECT_REFR),
+                0u32
             )
-            .u32();
+        );
         let form = word_at(e, object, 8);
-        let quest = e
-            .call(
-                RT_DYNAMIC_CAST,
-                &args![form, 0u32, TYPE_TES_FORM, TYPE_TES_QUEST, 0u32],
+        let quest = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(form),
+                0u32,
+                crate::word_as(TYPE_TES_FORM),
+                crate::word_as(TYPE_TES_QUEST),
+                0u32
             )
-            .u32();
+        );
         if reference == 0 && quest == 0 && force == 0 {
             let form = word_at(e, object, 8);
             let name = e.vcall(form, 0x130, &[]).u32();
@@ -1148,7 +1322,19 @@ pub fn script_compile_data_get_referenced_object(
             break;
         }
         let object = node_item(e, node);
-        if e.call(STRING_COMPARE, &args![object, word, 1u32]).u32() == 0 {
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::magic::FAMILY,
+            0x0040_8a80,
+            crate::magic::effect_setting::str_cmp(
+                e,
+                crate::word_as(object),
+                crate::word_as(word),
+                true
+            )
+        ))
+        .u32()
+            == 0
+        {
             e.mem.set_u32(word.wrapping_add(0x200), index);
             let object = node_item(e, node);
             let form = word_at(e, object, 8);
@@ -1167,7 +1353,12 @@ pub fn script_compile_data_get_referenced_object(
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         index = index.wrapping_add(1);
     }
-    let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x10u32)
+    )
+    .addr();
     let object = if block != 0 {
         e.call(REF_OBJECT_CONSTRUCT, &args![block]).u32()
     } else {
@@ -1187,7 +1378,12 @@ pub fn script_compile_data_get_referenced_object(
             e.mem.set_u32(object.wrapping_add(8), form);
             if word_at(e, object, 8) != 0 {
                 let form = word_at(e, object, 8);
-                if e.call(FORM_TYPE, &args![form]).u32() == 3 {
+                if u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                )) == 3
+                {
                     e.mem.set_u32(object.wrapping_add(8), 0);
                 } else {
                     found = true;
@@ -1199,7 +1395,11 @@ pub fn script_compile_data_get_referenced_object(
                 let id = fn_005afe10(e, word, end.addr(), 0x10);
                 let end = e.mem.u32(end.addr());
                 if id != 0 && end != 0 && e.mem.i8(end) == 0 {
-                    let form = e.call(LOOKUP_FORM, &args![id]).u32();
+                    let form = typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_39c0,
+                        crate::forms::tesform::form_by_id(e, crate::word_as(id))
+                    );
                     e.mem.set_u32(object.wrapping_add(8), form);
                     return word_at(e, object, 8) != 0;
                 }
@@ -1208,13 +1408,28 @@ pub fn script_compile_data_get_referenced_object(
         }
         if found && word_at(e, base, 8) != 1 {
             let form = word_at(e, object, 8);
-            let reference = e
-                .call(
-                    RT_DYNAMIC_CAST,
-                    &args![form, 0u32, TYPE_TES_FORM, TYPE_TES_OBJECT_REFR, 0u32],
+            let reference = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_43fb,
+                crate::crt::rtti::rt_dyn_cast(
+                    e,
+                    crate::word_as(form),
+                    0u32,
+                    crate::word_as(TYPE_TES_FORM),
+                    crate::word_as(TYPE_TES_OBJECT_REFR),
+                    0u32
                 )
-                .u32();
-            if reference != 0 && !e.call(REFR_PERSISTS, &args![reference]).bool() {
+            );
+            if reference != 0
+                && !typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_53d0,
+                    crate::cell_refs::refr_animation::get_ref_persists(
+                        e,
+                        crate::word_as(reference)
+                    )
+                )
+            {
                 script_error(e, this.cast(), TEXT_NON_PERSISTENT, &[word]);
                 found = false;
             }
@@ -1222,7 +1437,11 @@ pub fn script_compile_data_get_referenced_object(
     }
     if !found && force == 0 {
         if object != 0 {
-            e.call(REF_OBJECT_DELETE, &args![object, 1u32]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_a3f0,
+                crate::scripts::tesscript::fn_005aa3f0(e, crate::word_as(object), 1u32)
+            );
         }
         return false;
     }
@@ -1249,10 +1468,17 @@ pub fn script_compile_data_get_referenced_object(
 }
 
 // Typed from 005afe10
-/// Unnamed in the map, `cdecl` (text, end address, base): `strtoul` (`00ec8d33`) with the
-/// same words, whose result it answers.
 pub fn fn_005afe10(e: &mut Engine, text: u32, end: u32, radix: u32) -> u32 {
-    e.call(STRTOUL, &args![text, end, radix]).u32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_8d33,
+        crate::crt::misc3::strtoul(
+            e,
+            crate::word_as(text),
+            crate::word_as(end),
+            crate::word_as(radix)
+        )
+    )
 }
 
 // Typed from 005afe30
@@ -1294,7 +1520,16 @@ pub fn script_compiler_is_valid_variable_name(e: &mut Engine, name: u32) -> bool
     }
     e.with_stack(0x214, |e, word| {
         fn_005af310(e, word);
-        e.call(STRCPY_S, &args![word, 0x200u32, name]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(word),
+                0x200u32,
+                crate::word_as(name)
+            )
+        );
         !script_compiler_get_function(e, word.addr())
     })
 }
@@ -1510,8 +1745,6 @@ pub fn script_compiler_get_function(e: &mut Engine, word: u32) -> bool {
 }
 
 // Typed from 005b1a90
-/// Unnamed in the map, `cdecl` (text, start): whether the parentheses from the start to the end
-/// of the text balance (`(` counts up, `)` down, the sum 0).
 pub fn fn_005b1a90(e: &mut Engine, text: u32, start: u32) -> bool {
     let mut depth = 0i32;
     let mut at = start;
@@ -1531,8 +1764,6 @@ pub fn fn_005b1a90(e: &mut Engine, text: u32, start: u32) -> bool {
 }
 
 // Typed from 005b1b00
-/// Unnamed in the map, `cdecl` (text, start): whether the text from the start holds an even
-/// number (at least 2) of `"`.
 pub fn fn_005b1b00(e: &mut Engine, text: u32, start: u32) -> bool {
     let mut quotes = 0i32;
     let mut at = start;
@@ -1550,8 +1781,6 @@ pub fn fn_005b1b00(e: &mut Engine, text: u32, start: u32) -> bool {
 }
 
 // Typed from 005b1b60
-/// Unnamed in the map, `cdecl` (text, address of a position): moves the position past tabs,
-/// blanks and commas.
 pub fn fn_005b1b60(e: &mut Engine, text: u32, position: u32) {
     loop {
         let c = e.mem.u8(text.wrapping_add(e.mem.u32(position)));
@@ -1565,11 +1794,7 @@ pub fn fn_005b1b60(e: &mut Engine, text: u32, position: u32) {
 
 // ---- CompileLine ---------------------------------------------------------------------------
 
-/// `CExpression::CExpression` (`00593490`), the conversion to postfix `00593500` and the empty
-/// destructor `00483710`.
-const EXPRESSION_CONSTRUCT: u32 = 0x0059_3490;
 const EXPRESSION_TO_POSTFIX: u32 = 0x0059_3500;
-const EXPRESSION_DESTRUCT: u32 = 0x0048_3710;
 /// The expression error messages, by error code (`0118c594`).
 const EXPRESSION_ERRORS: u32 = 0x0118_c594;
 /// The `begin` block type table (`0118e2f0`, 0x26 `SCRIPT_FUNCTION` entries).
@@ -1578,8 +1803,6 @@ const BLOCK_TYPES: u32 = 0x0118_e2f0;
 const BLOCK_JUMP: u32 = 0x011c_adbc;
 /// `005e28b0`: constructs a `ScriptVariable` in a new 0x20-byte block.
 const VARIABLE_CONSTRUCT: u32 = 0x005e_28b0;
-/// `tolower` (`00ec67aa`).
-const TOLOWER: u32 = 0x00ec_67aa;
 /// The 0x4000-byte limit of a compiled script.
 const MAX_SCRIPT_SIZE: u32 = 0x4000;
 
@@ -1626,7 +1849,16 @@ fn line_put_bytes(e: &mut Engine, line: u32, source: u32, size: u32) {
     let at = line
         .wrapping_add(word_at(e, line, 0x40c))
         .wrapping_add(0x20c);
-    e.call(MEMCPY, &args![at, source, size]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(at),
+            crate::word_as(source),
+            crate::word_as(size)
+        )
+    );
     let total = word_at(e, line, 0x40c).wrapping_add(size);
     e.mem.set_u32(line.wrapping_add(0x40c), total);
 }
@@ -1647,7 +1879,16 @@ fn compile_parameters_on_copy(
         let copy = copy.addr();
         script_line_script_line(e, Ptr::new(copy));
         let rest = line.wrapping_add(word_at(e, line, 0x208)).wrapping_add(4);
-        e.call(STRCPY_S, &args![copy + 4, 0x200u32, rest]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(copy + 4),
+                0x200u32,
+                crate::word_as(rest)
+            )
+        );
         e.mem.set_u32(copy + 0x40c, 0);
         let number = e.mem.u32(line);
         e.mem.set_u32(copy, number);
@@ -1676,7 +1917,11 @@ fn compile_expression(
     infix: u32,
     infix_length: u32,
 ) -> bool {
-    e.call(MEMSET, &args![infix, 0u32, 0x200u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, crate::word_as(infix), crate::word_as(0u32), 0x200u32)
+    );
     e.mem.set_u32(infix_length, 0);
     let text = line.wrapping_add(start).wrapping_add(4);
     let length = script_compiler_replace_variables_and_functions(e, this, data, line, text, infix);
@@ -1732,14 +1977,26 @@ pub fn script_compiler_compile_line(
         let variable_at = word + 0xd50;
         fn_005af310(e, Ptr::new(word));
         e.mem.set_u32(position, 0);
-        e.call(EXPRESSION_CONSTRUCT, &args![expression]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_3490,
+            crate::scripts::expression::construct(e, crate::word_as(expression))
+        );
         let fail = |e: &mut Engine| {
-            e.call(EXPRESSION_DESTRUCT, &args![expression]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, crate::word_as(expression))
+            );
             false
         };
         let fail_with = |e: &mut Engine, format: u32| {
             report(e, data.cast(), format);
-            e.call(EXPRESSION_DESTRUCT, &args![expression]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, crate::word_as(expression))
+            );
             false
         };
         e.mem.set_u32(line.wrapping_add(0x40c), 0);
@@ -1830,7 +2087,12 @@ pub fn script_compiler_compile_line(
                     script_error(e, data.cast(), TEXT_INVALID_VARIABLE_NAME, &[word]);
                     return fail(e);
                 }
-                let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0x20u32)
+                )
+                .addr();
                 let variable = if block != 0 {
                     e.call(VARIABLE_CONSTRUCT, &args![block]).u32()
                 } else {
@@ -1850,7 +2112,11 @@ pub fn script_compiler_compile_line(
                     e.mem.set_u32(base.wrapping_add(0x34), id);
                     e.mem.set_u32(variable, id);
                 }
-                let list = e.call(VARIABLE_LIST_OF, &args![data]).u32();
+                let list = typed_call!(
+                    crate::multibound::FAMILY,
+                    0x005a_8080,
+                    crate::multibound::getters::address_3c(e, crate::word_as(data))
+                );
                 e.call(LIST_ADD_TAIL, &args![list, variable_at]);
                 if word_at(e, line, 0x410) == 0x1f {
                     let variable = e.mem.u32(variable_at);
@@ -1871,10 +2137,18 @@ pub fn script_compiler_compile_line(
                 fn_005af310(e, Ptr::new(second));
                 script_compiler_get_next_word(e, data, second, text, offset, 0, 0);
                 let first = e.mem.i8(second);
-                let mut is_to = e.call(TOLOWER, &args![first as i32]).u32() == 0x74;
+                let mut is_to = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_67aa,
+                    crate::crt::string::tolower(e, crate::word_as(first as i32))
+                ) == 0x74;
                 if is_to {
                     let next = e.mem.i8(second + 1);
-                    is_to = e.call(TOLOWER, &args![next as i32]).u32() == 0x6f;
+                    is_to = typed_call!(
+                        crate::crt::FAMILY,
+                        0x00ec_67aa,
+                        crate::crt::string::tolower(e, crate::word_as(next as i32))
+                    ) == 0x6f;
                 }
                 if !is_to {
                     return fail_with(e, TEXT_MISSING_TO);
@@ -1966,7 +2240,14 @@ pub fn script_compiler_compile_line(
             0x9 | 0xc | 0xd | 0xe => {}
             _ => {
                 let opcode = word_at(e, line, 0x410);
-                let definition = e.call(GET_FUNCTION_DEF, &args![opcode]).u32();
+                let definition = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x005b_1120,
+                    crate::game_update::script_blocks::function_definition(
+                        e,
+                        crate::word_as(opcode)
+                    )
+                );
                 if definition == 0 {
                     script_error(e, data.cast(), TEXT_UNKNOWN_FUNCTION_CODE, &[opcode]);
                     return fail(e);
@@ -1987,12 +2268,18 @@ pub fn script_compiler_compile_line(
                     let index = word_at(e, line, 0x414);
                     let object = script_compile_data_get_referenced_object_ov2(e, data, index);
                     let form = word_at(e, object, 8);
-                    let reference = e
-                        .call(
-                            RT_DYNAMIC_CAST,
-                            &args![form, 0u32, TYPE_TES_FORM, TYPE_TES_OBJECT_REFR, 0u32],
+                    let reference = typed_call!(
+                        crate::crt::FAMILY,
+                        0x00ec_43fb,
+                        crate::crt::rtti::rt_dyn_cast(
+                            e,
+                            crate::word_as(form),
+                            0u32,
+                            crate::word_as(TYPE_TES_FORM),
+                            crate::word_as(TYPE_TES_OBJECT_REFR),
+                            0u32
                         )
-                        .u32();
+                    );
                     if reference == 0 && word_at(e, object, 0xc) == 0 {
                         let name = string_text(e, object);
                         script_error(e, data.cast(), TEXT_ONLY_REFERENCES, &[name]);
@@ -2042,11 +2329,24 @@ pub fn script_compiler_compile_line(
             put(e, size);
             let at = word_at(e, base, 0x20).wrapping_add(word_at(e, base, 0x24));
             let size = word_at(e, line, 0x40c);
-            e.call(MEMCPY, &args![at, line.wrapping_add(0x20c), size]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(at),
+                    crate::word_as(line.wrapping_add(0x20c)),
+                    crate::word_as(size)
+                )
+            );
             let offset = word_at(e, base, 0x24).wrapping_add(word_at(e, line, 0x40c));
             e.mem.set_u32(base.wrapping_add(0x24), offset);
         }
-        e.call(EXPRESSION_DESTRUCT, &args![expression]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(expression))
+        );
         true
     })
 }
@@ -2089,7 +2389,11 @@ pub fn script_compiler_replace_variables_and_functions(
     text: u32,
     out: u32,
 ) -> u32 {
-    let length = e.call(TEXT_LENGTH, &args![text]).u32();
+    let length = typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a670,
+        crate::forms::debug_string::text_length(e, crate::word_as(text))
+    );
     let mut count = 0u32;
     // Locals: +0 the position, +4 the word (0x214), +0x218 the line (0x41C).
     e.with_stack(0x634, |e, frame| {
@@ -2099,7 +2403,13 @@ pub fn script_compiler_replace_variables_and_functions(
         e.mem.set_u32(position, 0);
         while e.mem.u32(position) < length {
             let c = e.mem.i8(text.wrapping_add(e.mem.u32(position)));
-            if e.call(ISALPHA, &args![c as i32]).u32() != 0 || c == 0x22 {
+            if typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_86e1,
+                crate::crt::misc5::isalpha(e, crate::word_as(c as i32))
+            ) != 0
+                || c == 0x22
+            {
                 fn_005af310(e, Ptr::new(word));
                 if script_compiler_get_next_word(e, data, word, text, position, 1, 1) == 0 {
                     return 0;
@@ -2124,7 +2434,14 @@ pub fn script_compiler_replace_variables_and_functions(
                     let opcode = e.mem.u16(word + 0x208);
                     put_u16(e, out, &mut count, opcode);
                     let opcode = e.mem.i32(word + 0x208);
-                    let definition = e.call(GET_FUNCTION_DEF, &args![opcode as u32]).u32();
+                    let definition = typed_call!(
+                        crate::game_update::FAMILY,
+                        0x005b_1120,
+                        crate::game_update::script_blocks::function_definition(
+                            e,
+                            crate::word_as(opcode as u32)
+                        )
+                    );
                     if definition == 0 {
                         script_error(e, data.cast(), TEXT_UNDEFINED_FUNCTION, &[word]);
                         return 0;
@@ -2142,7 +2459,16 @@ pub fn script_compiler_replace_variables_and_functions(
                         let parameter_count = e.mem.u16(definition.wrapping_add(0x12));
                         script_line_script_line(e, Ptr::new(line));
                         let rest = text.wrapping_add(e.mem.u32(position));
-                        e.call(STRCPY_S, &args![line + 4, 0x200u32, rest]);
+                        typed_call!(
+                            crate::crt::FAMILY,
+                            0x0040_6d30,
+                            crate::crt::game_wrappers::strcpy_s(
+                                e,
+                                crate::word_as(line + 4),
+                                0x200u32,
+                                crate::word_as(rest)
+                            )
+                        );
                         e.mem.set_u32(line + 0x40c, 0);
                         let number = e.mem.u32(line_number);
                         e.mem.set_u32(line, number);
@@ -2164,7 +2490,16 @@ pub fn script_compiler_replace_variables_and_functions(
                         let size = e.mem.u16(line + 0x40c);
                         put_u16(e, out, &mut count, size);
                         let size = e.mem.u32(line + 0x40c);
-                        e.call(MEMCPY, &args![out.wrapping_add(count), line + 0x20c, size]);
+                        typed_call!(
+                            crate::crt::FAMILY,
+                            0x0040_1460,
+                            crate::crt::mem::memcpy_wrapper(
+                                e,
+                                crate::word_as(out.wrapping_add(count)),
+                                crate::word_as(line + 0x20c),
+                                crate::word_as(size)
+                            )
+                        );
                         count = count.wrapping_add(e.mem.u32(line + 0x40c));
                         let moved = e.mem.u32(position).wrapping_add(e.mem.u32(line + 0x208));
                         e.mem.set_u32(position, moved);
@@ -2203,26 +2538,9 @@ pub fn script_compiler_replace_variables_and_functions(
 const PARAMETER_TYPES: u32 = 0x0118_cdd4;
 /// `TESContainer::ContainerCanHoldType` (`00481f30`: a form type).
 const CONTAINER_CAN_HOLD_TYPE: u32 = 0x0048_1f30;
-/// `TESObjectREFR::HasContainer` (`0055d310`).
-const REFR_HAS_CONTAINER: u32 = 0x0055_d310;
 const MAP_MARKER_FORM: u32 = 0x011c_a224;
-/// `00425fd0` (on a cell): the test an interior cell parameter must pass.
-const CELL_TEST: u32 = 0x0042_5fd0;
-/// `IsAnInteger` (`004b1230`) and `IsAFloat` (`004b12d0`).
-const IS_AN_INTEGER: u32 = 0x004b_1230;
-const IS_A_FLOAT: u32 = 0x004b_12d0;
-/// `00eca6bd` (one word: a text): the text's integer.
-const TEXT_TO_INTEGER: u32 = 0x00ec_a6bd;
-/// `atof` (`00eca573`; the double in `ST0`).
-const ATOF: u32 = 0x00ec_a573;
-/// `toupper` (`00eca7f4`).
-const TOUPPER: u32 = 0x00ec_a7f4;
-/// `0066eb40` (a name): the actor value of a name, 0x4D for none.
-const ACTOR_VALUE_BY_NAME: u32 = 0x0066_eb40;
 /// `MiscStatManager::GetIDByName` (`004d5eb0`): 0x2B for none.
 const MISC_STAT_BY_NAME: u32 = 0x004d_5eb0;
-/// The vector constructor iterator (`00401050`: array, element size, count, constructor).
-const VECTOR_CONSTRUCTOR: u32 = 0x0040_1050;
 /// The name tables `StandardCompile` searches: animation groups (`011977d8`, 0xF5 entries of
 /// 0x24 bytes, the name first), the sexes, the form type names (`0118a2d8`, 0x57) with their
 /// type bytes (`0118a598`), alignments, equip types and critical stages.
@@ -2364,7 +2682,12 @@ impl Parameter {
         let form = self.form(e);
         if form != 0 {
             for kind in types {
-                if e.call(FORM_TYPE, &args![form]).u32() == *kind {
+                if u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                )) == *kind
+                {
                     return true;
                 }
             }
@@ -2375,11 +2698,18 @@ impl Parameter {
     /// The form cast from `TESForm` to `target` (`__RTDynamicCast`).
     fn cast(&self, e: &mut Engine, target: u32) -> u32 {
         let form = self.form(e);
-        e.call(
-            RT_DYNAMIC_CAST,
-            &args![form, 0u32, TYPE_TES_FORM, target, 0u32],
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(form),
+                0u32,
+                crate::word_as(TYPE_TES_FORM),
+                crate::word_as(target),
+                0u32
+            )
         )
-        .u32()
     }
 
     /// Without a variable: the form must exist and cast to `target`.
@@ -2416,11 +2746,21 @@ fn check_object_parameter(e: &mut Engine, parameter: &Parameter, kind: u32) -> O
             }
             let form = p.form(e);
             if form != 0 {
-                let form_type = e.call(FORM_TYPE, &args![form]).u32();
+                let form_type = u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                ));
                 if e.call(CONTAINER_CAN_HOLD_TYPE, &args![form_type]).bool() {
                     return Some(true);
                 }
-                if kind == 0x32 && e.call(FORM_TYPE, &args![form]).u32() == 0x55 {
+                if kind == 0x32
+                    && u32::from(typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_1170,
+                        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                    )) == 0x55
+                {
                     return Some(true);
                 }
             }
@@ -2433,7 +2773,11 @@ fn check_object_parameter(e: &mut Engine, parameter: &Parameter, kind: u32) -> O
             let form = p.form(e);
             if form != 0
                 && (e.vcall(form, 0xe8, &[]).bool()
-                    || e.call(FORM_TYPE, &args![form]).u32() == 0x55)
+                    || u32::from(typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_1170,
+                        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                    )) == 0x55)
             {
                 return Some(true);
             }
@@ -2463,7 +2807,12 @@ fn check_object_parameter(e: &mut Engine, parameter: &Parameter, kind: u32) -> O
                     true
                 }
                 0x1a => {
-                    if e.call(REFR_HAS_CONTAINER, &args![reference]).u32() == 0 {
+                    if typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0055_d310,
+                        crate::cell_refs::script::has_container(e, crate::word_as(reference))
+                    ) == 0
+                    {
                         return Some(p.fail(e, TEXT_INVALID_CONTAINER_REFERENCE));
                     }
                     true
@@ -2484,7 +2833,14 @@ fn check_object_parameter(e: &mut Engine, parameter: &Parameter, kind: u32) -> O
         }
         9 => {
             let cell = p.cast(e, TYPE_TES_OBJECT_CELL);
-            if p.variable(e) == 0 && (cell == 0 || !e.call(CELL_TEST, &args![cell]).bool()) {
+            if p.variable(e) == 0
+                && (cell == 0
+                    || !typed_call!(
+                        crate::game_update::FAMILY,
+                        0x0042_5fd0,
+                        crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
+                    ))
+            {
                 return Some(p.fail(e, TEXT_INVALID_INTERIOR_CELL));
             }
             true
@@ -2604,11 +2960,21 @@ fn compile_value_parameter(
                 let id = e.mem.u16(word + 0x20c);
                 line_put_u16(e, line, id);
             } else if kind == 1 || kind == 0x17 {
-                if e.call(IS_AN_INTEGER, &args![word]).u32() == 0 {
+                if u32::from(typed_call!(
+                    crate::scripts::FAMILY,
+                    0x004b_1230,
+                    crate::scripts::numbers::is_an_integer(e, crate::word_as(word))
+                )) == 0
+                {
                     return Some(p.fail(e, TEXT_UNKNOWN_VARIABLE_FOR_PARAMETER));
                 }
                 line_put_u8(e, line, 0x6e);
-                let value = e.call(TEXT_TO_INTEGER, &args![word]).u32();
+                let value = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_a6bd,
+                    crate::crt::str2::atol_body(e, crate::word_as(word))
+                ))
+                .u32();
                 let at = line
                     .wrapping_add(word_at(e, line, 0x40c))
                     .wrapping_add(0x20c);
@@ -2616,11 +2982,20 @@ fn compile_value_parameter(
                 let size = word_at(e, line, 0x40c).wrapping_add(4);
                 e.mem.set_u32(line.wrapping_add(0x40c), size);
             } else {
-                if e.call(IS_A_FLOAT, &args![word]).u32() == 0 {
+                if u32::from(typed_call!(
+                    crate::scripts::FAMILY,
+                    0x004b_12d0,
+                    crate::scripts::numbers::is_a_float(e, crate::word_as(word))
+                )) == 0
+                {
                     return Some(p.fail(e, TEXT_UNKNOWN_VARIABLE_FOR_PARAMETER));
                 }
                 line_put_u8(e, line, 0x7a);
-                let value = e.call(ATOF, &args![word]).f64();
+                let value = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_a573,
+                    crate::crt::str2::atof(e, crate::word_as(word))
+                );
                 let at = line
                     .wrapping_add(word_at(e, line, 0x40c))
                     .wrapping_add(0x20c);
@@ -2630,7 +3005,11 @@ fn compile_value_parameter(
             }
         }
         5 => {
-            let actor_value = e.call(ACTOR_VALUE_BY_NAME, &args![word]).u32();
+            let actor_value = typed_call!(
+                crate::forms::FAMILY,
+                0x0066_eb40,
+                crate::forms::actorvalue::fn_0066eb40(e, crate::word_as(word))
+            );
             if actor_value == 0x4d {
                 return Some(p.fail(e, TEXT_INVALID_ACTOR_VALUE));
             }
@@ -2638,7 +3017,12 @@ fn compile_value_parameter(
         }
         8 => {
             let first = e.mem.i8(word);
-            let axis = e.call(TOUPPER, &args![first as i32]).u8();
+            let axis = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_a7f4,
+                crate::crt::string::toupper(e, crate::word_as(first as i32))
+            ))
+            .u8();
             if axis != 0x58 && axis != 0x59 && axis != 0x5a {
                 script_error(e, p.data.cast(), TEXT_AXIS_REQUIRED, &[p.name]);
                 return Some(false);
@@ -2690,10 +3074,19 @@ fn compile_value_parameter(
                 );
                 Some(false)
             };
-            if e.call(IS_AN_INTEGER, &args![word]).u32() == 0 {
+            if u32::from(typed_call!(
+                crate::scripts::FAMILY,
+                0x004b_1230,
+                crate::scripts::numbers::is_an_integer(e, crate::word_as(word))
+            )) == 0
+            {
                 return crime_error(e);
             }
-            let crime = e.call(TEXT_TO_INTEGER, &args![word]).i32();
+            let crime = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_a6bd,
+                crate::crt::str2::atol_body(e, crate::word_as(word))
+            );
             if !(0..5).contains(&crime) {
                 return crime_error(e);
             }
@@ -2959,12 +3352,18 @@ pub fn script_compiler_message_box_compile(
                 return false;
             }
             let form = word_at(e, message_word, 0x210);
-            message = e
-                .call(
-                    RT_DYNAMIC_CAST,
-                    &args![form, 0u32, TYPE_TES_FORM, TYPE_BGS_MESSAGE, 0u32],
+            message = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_43fb,
+                crate::crt::rtti::rt_dyn_cast(
+                    e,
+                    crate::word_as(form),
+                    0u32,
+                    crate::word_as(TYPE_TES_FORM),
+                    crate::word_as(TYPE_BGS_MESSAGE),
+                    0u32
                 )
-                .u32();
+            );
             if word_at(e, message_word, 0x20c) == 0 && message == 0 {
                 let name = e.mem.u32(parameters);
                 script_error(e, data.cast(), TEXT_INVALID_MESSAGE, &[message_word, name]);
@@ -3032,9 +3431,16 @@ pub fn script_compiler_message_box_compile(
             return true;
         }
         if buttons != 0 {
-            e.call(
-                VECTOR_CONSTRUCTOR,
-                &args![button_words, 0x214u32, 0xau32, 0x005a_f310u32],
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1050,
+                crate::dispatch::math::construct_array(
+                    e,
+                    crate::word_as(button_words),
+                    0x214u32,
+                    crate::word_as(0xau32),
+                    0x005a_f310u32
+                )
             );
             let mut read = 0i32;
             loop {
@@ -3052,7 +3458,11 @@ pub fn script_compiler_message_box_compile(
             while button < read {
                 line_put_u16(e, line, 1);
                 let at = button_words.wrapping_add((button as u32).wrapping_mul(0x214));
-                let length = e.call(TEXT_LENGTH, &args![at]).u32();
+                let length = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0044_a670,
+                    crate::forms::debug_string::text_length(e, crate::word_as(at))
+                );
                 line_put_u16(e, line, length as u16);
                 line_put_bytes(e, line, at, length);
                 button += 1;
@@ -3062,11 +3472,21 @@ pub fn script_compiler_message_box_compile(
             fn_005af310(e, Ptr::new(time_word));
             let length = script_compiler_get_next_word(e, data, time_word, text, offset, 0, 0);
             if length as i32 > 0 {
-                if e.call(IS_AN_INTEGER, &args![time_word]).u32() == 0 {
+                if u32::from(typed_call!(
+                    crate::scripts::FAMILY,
+                    0x004b_1230,
+                    crate::scripts::numbers::is_an_integer(e, crate::word_as(time_word))
+                )) == 0
+                {
                     report(e, data.cast(), TEXT_MESSAGE_TIME);
                     return false;
                 }
-                time = e.call(TEXT_TO_INTEGER, &args![time_word]).u32();
+                time = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_a6bd,
+                    crate::crt::str2::atol_body(e, crate::word_as(time_word))
+                ))
+                .u32();
             }
             let at = line
                 .wrapping_add(word_at(e, line, 0x40c))
@@ -3080,8 +3500,6 @@ pub fn script_compiler_message_box_compile(
 }
 
 // Typed from 005b3c40
-/// Unnamed in the map, a compile function (`cdecl`: parameter count, parameters, line,
-/// compile data): `MessageBoxCompile` with buttons (flags 1, 0); its `AL` passes through.
 pub fn fn_005b3c40(
     e: &mut Engine,
     count: u16,
@@ -3093,8 +3511,6 @@ pub fn fn_005b3c40(
 }
 
 // Typed from 005b3c70
-/// Unnamed in the map, a compile function: `MessageBoxCompile` with a display time (flags 0,
-/// 0).
 pub fn fn_005b3c70(
     e: &mut Engine,
     count: u16,
@@ -3106,8 +3522,6 @@ pub fn fn_005b3c70(
 }
 
 // Typed from 005b3ca0
-/// Unnamed in the map, a compile function: `MessageBoxCompile` with a message text (flags 0,
-/// 1).
 pub fn fn_005b3ca0(
     e: &mut Engine,
     count: u16,

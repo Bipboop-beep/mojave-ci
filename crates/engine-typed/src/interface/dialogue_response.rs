@@ -8,6 +8,8 @@
 //! other call the exe makes stays a call by address, in the exe's order. The exception
 //! frames (`FS:[0]` and the /GS cookie check) are not translated, as in the translation.
 
+use super::dialogue_item::cast_form;
+use super::dialogue_item::word_at_0;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
@@ -55,11 +57,6 @@ const RECORD_ID: u32 = 0x0061_74b0;
 const GET_OWNER_TOPIC: u32 = 0x0061_a310;
 /// `00616f40` (`thiscall`, five words): fills the voice file name.
 const VOICE_FILE_NAME: u32 = 0x0061_6f40;
-/// `BGSSaveGameBuffer::SaveString` (`00865e70`, two words), the raw write `00865e50`
-/// (three words: address, size, 0) and `SaveFormID_ov2` (`00865df0`, two words).
-const SAVE_STRING: u32 = 0x0086_5e70;
-const SAVE_DATA: u32 = 0x0086_5e50;
-const SAVE_FORM_ID: u32 = 0x0086_5df0;
 /// The save/load singleton holder (`011de45c`) and its `thiscall` write (`008579b0`) and read
 /// (`008579e0`), both (address, size).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
@@ -67,31 +64,11 @@ const SAVE_WRITE: u32 = 0x0085_79b0;
 const LOAD_READ: u32 = 0x0085_79e0;
 /// The empty C string (`01011584`).
 const EMPTY_STRING: u32 = 0x0101_1584;
-/// `BGSLoadGameBuffer` readers (`thiscall` on the buffer): `LoadString` (`008649a0`, one word:
-/// where the characters go), the raw read `00864980` (address, size) and `LoadFormID`
-/// (`008648a0`).
-const LOAD_STRING: u32 = 0x0086_49a0;
-const LOAD_DATA: u32 = 0x0086_4980;
-const LOAD_FORM_ID: u32 = 0x0086_48a0;
-/// `004839c0` (`cdecl`, one word) and `__RTDynamicCast` (`00ec43fb`, `cdecl`: object, 0,
-/// source type, target type, 0) with the source type `01183028` and the targets of the idles
-/// (`01186a18`) and the voice sound (`011832fc`).
-const FORM_CAST_SOURCE: u32 = 0x0048_39c0;
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
-const FORM_TYPE: u32 = 0x0118_3028;
 const IDLE_TYPE: u32 = 0x0118_6a18;
 const SOUND_TYPE: u32 = 0x0118_32fc;
 /// The security cookie (`011c16bc`) and `__security_check_cookie` (`00ec408c`, fastcall).
 const SECURITY_COOKIE: u32 = 0x011c_16bc;
 const SECURITY_CHECK_COOKIE: u32 = 0x00ec_408c;
-
-/// The word at +0 (`00559450`), with JIP LN NVSE's null check.
-fn word_at_0(e: &mut Engine, at: u32) -> u32 {
-    if at == 0 {
-        return leaf::word_at_0_of_null(e);
-    }
-    e.mem.u32(at)
-}
 
 /// The word at +4 (`00726070`).
 fn word_at_4(e: &mut Engine, at: u32) -> u32 {
@@ -112,7 +89,7 @@ fn string_construct(e: &mut Engine, string: u32) {
 }
 
 /// `memset(at, 0, count)` (`00403d30` forwards to the runtime's `_memset`).
-fn zero_bytes(e: &mut Engine, at: u32, count: u32) {
+pub(super) fn zero_bytes(e: &mut Engine, at: u32, count: u32) {
     let mut i = 0;
     while i < count {
         e.mem.set_u8(at.wrapping_add(i), 0);
@@ -123,13 +100,6 @@ fn zero_bytes(e: &mut Engine, at: u32, count: u32) {
 /// The save/load singleton.
 fn save_load(e: &Engine) -> u32 {
     e.global::<u32>(SAVE_LOAD_GAME)
-}
-
-/// `__RTDynamicCast(004839c0(form), 0, 01183028, target, 0)`.
-fn cast_form(e: &mut Engine, form: u32, target: u32) -> u32 {
-    let object = e.call(FORM_CAST_SOURCE, &args![form]).u32();
-    e.call(DYNAMIC_CAST, &args![object, 0u32, FORM_TYPE, target, 0u32])
-        .u32()
 }
 
 // Typed from 0083d890
@@ -162,9 +132,6 @@ pub fn dialogue_response_default_constructor(
 }
 
 // Typed from 0083d420
-/// Unnamed (`thiscall`): the response's size in the older save format as a 16-bit value: the
-/// low bytes of the two string lengths ([`fn_0083d890`] on `cText` and `cVoice`) plus one
-/// each, plus 4 and 4 (`AX`).
 pub fn fn_0083d420(e: &mut Engine, this: Ptr<DialogueResponse>) -> u16 {
     let mut size = 0u16;
     for string in [0u32, 0x10] {
@@ -180,10 +147,6 @@ pub fn fn_0083d420(e: &mut Engine, this: Ptr<DialogueResponse>) -> u16 {
 }
 
 // Typed from 0083d490
-/// Unnamed (`thiscall`): saves the response the older way through the `TESSaveLoadGame` at
-/// `011de45c`: for `cText` and `cVoice` a length byte (the low byte of [`fn_0083d890`]) and,
-/// when not 0, that many characters (`00559450`, the string's characters); then `eEmotion` and
-/// `uiEmotion` (4 bytes each).
 pub fn fn_0083d490(e: &mut Engine, this: Ptr<DialogueResponse>) {
     e.with_stack(4, |e, length_at| {
         for string in [0u32, 0x10] {
@@ -330,19 +293,31 @@ pub fn dialogue_response_constructor(
 }
 
 // Typed from 0083d690
-/// `DialogueResponse::SaveGame` (engine map; `thiscall`, `RET 4`: the save buffer): saves
-/// `cText` and `cVoice` (their character pointers, `SaveString` with 0), `eEmotion` and
-/// `uiEmotion` (4 bytes each), `bUseEmotion` (1 byte), and the form ids of the two idles
-/// and the voice sound.
 pub fn dialogue_response_save_game(e: &mut Engine, this: Ptr<DialogueResponse>, buffer: u32) {
     for string in [0u32, 0x10] {
         let chars = word_at_0(e, this.addr().wrapping_add(string));
-        e.call(SAVE_STRING, &args![buffer, chars, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e70,
+            crate::save::savegame_buffer::save_string(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(chars),
+                0u32
+            )
+        );
     }
     for (offset, size) in [(8u32, 4u32), (0xc, 4), (0x24, 1)] {
-        e.call(
-            SAVE_DATA,
-            &args![buffer, this.addr().wrapping_add(offset), size, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(this.addr().wrapping_add(offset)),
+                crate::word_as(size),
+                0u32
+            )
         );
     }
     for field in [
@@ -351,7 +326,11 @@ pub fn dialogue_response_save_game(e: &mut Engine, this: Ptr<DialogueResponse>, 
         DialogueResponse::pVoiceSound,
     ] {
         let form = e.get(this, field);
-        e.call(SAVE_FORM_ID, &args![buffer, form, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5df0,
+            crate::save::refs::save_form_id(e, crate::word_as(buffer), crate::word_as(form), 0u32)
+        );
     }
 }
 
@@ -367,19 +346,40 @@ pub fn dialogue_response_load_game(e: &mut Engine, this: Ptr<DialogueResponse>, 
     let base = this.addr();
     e.with_stack(0x3ec, |e, text| {
         for string in [0u32, 0x10] {
-            e.call(LOAD_STRING, &args![buffer, text]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_49a0,
+                crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(text)
+                )
+            );
             e.call(STRING_SET_TEXT, &args![base + string, text, 0u32]);
         }
     });
     for (offset, size) in [(8u32, 4u32), (0xc, 4), (0x24, 1)] {
-        e.call(LOAD_DATA, &args![buffer, base + offset, size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(base + offset),
+                crate::word_as(size)
+            )
+        );
     }
     for (field, target) in [
         (DialogueResponse::pSpeakerIdle, IDLE_TYPE),
         (DialogueResponse::pListenIdle, IDLE_TYPE),
         (DialogueResponse::pVoiceSound, SOUND_TYPE),
     ] {
-        let form = e.call(LOAD_FORM_ID, &args![buffer]).u32();
+        let form = typed_call!(
+            crate::save::FAMILY,
+            0x0086_48a0,
+            crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+        );
         let cast = cast_form(e, form, target);
         e.set(this, field, cast);
     }

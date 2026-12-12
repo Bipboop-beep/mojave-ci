@@ -81,9 +81,6 @@ const MODIFIER_LOAD_GAME: u32 = 0x0093_79c0;
 const MODIFIER_LOAD_GAME_BUFFER: u32 = 0x0093_7c60;
 const MODIFIER_REVERT: u32 = 0x0093_7b30;
 const MODIFIER_REVERT_BUFFER: u32 = 0x0093_7d50;
-/// The save buffer's byte writer (with a last 0) and the load buffer's byte reader.
-const BUFFER_WRITE: u32 = 0x0086_5e50;
-const BUFFER_READ: u32 = 0x0086_4980;
 /// `ActorValue::CheckClampDamageModifier` (`cdecl`: owner, value, float; ST0).
 const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
 /// The free.
@@ -255,7 +252,17 @@ pub fn save_game_buffer(e: &mut Engine, this: Ptr, buffer: Ptr) {
         low_process::save_game_buffer(e, this, buffer)
     );
     let hour = this.addr().wrapping_add(LAST_PACKAGE_HOUR);
-    e.call(BUFFER_WRITE, &args![buffer, hour, 4u32, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(hour),
+            4u32,
+            0u32
+        )
+    );
     if e.mem.u32(buffer.addr().wrapping_add(0x17)) & MODIFIERS_CHANGED != 0 {
         e.call(
             MODIFIER_SAVE_GAME_BUFFER,
@@ -774,7 +781,16 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
         low_process::load_game_buffer(e, this, buffer)
     );
     let hour = this.addr().wrapping_add(LAST_PACKAGE_HOUR);
-    e.call(BUFFER_READ, &args![buffer, hour, 4u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(hour),
+            4u32
+        )
+    );
     if e.mem.u32(buffer.wrapping_add(0x17)) & MODIFIERS_CHANGED != 0 {
         e.call(
             MODIFIER_LOAD_GAME_BUFFER,

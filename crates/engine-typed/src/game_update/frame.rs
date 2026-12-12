@@ -67,19 +67,14 @@ const PLAYER_POSITION_REQUEST: u32 = 0x0093_bea0;
 const PLAYER_MENU_UPDATE: u32 = 0x0094_81d0;
 const PLAYER_FLY_CAMERA: u32 = 0x0094_66d0;
 const VATS_TIME_MULTIPLIER: u32 = 0x009c_8cc0;
-const TES_UPDATE_CURRENT_GRID_CELL: u32 = 0x0045_2580;
 const DATA_HANDLER_CELL_AT: u32 = 0x0046_1bc0;
 const CELL_IS_STATE_3: u32 = 0x0045_0fb0;
-const TES_LOAD_AREA: u32 = 0x0045_7d70;
 const CELL_ATTACH: u32 = 0x0054_8230;
 const CELL_ACOUSTIC_SPACE: u32 = 0x0054_7590;
 const ACCUMULATOR_REFRESH: u32 = 0x00b6_55b0;
 const PLAYER_WORLD_SPACE_REFRESH: u32 = 0x0057_5d70;
 const PROCESS_LISTS_UPDATE_THREADED: u32 = 0x0097_46c0;
 const PROCESS_LISTS_UPDATE: u32 = 0x0097_4420;
-const TES_STEP: u32 = 0x0045_3550;
-const TES_STEP_PAUSED: u32 = 0x0045_37c0;
-const PARTICLES_HOLDER: u32 = 0x0045_a190;
 const PARTICLES_UPDATE: u32 = 0x00c5_0610;
 /// The node update task's slot on the node (0xc0, `UpdateTransformAndBounds`).
 const NODE_UPDATE_DATA_SIZE: u32 = 12;
@@ -203,11 +198,30 @@ pub fn update_player(e: &mut Engine, this: u32) {
             )
         {
             let tes = e.mem.u32(TES_OBJECT);
-            e.call(TES_UPDATE_CURRENT_GRID_CELL, &args![tes, local, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_2580,
+                crate::cell_refs::tes::tes_update_current_grid_cell(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(local),
+                    1u8
+                )
+            );
             let tes = e.mem.u32(TES_OBJECT);
             if typed_call!(FAMILY, 0x0045_1530, tes_running_cell_tests(e, tes)) {
                 let tes = e.mem.u32(TES_OBJECT);
-                e.call(TES_LOAD_AREA, &args![tes, 0u32, 0u32, 0u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_7d70,
+                    crate::cell_refs::tes_p2::fn_00457d70(
+                        e,
+                        crate::word_as(tes),
+                        0u8,
+                        engine_core::Ptr::new(0),
+                        0u8
+                    )
+                );
             }
         }
         typed_call!(FAMILY, 0x0086_fba0, set_attaching(e, 1));
@@ -264,7 +278,16 @@ pub fn update_current_grid_cell(e: &mut Engine, this: u32) {
     }
     let position = e.mem.u32(PLAYER).wrapping_add(REFERENCE_POSITION);
     let tes = e.mem.u32(TES_OBJECT);
-    e.call(TES_UPDATE_CURRENT_GRID_CELL, &args![tes, position, 1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_2580,
+        crate::cell_refs::tes::tes_update_current_grid_cell(
+            e,
+            crate::word_as(tes),
+            crate::word_as(position),
+            1u8
+        )
+    );
     let tes = e.mem.u32(TES_OBJECT);
     if !typed_call!(FAMILY, 0x0045_1530, tes_running_cell_tests(e, tes)) {
         return;
@@ -301,10 +324,18 @@ pub fn update_process_lists(e: &mut Engine, this: u32) {
     if processors(e) == 1 && !flag(e, IN_MENU) {
         let scaled = x87_quiet_bits(e.mem.u32(SCALED_SECONDS));
         let tes = e.mem.u32(TES_OBJECT);
-        e.call(TES_STEP, &args![tes, scaled]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_3550,
+            crate::cell_refs::tes::fn_00453550(e, crate::word_as(tes), crate::word_as(scaled))
+        );
     } else {
         let tes = e.mem.u32(TES_OBJECT);
-        e.call(TES_STEP_PAUSED, &args![tes]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_37c0,
+            crate::cell_refs::tes::tes_update_cell_main_thread(e, crate::word_as(tes))
+        );
     }
     let scaled = f32::from_bits(x87_quiet_bits(e.mem.u32(SCALED_SECONDS)));
     e.with_stack(NODE_UPDATE_DATA_SIZE, |e, data| {
@@ -314,7 +345,11 @@ pub fn update_process_lists(e: &mut Engine, this: u32) {
             update_data_new(e, data.addr(), scaled, 1, 0)
         );
         // `0045a190` reads no word; the record's address is `00c50610`'s.
-        let holder = e.call(PARTICLES_HOLDER, &args![]).u32();
+        let holder = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_a190,
+            crate::cell_refs::tes_p2::fn_0045a190(e)
+        );
         e.call(PARTICLES_UPDATE, &args![holder, data]);
     });
 }

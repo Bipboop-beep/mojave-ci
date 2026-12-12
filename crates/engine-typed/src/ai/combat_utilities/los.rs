@@ -26,15 +26,9 @@ const COS_4E4470: u32 = 0x004e_4470;
 const SIN_4E44B0: u32 = 0x004e_44b0;
 const FLAG_TEST_4FD420: u32 = 0x004f_d420;
 const CELL_PICK: u32 = 0x0055_3ee0;
-const TAN_57DD70: u32 = 0x0057_dd70;
-const FILTER_SET_HIGH_HALF: u32 = 0x0059_ce80;
-const PICK_DATA_SET_RAY_COLLECTOR: u32 = 0x0059_ceb0;
-const LOS_COLLECTOR_DESTRUCT: u32 = 0x0059_cee0;
 const COS_5B9E80: u32 = 0x005b_9e80;
 const COLLECTOR_BASE_CONSTRUCT: u32 = 0x0062_a220;
 const COLLECTOR_INIT: u32 = 0x0062_a3b0;
-const ATAN_755660: u32 = 0x0075_5660;
-const PROJECTILE_GRAVITY: u32 = 0x0096_6980;
 const PROJECTILE_VALUE_9669C0: u32 = 0x0096_69c0;
 const PROJECTILE_PICK: u32 = 0x009c_0d80;
 
@@ -117,7 +111,11 @@ fn projectile_los_segment(
 
 /// Computes `projectile_gravity * GRAVITY_FACTOR` using x87 multiplication and rounds to `f32` bits.
 fn scaled_projectile_gravity_bits(e: &mut Engine, projectile: Ptr) -> u32 {
-    let raw = e.call(PROJECTILE_GRAVITY, &args![projectile]).f64();
+    let raw = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0096_6980,
+        crate::ai::playercharacter_p3::fn_00966980(e, crate::word_as(projectile))
+    ));
     x87_store32(x87_mul(raw, x87_m32(e.mem.u32(GRAVITY_FACTOR))))
 }
 
@@ -162,7 +160,15 @@ pub fn calculate_projectile_los(
             super::super::movement::controller_word(e, attacker, local(0x1c))
         );
         let group = e.call(FILTER_HIGH_HALF, &args![attacker_filter]).u32();
-        e.call(FILTER_SET_HIGH_HALF, &args![filter, group]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_ce80,
+            crate::scripts::conditions::fn_0059ce80(
+                e,
+                crate::word_as(filter),
+                crate::word_as(group)
+            )
+        );
         let gravity_bits = if projectile.is_null() {
             0u32
         } else {
@@ -264,7 +270,11 @@ pub fn calculate_projectile_los(
                 x87_store32(x87_mul(cos_yaw, x87_m32(e.mem.u32(local(0x464))))),
             );
             let pitch_arg = f32::from_bits(x87_quiet_bits(e.mem.u32(local(0x448))));
-            let tan_pitch = e.call(TAN_57DD70, &args![pitch_arg]).f32();
+            let tan_pitch = typed_call!(
+                crate::forms::FAMILY,
+                0x0057_dd70,
+                crate::forms::fallout_shared::sqrt_estimate(e, crate::word_as(pitch_arg))
+            );
             e.mem
                 .set_u32(local(0x470), x87_quiet_bits(tan_pitch.to_bits()));
             let cos_pitch = e.call(COS_4E4470, &args![pitch_arg]).f32();
@@ -694,7 +704,15 @@ pub fn calculate_los(
             0x009a_7bc0,
             construct_los_collector(e, Ptr::new(collector), layer, Ptr::new(filter))
         );
-        e.call(PICK_DATA_SET_RAY_COLLECTOR, &args![pick, collector]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_ceb0,
+            crate::scripts::conditions::fn_0059ceb0(
+                e,
+                crate::word_as(pick),
+                crate::word_as(collector)
+            )
+        );
         let word = typed_call!(
             FAMILY,
             0x0093_1ed0,
@@ -726,7 +744,11 @@ pub fn calculate_los(
             0x0048_3710,
             dispatch::refs::nothing_1(e, NO_OP_OBJECT)
         );
-        e.call(LOS_COLLECTOR_DESTRUCT, &args![collector]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_cee0,
+            crate::scripts::conditions::fn_0059cee0(e, crate::word_as(collector))
+        );
         clear
     })
 }
@@ -815,7 +837,12 @@ pub fn compute_ballistic_angle(
         )
     };
     let slope_quiet = f32::from_bits(x87_quiet_bits(slope.to_bits()));
-    e.call(ATAN_755660, &args![slope_quiet]).f32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::interface::FAMILY,
+        0x0075_5660,
+        crate::interface::companion_wheel_menu::fn_00755660(e, crate::word_as(slope_quiet))
+    ))
+    .f32()
 }
 
 // Typed from 009a7d50
@@ -909,7 +936,11 @@ pub fn compute_projectile_time(
             );
             time_speed_bits = x87_store32(raw);
         }
-        let gravity_raw = e.call(PROJECTILE_GRAVITY, &args![projectile]).f64();
+        let gravity_raw = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0096_6980,
+            crate::ai::playercharacter_p3::fn_00966980(e, crate::word_as(projectile))
+        ));
         if !parity_even(fcom(gravity_raw, zero), 0x44) {
             let distance = typed_call!(
                 pathing::FAMILY,
@@ -968,7 +999,11 @@ pub fn compute_projectile_max_range(e: &mut Engine, projectile: Ptr, speed: f32)
     if typed_call!(FAMILY, 0x009a_7f80, is_projectile_lobbed(e, projectile)) {
         return range;
     }
-    let gravity_raw = e.call(PROJECTILE_GRAVITY, &args![projectile]).f64();
+    let gravity_raw = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0096_6980,
+        crate::ai::playercharacter_p3::fn_00966980(e, crate::word_as(projectile))
+    ));
     let gravity_bits = x87_store32(gravity_raw);
     let zero = f64::from_bits(e.mem.u64(DOUBLE_ZERO));
     if !parity_even(fcom(x87_load32(gravity_bits), zero), 0x41) {

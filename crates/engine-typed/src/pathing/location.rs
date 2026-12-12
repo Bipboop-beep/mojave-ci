@@ -40,7 +40,6 @@ const BOUNDS_CONTAIN: u32 = 0x0069_bea0;
 const BOUNDS_OFFSET_TO: u32 = 0x0069_c070;
 /// `NavMesh::FindInterectingEdge2` (`00698160`) and the `NiPointer` mesh test (`00458b50`).
 const NAV_MESH_FIND_INTERSECTING_EDGE: u32 = 0x0069_8160;
-const NI_POINTER_HAS_MESH: u32 = 0x0045_8b50;
 /// `NiPoint3::operator*` by a scale (`0045bb20`, `thiscall(point, out, scale)`).
 const POINT_SCALE: u32 = 0x0045_bb20;
 /// `BSSimpleArray`s: add a value by address (`007cb2e0`), copy into another array (`006e5330`),
@@ -68,17 +67,8 @@ const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7490;
 const GET_POSITION: u32 = 0x005c_3420;
 /// `sprintf_s(buffer, size, format, ...)`.
 const FORMAT_TEXT: u32 = 0x0040_6d00;
-/// Save and load: `SaveGame(buffer, data, size, 0)` (`00865e50`), `SaveFormID(id, 0)`
-/// (`00865db0`), `SaveFormID_ov2(form, 0)` (`00865df0`); `LoadGame(buffer, data, size)`
-/// (`00864980`), `LoadFormID_ov2(buffer, &id)` (`008648e0`), `LoadFormID(buffer)` (`008648a0`).
-const SAVE_BYTES: u32 = 0x0086_5e50;
 const SAVE_FORM_ID: u32 = 0x0086_5db0;
 const SAVE_FORM: u32 = 0x0086_5df0;
-const LOAD_BYTES: u32 = 0x0086_4980;
-const LOAD_FORM_ID: u32 = 0x0086_48e0;
-const LOAD_FORM: u32 = 0x0086_48a0;
-/// `TES::GetNavMeshInfoMap` (`0045af00`), `TESForm` lookup (`004839c0`), `__RTDynamicCast`.
-const TES_NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 const LOOK_UP_FORM: u32 = 0x0048_39c0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The run-time type descriptors of the load's dynamic casts.
@@ -1163,7 +1153,12 @@ pub fn resolve_closest(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
                 e.set(this, PathingLocation::triangle, triangle);
                 return Some(true);
             }
-            if e.call(NI_POINTER_HAS_MESH, &args![slot]).u32() == 0 {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8b50,
+                crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(slot))
+            ) == 0
+            {
                 return Some(false);
             }
             let (distance, height_difference) = e.with_stack(0x30, |e, temp| {
@@ -1567,7 +1562,17 @@ pub fn within(
 /// (0 if none), the cell and worldspace as form ids, the key (4 bytes), the triangle (2), the
 /// flags (1) and a byte that says whether a candidate list is held.
 pub fn save_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
-    e.call(SAVE_BYTES, &args![buffer, position(this), 0x0cu32, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(position(this)),
+            0x0cu32,
+            0u32
+        )
+    );
     let info = e.get(this, PathingLocation::info);
     let id = if info != 0 {
         // `NavMeshInfo::NavMeshID` (Xbox PDB) +0x00, read by `00559450`.
@@ -1580,37 +1585,53 @@ pub fn save_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
     e.call(SAVE_FORM, &args![buffer, cell, 0u32]);
     let world_space = e.get(this, PathingLocation::world_space);
     e.call(SAVE_FORM, &args![buffer, world_space, 0u32]);
-    e.call(
-        SAVE_BYTES,
-        &args![
-            buffer,
-            this.byte_add(PathingLocation::cell_key.off),
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(PathingLocation::cell_key.off)),
             4u32,
             0u32
-        ],
+        )
     );
-    e.call(
-        SAVE_BYTES,
-        &args![
-            buffer,
-            this.byte_add(PathingLocation::triangle.off),
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(PathingLocation::triangle.off)),
             2u32,
             0u32
-        ],
+        )
     );
-    e.call(
-        SAVE_BYTES,
-        &args![
-            buffer,
-            this.byte_add(PathingLocation::flags.off),
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(PathingLocation::flags.off)),
             1u32,
             0u32
-        ],
+        )
     );
     let has_list = e.get(this, PathingLocation::unknown_14) != 0;
     e.with_stack(4, |e, flag| {
         e.mem.set_u8(flag.addr(), has_list as u8);
-        e.call(SAVE_BYTES, &args![buffer, flag, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(flag),
+                1u32,
+                0u32
+            )
+        );
     });
 }
 
@@ -1621,13 +1642,35 @@ pub fn save_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
 /// set, the candidate list is recomputed from the worldspace and key, or from the cell if there is
 /// one.
 pub fn load_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
-    e.call(LOAD_BYTES, &args![buffer, position(this), 0x0cu32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(position(this)),
+            0x0cu32
+        )
+    );
     let id = e.with_stack(4, |e, out| {
-        e.call(LOAD_FORM_ID, &args![buffer, out]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_48e0,
+            crate::save::load_game_buffer::load_form_id_into(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(out)
+            )
+        );
         e.mem.u32(out.addr())
     });
     let tes: u32 = e.global(TES_SINGLETON);
-    let map = e.call(TES_NAV_MESH_INFO_MAP, &args![tes]).u32();
+    let map = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_af00,
+        crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+    )
+    .addr();
     let info = typed_call!(
         FAMILY,
         0x0069_3d70,
@@ -1638,7 +1681,11 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
         (PathingLocation::cell, TYPE_CELL),
         (PathingLocation::world_space, TYPE_WORLD_SPACE),
     ] {
-        let form_id = e.call(LOAD_FORM, &args![buffer]).u32();
+        let form_id = typed_call!(
+            crate::save::FAMILY,
+            0x0086_48a0,
+            crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+        );
         let form = e.call(LOOK_UP_FORM, &args![form_id]).u32();
         let cast = e
             .call(
@@ -1648,21 +1695,48 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
             .u32();
         e.set(this, field, cast);
     }
-    e.call(
-        LOAD_BYTES,
-        &args![buffer, this.byte_add(PathingLocation::cell_key.off), 4u32],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(PathingLocation::cell_key.off)),
+            4u32
+        )
     );
-    e.call(
-        LOAD_BYTES,
-        &args![buffer, this.byte_add(PathingLocation::triangle.off), 2u32],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(PathingLocation::triangle.off)),
+            2u32
+        )
     );
     e.set(this, PathingLocation::triangle, NO_TRIANGLE);
-    e.call(
-        LOAD_BYTES,
-        &args![buffer, this.byte_add(PathingLocation::flags.off), 1u32],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(PathingLocation::flags.off)),
+            1u32
+        )
     );
     let has_list = e.with_stack(4, |e, flag| {
-        e.call(LOAD_BYTES, &args![buffer, flag, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(flag),
+                1u32
+            )
+        );
         e.mem.u8(flag.addr()) != 0
     });
     if has_list {

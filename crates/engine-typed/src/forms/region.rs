@@ -30,7 +30,6 @@ const LIST_HEAD: u32 = 4;
 const OWNS_ITEMS: u32 = 0xc;
 const LIST_VALUE: u32 = 0x10;
 const GRASS_LIST_SIZE: u32 = 0x14;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const WEATHER_LIST_CONSTRUCT: u32 = 0x0058_22c0;
 const SET_OVERRIDE: u32 = 0x004f_15a0;
 const DELETE_FLAG: u32 = 1;
@@ -143,11 +142,8 @@ const POINT_LIST_RANGE: u32 = 0x20;
 const POINT_LIST_COUNT: u32 = 0x24;
 const BOUND_MIN: u32 = 0x0101_6970;
 const BOUND_MAX: u32 = 0x0101_5f5c;
-const UNITIZE_GET_LENGTH: u32 = 0x0045_7910;
 const VECTOR_SIZE: u32 = 12;
 const GRASS_DATA_SIZE: u32 = 12;
-const IS_IMPOSTER: u32 = 0x0056_4f00;
-const SET_IMPOSTER: u32 = 0x0056_4f40;
 const IMPOSTER_WARNING: u32 = 0x0102_3bf0;
 const WARNING_CATEGORY: u32 = 0xe;
 const ROOT_SLOT: u32 = 0x1d0;
@@ -205,7 +201,6 @@ const POINT_INDEX_CHUNK: u32 = 0x494c_5052;
 const POINT_CAPACITY_STEP: u32 = 0x400;
 const TRIVIAL_CONSTRUCT: u32 = 0x0068_15c0;
 const INVALID_GRASS_DATA: u32 = 0x0102_3b50;
-const LOADING_HOLDER: u32 = 0x0074_0940;
 const HAS_FORM_NAME: u32 = 0x0047_4cb0;
 const GRASS_FORM_TYPE: u32 = 0x24;
 const LAND_TEXTURE_TYPE: u32 = 0x12;
@@ -546,7 +541,14 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             | DATA_OBJECT_TYPE_CHUNK
             | GRASS_CHUNK
             | WEATHER_CHUNK => {
-                let manager = e.call(LOADING_HOLDER, &args![e.global::<u32>(TES)]).u32();
+                let manager = typed_call!(
+                    crate::interface::FAMILY,
+                    0x0074_0940,
+                    crate::interface::caravan_menu::fn_00740940(
+                        e,
+                        crate::word_as(e.global::<u32>(TES))
+                    )
+                );
                 e.vcall(manager, DATA_LOAD_SLOT, &args![file, this]);
             }
             _ => {}
@@ -1079,7 +1081,11 @@ pub fn default_full_mask(e: &mut Engine) -> Ptr {
 
 fn loading_region(e: &mut Engine) -> u32 {
     let handler = e.global::<u32>(TES);
-    let holder = e.call(LOADING_HOLDER, &args![handler]).u32();
+    let holder = typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0940,
+        crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler))
+    );
     e.vcall(holder, 0, &[]).u32()
 }
 
@@ -1106,8 +1112,18 @@ pub fn load_grass_object(e: &mut Engine, this: Ptr, record: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), GRASS_OBJECT_VTABLE);
     let handler = e.global::<u32>(TES);
     let mut resolved = None;
-    if handler != 0 && e.call(LOADING_HOLDER, &args![handler]).u32() != 0 {
-        let holder = e.call(LOADING_HOLDER, &args![handler]).u32();
+    if handler != 0
+        && typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0940,
+            crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler))
+        ) != 0
+    {
+        let holder = typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0940,
+            crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler))
+        );
         if e.vcall(holder, 0, &[]).u32() != 0 {
             let region = loading_region(e);
             resolved = Some(e.with_stack(SECOND_WORD, |e, id| {
@@ -1829,8 +1845,16 @@ pub fn set_imposter_visible(e: &mut Engine, reference: Ptr, visible: u8, force: 
         return;
     }
     let r = reference.addr();
-    if !e.call(IS_IMPOSTER, &args![reference]).bool() {
-        e.call(SET_IMPOSTER, &args![reference, 1u32]);
+    if !typed_call!(
+        crate::forms::FAMILY,
+        0x0056_4f00,
+        crate::forms::fallout_shared::extra_flag_2(e, crate::word_as(reference))
+    ) {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0056_4f40,
+            crate::forms::fallout_shared::set_extra_flag_2(e, crate::word_as(reference), 1u8)
+        );
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, r));
         let name = e.vcall(r, FORM_TEXT_SLOT, &args![]).u32();
         e.call(
@@ -2415,7 +2439,11 @@ pub fn segments_intersect(e: &mut Engine, p0: Ptr, p1: Ptr, p2: Ptr, p3: Ptr) ->
 
 // Typed from 004f7680
 pub fn construct_point_list(e: &mut Engine, this: Ptr, kind: u8) -> Ptr {
-    e.call(LIST_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this))
+    );
     for offset in [POINT_LIST_MIN, POINT_LIST_MAX] {
         typed_call!(
             leaf::FAMILY,
@@ -2468,7 +2496,11 @@ pub fn vector_angle(e: &mut Engine, x: f32, y: f32, z: f32) -> f32 {
             e.mem
                 .set_u32(point.addr().wrapping_add(offset), value.to_bits());
         }
-        let length = native::to_float(e.call(UNITIZE_GET_LENGTH, &args![point]).f64());
+        let length = native::to_float(f64::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7910,
+            crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(point))
+        )));
         let unit_z = f32::from_bits(e.mem.u32(point.addr().wrapping_add(POINT_SIZE)));
         let ratio = if native::float_precision() {
             unit_z / length
@@ -2494,7 +2526,11 @@ fn discard_region_pairs(e: &mut Engine) {
 
 // Typed from 004f6320
 pub fn construct_region_list(e: &mut Engine, this: Ptr, owns: u8) -> Ptr {
-    e.call(LIST_CONSTRUCT, &args![this.byte_add(LIST_HEAD)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.byte_add(LIST_HEAD)))
+    );
     e.mem.set_u32(this.addr(), REGION_LIST_VTABLE);
     e.mem.set_u8(this.addr().wrapping_add(OWNS_ITEMS), owns);
     if owns != 0 {
@@ -3002,7 +3038,11 @@ pub fn copy_construct_imposter_data(e: &mut Engine, this: Ptr, source: Ptr) -> P
     typed_call!(FAMILY, 0x004f_1460, copy_construct_data(e, this, source));
     e.mem.set_u32(this.addr(), IMPOSTER_VTABLE);
     let list = this.addr().wrapping_add(DATA_LIST);
-    e.call(LIST_CONSTRUCT, &args![list]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
+    );
     let list = typed_call!(
         extra_data::FAMILY,
         0x0041_3f40,
@@ -3074,7 +3114,11 @@ pub fn clear_masks(e: &mut Engine) {
 
 // Typed from 004f3330
 pub fn construct_data_list(e: &mut Engine, this: Ptr, owns: u32) -> Ptr {
-    e.call(LIST_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this))
+    );
     e.mem.set_u8(
         this.addr().wrapping_add(DATA_LIST_OWNS),
         owns.to_le_bytes()[0],
@@ -3377,7 +3421,14 @@ pub fn load_data(e: &mut Engine, this: Ptr, source: Ptr) -> bool {
 
 // Typed from 004f5db0
 pub fn construct_grass_list(e: &mut Engine, this: Ptr, owns_items: u8) -> Ptr {
-    e.call(LIST_CONSTRUCT, &args![this.addr().wrapping_add(LIST_HEAD)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(this.addr().wrapping_add(LIST_HEAD))
+        )
+    );
     e.mem.set_u32(this.addr(), GRASS_LIST_VTABLE);
     e.mem
         .set_u8(this.addr().wrapping_add(OWNS_ITEMS), owns_items);
@@ -3409,7 +3460,14 @@ pub fn construct_grass_data(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn construct_imposter_data(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x004f_1400, construct_data(e, this));
     e.mem.set_u32(this.addr(), IMPOSTER_VTABLE);
-    e.call(LIST_CONSTRUCT, &args![this.addr().wrapping_add(DATA_LIST)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(this.addr().wrapping_add(DATA_LIST))
+        )
+    );
     this
 }
 
@@ -3616,10 +3674,21 @@ pub fn copy_map_data(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 004f43c0
 pub fn construct_sound_members(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(LIST_CONSTRUCT, &args![this.addr().wrapping_add(SOUND_LIST)]);
-    e.call(
-        LIST_CONSTRUCT,
-        &args![this.addr().wrapping_add(INCIDENTAL_SOUND_LIST)],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(this.addr().wrapping_add(SOUND_LIST))
+        )
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(this.addr().wrapping_add(INCIDENTAL_SOUND_LIST))
+        )
     );
     this
 }

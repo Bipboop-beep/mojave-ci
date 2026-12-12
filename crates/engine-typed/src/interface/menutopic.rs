@@ -9,6 +9,12 @@
 //! place, the family's own functions are called with `typed_call!`, and every other call the
 //! exe makes stays a call by address, in the exe's order.
 
+use super::conversation::node_next;
+use super::conversation::setting_byte_address;
+use super::dialogue_item::cast_form;
+use super::dialogue_item::word_at_0;
+use super::dialogue_item::word_at_28;
+use super::dialogue_response::zero_bytes;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
@@ -48,16 +54,8 @@ layout! {
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_ADD: u32 = 0x0090_5820;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-/// The list destructor `0046ffb0`, the topic list's item destructor `00470470` and scalar
-/// deleting destructor `004702f0`.
-const LIST_DESTRUCTOR: u32 = 0x0046_ffb0;
-const TOPIC_LIST_CLEAR: u32 = 0x0047_0470;
-const TOPIC_LIST_DELETE: u32 = 0x0047_02f0;
 /// `0083fd60`: sorts a topic list.
 const TOPIC_LIST_SORT: u32 = 0x0083_fd60;
-/// The allocator `00401000` and the free `00401030`.
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
 /// The `MenuTopic` destructor body `0083dec0` and constructor `0083db00`.
 const MENU_TOPIC_DESTRUCTOR: u32 = 0x0083_dec0;
 const MENU_TOPIC_CONSTRUCTOR: u32 = 0x0083_db00;
@@ -78,8 +76,6 @@ const GET_MATCHING_INFO: u32 = 0x0061_a760;
 const FIND_MATCHING_INFO: u32 = 0x0061_a790;
 /// `00619d00` (the info's quest).
 const INFO_QUEST: u32 = 0x0061_9d00;
-/// `00965250` and the `float` it is given (`0107dd24`).
-const SET_FLOAT_VALUE: u32 = 0x0096_5250;
 const GREETING_FLOAT: u32 = 0x0107_dd24;
 /// `0055d520`: the reference's name, for the message.
 const REFERENCE_NAME: u32 = 0x0055_d520;
@@ -90,24 +86,17 @@ const NO_GREETING_FORMAT: u32 = 0x0107_dce4;
 const MENU_TOPIC_FLAG: u32 = 0x0062_f2f0;
 /// `009e32d0` then `00413f40`: the info's topic list.
 const INFO_OBJECT: u32 = 0x009e_32d0;
-const OBJECT_LIST: u32 = 0x0041_3f40;
 /// `00464e30` on the player: the player's topic list.
 const PLAYER_TOPIC_LIST: u32 = 0x0046_4e30;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `__RTDynamicCast` (`00ec43fb`) from `011841cc` to `011846d4`.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_41cc;
 const CAST_TARGET_TYPE: u32 = 0x0118_46d4;
-/// `0087f510`: a byte of the cast speaker.
-const SPEAKER_CAST_FLAG: u32 = 0x0087_f510;
 /// The setting `011d0dc8` (its value's address through `0043d4d0`, done in place): the limit
 /// the player's kind value is compared with.
 const DIALOGUE_SETTING: u32 = 0x011d_0dc8;
 /// `005d43c0`: the speaker's extra data list; `0042df90` and `0042dee0` on it.
 const EXTRA_LIST: u32 = 0x005d_43c0;
-const GENERAL_TOPIC: u32 = 0x0042_df90;
-const SET_INFO_GENERAL_TOPIC: u32 = 0x0042_dee0;
 /// The `MenuTopicManager` singleton (`011ddde4`).
 const MANAGER_SINGLETON: u32 = 0x011d_dde4;
 /// `00526ae0`: a `float` in ST0 (the menu topic's sort value).
@@ -129,10 +118,6 @@ const INFO_CHALLENGE: u32 = 0x0061_f2b0;
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef50;
 const CHALLENGE_CHANCE: u32 = 0x0064_8ea0;
 const CHALLENGE_VALUE: u32 = 0x0064_8f60;
-/// `00487f50`: a random number.
-const RANDOM_NUMBER: u32 = 0x0048_7f50;
-/// `008041a0` (an info's level) and `006705b0` (the experience points).
-const INFO_LEVEL: u32 = 0x0080_41a0;
 const EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 /// `004d5c60`: increments a misc stat.
 const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
@@ -140,7 +125,6 @@ const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 const NO_FAILURE_INFO_MESSAGE: u32 = 0x0107_dd28;
 const INFO_CHALLENGE_DONE: u32 = 0x0061_f220;
 const INFO_REMOVE_FLAG: u32 = 0x0061_aef0;
-const SPEAKER_SET_INFO: u32 = 0x0093_5920;
 /// `00905330`: removes an item from a list.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 
@@ -153,7 +137,6 @@ const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_READ: u32 = 0x0085_79e0;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-const SAVING_FORM: u32 = 0x004f_d3e0;
 /// The setting at `011de4e8` (its value's address through `00408d60`, done in place).
 const REPORT_SIZE_SETTING: u32 = 0x011d_e4e8;
 /// The source file (`0107dd88`) and the messages: the save size, the save, the block size, the
@@ -172,25 +155,11 @@ const OVERRUN_MESSAGE: u32 = 0x0101_54a0;
 const UNDERRUN_MESSAGE: u32 = 0x0101_5440;
 /// The block tag `"KOLB"` read as a word.
 const BLOCK_TAG: u32 = 0x424c_4f4b;
-/// `strlen` (`0044a670`), `memset` (`00403d30`) and the string setters `004037f0` and
-/// `00438390`.
-const STRLEN: u32 = 0x0044_a670;
 const STRING_SET_WITH_LENGTH: u32 = 0x0040_37f0;
 const STRING_SET: u32 = 0x0043_8390;
-/// `004839c0` (a form's cast source) and the type descriptors: the source `01183028` and the
-/// targets quest (`01186500`), topic (`01184720`) and info (`01184738`).
-const FORM_CAST_SOURCE: u32 = 0x0048_39c0;
-const FORM_TYPE: u32 = 0x0118_3028;
 const QUEST_TYPE: u32 = 0x0118_6500;
 const TOPIC_TYPE: u32 = 0x0118_4720;
 const INFO_TYPE: u32 = 0x0118_4738;
-/// The save buffer's writers and readers.
-const SAVE_STRING: u32 = 0x0086_5e70;
-const SAVE_DATA: u32 = 0x0086_5e50;
-const SAVE_FORM_ID: u32 = 0x0086_5df0;
-const LOAD_STRING: u32 = 0x0086_49a0;
-const LOAD_DATA: u32 = 0x0086_4980;
-const LOAD_FORM_ID: u32 = 0x0086_48a0;
 /// The security cookie (`011c16bc`) and `__security_check_cookie` (`00ec408c`).
 const SECURITY_COOKIE: u32 = 0x011c_16bc;
 const SECURITY_CHECK_COOKIE: u32 = 0x00ec_408c;
@@ -212,11 +181,6 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(node)
 }
 
-/// The next node (`00726070`: the word at +4).
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    e.mem.u32(node.wrapping_add(4))
-}
-
 /// Whether a list is empty (`008256d0`: both its words zero, +4 read first).
 fn list_is_empty(e: &mut Engine, list: u32) -> bool {
     e.mem.u32(list.wrapping_add(4)) == 0 && e.mem.u32(list) == 0
@@ -231,14 +195,6 @@ fn list_contains(e: &mut Engine, list: u32, wanted: u32) -> bool {
     node != 0
 }
 
-/// The word at +0 of `at` (`00559450`; null goes through JIP LN's check or reads address 0).
-fn word_at_0(e: &mut Engine, at: u32) -> u32 {
-    if at == 0 {
-        return leaf::word_at_0_of_null(e);
-    }
-    e.mem.u32(at)
-}
-
 /// The word at +0xc (`0084e3a0`), at +0x18 (`009611e0`) and at +0x28 (`0045cd60`).
 fn word_at_c(e: &mut Engine, at: u32) -> u32 {
     e.mem.u32(at.wrapping_add(0xc))
@@ -246,10 +202,6 @@ fn word_at_c(e: &mut Engine, at: u32) -> u32 {
 
 fn word_at_18(e: &mut Engine, at: u32) -> u32 {
     e.mem.u32(at.wrapping_add(0x18))
-}
-
-fn word_at_28(e: &mut Engine, at: u32) -> u32 {
-    e.mem.u32(at.wrapping_add(0x28))
 }
 
 /// The 8-byte list's constructor (`0096a2d0`): two zero words. Returns the block.
@@ -282,16 +234,6 @@ fn setting_float_address(e: &mut Engine, at: u32) -> u32 {
     }
 }
 
-/// A setting's byte address (`00408d60`): its +4, or the zeroed scratch byte.
-fn setting_byte_address(e: &mut Engine, at: u32) -> u32 {
-    if at == 0 {
-        e.mem.set_u8(SCRATCH_SETTING, 0);
-        SCRATCH_SETTING
-    } else {
-        at.wrapping_add(4)
-    }
-}
-
 /// The save position (`00825c00`: the timer's word at +0x14), the form being loaded
 /// (`004fd3c0`: +0x84) and the save version byte (`008df040`: +0x80).
 fn save_position(e: &mut Engine, saver: u32) -> u32 {
@@ -304,15 +246,6 @@ fn loading_form(e: &mut Engine, loader: u32) -> u32 {
 
 fn save_version(e: &mut Engine, loader: u32) -> u8 {
     e.mem.u8(loader.wrapping_add(0x80))
-}
-
-/// `memset(at, 0, count)` (`00403d30` forwards to the runtime's `_memset`).
-fn zero_bytes(e: &mut Engine, at: u32, count: u32) {
-    let mut i = 0;
-    while i < count {
-        e.mem.set_u8(at.wrapping_add(i), 0);
-        i += 1;
-    }
 }
 
 /// Whether the current topic node is set and holds a topic.
@@ -336,13 +269,6 @@ fn save_load(e: &Engine) -> u32 {
     e.global::<u32>(SAVE_LOAD_GAME)
 }
 
-/// `__RTDynamicCast(004839c0(form), 0, 01183028, target, 0)`.
-fn cast_form(e: &mut Engine, form: u32, target: u32) -> u32 {
-    let object = e.call(FORM_CAST_SOURCE, &args![form]).u32();
-    e.call(DYNAMIC_CAST, &args![object, 0u32, FORM_TYPE, target, 0u32])
-        .u32()
-}
-
 /// Whether the setting at `011de4e8` is set (the byte at the address `00408d60` gives).
 fn reporting_sizes(e: &mut Engine) -> bool {
     let value = setting_byte_address(e, REPORT_SIZE_SETTING);
@@ -354,19 +280,24 @@ fn reporting_sizes(e: &mut Engine) -> bool {
 /// the word at +5, line, file)`; without, `Error(message, size, line, file)`.
 fn report_size(e: &mut Engine, size: u32, line: u32, form_message: u32, message: u32) {
     let saver = save_load(e);
-    let form = e.call(SAVING_FORM, &args![saver]).u32();
+    let form = typed_call!(
+        crate::multibound::FAMILY,
+        0x004f_d3e0,
+        crate::multibound::getters::world_space(e, crate::word_as(saver))
+    );
     if form != 0 {
         let id = e.mem.u32(form);
-        let object = e.call(FORM_CAST_SOURCE, &args![id]).u32();
+        let object = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let flags = e.mem.u32(form + 5);
         let name = e.vcall(object, 0x130, &args![]).u32();
         let id = e.mem.u32(form);
-        e.call(
-            0x0040_fbe0,
-            &args![form_message, size, id, name, flags, line, SOURCE_FILE],
-        );
+        typed_call!(engine_core::typed::leaf::FAMILY, 0x0040_fbe0, engine_core::typed::leaf::nothing(e); words form_message, size, id, name, flags, line, SOURCE_FILE);
     } else {
-        e.call(0x0040_fbe0, &args![message, size, line, SOURCE_FILE]);
+        typed_call!(engine_core::typed::leaf::FAMILY, 0x0040_fbe0, engine_core::typed::leaf::nothing(e); words message, size, line, SOURCE_FILE);
     }
 }
 
@@ -378,7 +309,11 @@ fn report_load(e: &mut Engine, line: u32, form_message: u32, message: u32) {
     let form = loading_form(e, loader);
     if form != 0 {
         let id = e.mem.u32(form);
-        let object = e.call(FORM_CAST_SOURCE, &args![id]).u32();
+        let object = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let flags = e.mem.u32(form + 5);
         let version = u32::from(e.mem.u8(form + 9));
         let name = e.vcall(object, 0x130, &args![]).u32();
@@ -401,7 +336,11 @@ fn report_load(e: &mut Engine, line: u32, form_message: u32, message: u32) {
 pub fn fn_00425ff0(e: &mut Engine, this: Ptr<MenuTopic>, flags: u32) -> Ptr<MenuTopic> {
     e.call(MENU_TOPIC_DESTRUCTOR, &args![this]);
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -441,7 +380,11 @@ pub fn menu_topic_manager_destructor(e: &mut Engine, this: Ptr<MenuTopicManager>
         0x0083_e230,
         menu_topic_manager_clear_data(e, this)
     );
-    e.call(LIST_DESTRUCTOR, &args![this.addr() + 4]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(this.addr() + 4))
+    );
 }
 
 // Typed from 0083e230
@@ -461,9 +404,17 @@ pub fn menu_topic_manager_clear_data(e: &mut Engine, this: Ptr<MenuTopicManager>
             0x0083_e2d0,
             menu_topic_manager_clear_topic_list(e, this, list, last)
         );
-        e.call(TOPIC_LIST_CLEAR, &args![list]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(list))
+        );
         if list != 0 {
-            e.call(TOPIC_LIST_DELETE, &args![list, 1u32]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0047_02f0,
+                crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+            );
         }
     }
 }
@@ -603,7 +554,11 @@ pub fn fn_0083e560(
         menu_topic_manager_destructor(e, this)
     );
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -615,7 +570,12 @@ pub fn fn_0083e560(
 /// The exception frame (`FS:[0]`) is not translated.
 pub fn fn_0083e590(e: &mut Engine) -> u32 {
     if e.mem.u32(MANAGER_SINGLETON) == 0 {
-        let block = e.call(ALLOCATE, &args![0x18u32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x18u32)
+        )
+        .addr();
         let manager = if block != 0 {
             typed_call!(
                 super::FAMILY,
@@ -661,7 +621,12 @@ pub fn menu_topic_manager_initialize(
         let list_slot = locals.addr();
         let found = locals.addr() + 4;
         let greeting_slot = locals.addr() + 8;
-        let block = e.call(ALLOCATE, &args![8u32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 8u32)
+        )
+        .addr();
         let list = if block != 0 {
             topic_list_construct(e, block)
         } else {
@@ -685,7 +650,12 @@ pub fn menu_topic_manager_initialize(
                 .u32();
             if info != 0 {
                 let quest = e.call(INFO_QUEST, &args![topic, info]).u32();
-                let block = e.call(ALLOCATE, &args![0x2cu32]).u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0x2cu32)
+                )
+                .addr();
                 let greeting = if block != 0 {
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
                     e.call(
@@ -699,7 +669,15 @@ pub fn menu_topic_manager_initialize(
                 e.mem.set_u32(greeting_slot, greeting);
                 let value = x87_quiet_bits(e.mem.u32(GREETING_FLOAT));
                 let object = word_at_28(e, greeting);
-                e.call(SET_FLOAT_VALUE, &args![object, value]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_5250,
+                    crate::ai::playercharacter_p3::fn_00965250(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(value)
+                    )
+                );
                 e.call(MENU_TOPIC_KEEP, &args![greeting]);
                 let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
                 e.call(LIST_ADD, &args![shown, greeting_slot]);
@@ -804,7 +782,11 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
     let list = if from_info != 0 {
         let info = word_at_18(e, topic);
         let object = e.call(INFO_OBJECT, &args![info]).u32();
-        e.call(OBJECT_LIST, &args![object]).u32()
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_3f40,
+            crate::extra_data::records::plane_center(e, crate::word_as(object))
+        )
     } else {
         let player = e.mem.u32(PLAYER);
         e.call(PLAYER_TOPIC_LIST, &args![player]).u32()
@@ -860,12 +842,18 @@ pub fn menu_topic_manager_fill_topic_list(
 ) {
     let mut general_added = false;
     let speaker = e.get(this, MenuTopicManager::pSpeaker);
-    let cast = e
-        .call(
-            DYNAMIC_CAST,
-            &args![speaker, 0u32, CAST_SOURCE_TYPE, CAST_TARGET_TYPE, 0u32],
+    let cast = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(speaker),
+            0u32,
+            crate::word_as(CAST_SOURCE_TYPE),
+            crate::word_as(CAST_TARGET_TYPE),
+            0u32
         )
-        .u32();
+    );
     e.with_stack(0xc, |e, locals| {
         let general_slot = locals.addr();
         let found = locals.addr() + 4;
@@ -893,12 +881,24 @@ pub fn menu_topic_manager_fill_topic_list(
                 continue;
             }
             if e.call(TOPIC_ANSWERS, &args![topic]).u8() != 0
-                && e.call(SPEAKER_CAST_FLAG, &args![cast]).u8() == 0
+                && typed_call!(
+                    crate::ai::FAMILY,
+                    0x0087_f510,
+                    crate::ai::actor_core_values::byte_4e_or_base(e, crate::word_as(cast))
+                ) == 0
             {
                 e.mem.set_u32(general_slot, 0);
                 let speaker = e.get(this, MenuTopicManager::pSpeaker);
                 let extra = e.call(EXTRA_LIST, &args![speaker]).u32();
-                let general = e.call(GENERAL_TOPIC, &args![extra, speaker]).u32();
+                let general = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_df90,
+                    crate::extra_data::more_setters::info_general_topic(
+                        e,
+                        crate::word_as(extra),
+                        crate::word_as(speaker)
+                    )
+                );
                 e.mem.set_u32(general_slot, general);
                 if general != 0 && !general_added {
                     if e.call(MENU_TOPIC_KEEP, &args![general]).u8() != 0 && !general_added {
@@ -923,7 +923,13 @@ pub fn menu_topic_manager_fill_topic_list(
             let mut make_general = false;
             let mut make = true;
             if e.call(TOPIC_ANSWERS, &args![topic]).u8() != 0 {
-                if !general_added && e.call(SPEAKER_CAST_FLAG, &args![cast]).u8() == 0 {
+                if !general_added
+                    && typed_call!(
+                        crate::ai::FAMILY,
+                        0x0087_f510,
+                        crate::ai::actor_core_values::byte_4e_or_base(e, crate::word_as(cast))
+                    ) == 0
+                {
                     make_general = true;
                 } else {
                     make = false;
@@ -931,7 +937,12 @@ pub fn menu_topic_manager_fill_topic_list(
             }
             e.mem.set_u32(made_slot, 0);
             if make {
-                let block = e.call(ALLOCATE, &args![0x2cu32]).u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0x2cu32)
+                )
+                .addr();
                 let made = if block != 0 {
                     let flag = u32::from(e.mem.u8(found));
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
@@ -970,7 +981,15 @@ pub fn menu_topic_manager_fill_topic_list(
                 if e.call(INFO_ANSWERS, &args![info]).u8() == 0 {
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
                     let extra = e.call(EXTRA_LIST, &args![speaker]).u32();
-                    e.call(SET_INFO_GENERAL_TOPIC, &args![extra, made]);
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0042_dee0,
+                        crate::extra_data::more_setters::set_info_general_topic(
+                            e,
+                            crate::word_as(extra),
+                            crate::word_as(made)
+                        )
+                    );
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
                     e.vcall(speaker, 0x48, &args![0x8000_0000u32]);
                 }
@@ -1093,10 +1112,18 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             &args![x87_store32(speech), difficulty, challenge],
         )
         .i32();
-    let roll = e.call(RANDOM_NUMBER, &args![]).u32() % 100;
+    let roll = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7f50,
+        crate::forms::leveled_list::random_number(e)
+    ) % 100;
     if (roll as i32) < chance {
         let info = word_at_18(e, topic);
-        let level = e.call(INFO_LEVEL, &args![info]).u32();
+        let level = typed_call!(
+            crate::ai::FAMILY,
+            0x0080_41a0,
+            crate::ai::actor_frame::generic_location(e, crate::word_as(info))
+        );
         let points = e
             .call(EXPERIENCE_POINTS, &args![4u32, level.wrapping_sub(1)])
             .u32();
@@ -1123,13 +1150,23 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             e.call(REPORT_MESSAGE, &args![6u32, NO_FAILURE_INFO_MESSAGE]);
             return;
         }
-        let block = e.call(ALLOCATE, &args![8u32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 8u32)
+        )
+        .addr();
         let list = if block != 0 {
             topic_list_construct(e, block)
         } else {
             0
         };
-        let block = e.call(ALLOCATE, &args![0x2cu32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x2cu32)
+        )
+        .addr();
         let made = if block != 0 {
             let quest = e.call(INFO_QUEST, &args![failure, matching]).u32();
             e.call(
@@ -1157,7 +1194,15 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             {
                 let held = speaker(e);
                 let info = word_at_18(e, topic);
-                e.call(SPEAKER_SET_INFO, &args![held, info]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0093_5920,
+                    crate::ai::mobile_object_dialogue::add_said_once(
+                        e,
+                        crate::word_as(held),
+                        crate::word_as(info)
+                    )
+                );
             }
             e.mem.set_u32(argument_at, topic);
             let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
@@ -1206,9 +1251,17 @@ pub fn menu_topic_manager_pop_topic_list(e: &mut Engine, this: Ptr<MenuTopicMana
                 0x0083_e2d0,
                 menu_topic_manager_clear_topic_list(e, this, list, 0)
             );
-            e.call(TOPIC_LIST_CLEAR, &args![list]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0047_0470,
+                crate::scene::containers::list_clear(e, crate::word_as(list))
+            );
             if list != 0 {
-                e.call(TOPIC_LIST_DELETE, &args![list, 1u32]);
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0047_02f0,
+                    crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+                );
             }
         }
     }
@@ -1216,10 +1269,6 @@ pub fn menu_topic_manager_pop_topic_list(e: &mut Engine, this: Ptr<MenuTopicMana
 }
 
 // Typed from 0083f280
-/// Unnamed (`thiscall` on a `MenuTopic`): its size in the older save format as a 16-bit
-/// value: 6 with save-game blocks (`00862110`), then the text's length plus one (`strlen` of
-/// `00559450`), three bytes and three words. With the setting `011de4e8` set the size is
-/// reported (line `0x2d9`, the messages `01012cb0` / `01012c78`).
 pub fn fn_0083f280(e: &mut Engine, this: Ptr<MenuTopic>) -> u16 {
     let start = 0u16;
     let mut size = start;
@@ -1229,7 +1278,11 @@ pub fn fn_0083f280(e: &mut Engine, this: Ptr<MenuTopic>) -> u16 {
     }
     let text = word_at_0(e, this.addr());
     size = size.wrapping_add(1);
-    let length = e.call(STRLEN, &args![text]).u32();
+    let length = typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a670,
+        crate::forms::debug_string::text_length(e, crate::word_as(text))
+    );
     size = size.wrapping_add(low_u16(length));
     for step in [1u16, 1, 1, 4, 4, 4] {
         size = size.wrapping_add(step);
@@ -1248,13 +1301,6 @@ pub fn fn_0083f280(e: &mut Engine, this: Ptr<MenuTopic>) -> u16 {
 }
 
 // Typed from 0083f3e0
-/// Unnamed (`thiscall` on a `MenuTopic`): saves it the older way through the
-/// `TESSaveLoadGame` at `011de45c`. With save-game blocks: the tag `"KOLB"` and a 16-bit size
-/// placeholder whose place is kept. Then the text (a length byte and, when not 0, the
-/// characters), the bytes at `+8`, `+0x24`, `+0x25` and the save ids (`0084e3a0`, 0 for none)
-/// of `+0x14`, `+0x28` and `pInfo`. With the setting `011de4e8` set the size written is
-/// reported (line `0x2ff`); with blocks a block over `0xffff` bytes is reported (`01015318`)
-/// and the size goes into its place.
 pub fn fn_0083f3e0(e: &mut Engine, this: Ptr<MenuTopic>) {
     let base = this.addr();
     e.with_stack(0x10, |e, locals| {
@@ -1278,7 +1324,11 @@ pub fn fn_0083f3e0(e: &mut Engine, this: Ptr<MenuTopic>) {
             e.call(SAVE_WRITE, &args![saver, size_at, 2u32]);
         }
         let text = word_at_0(e, base);
-        let length = low_u8(e.call(STRLEN, &args![text]).u32());
+        let length = low_u8(typed_call!(
+            crate::forms::FAMILY,
+            0x0044_a670,
+            crate::forms::debug_string::text_length(e, crate::word_as(text))
+        ));
         e.mem.set_u8(length_at, length);
         let saver = save_load(e);
         e.call(SAVE_WRITE, &args![saver, length_at, 1u32]);
@@ -1383,7 +1433,11 @@ pub fn menu_topic_load_game(e: &mut Engine, this: Ptr<MenuTopic>, _unused_1: u32
             let expected = |e: &Engine| u32::from(e.mem.u16(size_at)).wrapping_add(start);
             if form != 0 {
                 let id = e.mem.u32(form);
-                let object = e.call(FORM_CAST_SOURCE, &args![id]).u32();
+                let object = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_39c0,
+                    crate::forms::tesform::form_by_id(e, crate::word_as(id))
+                );
                 let (message, difference) = if now > expected(e) {
                     (OVERRUN_FORM_MESSAGE, now.wrapping_sub(expected(e)))
                 } else if now < expected(e) {
@@ -1435,13 +1489,36 @@ pub fn menu_topic_load_game(e: &mut Engine, this: Ptr<MenuTopic>, _unused_1: u32
 pub fn menu_topic_save_game(e: &mut Engine, this: Ptr<MenuTopic>, buffer: u32) {
     let base = this.addr();
     let text = word_at_0(e, base);
-    e.call(SAVE_STRING, &args![buffer, text, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e70,
+        crate::save::savegame_buffer::save_string(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(text),
+            0u32
+        )
+    );
     for offset in [8u32, 0x24, 0x25, 9, 0xa] {
-        e.call(SAVE_DATA, &args![buffer, base + offset, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(base + offset),
+                1u32,
+                0u32
+            )
+        );
     }
     for offset in [0x14u32, 0x28, 0x1c, 0x18] {
         let form = e.mem.u32(base + offset);
-        e.call(SAVE_FORM_ID, &args![buffer, form, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5df0,
+            crate::save::refs::save_form_id(e, crate::word_as(buffer), crate::word_as(form), 0u32)
+        );
     }
 }
 
@@ -1454,11 +1531,28 @@ pub fn menu_topic_load_game_ov2(e: &mut Engine, this: Ptr<MenuTopic>, buffer: u3
     let cookie = e.global::<u32>(SECURITY_COOKIE);
     let base = this.addr();
     e.with_stack(0x200, |e, text| {
-        e.call(LOAD_STRING, &args![buffer, text]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_49a0,
+            crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(text)
+            )
+        );
         e.call(STRING_SET, &args![base, text]);
     });
     for offset in [8u32, 0x24, 0x25, 9, 0xa] {
-        e.call(LOAD_DATA, &args![buffer, base + offset, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(base + offset),
+                1u32
+            )
+        );
     }
     for (offset, target) in [
         (0x14u32, QUEST_TYPE),
@@ -1466,7 +1560,11 @@ pub fn menu_topic_load_game_ov2(e: &mut Engine, this: Ptr<MenuTopic>, buffer: u3
         (0x1c, TOPIC_TYPE),
         (0x18, INFO_TYPE),
     ] {
-        let form = e.call(LOAD_FORM_ID, &args![buffer]).u32();
+        let form = typed_call!(
+            crate::save::FAMILY,
+            0x0086_48a0,
+            crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+        );
         let cast = cast_form(e, form, target);
         e.mem.set_u32(base + offset, cast);
     }

@@ -61,21 +61,12 @@ const HALF: u32 = 0x0101_6248;
 /// The per-thread word the Havok code sets to 0x10 for its duration.
 const SCOPE_WORD: u32 = 0x2b4;
 
-/// The memory router (`00c85750`); its +0x10 is the allocator.
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-/// `hkArrayUtil` growth routine (cdecl `(allocator, array, size)`).
-const RESERVE_MORE: u32 = 0x00c9_0940;
 /// `hkReferencedObject` routines called on an object when it is added to (`00c90510`) and
 /// removed from (`00c905b0`) the touched objects.
 const REFERENCE_ADD: u32 = 0x00c9_0510;
 const REFERENCE_REMOVE: u32 = 0x00c9_05b0;
-/// `hkVector4::setRotatedDir` (Xbox PDB): `this = rotation * vector`.
-const SET_ROTATED_DIR: u32 = 0x00c7_f700;
 /// `hkpAllCdPointCollector::~hkpAllCdPointCollector` (Xbox PDB).
 const ALL_COLLECTOR_DESTRUCT: u32 = 0x0062_11b0;
-/// A CRT routine (`LIBCMT`, unnamed in the map): argument and result in ST0 (the argument is a
-/// leading `f64`).
-const CRT_COSINE: u32 = 0x00ec_9f70;
 
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
@@ -112,16 +103,33 @@ fn root(e: &Engine, mut body: u32) -> u32 {
 
 /// The memory router's allocator (`*(00c85750() + 0x10)`).
 fn allocator(e: &mut Engine) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &[]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     e.mem.u32(router + 0x10)
 }
 
 /// Grows the `hkArray` at `array` when it is full (the router is asked first either way).
 fn reserve(e: &mut Engine, array: u32, element: u32) {
-    let router = e.call(MEMORY_ROUTER, &[]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     if e.mem.u32(array + 4) == e.mem.u32(array + 8) & 0x3fff_ffff {
         let allocator = e.mem.u32(router + 0x10);
-        e.call(RESERVE_MORE, &args![allocator, array, element]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_0940,
+            crate::havok::world::reserve_more(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(array),
+                crate::word_as(element)
+            )
+        );
     }
 }
 
@@ -161,13 +169,6 @@ fn clear_array(e: &mut Engine, array: u32, element: u32) {
 }
 
 // Typed from 00cd3080
-/// Drops hits that lie behind another: going down from the last hit `i` (to 1), it compares it
-/// with the hits `i - 2` down to 0 (the hit just before `i` is not compared) and removes `i`
-/// (last hit moved into its place) at the first `j` whose state (+0x24) is 1 while `i`'s is not
-/// and `0 < (j.position - i.position) . j.normal`. Then, with a `pStartCollector` that has
-/// hits, every one of its hits `a` (last to first) removes each of this collector's hits `b`
-/// (last to first) under the same test with `a` in `j`'s place. The thread's scope word
-/// (+0x2B4) is 0x10 for the duration.
 pub fn fn_00cd3080(e: &mut Engine, this: Ptr<BhkCharacterPointCollector>) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + SCOPE_WORD);
@@ -222,8 +223,6 @@ pub fn fn_00cd3080(e: &mut Engine, this: Ptr<BhkCharacterPointCollector>) {
 }
 
 // Typed from 00cd3290
-/// `bhkCharacterPointCollector::reset` (Xbox PDB): empties the hits and sets the early-out
-/// distance back (`0104da48`).
 pub fn bhk_character_point_collector_reset(e: &mut Engine, this: Ptr<BhkCharacterPointCollector>) {
     let distance = x87_quiet(e.global::<f32>(EARLY_OUT));
     e.set(this, BhkCharacterPointCollector::m_hitsSize, 0);
@@ -235,13 +234,6 @@ pub fn bhk_character_point_collector_reset(e: &mut Engine, this: Ptr<BhkCharacte
 }
 
 // Typed from 00cd32b0
-/// `bhkCharacterPointCollector::handleCollisions` (Xbox PDB): resets the hits, then tells each
-/// touched object's listener about its contact: for an object whose word +0x2C has 0x0E or
-/// 0x10 in its low 7 bits, whose point's root collidable B has an owner (its +0x08) with an
-/// object at +0x350 that has a listener at +0x20, the listener's slot 0x1C (state 0, new) or
-/// 0x20 (state 1, gone) gets the point. Then, last to first, an object still in state 1 is
-/// released (`00c905b0`) and removed with its point and state (last element moved into its
-/// place); any other state becomes 1.
 pub fn bhk_character_point_collector_handle_collisions(
     e: &mut Engine,
     this: Ptr<BhkCharacterPointCollector>,
@@ -301,9 +293,6 @@ pub fn bhk_character_point_collector_handle_collisions(
 }
 
 // Typed from 00cd3410
-/// `bhkCharacterPointCollector::bhkCharacterPointCollector` (Xbox PDB): the base collector
-/// (in-place storage of 8 hits at +0x20, early-out distance `0104da48`), `pStartCollector` =
-/// `start`, the three arrays empty. Returns `this`.
 pub fn bhk_character_point_collector_ctor(
     e: &mut Engine,
     this: Ptr<BhkCharacterPointCollector>,
@@ -451,7 +440,11 @@ pub fn bhk_character_point_collector_add_cd_point(
     e.mem.set_u32(hit + 0x24, 0);
     let key_b = e.mem.u32(e.mem.u32(event + 0x24) + 4);
     e.mem.set_u32(hit + 0x4c, key_b);
-    let limit = e.call(CRT_COSINE, &args![constant]).f64() as f32;
+    let limit = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_9f70,
+        crate::crt::trig::ci_cos(e, constant)
+    ) as f32;
     let limit = x87_quiet(limit);
 
     let body_b = e.mem.u32(event + 0x24);
@@ -488,7 +481,16 @@ pub fn bhk_character_point_collector_add_cd_point(
         for (i, lane) in scaled.into_iter().enumerate() {
             e.mem.set_f32(local.addr() + 4 * i as u32, lane);
         }
-        e.call(SET_ROTATED_DIR, &args![local, motion, local]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_f700,
+            crate::havok::maths::set_rotated_dir(
+                e,
+                crate::word_as(local),
+                crate::word_as(motion),
+                crate::word_as(local)
+            )
+        );
         lanes(e, local.addr())
     });
     // `FLDZ`, `FCOMP`, `TEST AH,0x41`: negated only when `0 > dot`.
@@ -507,9 +509,6 @@ pub fn bhk_character_point_collector_add_cd_point(
 }
 
 // Typed from 00cd3ad0
-/// `bhkCharacterPointCollector::`scalar deleting destructor'` (Xbox PDB): destroys the
-/// collector and, when bit 0 of `flags` is set and `this` is not null, frees 0x3A0 bytes through
-/// the allocator's slot 8. Returns `this`.
 pub fn bhk_character_point_collector_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<BhkCharacterPointCollector>,

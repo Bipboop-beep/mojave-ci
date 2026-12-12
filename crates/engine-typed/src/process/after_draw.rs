@@ -42,7 +42,6 @@ const TEMP_WHO_DETECTS_ME_LIST: u32 = 0x26c;
 /// the list's append (`005ae3d0`, `(list, &item)`) and clear (`00470470`).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const DETECTION_STATE_CONSTRUCTOR: u32 = 0x0066_e590;
 const DETECTION_STATE_COPY: u32 = 0x008d_6fc0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// The actor's slot of its package of type 0x12 (+0x428) and the package's flag store (`008f6630`).
@@ -164,7 +163,12 @@ fn new_detection_state(e: &mut Engine) -> u32 {
     if block == 0 {
         0
     } else {
-        e.call(DETECTION_STATE_CONSTRUCTOR, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0066_e590,
+            crate::forms::actorcause::fn_0066e590(e, crate::word_as(block))
+        )
+        .addr()
     }
 }
 

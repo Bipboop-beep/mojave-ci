@@ -31,7 +31,6 @@ const LOCALS_ACTIONS: u32 = 8;
 const MANAGER: u32 = 0x011c_aed0;
 const MANAGER_CONSTRUCTED: u32 = 0x011c_aed8;
 const RUN_DEPTH: u32 = 0x011c_aedc;
-const MANAGER_CONSTRUCT: u32 = 0x0096_a2d0;
 const AT_EXIT: u32 = 0x00ec_658f;
 const MANAGER_DESTRUCT: u32 = 0x00fc_b1f0;
 const RUNNER_SIZE: u32 = 0xa4;
@@ -104,7 +103,7 @@ pub fn float_at_c(e: &mut Engine, this: Ptr) -> f64 {
 /// The FLD/FSTP double store of `SetVariable`: quiets a signalling NaN, keeping its sign and
 /// payload (masked x87 exceptions).
 #[inline]
-fn quiet_double(value: f64) -> f64 {
+pub(super) fn quiet_double(value: f64) -> f64 {
     let bits = value.to_bits();
     let nan =
         bits & 0x7ff0_0000_0000_0000 == 0x7ff0_0000_0000_0000 && bits & 0x000f_ffff_ffff_ffff != 0;
@@ -270,7 +269,11 @@ pub fn manager_instance(e: &mut Engine) -> Ptr {
     let flags = e.mem.u32(MANAGER_CONSTRUCTED);
     if flags & 1 == 0 {
         e.mem.set_u32(MANAGER_CONSTRUCTED, flags | 1);
-        e.call(MANAGER_CONSTRUCT, &args![MANAGER]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(MANAGER))
+        );
         e.call(AT_EXIT, &args![MANAGER_DESTRUCT]);
     }
     Ptr::new(MANAGER)

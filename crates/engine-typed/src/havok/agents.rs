@@ -53,7 +53,7 @@ const CACHE: u32 = 0xc;
 /// The low word of the time stamp counter (`RDTSC`); the host's clock stands in, as in the
 /// translation.
 #[allow(clippy::cast_possible_truncation)]
-fn time_stamp_low() -> u32 {
+pub(super) fn time_stamp_low() -> u32 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|elapsed| elapsed.as_nanos() as u32)
@@ -483,7 +483,7 @@ fn fill_input(e: &mut Engine, base: u32, first: u32, second: u32, ctx: u32, entr
 }
 
 /// A float copied through the x87 (`FLD`/`FSTP`).
-fn copy_float(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_float(e: &mut Engine, from: u32, to: u32) {
     let bits = x87_quiet_bits(e.mem.u32(from));
     e.mem.set_u32(to, bits);
 }

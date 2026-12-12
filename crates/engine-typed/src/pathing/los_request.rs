@@ -37,14 +37,6 @@ const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
 const ARRAY_COPY_TO: u32 = 0x0069_cfe0;
 /// `00979260(request)`: `fSearchCenterRadius` (`+0xD4`), in ST0.
 const SEARCH_CENTER_RADIUS: u32 = 0x0097_9260;
-/// `00865e50(buffer, data, size, 0)` / `00865f60(buffer, value)`: write bytes / a variable-sized
-/// value to the save buffer.
-const SAVE_DATA: u32 = 0x0086_5e50;
-const SAVE_VARIABLE: u32 = 0x0086_5f60;
-/// `00864980(buffer, data, size)` / `00864a60(buffer)`: read bytes / a variable-sized value from
-/// the load buffer.
-const LOAD_DATA: u32 = 0x0086_4980;
-const LOAD_VARIABLE: u32 = 0x0086_4a60;
 
 /// Offsets of the members after the base.
 const LOS_GRID_MAP: u32 = 0xb0;
@@ -225,7 +217,15 @@ pub fn save_game(e: &mut Engine, this: Ptr<PathingRequestLOS>, buffer: Ptr) {
     } else {
         typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
     };
-    e.call(SAVE_VARIABLE, &args![buffer, count]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f60,
+        crate::save::savegame_buffer::save_variable_sized_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count)
+        )
+    );
     let mut index = 0u32;
     while index < count {
         let item = typed_call!(
@@ -233,7 +233,17 @@ pub fn save_game(e: &mut Engine, this: Ptr<PathingRequestLOS>, buffer: Ptr) {
             0x006a_7af0,
             super::navmesh::entry_12_of(e, Ptr::new(array), index)
         );
-        e.call(SAVE_DATA, &args![buffer, item, 0xcu32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(item),
+                0xcu32,
+                0u32
+            )
+        );
         index += 1;
     }
     for (offset, size) in [
@@ -241,9 +251,16 @@ pub fn save_game(e: &mut Engine, this: Ptr<PathingRequestLOS>, buffer: Ptr) {
         (SEARCH_CENTER_OFFSET, 0xc),
         (SEARCH_CENTER_RADIUS_OFFSET, 4),
     ] {
-        e.call(
-            SAVE_DATA,
-            &args![buffer, t.wrapping_add(offset), size, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(t.wrapping_add(offset)),
+                crate::word_as(size),
+                0u32
+            )
         );
     }
 }
@@ -255,7 +272,11 @@ pub fn save_game(e: &mut Engine, this: Ptr<PathingRequestLOS>, buffer: Ptr) {
 pub fn load_game(e: &mut Engine, this: Ptr<PathingRequestLOS>, buffer: Ptr) {
     let t = this.addr();
     e.call(BASE_LOAD, &args![this, buffer]);
-    let count = e.call(LOAD_VARIABLE, &args![buffer]).u32();
+    let count = typed_call!(
+        crate::save::FAMILY,
+        0x0086_4a60,
+        crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+    );
     let array = t.wrapping_add(IGNORE_LOCATIONS);
     typed_call!(
         FAMILY,
@@ -269,7 +290,16 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingRequestLOS>, buffer: Ptr) {
             0x006a_7af0,
             super::navmesh::entry_12_of(e, Ptr::new(array), index)
         );
-        e.call(LOAD_DATA, &args![buffer, item, 0xcu32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(item),
+                0xcu32
+            )
+        );
         index += 1;
     }
     for (offset, size) in [
@@ -277,6 +307,15 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingRequestLOS>, buffer: Ptr) {
         (SEARCH_CENTER_OFFSET, 0xc),
         (SEARCH_CENTER_RADIUS_OFFSET, 4),
     ] {
-        e.call(LOAD_DATA, &args![buffer, t.wrapping_add(offset), size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(t.wrapping_add(offset)),
+                crate::word_as(size)
+            )
+        );
     }
 }

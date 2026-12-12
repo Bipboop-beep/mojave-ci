@@ -37,9 +37,6 @@ const SLOT_STOP: u32 = 0x90;
 /// The still translated steps, by address: the two gains for a time (`00c9a8c0`), `ClearKeys`
 /// (`00c9a820`), `ClearForceController` (`00c9ade0`) and `RestoreOriginalGains` (`00c9abc0`).
 const GAINS_AT: u32 = 0x00c9_a8c0;
-const CLEAR_KEYS: u32 = 0x00c9_a820;
-const CLEAR_FORCE_CONTROLLER: u32 = 0x00c9_ade0;
-const RESTORE_ORIGINAL_GAINS: u32 = 0x00c9_abc0;
 
 /// `FLD`/`FSTP` of the float at `from` into `to`: a signalling NaN is stored quiet.
 fn copy_float(e: &mut Engine, to: u32, from: u32) {
@@ -127,10 +124,29 @@ pub fn update(e: &mut Engine, this: Ptr, update_data: Ptr) {
         return;
     }
     if flags & 0x40 != 0 {
-        e.call(CLEAR_KEYS, &args![at]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_a820,
+            crate::havok::blend_controller::bhk_blend_controller_clear_keys(e, crate::word_as(at))
+        );
     }
-    e.call(CLEAR_FORCE_CONTROLLER, &args![at]);
-    e.call(RESTORE_ORIGINAL_GAINS, &args![at, object]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_ade0,
+        crate::havok::blend_controller::bhk_blend_controller_clear_force_controller(
+            e,
+            crate::word_as(at)
+        )
+    );
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_abc0,
+        crate::havok::blend_controller::bhk_blend_controller_restore_original_gains(
+            e,
+            crate::word_as(at),
+            crate::word_as(object)
+        )
+    );
     e.vcall(at, SLOT_STOP, &args![]);
 }
 

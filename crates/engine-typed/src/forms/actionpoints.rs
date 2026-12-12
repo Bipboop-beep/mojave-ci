@@ -16,12 +16,6 @@ use super::FAMILY;
 use engine_core::x87::{x87_m32, x87_mul, x87_quiet, x87_store32};
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// Returns the address of a float setting's value (`Setting` +4), or of a zeroed scratch float
-/// (`01202800`) when the setting pointer is null (`00403e20`, fastcall on the setting).
-const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
-/// Returns a setting's value word (`Setting` +4), or 0 when the setting pointer is null
-/// (`00403df0`, fastcall on the setting).
-const SETTING_VALUE_WORD: u32 = 0x0040_3df0;
 /// The cost settings, one `Setting*` per action, 22 entries (`0119baf8`).
 const ACTION_COST_SETTINGS: u32 = 0x0119_baf8;
 /// A second table of 22 `Setting*` per action (`0119bb50`), read as words.
@@ -59,14 +53,15 @@ fn multiply(a: f32, b: f32) -> f32 {
 
 /// The float a setting holds, through `00403e20`.
 fn setting_float(e: &mut Engine, setting: u32) -> f32 {
-    let value = e.call(SETTING_FLOAT_ADDRESS, &args![setting]).u32();
+    let value = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(setting))
+    );
     e.mem.f32(value)
 }
 
 // Typed from 0066dba0
-/// `ActionPoints::GetAttackAction` (Xbox PDB): the action an attack animation number maps to
-/// (jump table `0066dc30`): 0, 1, 2 to themselves, 3-4 to 3, 5-7 to 4, 8-11 to 5-8, 13 to 0x13;
-/// negative numbers, 12 and 14 and above give 0x16.
 pub fn action_points_get_attack_action(_e: &mut Engine, animation: i32) -> i32 {
     match animation {
         0 => 0,
@@ -84,8 +79,6 @@ pub fn action_points_get_attack_action(_e: &mut Engine, animation: i32) -> i32 {
 }
 
 // Typed from 0066dc70
-/// The action-point cost of `action`: the float of its setting in the table at `0119baf8`, or 0
-/// when `action` is outside 0..22.
 pub fn fn_0066dc70(e: &mut Engine, action: i32) -> f32 {
     let mut cost = 0.0f32;
     if (0..ACTION_COUNT).contains(&action) {
@@ -96,8 +89,6 @@ pub fn fn_0066dc70(e: &mut Engine, action: i32) -> f32 {
 }
 
 // Typed from 0066dca0
-/// The cost of `action` (`0066dc70`), multiplied by `fActionPointsRunAndGunMult` when `unscaled`
-/// is false.
 pub fn fn_0066dca0(e: &mut Engine, action: i32, unscaled: bool) -> f32 {
     let cost = x87_quiet(typed_call!(FAMILY, 0x0066_dc70, fn_0066dc70(e, action)));
     if unscaled {
@@ -108,13 +99,6 @@ pub fn fn_0066dca0(e: &mut Engine, action: i32, unscaled: bool) -> f32 {
 }
 
 // Typed from 0066dce0
-/// `ActionPoints::GetWeaponAttackActionPoints` (Xbox PDB): the action-point cost of an attack with
-/// `weapon`. The action comes from the weapon's signed byte at +0xF4 (`00446390`; 0 without a
-/// weapon) through `GetAttackAction`. When the weapon has bit 3 of the word at +0x12C
-/// (`0066dd80`), the cost is its float at +0x138 (`00821660`), otherwise the action's cost
-/// (`0066dc70`). Entry point 0x28 then adjusts the cost (`BGSEntryPoint::HandleEntryPoint` with
-/// the actor at `011dea3c`, the weapon or the form at `011ca278` without one, and the cost's
-/// address).
 pub fn action_points_get_weapon_attack_action_points(e: &mut Engine, weapon: Ptr) -> f32 {
     let animation = if weapon.is_null() {
         0
@@ -161,25 +145,23 @@ pub fn fn_0066dda0(e: &mut Engine) -> f32 {
 }
 
 // Typed from 0066ddc0
-/// The value word of `action`'s setting in the table at `0119bb50` (`00403df0`; its result is left
-/// in EAX, which callers use). The index is not range-checked.
 pub fn fn_0066ddc0(e: &mut Engine, action: i32) -> u32 {
     let setting = e
         .mem
         .u32(ACTION_WORD_SETTINGS.wrapping_add((action as u32).wrapping_mul(4)));
-    e.call(SETTING_VALUE_WORD, &args![setting]).u32()
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, crate::word_as(setting))
+    )
 }
 
 // Typed from 0066dde0
-/// `ActionPoints::IsAttackAction` (Xbox PDB): true for actions 0-8, 0x10, 0x11 and 0x13-0x15
-/// (byte table `0066de14`).
 pub fn action_points_is_attack_action(_e: &mut Engine, action: u32) -> bool {
     matches!(action, 0..=8 | 0x10 | 0x11 | 0x13..=0x15)
 }
 
 // Typed from 0066de30
-/// `ActionPoints::IsMeleeAttackAction` (Xbox PDB): true for actions 0-2, 0x10, 0x11, 0x14 and 0x15
-/// (byte table `0066de64`).
 pub fn action_points_is_melee_attack_action(_e: &mut Engine, action: u32) -> bool {
     matches!(action, 0..=2 | 0x10 | 0x11 | 0x14 | 0x15)
 }

@@ -53,8 +53,6 @@ const NI_CAMERA_SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
 /// `00a6fb90` (the camera's), thiscall on the camera with a `float` and a
 /// zero word.
 const CAMERA_SET_UNIT: u32 = 0x00a6_fb90;
-/// `0057dd70`: one `float` in, a `float` in ST0 out (the frustum's tangent).
-const TANGENT: u32 = 0x0057_dd70;
 
 /// The vtable of the `BSSimpleArray<Tile::Value *>` of `00709e80` (RTTI
 /// `.?AV?$BSSimpleArray@PAUValue@Tile@@$07@@`).
@@ -225,13 +223,29 @@ pub fn fn_00709d50(e: &mut Engine, camera: u32, scale: f32) {
         // NiFrustum: +0 left, +4 right, +8 top, +0xc bottom, +0x10 near,
         // +0x14 far, +0x18 ortho (a byte: the constructor's `false`, which the exe stores again).
         let f = frustum.addr();
-        let tangent = e.call(TANGENT, &args![angle]).f32();
+        let tangent = typed_call!(
+            crate::forms::FAMILY,
+            0x0057_dd70,
+            crate::forms::fallout_shared::sqrt_estimate(e, crate::word_as(angle))
+        );
         e.mem.set_f32(f, -tangent * unit * aspect);
-        let tangent = e.call(TANGENT, &args![angle]).f32();
+        let tangent = typed_call!(
+            crate::forms::FAMILY,
+            0x0057_dd70,
+            crate::forms::fallout_shared::sqrt_estimate(e, crate::word_as(angle))
+        );
         e.mem.set_f32(f.wrapping_add(4), tangent * unit * aspect);
-        let tangent = e.call(TANGENT, &args![angle]).f32();
+        let tangent = typed_call!(
+            crate::forms::FAMILY,
+            0x0057_dd70,
+            crate::forms::fallout_shared::sqrt_estimate(e, crate::word_as(angle))
+        );
         e.mem.set_f32(f.wrapping_add(0xc), -tangent * unit);
-        let tangent = e.call(TANGENT, &args![angle]).f32();
+        let tangent = typed_call!(
+            crate::forms::FAMILY,
+            0x0057_dd70,
+            crate::forms::fallout_shared::sqrt_estimate(e, crate::word_as(angle))
+        );
         e.mem.set_f32(f.wrapping_add(8), tangent * unit);
         e.mem.set_u8(f.wrapping_add(0x18), 0);
         e.mem.set_f32(f.wrapping_add(0x10), 1.0);

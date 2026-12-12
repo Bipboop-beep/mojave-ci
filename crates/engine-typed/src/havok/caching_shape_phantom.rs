@@ -6,6 +6,10 @@
 //! transform maths is the exe's SSE single-precision code, lane by lane in its operand order;
 //! the hit fraction is moved through x87 loads and stores ([`x87_quiet_bits`]).
 
+use super::agents::time_stamp_low;
+use super::blend_controller::enter_scope;
+use super::blend_controller::leave_scope;
+use super::breakable_constraint::store_text;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, layout, typed_call, Engine};
@@ -24,24 +28,13 @@ const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable::CloneCritLock` / `CloneCritUnlock`.
 const CLONE_LOCK: u32 = 0x00c8_76f0;
 const CLONE_UNLOCK: u32 = 0x00c8_7700;
-/// `operator new` (`00aa13e0`, cdecl size).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
-/// The memory router (`00c85750`): its field `+0x10` is the allocator (virtual slot 4
-/// allocates).
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-/// `bhkCollisionFilter::IsCollisionEnabled` (`00c84740`, cdecl: the two filter infos).
-const IS_COLLISION_ENABLED: u32 = 0x00c8_4740;
 /// Constructor of the Havok phantom (`00d4ce10`): `(new block, cinfo's +4, transform copy,
 /// cinfo's first word)`.
 const HAVOK_PHANTOM_CONSTRUCT: u32 = 0x00d4_ce10;
 /// Reference count decrement of a Havok object (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `hkVector4::setRotatedDir` (`00c7f700`).
-const SET_ROTATED_DIR: u32 = 0x00c7_f700;
 /// `NiGetViewerString` and the string array's resize and store.
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// `kernel32` `TlsGetValue` import slot, and the global with the TLS index of the profiling
 /// record stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -61,9 +54,6 @@ const COUNT_C: u32 = 0x0126_8208;
 const CACHING_SHAPE_PHANTOM_COUNT: u32 = 0x0126_85a0;
 /// `bhkCachingShapePhantom::ms_RTTI` (its first word is the class name).
 const CACHING_SHAPE_PHANTOM_RTTI: u32 = 0x0126_85a4;
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-
 layout! {
     /// `bhkCachingShapePhantom` (Xbox PDB, 0x18 bytes).
     pub struct BhkCachingShapePhantom: 0x18 {
@@ -123,28 +113,6 @@ layout! {
     }
 }
 
-/// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old
-/// value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in (only the profiling records take it).
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
-
 /// Appends a profiling record (`label`, time stamp) to the thread's record stream
 /// (`TlsGetValue` of the index at `0126835c`) while its cursor (`+4`) is below its limit
 /// (`+0xC`); a record is 12 bytes.
@@ -157,21 +125,6 @@ fn profile_record(e: &mut Engine, label: u32) {
         e.mem.set_u32(cursor + 4, time_stamp_low());
         e.mem.set_u32(stream + 4, cursor + 12);
     }
-}
-
-/// Stores the string pointer `text` in the string array: grows the array by its grow-by
-/// (`0096ad30`) when the size (`+0xa`) has reached the capacity (`+8`), then stores through
-/// `0096ae90` (array, index = the old size, address of the pointer).
-fn store_text(e: &mut Engine, array: u32, text: u32) {
-    let size = u32::from(e.mem.u16(array + 0xa));
-    if size >= u32::from(e.mem.u16(array + 8)) {
-        let grow_by = u32::from(e.mem.u16(array + 0xe));
-        e.call(STRING_ARRAY_SET_SIZE, &args![array, grow_by + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRING_ARRAY_SET_AT, &args![array, size, slot]);
-    });
 }
 
 fn load_f32(e: &Engine, address: u32) -> f32 {
@@ -203,9 +156,6 @@ fn store_vector(e: &mut Engine, address: u32, lanes: [f32; 4]) {
 }
 
 // Typed from 00cc2350
-/// `bhkCachingShapePhantom::~bhkCachingShapePhantom` (Xbox PDB): sets the vtable, runs
-/// `Kill` (`00c876a0`), lowers the object counter (`012685a0`) and runs `~bhkShapePhantom`
-/// (`00c9eb30`).
 pub fn bhk_caching_shape_phantom_destructor(e: &mut Engine, this: Ptr<BhkCachingShapePhantom>) {
     e.mem.set_u32(this.addr(), CACHING_SHAPE_PHANTOM_VTABLE);
     e.call(SERIALIZABLE_KILL, &args![this]);
@@ -216,10 +166,6 @@ pub fn bhk_caching_shape_phantom_destructor(e: &mut Engine, this: Ptr<BhkCaching
 }
 
 // Typed from 00cc23c0
-/// Constructs a `bhkCachingShapePhantom` in place (unconfirmed name): the base constructor
-/// (`00c87c30`), then each base class's step: its vtable stored and its object counter
-/// raised (`0126810c`, `01268238`, `01268208`, `012685a0`), `+0xc` and `+0x10` cleared and
-/// the byte at `+0x14` cleared. Answers `this`.
 pub fn fn_00cc23c0(e: &mut Engine, this: Ptr<BhkCachingShapePhantom>) -> Ptr {
     e.call(OBJECT_CONSTRUCT, &args![this]);
     e.mem.set_u32(this.addr(), WORLD_OBJECT_VTABLE_A);
@@ -246,7 +192,11 @@ pub fn fn_00cc23c0(e: &mut Engine, this: Ptr<BhkCachingShapePhantom>) -> Ptr {
 /// Allocates (0x18 bytes, `operator new`) and constructs a `bhkCachingShapePhantom`
 /// (unconfirmed name). Answers the object, or 0 when the allocation failed.
 pub fn fn_00cc2410(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x18u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x18u32)
+    );
     if block == 0 {
         return Ptr::new(0);
     }
@@ -254,11 +204,6 @@ pub fn fn_00cc2410(e: &mut Engine) -> Ptr {
 }
 
 // Typed from 00cc2480
-/// `bhkCachingShapePhantom::CreateClone` (Xbox PDB), `(process)`: inside the
-/// `TLS + 0x2b4 = 0x10` scope and the clone lock (`00c876f0`, `00c87700`), constructs a new
-/// phantom as `00cc2410` does (0 when the allocation fails) and runs
-/// `bhkWorldObject::CopyMembers` (`00c85900`, `(this, clone, process)`) on it. Answers the
-/// clone.
 pub fn bhk_caching_shape_phantom_create_clone(
     e: &mut Engine,
     this: Ptr<BhkCachingShapePhantom>,
@@ -266,7 +211,11 @@ pub fn bhk_caching_shape_phantom_create_clone(
 ) -> Ptr {
     let scope = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let block = e.call(OPERATOR_NEW, &args![0x18u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x18u32)
+    );
     let clone = if block != 0 {
         typed_call!(FAMILY, 0x00cc_23c0, fn_00cc23c0(e, Ptr::new(block)))
     } else {
@@ -279,21 +228,17 @@ pub fn bhk_caching_shape_phantom_create_clone(
 }
 
 // Typed from 00cc2530
-/// `bhkCachingShapePhantom::Init` (Xbox PDB), `(cinfo)`: inside the `TLS + 0x2b4 = 0x10`
-/// scope, allocates the 0x170-byte Havok phantom from the memory router's allocator
-/// (virtual slot 4) with its 16-bit size stored at `+4`, copies the 64 bytes at
-/// `cinfo + 0x20` (the transform; the exe moves them through SSE registers without
-/// arithmetic) to a local block and constructs the phantom with `00d4ce10` on
-/// `(cinfo + 4, block, cinfo's first word)`. Hands the result to `SethkObject` (virtual
-/// `+0x8c`), drops the construction's reference (`00c905b0`) and runs `PostInit` (virtual
-/// `+0xbc`) with the Cinfo.
 pub fn bhk_caching_shape_phantom_init(
     e: &mut Engine,
     this: Ptr<BhkCachingShapePhantom>,
     cinfo: Ptr,
 ) {
     let scope = enter_scope(e);
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![0x170u32]).u32();
     e.mem.set_u16(block + 4, 0x170);
@@ -383,8 +328,15 @@ pub fn hkp_caching_shape_phantom_ray_cast_ray(
             let ray_filter = e.mem.u32(input.addr() + 0x24);
             let collidable_filter = e.get(collidable, HkpCollidable::m_collisionFilterInfo);
             if shape != 0
-                && e.call(IS_COLLISION_ENABLED, &args![ray_filter, collidable_filter])
-                    .bool()
+                && typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c8_4740,
+                    crate::havok::filter::is_collision_enabled(
+                        e,
+                        crate::word_as(ray_filter),
+                        crate::word_as(collidable_filter)
+                    )
+                )
             {
                 let transform = e.get(collidable, HkpCollidable::m_motion).addr();
                 let from = into_local_space(e, input.addr(), transform);
@@ -430,15 +382,21 @@ pub fn hkp_caching_shape_phantom_ray_cast_ray(
     let root = e.get(output, HkpWorldRayCastOutput::m_rootCollidable);
     if root.addr() != 0 {
         let transform = e.get(root.cast::<HkpCollidable>(), HkpCollidable::m_motion);
-        e.call(SET_ROTATED_DIR, &args![output, transform, output]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_f700,
+            crate::havok::maths::set_rotated_dir(
+                e,
+                crate::word_as(output),
+                crate::word_as(transform),
+                crate::word_as(output)
+            )
+        );
     }
     profile_record(e, RAY_END_LABEL);
 }
 
 // Typed from 00cc2950
-/// `bhkCachingShapePhantom::GetViewerStrings` (Xbox PDB): inside the `TLS + 0x2b4 = 0x10`
-/// scope, the base strings (`00c9ed30`) and the class name (`NiGetViewerString` of the first
-/// word of the RTTI at `012685a4`) stored in the string array.
 pub fn bhk_caching_shape_phantom_get_viewer_strings(
     e: &mut Engine,
     this: Ptr<BhkCachingShapePhantom>,

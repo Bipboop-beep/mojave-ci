@@ -40,10 +40,7 @@ image! {
 /// Callees by address.
 const LOCATION_SET_FROM: u32 = 0x006d_d3e0;
 const LOCATION_RESOLVE: u32 = 0x006d_d6f0;
-const SAVE_DATA: u32 = 0x0086_5e50;
 const SAVE_FORM_ID: u32 = 0x0086_5df0;
-const LOAD_DATA: u32 = 0x0086_4980;
-const LOAD_FORM_ID: u32 = 0x0086_48a0;
 const FORM_FOR_ID: u32 = 0x0048_39c0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The type descriptors of `TESForm` and `TESObjectREFR` (RTTI names at +8).
@@ -53,7 +50,6 @@ const TESOBJECTREFR_TYPE: u32 = 0x0118_41cc;
 const SLOT_SAVE_GAME: u32 = 0x00;
 const SLOT_LOAD_GAME: u32 = 0x04;
 const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const TASK_POINTER_CONSTRUCT: u32 = 0x0052_8cb0;
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const TASK_POINTER_ASSIGN: u32 = 0x006f_74f0;
 const FIRST_WORD: u32 = 0x0055_9450;
@@ -231,7 +227,17 @@ pub fn set_location(e: &mut Engine, this: Ptr, location: u32) {
 /// Saves a `VirtualPathingNode`: its 4-byte flags, the door reference's form id, then the location
 /// through its `SaveGame` slot (`thiscall(this, buffer)`).
 pub fn save_game(e: &mut Engine, this: Ptr<VirtualPathingNode>, buffer: Ptr) {
-    e.call(SAVE_DATA, &args![buffer, this, 4u32, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this),
+            4u32,
+            0u32
+        )
+    );
     let door = e.get(this, VirtualPathingNode::door);
     e.call(SAVE_FORM_ID, &args![buffer, door, 0u32]);
     e.vcall(location_of(this).addr(), SLOT_SAVE_GAME, &args![buffer]);
@@ -242,8 +248,21 @@ pub fn save_game(e: &mut Engine, this: Ptr<VirtualPathingNode>, buffer: Ptr) {
 /// `TESForm` to `TESObjectREFR` into the door reference, then the location through its `LoadGame`
 /// slot (`thiscall(this, buffer)`).
 pub fn load_game(e: &mut Engine, this: Ptr<VirtualPathingNode>, buffer: Ptr) {
-    e.call(LOAD_DATA, &args![buffer, this, 4u32]);
-    let id = e.call(LOAD_FORM_ID, &args![buffer]).u32();
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this),
+            4u32
+        )
+    );
+    let id = typed_call!(
+        crate::save::FAMILY,
+        0x0086_48a0,
+        crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+    );
     let form = e.call(FORM_FOR_ID, &args![id]).u32();
     let door = e
         .call(
@@ -282,13 +301,23 @@ pub fn distant_block_new(
     ] {
         e.call(NI_POINTER_CONSTRUCT, &args![base + field.off, 0u32]);
     }
-    e.call(
-        TASK_POINTER_CONSTRUCT,
-        &args![base + DistantObjectBlock::load_task.off, 0u32],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_8cb0,
+        crate::forms::fallout_shared::store_counted(
+            e,
+            crate::word_as(base + DistantObjectBlock::load_task.off),
+            0u32
+        )
     );
-    e.call(
-        TASK_POINTER_CONSTRUCT,
-        &args![base + DistantObjectBlock::load_task_stinger.off, 0u32],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_8cb0,
+        crate::forms::fallout_shared::store_counted(
+            e,
+            crate::word_as(base + DistantObjectBlock::load_task_stinger.off),
+            0u32
+        )
     );
     e.with_stack(4, |e, scope| {
         e.call(

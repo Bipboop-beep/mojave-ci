@@ -11,11 +11,8 @@ const HIDE_VTABLE: u32 = 0x0106_b7dc;
 /// The vtable of `NavMeshSearchLOS` (`0106b830`).
 const LOS_VTABLE: u32 = 0x0106_b830;
 
-/// Callees.
-const BASE_CTOR: u32 = 0x006a_6b00;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const RELEASE_HELD: u32 = 0x0045_cec0;
-const ASTAR_DTOR: u32 = 0x006a_7bc0;
 
 /// `spLOSMap` of `NavMeshSearchLOS` (+0x2070).
 const LOS_MAP: u32 = 0x2070;
@@ -27,7 +24,11 @@ const ALLOW_INCOMPLETE_PATH: u32 = 0x9b;
 /// `0106b7dc` at `+0` of `this`, then the `NavMeshSearch` base constructor (`006a6b00`).
 pub fn hide_ctor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), HIDE_VTABLE);
-    e.call(BASE_CTOR, &args![this]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_6b00,
+        crate::pathing::navmesh_search::nav_search_dtor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006a9d30
@@ -47,7 +48,11 @@ pub fn hide_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn los_dtor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), LOS_VTABLE);
     e.call(RELEASE_HELD, &args![this.addr() + LOS_MAP]);
-    e.call(ASTAR_DTOR, &args![this]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7bc0,
+        crate::pathing::navmesh_search::search_dtor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006aa6e0

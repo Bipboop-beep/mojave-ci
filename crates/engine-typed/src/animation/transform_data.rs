@@ -48,9 +48,6 @@ const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 const OBJECT_CREATE_DEEP_COPY: u32 = 0x00a5_d510;
 const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const BASE_SAVE_BINARY: u32 = 0x00a8_9af0;
-/// `00a29ad0` (`thiscall` on the keys): what the rotation keys of type 4 go through before they
-/// are deleted.
-const EULER_KEYS_RELEASE: u32 = 0x00a2_9ad0;
 /// The animation key function tables, one word per key type: the delete functions (`cdecl`, the
 /// keys) of the rotation (`011f38d0`), position (`011f38b8`) and scale (`011f38a0`) keys; the
 /// create functions (`cdecl`, (stream, count), answer the keys) at `011f3de0`, `011f3dc8` and
@@ -163,7 +160,11 @@ fn delete_rotation_keys(e: &mut Engine, this: Ptr) {
         return;
     }
     if e.mem.u32(at(this, ROT_TYPE)) == EULER_KEYS {
-        e.call(EULER_KEYS_RELEASE, &args![keys]);
+        typed_call!(
+            crate::anim_keys::FAMILY,
+            0x00a2_9ad0,
+            crate::anim_keys::euler_keys::release(e, crate::word_as(keys))
+        );
     }
     let kind = e.mem.u32(at(this, ROT_TYPE));
     let delete = e.mem.u32(ROT_DELETE.wrapping_add(kind.wrapping_mul(4)));

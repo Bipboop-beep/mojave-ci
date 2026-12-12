@@ -508,7 +508,11 @@ pub fn processlists_parallel_update_animation_scenegraph(e: &mut Engine, this: P
                     } else {
                         updated = e.call(0x0049_3930, &args![animation]).bool();
                     }
-                    if fn_0096c950(e, Ptr::new(actor)) != 0 && updated {
+                    if e.call(0x0096_c950, &engine_core::args![Ptr::<()>::new(actor)])
+                        .u8()
+                        != 0
+                        && updated
+                    {
                         update_object_lighting(e, actor);
                     }
                 }
@@ -2220,7 +2224,7 @@ pub fn fn_0096f600(e: &mut Engine, this: Ptr<ProcessLists>, target: u32, flag: u
             let process = actor_process(e, player);
             e.vcall(process, 0x2c4, &args![target, 3u32]);
         }
-        fn_0096e2f0(e, this, target);
+        e.call(0x0096_e2f0, &engine_core::args![this, target]);
     }
     if e.call(0x004f_d380, &args![player]).u32() == target {
         e.call(0x0057_bd60, &args![player, 0u32]);
@@ -2280,7 +2284,10 @@ pub fn fn_0096f600(e: &mut Engine, this: Ptr<ProcessLists>, target: u32, flag: u
                 e.call(EXTRA_REMOVE_FOLLOWER, &args![extra, target]);
             }
             if other != 0 && e.call(0x0087_4480, &args![other]).u32() == target {
-                fn_009707f0(e, Ptr::new(other), 0);
+                e.call(
+                    0x0097_07f0,
+                    &engine_core::args![Ptr::<()>::new(other), 0u32],
+                );
             }
             if high == 0 {
                 if e.call(0x005e_3fa0, &args![object]).u32() != 0
@@ -2321,7 +2328,10 @@ pub fn fn_0096f600(e: &mut Engine, this: Ptr<ProcessLists>, target: u32, flag: u
                 list = e.mem.u32(followers + 0xc);
             }
             if other != 0 && e.call(0x0087_4480, &args![other]).u32() == target {
-                fn_009707f0(e, Ptr::new(other), 0);
+                e.call(
+                    0x0097_07f0,
+                    &engine_core::args![Ptr::<()>::new(other), 0u32],
+                );
             }
             forget_reference_in_temp_list_actor(e, high, list, target, index);
         }
@@ -4573,7 +4583,7 @@ pub fn fn_00974420(e: &mut Engine, this: Ptr<ProcessLists>, delta: f32) {
 pub fn fn_009746c0(e: &mut Engine, this: Ptr<ProcessLists>, delta: f32) {
     let setting = e.call(SETTING_VALUE, &args![0x011f_127cu32]).u32();
     if e.mem.u8(setting) == 0 {
-        fn_00974420(e, this, delta);
+        e.call(0x0097_4420, &engine_core::args![this, delta]);
         return;
     }
     let first_list = this.addr() + GLOBAL_TEMP_EFFECT_LIST;
@@ -5284,7 +5294,7 @@ pub fn fn_00975af0(e: &mut Engine, this: Ptr<ProcessLists>, buffer: u32) {
             node = node_next(e, node);
         }
     }
-    fn_0096e310(e, this);
+    e.call(0x0096_e310, &engine_core::args![this]);
 }
 
 // Translated from 00975b60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5394,7 +5404,7 @@ pub fn processlists_update_3d_after_resting(e: &mut Engine, this: Ptr<ProcessLis
         index = index.wrapping_add(1);
     }
     e.call(0x0045_9870, &args![tes]);
-    processlists_place_actors_in_beds_or_chairs(e, this);
+    e.call(0x0097_2d30, &engine_core::args![this]);
 }
 
 // Translated from 00975ea0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5820,7 +5830,7 @@ pub fn fn_00976680(e: &mut Engine, this: Ptr<ProcessLists>, target: u32) {
         }
         node = node_next(e, node);
     }
-    processlists_remove_actor_close_to_player(e, this, target);
+    e.call(0x0096_e6f0, &engine_core::args![this, target]);
 }
 
 /// `ProcessLists` list of 8 bytes: pushes `value` with the variant the
@@ -6175,7 +6185,10 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr<ProcessLists>) {
                     && amount > 0.0
                     && e.call(0x0090_4430, &args![process]).f32() < amount
                 {
-                    fn_00977c90(e, Ptr::new(process), amount);
+                    e.call(
+                        0x0097_7c90,
+                        &engine_core::args![Ptr::<()>::new(process), amount],
+                    );
                 }
                 if amount > maximum {
                     maximum = amount;

@@ -70,12 +70,24 @@ fn body_part_data(e: &mut Engine, actor: u32) -> u32 {
 
 /// The body part data's part of `index` (`BGSBodyPartData::GetBodyPart`, `005e50f0`).
 fn body_part(e: &mut Engine, body_parts: u32, index: u32) -> u32 {
-    e.call(0x005e_50f0, &args![body_parts, index]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_50f0,
+        crate::forms::bgsbodypartdata::bgs_body_part_data_get_body_part(
+            e,
+            crate::word_as(body_parts),
+            crate::word_as(index)
+        )
+    )
 }
 
 /// The body part's actor value (`005e5190`, a signed byte).
 fn part_value(e: &mut Engine, part: u32) -> i32 {
-    i32::from(e.call(0x005e_5190, &args![part]).u8() as i8)
+    i32::from(typed_call!(
+        crate::forms::FAMILY,
+        0x005e_5190,
+        crate::forms::bgsbodypartdata::fn_005e5190(e, crate::word_as(part))
+    ) as i8)
 }
 
 /// The hit's flag test (`0058cba0`).
@@ -436,7 +448,11 @@ pub fn spawn_part_model(
     let path_owner = e.call(0x005d_8a70, &args![part]).u32();
     let path = e.vcall(path_owner, 0x14, &[]).u32();
     let loader = e.mem.u32(MODEL_LOADER);
-    e.call(0x0045_a5e0, &args![loader, path]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_a5e0,
+        crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(path))
+    );
     clone
 }
 
@@ -564,7 +580,11 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
                     || (typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
                         && roll(e) < setting_value(e, LIMB_CHANCE_SETTING));
                 if take {
-                    forced_part = e.call(0x005e_5300, &args![part]).u32();
+                    forced_part = typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_5300,
+                        crate::forms::bgsbodypartdata::fn_005e5300(e, crate::word_as(part))
+                    );
                     rolled = true;
                 }
             } else if count == 0 {
@@ -584,14 +604,35 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
         }
         let mut index: u32 = 0;
         while index < 7 && count < 7 {
-            let value = e.call(0x0066_ec10, &args![4u32, index & 0xff]).u32() as i32;
+            let value = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::forms::FAMILY,
+                0x0066_ec10,
+                crate::forms::actorvalue::actor_value_to_actor_value(
+                    e,
+                    4u32,
+                    crate::word_as(index & 0xff)
+                )
+            ))
+            .u32() as i32;
             if value != chosen_value && value != -1 && value != HEAD_VALUE {
-                let part = e.call(0x005e_5130, &args![body_parts, value as u32]).u32();
+                let part = typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_5130,
+                    crate::forms::bgsbodypartdata::bgs_body_part_data_get_body_part_ov2(
+                        e,
+                        crate::word_as(body_parts),
+                        crate::word_as(value as u32)
+                    )
+                );
                 if part != 0 {
                     let part_severable = hit_flag(e, hit, 0x40) || severable(e, part);
                     let current = e.vcall(value_owner, 8, &args![value as u32]).i32();
                     if current <= 0 {
-                        let chosen = e.call(0x005e_5300, &args![part]).u32();
+                        let chosen = typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_5300,
+                            crate::forms::bgsbodypartdata::fn_005e5300(e, crate::word_as(part))
+                        );
                         let limit = if part_severable {
                             100
                         } else {
@@ -601,7 +642,11 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
                         count += 1;
                     } else if part_severable || rolled || roll(e) <= setting_value(e, ROLL_SETTING)
                     {
-                        let chosen = e.call(0x005e_5300, &args![part]).u32();
+                        let chosen = typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_5300,
+                            crate::forms::bgsbodypartdata::fn_005e5300(e, crate::word_as(part))
+                        );
                         let limit = if part_severable {
                             100
                         } else {
@@ -895,16 +940,18 @@ pub fn dismember(
                     } else {
                         let queue =
                             typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-                        e.call(
+                        typed_call!(
+                            crate::task_queue::FAMILY,
                             0x0087_b440,
-                            &args![
-                                queue,
-                                actor,
-                                actor_value,
+                            crate::task_queue::interface::task_queue_interface_queue_dismember_limb(
+                                e,
+                                crate::word_as(queue),
+                                crate::word_as(actor),
+                                crate::word_as(actor_value),
                                 index as u32,
-                                u32::from(outcome_40),
-                                u32::from(rolled == 0)
-                            ],
+                                crate::word_as(u32::from(outcome_40)),
+                                crate::word_as(u32::from(rolled == 0))
+                            )
                         );
                     }
                     if setting_byte(e, SINGLE_PART_SETTING) != 0 && index != -1 {

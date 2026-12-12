@@ -107,17 +107,6 @@ const FIELD_V8: (u32, u32) = (0x10c, 4);
 const FIELDS_V9: [(u32, u32); 5] = [(0x134, 1), (0x138, 4), (0x144, 1), (0x13c, 4), (0x140, 4)];
 const FIELD_V13: (u32, u32) = (0x120, 4);
 
-/// The save buffer's write of `(address, size, 0)`, its place for a count and the count's write
-/// there.
-const BUFFER_WRITE: u32 = 0x0086_5e50;
-const BUFFER_COUNT_PLACE: u32 = 0x0086_5f20;
-const BUFFER_WRITE_COUNT: u32 = 0x0086_5ff0;
-/// The load buffer's read of `(address, size)`, `LoadFormID_ov2` (Xbox PDB) into an address, its
-/// next form id and its count.
-const BUFFER_READ: u32 = 0x0086_4980;
-const BUFFER_LOAD_FORM_ID: u32 = 0x0086_48e0;
-const BUFFER_NEXT_FORM_ID: u32 = 0x0086_48a0;
-const BUFFER_READ_COUNT: u32 = 0x0086_4a60;
 /// `MobileObject`'s load and finish of the initial load of the buffer format.
 const MOBILE_LOAD: u32 = 0x0093_2a00;
 const MOBILE_FINISH_INIT_LOAD: u32 = 0x0093_2b70;
@@ -244,15 +233,32 @@ pub fn save_game(e: &mut Engine, this: Ptr, buffer: u32) {
     let elapsed = since(e, field(this, CLOCK_STAMP));
     e.with_stack(0x10, |e, scratch| {
         e.mem.set_u32(scratch.addr(), elapsed);
-        e.call(BUFFER_WRITE, &args![buffer, scratch, 4u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(scratch),
+                4u32,
+                0u32
+            )
+        );
     });
     let late = std::iter::once(&FIELD_V8)
         .chain(FIELDS_V9.iter())
         .chain(std::iter::once(&FIELD_V13));
     for &(offset, size) in FIELDS.iter().chain(late) {
-        e.call(
-            BUFFER_WRITE,
-            &args![buffer, field(this, offset), size, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(field(this, offset)),
+                crate::word_as(size),
+                0u32
+            )
         );
     }
     for offset in [0xc0u32, 0x148, 0x70] {
@@ -263,24 +269,57 @@ pub fn save_game(e: &mut Engine, this: Ptr, buffer: u32) {
         let state = state(e, this);
         e.with_stack(4, |e, scratch| {
             e.mem.set_u8(scratch.addr(), state.to_le_bytes()[0]);
-            e.call(BUFFER_WRITE, &args![buffer, scratch, 1u32, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(scratch),
+                    1u32,
+                    0u32
+                )
+            );
         });
     }
     if kind_has(e, buffer, 0x8_0000) {
         let mut count = 0u32;
-        let place = e.call(BUFFER_COUNT_PLACE, &args![buffer]).u32();
+        let place = typed_call!(
+            crate::save::FAMILY,
+            0x0086_5f20,
+            crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+        );
         let mut node = field(this, LIST);
         while node != 0 {
             let item = node_item(e, node);
             if item != 0 {
                 let form = e.mem.u32(item.wrapping_add(4));
                 save_form_id(e, buffer, form);
-                e.call(BUFFER_WRITE, &args![buffer, item, 4u32, 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5e50,
+                    crate::save::savegame_buffer::save_bytes(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(item),
+                        4u32,
+                        0u32
+                    )
+                );
                 count = count.wrapping_add(1);
             }
             node = next_node(e, node);
         }
-        e.call(BUFFER_WRITE_COUNT, &args![buffer, count, place]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5ff0,
+            crate::save::savegame_buffer::finish_variable_value(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(count),
+                crate::word_as(place)
+            )
+        );
     }
     if kind_has(e, buffer, 0x80_0000) {
         e.call(MODIFIERS_SAVE, &args![field(this, MODIFIERS_A), buffer]);
@@ -316,19 +355,55 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
         0x0088_4f80,
         actor_p2_speed::clear_cached_speeds(e, this)
     );
-    e.call(BUFFER_READ, &args![buffer, field(this, CLOCK_STAMP), 4u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(field(this, CLOCK_STAMP)),
+            4u32
+        )
+    );
     let elapsed = since(e, field(this, CLOCK_STAMP));
     e.mem.set_u32(field(this, CLOCK_STAMP), elapsed);
     for (offset, size) in FIELDS {
-        e.call(BUFFER_READ, &args![buffer, field(this, offset), size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(field(this, offset)),
+                crate::word_as(size)
+            )
+        );
     }
     if e.vcall(buffer, 0, &args![]).u8() >= 8 {
         let (offset, size) = FIELD_V8;
-        e.call(BUFFER_READ, &args![buffer, field(this, offset), size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(field(this, offset)),
+                crate::word_as(size)
+            )
+        );
     }
     if e.vcall(buffer, 0, &args![]).u8() >= 9 {
         for (offset, size) in FIELDS_V9 {
-            e.call(BUFFER_READ, &args![buffer, field(this, offset), size]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(field(this, offset)),
+                    crate::word_as(size)
+                )
+            );
         }
         if e.jip_patches() & jip_patches::INSTALLED == 0
             || e.site(0x008a_b6d9, &[this.addr()]).is_none()
@@ -347,23 +422,65 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
     }
     if e.vcall(buffer, 0, &args![]).u8() >= 0xd {
         let (offset, size) = FIELD_V13;
-        e.call(BUFFER_READ, &args![buffer, field(this, offset), size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(field(this, offset)),
+                crate::word_as(size)
+            )
+        );
     }
-    e.call(BUFFER_LOAD_FORM_ID, &args![buffer, field(this, 0xc0)]);
-    let id = e.call(BUFFER_NEXT_FORM_ID, &args![buffer]).u32();
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_48e0,
+        crate::save::load_game_buffer::load_form_id_into(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(field(this, 0xc0))
+        )
+    );
+    let id = typed_call!(
+        crate::save::FAMILY,
+        0x0086_48a0,
+        crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+    );
     let base = super::actor_package::cast_form(e, id, TYPE_TES_ACTOR_BASE);
     e.mem.set_u32(field(this, 0x148), base);
-    e.call(BUFFER_LOAD_FORM_ID, &args![buffer, field(this, 0x70)]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_48e0,
+        crate::save::load_game_buffer::load_form_id_into(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(field(this, 0x70))
+        )
+    );
     if kind_has(e, buffer, 0x400) {
         let state = e.with_stack(4, |e, scratch| {
             e.mem.set_u8(scratch.addr(), 0);
-            e.call(BUFFER_READ, &args![buffer, scratch, 1u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(scratch),
+                    1u32
+                )
+            );
             e.mem.u8(scratch.addr())
         });
         e.mem.set_u32(field(this, STATE), u32::from(state));
     }
     if kind_has(e, buffer, 0x8_0000) {
-        let count = e.call(BUFFER_READ_COUNT, &args![buffer]).u32();
+        let count = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         e.with_stack(4, |e, slot| {
             for _ in 0..count {
                 let block = typed_call!(
@@ -373,8 +490,25 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
                 )
                 .addr();
                 e.mem.set_u32(slot.addr(), block);
-                e.call(BUFFER_LOAD_FORM_ID, &args![buffer, block.wrapping_add(4)]);
-                e.call(BUFFER_READ, &args![buffer, block, 4u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_48e0,
+                    crate::save::load_game_buffer::load_form_id_into(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(block.wrapping_add(4))
+                    )
+                );
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_4980,
+                    crate::save::load_game_buffer::load_raw(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(block),
+                        4u32
+                    )
+                );
                 e.call(LIST_APPEND, &args![field(this, LIST), slot]);
             }
         });
@@ -527,7 +661,17 @@ pub fn finish_init_load(e: &mut Engine, this: Ptr, buffer: u32) {
     if e.vcall(this.addr(), 0x1d0, &args![]).u32() != 0 {
         if this.addr() != e.mem.u32(PLAYER) && state(e, this) != 2 && state(e, this) != 1 {
             let animation = typed_call!(FAMILY, 0x008b_70d0, actor_frame::actor_animation(e, this));
-            if animation != 0 && !e.call(0x0049_4710, &args![animation, 3u32]).bool() {
+            if animation != 0
+                && !typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_4710,
+                    crate::animation::anim_object::group_loaded(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(3u32)
+                    )
+                )
+            {
                 typed_call!(
                     FAMILY,
                     0x0088_7d00,
@@ -622,7 +766,18 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
                 extra_data::packages::rag_doll_data(e, list)
             );
             if data == 0 {
-                e.call(0x00c9_b670, &args![node, ZERO_POINT, 1u32, 0.0f32, 0u32]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_b670,
+                    crate::havok::blend_controller::bhk_blend_controller_do_knock_down(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(ZERO_POINT),
+                        1u32,
+                        0.0f32,
+                        0u32
+                    )
+                );
             }
         }
         e.with_stack(0x10, |e, local| {

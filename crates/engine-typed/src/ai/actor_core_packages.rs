@@ -60,27 +60,15 @@ const THREE_DOUBLE: u32 = 0x0102_1928;
 const LAST_SEEN: u32 = 0x120;
 const PLAYER_WAIT_PACKAGE: u32 = 0x208;
 
-/// Callees by address: `Calendar::GetHour` and its time stamp, the reference's extra data list,
-/// the world space, `PathingLocation`'s constructor and destructor, the point search near a
-/// location, the horizontal length, the close-point request's radius, the location's type, the
-/// pathing singleton's move and finish, the two block tests, `PlayerCharacter::IsPipboyActive`,
-/// the last-seen interval, the encounter zone and its flag, and
-/// `CombatFormulas::GetBodyPartCondition`.
-const CALENDAR_HOUR: u32 = 0x0086_7da0;
-const CALENDAR_STAMP: u32 = 0x0086_7e30;
 const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 const PATHING_LOCATION_NEW: u32 = 0x006d_ce10;
 const PATHING_LOCATION_DELETE: u32 = 0x004f_f7e0;
 const FIND_POINT_NEAR: u32 = 0x006d_4570;
-const LENGTH_2D: u32 = 0x0045_7910;
 const REQUEST_SET_RADIUS: u32 = 0x0050_7610;
 const LOCATION_TYPE: u32 = 0x0067_8ca0;
-const PATHING_ORDER_MOVE: u32 = 0x0087_b650;
-const PATHING_ORDER_FINISH: u32 = 0x0087_b190;
 const BLOCK_TEST_A: u32 = 0x0043_7bf0;
 const BLOCK_TEST_B: u32 = 0x0043_7bd0;
-const PIPBOY_ACTIVE: u32 = 0x0096_7ae0;
 const LAST_SEEN_INTERVAL: u32 = 0x0052_6100;
 const ENCOUNTER_ZONE_FLAG: u32 = 0x0052_6320;
 const BODY_PART_CONDITION: u32 = 0x0064_6800;
@@ -214,7 +202,11 @@ pub fn package(e: &mut Engine, this: Ptr) -> u32 {
 /// (`0047f590`) with `value`, `since` and the calendar's hour, both floats moved through the x87
 /// stack (the hour stored as a float first).
 pub fn missed_packs(e: &mut Engine, this: Ptr, value: u32, since: f32) {
-    let hour = x87_store32(e.call(CALENDAR_HOUR, &args![CALENDAR]).f64());
+    let hour = x87_store32(f64::from(typed_call!(
+        crate::save::FAMILY,
+        0x0086_7da0,
+        crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+    )));
     let hour = f32::from_bits(x87_quiet_bits(hour));
     let since = f32::from_bits(x87_quiet_bits(since.to_bits()));
     typed_call!(
@@ -473,7 +465,14 @@ pub fn move_to_navmesh_point(e: &mut Engine, this: Ptr, force: bool) -> bool {
                 {
                     e.mem.set_u32(direction + 8, 0);
                 }
-                let length = x87_store32(e.call(LENGTH_2D, &args![direction]).f64());
+                let length = x87_store32(f64::from(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_7910,
+                    crate::cell_refs::tes::ni_point3_unitize_get_length(
+                        e,
+                        crate::word_as(direction)
+                    )
+                )));
                 if x87_load32(length) < radius(e, actor) {
                     let own = f32::from_bits(x87_store32(radius(e, actor)));
                     let scaled_point = typed_call!(
@@ -550,9 +549,26 @@ pub fn move_to_navmesh_point(e: &mut Engine, this: Ptr, force: bool) -> bool {
         }
         if typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {
             let singleton = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-            e.call(PATHING_ORDER_MOVE, &args![singleton, actor, target]);
+            typed_call!(
+                crate::task_queue::FAMILY,
+                0x0087_b650,
+                crate::task_queue::interface::fn_0087b650(
+                    e,
+                    crate::word_as(singleton),
+                    crate::word_as(actor),
+                    crate::word_as(target)
+                )
+            );
             let singleton = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-            e.call(PATHING_ORDER_FINISH, &args![singleton, actor]);
+            typed_call!(
+                crate::task_queue::FAMILY,
+                0x0087_b190,
+                crate::task_queue::interface::fn_0087b190(
+                    e,
+                    crate::word_as(singleton),
+                    crate::word_as(actor)
+                )
+            );
         } else {
             e.vcall(actor, 0x2a8, &args![target]);
         }
@@ -585,7 +601,11 @@ pub fn can_move(e: &mut Engine, this: Ptr) -> bool {
     let player = e.mem.u32(PLAYER);
     if actor == player {
         let player = e.mem.u32(PLAYER);
-        if e.call(PIPBOY_ACTIVE, &args![player]).bool() {
+        if typed_call!(
+            FAMILY,
+            0x0096_7ae0,
+            super::playercharacter_p4::player_character_is_pipboy_active(e, crate::word_as(player))
+        ) {
             return false;
         }
     }
@@ -747,7 +767,11 @@ pub fn may_be_seen_again(e: &mut Engine, this: Ptr, time: u32) -> bool {
 // Typed from 00881d10
 /// The calendar's time stamp (`00867e30`) stored as the actor's last-seen time (+0x120).
 pub fn note_last_seen(e: &mut Engine, this: Ptr) {
-    let stamp = e.call(CALENDAR_STAMP, &args![CALENDAR]).u32();
+    let stamp = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7e30,
+        crate::dispatch::misc_018::fn_00867e30(e, crate::word_as(CALENDAR))
+    );
     e.mem.set_u32(this.addr().wrapping_add(LAST_SEEN), stamp);
 }
 

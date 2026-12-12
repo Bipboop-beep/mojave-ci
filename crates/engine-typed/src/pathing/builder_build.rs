@@ -14,9 +14,7 @@ use engine_core::{args, typed_call, Engine};
 const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
-const REQUEST_BYTE_98: u32 = 0x0073_cb80;
 const REQUEST_BYTE_9B: u32 = 0x006a_9560;
-const REQUEST_BYTE_A4: u32 = 0x006a_79a0;
 const INFO_SEARCH_RUN: u32 = 0x006b_8c50;
 const INFO_SEARCH_DESTRUCT: u32 = 0x006b_8420;
 const INFO_SCRAP_ARRAY_CONSTRUCT: u32 = 0x006c_f2a0;
@@ -223,10 +221,21 @@ pub fn build_nav_mesh_info_path(
         e.call(DOOR_SCRAP_ARRAY_CONSTRUCT, &args![doors, 0x14, 0, heap]);
         let req = request(e, this);
         let mut request_5c = 0;
-        if !e.call(REQUEST_BYTE_98, &args![req]).bool() {
+        if !(typed_call!(
+            crate::interface::FAMILY,
+            0x0073_cb80,
+            crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(req))
+        ) != 0)
+        {
             request_5c = typed_call!(FAMILY, 0x006c_9900, super::search::at_5c(e, req));
         }
-        let flag = u32::from(e.call(REQUEST_BYTE_A4, &args![req]).bool());
+        let flag = u32::from(
+            (typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_79a0,
+                crate::pathing::navmesh_search::ignore_locks(e, crate::word_as(req))
+            ) != 0),
+        );
         let destination = typed_call!(FAMILY, 0x006a_9540, super::search::at_34(e, Ptr::new(req)));
         let goal_point = location_point(e, destination, f.at(-0x2128));
         let origin = e.call(REQUEST_ORIGIN, &args![req]).u32();
@@ -319,7 +328,12 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
         );
         let req = request(e, this);
         let mut request_5c = 0;
-        if !e.call(REQUEST_BYTE_98, &args![req]).bool() {
+        if !(typed_call!(
+            crate::interface::FAMILY,
+            0x0073_cb80,
+            crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(req))
+        ) != 0)
+        {
             request_5c = typed_call!(FAMILY, 0x006c_9900, super::search::at_5c(e, req));
         }
         let destination = typed_call!(FAMILY, 0x006a_9540, super::search::at_34(e, Ptr::new(req)));

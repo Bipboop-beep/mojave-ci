@@ -70,10 +70,6 @@ const LOCATION_SAVE_GAME: u32 = 0x006d_ef40;
 const LOCATION_LOAD_GAME: u32 = 0x006d_f010;
 /// `00633c90`: the `NiPointer` from a pointer.
 const NI_POINTER_FROM: u32 = 0x0063_3c90;
-/// `BGSSaveGameBuffer` raw save (`00865e50`: data, size, 0) and `BGSLoadGameBuffer` raw load
-/// (`00864980`: data, size).
-const SAVE_DATA: u32 = 0x0086_5e50;
-const LOAD_DATA: u32 = 0x0086_4980;
 
 /// `FLD float [address]; FSTP float [..]`: the bits (a signalling NaN goes quiet).
 fn float_copy(e: &Engine, address: u32) -> u32 {
@@ -496,10 +492,30 @@ pub fn cover_location_save(e: &mut Engine, this: Ptr<PathingCoverLocation>, buff
     let base = this.addr();
     e.call(LOCATION_SAVE_GAME, &args![this, buffer]);
     for offset in [0x28u32, 0x34, 0x40] {
-        e.call(SAVE_DATA, &args![buffer, base + offset, 0xcu32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(base + offset),
+                0xcu32,
+                0u32
+            )
+        );
     }
     for offset in 0x4cu32..=0x52 {
-        e.call(SAVE_DATA, &args![buffer, base + offset, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(base + offset),
+                1u32,
+                0u32
+            )
+        );
     }
 }
 
@@ -509,9 +525,27 @@ pub fn cover_location_load(e: &mut Engine, this: Ptr<PathingCoverLocation>, buff
     let base = this.addr();
     e.call(LOCATION_LOAD_GAME, &args![this, buffer]);
     for offset in [0x28u32, 0x34, 0x40] {
-        e.call(LOAD_DATA, &args![buffer, base + offset, 0xcu32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(base + offset),
+                0xcu32
+            )
+        );
     }
     for offset in 0x4cu32..=0x52 {
-        e.call(LOAD_DATA, &args![buffer, base + offset, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(base + offset),
+                1u32
+            )
+        );
     }
 }

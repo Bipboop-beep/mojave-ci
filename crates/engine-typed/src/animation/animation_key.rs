@@ -31,8 +31,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 /// `NiQuaternion`'s constructor from four floats (`00a6db50`, `thiscall`, `RET 0x10`).
 const QUATERNION_CONSTRUCTOR: u32 = 0x00a6_db50;
-/// The base constructor `00a3d540` starts with (`00a29ad0`, `thiscall`).
-const ROTATION_KEY_BASE_CONSTRUCTOR: u32 = 0x00a2_9ad0;
 
 /// `NiEulerRotKey` (Xbox PDB, 0x48 bytes; the PC code uses the same offsets): `m_quat` +4 (the
 /// `NiRotKey` part), `m_uiNumKeys[3]` +0x14, `m_eType[3]` +0x20, `m_ucSizes[3]` +0x2c,
@@ -81,7 +79,11 @@ pub fn construct_euler_rot_key(
     count_2: u32,
     type_2: u32,
 ) {
-    e.call(ROTATION_KEY_BASE_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a2_9ad0,
+        crate::anim_keys::euler_keys::release(e, crate::word_as(this))
+    );
     let at = |offset: u32| this.addr().wrapping_add(offset);
     e.mem.set_u32(at(EULER_NUM_KEYS), count_0);
     e.mem.set_u32(at(EULER_TYPES), type_0);

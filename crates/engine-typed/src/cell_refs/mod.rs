@@ -488,9 +488,6 @@ const SLOT_GET_3D: u32 = 0x1d0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const RTTI_REFERENCE: u32 = 0x0118_41cc;
 const RTTI_ACTOR_LIKE: u32 = 0x0118_46d4;
-/// `ProcessLists::RemoveActorFromTempChangeList` (Xbox PDB) on the process lists (a global's
-/// address, passed as the word).
-const PROCESS_LISTS_REMOVE_ACTOR: u32 = 0x0096_f400;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// `ModelLoader::QueueReference` (Xbox PDB), `(loader, reference, priority, 0)`, on the model
 /// loader (a global).
@@ -691,7 +688,15 @@ fn bring_up(e: &mut Engine, cell: u32, item: u32, priority: u32) {
             .u32();
         if actor != 0 {
             e.vcall(actor, SLOT_ACTOR_STEP, &args![]);
-            e.call(PROCESS_LISTS_REMOVE_ACTOR, &args![PROCESS_LISTS, actor]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_f400,
+                crate::ai::process_lists::remove_actor_from_temp_change_list(
+                    e,
+                    crate::word_as(PROCESS_LISTS),
+                    crate::word_as(actor)
+                )
+            );
         }
     } else if kind_test(e, item) {
         e.vcall(item, SLOT_KIND_STEP, &args![]);

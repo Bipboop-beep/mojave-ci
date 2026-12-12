@@ -61,7 +61,6 @@ const VATS_END_PLAYBACK: u32 = 0x009c_8950;
 /// The calendar and its hour (`00867da0`, in ST0); the exe's 1.0 (a double), -1.0 (a float) and
 /// the doors' search radius (a float).
 const CALENDAR: u32 = 0x011d_e7b8;
-const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const MINUS_ONE: u32 = 0x0101_2054;
 const SEARCH_RADIUS: u32 = 0x0103_0020;
@@ -80,14 +79,6 @@ const DOORS_GLOBAL: u32 = 0x011d_df38;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
 const REFERENCE_MODEL: u32 = 0x0057_15d0;
-const ADD_ANIMATIONS_FROM_LIST: u32 = 0x0049_0400;
-const ANIMATION_HAS_GROUP: u32 = 0x0049_4710;
-/// The animation's slot value (`00491040`), `Animation::ClearGroup` (`00496080`, a group and a
-/// float) and the sequence's anim group (`0048f7f0`); the table `011977e0` of 0x24-byte entries
-/// the group's index picks.
-const ANIMATION_SLOT_VALUE: u32 = 0x0049_1040;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
-const SEQUENCE_ANIM_GROUP: u32 = 0x0048_f7f0;
 const ANIM_GROUP_TABLE: u32 = 0x0119_77e0;
 /// The extra data list of a reference (`005d43c0`) and the script action flag's set (`005ac750`,
 /// `cdecl`, overridable).
@@ -110,7 +101,11 @@ pub(super) fn animation_of(e: &mut Engine, this: Ptr) -> u32 {
 /// The process is told the hour before now: `Calendar::GetHour` less the exe's 1.0 (`FSUB` of the
 /// double, stored as a float), then `00693d50` on the process (+0x68, read after the hour).
 fn tell_hour_before(e: &mut Engine, actor: u32) {
-    let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f64();
+    let hour = f64::from(typed_call!(
+        crate::save::FAMILY,
+        0x0086_7da0,
+        crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+    ));
     let one = f64::from_bits(e.mem.u64(ONE_DOUBLE));
     let earlier = f32::from_bits(x87_store32(x87_sub(hour, one)));
     let process = process_of(e, actor);
@@ -178,9 +173,14 @@ fn install_package(e: &mut Engine, actor: u32, package: u32, flag: u32) {
 // Typed from 008a6630
 /// `006296b0` on the sub-object at +0x410 with 0x80 (the character controller's flag).
 pub fn controller_flag_80(e: &mut Engine, this: Ptr) {
-    e.call(
+    typed_call!(
+        crate::env::FAMILY,
         0x0062_96b0,
-        &args![this.addr().wrapping_add(0x410), 0x80u32],
+        crate::env::loadedareabound::fn_006296b0(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x410)),
+            0x80u32
+        )
     );
 }
 
@@ -288,9 +288,15 @@ pub fn set_weapon_out(e: &mut Engine, this: Ptr, out: u8) {
         0x005f_2370,
         animation::anim_group::pack(e, 0u32, 1u32, 0x18u32, 0u8)
     );
-    if e.call(ANIMATION_HAS_GROUP, &args![anim, group & 0xffff])
-        .bool()
-    {
+    if typed_call!(
+        crate::animation::FAMILY,
+        0x0049_4710,
+        crate::animation::anim_object::group_loaded(
+            e,
+            crate::word_as(anim),
+            crate::word_as(group & 0xffff)
+        )
+    ) {
         return;
     }
     let model = e.call(REFERENCE_MODEL, &args![actor]).u32();
@@ -298,7 +304,15 @@ pub fn set_weapon_out(e: &mut Engine, this: Ptr, out: u8) {
     let list = e
         .call(BUILD_KF_FILE_LIST, &args![loader, model, 1u32, 0u32, 1u32])
         .u32();
-    e.call(ADD_ANIMATIONS_FROM_LIST, &args![anim, list]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_0400,
+        crate::animation::anim_object::add_animations_from_list(
+            e,
+            crate::word_as(anim),
+            crate::word_as(list)
+        )
+    );
 }
 
 // Typed from 008a6970
@@ -387,7 +401,11 @@ pub fn unlock_lock_doors_procedure(e: &mut Engine, this: Ptr) {
     {
         return;
     }
-    if e.call(0x0053_94a0, &args![package]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_94a0,
+        crate::cell_refs::tesland::fn_005394a0(e, crate::word_as(package))
+    ) {
         search_around(e, actor, DOOR_CALLBACK_B);
     } else if typed_call!(
         forms::FAMILY,
@@ -630,7 +648,16 @@ fn change_package(e: &mut Engine, this: Ptr) {
             typed_call!(FAMILY, 0x008a_73e0, set_anim_action(e, this, -1, 0));
             let anim = animation_of(e, this);
             if anim != 0 {
-                e.call(ANIMATION_CLEAR_GROUP, &args![anim, 0x14u32, 0.0f32]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_6080,
+                    crate::animation::anim_object::clear_group(
+                        e,
+                        crate::word_as(anim),
+                        crate::word_as(0x14u32),
+                        0.0f32
+                    )
+                );
                 typed_call!(
                     crate::animation::FAMILY,
                     0x0049_8910,
@@ -659,13 +686,28 @@ pub fn set_anim_action(e: &mut Engine, this: Ptr, action: i32, sequence: u32) {
     'clear: {
         if current == 4
             || anim == 0
-            || e.call(ANIMATION_SLOT_VALUE, &args![anim, 2u32]).u32() == 0
+            || typed_call!(
+                crate::animation::FAMILY,
+                0x0049_1040,
+                crate::animation::anim_object::current_sequence_of_group(
+                    e,
+                    crate::word_as(anim),
+                    2u32
+                )
+            )
+            .addr()
+                == 0
             || action == 7
         {
             break 'clear;
         }
         if sequence != 0 {
-            let group = e.call(SEQUENCE_ANIM_GROUP, &args![sequence]).u32();
+            let group = typed_call!(
+                crate::animation::FAMILY,
+                0x0048_f7f0,
+                crate::animation::anim_object::sequence_group(e, crate::word_as(sequence))
+            )
+            .addr();
             let index = typed_call!(
                 animation::FAMILY,
                 0x005f_2420,
@@ -709,7 +751,16 @@ pub fn set_anim_action(e: &mut Engine, this: Ptr, action: i32, sequence: u32) {
         {
             break 'clear;
         }
-        e.call(ANIMATION_CLEAR_GROUP, &args![anim, 2u32, 0.0f32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_6080,
+            crate::animation::anim_object::clear_group(
+                e,
+                crate::word_as(anim),
+                crate::word_as(2u32),
+                0.0f32
+            )
+        );
         if actor == e.mem.u32(PLAYER) {
             let player = e.mem.u32(PLAYER);
             let first_person = typed_call!(
@@ -717,7 +768,16 @@ pub fn set_anim_action(e: &mut Engine, this: Ptr, action: i32, sequence: u32) {
                 0x0095_0a60,
                 game_update::player_steps::animation(e, player, 1)
             );
-            e.call(ANIMATION_CLEAR_GROUP, &args![first_person, 2u32, 0.0f32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_6080,
+                crate::animation::anim_object::clear_group(
+                    e,
+                    crate::word_as(first_person),
+                    crate::word_as(2u32),
+                    0.0f32
+                )
+            );
         }
     }
     if process_of(e, actor) == 0 {

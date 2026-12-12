@@ -38,8 +38,6 @@ const HEIGHT_UP: u32 = 0x0106_b158;
 /// collects the infos, and the map method that fills it.
 const INFO_LIST_CONSTRUCTOR: u32 = 0x0069_aee0;
 const INFO_LIST_DESTRUCTOR: u32 = 0x0069_af10;
-/// `TES::GetNavMeshInfoMap`.
-const GET_NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 const INFO_MAP_COLLECT: u32 = 0x006b_7910;
 /// `NiPointer` helpers: default constructor, constructor from a pointer (cdecl: out, pointer;
 /// returns out), assignment, destructor, the held pointer (`NiPointer::operator*`).
@@ -47,7 +45,6 @@ const POINTER_CONSTRUCT: u32 = 0x0042_fb00;
 const POINTER_CONSTRUCT_FROM_CDECL: u32 = 0x0046_4fc0;
 const POINTER_ASSIGN: u32 = 0x0042_f4c0;
 const POINTER_DESTRUCT: u32 = 0x0042_fa40;
-const POINTER_DEREFERENCE: u32 = 0x0045_8b50;
 /// Looks a form up by its id (cdecl) and `__RTDynamicCast` (cdecl).
 const LOOKUP_FORM: u32 = 0x0048_39c0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -131,7 +128,12 @@ pub fn nav_mesh_fix_portals_from_nav_mesh_deletion(e: &mut Engine, deleted_info:
     e.with_stack(0x10, |e, list| {
         e.call(INFO_LIST_CONSTRUCTOR, &args![list]);
         let tes: u32 = e.global(TES_INSTANCE);
-        let map = e.call(GET_NAV_MESH_INFO_MAP, &args![tes]).u32();
+        let map = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_af00,
+            crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+        )
+        .addr();
         e.call(INFO_MAP_COLLECT, &args![map, list]);
         let mut index = 0u32;
         while index < array_size(e, list) {
@@ -189,7 +191,12 @@ pub fn nav_mesh_fix_portals_from_nav_mesh_deletion(e: &mut Engine, deleted_info:
                                 e.call(POINTER_DESTRUCT, &args![temporary]);
                             });
                         }
-                        if e.call(POINTER_DEREFERENCE, &args![mesh_pointer]).u32() != 0 {
+                        if typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0045_8b50,
+                            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(mesh_pointer))
+                        ) != 0
+                        {
                             let mesh = typed_call!(
                                 leaf::FAMILY,
                                 0x0055_9450,

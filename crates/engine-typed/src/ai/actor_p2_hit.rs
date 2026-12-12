@@ -117,14 +117,8 @@ const DECAL_COLLECT: u32 = 0x0062_3090;
 const LIST_ENTRY: u32 = 0x0062_e150;
 const HIT_RECORD_CONSTRUCT: u32 = 0x004a_37b0;
 const CELL_ADD_HIT: u32 = 0x004a_3fe0;
-const OBJECT_COLLISION_RECORD: u32 = 0x009c_3ee0;
 const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
 const PLAY_HIT_SPURT: u32 = 0x0068_90b0;
-/// Callees by address of the second decal: the body part and its sound set source, the distance,
-/// the pick data's construction, filter, ends, collector and results, the ray collector, the
-/// filter's layer and group, the object and the cell at a point, the reference's form test, the
-/// decal definition's colour and fields.
-const BODY_PART_OF: u32 = 0x005e_50f0;
 const BODY_PART_SOUND_SOURCE: u32 = 0x004f_d400;
 const HIT_SECOND_DISTANCE: u32 = 0x005c_5420;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
@@ -139,7 +133,6 @@ const RAY_COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
 const RAY_COLLECTOR_DESTROY: u32 = 0x004a_3bc0;
 const FILTER_SET_LAYER: u32 = 0x004a_39f0;
 const FILTER_GET_GROUP: u32 = 0x004a_3a20;
-const TES_OBJECT_AT_POINT: u32 = 0x0045_7620;
 const TES_CELL_AT_POINT: u32 = 0x0045_19d0;
 const REFERENCE_FORM_TEST: u32 = 0x004a_1060;
 const DECAL_COLOR_WORD: u32 = 0x004a_4220;
@@ -764,7 +757,11 @@ fn blood_spurt(
     let mut collidable_3d = 0;
     let second = e.mem.u32(hit.wrapping_add(8));
     if second != 0 && e.vcall(second, VSLOT_HIT_OBJECT_TEST, &args![]).bool() {
-        let record = e.call(OBJECT_COLLISION_RECORD, &args![second, this]).u32();
+        let record = typed_call!(
+            FAMILY,
+            0x009c_3ee0,
+            super::projectile::fn_009c3ee0(e, crate::word_as(second), crate::word_as(this))
+        );
         if record != 0 && e.mem.u32(record.wrapping_add(0x1c)) != 0 {
             let inner = e.mem.u32(record.wrapping_add(0x1c));
             let word = at_10(e, inner);
@@ -878,7 +875,15 @@ fn second_hit_decal(
     let body_data = e.vcall(base, VSLOT_BODY_PART_DATA, &args![]).u32();
     let part = if body_data != 0 {
         let kind = e.mem.u32(hit.wrapping_add(0x10));
-        e.call(BODY_PART_OF, &args![body_data, kind]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_50f0,
+            crate::forms::bgsbodypartdata::bgs_body_part_data_get_body_part(
+                e,
+                crate::word_as(body_data),
+                crate::word_as(kind)
+            )
+        )
     } else {
         0
     };
@@ -968,7 +973,15 @@ fn second_hit_decal(
             let actor_node = e.call(FILTER_GET_GROUP, &args![stored]).u32() == 1;
             let found = if actor_node {
                 let tes = e.mem.u32(TES);
-                let found = e.call(TES_OBJECT_AT_POINT, &args![tes, hit_point]).u32();
+                let found = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_7620,
+                    crate::cell_refs::tes::fn_00457620(
+                        e,
+                        crate::word_as(tes),
+                        crate::word_as(hit_point)
+                    )
+                );
                 if found != 0 && node_parent(e, found) != 0 {
                     node_parent(e, found)
                 } else {

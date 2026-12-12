@@ -12,15 +12,9 @@ use engine_core::{args, typed_call, Engine};
 
 // ---- Callees (by exe address) -----------------------------------------------------------
 
-/// `thiscall` on the TES singleton (`0070ec90`): `*(this + 0x64)`, the water system.
-const TES_GET_WATER_SYSTEM: u32 = 0x0070_ec90;
 /// `thiscall` on the water system (`004e8030`, `reference`): finds an object of the reference's
 /// scene graph (through its slot `0x1d0`) or returns null.
 const WATER_SYSTEM_GET_OBJECT: u32 = 0x004e_8030;
-/// `NiAVObject::GetProperty` (Xbox PDB), `thiscall` (`property type`).
-const NI_AV_OBJECT_GET_PROPERTY: u32 = 0x00a5_9d30;
-/// `thiscall` on what slot `0x1d0` of a reference returns (`0043b4a0`, `0`).
-const GET_SHAPE: u32 = 0x0043_b4a0;
 /// `TESWaterSystem::EnableWaterSystem` (Xbox PDB), `thiscall`.
 const WATER_SYSTEM_ENABLE: u32 = 0x004e_65d0;
 /// `thiscall` on the water system (`004e6620`, `1, 0`).
@@ -31,8 +25,6 @@ const WATER_SYSTEM_TOGGLE_LOD: u32 = 0x004e_6370;
 const GENERATE_PLACEABLE_WATER_FOR_CELL: u32 = 0x0049_c860;
 /// `thiscall` (`004de2d0`, `value`): sets the value byte of a global object.
 const GLOBAL_VALUE_SET: u32 = 0x004d_e2d0;
-/// `thiscall` (`00408d60`, `this`): the address of the value byte of a global object.
-const GLOBAL_VALUE_ADDRESS: u32 = 0x0040_8d60;
 /// `thiscall` on a four-float colour (`red, green, blue, alpha`): fills the colour and returns it.
 const COLOUR_CONSTRUCT: u32 = 0x0041_4430;
 /// `__stricmp` through `00404dc0` (`cdecl`, `a, b`): 0 when the strings are equal ignoring case.
@@ -43,8 +35,6 @@ const SPRINTF_S: u32 = 0x0040_6d00;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 /// Import slot of `QueryPerformanceCounter`.
 const QUERY_PERFORMANCE_COUNTER: u32 = 0x00fd_f0a0;
-/// `TES::GetCurrentCell` (Xbox PDB), `thiscall` on the TES singleton.
-const TES_GET_CURRENT_CELL: u32 = 0x0045_7070;
 /// `thiscall` on a cell (`00451cb0`): its name.
 const CELL_GET_NAME: u32 = 0x0045_1cb0;
 
@@ -257,7 +247,11 @@ fn toggle_water_flag(
             console_print(e, &args![property_on]);
         }
     } else {
-        let value_address = e.call(GLOBAL_VALUE_ADDRESS, &args![global_object]).u32();
+        let value_address = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_8d60,
+            crate::game_update::readers::setting_byte(e, crate::word_as(global_object))
+        );
         if e.mem.u8(value_address) != 0 {
             e.call(GLOBAL_VALUE_SET, &args![global_object, 0u32]);
             console_print(e, &args![global_off]);
@@ -274,13 +268,23 @@ fn modify_water_shader(e: &mut Engine, a: ScriptArgs, buffer: u32, value: f32) {
     let mut property = 0;
     if !a.this_obj.is_null() {
         let tes = e.global::<u32>(TES_SINGLETON);
-        let water_system = e.call(TES_GET_WATER_SYSTEM, &args![tes]).u32();
+        let water_system = typed_call!(
+            crate::multibound::FAMILY,
+            0x0070_ec90,
+            crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+        );
         let object = e
             .call(WATER_SYSTEM_GET_OBJECT, &args![water_system, a.this_obj])
             .u32();
-        property = e
-            .call(NI_AV_OBJECT_GET_PROPERTY, &args![object, 3u32])
-            .u32();
+        property = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(object),
+                crate::word_as(3u32)
+            )
+        );
     }
     // `velocity`, `direction`, `amplitude` and `frequency` are accepted and do nothing.
     for ignored in [
@@ -469,9 +473,18 @@ fn modify_water_shader(e: &mut Engine, a: ScriptArgs, buffer: u32, value: f32) {
     }
     if name_is(e, buffer, NAME_LOD) {
         let tes = e.global::<u32>(TES_SINGLETON);
-        if e.call(TES_GET_WATER_SYSTEM, &args![tes]).u32() != 0 {
+        if typed_call!(
+            crate::multibound::FAMILY,
+            0x0070_ec90,
+            crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+        ) != 0
+        {
             let tes = e.global::<u32>(TES_SINGLETON);
-            let water_system = e.call(TES_GET_WATER_SYSTEM, &args![tes]).u32();
+            let water_system = typed_call!(
+                crate::multibound::FAMILY,
+                0x0070_ec90,
+                crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+            );
             e.call(
                 WATER_SYSTEM_TOGGLE_LOD,
                 &args![water_system, 1u32, 1u32, 1u32],
@@ -502,12 +515,20 @@ fn time_water_generation(e: &mut Engine) {
         let ticks_per_microsecond = frequency * e.global::<f64>(DOUBLE_MICRO);
         e.call(QUERY_PERFORMANCE_COUNTER, &args![start_cell]);
         let tes = e.global::<u32>(TES_SINGLETON);
-        let cell = e.call(TES_GET_CURRENT_CELL, &args![tes]).u32();
+        let cell = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7070,
+            crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
+        );
         e.call(GENERATE_PLACEABLE_WATER_FOR_CELL, &args![cell]);
         e.call(QUERY_PERFORMANCE_COUNTER, &args![end_cell]);
         let ticks = e.mem.u64(end_cell).wrapping_sub(e.mem.u64(start_cell));
         let microseconds = ticks as i64 as f64 / ticks_per_microsecond;
-        let cell = e.call(TES_GET_CURRENT_CELL, &args![tes]).u32();
+        let cell = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7070,
+            crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
+        );
         let name = e.call(CELL_GET_NAME, &args![cell]).u32();
         e.call(
             SPRINTF_S,
@@ -524,7 +545,11 @@ fn time_water_generation(e: &mut Engine) {
     });
     if typed_call!(FAMILY, 0x005d_2a40, fn_005d2a40(e)) == 0 {
         let tes = e.global::<u32>(TES_SINGLETON);
-        let water_system = e.call(TES_GET_WATER_SYSTEM, &args![tes]).u32();
+        let water_system = typed_call!(
+            crate::multibound::FAMILY,
+            0x0070_ec90,
+            crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+        );
         e.call(WATER_SYSTEM_ENABLE, &args![water_system]);
     }
 }
@@ -543,8 +568,21 @@ fn set_water_colour(e: &mut Engine, a: ScriptArgs, property_offset: u32, global:
         let target = e
             .vcall(a.this_obj.addr(), REFR_GET_TARGET_SLOT, &args![])
             .u32();
-        let shape = e.call(GET_SHAPE, &args![target, 0u32]).u32();
-        property = e.call(NI_AV_OBJECT_GET_PROPERTY, &args![shape, 3u32]).u32();
+        let shape = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(target), 0u32)
+        )
+        .addr();
+        property = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(shape),
+                crate::word_as(3u32)
+            )
+        );
     }
     let in_range = |value: u32| (0..=0xff).contains(&(value as i32));
     if in_range(red) && in_range(green) && in_range(blue) {
@@ -572,23 +610,31 @@ fn set_water_colour(e: &mut Engine, a: ScriptArgs, property_offset: u32, global:
 // ---- The typed functions ---------------------------------------------------------------
 
 // Typed from 005d29d0
-/// `Script::ToggleWaterSystem` (Xbox PDB): when the flag [`fn_005d2a40`] reads is clear prints
-/// "Water System On" and calls `TESWaterSystem::EnableWaterSystem` on the water system; otherwise
-/// prints "Water System Off" and calls `004e6620(1, 0)` on it. The result is the `AL` of that last
-/// call. (The first `0070ec90` call, whose result is not used, is made as the code does.)
 pub fn script_toggle_water_system(e: &mut Engine, _args: ScriptArgs) -> bool {
     let tes = e.global::<u32>(TES_SINGLETON);
-    e.call(TES_GET_WATER_SYSTEM, &args![tes]);
+    typed_call!(
+        crate::multibound::FAMILY,
+        0x0070_ec90,
+        crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+    );
     if typed_call!(FAMILY, 0x005d_2a40, fn_005d2a40(e)) != 0 {
         console_print(e, &args![MSG_WATER_SYSTEM_OFF]);
         let tes = e.global::<u32>(TES_SINGLETON);
-        let water = e.call(TES_GET_WATER_SYSTEM, &args![tes]).u32();
+        let water = typed_call!(
+            crate::multibound::FAMILY,
+            0x0070_ec90,
+            crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+        );
         e.call(WATER_SYSTEM_DISABLE, &args![water, 1u32, 0u32])
             .bool()
     } else {
         console_print(e, &args![MSG_WATER_SYSTEM_ON]);
         let tes = e.global::<u32>(TES_SINGLETON);
-        let water = e.call(TES_GET_WATER_SYSTEM, &args![tes]).u32();
+        let water = typed_call!(
+            crate::multibound::FAMILY,
+            0x0070_ec90,
+            crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+        );
         e.call(WATER_SYSTEM_ENABLE, &args![water]).bool()
     }
 }
@@ -600,11 +646,13 @@ pub fn fn_005d2a40(e: &mut Engine) -> u8 {
 }
 
 // Typed from 005d2a50
-/// Calls `0070ec90` on the TES singleton (the result is not used) and, when [`fn_005d2a40`] is
-/// set, sets the byte at `011c7a64` to 1. Always succeeds.
 pub fn fn_005d2a50(e: &mut Engine, _args: ScriptArgs) -> bool {
     let tes = e.global::<u32>(TES_SINGLETON);
-    e.call(TES_GET_WATER_SYSTEM, &args![tes]);
+    typed_call!(
+        crate::multibound::FAMILY,
+        0x0070_ec90,
+        crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+    );
     if typed_call!(FAMILY, 0x005d_2a40, fn_005d2a40(e)) != 0 {
         e.set_global(WATER_SYSTEM_ENABLED_FLAG, 1u8);
     }
@@ -632,22 +680,16 @@ pub fn script_modify_water_shader(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d35d0
-/// A water colour command: sets the colour at `+0x88` of the water shader property of `thisObj`,
-/// or the four words at `011ff3b8` without a reference ([`set_water_colour`]).
 pub fn fn_005d35d0(e: &mut Engine, a: ScriptArgs) -> bool {
     set_water_colour(e, a, 0x88, 0x011f_f3b8)
 }
 
 // Typed from 005d3780
-/// A water colour command like [`fn_005d35d0`]: the colour at `+0x98` of the property, or the four
-/// words at `011ff3c8`.
 pub fn fn_005d3780(e: &mut Engine, a: ScriptArgs) -> bool {
     set_water_colour(e, a, 0x98, 0x011f_f3c8)
 }
 
 // Typed from 005d3930
-/// A water colour command like [`fn_005d35d0`]: the colour at `+0xa8` of the property, or the four
-/// words at `011ff3d8`.
 pub fn fn_005d3930(e: &mut Engine, a: ScriptArgs) -> bool {
     set_water_colour(e, a, 0xa8, 0x011f_f3d8)
 }

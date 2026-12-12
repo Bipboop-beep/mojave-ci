@@ -133,32 +133,23 @@ const NPC_BASE_STEP: u32 = 0x0060_56f0;
 const ACQUIRED_SET_ACTOR: u32 = 0x008d_a1a0;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
-const ANIMATION_PLAY: u32 = 0x0049_55c0;
-const ANIMATION_SECTION: u32 = 0x0049_1040;
 const SECTION_TIME: u32 = 0x0050_8100;
 const SECTION_SET_TIME: u32 = 0x0098_adb0;
-const ANIMATION_SET_TIME: u32 = 0x0049_1180;
-const ANIMATION_UPDATE: u32 = 0x0049_3900;
 const DEAD_TEST: u32 = 0x0057_22c0;
-const SECTION_GROUP: u32 = 0x0048_f7f0;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
 const RAGDOLL_SET_STATE: u32 = 0x00c7_c150;
-const NODE_KNOCK_DOWN: u32 = 0x00c9_b670;
 const NAVMESH_OBSTACLE_TEST: u32 = 0x0062_c3c0;
 const NAVMESH_OBSTACLE_STEP: u32 = 0x0057_7330;
 const AFTER_ANIMATION: u32 = 0x0056_a4a0;
 const AFTER_ALL: u32 = 0x0057_6d50;
 const SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
-const SHADER_FLAG_22_TEST: u32 = 0x0056_4f00;
 const SOUND_TEST: u32 = 0x00ad_8ce0;
 const SOUND_SET_NODE: u32 = 0x00ad_8f20;
 const LIGHT_RECORD: u32 = 0x004e_8030;
 const LIGHT_SET_ADD: u32 = 0x004e_d8c0;
 const REFERENCE_MULTIBOUND: u32 = 0x0056_9920;
 const ROOM_OF: u32 = 0x0056_99b0;
-const ROOM_NODE: u32 = 0x0045_c650;
 const ROOM_HAS_MULTIBOUND: u32 = 0x0057_c6a0;
-const FORM_FLAG_TEST: u32 = 0x0045_2440;
 const MULTIBOUND_DATA_TEST: u32 = 0x0057_bd80;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
@@ -311,7 +302,11 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
             && base_form_is(e, this, u32::from(FORM_TYPE_23))
             && !{
                 let base = base_form(e, this);
-                e.call(FORM_FLAG_TEST, &args![base]).bool()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_2440,
+                    crate::cell_refs::tes::fn_00452440(e, crate::word_as(base))
+                )
             }
         {
             check_water_multibound(e, this, frame);
@@ -792,18 +787,29 @@ fn set_up_actor(e: &mut Engine, actor: u32, creature: u32, loading: bool, frame:
         return;
     }
     let animation = e.vcall(actor, SLOT_ANIMATION, &args![]).u32();
-    e.call(
-        ANIMATION_PLAY,
-        &args![
-            animation,
-            ANIMATION_PLAY_KIND,
-            ANIMATION_GROUP,
-            u32::MAX,
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_55c0,
+        crate::animation::anim_object::force_section(
+            e,
+            crate::word_as(animation),
+            crate::word_as(ANIMATION_PLAY_KIND),
+            crate::word_as(ANIMATION_GROUP),
+            crate::word_as(u32::MAX),
             0.0f32,
-            u32::MAX
-        ],
+            crate::word_as(u32::MAX)
+        )
     );
-    let section = e.call(ANIMATION_SECTION, &args![animation, 1u32]).u32();
+    let section = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_1040,
+        crate::animation::anim_object::current_sequence_of_group(
+            e,
+            crate::word_as(animation),
+            1u32
+        )
+    )
+    .addr();
     if section == 0 {
         return;
     }
@@ -811,17 +817,58 @@ fn set_up_actor(e: &mut Engine, actor: u32, creature: u32, loading: bool, frame:
         let time = e.call(SECTION_TIME, &args![section]).f32();
         e.call(SECTION_SET_TIME, &args![section, time]);
         let time = e.call(SECTION_TIME, &args![section]).f32();
-        e.call(ANIMATION_SET_TIME, &args![animation, actor, 0.0f32, time]);
-        e.call(ANIMATION_UPDATE, &args![animation, actor]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1180,
+            crate::animation::anim_object::update(
+                e,
+                crate::word_as(animation),
+                crate::word_as(actor),
+                0.0f32,
+                crate::word_as(time)
+            )
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_3900,
+            crate::animation::anim_object::update_movement(
+                e,
+                crate::word_as(animation),
+                crate::word_as(actor)
+            )
+        );
     } else if !e.call(DEAD_TEST, &args![actor, 0u32]).bool() {
-        let group = e.call(SECTION_GROUP, &args![section]).u32();
+        let group = typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f7f0,
+            crate::animation::anim_object::sequence_group(e, crate::word_as(section))
+        )
+        .addr();
         let time = typed_call!(
             animation::FAMILY,
             0x005f_3780,
             animation::anim_group::time_at(e, Ptr::new(group), 1)
         );
-        e.call(ANIMATION_SET_TIME, &args![animation, actor, 0.0f32, time]);
-        e.call(ANIMATION_UPDATE, &args![animation, actor]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1180,
+            crate::animation::anim_object::update(
+                e,
+                crate::word_as(animation),
+                crate::word_as(actor),
+                0.0f32,
+                crate::word_as(time)
+            )
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_3900,
+            crate::animation::anim_object::update_movement(
+                e,
+                crate::word_as(animation),
+                crate::word_as(actor)
+            )
+        );
         knock_down(e, actor, frame);
     }
 }
@@ -863,7 +910,18 @@ fn knock_down(e: &mut Engine, actor: u32, frame: Ptr) {
         e.call(RAGDOLL_SET_STATE, &args![ragdoll, 1u32]);
     }
     let node = held(e, local(frame, ROOT));
-    e.call(NODE_KNOCK_DOWN, &args![node, direction, 1u32, 0.0f32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_b670,
+        crate::havok::blend_controller::bhk_blend_controller_do_knock_down(
+            e,
+            crate::word_as(node),
+            crate::word_as(direction),
+            1u32,
+            0.0f32,
+            1u32
+        )
+    );
     e.vcall(actor, SLOT_SET_CHANGED, &args![4u32]);
 }
 
@@ -893,7 +951,11 @@ fn set_shader_flags(e: &mut Engine, this: u32, slot: u32) {
         let node = held(e, slot);
         e.call(SET_FLAG_RECURSE, &args![node, SHADER_FLAG_37, 1u32]);
     }
-    if e.call(SHADER_FLAG_22_TEST, &args![this]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0056_4f00,
+        crate::forms::fallout_shared::extra_flag_2(e, crate::word_as(this))
+    ) {
         let node = held(e, slot);
         e.call(SET_FLAG_RECURSE, &args![node, SHADER_FLAG_22, 1u32]);
         if typed_call!(
@@ -1091,7 +1153,12 @@ fn join_room(e: &mut Engine, this: u32, frame: Ptr) {
         animation::queued::pointer_init(e, Ptr::new(pointer), Ptr::new(bound))
     );
     let room = e.call(ROOM_OF, &args![master]).u32();
-    let room = e.call(ROOM_NODE, &args![room]).u32();
+    let room = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_c650,
+        crate::cell_refs::tes_p2::fn_0045c650(e, crate::word_as(room))
+    )
+    .addr();
     let missing = e
         .call(ROOM_HAS_MULTIBOUND, &args![room, pointer, 0u32])
         .u32()

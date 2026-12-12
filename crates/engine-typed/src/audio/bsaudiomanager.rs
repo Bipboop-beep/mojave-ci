@@ -25,8 +25,6 @@ const MANAGER_OBJECT: u32 = 0x011f_6ef0;
 const MANAGER_BUILT_GUARD: u32 = 0x011f_7078;
 /// The function `00ad9060` registers with `atexit` (destroys the manager).
 const MANAGER_EXIT_THUNK: u32 = 0x00fd_bfd0;
-/// `_atexit` (CRT, cdecl).
-const ATEXIT: u32 = 0x00ec_658f;
 /// The `BSAudio` object the audio code reads its flags from.
 const AUDIO_GLOBAL: u32 = 0x011f_6d98;
 /// The game's memory manager object.
@@ -85,22 +83,10 @@ const IMPORT_TRY_ENTER_CRITICAL_SECTION: u32 = 0x00fd_f1b0;
 
 /// `_eh_vector_constructor_iterator_` (CRT, cdecl).
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
-/// `_eh_vector_destructor_iterator_` (CRT, cdecl).
-const VECTOR_DESTRUCTOR_ITERATOR: u32 = 0x00ec_5fce;
 /// The constructor of the message-list elements.
 const MESSAGE_LIST_CONSTRUCTOR: u32 = 0x00a1_b940;
 /// The destructor of those list elements.
 const MESSAGE_LIST_DESTRUCTOR: u32 = 0x00a1_bbd0;
-/// `memset` (CRT, cdecl).
-const MEMSET: u32 = 0x00ec_61c0;
-/// `strcpy_s` (CRT, cdecl).
-const STRCPY_S: u32 = 0x00ec_65a6;
-/// `_ftol2`: truncates the float in `ST0`.
-const FTOL2: u32 = 0x00ec_62c0;
-/// `fabs` (CRT, cdecl, double in and out).
-const FABS: u32 = 0x00ec_6cde;
-/// `_rand` (CRT, cdecl).
-const RAND: u32 = 0x00ec_adb8;
 
 /// Constructor of an `AudioMessageStack`.
 const MESSAGE_STACK_CONSTRUCTOR: u32 = 0x00ae_7510;
@@ -148,19 +134,9 @@ const MAP_CONSTRUCTOR_SOUND_STATES: u32 = 0x00ae_7bc0;
 const MAP_CONSTRUCTOR_MOVING_REFERENCES: u32 = 0x00ae_7c40;
 /// `GetNext`: `(map, position slot, key out, value out)`.
 const MAP_GET_NEXT: u32 = 0x00a0_c850;
-/// `GetAt`: `(map, key, value out)`.
-const MAP_GET_VALUE: u32 = 0x00a1_e380;
 /// `RemoveKey`: `(map, key)`.
 const MAP_REMOVE: u32 = 0x00a1_e240;
-/// `SetAt`: `(map, key, value)`.
-const MAP_SET_VALUE: u32 = 0x00a0_c6c0;
 
-/// `NiPointer<..>::operator=` `(destination, source slot)`.
-const SMART_POINTER_ASSIGN: u32 = 0x006e_5cc0;
-/// Destructor of a smart-pointer temporary.
-const SMART_POINTER_DESTRUCTOR: u32 = 0x0045_cec0;
-/// Sets a smart pointer slot to a pointer, `(slot, pointer)`.
-const SMART_POINTER_SET: u32 = 0x0066_b0d0;
 /// The function `FreeMessage` calls with the pointer a message was holding.
 const RELEASE_MESSAGE_POINTER: u32 = 0x00c4_5830;
 /// `BSThread::Initialize` `(thread, stack size, name, 0)`.
@@ -169,8 +145,6 @@ const THREAD_INITIALIZE: u32 = 0x00aa_6430;
 const THREAD_SET_NAME: u32 = 0x00aa_6540;
 /// `BSThread::SetThreadProcessor`.
 const THREAD_SET_PROCESSOR: u32 = 0x00aa_6550;
-/// `SetThreadName` (cdecl): `(thread id, name)`.
-const SET_THREAD_NAME: u32 = 0x00aa_2740;
 /// The call `StopAudioThread` makes on the audio thread once it has stopped.
 const THREAD_FINISH: u32 = 0x00aa_64f0;
 /// Tests the sound's flag the debug fill needs (`00ae9cf0`, bool).
@@ -206,7 +180,6 @@ const LISTENER_SLOT_AFTER_UPDATE: u32 = 0x10;
 const LIST_ADD_HEAD: u32 = 0x00a0_c9f0;
 const LIST_POP_TAIL: u32 = 0x00ae_8010;
 const LIST_REMOVE_AT: u32 = 0x00ae_8090;
-const LIST_NEW_NODE: u32 = 0x0043_a010;
 const LIST_ADD_NODE_TAIL: u32 = 0x00a1_1db0;
 
 /// The sound's virtual slots (`BSGameSound`, Xbox PDB vtable offsets).
@@ -526,7 +499,16 @@ fn map_next(e: &mut Engine, map: u32, position: &mut u32) -> (u32, u32) {
 fn map_get(e: &mut Engine, map: u32, key: u32, initial: u32) -> (bool, u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), initial);
-        let found = e.call(MAP_GET_VALUE, &args![map, key, slot.addr()]).bool();
+        let found = (typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_e380,
+            crate::dispatch::refs::map_lookup(
+                e,
+                crate::word_as(map),
+                crate::word_as(key),
+                crate::word_as(slot.addr())
+            )
+        ) != 0);
         (found, e.mem.u32(slot.addr()))
     })
 }
@@ -562,7 +544,12 @@ fn scaled_milliseconds_inline(e: &Engine, seconds: f32) -> u32 {
 fn scaled_milliseconds_ftol(e: &mut Engine, seconds: f32) -> u32 {
     let scale = e.mem.f64(MILLISECOND_SCALE);
     let scaled = f64::from(seconds) * scale;
-    e.call(FTOL2, &args![scaled]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, scaled)
+    ))
+    .u32()
 }
 
 /// Appends `message` to the message list `iMessageListIndex` selects.
@@ -594,19 +581,38 @@ fn clamp_distance(e: &Engine, distance: f32) -> f32 {
 
 /// The debug-record fill of `SetVoiceState`.
 fn fill_debug_record(e: &mut Engine, record: Ptr<BSDebugSoundInfo>, sound: u32) {
-    e.call(MEMSET, &args![record.addr(), 0, 0x23c]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(e, record.addr(), crate::word_as(0), crate::word_as(0x23c))
+    );
     let buffer = record.addr() + 0x10c;
     if e.get(record, BSDebugSoundInfo::pFileName) != buffer {
         e.set(record, BSDebugSoundInfo::pFileName, buffer);
     }
     let name_pointer = e.get(record, BSDebugSoundInfo::pFileName);
     if sound.wrapping_add(SOUND_FILENAME) != 0 {
-        e.call(
-            STRCPY_S,
-            &args![name_pointer, 0x104, sound.wrapping_add(SOUND_FILENAME)],
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_65a6,
+            crate::crt::string_b::strcpy_s(
+                e,
+                crate::word_as(name_pointer),
+                crate::word_as(0x104),
+                crate::word_as(sound.wrapping_add(SOUND_FILENAME))
+            )
         );
     } else {
-        e.call(STRCPY_S, &args![name_pointer, 0x104, NOT_TES_SOUND_TEXT]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_65a6,
+            crate::crt::string_b::strcpy_s(
+                e,
+                crate::word_as(name_pointer),
+                crate::word_as(0x104),
+                crate::word_as(NOT_TES_SOUND_TEXT)
+            )
+        );
     }
     let positioned = e.call(SOUND_IS_EMITTER_SOUND, &args![sound]).bool()
         || e.call(SOUND_HAS_EMITTER, &args![sound]).bool();
@@ -731,30 +737,57 @@ fn free_message_to(e: &mut Engine, stack: u32, message: Ptr<BSSoundMessage>) {
     let message_address = message.addr();
     let (x, y, z) = default_message_vector(e);
     e.with_stack(4, |e, held| {
-        e.call(
-            SMART_POINTER_ASSIGN,
-            &args![held.addr(), message_address + 0x10],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006e_5cc0,
+            crate::ai::movement::ni_pointer_assign(
+                e,
+                crate::word_as(held.addr()),
+                crate::word_as(message_address + 0x10)
+            )
         );
         let object = e.mem.u32(held.addr());
         if object != 0 {
             e.with_stack(4, |e, empty| {
-                e.call(
-                    SMART_POINTER_ASSIGN,
-                    &args![message_address + 0x10, empty.addr()],
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x006e_5cc0,
+                    crate::ai::movement::ni_pointer_assign(
+                        e,
+                        crate::word_as(message_address + 0x10),
+                        crate::word_as(empty.addr())
+                    )
                 );
-                e.call(SMART_POINTER_DESTRUCTOR, &args![empty.addr()]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0045_cec0,
+                    crate::dispatch::refs::release_held(e, crate::word_as(empty.addr()))
+                );
             });
             e.call(RELEASE_MESSAGE_POINTER, &args![object]);
-            e.call(SMART_POINTER_SET, &args![held.addr(), 0]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0066_b0d0,
+                crate::scene::helpers::pointer_assign(
+                    e,
+                    crate::word_as(held.addr()),
+                    crate::word_as(0)
+                )
+            );
         }
         e.set(message, BSSoundMessage::msg, 0);
         e.set(message, BSSoundMessage::iID, 0);
         e.set(message, BSSoundMessage::iData, 0);
         e.set(message, BSSoundMessage::pData, 0);
         e.with_stack(4, |e, empty| {
-            e.call(
-                SMART_POINTER_ASSIGN,
-                &args![message_address + 0x10, empty.addr()],
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006e_5cc0,
+                crate::ai::movement::ni_pointer_assign(
+                    e,
+                    crate::word_as(message_address + 0x10),
+                    crate::word_as(empty.addr())
+                )
             );
         });
         e.set(message, BSSoundMessage::vector3_x, x87_quiet(x));
@@ -800,7 +833,11 @@ fn release_followed_object(e: &mut Engine, slot: u32, object: u32) {
     if object != 0 {
         add_reference(e, object);
         e.call(RELEASE_MESSAGE_POINTER, &args![object]);
-        e.call(SMART_POINTER_SET, &args![slot, 0]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(e, crate::word_as(slot), crate::word_as(0))
+        );
         drop_reference(e, object);
     }
 }
@@ -820,7 +857,11 @@ pub fn bs_audio_manager_q_instance(e: &mut Engine) -> Ptr<BSAudioManager> {
             0x00ad_90e0,
             fn_00ad90e0(e, Ptr::new(MANAGER_OBJECT))
         );
-        e.call(ATEXIT, &args![MANAGER_EXIT_THUNK]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_658f,
+            crate::crt::runtime::atexit(e, crate::word_as(MANAGER_EXIT_THUNK))
+        );
     }
     Ptr::new(MANAGER_OBJECT)
 }
@@ -930,9 +971,16 @@ pub fn fn_00ad93f0(e: &mut Engine, this: Ptr<BSAudioManager>) {
     e.call(MESSAGE_STACK_DESTRUCTOR, &args![base + 0x44]);
     e.call(MESSAGE_STACK_DESTRUCTOR, &args![base + 0x34]);
     e.call(MESSAGE_STACK_DESTRUCTOR, &args![base + 0x24]);
-    e.call(
-        VECTOR_DESTRUCTOR_ITERATOR,
-        &args![base + 0x0c, 0x0c, 2, MESSAGE_LIST_DESTRUCTOR],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(base + 0x0c),
+            crate::word_as(0x0c),
+            crate::word_as(2),
+            crate::word_as(MESSAGE_LIST_DESTRUCTOR)
+        )
     );
 }
 
@@ -957,7 +1005,16 @@ pub fn bs_audio_manager_initialize(e: &mut Engine, this: Ptr<BSAudioManager>) {
     let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
     e.set(this, BSAudioManager::pPauseEntries, block);
     let entries = e.get(this, BSAudioManager::iPauseListSize);
-    e.call(MEMSET, &args![block, 0, entries << 3]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(
+            e,
+            crate::word_as(block),
+            crate::word_as(0),
+            crate::word_as(entries << 3)
+        )
+    );
     typed_call!(FAMILY, 0x00ad_9da0, fn_00ad9da0(e, this));
     for _ in 0..0x100 {
         let raw = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x20]).u32();
@@ -1119,7 +1176,15 @@ pub fn bs_audio_manager_start_audio_thread(e: &mut Engine, this: Ptr<BSAudioMana
         e.call(THREAD_SET_PROCESSOR, &args![thread, processor]);
         e.call(THREAD_SET_NAME, &args![thread, AUDIO_THREAD_NAME]);
         let id = e.mem.u32(thread + 0x24);
-        e.call(SET_THREAD_NAME, &args![id, AUDIO_THREAD_NAME]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_2740,
+            crate::crt::ni_system::set_thread_name(
+                e,
+                crate::word_as(id),
+                crate::word_as(AUDIO_THREAD_NAME)
+            )
+        );
     }
     e.call(THREAD_SEMAPHORE_SIGNAL, &args![thread]);
 }
@@ -1218,7 +1283,16 @@ pub fn bs_audio_manager_synch_voice_states(e: &mut Engine, this: Ptr<BSAudioMana
                 destroy_object(e, SOUND_INFO_DESTRUCTOR, old);
             }
             if e.mem.u32(update) != 0 {
-                e.call(MAP_SET_VALUE, &args![states.addr(), key, update]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_c6c0,
+                    crate::dispatch::tile::map_set_at(
+                        e,
+                        crate::word_as(states.addr()),
+                        crate::word_as(key),
+                        crate::word_as(update)
+                    )
+                );
             } else {
                 destroy_object(e, SOUND_INFO_DESTRUCTOR, update);
             }
@@ -1302,7 +1376,16 @@ pub fn bs_audio_manager_set_voice_state(
                 if debug {
                     assign_debug_record(e, created, debug_a);
                 }
-                e.call(MAP_SET_VALUE, &args![updates.addr(), id, created]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_c6c0,
+                    crate::dispatch::tile::map_set_at(
+                        e,
+                        crate::word_as(updates.addr()),
+                        crate::word_as(id),
+                        crate::word_as(created)
+                    )
+                );
             }
             leave_section(e, section);
             e.call(DEBUG_SOUND_INFO_DESTRUCTOR, &args![debug_b]);
@@ -1388,9 +1471,14 @@ pub fn fn_00adb1a0(
                     e.set(message, BSSoundMessage::iID, a);
                     e.set(message, BSSoundMessage::iData, b);
                     e.set(message, BSSoundMessage::pData, c);
-                    e.call(
-                        SMART_POINTER_ASSIGN,
-                        &args![message.addr() + 0x10, temporary.addr()],
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x006e_5cc0,
+                        crate::ai::movement::ni_pointer_assign(
+                            e,
+                            crate::word_as(message.addr() + 0x10),
+                            crate::word_as(temporary.addr())
+                        )
                     );
                     e.set(message, BSSoundMessage::vector3_x, x87_quiet(x));
                     e.set(message, BSSoundMessage::vector3_y, x87_quiet(y));
@@ -1448,14 +1536,12 @@ pub fn bs_audio_manager_play_after(
 }
 
 // Typed from 00adb590
-/// `BSAudioManager::Pause` (Xbox PDB): queues message 3 for the sound. Returns false.
 pub fn bs_audio_manager_pause(e: &mut Engine, this: Ptr<BSAudioManager>, id: u32) -> bool {
     queue_plain(e, this, 0x03, id, 0, 0);
     false
 }
 
 // Typed from 00adb610
-/// `BSAudioManager::Stop` (Xbox PDB): queues message 4 for the sound. Returns false.
 pub fn bs_audio_manager_stop(e: &mut Engine, this: Ptr<BSAudioManager>, id: u32) -> bool {
     queue_plain(e, this, 0x04, id, 0, 0);
     false
@@ -1482,8 +1568,6 @@ pub fn bs_audio_manager_stop_moving_sounds(
 }
 
 // Typed from 00adb720
-/// `BSAudioManager::SetStaticAttenuation` (Xbox PDB): queues message 0x21 with the
-/// attenuation limited to 10000. Returns false.
 pub fn bs_audio_manager_set_static_attenuation(
     e: &mut Engine,
     this: Ptr<BSAudioManager>,
@@ -1627,11 +1711,23 @@ pub fn fn_00adbb30(
             e.mem.set_u32(local + 4, id);
             e.mem.set_u32(local + 8, 0);
             e.mem.set_u32(local + 0xc, 0);
-            e.call(SMART_POINTER_ASSIGN, &args![local + 0x10, pointer_slot]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006e_5cc0,
+                crate::ai::movement::ni_pointer_assign(
+                    e,
+                    crate::word_as(local + 0x10),
+                    crate::word_as(pointer_slot)
+                )
+            );
             e.mem.set_f32(local + 0x14, x87_quiet(x));
             e.mem.set_f32(local + 0x18, x87_quiet(y));
             e.mem.set_f32(local + 0x1c, x87_quiet(z));
-            e.call(SMART_POINTER_DESTRUCTOR, &args![pointer_slot]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0045_cec0,
+                crate::dispatch::refs::release_held(e, crate::word_as(pointer_slot))
+            );
             e.call(MESSAGE_ASSIGN, &args![message.addr(), local]);
             e.call(MESSAGE_DESTRUCTOR, &args![local]);
         });
@@ -1711,7 +1807,6 @@ pub fn bs_audio_manager_set_volume(
 }
 
 // Typed from 00adc160
-/// `BSAudioManager::VolumeChanged` (Xbox PDB): queues message 0x0e with no data.
 pub fn bs_audio_manager_volume_changed(e: &mut Engine, this: Ptr<BSAudioManager>) {
     queue_plain(e, this, 0x0e, 0, 0, 0);
 }
@@ -1747,8 +1842,6 @@ pub fn fn_00adc2e0(e: &mut Engine, this: Ptr<BSAudioManager>, id: u32, flag: u8)
 }
 
 // Typed from 00adc360
-/// `BSAudioManager::SetSynchStartTime` (Xbox PDB): queues message 0x3c with the time in
-/// both the second and third word.
 pub fn bs_audio_manager_set_synch_start_time(
     e: &mut Engine,
     this: Ptr<BSAudioManager>,
@@ -1765,7 +1858,6 @@ pub fn fn_00adc3e0(e: &mut Engine, this: Ptr<BSAudioManager>, id: u32) {
 }
 
 // Typed from 00adc460
-/// `BSAudioManager::SetPriority` (Xbox PDB): queues message 0x41 with the priority.
 pub fn bs_audio_manager_set_priority(
     e: &mut Engine,
     this: Ptr<BSAudioManager>,
@@ -1926,8 +2018,6 @@ pub fn fn_00adcc10(e: &mut Engine, this: Ptr<BSAudioManager>, value: u32, flag: 
 }
 
 // Typed from 00adcd00
-/// `BSAudioManager::KillAllOfType` (Xbox PDB): queues message 0x2a with the two words as
-/// the second and third message word.
 pub fn bs_audio_manager_kill_all_of_type(
     e: &mut Engine,
     this: Ptr<BSAudioManager>,
@@ -2063,7 +2153,10 @@ pub fn fn_00add1e0(
         }
         let directory = e.mem.u32(sound + SOUND_DIRECTORY_HASH);
         if directory_hash == directory && directory != 0 {
-            if best_sound != 0 && pick_by_directory && e.call(RAND, &args![]).i32() % 3 == 0 {
+            if best_sound != 0
+                && pick_by_directory
+                && typed_call!(crate::crt::FAMILY, 0x00ec_adb8, crate::crt::math::rand(e)) % 3 == 0
+            {
                 other_sound = best_sound;
                 other_node = best_node;
             }
@@ -2075,7 +2168,7 @@ pub fn fn_00add1e0(
     if pick_by_directory
         && other_sound != 0
         && best_sound != 0
-        && e.call(RAND, &args![]).i32() % 2 == 0
+        && typed_call!(crate::crt::FAMILY, 0x00ec_adb8, crate::crt::math::rand(e)) % 2 == 0
     {
         best_sound = other_sound;
         best_node = other_node;
@@ -2199,7 +2292,16 @@ pub fn bs_audio_manager_precache_ov3(
         let buffer = record + 12;
         let out = buffer + 0x104;
         e.mem.set_u32(record, id);
-        e.call(STRCPY_S, &args![buffer, 0x104, name]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_65a6,
+            crate::crt::string_b::strcpy_s(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(0x104),
+                crate::word_as(name)
+            )
+        );
         e.vcall(audio, AUDIO_SLOT_FIX_SOUND_PATH, &args![buffer]);
         let hash = e.call(SOUND_NAME_HASH, &args![buffer]).u32();
         if typed_call!(
@@ -2514,7 +2616,11 @@ fn update_sound(
     let difference = crate::native::to_float(f64::from(speed) - f64::from(frequency));
     let flag_0080 = kind(e) & 0x80 != 0;
     let below = f64::from(difference) < e.mem.f64(ZERO_DOUBLE);
-    let magnitude = crate::native::to_float(e.call(FABS, &args![f64::from(difference)]).f64());
+    let magnitude = crate::native::to_float(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6cde,
+        crate::crt::math::fabs(e, f64::from(difference))
+    ));
     if f64::from(magnitude) > e.mem.f64(FREQUENCY_TOLERANCE)
         && (!flag_0080 || below)
         && state(e) & 0x800 != 0
@@ -2536,7 +2642,12 @@ fn replay_queued_messages(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32)
         e.call(MESSAGE_LIST_CONSTRUCTOR, &args![list]);
         while e.mem.u32(queue + 8) != 0 {
             let message = e.call(LIST_REMOVE_HEAD, &args![queue]).u32();
-            let node = e.call(LIST_NEW_NODE, &args![list + 8]).u32();
+            let node = typed_call!(
+                crate::draw_f::FAMILY,
+                0x0043_a010,
+                crate::draw_f::helpers::allocate_node(e, crate::word_as(list + 8))
+            )
+            .addr();
             e.mem.set_u32(node + 8, message);
             e.call(LIST_ADD_NODE_TAIL, &args![list, node]);
         }
@@ -2583,7 +2694,15 @@ fn finish_sound(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32, id: u32, 
     let object = e.mem.u32(object_slot);
     if object != 0 {
         e.call(RELEASE_MESSAGE_POINTER, &args![object]);
-        e.call(SMART_POINTER_SET, &args![object_slot, 0]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(object_slot),
+                crate::word_as(0)
+            )
+        );
     }
     if e.mem.u32(sound + SOUND_QUEUED_MESSAGES + 8) != 0 {
         let queue = sound + SOUND_QUEUED_MESSAGES;

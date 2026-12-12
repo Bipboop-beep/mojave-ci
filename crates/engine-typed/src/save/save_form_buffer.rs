@@ -20,8 +20,6 @@ const FORM: u32 = 0x20;
 const HEADER_SIZE: u32 = 9;
 
 // Typed from 008659c0
-/// `BGSSaveFormBuffer::BGSSaveFormBuffer` (Xbox PDB): constructs the base buffer and embedded
-/// header, installs the derived vtable and clears pForm.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0086_5bd0, savegame_buffer::construct(e, this));
     e.mem.set_u32(this.addr(), 0x0108_2308);
@@ -35,8 +33,6 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00865b40
-/// `BGSSaveFormBuffer::GetReference` (Xbox PDB): virtual GetForm, then the form's reference-type
-/// predicate at vtable +0xf0 when non-null.
 pub fn get_reference(e: &mut Engine, this: Ptr) -> Ptr {
     let form = e.vcall(this.addr(), 0, &[]).u32();
     if form != 0 && e.vcall(form, 0xf0, &[]).bool() {
@@ -47,8 +43,6 @@ pub fn get_reference(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00865b80
-/// `BGSSaveFormBuffer::GetActor` (Xbox PDB): virtual GetReference, then the reference's
-/// actor-type predicate at vtable +0x100 when non-null.
 pub fn get_actor(e: &mut Engine, this: Ptr) -> Ptr {
     let reference = e.vcall(this.addr(), 4, &[]).u32();
     if reference != 0 && e.vcall(reference, 0x100, &[]).bool() {
@@ -129,8 +123,6 @@ pub fn fn_00865ad0(
 }
 
 // Typed from 00865b10
-/// `BGSSaveFormBuffer::GetOverhead` (Xbox PDB): the size of the header (9) plus the bytes the
-/// size takes in its size type.
 pub fn bgs_save_form_buffer_get_overhead(e: &mut Engine, this: Ptr) -> i32 {
     let size = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let size_type = typed_call!(

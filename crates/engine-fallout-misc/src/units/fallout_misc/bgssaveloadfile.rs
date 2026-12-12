@@ -172,7 +172,11 @@ pub fn fn_00846520(e: &mut Engine, name: u32, writing: u8, size: u32) -> Ptr<BGS
     if allocation == 0 {
         Ptr::NULL
     } else {
-        file_construct(e, Ptr::new(allocation), name, writing, size)
+        e.call(
+            0x0084_61e0,
+            &engine_core::args![Ptr::<()>::new(allocation), name, writing, size],
+        )
+        .ptr()
     }
 }
 
@@ -382,7 +386,7 @@ pub fn is_corrupt(e: &mut Engine, this: Ptr<BGSSaveLoadFileEntry>) -> u8 {
     if e.get(this, BGSSaveLoadFileEntry::bCorrupt) != 0 {
         1
     } else {
-        load_data(e, this);
+        e.call(0x0084_6900, &engine_core::args![this]);
         e.get(this, BGSSaveLoadFileEntry::bCorrupt)
     }
 }

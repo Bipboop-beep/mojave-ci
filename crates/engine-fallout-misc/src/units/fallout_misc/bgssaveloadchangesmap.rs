@@ -19,7 +19,7 @@ pub fn changes_map_delete(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_008455b0(e, this);
+    e.call(0x0084_55b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x00401030, &args![this]);
     }
@@ -31,8 +31,8 @@ pub fn changes_map_delete(
 /// Changes-map destructor; the decompiler's MFC name is a false library match.
 pub fn fn_008455b0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), 0x0107ed68);
-    fn_00845610(e, this);
-    fn_00845c00(e, this);
+    e.call(0x0084_5610, &engine_core::args![this]);
+    e.call(0x0084_5c00, &engine_core::args![this]);
 }
 
 // Translated from 00845610 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -50,7 +50,10 @@ pub fn fn_00845610(e: &mut Engine, this: Ptr<NiTPointerMap>) {
             );
             let record = e.mem.u32(temporary.addr() + 8);
             if record != 0 {
-                fn_00845690(e, Ptr::new(record), 1);
+                e.call(
+                    0x0084_5690,
+                    &engine_core::args![Ptr::<()>::new(record), 1u32],
+                );
             }
         }
     });
@@ -60,7 +63,7 @@ pub fn fn_00845610(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 // Translated from 00845690 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Delete the eight-byte change record, optionally releasing its storage.
 pub fn fn_00845690(e: &mut Engine, this: Ptr<BGSFormChanges>, flags: u32) -> Ptr<BGSFormChanges> {
-    fn_008456c0(e, this);
+    e.call(0x0084_56c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x00401030, &args![this]);
     }
@@ -192,7 +195,10 @@ pub fn remove_changes(e: &mut Engine, this: Ptr<NiTPointerMap>, key: u32) -> boo
     if record == 0 {
         return false;
     }
-    fn_00845690(e, Ptr::new(record), 1);
+    e.call(
+        0x0084_5690,
+        &engine_core::args![Ptr::<()>::new(record), 1u32],
+    );
     e.call(0x00405430, &args![this, key]);
     true
 }
@@ -220,7 +226,10 @@ pub fn fn_00845a80(e: &mut Engine, this: Ptr<NiTPointerMap>, key: u32, flags: u3
         if e.call(0x00469860, &args![manager, key]).bool() {
             return false;
         }
-        fn_00845690(e, Ptr::new(record), 1);
+        e.call(
+            0x0084_5690,
+            &engine_core::args![Ptr::<()>::new(record), 1u32],
+        );
         e.call(0x00405430, &args![this, key]);
     }
     true
@@ -229,7 +238,7 @@ pub fn fn_00845a80(e: &mut Engine, this: Ptr<NiTPointerMap>, key: u32, flags: u3
 // Translated from 00845b30 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Construct the pointer-map specialization and install its vtable.
 pub fn fn_00845b30(e: &mut Engine, this: Ptr<NiTPointerMap>, buckets: u32) -> Ptr<NiTPointerMap> {
-    fn_00845b90(e, this, buckets);
+    e.call(0x0084_5b90, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), 0x0107ed88);
     this
 }
@@ -241,7 +250,7 @@ pub fn pointer_map_delete(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00845c00(e, this);
+    e.call(0x0084_5c00, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x00401030, &args![this]);
     }
@@ -269,7 +278,7 @@ pub fn fn_00845b90(e: &mut Engine, this: Ptr<NiTPointerMap>, buckets: u32) -> Pt
 pub fn fn_00845c00(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), 0x0107ed88);
     e.call(0x00438af0, &args![this]);
-    fn_00845c60(e, this);
+    e.call(0x0084_5c60, &engine_core::args![this]);
 }
 
 // Translated from 00845c60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -284,7 +293,7 @@ pub fn fn_00845c60(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 // Translated from 00845c90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `NiTMapBase<NiTPointerAllocator<unsigned int>, unsigned int, BGSFormChanges*>::_scalar_deleting_destructor_` (Xbox PDB).
 pub fn map_base_delete(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_00845c60(e, this);
+    e.call(0x0084_5c60, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x00401030, &args![this]);
     }

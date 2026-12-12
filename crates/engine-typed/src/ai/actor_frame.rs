@@ -435,7 +435,15 @@ pub fn refresh_swimming(e: &mut Engine, this: Ptr) {
 pub fn update_movement_no_world_update(e: &mut Engine, this: Ptr) {
     let animation = animation_of(e, this.addr());
     if animation != 0 {
-        e.call(0x0049_39d0, &args![animation, this]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_39d0,
+            crate::animation::anim_object::update_movement_no_world_update(
+                e,
+                crate::word_as(animation),
+                crate::word_as(this)
+            )
+        );
     }
 }
 
@@ -593,7 +601,16 @@ pub fn actor_value_modified(e: &mut Engine, this: Ptr, index: u32) -> f32 {
     let owner = if actor == 0 { 0 } else { this.addr() };
     let (accepted, result) = e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), 0);
-        let accepted = e.call(0x0066_ed60, &args![owner, index, cell]).bool();
+        let accepted = typed_call!(
+            crate::forms::FAMILY,
+            0x0066_ed60,
+            crate::forms::actorvalue::fn_0066ed60(
+                e,
+                crate::word_as(owner),
+                crate::word_as(index),
+                crate::word_as(cell)
+            )
+        );
         (accepted, e.mem.f32(cell.addr()))
     });
     if !accepted {
@@ -856,7 +873,11 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32) {
 /// the first differs) the merchant container extra (`00421400` on the extra data list, +0x44) gets
 /// its slot 0x208 with the negated `0056ae60` test.
 fn reset_merchant_container(e: &mut Engine, actor: u32) {
-    let month = e.call(0x0086_7ef0, &args![CALENDAR]).u32();
+    let month = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7ef0,
+        crate::dispatch::misc_018::fn_00867ef0(e, crate::word_as(CALENDAR))
+    );
     let matches =
         month == e.mem.u32(setting(0x011d_058c)) || month == e.mem.u32(setting(0x011d_0c3c));
     if !matches {
@@ -961,7 +982,11 @@ fn dead_body_step(e: &mut Engine, actor: u32, player: u32, step: f32) {
     let hours = e.mem.u32(setting(0x011c_a160));
     // `FILD qword`, `FADD double` at the thread's precision (one rounding), `FSTP double`.
     let due = x87_add(f64::from(hours), wait);
-    let now = e.call(0x0086_7e30, &args![CALENDAR]).u32();
+    let now = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7e30,
+        crate::dispatch::misc_018::fn_00867e30(e, crate::word_as(CALENDAR))
+    );
     // `FCOMP`, `TEST AH, 0x41`: the hours above the due time (ordered).
     if f64::from(now) > due {
         typed_call!(
@@ -1118,7 +1143,15 @@ fn animation_body(e: &mut Engine, actor: u32, time: f32) {
     let animation = animation_of(e, actor);
     if slot_21c(e, actor)
         && animation != 0
-        && e.call(0x0049_4710, &args![animation, 0xe1u32]).bool()
+        && typed_call!(
+            crate::animation::FAMILY,
+            0x0049_4710,
+            crate::animation::anim_object::group_loaded(
+                e,
+                crate::word_as(animation),
+                crate::word_as(0xe1u32)
+            )
+        )
         && process_of(e, actor) != 0
     {
         lip_synch_step(e, actor, animation);
@@ -1144,7 +1177,17 @@ fn animation_body(e: &mut Engine, actor: u32, time: f32) {
         let process = process_of(e, actor);
         if weapon_drawn_of(e, process)
             && animation != 0
-            && e.call(0x0049_1040, &args![animation, 4u32]).u32() == 0
+            && typed_call!(
+                crate::animation::FAMILY,
+                0x0049_1040,
+                crate::animation::anim_object::current_sequence_of_group(
+                    e,
+                    crate::word_as(animation),
+                    4u32
+                )
+            )
+            .addr()
+                == 0
         {
             typed_call!(
                 FAMILY,
@@ -1281,7 +1324,18 @@ fn death_section(e: &mut Engine, actor: u32, animation: u32) {
         crate::dispatch::form_words::byte_at_4(e, Ptr::new(form))
     )) == 0x2b;
     let living = !character || e.vcall(actor, 0x38c, &[]).bool();
-    if living || animation == 0 || !e.call(0x0049_4710, &args![animation, 0xe0u32]).bool() {
+    if living
+        || animation == 0
+        || !typed_call!(
+            crate::animation::FAMILY,
+            0x0049_4710,
+            crate::animation::anim_object::group_loaded(
+                e,
+                crate::word_as(animation),
+                crate::word_as(0xe0u32)
+            )
+        )
+    {
         return;
     }
     typed_call!(
@@ -1290,24 +1344,53 @@ fn death_section(e: &mut Engine, actor: u32, animation: u32) {
         super::actor_p3::actor_set_life_state(e, crate::word_as(actor), 1u32)
     );
     e.vcall(actor, 0x2a0, &[]);
-    e.call(
+    typed_call!(
+        crate::animation::FAMILY,
         0x0049_55c0,
-        &args![
-            animation,
-            0x14u32,
-            0xe0u32,
-            0xffff_ffffu32,
+        crate::animation::anim_object::force_section(
+            e,
+            crate::word_as(animation),
+            crate::word_as(0x14u32),
+            crate::word_as(0xe0u32),
+            crate::word_as(0xffff_ffffu32),
             0.0f32,
-            0xffff_ffffu32
-        ],
+            crate::word_as(0xffff_ffffu32)
+        )
     );
-    let entry = e.call(0x0049_1040, &args![animation, 1u32]).u32();
+    let entry = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_1040,
+        crate::animation::anim_object::current_sequence_of_group(
+            e,
+            crate::word_as(animation),
+            1u32
+        )
+    )
+    .addr();
     if entry != 0 {
         let value = e.call(0x0050_8100, &args![entry]).f32();
         e.call(0x0098_adb0, &args![entry, value]);
         let value = e.call(0x0050_8100, &args![entry]).f32();
-        e.call(0x0049_1180, &args![animation, actor, 0.0f32, value]);
-        e.call(0x0049_3900, &args![animation, actor]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1180,
+            crate::animation::anim_object::update(
+                e,
+                crate::word_as(animation),
+                crate::word_as(actor),
+                0.0f32,
+                crate::word_as(value)
+            )
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_3900,
+            crate::animation::anim_object::update_movement(
+                e,
+                crate::word_as(animation),
+                crate::word_as(actor)
+            )
+        );
     }
     typed_call!(
         FAMILY,

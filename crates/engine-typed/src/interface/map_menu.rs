@@ -75,9 +75,6 @@ const SIZE: u32 = 8;
 const RESERVED: u32 = 0xc;
 const ALLOCATE_SLOT: u32 = 4;
 const STRING: u32 = 8;
-/// The array's append of a slot (`00845460`, thiscall: the slot's index), `BSStringT::Set`
-/// (`00501c10`, thiscall: the text) and `BSString`'s destructor (`004037d0`, thiscall).
-const ADD_SLOT: u32 = 0x0084_5460;
 const STRING_SET: u32 = 0x0050_1c10;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 
@@ -899,7 +896,11 @@ pub fn fn_007a1aa0(e: &mut Engine, this: Ptr) {
 /// it. The slot's index.
 pub fn fn_007a1ac0(e: &mut Engine, this: Ptr, text: u32) -> u32 {
     let at = this.addr();
-    let index = e.call(ADD_SLOT, &args![this]).u32();
+    let index = typed_call!(
+        crate::save::FAMILY,
+        0x0084_5460,
+        crate::save::run_00845230::fn_00845460(e, crate::word_as(this))
+    );
     let offset = index.wrapping_mul(STRING);
     let buffer = e.mem.u32(at.wrapping_add(BUFFER));
     typed_call!(

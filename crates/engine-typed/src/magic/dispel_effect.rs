@@ -16,26 +16,22 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_mul};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `operator new` (`00401000`, cdecl: size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `0080d900` (thiscall on a new 0x48-byte block: caster, spell, effect item; unnamed):
 /// the `DispelEffect` constructor `Copy` uses.
 const CONSTRUCTOR: u32 = 0x0080_d900;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `00495460` (thiscall on the effect, returns `ST0`; unnamed): its magnitude.
-const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
-/// `00403e20` (thiscall on a setting): the address of its `float` value.
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// The setting whose value scales the magnitude (`011d1b20`).
 const MAGNITUDE_SETTING: u32 = 0x011d_1b20;
 
 // Typed from 0080d950
-/// `DispelEffect::Copy` (Xbox PDB): a new 0x48-byte effect (`operator new`, then
-/// `0080d900` with the caster +0x28, spell +8 and effect item +0xc; null when the
-/// allocation fails), given this effect's data through `CopyData` (slot +0x44); returns it.
 pub fn dispel_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x48u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x48u32)
+    )
+    .addr();
     let copy = if block == 0 {
         0
     } else {
@@ -51,11 +47,6 @@ pub fn dispel_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0080da00
-/// `DispelEffect::Start` (Xbox PDB): walks the target's effects (slot 8) until an empty
-/// node; each other effect whose spell is of type 0 (slot +0x18) is dispelled (`Dispel`
-/// with 0) when the magnitude times the setting at `011d1b20` (`FMUL`) is not below the
-/// spell's cost (slot 8 of its list at +0xc, with the caster actor when this effect's
-/// effect item has a null +0xc word, otherwise null; `FCOMP`, NaN keeps it).
 pub fn dispel_effect_start(e: &mut Engine, this: Ptr) {
     let target = e.call(EFFECT_TARGET, &args![this]).u32();
     let mut node = e.vcall(target, 8, &[]).u32();
@@ -76,8 +67,19 @@ pub fn dispel_effect_start(e: &mut Engine, this: Ptr) {
             if e.vcall(spell, 0x18, &[]).u32() == 0 {
                 let caster_word = if with_caster { caster } else { 0 };
                 let cost = e.vcall(spell + 0xc, 8, &args![caster_word]).f64();
-                let magnitude = e.call(EFFECT_MAGNITUDE, &args![this]).f64();
-                let value = e.call(SETTING_VALUE, &args![MAGNITUDE_SETTING]).u32();
+                let magnitude = f64::from(typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_5460,
+                    crate::animation::transform::scale_of(e, crate::word_as(this))
+                ));
+                let value = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0040_3e20,
+                    crate::game_update::readers::setting_float(
+                        e,
+                        crate::word_as(MAGNITUDE_SETTING)
+                    )
+                );
                 let scaled = x87_mul(x87_load32(e.mem.u32(value)), magnitude);
                 // FCOMP; TEST AH,1; JNZ: kept when below or unordered.
                 if !(scaled < cost || scaled.is_nan() || cost.is_nan()) {

@@ -156,7 +156,15 @@ fn body_part(e: &mut Engine, body_parts: u32, part_index: u32) -> u32 {
     if body_parts == 0 {
         return 0;
     }
-    e.call(0x005e_50f0, &args![body_parts, part_index]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_50f0,
+        crate::forms::bgsbodypartdata::bgs_body_part_data_get_body_part(
+            e,
+            crate::word_as(body_parts),
+            crate::word_as(part_index)
+        )
+    )
 }
 
 /// The limb name of the body part index into the string at `name` (`00438170`).
@@ -858,7 +866,11 @@ pub fn hide_dismembered_limb(
     while index < child_count(e, root) {
         let node = child(e, root, index);
         if node != 0
-            && e.call(0x0049_10d0, &args![node]).bool()
+            && typed_call!(
+                crate::animation::FAMILY,
+                0x0049_10d0,
+                crate::animation::anim_object::find_skinned_node(e, crate::word_as(node))
+            )
             && node != world
             && typed_call!(
                 FAMILY,
@@ -867,13 +879,29 @@ pub fn hide_dismembered_limb(
             )
         {
             if hide_only != 0 {
-                e.call(0x005e_4730, &args![part_index, node]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_4730,
+                    crate::forms::bgsbodypart::bgs_body_part_hide_limb(
+                        e,
+                        crate::word_as(part_index),
+                        crate::word_as(node)
+                    )
+                );
                 if part_index == 0 {
                     set_app_culled(e, node, 1);
                 } else {
-                    e.call(
+                    typed_call!(
+                        crate::forms::FAMILY,
                         0x005e_55e0,
-                        &args![body_parts, limb, root, part_index, node],
+                        crate::forms::bgsbodypartdata::fn_005e55e0(
+                            e,
+                            crate::word_as(body_parts),
+                            crate::word_as(limb),
+                            crate::word_as(root),
+                            crate::word_as(part_index),
+                            crate::word_as(node)
+                        )
                     );
                 }
             } else {
@@ -881,15 +909,39 @@ pub fn hide_dismembered_limb(
                     let cloning = cloning.addr();
                     e.call(0x004a_d050, &args![cloning, 1.0f32]);
                     let clone = e.call(0x00a5_d2c0, &args![node, cloning]).u32();
-                    e.call(0x005e_4730, &args![part_index, node]);
-                    e.call(
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_4730,
+                        crate::forms::bgsbodypart::bgs_body_part_hide_limb(
+                            e,
+                            crate::word_as(part_index),
+                            crate::word_as(node)
+                        )
+                    );
+                    typed_call!(
+                        crate::forms::FAMILY,
                         0x005e_55e0,
-                        &args![body_parts, limb, root, part_index, node],
+                        crate::forms::bgsbodypartdata::fn_005e55e0(
+                            e,
+                            crate::word_as(body_parts),
+                            crate::word_as(limb),
+                            crate::word_as(root),
+                            crate::word_as(part_index),
+                            crate::word_as(node)
+                        )
                     );
                     e.call(0x005e_4970, &args![part_index, clone]);
-                    e.call(
+                    typed_call!(
+                        crate::forms::FAMILY,
                         0x005e_5750,
-                        &args![body_parts, limb, root, part_index, clone],
+                        crate::forms::bgsbodypartdata::bgs_body_part_data_show_child_limbs(
+                            e,
+                            crate::word_as(body_parts),
+                            crate::word_as(limb),
+                            crate::word_as(root),
+                            crate::word_as(part_index),
+                            crate::word_as(clone)
+                        )
                     );
                     e.vcall(world, 0xdc, &args![clone, 1u32]);
                     let skeleton = e.vcall(owner, 0xc, &args![]).u32();
@@ -919,7 +971,11 @@ pub fn unhide_dismembered_limb(e: &mut Engine, this: Ptr, part_index: u32, limb:
     while index < child_count(e, root) {
         let node = child(e, root, index);
         if node != 0
-            && e.call(0x0049_10d0, &args![node]).bool()
+            && typed_call!(
+                crate::animation::FAMILY,
+                0x0049_10d0,
+                crate::animation::anim_object::find_skinned_node(e, crate::word_as(node))
+            )
             && typed_call!(
                 FAMILY,
                 0x008b_6e80,
@@ -929,10 +985,26 @@ pub fn unhide_dismembered_limb(e: &mut Engine, this: Ptr, part_index: u32, limb:
             if part_index == 0 {
                 set_app_culled(e, node, 0);
             }
-            e.call(0x005e_4890, &args![part_index, node]);
-            e.call(
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005e_4890,
+                crate::forms::bgsbodypart::bgs_body_part_unhide_limb(
+                    e,
+                    crate::word_as(part_index),
+                    crate::word_as(node)
+                )
+            );
+            typed_call!(
+                crate::forms::FAMILY,
                 0x005e_5750,
-                &args![body_parts, limb, root, part_index, node],
+                crate::forms::bgsbodypartdata::bgs_body_part_data_show_child_limbs(
+                    e,
+                    crate::word_as(body_parts),
+                    crate::word_as(limb),
+                    crate::word_as(root),
+                    crate::word_as(part_index),
+                    crate::word_as(node)
+                )
             );
         }
         index += 1;
@@ -1156,7 +1228,15 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
             for index in 0..count {
                 let entry = e.call(0x0044_1420, &args![record, index]).u32();
                 let part_index = u32::from(e.mem.u8(entry));
-                let part = e.call(0x005e_50f0, &args![body_parts, part_index]).u32();
+                let part = typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_50f0,
+                    crate::forms::bgsbodypartdata::bgs_body_part_data_get_body_part(
+                        e,
+                        crate::word_as(body_parts),
+                        crate::word_as(part_index)
+                    )
+                );
                 if part == 0 {
                     continue;
                 }
@@ -1206,7 +1286,11 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                     0x008b_64e0,
                     unhide_dismembered_limb(e, Ptr::new(this), part_index, limb)
                 );
-                let value = i32::from(e.call(0x005e_5190, &args![part]).u8() as i8);
+                let value = i32::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_5190,
+                    crate::forms::bgsbodypartdata::fn_005e5190(e, crate::word_as(part))
+                ) as i8);
                 let hide_only = e.mem.u8(entry + 1);
                 typed_call!(
                     FAMILY,
@@ -1253,7 +1337,15 @@ pub fn remove_limb(e: &mut Engine, this: Ptr, part_index: u32) -> bool {
     }
     set_app_culled(e, world, 1);
     e.call(0x00c6_9ee0, &args![world, 1u32, 1u32]);
-    e.call(0x0097_4290, &args![PROCESS_LISTS_INSTANCE, limb]);
+    typed_call!(
+        FAMILY,
+        0x0097_4290,
+        super::process_lists::remove_caster_effects(
+            e,
+            crate::word_as(PROCESS_LISTS_INSTANCE),
+            crate::word_as(limb)
+        )
+    );
     true
 }
 

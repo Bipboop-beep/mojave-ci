@@ -83,12 +83,6 @@ const UPPER_OTHERWISE: u32 = 0x011c_d9b4;
 const LOWER_ALL: u32 = 0x011c_d5f0;
 const LOWER_OTHERWISE: u32 = 0x011c_df9c;
 const INTERPOLATION: u32 = 0x011c_d354;
-/// The follow radii (`AiFormulas`, `cdecl(distance)`, `ST0`): the near one, the middle one, the
-/// walk one and the match-speed one.
-const RADIUS_NEAR: u32 = 0x0064_3f20;
-const RADIUS_MID: u32 = 0x0064_3f90;
-const RADIUS_WALK: u32 = 0x0064_3f70;
-const RADIUS_MATCH: u32 = 0x0064_3fd0;
 /// `TESObjectREFR::GetScale` (`ST0`), `GetWorldSpace` and `GetDistanceFromReference` (`ST0`).
 const WORLD_SPACE: u32 = 0x0057_5d70;
 const DISTANCE: u32 = 0x0057_23b0;
@@ -143,14 +137,42 @@ fn cache(e: &mut Engine, process: Ptr, field: u32, flag: u32, value: f32) {
 pub fn anim_kind_or_controller_state_2(e: &mut Engine, this: Ptr) -> bool {
     let actor = this.addr();
     let anim = e.vcall(actor, 0x1e4, &[]).u32();
-    if anim != 0 && e.call(0x0049_1040, &args![anim, 1u32]).u32() != 0 {
-        let entry = e.call(0x0049_1040, &args![anim, 1u32]).u32();
-        let group = e.call(0x0048_f7f0, &args![entry]).u32();
+    if anim != 0
+        && typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(e, crate::word_as(anim), 1u32)
+        )
+        .addr()
+            != 0
+    {
+        let entry = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(e, crate::word_as(anim), 1u32)
+        )
+        .addr();
+        let group = typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f7f0,
+            crate::animation::anim_object::sequence_group(e, crate::word_as(entry))
+        )
+        .addr();
         if e.call(0x005f_4d60, &args![group]).bool() {
             return true;
         }
-        let entry = e.call(0x0049_1040, &args![anim, 1u32]).u32();
-        let group = e.call(0x0048_f7f0, &args![entry]).u32();
+        let entry = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(e, crate::word_as(anim), 1u32)
+        )
+        .addr();
+        let group = typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f7f0,
+            crate::animation::anim_object::sequence_group(e, crate::word_as(entry))
+        )
+        .addr();
         let kind = typed_call!(
             animation::FAMILY,
             0x005f_2420,
@@ -671,9 +693,24 @@ pub fn adjust_speed_for_following(
         return;
     }
     let pushed = x87_quiet(follow_distance);
-    let near = x87_store32(e.call(RADIUS_NEAR, &args![pushed]).f64());
-    let middle = x87_store32(e.call(RADIUS_MID, &args![pushed]).f64());
-    let matching = x87_store32(e.call(RADIUS_MATCH, &args![pushed]).f64());
+    let near = x87_store32(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_3f20,
+        crate::forms::aiformulas::fn_00643f20(e, crate::word_as(pushed))
+    ));
+    let middle = x87_store32(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_3f90,
+        crate::forms::aiformulas::fn_00643f90(e, crate::word_as(pushed))
+    ));
+    let matching = x87_store32(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_3fd0,
+        crate::forms::aiformulas::ai_formulas_get_follow_radius_match_speed(
+            e,
+            crate::word_as(pushed)
+        )
+    )));
     let target_speed = if e.vcall(target, 0x100, &[]).bool() {
         x87_store32(f64::from(typed_call!(
             FAMILY,
@@ -801,8 +838,19 @@ pub fn modify_move_mode_for_follow(
     }
     let distance = x87_store32(e.call(DISTANCE, &args![actor, target, 0u32, 0u32]).f64());
     let pushed = x87_quiet(follow_distance);
-    let walk = x87_store32(e.call(RADIUS_WALK, &args![pushed]).f64());
-    let matching = x87_store32(e.call(RADIUS_MATCH, &args![pushed]).f64());
+    let walk = x87_store32(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_3f70,
+        crate::forms::aiformulas::ai_formulas_get_follow_radius_walk(e, crate::word_as(pushed))
+    )));
+    let matching = x87_store32(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_3fd0,
+        crate::forms::aiformulas::ai_formulas_get_follow_radius_match_speed(
+            e,
+            crate::word_as(pushed)
+        )
+    )));
     let flags = typed_call!(
         FAMILY,
         0x0088_46e0,

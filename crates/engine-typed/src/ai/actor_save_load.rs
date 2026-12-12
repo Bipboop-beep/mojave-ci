@@ -128,12 +128,7 @@ const RESTORE_RAGDOLL: u32 = 0x0057_7330;
 /// The data handler's load lock.
 /// The save/load game's test the revert's clean-ups run under: its revert state is 0.
 const REVERT_STATE_CLEAR: u32 = 0x0055_f5b0;
-/// The animation's node chain: the controller, its sink, the key and the node handed to the
-/// clean-up.
-const CONTROLLER_SINK: u32 = 0x0053_7bd0;
 const NODE_RELEASE: u32 = 0x004d_ef90;
-/// The held object's scalar deleting destructor.
-const HELD_DESTRUCTOR: u32 = 0x0080_fcc0;
 /// The init load's cell search: whether it is in a world, its world space, the float to int, the
 /// cell at a grid point and the cell's reference add.
 const WORLD_SPACE: u32 = 0x0057_5d70;
@@ -154,7 +149,6 @@ const NEW_LIGHT_SIZE: u32 = 0x1c;
 const SET_LIGHT: u32 = 0x006e_cd40;
 /// The finish init load's life state 3 test, animation group test and animation reset.
 const LIFE_STATE_3: u32 = 0x0043_7bd0;
-const GROUP_LOADED: u32 = 0x0049_4710;
 /// A reanimate effect's word +0x4c (`0068a810`), and the type descriptors of the cast to that
 /// effect from an active effect.
 const REANIMATE_WORD: u32 = 0x0068_a810;
@@ -274,7 +268,11 @@ fn animation_node(e: &mut Engine, animation: u32) -> (u32, u32) {
         0x0049_6940,
         crate::animation::helpers::manager_of(e, crate::word_as(animation))
     );
-    let sink = e.call(CONTROLLER_SINK, &args![controller]).u32();
+    let sink = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7bd0,
+        crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(controller))
+    );
     let key = typed_call!(
         crate::animation::FAMILY,
         0x0049_9b70,
@@ -834,7 +832,11 @@ pub fn revert_game(e: &mut Engine, this: Ptr, flags: u32) {
         release_animation_node(e, animation);
         let held = e.mem.u32(this.addr().wrapping_add(HELD_OBJECT));
         if held != 0 {
-            e.call(HELD_DESTRUCTOR, &args![held, 1u32]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0080_fcc0,
+                crate::magic::magic_ball_projectile::fn_0080fcc0(e, crate::word_as(held), 1u32)
+            );
         }
         e.mem.set_u32(this.addr().wrapping_add(HELD_OBJECT), 0);
     }
@@ -1160,7 +1162,17 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, first: u32, second: u32)
     e.vcall(this.addr(), 0x3f4, &[]);
     if this.addr() != e.mem.u32(PLAYER) && life_state(e, this) != 2 && life_state(e, this) != 1 {
         let animation = actor_animation(e, this);
-        if animation != 0 && !e.call(GROUP_LOADED, &args![animation, 3u32]).bool() {
+        if animation != 0
+            && !typed_call!(
+                crate::animation::FAMILY,
+                0x0049_4710,
+                crate::animation::anim_object::group_loaded(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(3u32)
+                )
+            )
+        {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_59f0,

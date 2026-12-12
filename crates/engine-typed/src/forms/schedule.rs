@@ -20,7 +20,7 @@
 //! No floats.
 
 use super::{tesform, FAMILY};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// A package's schedule.
 const SCHEDULE: u32 = 0x38;
@@ -37,7 +37,6 @@ const SCHEDULE_SIZE: u32 = 8;
 /// The calendar (`011de7b8`) and its day of the week (`00867ef0`, the misc unit's: the days passed
 /// modulo 7), called by address.
 const CALENDAR: u32 = 0x011d_e7b8;
-const CALENDAR_DAY_OF_WEEK: u32 = 0x0086_7ef0;
 
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
@@ -92,7 +91,12 @@ pub fn date(e: &mut Engine, this: u32) -> u8 {
 /// 1, 3 and 5, 10 days 2 and 4, any other ("any", -1, among them) never. The calendar's day of the
 /// week is read first, then the schedule's.
 pub fn day_fits(e: &mut Engine, this: u32, previous: u8) -> bool {
-    let answer = e.call(CALENDAR_DAY_OF_WEEK, &args![CALENDAR]).u8();
+    let answer = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7ef0,
+        crate::dispatch::misc_018::fn_00867ef0(e, crate::word_as(CALENDAR))
+    ))
+    .u8();
     let mut day = i8::from_le_bytes([answer]);
     if previous != 0 {
         day = day.wrapping_sub(1);

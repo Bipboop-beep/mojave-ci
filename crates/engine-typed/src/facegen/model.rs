@@ -126,7 +126,6 @@ const REMOVE_ALL_CONTROLLERS: u32 = 0x00a5_c050;
 const REMOVE_ALL_EXTRA_DATA: u32 = 0x00a5_bfa0;
 const SKIN_INSTANCE: u32 = 0x0043_fad0;
 const SKIN_SET_ROOT: u32 = 0x0043_7730;
-const NODE_SET_FLAG: u32 = 0x0049_02f0;
 const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 const UPDATE: u32 = 0x00a5_9c60;
@@ -679,7 +678,11 @@ fn strip_geometry(e: &mut Engine, this: Ptr, keep_properties: u8) {
         e.call(SKIN_SET_ROOT, &args![skin, geometry]);
     }
     let geometry = model_geometry(e, this);
-    e.call(NODE_SET_FLAG, &args![geometry, 1u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_02f0,
+        crate::animation::anim_object::node_set_flag(e, crate::word_as(geometry), 1u8)
+    );
 }
 
 /// `LoadModelMesh`'s tri part: new tri data (0xf0 bytes, [`tri_data_new`]) read from the file

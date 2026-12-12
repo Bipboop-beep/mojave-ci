@@ -132,16 +132,9 @@ const WATER_FORM_GET_DANGEROUS: u32 = 0x0058_0060;
 const WATER_TYPE_COUNT: u32 = 0x0077_8950;
 const SWIM_BREATH_TIME: u32 = 0x0064_8a10;
 const DAMAGE_RATE: u32 = 0x0064_8a50;
-const ANIMATION_LOOKUP: u32 = 0x0049_1040;
-const ANIMATION_STEP: u32 = 0x0048_f7f0;
 const ANIMATION_ENTRY_TEST_0X4937E0: u32 = 0x0049_37e0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
-const ANIMATION_GROUP_LOADED: u32 = 0x0049_4710;
 const CLEAR_INTERPOLATORS: u32 = 0x0057_1560;
-const GET_BIP_BLEND_VALUE: u32 = 0x00c8_2580;
-const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
-const CALENDAR_GET_TIME_SCALE: u32 = 0x0086_7950;
 const WEAPON_OBJECT_TEST: u32 = 0x0051_1840;
 const WEAPON_SOUND_NAME: u32 = 0x0051_1840;
 const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
@@ -165,7 +158,6 @@ const CLAMP_MIN_4DD150: u32 = 0x004d_d150;
 const RANDOM_ANGLE: u32 = 0x004a_4240;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const CREATE_SPLASH_EFFECT: u32 = 0x0068_9210;
-const OBJECT_SIZE_0X87CE50: u32 = 0x0087_ce50;
 const PLAY_SPLASH_EFFECTS: u32 = 0x0062_eb50;
 
 /// Actor slots: the update hook (0x44c), the 3D object (0x1d0), the animation (0x1e4), the
@@ -733,12 +725,45 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
         if e.call(SOUND_HANDLE_IS_PLAYING, &args![sound]).bool() {
             e.call(SOUND_HANDLE_STOP, &args![sound]);
             if e.call(WEAPON_TEST_0X524B40, &args![weapon]).bool()
-                && e.call(ANIMATION_LOOKUP, &args![animation, 4u32]).u32() != 0
+                && typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_1040,
+                    crate::animation::anim_object::current_sequence_of_group(
+                        e,
+                        crate::word_as(animation),
+                        4u32
+                    )
+                )
+                .addr()
+                    != 0
             {
-                let entry = e.call(ANIMATION_LOOKUP, &args![animation, 4u32]).u32();
-                let step = e.call(ANIMATION_STEP, &args![entry]).u32();
+                let entry = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_1040,
+                    crate::animation::anim_object::current_sequence_of_group(
+                        e,
+                        crate::word_as(animation),
+                        4u32
+                    )
+                )
+                .addr();
+                let step = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0048_f7f0,
+                    crate::animation::anim_object::sequence_group(e, crate::word_as(entry))
+                )
+                .addr();
                 if e.call(ANIMATION_ENTRY_TEST_0X4937E0, &args![step]).bool() {
-                    let entry = e.call(ANIMATION_LOOKUP, &args![animation, 4u32]).u32();
+                    let entry = typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_1040,
+                        crate::animation::anim_object::current_sequence_of_group(
+                            e,
+                            crate::word_as(animation),
+                            4u32
+                        )
+                    )
+                    .addr();
                     if generic_location(e, entry) == 1 {
                         if actor == f.player {
                             let first = player_animation(e, f.player, 1);
@@ -785,7 +810,18 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
     if !is_attacking(e, actor) {
         return;
     }
-    if e.call(ANIMATION_LOOKUP, &args![animation, 4u32]).u32() == 0 {
+    if typed_call!(
+        crate::animation::FAMILY,
+        0x0049_1040,
+        crate::animation::anim_object::current_sequence_of_group(
+            e,
+            crate::word_as(animation),
+            4u32
+        )
+    )
+    .addr()
+        == 0
+    {
         return;
     }
     let group = sequence_word(e, animation, 4);
@@ -796,7 +832,16 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
     ) {
         return;
     }
-    let entry = e.call(ANIMATION_LOOKUP, &args![animation, 4u32]).u32();
+    let entry = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_1040,
+        crate::animation::anim_object::current_sequence_of_group(
+            e,
+            crate::word_as(animation),
+            4u32
+        )
+    )
+    .addr();
     if generic_location(e, entry) != 1 {
         return;
     }
@@ -1600,7 +1645,12 @@ fn splash_particles(e: &mut Engine, f: &Frame, at: [u32; 3]) {
     arguments.extend_from_slice(&[rate, 1, 0]);
     e.call(CREATE_SPLASH_EFFECT, &arguments);
     let object = e.vcall(actor, SLOT_3D, &[]).u32();
-    let size = e.call(OBJECT_SIZE_0X87CE50, &args![object]).f32();
+    let size = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::task_queue::FAMILY,
+        0x0087_ce50,
+        crate::task_queue::interface::fn_0087ce50(e, crate::word_as(object))
+    ))
+    .f32();
     e.call(PLAY_SPLASH_EFFECTS, &args![size, at[0], at[1], at[2]]);
 }
 
@@ -1745,7 +1795,11 @@ fn animation_block_flags(e: &mut Engine, f: &Frame) {
             process::levels::hour_last_processed(e, Ptr::new(process))
         )
         .to_bits();
-        let hour = x87_store32(e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f64());
+        let hour = x87_store32(f64::from(typed_call!(
+            crate::save::FAMILY,
+            0x0086_7da0,
+            crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+        )));
         // `FCOMPP` of the last hour with the hour, `TEST AH, 0x41`, `JNZ`: only a later last hour
         // (no NaN) wraps over the day.
         let difference = if x87_load32(current) > x87_load32(hour) {
@@ -1754,7 +1808,11 @@ fn animation_block_flags(e: &mut Engine, f: &Frame) {
         } else {
             x87_store32(x87_sub(x87_load32(hour), x87_m32(current)))
         };
-        let scale = e.call(CALENDAR_GET_TIME_SCALE, &args![CALENDAR]).f64();
+        let scale = f64::from(typed_call!(
+            crate::save::FAMILY,
+            0x0086_7950,
+            crate::save::calendar::calendar_get_time_scale(e, crate::word_as(CALENDAR))
+        ));
         let limit = x87_mul(scale, double_at(e, WAKE_TIME_FACTOR));
         // `FCOMPP`, `TEST AH, 5`, `JP`: only below (no NaN) is waking.
         waking = x87_load32(difference) < limit;
@@ -1766,7 +1824,14 @@ fn animation_block_flags(e: &mut Engine, f: &Frame) {
         0
     };
     if object != 0 && !is_dying {
-        let blend = e.call(GET_BIP_BLEND_VALUE, &args![object]).f64();
+        let blend = f64::from(typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_2580,
+            crate::havok::blend::bhk_blend_collision_object_get_bip_blend_value(
+                e,
+                crate::word_as(object)
+            )
+        ));
         // `FCOMP` with 0.0, `TEST AH, 0x41`, `JP`: at most 0 (no NaN).
         if blend <= 0.0 {
             if actor == player {
@@ -1806,11 +1871,28 @@ fn animation_block_flags(e: &mut Engine, f: &Frame) {
         return;
     }
     let mut interpolate = true;
-    if e.call(ANIMATION_GROUP_LOADED, &args![animation, 0xe0u32])
-        .bool()
-    {
+    if typed_call!(
+        crate::animation::FAMILY,
+        0x0049_4710,
+        crate::animation::anim_object::group_loaded(
+            e,
+            crate::word_as(animation),
+            crate::word_as(0xe0u32)
+        )
+    ) {
         let key = e.mem.u32(ANIMATION_GROUP_KEY);
-        if e.call(ANIMATION_LOOKUP, &args![animation, key]).u32() != 0 {
+        if typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(
+                e,
+                crate::word_as(animation),
+                crate::word_as(key)
+            )
+        )
+        .addr()
+            != 0
+        {
             interpolate = false;
         } else {
             let process = actor_process(e, actor);
@@ -1833,7 +1915,16 @@ fn free_animation(e: &mut Engine, animation: u32) {
         0x0049_8910,
         crate::animation::special::special_idle_free(e, crate::word_as(animation), 1u8, 0u8)
     );
-    e.call(ANIMATION_CLEAR_GROUP, &args![animation, 0x14u32, 0.0f32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6080,
+        crate::animation::anim_object::clear_group(
+            e,
+            crate::word_as(animation),
+            crate::word_as(0x14u32),
+            0.0f32
+        )
+    );
     typed_call!(
         crate::animation::FAMILY,
         0x0049_64d0,

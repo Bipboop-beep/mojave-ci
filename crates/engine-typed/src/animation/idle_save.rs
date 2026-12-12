@@ -52,13 +52,7 @@ const SEQUENCE_SAVE_SIZE: u32 = 0x004e_fb10;
 const SEQUENCE_SAVE: u32 = 0x004e_fb20;
 const SEQUENCE_LOAD: u32 = 0x004e_fbc0;
 const SEQUENCE_SAVE_BASE_SIZE: u32 = 0x004e_faa0;
-/// The map's get-at (`0049c390`, this family's) and `Animation::AddAnimation` (`00490500`)
-/// and the group's start (`004949a0`), not native.
-const ANIMATION_ADD_ANIMATION: u32 = 0x0049_0500;
 const ANIMATION_START_GROUP_OV2: u32 = 0x0049_49a0;
-/// The save buffer's field write (`00865e50`) and the load buffer's field read (`00864980`).
-const SAVE_BUFFER_FIELD: u32 = 0x0086_5e50;
-const LOAD_BUFFER_FIELD: u32 = 0x0086_4980;
 
 // Typed from 00497100
 /// The bytes an idle's state takes in a save: 13 (state, play type, section, flag byte) plus
@@ -167,9 +161,16 @@ pub fn idle_load_state(e: &mut Engine, this: Ptr<AnimIdle>, time: f32, animation
         }
         e.call(SAVE_READ, &args![save, selector, 1u32]);
         let kf = pointer_get(e, a + AnimIdle::spKFModel.off);
-        if e.call(ANIMATION_ADD_ANIMATION, &args![animation, kf, 0u32])
-            .bool()
-        {
+        if typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0500,
+            crate::animation::anim_object::add_animation(
+                e,
+                crate::word_as(animation),
+                crate::word_as(kf),
+                false
+            )
+        ) {
             let state = e.get(this, AnimIdle::eFlags);
             if state == 2 {
                 if let Some(entry) = idle_map_entry(e, this, animation) {
@@ -518,9 +519,16 @@ pub fn idle_load(
 /// `BGSSaveGameBuffer` `buffer`. The second word is never read.
 pub fn idle_save_buffer(e: &mut Engine, this: Ptr<AnimIdle>, buffer: Ptr, _unused_1: u32) {
     for offset in [0x8u32, 0xc, 0x14] {
-        e.call(
-            SAVE_BUFFER_FIELD,
-            &args![buffer, this.addr() + offset, 4u32, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(this.addr() + offset),
+                4u32,
+                0u32
+            )
         );
     }
 }
@@ -535,9 +543,15 @@ pub fn idle_load_buffer(
     animation: Ptr<Animation>,
 ) {
     for offset in [0x8u32, 0xc, 0x14] {
-        e.call(
-            LOAD_BUFFER_FIELD,
-            &args![buffer, this.addr() + offset, 4u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(this.addr() + offset),
+                4u32
+            )
         );
     }
     if e.get(this, AnimIdle::eFlags) == 0 {
@@ -547,7 +561,16 @@ pub fn idle_load_buffer(
         let kf = pointer_get(e, this.addr() + AnimIdle::spKFModel.off);
         if kf != 0 {
             let kf = pointer_get(e, this.addr() + AnimIdle::spKFModel.off);
-            e.call(ANIMATION_ADD_ANIMATION, &args![animation, kf, 0u32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_0500,
+                crate::animation::anim_object::add_animation(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(kf),
+                    false
+                )
+            );
         }
     }
 }

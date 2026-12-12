@@ -43,25 +43,11 @@ const SLOT_UPDATE_WORLD_BOUND: u32 = 0xbc;
 const SLOT_AS_NODE: u32 = 0xc;
 const SLOT_WATER_NODE: u32 = 0x1d0;
 const SLOT_ACCEPTS_POINT: u32 = 0x108;
-/// The portal graph's calls: its list +0x30 emptied (`0045bc60`), its `NiPointer` +0x2c set
-/// (`0045bc40`), its held object (`0056c7f0`), its tracked list (`00413f40`) and its queue
-/// (`00891170`); the queue's emptiness (`0076b610`) and the list walk (`0057cbe0`, `thiscall(list,
-/// &position)`, the address of the item it passed).
-const GRAPH_CLEAR_LIST: u32 = 0x0045_bc60;
-const GRAPH_SET_HELD: u32 = 0x0045_bc40;
 const GRAPH_TRACKED: u32 = 0x0041_3f40;
 /// `NiPointer` constructor (`00633c90`), assignment (`0066b0d0`) and copy constructor (`00559a40`).
 const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
 /// The shadow scene node's candidate (`00b5f170`, `thiscall(scene, object, word, planes, flag)`).
 const ADD_CANDIDATE: u32 = 0x00b5_f170;
-/// A tracked item's word +0x40 cleared (`0045c4a0`), its target's cell (`0045c4c0`); a queued object's
-/// state (`0045c570`), its object at +0xcc (`0045c4e0`), its two item lists (`006ab360`, `00514f30`);
-/// the object behind a cell (`004f9bf0`), a compound frustum whose camera is then cleared
-/// (`BSCompoundFrustum::SetCamera`, `00c47980`, the culling family's, with no camera).
-const ITEM_CLEAR: u32 = 0x0045_c4a0;
-const ITEM_TARGET_CELL: u32 = 0x0045_c4c0;
-const OBJECT_SET_STATE: u32 = 0x0045_c570;
-const OBJECT_SET_CC: u32 = 0x0045_c4e0;
 const OBJECT_ITEMS_B: u32 = 0x0051_4f30;
 
 /// The portal graph's held object (`0056c7f0`), the queue's emptiness (`0076b610`), `NiPointer`'s
@@ -418,7 +404,11 @@ pub fn add(e: &mut Engine, this: Ptr<TES>, camera: u32) {
 fn offer_held_object(e: &mut Engine, camera: u32, scene: u32, process: Ptr) {
     let first = first_scene(e);
     let graph = graph_of(e, first);
-    e.call(GRAPH_CLEAR_LIST, &args![graph]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_bc60,
+        crate::cell_refs::tes_p2::fn_0045bc60(e, crate::word_as(graph))
+    );
     let first = first_scene(e);
     let graph = graph_of(e, first);
     let held_object = graph_held(e, graph);
@@ -505,7 +495,11 @@ fn offer_held_object(e: &mut Engine, camera: u32, scene: u32, process: Ptr) {
         }
         let value = pointer_at(e, held);
         let graph = graph_of(e, scene);
-        e.call(GRAPH_SET_HELD, &args![graph, value]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_bc40,
+            crate::cell_refs::tes_p2::fn_0045bc40(e, crate::word_as(graph), crate::word_as(value))
+        );
         typed_call!(
             dispatch::FAMILY,
             0x0045_cec0,
@@ -615,7 +609,11 @@ fn release_tracked(e: &mut Engine, with_queue: bool) {
             );
             let item = e.mem.u32(address);
             if item != 0 {
-                e.call(ITEM_CLEAR, &args![item]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_c4a0,
+                    crate::cell_refs::tes_p2::fn_0045c4a0(e, crate::word_as(item))
+                );
             }
         }
     });
@@ -661,9 +659,17 @@ fn release_queued(e: &mut Engine, held: u32) {
     let object = pointer_at(e, held);
     e.vcall(object, SLOT_UPDATE_WORLD_BOUND, &[]);
     let object = pointer_at(e, held);
-    e.call(OBJECT_SET_STATE, &args![object, 3u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_c570,
+        crate::cell_refs::tes_p2::fn_0045c570(e, crate::word_as(object), 3u32)
+    );
     let object = pointer_at(e, held);
-    e.call(OBJECT_SET_CC, &args![object, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_c4e0,
+        crate::cell_refs::tes_p2::fn_0045c4e0(e, crate::word_as(object), 0u32)
+    );
     let object = pointer_at(e, held);
     let list = typed_call!(
         pathing::FAMILY,
@@ -689,10 +695,22 @@ fn release_queued(e: &mut Engine, held: u32) {
             );
             let item = e.mem.u32(address);
             if item != 0 {
-                e.call(ITEM_CLEAR, &args![item]);
-                let cell = e.call(ITEM_TARGET_CELL, &args![item]).u32();
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_c4a0,
+                    crate::cell_refs::tes_p2::fn_0045c4a0(e, crate::word_as(item))
+                );
+                let cell = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_c4c0,
+                    crate::cell_refs::tes_p2::fn_0045c4c0(e, crate::word_as(item))
+                );
                 if cell_object(e, cell) != 0 {
-                    let cell = e.call(ITEM_TARGET_CELL, &args![item]).u32();
+                    let cell = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0045_c4c0,
+                        crate::cell_refs::tes_p2::fn_0045c4c0(e, crate::word_as(item))
+                    );
                     let target = cell_object(e, cell);
                     typed_call!(
                         culling::FAMILY,
@@ -718,7 +736,11 @@ fn release_queued(e: &mut Engine, held: u32) {
             );
             let item = e.mem.u32(address);
             if item != 0 {
-                e.call(ITEM_CLEAR, &args![item]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_c4a0,
+                    crate::cell_refs::tes_p2::fn_0045c4a0(e, crate::word_as(item))
+                );
             }
         }
     });

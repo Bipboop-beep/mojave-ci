@@ -28,7 +28,6 @@ const TRANSFORM_INIT: u32 = 0x00c8_c5b0;
 const CAPSULE_INIT: u32 = 0x00ca_b820;
 const MULTI_SPHERE_DESTRUCT: u32 = 0x00cb_78b0;
 const TRANSFORM_DESTRUCT: u32 = 0x00c8_bed0;
-const CAPSULE_DESTRUCT: u32 = 0x00ca_acf0;
 /// `bhkSphereShape`'s constructor from a radius (its second word says whether the radius is in the
 /// game's units), and `bhkBoxShape`'s from the half extents.
 const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
@@ -51,8 +50,6 @@ const VECTOR_CONSTRUCT: u32 = 0x004b_4fa0;
 const VECTOR_CONSTRUCT_FROM: u32 = 0x0055_32a0;
 const VECTOR_SET: u32 = 0x004b_4ff0;
 const VECTOR_COPY_LANES: u32 = 0x004b_4db0;
-/// `hkArray`'s constructor, and its allocator (`thiscall(byte, array)`).
-const ARRAY_CONSTRUCT: u32 = 0x0062_99a0;
 const ARRAY_ALLOCATOR: u32 = 0x004a_4840;
 /// Whether a boolean setting has a value.
 const SETTING_IS: u32 = 0x0050_e620;
@@ -307,7 +304,11 @@ pub fn capsule_info_size(_e: &mut Engine, _this: Ptr) -> u32 {
 // Typed from 0066d740
 /// `bhkCapsuleShape`'s scalar deleting destructor (`thiscall(this, flags)`, `RET 4`).
 pub fn delete_capsule(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(CAPSULE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_acf0,
+        crate::havok::capsule_shape::bhk_capsule_shape_destructor(e, crate::word_as(this))
+    );
     free_wrapper(e, this, flags)
 }
 
@@ -315,7 +316,14 @@ pub fn delete_capsule(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `bhkMultiSphereShapeCinfo`'s constructor (`thiscall(this)`).
 pub fn construct_spheres_info(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(SPHERE_REP_INFO_CONSTRUCT, &args![this]);
-    e.call(ARRAY_CONSTRUCT, &args![this.addr() + SPHERES_INFO_ARRAY]);
+    typed_call!(
+        crate::env::FAMILY,
+        0x0062_99a0,
+        crate::env::loadedareabound::fn_006299a0(
+            e,
+            crate::word_as(this.addr() + SPHERES_INFO_ARRAY)
+        )
+    );
     this
 }
 

@@ -18,72 +18,15 @@ const CRIT_SEC: u32 = 0x011d_e8e0;
 /// objects, `4` biped animations, `8` animations, `0x10` temp effects,
 /// `0x20` navmeshes); see [`fn_008681c0`].
 const ACTIVE_KINDS: u32 = 0x011d_e804;
-/// Set while [`garbage_collector_clear_all`] runs.
-const CLEARING_ALL: u32 = 0x011d_e958;
-/// Pointer to the `ModelLoader` (the `this` of `ModelLoader::CancelReference`,
-/// `00445570`, in [`garbage_collector_add`]).
-const MODEL_LOADER: u32 = 0x011c_3b3c;
-/// A pointer to an object whose flag word at +0x244 bit 1 `0042ce10` tests
-/// (what that object is, is not known).
-const FLAGGED_OBJECT: u32 = 0x011d_df38;
 /// Offset of the thread flag in the TLS block.
 const TLS_THREAD_FLAG: u32 = 0x298;
 const OBJECT_GARBAGE_FLAG_SET: u32 = 0x011d_e874;
 const OBJECT_GARBAGE_FLAG_CLEAR: u32 = 0x011d_e8bc;
-const ACTOR_3D_GARBAGE_FLAG_SET: u32 = 0x011d_e888;
-const ACTOR_3D_GARBAGE_FLAG_CLEAR: u32 = 0x011d_e848;
-const BIPED_GARBAGE_FLAG_SET: u32 = 0x011d_e910;
-const BIPED_GARBAGE_FLAG_CLEAR: u32 = 0x011d_e838;
-/// `AnimGarbageA` (Xbox PDB): the only animation array.
-const ANIM_GARBAGE: u32 = 0x011d_e808;
-const EFFECT_GARBAGE_FLAG_SET: u32 = 0x011d_e828;
-const EFFECT_GARBAGE_FLAG_CLEAR: u32 = 0x011d_e858;
-const NAVMESH_GARBAGE_FLAG_SET: u32 = 0x011d_e924;
-const NAVMESH_GARBAGE_FLAG_CLEAR: u32 = 0x011d_e898;
-const KIND_OBJECT: u32 = 1;
-const KIND_ACTOR_3D: u32 = 2;
-const KIND_BIPED: u32 = 4;
-const KIND_ANIM: u32 = 8;
-const KIND_EFFECT: u32 = 0x10;
-const KIND_NAVMESH: u32 = 0x20;
-const NAME_ADD_OBJECT: u32 = 0x0108_267c;
 const NAME_REMOVE_OBJECT: u32 = 0x0108_26a4;
-const NAME_ADD_ANIM: u32 = 0x0108_26cc;
-const NAME_ADD_EFFECT: u32 = 0x0108_26f0;
-const NAME_ADD_BIPED: u32 = 0x0108_2714;
-const NAME_ADD_ACTOR_3D: u32 = 0x0108_2738;
-const NAME_ADD_NAVMESH: u32 = 0x0108_275c;
-const NAME_UPDATE: u32 = 0x0108_2780;
-const NAME_CLEAR_TEMP_EFFECTS: u32 = 0x0108_279c;
-const NAME_CLEAR_ALL: u32 = 0x0108_27c4;
-/// `m_usSize` of an `NiTArray`.
-const ARRAY_SIZE: u32 = 0x0065_8930;
-const ARRAY_ELEMENT: u32 = 0x0087_7a30;
-const SIMPLE_ARRAY_SIZE: u32 = 0x0044_ddc0;
-/// Address of element `index` of a `BSSimpleArray` (calls `ARRAY_ELEMENT`).
-const SIMPLE_ARRAY_ELEMENT: u32 = 0x006a_7ad0;
 /// Appends a pointer (passed by address) to an `NiTArray` of raw pointers.
 const ARRAY_ADD_POINTER: u32 = 0x0086_93c0;
-/// Appends an `NiPointer<BSTempEffect>` (passed by address).
-const ARRAY_ADD_EFFECT: u32 = 0x0086_93f0;
 /// Appends an `NiPointer<NiAVObject>` (passed by address).
 const ARRAY_ADD_ACTOR_3D: u32 = 0x004a_fc50;
-/// Appends a navmesh pointer (passed by address) to a `BSSimpleArray`.
-const SIMPLE_ARRAY_ADD: u32 = 0x007c_b2e0;
-/// Empties an `NiTArray` of raw pointers (sets its sizes to zero).
-const ARRAY_CLEAR: u32 = 0x005e_03d0;
-/// Removes element `index` of an `NiTArray` of raw pointers by moving the
-/// last one into its place (`fn_008691d0` is the PC copy for references).
-const ARRAY_REMOVE_AT: u32 = 0x009e_98d0;
-/// Empties a `BSSimpleArray` (`this`, `bFreeMemory`).
-const SIMPLE_ARRAY_CLEAR: u32 = 0x0084_54f0;
-/// `BSSimpleArray<...>::Remove(index, count)`.
-const SIMPLE_ARRAY_REMOVE: u32 = 0x006b_f8f0;
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-const NI_POINTER_COPY_CONSTRUCT: u32 = 0x0055_9a40;
-const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
-const NI_POINTER_GET: u32 = 0x0055_9450;
 /// `NiPointer::operator!=` (compares the two pointers).
 const NI_POINTER_NOT_EQUAL: u32 = 0x0063_1820;
 /// `InterlockedExchange` (kernel32 import; the exe calls it through the
@@ -136,11 +79,19 @@ pub fn fn_00869420(e: &mut Engine, source: u32, destination: u32) {
             leaf::array_element(e, source, index)
         );
         let copy = e.mem.alloc(4);
-        e.call(NI_POINTER_COPY_CONSTRUCT, &args![copy, slot]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0055_9a40,
+            crate::scene::helpers::pointer_copy(e, crate::word_as(copy), crate::word_as(slot))
+        );
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, copy)) != 0 {
             e.call(ARRAY_ADD_ACTOR_3D, &args![destination, copy]);
         }
-        e.call(NI_POINTER_DESTRUCT, &args![copy]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(copy))
+        );
         e.mem.free(copy);
         index += 1;
     }
@@ -153,7 +104,11 @@ pub fn fn_008691b0(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 00867f50
 pub fn fn_00867f50(e: &mut Engine, name: u32) {
-    e.call(0x0040_fbf0, &args![CRIT_SEC, name]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_fbf0,
+        crate::dispatch::refs::lock(e, crate::word_as(CRIT_SEC), crate::word_as(name))
+    );
 }
 
 // Typed from 008681c0
@@ -174,7 +129,11 @@ pub fn fn_008681c0(
 
 // Typed from 00867f80
 pub fn fn_00867f80(e: &mut Engine) {
-    e.call(0x0040_fba0, &args![CRIT_SEC]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_fba0,
+        crate::dispatch::refs::unlock(e, crate::word_as(CRIT_SEC))
+    );
 }
 
 // Typed from 004dffa0
@@ -182,13 +141,30 @@ pub fn ni_t_array_ni_pointer_bs_temp_effect_remove_all(e: &mut Engine, this: Ptr
     let null_pointer = e.mem.alloc(4);
     let mut index: u16 = 0;
     while (index as u32) < e.get(this, NiTArray::m_usSize) as u32 {
-        e.call(NI_POINTER_CONSTRUCT, &args![null_pointer, 0u32]);
-        let base = e.get(this, NiTArray::m_pBase);
-        e.call(
-            NI_POINTER_ASSIGN,
-            &args![base.wrapping_add(index as u32 * 4), null_pointer],
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(null_pointer),
+                engine_core::Ptr::new(0)
+            )
         );
-        e.call(NI_POINTER_DESTRUCT, &args![null_pointer]);
+        let base = e.get(this, NiTArray::m_pBase);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006e_5cc0,
+            crate::ai::movement::ni_pointer_assign(
+                e,
+                crate::word_as(base.wrapping_add(index as u32 * 4)),
+                crate::word_as(null_pointer)
+            )
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(null_pointer))
+        );
         index = index.wrapping_add(1);
     }
     e.mem.free(null_pointer);
@@ -210,7 +186,11 @@ pub fn fn_00868ce0(e: &mut Engine, this: Ptr) {
 pub fn fn_00418e00(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(0x004a_ae50, &args![this]);
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -220,7 +200,12 @@ pub fn fn_004b0220(e: &mut Engine, pointer: Ptr) -> u32 {
     if pointer.is_null() {
         return 0;
     }
-    e.call(0x0066_7120, &args![pointer, 3u32]).u32()
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_7120,
+        crate::scene::tree_model::delete_pointer_array(e, crate::word_as(pointer), 3u32)
+    )
+    .addr()
 }
 
 // Typed from 00869190
@@ -258,22 +243,66 @@ pub fn ni_t_array_ni_pointer_ni_av_object_remove_at(
 ) -> Ptr {
     let array = this.cast::<NiTArray>();
     if index >= e.get(array, NiTArray::m_usSize) as u32 {
-        e.call(NI_POINTER_CONSTRUCT, &args![result, 0u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(result),
+                engine_core::Ptr::new(0)
+            )
+        );
         return result;
     }
     let base = e.get(array, NiTArray::m_pBase);
     let slot = base.wrapping_add(index * 4);
     let taken = e.mem.alloc(4);
     let null_pointer = e.mem.alloc(4);
-    e.call(NI_POINTER_COPY_CONSTRUCT, &args![taken, slot]);
-    e.call(NI_POINTER_CONSTRUCT, &args![null_pointer, 0u32]);
-    e.call(NI_POINTER_ASSIGN, &args![slot, null_pointer]);
-    e.call(NI_POINTER_DESTRUCT, &args![null_pointer]);
-    e.call(NI_POINTER_CONSTRUCT, &args![null_pointer, 0u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0055_9a40,
+        crate::scene::helpers::pointer_copy(e, crate::word_as(taken), crate::word_as(slot))
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(null_pointer),
+            engine_core::Ptr::new(0)
+        )
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_5cc0,
+        crate::ai::movement::ni_pointer_assign(
+            e,
+            crate::word_as(slot),
+            crate::word_as(null_pointer)
+        )
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(null_pointer))
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(null_pointer),
+            engine_core::Ptr::new(0)
+        )
+    );
     let was_set = e
         .call(NI_POINTER_NOT_EQUAL, &args![taken, null_pointer])
         .bool();
-    e.call(NI_POINTER_DESTRUCT, &args![null_pointer]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(null_pointer))
+    );
     if was_set {
         let count = e.get(array, NiTArray::m_usESize).wrapping_sub(1);
         e.set(array, NiTArray::m_usESize, count);
@@ -282,8 +311,16 @@ pub fn ni_t_array_ni_pointer_ni_av_object_remove_at(
     if index == (size as u32).wrapping_sub(1) & 0xffff {
         e.set(array, NiTArray::m_usSize, size.wrapping_sub(1));
     }
-    e.call(NI_POINTER_COPY_CONSTRUCT, &args![result, taken]);
-    e.call(NI_POINTER_DESTRUCT, &args![taken]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0055_9a40,
+        crate::scene::helpers::pointer_copy(e, crate::word_as(result), crate::word_as(taken))
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(taken))
+    );
     e.mem.free(null_pointer);
     e.mem.free(taken);
     result
@@ -338,25 +375,12 @@ fn thread_flag_address(e: &mut Engine) -> u32 {
     e.tls() + TLS_THREAD_FLAG
 }
 
-fn thread_flag(e: &mut Engine) -> bool {
-    let address = thread_flag_address(e);
-    e.mem.u8(address) != 0
-}
-
-fn may_destroy_in_place(e: &mut Engine) -> bool {
-    if !thread_flag(e) {
-        return true;
-    }
-    let owner: u32 = e.global(FLAGGED_OBJECT);
-    owner != 0 && e.call(0x0042_ce10, &args![owner]).bool()
-}
-
 fn array_size(e: &mut Engine, array: u32) -> u32 {
-    e.call(ARRAY_SIZE, &args![array]).u32()
-}
-
-fn simple_array_size(e: &mut Engine, array: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
+    u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_8930,
+        crate::dispatch::scene::array_size(e, crate::word_as(array))
+    ))
 }
 
 fn array_pointer_at(e: &mut Engine, array: u32, index: u32) -> u32 {
@@ -373,18 +397,6 @@ fn add_pointer(e: &mut Engine, array: u32, add: u32, value: u32) {
     e.mem.set_u32(variable, value);
     e.call(add, &args![array, variable]);
     e.mem.free(variable);
-}
-
-fn add_ni_pointer(e: &mut Engine, array: u32, add: u32, object: u32) {
-    let pointer = e.mem.alloc(4);
-    e.call(NI_POINTER_CONSTRUCT, &args![pointer, object]);
-    e.call(add, &args![array, pointer]);
-    e.call(NI_POINTER_DESTRUCT, &args![pointer]);
-    e.mem.free(pointer);
-}
-
-fn loader(e: &Engine) -> u32 {
-    e.global(MODEL_LOADER)
 }
 
 /// The family's functions in this file, by exe address.

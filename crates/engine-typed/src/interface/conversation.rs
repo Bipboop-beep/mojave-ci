@@ -9,6 +9,7 @@
 //! and every other call the exe makes stays a call by address, in the exe's order. The
 //! exception frames (`FS:[0]`) are not translated, as in the translation.
 
+use super::menu_manager::empty_list as list_construct;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
@@ -24,8 +25,6 @@ layout! {
 /// `pCurrentItem` (Xbox PDB).
 const CURRENT_ITEM: u32 = 0x8;
 
-/// The `BSSimpleList` destructor (thiscall).
-const LIST_DESTROY: u32 = 0x0046_ffb0;
 /// `TESTopic::CreateConversation` (engine map), cdecl (four words).
 const TOPIC_CREATE_CONVERSATION: u32 = 0x0061_b440;
 /// thiscall on a list: removes the head node.
@@ -38,18 +37,6 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const ITEM_NOT_FOUND_MESSAGE: u32 = 0x0107_da30;
 /// The message `GetDialogueItemByIndex` prints when the index is past the list.
 const INDEX_TOO_LARGE_MESSAGE: u32 = 0x0107_daa0;
-/// `0083c8a0` (thiscall, one word): makes an item current.
-const SET_CURRENT_ITEM: u32 = 0x0083_c8a0;
-/// `BGSSaveGameBuffer` writers (thiscall): `StartVariableSizedValue`
-/// (`00865f20`), `SaveVariableSizedValue_ov2` (`00865ff0`, two words) and the
-/// raw write (`00865e50`, three words).
-const SAVE_START_VARIABLE_SIZED: u32 = 0x0086_5f20;
-const SAVE_VARIABLE_SIZED: u32 = 0x0086_5ff0;
-const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
-/// The load buffer's count (`00864a60`, thiscall) and read (`00864980`,
-/// thiscall, two words: address, size).
-const BUFFER_COUNT: u32 = 0x0086_4a60;
-const BUFFER_READ: u32 = 0x0086_4980;
 /// The save/load game object (`011de45c`) and its calls (thiscall): whether
 /// block headers are written (`00862110`, a byte), the buffer position
 /// (`00825c00`), writing (`008579b0`) and reading (`008579e0`) bytes (two
@@ -59,14 +46,9 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const SAVE_LOAD_HAS_BLOCK_HEADERS: u32 = 0x0086_2110;
 const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
 const SAVE_LOAD_READ: u32 = 0x0085_79e0;
-const SAVE_LOAD_SAVED_FORM: u32 = 0x004f_d3e0;
 /// The setting (`011de4e8`) whose byte (`00408d60` answers its address)
 /// turns on the save size traces.
 const TRACE_SETTING: u32 = 0x011d_e4e8;
-/// The form lookup by id (`004839c0`, `cdecl`).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// The trace print (`0040fbe0`, `cdecl`, a format and its words).
-const TRACE_PRINT: u32 = 0x0040_fbe0;
 /// The block header word `"KOLB"` (`0x424c4f4b`).
 const BLOCK_HEADER: u32 = 0x424c_4f4b;
 /// This file's name (`0107db20`) and the trace and load messages.
@@ -82,8 +64,6 @@ const TEXT_OVERRUN_FORM: u32 = 0x0101_5588;
 const TEXT_UNDERRUN_FORM: u32 = 0x0101_5500;
 const TEXT_OVERRUN: u32 = 0x0101_54a0;
 const TEXT_UNDERRUN: u32 = 0x0101_5440;
-/// `00401000` (`cdecl`, one word): allocates a block.
-const ALLOCATE: u32 = 0x0040_1000;
 /// `00905820` (thiscall, one word: the address of the item): adds an item
 /// to the list.
 const LIST_ADD: u32 = 0x0090_5820;
@@ -97,29 +77,23 @@ fn low_u16(value: u32) -> u16 {
     value as u16
 }
 
-/// The `BSSimpleList` constructor (`0096a2d0`, thiscall: clears item and next).
-fn list_construct(e: &mut Engine, at: u32) {
-    e.mem.set_u32(at, 0);
-    e.mem.set_u32(at.wrapping_add(4), 0);
-}
-
 /// The item of a list node (`006815c0`: the node itself).
 fn node_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(node)
 }
 
 /// The next node (`00726070`: the word at +4).
-fn node_next(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn node_next(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(node.wrapping_add(4))
 }
 
 /// Whether a list node is empty (`008256d0`: both words zero, +4 read first).
-fn node_is_empty(e: &mut Engine, node: u32) -> bool {
+pub(super) fn node_is_empty(e: &mut Engine, node: u32) -> bool {
     e.mem.u32(node.wrapping_add(4)) == 0 && e.mem.u32(node) == 0
 }
 
 /// A setting's byte address (`00408d60`): its +4, or the zeroed scratch byte.
-fn setting_byte_address(e: &mut Engine, at: u32) -> u32 {
+pub(super) fn setting_byte_address(e: &mut Engine, at: u32) -> u32 {
     if at == 0 {
         e.mem.set_u8(SCRATCH_SETTING, 0);
         SCRATCH_SETTING
@@ -167,7 +141,11 @@ fn tracing(e: &mut Engine) -> bool {
 /// `info + 5`: the words the traces print.
 fn form_words(e: &mut Engine, info: u32) -> (u32, u32, u32) {
     let id = e.mem.u32(info);
-    let form = e.call(LOOKUP_FORM, &args![id]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(id))
+    );
     let flags = e.mem.u32(info.wrapping_add(5));
     let name = e.vcall(form, 0x130, &args![]).u32();
     (e.mem.u32(info), name, flags)
@@ -184,7 +162,12 @@ fn load_items(
     load_item: &dyn Fn(&mut Engine, u32),
 ) {
     for _ in 0..items {
-        let block = e.call(ALLOCATE, &args![0x1cu32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x1cu32)
+        )
+        .addr();
         let item = if block != 0 {
             typed_call!(
                 super::FAMILY,
@@ -202,8 +185,6 @@ fn load_items(
 }
 
 // Typed from 0083b830
-/// `Conversation::Conversation` (engine map; `thiscall`, plain `RET`): the item list constructed
-/// (`0096a2d0`) and `pCurrentItem` cleared. Returns `this`.
 pub fn conversation_conversation(e: &mut Engine, this: Ptr<Conversation>) -> Ptr<Conversation> {
     list_construct(e, this.addr());
     e.set(this, Conversation::pCurrentItem, 0);
@@ -240,13 +221,14 @@ pub fn conversation_conversation_ov2(
 /// The exception frame (`FS:[0]`) is not translated.
 pub fn fn_0083b8d0(e: &mut Engine, this: Ptr<Conversation>) {
     typed_call!(super::FAMILY, 0x0083_b930, fn_0083b930(e, this));
-    e.call(LIST_DESTROY, &args![this]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0083b930
-/// Deletes every dialogue item (unnamed in the engine map): while the list is not empty,
-/// deletes the head item (its deleting destructor with 1) when there is one and removes the
-/// head node; then clears `pCurrentItem`.
 pub fn fn_0083b930(e: &mut Engine, this: Ptr<Conversation>) {
     let list = this.addr();
     while list != 0 && !node_is_empty(e, list) {
@@ -260,8 +242,6 @@ pub fn fn_0083b930(e: &mut Engine, this: Ptr<Conversation>) {
 }
 
 // Typed from 0083b9a0
-/// `Conversation::FirstItem` (Xbox PDB): makes the first node current (`pCurrentItem = this`)
-/// and answers whether it holds an item.
 pub fn conversation_first_item(e: &mut Engine, this: Ptr<Conversation>) -> bool {
     let base = this.addr();
     e.set(this, Conversation::pCurrentItem, base);
@@ -274,9 +254,6 @@ pub fn conversation_first_item(e: &mut Engine, this: Ptr<Conversation>) -> bool 
 }
 
 // Typed from 0083b9f0
-/// `Conversation::NextItem` (engine map; `ECX` only, the answer in `AL`): moves
-/// `pCurrentItem` to the next node (`00726070`) when there is one, then answers whether
-/// there is a node whose item (`006815c0`, the word it points at) is not null.
 pub fn conversation_next_item(e: &mut Engine, this: Ptr<Conversation>) -> bool {
     let at = this.addr() + CURRENT_ITEM;
     if e.mem.u32(at) != 0 {
@@ -292,9 +269,6 @@ pub fn conversation_next_item(e: &mut Engine, this: Ptr<Conversation>) -> bool {
 }
 
 // Typed from 0083ba50
-/// `Conversation::GetDialogueItemIndex` (Xbox PDB), thiscall `(item)`: the index (16 bits, in
-/// `AX`) of the item in the list, counting until an empty node; when it is not found, prints
-/// the message at `0107da30` and answers 0.
 pub fn conversation_get_dialogue_item_index(
     e: &mut Engine,
     this: Ptr<Conversation>,
@@ -314,9 +288,6 @@ pub fn conversation_get_dialogue_item_index(
 }
 
 // Typed from 0083bac0
-/// `Conversation::GetDialogueItemByIndex` (engine map; `thiscall`, `RET 4`): the item of node
-/// `index` (both compared as signed 16-bit numbers), counting until an empty node; past the
-/// list the message at `0107daa0` and null.
 pub fn conversation_get_dialogue_item_by_index(
     e: &mut Engine,
     this: Ptr<Conversation>,
@@ -336,10 +307,6 @@ pub fn conversation_get_dialogue_item_by_index(
 }
 
 // Typed from 0083bb30
-/// The conversation's save size (unnamed in the engine map; its trace says `GetSaveSize()`;
-/// `thiscall`, plain `RET`, 16 bits in `AX`): 6 more with block headers, 2, each item's size
-/// (`0083c9e0`) until an empty node, and 2. With the trace setting (`011de4e8`) on, prints the
-/// size (`0040fbe0`) with the saved form's id, name and flags when there is one.
 pub fn fn_0083bb30(e: &mut Engine, this: Ptr<Conversation>) -> u16 {
     let mut size = 0u16;
     let start = size;
@@ -362,40 +329,23 @@ pub fn fn_0083bb30(e: &mut Engine, this: Ptr<Conversation>) -> u16 {
     size = size.wrapping_add(2);
     if tracing(e) {
         let game = save_load(e);
-        let info = e.call(SAVE_LOAD_SAVED_FORM, &args![game]).u32();
+        let info = typed_call!(
+            crate::multibound::FAMILY,
+            0x004f_d3e0,
+            crate::multibound::getters::world_space(e, crate::word_as(game))
+        );
         let length = u32::from(size).wrapping_sub(u32::from(start));
         if info != 0 {
             let (id, name, flags) = form_words(e, info);
-            e.call(
-                TRACE_PRINT,
-                &args![
-                    TEXT_SAVE_SIZE_FORM,
-                    length,
-                    id,
-                    name,
-                    flags,
-                    0xc0u32,
-                    SOURCE_FILE
-                ],
-            );
+            typed_call!(engine_core::typed::leaf::FAMILY, 0x0040_fbe0, engine_core::typed::leaf::nothing(e); words TEXT_SAVE_SIZE_FORM, length, id, name, flags, 0xc0u32, SOURCE_FILE);
         } else {
-            e.call(
-                TRACE_PRINT,
-                &args![TEXT_SAVE_SIZE, length, 0xc0u32, SOURCE_FILE],
-            );
+            typed_call!(engine_core::typed::leaf::FAMILY, 0x0040_fbe0, engine_core::typed::leaf::nothing(e); words TEXT_SAVE_SIZE, length, 0xc0u32, SOURCE_FILE);
         }
     }
     size
 }
 
 // Typed from 0083bc80
-/// The conversation's save (unnamed in the engine map; its trace says `SaveGame()`; `thiscall`,
-/// plain `RET`), through the save/load game object (`011de45c`): with block headers the header
-/// `"KOLB"` and a 16-bit block size (0 for now, its place kept); the 16-bit item count (written
-/// over its place when the items, until an empty node, are saved: `0083ca90`); the current
-/// item's index (`GetDialogueItemIndex`, -1 without one). The trace setting prints the bytes
-/// written (from the position before the block); with block headers the block size goes into
-/// its place (a message when it is over 0xffff).
 pub fn fn_0083bc80(e: &mut Engine, this: Ptr<Conversation>) {
     e.with_stack(0x20, |e, locals| {
         let l = locals.addr();
@@ -451,27 +401,13 @@ pub fn fn_0083bc80(e: &mut Engine, this: Ptr<Conversation>) {
         if tracing(e) {
             let end = position(e);
             let game = save_load(e);
-            let info = e.call(SAVE_LOAD_SAVED_FORM, &args![game]).u32();
+            let info = typed_call!(crate::multibound::FAMILY, 0x004f_d3e0, crate::multibound::getters::world_space(e, crate::word_as(game)));
             let length = end.wrapping_sub(start);
             if info != 0 {
                 let (id, name, flags) = form_words(e, info);
-                e.call(
-                    TRACE_PRINT,
-                    &args![
-                        TEXT_SAVE_GAME_FORM,
-                        length,
-                        id,
-                        name,
-                        flags,
-                        0xe1u32,
-                        SOURCE_FILE
-                    ],
-                );
+                typed_call!(engine_core::typed::leaf::FAMILY, 0x0040_fbe0, engine_core::typed::leaf::nothing(e); words TEXT_SAVE_GAME_FORM, length, id, name, flags, 0xe1u32, SOURCE_FILE);
             } else {
-                e.call(
-                    TRACE_PRINT,
-                    &args![TEXT_SAVE_GAME, length, 0xe1u32, SOURCE_FILE],
-                );
+                typed_call!(engine_core::typed::leaf::FAMILY, 0x0040_fbe0, engine_core::typed::leaf::nothing(e); words TEXT_SAVE_GAME, length, 0xe1u32, SOURCE_FILE);
             }
         }
         if has_block_headers(e) {
@@ -515,7 +451,11 @@ pub fn conversation_load_game(e: &mut Engine, this: Ptr<Conversation>) {
                 let info = loading_form(e);
                 if info != 0 {
                     let id = e.mem.u32(info);
-                    let form = e.call(LOOKUP_FORM, &args![id]).u32();
+                    let form = typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_39c0,
+                        crate::forms::tesform::form_by_id(e, crate::word_as(id))
+                    );
                     let word = e.mem.u32(info.wrapping_add(5));
                     let byte = u32::from(e.mem.u8(info.wrapping_add(9)));
                     let name = e.vcall(form, 0x130, &args![]).u32();
@@ -563,7 +503,15 @@ pub fn conversation_load_game(e: &mut Engine, this: Ptr<Conversation>) {
                 0x0083_bac0,
                 conversation_get_dialogue_item_by_index(e, this, at)
             );
-            e.call(SET_CURRENT_ITEM, &args![this, item]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c8a0,
+                crate::interface::dialogue_item::dialogue_item_set_current_response(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(item)
+                )
+            );
         } else {
             e.set(this, Conversation::pCurrentItem, 0);
         }
@@ -575,7 +523,11 @@ pub fn conversation_load_game(e: &mut Engine, this: Ptr<Conversation>) {
         let expected = u32::from(e.mem.u16(block_size)).wrapping_add(start);
         if info != 0 {
             let id = e.mem.u32(info);
-            let form = e.call(LOOKUP_FORM, &args![id]).u32();
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, crate::word_as(id))
+            );
             let (text, amount) = if end > expected {
                 (TEXT_OVERRUN_FORM, end.wrapping_sub(expected))
             } else if end < expected {
@@ -609,8 +561,6 @@ pub fn conversation_load_game(e: &mut Engine, this: Ptr<Conversation>) {
 }
 
 // Typed from 0083c220
-/// Unnamed in the engine map (`thiscall`, plain `RET`): `0083cdf0` on each item until an empty
-/// node.
 pub fn fn_0083c220(e: &mut Engine, this: Ptr<Conversation>) {
     let mut node = this.addr();
     while node != 0 && !node_is_empty(e, node) {
@@ -625,13 +575,14 @@ pub fn fn_0083c220(e: &mut Engine, this: Ptr<Conversation>) {
 }
 
 // Typed from 0083c270
-/// `Conversation::SaveGame` (Xbox PDB), thiscall `(buffer)`: saves every item of the list
-/// (each node with an item) as a variable-sized count, then the current item's index as two
-/// bytes (-1 when there is no current item).
 pub fn conversation_save_game(e: &mut Engine, this: Ptr<Conversation>, buffer: u32) {
     let base = this.addr();
     let mut count = 0u32;
-    let mark = e.call(SAVE_START_VARIABLE_SIZED, &args![buffer]).u32();
+    let mark = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut node = base;
     while node != 0 {
         let item = node_item(e, node);
@@ -645,7 +596,16 @@ pub fn conversation_save_game(e: &mut Engine, this: Ptr<Conversation>, buffer: u
         }
         node = node_next(e, node);
     }
-    e.call(SAVE_VARIABLE_SIZED, &args![buffer, count, mark]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(mark)
+        )
+    );
     let index = if e.mem.u32(base.wrapping_add(CURRENT_ITEM)) != 0 {
         let current = e.mem.u32(base.wrapping_add(CURRENT_ITEM));
         let item = node_item(e, current);
@@ -659,7 +619,17 @@ pub fn conversation_save_game(e: &mut Engine, this: Ptr<Conversation>, buffer: u
     };
     e.with_stack(4, |e, value| {
         e.mem.set_u16(value.addr(), index);
-        e.call(SAVE_BUFFER_WRITE, &args![buffer, value, 2u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(value),
+                2u32,
+                0u32
+            )
+        );
     });
 }
 
@@ -674,7 +644,11 @@ pub fn conversation_load_game_ov2(e: &mut Engine, this: Ptr<Conversation>, buffe
     e.with_stack(8, |e, locals| {
         let slot = locals.addr();
         let index = locals.addr() + 4;
-        let items = e.call(BUFFER_COUNT, &args![buffer]).u32();
+        let items = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         load_items(e, this, items, slot, &|e, item| {
             typed_call!(
                 super::FAMILY,
@@ -683,7 +657,16 @@ pub fn conversation_load_game_ov2(e: &mut Engine, this: Ptr<Conversation>, buffe
             );
         });
         e.mem.set_u16(index, 0xffff);
-        e.call(BUFFER_READ, &args![buffer, index, 2u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(index),
+                2u32
+            )
+        );
         if e.mem.u16(index) as i16 != -1 {
             let at = u32::from(e.mem.u16(index));
             let item = typed_call!(
@@ -691,14 +674,20 @@ pub fn conversation_load_game_ov2(e: &mut Engine, this: Ptr<Conversation>, buffe
                 0x0083_bac0,
                 conversation_get_dialogue_item_by_index(e, this, at)
             );
-            e.call(SET_CURRENT_ITEM, &args![this, item]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c8a0,
+                crate::interface::dialogue_item::dialogue_item_set_current_response(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(item)
+                )
+            );
         }
     });
 }
 
 // Typed from 0083c420
-/// Unnamed in the engine map (`thiscall`, `RET 4`): `0083d0d0` with `value` on every item of
-/// the list (every node, empty or not, whose item is set).
 pub fn fn_0083c420(e: &mut Engine, this: Ptr<Conversation>, value: u32) {
     let mut node = this.addr();
     while node != 0 {
@@ -715,8 +704,6 @@ pub fn fn_0083c420(e: &mut Engine, this: Ptr<Conversation>, value: u32) {
 }
 
 // Typed from 0083c470
-/// `Conversation::PrecacheSounds` (Xbox PDB): for each item of the list (until an empty node),
-/// precaches its responses' sounds (`0083d130` on the item).
 pub fn conversation_precache_sounds(e: &mut Engine, this: Ptr<Conversation>) {
     let mut node = this.addr();
     while node != 0 && !node_is_empty(e, node) {

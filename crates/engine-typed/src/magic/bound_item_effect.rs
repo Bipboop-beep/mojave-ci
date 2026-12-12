@@ -49,31 +49,13 @@ const BOUND_ITEM_EFFECT_FILE: u32 = 0x0107_9810;
 /// `BoundItemEffect`'s vtable (stored by the constructor and the destructor).
 const BOUND_ITEM_EFFECT_VTABLE: u32 = 0x0107_979c;
 
-/// `operator new` (`00401000`, cdecl: size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `operator delete` (`00401030`, cdecl: the block).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// The allocator `00aa13e0` (cdecl: size).
-const ALLOCATE: u32 = 0x00aa_13e0;
 /// `00806c20` (thiscall: caster, spell, effect item; unnamed): the `AssociatedItemEffect`
 /// constructor.
 const ASSOCIATED_ITEM_EFFECT_CONSTRUCTOR: u32 = 0x0080_6c20;
 /// `0080d930` (thiscall; unnamed): the base part's destructor.
 const BASE_DESTRUCTOR: u32 = 0x0080_d930;
-/// `AssociatedItemEffect::CopyData` (`00806d50`, thiscall: the target effect).
-const ASSOCIATED_ITEM_EFFECT_COPY_DATA: u32 = 0x0080_6d50;
 /// `00806da0` (thiscall: one word; the base save size here).
 const BASE_SAVE_SIZE: u32 = 0x0080_6da0;
-/// `AssociatedItemEffect::SaveGame` (`00806de0`, thiscall: one word).
-const ASSOCIATED_ITEM_EFFECT_SAVE_GAME: u32 = 0x0080_6de0;
-/// `AssociatedItemEffect::LoadGame` (`00806e30`, thiscall: one word).
-const ASSOCIATED_ITEM_EFFECT_LOAD_GAME: u32 = 0x0080_6e30;
-/// `AssociatedItemEffect::InitLoadGame` (`00806e70`, thiscall: one word).
-const ASSOCIATED_ITEM_EFFECT_INIT_LOAD_GAME: u32 = 0x0080_6e70;
-/// `ActiveEffect::Dispel` (`00804210`, thiscall: one byte).
-const ACTIVE_EFFECT_DISPEL: u32 = 0x0080_4210;
-/// `__RTDynamicCast` (`00ec43fb`, cdecl: object, vfDelta, source type, target type, isReference).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `TESForm`'s RTTI type descriptor (`.?AVTESForm@@`).
 const TES_FORM_TYPE: u32 = 0x0118_3028;
 /// `TESBoundObject`'s RTTI type descriptor (`.?AVTESBoundObject@@`).
@@ -102,26 +84,16 @@ const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 const MODEL_LOADER_RELEASE_MODEL: u32 = 0x0044_5300;
 /// `ModelLoader::LoadFile` (`00447080`, thiscall: six words).
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
-/// `0048cee0` (thiscall on a model, returns a word; unnamed): non-zero when it names a model.
-const MODEL_LENGTH: u32 = 0x0048_cee0;
 /// `MagicItem::GetAVEffect` (`0040a300`, thiscall: one word).
 const MAGIC_ITEM_GET_AV_EFFECT: u32 = 0x0040_a300;
 /// `EffectItemList::GetCostliestEffect` (`004064d0`, thiscall: two words).
 const EFFECT_ITEM_LIST_GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`).
-const MAGIC_TARGET_GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
-/// `006733e0` (thiscall on the effect): the associated item.
-const ASSOCIATED_ITEM: u32 = 0x0067_33e0;
-/// `TESActorBase::GetSex` (`005f0cc0`).
-const TES_ACTOR_BASE_GET_SEX: u32 = 0x005f_0cc0;
 /// `TESBipedModelForm::GetBipedModel` (`004811e0`, thiscall: one word).
 const TES_BIPED_MODEL_FORM_GET_BIPED_MODEL: u32 = 0x0048_11e0;
 /// `TESBipedModelForm::FillsBipedSlot` (`00480af0`, thiscall: three words).
 const TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
-/// `ExtraDataList::ClearScriptLocals` (`0041afa0`).
-const EXTRA_DATA_LIST_CLEAR_SCRIPT_LOCALS: u32 = 0x0041_afa0;
 /// `ItemChange::DeleteAllExtra` (`004bc780`).
 const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
 /// `004459e0` (thiscall: one word; with 1 here, an item change's deleting destructor).
@@ -140,20 +112,6 @@ const ITEM_CHANGE_SAVE_SIZE: u32 = 0x004b_e5a0;
 const ITEM_CHANGE_SAVE: u32 = 0x004b_e6f0;
 /// `004bed00` (thiscall on an item change; unnamed): its init after a load.
 const ITEM_CHANGE_INIT: u32 = 0x004b_ed00;
-/// `ExtraDataList::ExtraDataList` (`00410360`).
-const EXTRA_DATA_LIST_CONSTRUCTOR: u32 = 0x0041_0360;
-/// `ExtraDataList::DuplicateExtraListForContainer` (`00412380`, thiscall: the source).
-const EXTRA_DATA_LIST_DUPLICATE: u32 = 0x0041_2380;
-/// `ExtraDataList::SetCanNotWear` (`0041ab70`, thiscall: one byte).
-const EXTRA_DATA_LIST_SET_CAN_NOT_WEAR: u32 = 0x0041_ab70;
-/// `ExtraDataList::RemoveCannotWearExtra` (`0041b040`).
-const EXTRA_DATA_LIST_REMOVE_CANNOT_WEAR: u32 = 0x0041_b040;
-/// `0041b010` (thiscall on an extra-data list: one word; unnamed).
-const EXTRA_LIST_HANDLE: u32 = 0x0041_b010;
-/// `BaseExtraList::ItemsInList` (`0040fe20`).
-const BASE_EXTRA_LIST_ITEMS_IN_LIST: u32 = 0x0040_fe20;
-/// `ExtraDataList::GetCount` (`00418770`, returns `AX`).
-const EXTRA_DATA_LIST_GET_COUNT: u32 = 0x0041_8770;
 /// `ExtraDataList::GetContainerChanges` (`00418520`).
 const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 /// `005d43c0` (thiscall on an actor; unnamed): its extra-data list.
@@ -168,16 +126,6 @@ const INVENTORY_CHANGES_GET: u32 = 0x004b_f220;
 const INVENTORY_CHANGES_WEARING_OBJECT: u32 = 0x004b_fda0;
 /// `InventoryChanges::GetWornItem` (`004c8c10`, thiscall: slot, flag).
 const INVENTORY_CHANGES_GET_WORN_ITEM: u32 = 0x004c_8c10;
-/// `InventoryChanges::GetObjectCount` (`004c8f30`, thiscall: the form).
-const INVENTORY_CHANGES_GET_OBJECT_COUNT: u32 = 0x004c_8f30;
-/// `Actor::GetItemCountinContainer` (`00575610`, thiscall: the form).
-const ACTOR_GET_ITEM_COUNT: u32 = 0x0057_5610;
-/// `Actor::QueueEquipObject` (`0088c650`, thiscall: six words).
-const ACTOR_QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
-/// `Actor::QueueUnEquipObject` (`0088c790`, thiscall: six words).
-const ACTOR_QUEUE_UNEQUIP_OBJECT: u32 = 0x0088_c790;
-/// `008a6970` (thiscall on an actor, `AL`; unnamed).
-const ACTOR_TEST: u32 = 0x008a_6970;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// `004b6220` (cdecl: three words, returns `ST0`; unnamed, `globalfunc`).
@@ -190,24 +138,12 @@ const SPECIAL_IDLE_HIT_EFFECT_STRING: u32 = 0x0103_bdb8;
 const MAGIC_MODEL_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_c720;
 /// `-1.0` (`float`, `01012054`).
 const MINUS_ONE: u32 = 0x0101_2054;
-/// `ProcessLists::AddTempEffect` (`00973fd0`, thiscall: the effect).
-const PROCESS_LISTS_ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
 /// The `ProcessLists` object `00973fd0` is called on.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-/// `MobileObject::PlaySoundByEditorName` (`00933270`, thiscall: five words).
-const PLAY_SOUND_BY_EDITOR_NAME: u32 = 0x0093_3270;
 /// `"ITMBoundDisappear"` (`010797f8`).
 const ITM_BOUND_DISAPPEAR_STRING: u32 = 0x0107_97f8;
-/// `00483710` (thiscall: the sound handle's destructor here; unnamed).
-const SOUND_HANDLE_DESTROY: u32 = 0x0048_3710;
-/// `007037c0` (thiscall: one word; the map's name `BGSMenuPacker::RecomputePacking` may come
-/// from folded code).
-const FINISH_HELPER: u32 = 0x0070_37c0;
 /// `005ae3d0` (thiscall on a list: the address of the item): the list's front insert.
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
-/// `007df1d0` (thiscall on the effect, returns a pointer; unnamed, filed under
-/// `statsmenu`): the effect setting.
-const EFFECT_SETTING: u32 = 0x007d_f1d0;
 
 /// The address of displaced item slot `index`.
 fn displaced_item(this: Ptr<BoundItemEffect>, index: u32) -> u32 {
@@ -215,9 +151,19 @@ fn displaced_item(this: Ptr<BoundItemEffect>, index: u32) -> u32 {
 }
 
 /// `__RTDynamicCast(object, 0, from, to, 0)`.
-fn cast(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
-    e.call(RT_DYNAMIC_CAST, &args![object, 0u32, from, to, 0u32])
-        .u32()
+pub(super) fn cast(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(object),
+            0u32,
+            crate::word_as(from),
+            crate::word_as(to),
+            0u32
+        )
+    )
 }
 
 /// The effect's target as an actor (`00822b40` of `0059bb30`), null without a target.
@@ -226,8 +172,11 @@ fn target_actor(e: &mut Engine, this: Ptr<BoundItemEffect>) -> u32 {
         0
     } else {
         let target = e.call(EFFECT_TARGET, &args![this]).u32();
-        e.call(MAGIC_TARGET_GET_TARGET_AS_ACTOR, &args![target])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     }
 }
 
@@ -277,7 +226,12 @@ fn actor_sex(e: &mut Engine, actor: u32) -> u32 {
     if npc == 0 {
         0
     } else {
-        e.call(TES_ACTOR_BASE_GET_SEX, &args![npc]).u32()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x005f_0cc0,
+            crate::forms::actor_base::get_sex(e, crate::word_as(npc))
+        ))
+        .u32()
     }
 }
 
@@ -298,7 +252,11 @@ fn first_extra_list(e: &mut Engine, change: u32) -> u32 {
 /// (`004459e0` with 1; skipped for null).
 fn release_item_change(e: &mut Engine, change: u32, extra: u32) {
     if extra != 0 {
-        e.call(EXTRA_DATA_LIST_CLEAR_SCRIPT_LOCALS, &args![extra]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_afa0,
+            crate::extra_data::setters::clear_script_locals(e, crate::word_as(extra))
+        );
     }
     e.call(ITEM_CHANGE_DELETE_ALL_EXTRA, &args![change]);
     if change != 0 {
@@ -309,7 +267,12 @@ fn release_item_change(e: &mut Engine, change: u32, extra: u32) {
 /// A copy of an item change in a new 12-byte block (`ItemChange::ItemChange_ov2`), null
 /// when the allocation fails.
 fn copy_item_change(e: &mut Engine, change: u32) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xcu32)
+    )
+    .addr();
     if block == 0 {
         0
     } else {
@@ -337,7 +300,11 @@ fn setting_and_costliest(e: &mut Engine, this: Ptr<BoundItemEffect>) -> (u32, u3
 
 /// Whether the model at +0x3c of a weapon (or +0x18 of a setting) names one (`0048cee0`).
 fn has_model(e: &mut Engine, model_form: u32) -> bool {
-    e.call(MODEL_LENGTH, &args![model_form]).u32() != 0
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cee0,
+        crate::forms::component_parts::string_part_length(e, crate::word_as(model_form))
+    ) != 0
 }
 
 // Typed from 00807e10
@@ -380,7 +347,11 @@ pub fn bound_item_effect_scalar_deleting_destructor(
 ) -> u32 {
     typed_call!(FAMILY, 0x0080_7ee0, fn_00807ee0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this.addr()
 }
@@ -416,7 +387,12 @@ pub fn fn_00807ee0(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
                 let npc = cast(e, base, TES_BOUND_OBJECT_TYPE, TES_NPC_TYPE);
                 if npc != 0 {
-                    sex = e.call(TES_ACTOR_BASE_GET_SEX, &args![npc]).u32();
+                    sex = engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::forms::FAMILY,
+                        0x005f_0cc0,
+                        crate::forms::actor_base::get_sex(e, crate::word_as(npc))
+                    ))
+                    .u32();
                 }
             }
         }
@@ -475,7 +451,12 @@ pub fn fn_00807ee0(e: &mut Engine, this: Ptr<BoundItemEffect>) {
 /// with `bWeaponCached`, the displaced items' biped models with `bWornCached`, for the
 /// sex of the target's slot +4 reference's `TESNPC` base), and `bItemSummoned`.
 pub fn bound_item_effect_copy(e: &mut Engine, this: Ptr<BoundItemEffect>) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0xacu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xacu32)
+    )
+    .addr();
     let copy = if block == 0 {
         0
     } else {
@@ -490,7 +471,15 @@ pub fn bound_item_effect_copy(e: &mut Engine, this: Ptr<BoundItemEffect>) -> u32
         )
     };
     let copy: Ptr<BoundItemEffect> = Ptr::new(copy);
-    e.call(ASSOCIATED_ITEM_EFFECT_COPY_DATA, &args![this, copy]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_6d50,
+        crate::magic::associated_item_effect::associated_item_effect_copy_data(
+            e,
+            crate::word_as(this),
+            crate::word_as(copy)
+        )
+    );
     let weapon_change = e.get(this, BoundItemEffect::pDisplacedWeapon);
     if weapon_change != 0 {
         let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
@@ -524,7 +513,12 @@ pub fn bound_item_effect_copy(e: &mut Engine, this: Ptr<BoundItemEffect>) -> u32
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
             let npc = cast(e, base, TES_BOUND_OBJECT_TYPE, TES_NPC_TYPE);
             if npc != 0 {
-                sex = e.call(TES_ACTOR_BASE_GET_SEX, &args![npc]).u32();
+                sex = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_0cc0,
+                    crate::forms::actor_base::get_sex(e, crate::word_as(npc))
+                ))
+                .u32();
             }
         }
         for index in 0..DISPLACED_ITEM_COUNT {
@@ -555,7 +549,12 @@ pub fn bound_item_effect_copy(e: &mut Engine, this: Ptr<BoundItemEffect>) -> u32
 /// Unnamed (`bounditemeffect`; cdecl, three words): a new 0xac-byte `BoundItemEffect`
 /// (`00807e10` with the three words; null when the allocation fails).
 pub fn fn_008085f0(e: &mut Engine, caster: u32, spell: u32, item: u32) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0xacu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xacu32)
+    )
+    .addr();
     if block == 0 {
         0
     } else {
@@ -568,16 +567,20 @@ pub fn fn_008085f0(e: &mut Engine, caster: u32, spell: u32, item: u32) -> u32 {
 }
 
 // Typed from 00808680
-/// `BoundItemEffect::Start` (Xbox PDB): without an associated item (`006733e0`) or a
-/// target actor the effect is dispelled (`Dispel` with 0). Otherwise, with a spell, an
-/// effect item and a setting model (+0x18 of `GetAVEffect`), it loads that model
-/// (`LoadFile`): the appear time is 0 for a spell of type 4 (slot +0x18) or the time
-/// `004b6220` gives for the loaded file with `"SpecialIdle_HitEffect"` and `"Hit"`; and
-/// unless the effect item is the costliest, the model is released again.
 pub fn bound_item_effect_start(e: &mut Engine, this: Ptr<BoundItemEffect>) {
     let actor = target_actor(e, this);
-    if e.call(ASSOCIATED_ITEM, &args![this]).u32() == 0 || actor == 0 {
-        e.call(ACTIVE_EFFECT_DISPEL, &args![this, 0u32]);
+    if typed_call!(
+        crate::multibound::FAMILY,
+        0x0067_33e0,
+        crate::multibound::getters::word_at_48(e, crate::word_as(this))
+    ) == 0
+        || actor == 0
+    {
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_4210,
+            crate::magic::active_effect::active_effect_dispel(e, crate::word_as(this), false)
+        );
         return;
     }
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this)) == 0
@@ -635,7 +638,11 @@ pub fn bound_item_effect_update(e: &mut Engine, this: Ptr<BoundItemEffect>, _unu
         return;
     }
     let actor = target_actor(e, this);
-    let item = e.call(ASSOCIATED_ITEM, &args![this]).u32();
+    let item = typed_call!(
+        crate::multibound::FAMILY,
+        0x0067_33e0,
+        crate::multibound::getters::word_at_48(e, crate::word_as(this))
+    );
     let weapon = cast(e, item, TES_FORM_TYPE, TES_OBJECT_WEAP_TYPE);
     if actor != 0
         && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0
@@ -655,20 +662,46 @@ pub fn bound_item_effect_update(e: &mut Engine, this: Ptr<BoundItemEffect>, _unu
                     let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, change));
                     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, lists));
                     let extra = e.mem.u32(slot);
-                    e.call(EXTRA_DATA_LIST_SET_CAN_NOT_WEAR, &args![extra, 1u32]);
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_ab70,
+                        crate::extra_data::setters::set_can_not_wear(
+                            e,
+                            crate::word_as(extra),
+                            true
+                        )
+                    );
                 }
             }
         }
         if actor == e.global::<u32>(PLAYER_POINTER) {
             let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
-            if !e.vcall(object, 0x454, &[]).bool() && !e.call(ACTOR_TEST, &args![actor]).bool() {
-                e.call(ACTIVE_EFFECT_DISPEL, &args![this, 0u32]);
+            if !e.vcall(object, 0x454, &[]).bool()
+                && !(typed_call!(
+                    crate::ai::FAMILY,
+                    0x008a_6970,
+                    crate::ai::actor_packages::is_weapon_out(e, crate::word_as(actor))
+                ) != 0)
+            {
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0080_4210,
+                    crate::magic::active_effect::active_effect_dispel(
+                        e,
+                        crate::word_as(this),
+                        false
+                    )
+                );
             }
         }
         return;
     }
     if e.get(this, BoundItemEffect::bSetupItem) != 0 {
-        let item = e.call(ASSOCIATED_ITEM, &args![this]).u32();
+        let item = typed_call!(
+            crate::multibound::FAMILY,
+            0x0067_33e0,
+            crate::multibound::getters::word_at_48(e, crate::word_as(this))
+        );
         let armor = cast(e, item, TES_FORM_TYPE, TES_OBJECT_ARMO_TYPE);
         if armor != 0 {
             let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
@@ -680,7 +713,11 @@ pub fn bound_item_effect_update(e: &mut Engine, this: Ptr<BoundItemEffect>, _unu
                 .u32();
             if extra != 0 {
                 e.set(this, BoundItemEffect::bSetupItem, 0);
-                e.call(EXTRA_DATA_LIST_SET_CAN_NOT_WEAR, &args![extra, 1u32]);
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_ab70,
+                    crate::extra_data::setters::set_can_not_wear(e, crate::word_as(extra), true)
+                );
             }
         }
     }
@@ -706,9 +743,17 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
     e.with_stack(0x30, |e, frame| {
         let local = |offset: u32| frame.addr() + 0x30 - offset;
         let actor = target_actor(e, this);
-        let item = e.call(ASSOCIATED_ITEM, &args![this]).u32();
+        let item = typed_call!(
+            crate::multibound::FAMILY,
+            0x0067_33e0,
+            crate::multibound::getters::word_at_48(e, crate::word_as(this))
+        );
         let weapon = cast(e, item, TES_FORM_TYPE, TES_OBJECT_WEAP_TYPE);
-        let item = e.call(ASSOCIATED_ITEM, &args![this]).u32();
+        let item = typed_call!(
+            crate::multibound::FAMILY,
+            0x0067_33e0,
+            crate::multibound::getters::word_at_48(e, crate::word_as(this))
+        );
         let armor = cast(e, item, TES_FORM_TYPE, TES_OBJECT_ARMO_TYPE);
         let process =
             |e: &mut Engine| typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
@@ -720,11 +765,27 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 let node = e.mem.u32(change);
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let mut extra = e.mem.u32(slot);
-                let items = e.call(BASE_EXTRA_LIST_ITEMS_IN_LIST, &args![extra]).u32();
+                let items = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0040_fe20,
+                    crate::cell_refs::extra_list::items_in_list(e, crate::word_as(extra))
+                ))
+                .u32();
                 if items < 2 {
                     extra = 0;
-                } else if e.call(BASE_EXTRA_LIST_ITEMS_IN_LIST, &args![extra]).u32() == 2 {
-                    let count = e.call(EXTRA_DATA_LIST_GET_COUNT, &args![extra]).u16();
+                } else if engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0040_fe20,
+                    crate::cell_refs::extra_list::items_in_list(e, crate::word_as(extra))
+                ))
+                .u32()
+                    == 2
+                {
+                    let count = typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_8770,
+                        crate::extra_data::access::count(e, crate::word_as(extra))
+                    );
                     if i32::from(i16::from_ne_bytes(count.to_ne_bytes())) > 1 {
                         extra = 0;
                     }
@@ -748,11 +809,26 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 let held_extra = e.mem.u32(slot);
                 let change = e.vcall(second, 0x148, &[]).u32();
                 let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change));
-                e.call(
-                    ACTOR_QUEUE_UNEQUIP_OBJECT,
-                    &args![actor, form, 1u32, held_extra, 0u32, 0u32, 1u32],
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0088_c790,
+                    crate::ai::actor_p2_equip::queue_un_equip_object(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(form),
+                        crate::word_as(1u32),
+                        crate::word_as(held_extra),
+                        0u8,
+                        0u8,
+                        1u8
+                    )
                 );
-                let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0xcu32)
+                )
+                .addr();
                 let remembered = if block == 0 {
                     0
                 } else {
@@ -761,14 +837,31 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 };
                 e.set(this, BoundItemEffect::pDisplacedWeapon, remembered);
                 if extra != 0 {
-                    let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
+                    let block = typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1000,
+                        crate::crt::crt_a::operator_new(e, 0x20u32)
+                    )
+                    .addr();
                     let list = if block == 0 {
                         0
                     } else {
-                        e.call(EXTRA_DATA_LIST_CONSTRUCTOR, &args![block]).u32()
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0041_0360,
+                            crate::cell_refs::extra_list::data_list_new(e, crate::word_as(block))
+                        )
                     };
                     e.mem.set_u32(local(0x2c), list);
-                    e.call(EXTRA_DATA_LIST_DUPLICATE, &args![list, extra]);
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_2380,
+                        crate::extra_data::copy::duplicate_for_container(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(extra)
+                        )
+                    );
                     let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
                     let lists = e.mem.u32(change);
                     e.call(LIST_INSERT_FRONT, &args![lists, local(0x2c)]);
@@ -784,9 +877,19 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change)) == weapon
             };
             if !holds {
-                e.call(
-                    ACTOR_QUEUE_EQUIP_OBJECT,
-                    &args![actor, weapon, 1u32, 0u32, 1u32, 1u32, 1u32],
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0088_c650,
+                    crate::ai::actor_p2_equip::queue_equip_object(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(weapon),
+                        crate::word_as(1u32),
+                        engine_core::Ptr::new(0),
+                        1u8,
+                        1u8,
+                        1u8
+                    )
                 );
             }
             let mut set_up = false;
@@ -803,7 +906,15 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                         let slot =
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, lists));
                         let list = e.mem.u32(slot);
-                        e.call(EXTRA_DATA_LIST_SET_CAN_NOT_WEAR, &args![list, 1u32]);
+                        typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0041_ab70,
+                            crate::extra_data::setters::set_can_not_wear(
+                                e,
+                                crate::word_as(list),
+                                true
+                            )
+                        );
                         set_up = true;
                     }
                 }
@@ -860,7 +971,11 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 let extra = e.mem.u32(slot);
                 e.mem.set_u32(local(0x20), extra);
                 if extra != 0 {
-                    e.call(EXTRA_LIST_HANDLE, &args![extra, 0u32]);
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_b010,
+                        crate::extra_data::setters::remove_worn(e, crate::word_as(extra), false)
+                    );
                     if e.call(EXTRA_LIST_TEST, &args![extra]).bool() {
                         let lists =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, worn));
@@ -871,16 +986,35 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 e.mem.set_u32(displaced_item(this, index), copied);
                 e.call(DELETE, &args![worn, 1u32]);
             }
-            let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0x20u32)
+            )
+            .addr();
             let list = if block == 0 {
                 0
             } else {
-                e.call(EXTRA_DATA_LIST_CONSTRUCTOR, &args![block]).u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0041_0360,
+                    crate::cell_refs::extra_list::data_list_new(e, crate::word_as(block))
+                )
             };
             e.vcall(actor, 0x190, &args![armor, list, 1u32]);
-            e.call(
-                ACTOR_QUEUE_EQUIP_OBJECT,
-                &args![actor, armor, 1u32, 0u32, 1u32, 0u32, 1u32],
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_c650,
+                crate::ai::actor_p2_equip::queue_equip_object(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(armor),
+                    crate::word_as(1u32),
+                    engine_core::Ptr::new(0),
+                    1u8,
+                    0u8,
+                    1u8
+                )
             );
             let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
             let worn_list = e
@@ -890,12 +1024,24 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 )
                 .u32();
             if worn_list != 0 {
-                e.call(EXTRA_DATA_LIST_SET_CAN_NOT_WEAR, &args![worn_list, 1u32]);
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_ab70,
+                    crate::extra_data::setters::set_can_not_wear(
+                        e,
+                        crate::word_as(worn_list),
+                        true
+                    )
+                );
             } else {
                 e.set(this, BoundItemEffect::bSetupItem, 1);
             }
         } else {
-            e.call(ACTIVE_EFFECT_DISPEL, &args![this, 0u32]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0080_4210,
+                crate::magic::active_effect::active_effect_dispel(e, crate::word_as(this), false)
+            );
         }
     });
 }
@@ -922,9 +1068,17 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
         }
         let process =
             |e: &mut Engine| typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
-        let item = e.call(ASSOCIATED_ITEM, &args![this]).u32();
+        let item = typed_call!(
+            crate::multibound::FAMILY,
+            0x0067_33e0,
+            crate::multibound::getters::word_at_48(e, crate::word_as(this))
+        );
         let weapon = cast(e, item, TES_FORM_TYPE, TES_OBJECT_WEAP_TYPE);
-        let item = e.call(ASSOCIATED_ITEM, &args![this]).u32();
+        let item = typed_call!(
+            crate::multibound::FAMILY,
+            0x0067_33e0,
+            crate::multibound::getters::word_at_48(e, crate::word_as(this))
+        );
         let armor = cast(e, item, TES_FORM_TYPE, TES_OBJECT_ARMO_TYPE);
         if weapon != 0 {
             let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
@@ -935,11 +1089,25 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 )
                 .u32();
             if worn != 0 {
-                e.call(EXTRA_DATA_LIST_REMOVE_CANNOT_WEAR, &args![worn]);
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_b040,
+                    crate::extra_data::setters::remove_can_not_wear(e, crate::word_as(worn))
+                );
             }
-            e.call(
-                ACTOR_QUEUE_UNEQUIP_OBJECT,
-                &args![actor, weapon, 1u32, 0u32, 0u32, 0u32, 1u32],
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_c790,
+                crate::ai::actor_p2_equip::queue_un_equip_object(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(weapon),
+                    crate::word_as(1u32),
+                    engine_core::Ptr::new(0),
+                    0u8,
+                    0u8,
+                    1u8
+                )
             );
             e.vcall(
                 actor,
@@ -951,12 +1119,33 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 let extra = first_extra_list(e, change);
                 let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
                 let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change));
-                if e.call(ACTOR_GET_ITEM_COUNT, &args![actor, form]).i32() >= 1 {
+                if engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::ai::FAMILY,
+                    0x0057_5610,
+                    crate::ai::actor_core::item_count_in_container(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(form)
+                    )
+                ))
+                .i32()
+                    >= 1
+                {
                     let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
                     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change));
-                    e.call(
-                        ACTOR_QUEUE_EQUIP_OBJECT,
-                        &args![actor, form, 1u32, 0u32, 1u32, 0u32, 1u32],
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0088_c650,
+                        crate::ai::actor_p2_equip::queue_equip_object(
+                            e,
+                            crate::word_as(actor),
+                            crate::word_as(form),
+                            crate::word_as(1u32),
+                            engine_core::Ptr::new(0),
+                            1u8,
+                            0u8,
+                            1u8
+                        )
                     );
                 }
                 if e.get(this, BoundItemEffect::bWeaponCached) != 0 {
@@ -985,11 +1174,25 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 )
                 .u32();
             if worn != 0 {
-                e.call(EXTRA_DATA_LIST_REMOVE_CANNOT_WEAR, &args![worn]);
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_b040,
+                    crate::extra_data::setters::remove_can_not_wear(e, crate::word_as(worn))
+                );
             }
-            e.call(
-                ACTOR_QUEUE_UNEQUIP_OBJECT,
-                &args![actor, armor, 1u32, 0u32, 0u32, 0u32, 1u32],
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_c790,
+                crate::ai::actor_p2_equip::queue_un_equip_object(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(armor),
+                    crate::word_as(1u32),
+                    engine_core::Ptr::new(0),
+                    0u8,
+                    0u8,
+                    1u8
+                )
             );
             e.vcall(
                 actor,
@@ -1011,11 +1214,32 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 let extra = first_extra_list(e, change);
                 let mut handed = false;
                 let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change));
-                if e.call(ACTOR_GET_ITEM_COUNT, &args![actor, form]).i32() >= 1 {
+                if engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::ai::FAMILY,
+                    0x0057_5610,
+                    crate::ai::actor_core::item_count_in_container(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(form)
+                    )
+                ))
+                .i32()
+                    >= 1
+                {
                     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change));
-                    e.call(
-                        ACTOR_QUEUE_EQUIP_OBJECT,
-                        &args![actor, form, 1u32, 0u32, 1u32, 0u32, 1u32],
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0088_c650,
+                        crate::ai::actor_p2_equip::queue_equip_object(
+                            e,
+                            crate::word_as(actor),
+                            crate::word_as(form),
+                            crate::word_as(1u32),
+                            engine_core::Ptr::new(0),
+                            1u8,
+                            0u8,
+                            1u8
+                        )
                     );
                     let list = e.call(ACTOR_EXTRA_LIST, &args![actor]).u32();
                     let changes = e
@@ -1077,9 +1301,17 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
             if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this)) != costliest {
                 break 'spell;
             }
-            let effect_setting = e.call(EFFECT_SETTING, &args![this]).u32();
+            let effect_setting = typed_call!(
+                crate::interface::FAMILY,
+                0x007d_f1d0,
+                crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+            );
             if has_model(e, effect_setting.wrapping_add(0x18)) {
-                let block = e.call(ALLOCATE, &args![0x3cu32]).u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00aa_13e0,
+                    crate::crt::ni_file::allocate(e, 0x3cu32)
+                );
                 let hit_effect = if block == 0 {
                     0
                 } else {
@@ -1092,9 +1324,14 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     .u32()
                 };
                 if e.vcall(hit_effect, 0xc4, &[]).bool() {
-                    e.call(
-                        PROCESS_LISTS_ADD_TEMP_EFFECT,
-                        &args![PROCESS_LISTS, hit_effect],
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0097_3fd0,
+                        crate::ai::process_lists::add_temp_effect(
+                            e,
+                            crate::word_as(PROCESS_LISTS),
+                            crate::word_as(hit_effect)
+                        )
                     );
                 } else if hit_effect != 0 {
                     e.vcall(hit_effect, 0, &args![1u32]);
@@ -1105,20 +1342,30 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     e.set(this, BoundItemEffect::bSpellModelCached, 0);
                 }
             }
-            e.call(
-                PLAY_SOUND_BY_EDITOR_NAME,
-                &args![
-                    actor,
-                    handle,
-                    ITM_BOUND_DISAPPEAR_STRING,
-                    0u32,
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0093_3270,
+                crate::ai::mobile_object::play_sound_by_editor_name(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(handle),
+                    crate::word_as(ITM_BOUND_DISAPPEAR_STRING),
+                    0u8,
                     0x4000_0102u32,
                     1u32
-                ],
+                )
             );
-            e.call(SOUND_HANDLE_DESTROY, &args![handle]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+            );
         }
-        e.call(FINISH_HELPER, &args![this, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_37c0,
+            crate::dispatch::refs::set_date(e, crate::word_as(this), 0u32)
+        );
         e.set(this, BoundItemEffect::bItemSummoned, 0);
     });
 }
@@ -1131,11 +1378,6 @@ pub fn fn_008099c0(e: &mut Engine, _this: Ptr<BoundItemEffect>, target: u32) -> 
 }
 
 // Typed from 00809a00
-/// `BoundItemEffect::GetSaveSize` (Xbox PDB): the base size (`00806da0`), 6 more with
-/// save-game blocks, 1 and the displaced weapon's size (`004be5a0`), 1 per displaced item
-/// slot and each item's size; the counted part is reported through `Error` when the
-/// setting at `011de4e8` is set; then 5 more from save version 0x41 and 1 from 0x6b.
-/// Returns `AX` (16-bit sums).
 pub fn bound_item_effect_get_save_size(
     e: &mut Engine,
     this: Ptr<BoundItemEffect>,
@@ -1183,14 +1425,16 @@ pub fn bound_item_effect_get_save_size(
 }
 
 // Typed from 00809bd0
-/// `BoundItemEffect::SaveGame` (Xbox PDB): `AssociatedItemEffect::SaveGame`; with
-/// save-game blocks the marker and a size to fill in; a presence byte and the displaced
-/// weapon (`004be6f0`), the same for each displaced item slot; the appear time and
-/// `bItemSummoned` (save version 0x41 or later) and `bSetupItem` (0x6b or later). The
-/// bytes written are reported through `Error` with the setting at `011de4e8`, and the
-/// block's size stored with blocks.
 pub fn bound_item_effect_save_game(e: &mut Engine, this: Ptr<BoundItemEffect>, argument: u32) {
-    e.call(ASSOCIATED_ITEM_EFFECT_SAVE_GAME, &args![this, argument]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_6de0,
+        crate::magic::associated_item_effect::associated_item_effect_save_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
     e.with_stack(0x30, |e, frame| {
         let local = |offset: u32| frame.addr() + 0x30 - offset;
         e.mem.set_u16(local(0x10), 0);
@@ -1246,7 +1490,12 @@ pub fn bound_item_effect_save_game(e: &mut Engine, this: Ptr<BoundItemEffect>, a
 /// A new displaced item change for a load (`ItemChange_ov3` in a 12-byte block; null when
 /// the allocation fails).
 fn new_item_change(e: &mut Engine) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xcu32)
+    )
+    .addr();
     if block == 0 {
         0
     } else {
@@ -1255,14 +1504,16 @@ fn new_item_change(e: &mut Engine) -> u32 {
 }
 
 // Typed from 00809e60
-/// `BoundItemEffect::LoadGame` (Xbox PDB): `AssociatedItemEffect::LoadGame`; with
-/// save-game blocks the marker check and the block's size; the displaced weapon and items
-/// (a presence byte, then a new `ItemChange` loaded by `ItemChange::LoadGame`; an item whose
-/// form is null is deleted and its slot cleared); `bItemSummoned` set; the appear time and
-/// `bItemSummoned` (save version 0x41 or later) and `bSetupItem` (0x6b or later); with
-/// blocks the position is checked against the block's size.
 pub fn bound_item_effect_load_game(e: &mut Engine, this: Ptr<BoundItemEffect>, argument: u32) {
-    e.call(ASSOCIATED_ITEM_EFFECT_LOAD_GAME, &args![this, argument]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_6e30,
+        crate::magic::associated_item_effect::associated_item_effect_load_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
     e.with_stack(0x30, |e, frame| {
         let local = |offset: u32| frame.addr() + 0x30 - offset;
         e.mem.set_u16(local(0x18), 0);
@@ -1326,18 +1577,15 @@ fn replace_old_item_change(e: &mut Engine, slot: u32) {
 }
 
 // Typed from 0080a2d0
-/// `BoundItemEffect::InitLoadGame` (Xbox PDB): `AssociatedItemEffect::InitLoadGame`; for a
-/// summoned item the cached models are queued again (the displaced weapon's when it is a
-/// `TESObjectWEAP` with a model, setting `bWeaponCached`; each displaced item's biped model
-/// for the target actor's sex, setting `bWornCached`). The displaced weapon and each
-/// displaced item get their init (`004bed00`), are replaced by a copy before save version
-/// 0x61, and are unequipped (`QueueUnEquipObject` with 1, 0, 0, 0, 1). For a summoned item
-/// the actor holds none of (`GetObjectCount` 0) the associated item (as a `TESBoundObject`)
-/// is added (slot +0x190 with 0, 1) and equipped (1, 0, 1, 0, 1).
 pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffect>, argument: u32) {
-    e.call(
-        ASSOCIATED_ITEM_EFFECT_INIT_LOAD_GAME,
-        &args![this, argument],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_6e70,
+        crate::magic::associated_item_effect::associated_item_effect_init_load_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
     );
     let actor = target_actor(e, this);
     if e.get(this, BoundItemEffect::bItemSummoned) != 0 {
@@ -1381,9 +1629,19 @@ pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffec
         replace_old_item_change(e, this.addr() + 0x4c);
         let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change));
-        e.call(
-            ACTOR_QUEUE_UNEQUIP_OBJECT,
-            &args![actor, form, 1u32, 0u32, 0u32, 0u32, 1u32],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0088_c790,
+            crate::ai::actor_p2_equip::queue_un_equip_object(
+                e,
+                crate::word_as(actor),
+                crate::word_as(form),
+                crate::word_as(1u32),
+                engine_core::Ptr::new(0),
+                0u8,
+                0u8,
+                1u8
+            )
         );
     }
     for index in 0..DISPLACED_ITEM_COUNT {
@@ -1395,9 +1653,19 @@ pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffec
         replace_old_item_change(e, displaced_item(this, index));
         let change = e.mem.u32(displaced_item(this, index));
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change));
-        e.call(
-            ACTOR_QUEUE_UNEQUIP_OBJECT,
-            &args![actor, form, 1u32, 0u32, 0u32, 0u32, 1u32],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0088_c790,
+            crate::ai::actor_p2_equip::queue_un_equip_object(
+                e,
+                crate::word_as(actor),
+                crate::word_as(form),
+                crate::word_as(1u32),
+                engine_core::Ptr::new(0),
+                0u8,
+                0u8,
+                1u8
+            )
         );
     }
     if e.get(this, BoundItemEffect::bItemSummoned) != 0 {
@@ -1405,17 +1673,39 @@ pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffec
         let changes = e
             .call(EXTRA_DATA_LIST_GET_CONTAINER_CHANGES, &args![list])
             .u32();
-        let item = e.call(ASSOCIATED_ITEM, &args![this]).u32();
+        let item = typed_call!(
+            crate::multibound::FAMILY,
+            0x0067_33e0,
+            crate::multibound::getters::word_at_48(e, crate::word_as(this))
+        );
         let bound = cast(e, item, TES_FORM_TYPE, TES_BOUND_OBJECT_TYPE);
         if changes != 0
-            && e.call(INVENTORY_CHANGES_GET_OBJECT_COUNT, &args![changes, bound])
-                .u32()
+            && engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::dispatch::FAMILY,
+                0x004c_8f30,
+                crate::dispatch::refs::item_count(
+                    e,
+                    crate::word_as(changes),
+                    crate::word_as(bound)
+                )
+            ))
+            .u32()
                 == 0
         {
             e.vcall(actor, 0x190, &args![bound, 0u32, 1u32]);
-            e.call(
-                ACTOR_QUEUE_EQUIP_OBJECT,
-                &args![actor, bound, 1u32, 0u32, 1u32, 0u32, 1u32],
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_c650,
+                crate::ai::actor_p2_equip::queue_equip_object(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(bound),
+                    crate::word_as(1u32),
+                    engine_core::Ptr::new(0),
+                    1u8,
+                    0u8,
+                    1u8
+                )
             );
         }
     }
@@ -1446,7 +1736,11 @@ pub fn fn_0080a700(e: &mut Engine, actor: u32, change: u32, effect: u32) -> bool
         let other = e.mem.u32(slot);
         let bound = cast(e, other, ACTIVE_EFFECT_TYPE, BOUND_ITEM_EFFECT_TYPE);
         if bound != 0 && bound != effect {
-            let item = e.call(ASSOCIATED_ITEM, &args![bound]).u32();
+            let item = typed_call!(
+                crate::multibound::FAMILY,
+                0x0067_33e0,
+                crate::multibound::getters::word_at_48(e, crate::word_as(bound))
+            );
             let armor = cast(e, item, TES_FORM_TYPE, TES_OBJECT_ARMO_TYPE);
             if armor != 0 {
                 for index in 0..DISPLACED_ITEM_COUNT {

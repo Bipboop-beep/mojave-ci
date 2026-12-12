@@ -105,9 +105,6 @@ const WALK_BEST_WORLD: u32 = 0x011c_a1e4;
 const WALK_BEST_POSITION: u32 = 0x011c_a1ec;
 const WALK_BEST_ROOM: u32 = 0x0118_b6f4;
 const ORIGIN: u32 = 0x011f_426c;
-/// The container of cells or doors: its constructor, add (`thiscall(list, &item)`), clear and
-/// destructor.
-const LIST_CONSTRUCT: u32 = 0x0048_f200;
 const LIST_ADD: u32 = 0x0055_97d0;
 const LIST_CLEAR: u32 = 0x0055_9c30;
 const LIST_DESTRUCT: u32 = 0x0055_9810;
@@ -123,9 +120,6 @@ const ARRAY_APPEND: u32 = 0x007c_b2e0;
 const FORM_FLAGS_820: u32 = 0x0043_7b90;
 const OBJECT_FILTER_USABLE: u32 = 0x0051_94d0;
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
-/// The reattach check's callees: the game time and its object, the cell's detach time and its set
-/// (`(cell, 0, 0)`), the cell's encounter zone, the zone's delay, test and test of the cell.
-const GAME_TIME_NOW: u32 = 0x0086_7e30;
 const GAME_TIME: u32 = 0x011d_e7b8;
 const CELL_DETACH_TIME: u32 = 0x0054_6af0;
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
@@ -476,7 +470,11 @@ pub fn references_in_range_through_doors(
     let guard = e.global::<u32>(WALK_GUARD);
     if guard & GUARD_VISITED == 0 {
         e.set_global(WALK_GUARD, guard | GUARD_VISITED);
-        e.call(LIST_CONSTRUCT, &args![WALK_VISITED]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f200,
+            crate::animation::anim_object::list_construct(e, crate::word_as(WALK_VISITED))
+        );
         typed_call!(
             crt::FAMILY,
             0x00ec_658f,
@@ -501,7 +499,11 @@ pub fn references_in_range_through_doors(
         add_by_address(e, LIST_ADD, WALK_VISITED, cell);
         e.with_stack(VECTOR_SIZE, |e, doors| {
             let doors = doors.addr();
-            e.call(LIST_CONSTRUCT, &args![doors]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0048_f200,
+                crate::animation::anim_object::list_construct(e, crate::word_as(doors))
+            );
             let mut cursor = cell.wrapping_add(CELL_REFERENCES);
             while cursor != 0 && !found {
                 let item = node_item(e, cursor);
@@ -1025,7 +1027,11 @@ pub fn reattach_references(e: &mut Engine, this: u32) -> u8 {
     ) {
         return 0;
     }
-    let now = e.call(GAME_TIME_NOW, &args![GAME_TIME]).u32();
+    let now = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7e30,
+        crate::dispatch::misc_018::fn_00867e30(e, crate::word_as(GAME_TIME))
+    );
     let detach_time = e.call(CELL_DETACH_TIME, &args![this]).u32();
     if detach_time == 0 {
         mark_persistent(e, this, now);

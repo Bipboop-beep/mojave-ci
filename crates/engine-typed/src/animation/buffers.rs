@@ -17,17 +17,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// The save buffer's field write (`00865e50`), variable start (`00865f20`) and end
-/// (`00865ff0`), and form id (`00865df0`, the native `save::refs::save_form_id`); the load
-/// buffer's field read (`00864980`), variable count (`00864a60`), form id (`008648a0`) and its
-/// found test (`008648e0`).
-const SAVE_BUFFER_FIELD: u32 = 0x0086_5e50;
-const SAVE_BUFFER_START_VARIABLE: u32 = 0x0086_5f20;
-const SAVE_BUFFER_END_VARIABLE: u32 = 0x0086_5ff0;
-const LOAD_BUFFER_FIELD: u32 = 0x0086_4980;
-const LOAD_BUFFER_VARIABLE: u32 = 0x0086_4a60;
-const LOAD_BUFFER_FORM_ID: u32 = 0x0086_48a0;
-const LOAD_BUFFER_FORM_ID_FOUND: u32 = 0x0086_48e0;
 /// The sequence's save into a buffer (`004efc90`), load from one (`004efd10`), destruct
 /// (`004eeb00`), end time (`00508100`) and the `BSAnimGroupSequence` size (0x78).
 const SEQUENCE_SAVE_TO_BUFFER: u32 = 0x004e_fc90;
@@ -70,15 +59,6 @@ const SET_CO_USE_VEL: u32 = 0x00c8_0330;
 /// The KF model release (`0043bac0`) and the list pop front (`0063f7b0`).
 const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
 const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
-/// The animation's group add (`00490500`), group kill (`00496280`), group clear (`00496080`),
-/// section force (`004955c0`), idle's sequence (`00490e40`) and the controller manager's
-/// deactivate-all (`0048fef0`).
-const ANIMATION_ADD_ANIMATION: u32 = 0x0049_0500;
-const ANIMATION_KILL_GROUPS: u32 = 0x0049_6280;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
-const ANIMATION_FORCE_SECTION: u32 = 0x0049_55c0;
-const IDLE_SEQUENCE_OF: u32 = 0x0049_0e40;
-const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
 
 // Typed from 0049ab40
 /// Writes the animation into a `BGSSaveGameBuffer` (the map has no name for it), `thiscall
@@ -106,10 +86,24 @@ pub fn fn_0049ab40(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         (0xd4, 4),
         (0x122, 2),
     ] {
-        e.call(SAVE_BUFFER_FIELD, &args![buffer, a + offset, size, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(a + offset),
+                crate::word_as(size),
+                0u32
+            )
+        );
     }
     let mut count = 0u32;
-    let start = e.call(SAVE_BUFFER_START_VARIABLE, &args![buffer]).u32();
+    let start = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut node = a + Animation::replayDelayList.off;
     while node != 0 {
         let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -121,12 +115,31 @@ pub fn fn_0049ab40(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
                 0x0086_5df0,
                 crate::save::refs::save_form_id(e, buffer, Ptr::new(form), 0u32)
             );
-            e.call(SAVE_BUFFER_FIELD, &args![buffer, item + 4, 4u32, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(item + 4),
+                    4u32,
+                    0u32
+                )
+            );
             count += 1;
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    e.call(SAVE_BUFFER_END_VARIABLE, &args![buffer, count, start]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(start)
+        )
+    );
     let queued = a + Animation::spAnimIdleQueued.off;
     let idle_ref = if pointer_get(e, queued) != 0 {
         queued
@@ -141,7 +154,11 @@ pub fn fn_0049ab40(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         crate::save::refs::save_form_id(e, buffer, Ptr::new(form), 0u32)
     );
     if idle != 0 && word_at_2c(e, idle) != 0 {
-        let start = e.call(SAVE_BUFFER_START_VARIABLE, &args![buffer]).u32();
+        let start = typed_call!(
+            crate::save::FAMILY,
+            0x0086_5f20,
+            crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+        );
         let before = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, buffer));
         typed_call!(
             FAMILY,
@@ -149,15 +166,26 @@ pub fn fn_0049ab40(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
             super::idle_save::idle_save_buffer(e, Ptr::new(idle), buffer, a)
         );
         let after = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, buffer));
-        e.call(
-            SAVE_BUFFER_END_VARIABLE,
-            &args![buffer, after.wrapping_sub(before), start],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5ff0,
+            crate::save::savegame_buffer::finish_variable_value(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(after.wrapping_sub(before)),
+                crate::word_as(start)
+            )
         );
     }
     let mut idle_sequence = 0u32;
     if pointer_get(e, queued) != 0 && pointer_get(e, a + Animation::spAnimIdle.off) != 0 {
         let current = pointer_get(e, a + Animation::spAnimIdle.off);
-        idle_sequence = e.call(IDLE_SEQUENCE_OF, &args![current]).u32();
+        idle_sequence = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0e40,
+            crate::animation::anim_object::idle_sequence(e, crate::word_as(current))
+        )
+        .addr();
     }
     let included = |e: &Engine, index: u32| {
         !(idle_sequence != 0 && e.mem.u32(current_sequence_at(this, index)) == idle_sequence)
@@ -176,7 +204,17 @@ pub fn fn_0049ab40(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
                 e.mem.set_u8(mask, bits);
             }
         }
-        e.call(SAVE_BUFFER_FIELD, &args![buffer, mask, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(mask),
+                1u32,
+                0u32
+            )
+        );
         e.mem.set_u8(held_slot, 0xff);
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, owner));
         let word = e.vcall(process, SLOT_PROCESS_HELD_PHASE, &args![]).u16();
@@ -185,7 +223,12 @@ pub fn fn_0049ab40(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         let held = e.vcall(process, SLOT_PROCESS_HELD_OBJECT, &args![]).u32();
         e.mem.set_u8(idle_slot, 0xff);
         let own_sequence = if idle != 0 {
-            e.call(IDLE_SEQUENCE_OF, &args![idle]).u32()
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_0e40,
+                crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+            )
+            .addr()
         } else {
             0
         };
@@ -200,7 +243,17 @@ pub fn fn_0049ab40(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
                 (loop_count_at(this, index), 4),
                 (next_loops_at(this, index), 4),
             ] {
-                e.call(SAVE_BUFFER_FIELD, &args![buffer, address, size, 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5e50,
+                    crate::save::savegame_buffer::save_bytes(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(address),
+                        crate::word_as(size),
+                        0u32
+                    )
+                );
             }
             e.mem.set_u8(selector, 0xff);
             let key = e.mem.u16(group_at(this, index));
@@ -213,7 +266,17 @@ pub fn fn_0049ab40(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
             if sequence == 0 {
                 e.mem.set_u8(selector, 0xfe);
             }
-            e.call(SAVE_BUFFER_FIELD, &args![buffer, selector, 1u32, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(selector),
+                    1u32,
+                    0u32
+                )
+            );
             if sequence != 0 {
                 let time = e.get(this, Animation::time);
                 e.call(SEQUENCE_SAVE_TO_BUFFER, &args![sequence, buffer, time]);
@@ -225,13 +288,50 @@ pub fn fn_0049ab40(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
                 e.mem.set_u8(idle_slot, low_8(index));
             }
         }
-        e.call(
-            SAVE_BUFFER_FIELD,
-            &args![buffer, a + Animation::cSkipNextBlend.off, 1u32, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(a + Animation::cSkipNextBlend.off),
+                1u32,
+                0u32
+            )
         );
-        e.call(SAVE_BUFFER_FIELD, &args![buffer, phase, 2u32, 0u32]);
-        e.call(SAVE_BUFFER_FIELD, &args![buffer, held_slot, 1u32, 0u32]);
-        e.call(SAVE_BUFFER_FIELD, &args![buffer, idle_slot, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(phase),
+                2u32,
+                0u32
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(held_slot),
+                1u32,
+                0u32
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(idle_slot),
+                1u32,
+                0u32
+            )
+        );
     });
 }
 
@@ -259,7 +359,16 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
         let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let model = e.mem.u32(cell);
-        e.call(ANIMATION_ADD_ANIMATION, &args![this, model, false]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0500,
+            crate::animation::anim_object::add_animation(
+                e,
+                crate::word_as(this),
+                crate::word_as(model),
+                false
+            )
+        );
         e.call(KF_MODEL_RELEASE, &args![model]);
         e.call(SIMPLE_LIST_POP_FRONT, &args![list]);
     }
@@ -268,9 +377,18 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
     if e.vcall(actor, SLOT_ACTOR_FLAG_22C, &args![0u32]).bool()
         || e.vcall(actor, SLOT_ACTOR_FLAG_2E8, &args![]).bool()
     {
-        e.call(
-            ANIMATION_FORCE_SECTION,
-            &args![this, 0x14i32, 0xe0u16, -1i32, 0.0f32, 0xffu8],
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_55c0,
+            crate::animation::anim_object::force_section(
+                e,
+                crate::word_as(this),
+                crate::word_as(0x14i32),
+                crate::word_as(0xe0u16),
+                crate::word_as(-1i32),
+                0.0f32,
+                crate::word_as(0xffu8)
+            )
         );
     }
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
@@ -357,11 +475,28 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         let root = pointer_get(e, a + Animation::pAnimRoot.off);
         e.call(SET_CO_USE_VEL, &args![flagged as u32, root]);
     }
-    e.call(ANIMATION_CLEAR_GROUP, &args![this, 0x14i32, 0.0f32]);
-    e.call(ANIMATION_KILL_GROUPS, &args![this]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6080,
+        crate::animation::anim_object::clear_group(
+            e,
+            crate::word_as(this),
+            crate::word_as(0x14i32),
+            0.0f32
+        )
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6280,
+        crate::animation::anim_object::reset_accum_root(e, crate::word_as(this))
+    );
     if typed_call!(FAMILY, 0x0049_6940, manager_of(e, this)) != 0 {
         let manager = typed_call!(FAMILY, 0x0049_6940, manager_of(e, this));
-        e.call(MANAGER_DEACTIVATE_ALL, &args![manager, 0.0f32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0048_fef0,
+            crate::animation::anim_object::deactivate_all(e, crate::word_as(manager), 0.0f32)
+        );
     }
     for (offset, size) in [
         (0x10cu32, 4u32),
@@ -372,16 +507,42 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         (0xd4, 4),
         (0x122, 2),
     ] {
-        e.call(LOAD_BUFFER_FIELD, &args![buffer, a + offset, size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(a + offset),
+                crate::word_as(size)
+            )
+        );
     }
-    let count = e.call(LOAD_BUFFER_VARIABLE, &args![buffer]).u32();
+    let count = typed_call!(
+        crate::save::FAMILY,
+        0x0086_4a60,
+        crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+    );
     for _ in 0..count {
         let item = operator_new(e, 8);
-        let id = e.call(LOAD_BUFFER_FORM_ID, &args![buffer]).u32();
+        let id = typed_call!(
+            crate::save::FAMILY,
+            0x0086_48a0,
+            crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+        );
         let form = form_by_id(e, id);
         let idle_form = rt_dyn_cast(e, form, TYPE_DESCRIPTOR_FORM, TYPE_DESCRIPTOR_IDLE_FORM);
         e.mem.set_u32(item, idle_form);
-        e.call(LOAD_BUFFER_FIELD, &args![buffer, item + 4, 4u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(item + 4),
+                4u32
+            )
+        );
         e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), item);
             e.call(
@@ -394,12 +555,24 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
     let mut id = 0u32;
     let found = e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), 0);
-        let found = e.call(LOAD_BUFFER_FORM_ID_FOUND, &args![buffer, cell]).u8();
+        let found = u8::from(typed_call!(
+            crate::save::FAMILY,
+            0x0086_48e0,
+            crate::save::load_game_buffer::load_form_id_into(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(cell)
+            )
+        ));
         id = e.mem.u32(cell.addr());
         found
     });
     if found != 0 {
-        let length = e.call(LOAD_BUFFER_VARIABLE, &args![buffer]).u32();
+        let length = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         typed_call!(
             FAMILY,
             0x0049_bb50,
@@ -409,14 +582,22 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         let form = form_by_id(e, id);
         let idle_form = rt_dyn_cast(e, form, TYPE_DESCRIPTOR_FORM, TYPE_DESCRIPTOR_IDLE_FORM);
         if idle_form == 0 {
-            let length = e.call(LOAD_BUFFER_VARIABLE, &args![buffer]).u32();
+            let length = typed_call!(
+                crate::save::FAMILY,
+                0x0086_4a60,
+                crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+            );
             typed_call!(
                 FAMILY,
                 0x0049_bb50,
                 super::bs_group::fn_0049bb50(e, buffer, length)
             );
         } else {
-            e.call(LOAD_BUFFER_VARIABLE, &args![buffer]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4a60,
+                crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+            );
             let block = ni_allocate(e, 0x38);
             let mut idle = Ptr::<AnimIdle>::NULL;
             if block != 0 {
@@ -459,7 +640,16 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         let held_slot = cells.addr() + 4;
         let idle_slot = cells.addr() + 5;
         e.mem.set_u8(mask, 0);
-        e.call(LOAD_BUFFER_FIELD, &args![buffer, mask, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(mask),
+                1u32
+            )
+        );
         for index in 0..8u32 {
             if (e.mem.u8(mask) as i8 as i32) & (1 << index) == 0 {
                 continue;
@@ -471,11 +661,29 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
                 (loop_count_at(this, index), 4),
                 (next_loops_at(this, index), 4),
             ] {
-                e.call(LOAD_BUFFER_FIELD, &args![buffer, address, size]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_4980,
+                    crate::save::load_game_buffer::load_raw(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(address),
+                        crate::word_as(size)
+                    )
+                );
             }
             e.mem.set_u32(current_sequence_at(this, index), 0);
             e.mem.set_u8(selector, 0xff);
-            e.call(LOAD_BUFFER_FIELD, &args![buffer, selector, 1u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(selector),
+                    1u32
+                )
+            );
             if e.mem.u8(selector) as i8 != -2 {
                 typed_call!(
                     FAMILY,
@@ -486,9 +694,18 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
                 let action = e.mem.i32(action_at(this, index));
                 let time = e.get(this, Animation::time);
                 let chosen = e.mem.u8(selector);
-                e.call(
-                    ANIMATION_FORCE_SECTION,
-                    &args![this, index as i32, group, action, time, chosen],
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_55c0,
+                    crate::animation::anim_object::force_section(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(index as i32),
+                        crate::word_as(group),
+                        crate::word_as(action),
+                        crate::word_as(time),
+                        crate::word_as(chosen)
+                    )
                 );
                 let sequence = e.mem.u32(current_sequence_at(this, index));
                 let time = e.get(this, Animation::time);
@@ -502,20 +719,53 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
                             super::bs_group::fn_0049baa0(e, temporary)
                         );
                         e.call(SEQUENCE_LOAD_FROM_BUFFER, &args![temporary, buffer, time]);
-                        e.call(ANIMATION_CLEAR_GROUP, &args![this, index as i32, 0.0f32]);
+                        typed_call!(
+                            crate::animation::FAMILY,
+                            0x0049_6080,
+                            crate::animation::anim_object::clear_group(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(index as i32),
+                                0.0f32
+                            )
+                        );
                         e.call(SEQUENCE_DESTRUCT, &args![temporary]);
                     });
                 }
             }
         }
-        e.call(
-            LOAD_BUFFER_FIELD,
-            &args![buffer, a + Animation::cSkipNextBlend.off, 1u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(a + Animation::cSkipNextBlend.off),
+                1u32
+            )
         );
         e.mem.set_u16(phase, 0xffff);
         e.mem.set_u8(held_slot, 0xff);
-        e.call(LOAD_BUFFER_FIELD, &args![buffer, phase, 2u32]);
-        e.call(LOAD_BUFFER_FIELD, &args![buffer, held_slot, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(phase),
+                2u32
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(held_slot),
+                1u32
+            )
+        );
         let held_index = e.mem.u8(held_slot) as i8;
         if held_index != -1 {
             let held = e.mem.u32(current_sequence_at(this, held_index as u32));
@@ -526,7 +776,16 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
             }
         }
         e.mem.set_u8(idle_slot, 0xff);
-        e.call(LOAD_BUFFER_FIELD, &args![buffer, idle_slot, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(idle_slot),
+                1u32
+            )
+        );
         if pointer_get(e, a + Animation::spAnimIdle.off) != 0 {
             let idle_index = e.mem.u8(idle_slot) as i8;
             if idle_index != -1 {

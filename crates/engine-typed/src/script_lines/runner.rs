@@ -20,8 +20,6 @@ const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const QUERY_PERFORMANCE_COUNTER: u32 = 0x00fd_f0a0;
 /// Whether the interface's debug text is shown (the profiler runs then).
 const DEBUG_TEXT_SHOWN: u32 = 0x0070_2fc0;
-/// The locals made for a run, the locals' delete, the profiler timer's add.
-const NEW_LOCALS: u32 = 0x005a_bf60;
 const DELETE_LOCALS: u32 = 0x0041_af70;
 const ADD_PROFILER_TIME: u32 = 0x005e_1140;
 const ALLOCATE: u32 = 0x0040_1000;
@@ -70,9 +68,7 @@ const COMMAND_FAILED: u32 = 0x0103_d588;
 /// The global's set, a variable's name, the reference's changed test and its
 /// process.
 const SET_GLOBAL: u32 = 0x0046_dce0;
-const VARIABLE_NAME: u32 = 0x005a_bed0;
 const REFERENCE_SCRIPT_VARIABLES: u32 = 0x0056_73e0;
-const QUEST_SCRIPT_LOCALS: u32 = 0x0059_e300;
 const IS_DELETED: u32 = 0x0040_77c0;
 const PROCESS_OF: u32 = 0x008d_6f30;
 const PROCESS_KEEPS: u32 = 0x0045_0ff0;
@@ -237,7 +233,12 @@ pub fn run_lines(
                 };
                 e.mem.set_u32(me + 4, form);
                 if locals.is_null() {
-                    created_locals = e.call(NEW_LOCALS, &args![script]).u32();
+                    created_locals = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005a_bf60,
+                        crate::scripts::tesscript::fn_005abf60(e, crate::word_as(script))
+                    )
+                    .addr();
                     e.mem.set_u32(me + 8, created_locals);
                 } else {
                     e.mem.set_u32(me + 8, locals.addr());
@@ -863,7 +864,11 @@ fn evaluate_set(e: &mut Engine, at: &Line) -> bool {
                     )
                     .u32();
                 if as_quest != 0 {
-                    target_locals = e.call(QUEST_SCRIPT_LOCALS, &args![as_quest]).u32();
+                    target_locals = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x0059_e300,
+                        crate::scripts::conditions::fn_0059e300(e, crate::word_as(as_quest))
+                    );
                 }
             }
             if target_locals == 0 {
@@ -924,7 +929,15 @@ fn evaluate_set(e: &mut Engine, at: &Line) -> bool {
                 set_variable(e, target_locals, index, stored);
                 if console_echo(e) {
                     let master = e.mem.u32(target_locals);
-                    let name = e.call(VARIABLE_NAME, &args![master, index]).u32();
+                    let name = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005a_bed0,
+                        crate::scripts::tesscript::script_get_variable_name(
+                            e,
+                            crate::word_as(master),
+                            crate::word_as(index)
+                        )
+                    );
                     e.call(CONSOLE_PRINT, &args![SET_FLOAT_ECHO, name, stored]);
                 }
             }
@@ -934,7 +947,15 @@ fn evaluate_set(e: &mut Engine, at: &Line) -> bool {
                 if console_echo(e) {
                     let integer = truncated(e, value);
                     let master = e.mem.u32(target_locals);
-                    let name = e.call(VARIABLE_NAME, &args![master, index]).u32();
+                    let name = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005a_bed0,
+                        crate::scripts::tesscript::script_get_variable_name(
+                            e,
+                            crate::word_as(master),
+                            crate::word_as(index)
+                        )
+                    );
                     e.call(CONSOLE_PRINT, &args![SET_INTEGER_ECHO, name, integer]);
                 }
             }

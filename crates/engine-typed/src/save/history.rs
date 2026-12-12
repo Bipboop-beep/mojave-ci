@@ -24,38 +24,15 @@ const ARRAY_SET_SIZE: u32 = 0x006f_2290;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `(this, index, count)` removes `count` items from `index`.
 const ARRAY_MOVE_ITEMS: u32 = 0x009a_4320;
-/// The array's size getter.
-const ARRAY_SIZE_OV2: u32 = 0x0062_0b80;
-/// The address of element `index`.
-const ARRAY_ELEMENT: u32 = 0x006a_7ad0;
-/// `operator new` / `operator delete`.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `vsprintf`-style `(buffer, format, argument list)`, cdecl.
 const FORMAT_LIST: u32 = 0x0040_7000;
-/// `strcpy_s`-style `(destination, size, source)`, cdecl.
-const COPY_STRING: u32 = 0x0040_6d30;
-/// The value byte of a setting object.
-const SETTING_VALUE: u32 = 0x0040_8d60;
 /// The setting `AddNoteVarArgs` consults.
 const NOTES_ENABLED_SETTING: u32 = 0x011d_e0a4;
 /// Size of the note buffer.
 const NOTE_BUFFER_SIZE: u32 = 1024;
 
-/// `BGSSaveGameBuffer` constructor, destructor, `Save`, `SaveData` and `SaveString`.
-const SAVE_BUFFER_CONSTRUCT: u32 = 0x0086_5bd0;
-const SAVE_BUFFER_DESTRUCT: u32 = 0x0086_5c10;
-const SAVE_BUFFER_SAVE: u32 = 0x0086_5c40;
-const SAVE_BUFFER_SAVE_DATA: u32 = 0x0086_5e50;
-const SAVE_BUFFER_SAVE_STRING: u32 = 0x0086_5e70;
 /// Size of the save buffer on the stack.
 const SAVE_BUFFER_SIZE: u32 = 0x18;
-/// `BGSLoadGameBuffer` constructor, destructor, `Load`, `LoadGameData` and `LoadString`.
-const LOAD_BUFFER_CONSTRUCT: u32 = 0x0086_46b0;
-const LOAD_BUFFER_DESTRUCT: u32 = 0x0086_46f0;
-const LOAD_BUFFER_LOAD: u32 = 0x0086_4740;
-const LOAD_BUFFER_LOAD_DATA: u32 = 0x0086_4980;
-const LOAD_BUFFER_LOAD_STRING: u32 = 0x0086_49a0;
 /// Size of the load buffer on the stack.
 const LOAD_BUFFER_SIZE: u32 = 0x10;
 
@@ -72,8 +49,6 @@ fn with_va_list<R>(e: &mut Engine, words: &[u32], body: impl FnOnce(&mut Engine,
 }
 
 // Typed from 0084ded0
-/// `BGSSaveLoadHistory::BGSSaveLoadHistory` (Xbox PDB): constructs the array and reserves room
-/// for 0x40 notes.
 pub fn bgs_save_load_history_construct(
     e: &mut Engine,
     this: Ptr<BSSimpleArray>,
@@ -88,9 +63,17 @@ pub fn bgs_save_load_history_construct(
 pub fn fn_0084df90(e: &mut Engine, this: Ptr<BSSimpleArray>) {
     let mut index = 0u32;
     while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this)) {
-        let slot = e.call(ARRAY_ELEMENT, &args![this, index]).u32();
+        let slot = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7ad0,
+            crate::pathing::search::element(e, crate::word_as(this), crate::word_as(index))
+        );
         let note = e.mem.u32(slot);
-        e.call(OPERATOR_DELETE, &args![note]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(note))
+        );
         index += 1;
     }
     e.call(ARRAY_SET_SIZE, &args![this, 0u32, 0u32]);
@@ -113,7 +96,11 @@ pub fn bgs_save_load_history_add_note_var_args(
     format: u32,
     list: u32,
 ) {
-    let enabled = e.call(SETTING_VALUE, &args![NOTES_ENABLED_SETTING]).u32();
+    let enabled = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_8d60,
+        crate::game_update::readers::setting_byte(e, crate::word_as(NOTES_ENABLED_SETTING))
+    );
     if e.mem.u8(enabled) == 0 {
         return;
     }
@@ -121,8 +108,22 @@ pub fn bgs_save_load_history_add_note_var_args(
         let length = e.call(FORMAT_LIST, &args![buffer, format, list]).i32();
         if length > 0 {
             let size = (length + 1) as u32;
-            let note = e.call(OPERATOR_NEW, &args![size]).u32();
-            e.call(COPY_STRING, &args![note, size, buffer]);
+            let note = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, crate::word_as(size))
+            )
+            .addr();
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(note),
+                    crate::word_as(size),
+                    crate::word_as(buffer)
+                )
+            );
             e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), note);
                 e.call(ARRAY_ADD, &args![this, local]);
@@ -158,21 +159,56 @@ pub fn bgs_save_load_history_add_note(e: &mut Engine, words: &[u32]) -> Ret {
 /// save buffer local, then saves the buffer into `file`.
 pub fn bgs_save_load_history_save(e: &mut Engine, this: Ptr<BSSimpleArray>, file: Ptr) {
     e.with_stack(SAVE_BUFFER_SIZE, |e, buffer| {
-        e.call(SAVE_BUFFER_CONSTRUCT, &args![buffer]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5bd0,
+            crate::save::savegame_buffer::construct(e, crate::word_as(buffer))
+        );
         e.with_stack(4, |e, count| {
             let size = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
             e.mem.set_u32(count.addr(), size);
-            e.call(SAVE_BUFFER_SAVE_DATA, &args![buffer, count, 4u32, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(count),
+                    4u32,
+                    0u32
+                )
+            );
             let mut index = 0u32;
             while index < e.mem.u32(count.addr()) {
-                let slot = e.call(ARRAY_ELEMENT, &args![this, index]).u32();
+                let slot = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006a_7ad0,
+                    crate::pathing::search::element(e, crate::word_as(this), crate::word_as(index))
+                );
                 let note = e.mem.u32(slot);
-                e.call(SAVE_BUFFER_SAVE_STRING, &args![buffer, note, 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5e70,
+                    crate::save::savegame_buffer::save_string(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(note),
+                        0u32
+                    )
+                );
                 index += 1;
             }
         });
-        e.call(SAVE_BUFFER_SAVE, &args![buffer, file]);
-        e.call(SAVE_BUFFER_DESTRUCT, &args![buffer]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5c40,
+            crate::save::savegame_buffer::save(e, crate::word_as(buffer), crate::word_as(file))
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5c10,
+            crate::save::savegame_buffer::destruct(e, crate::word_as(buffer))
+        );
     });
 }
 
@@ -181,13 +217,42 @@ pub fn bgs_save_load_history_save(e: &mut Engine, this: Ptr<BSSimpleArray>, file
 /// count and appends each loaded string to the notes.
 pub fn bgs_save_load_history_load(e: &mut Engine, this: Ptr<BSSimpleArray>, file: Ptr) {
     e.with_stack(LOAD_BUFFER_SIZE, |e, buffer| {
-        e.call(LOAD_BUFFER_CONSTRUCT, &args![buffer]);
-        e.call(LOAD_BUFFER_LOAD, &args![buffer, file]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_46b0,
+            crate::save::load_game_buffer::construct(e, crate::word_as(buffer))
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4740,
+            crate::save::load_game_buffer::bgs_load_game_buffer_load(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(file)
+            )
+        );
         e.with_stack(4, |e, count| {
-            e.call(LOAD_BUFFER_LOAD_DATA, &args![buffer, count, 4u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(count),
+                    4u32
+                )
+            );
             let mut index = 0u32;
             while index < e.mem.u32(count.addr()) {
-                let note = e.call(LOAD_BUFFER_LOAD_STRING, &args![buffer, 0u32]).u32();
+                let note = typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_49a0,
+                    crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+                        e,
+                        crate::word_as(buffer),
+                        0u32
+                    )
+                );
                 e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), note);
                     e.call(ARRAY_ADD, &args![this, local]);
@@ -195,7 +260,11 @@ pub fn bgs_save_load_history_load(e: &mut Engine, this: Ptr<BSSimpleArray>, file
                 index += 1;
             }
         });
-        e.call(LOAD_BUFFER_DESTRUCT, &args![buffer]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_46f0,
+            crate::save::load_game_buffer::fn_008646f0(e, crate::word_as(buffer))
+        );
     });
 }
 
@@ -203,14 +272,26 @@ pub fn bgs_save_load_history_load(e: &mut Engine, this: Ptr<BSSimpleArray>, file
 /// `BGSSaveLoadHistory::Rewind` (Xbox PDB): when `index` is below the note count, frees the
 /// notes from `index` on and removes them from the array.
 pub fn bgs_save_load_history_rewind(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32) {
-    let count = e.call(ARRAY_SIZE_OV2, &args![this]).u32();
+    let count = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0062_0b80,
+        crate::dispatch::scene::word_8(e, crate::word_as(this))
+    );
     if index >= count {
         return;
     }
     for note_index in index..count {
-        let slot = e.call(ARRAY_ELEMENT, &args![this, note_index]).u32();
+        let slot = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7ad0,
+            crate::pathing::search::element(e, crate::word_as(this), crate::word_as(note_index))
+        );
         let note = e.mem.u32(slot);
-        e.call(OPERATOR_DELETE, &args![note]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(note))
+        );
     }
     e.call(ARRAY_MOVE_ITEMS, &args![this, index, count - index]);
 }
@@ -223,7 +304,11 @@ pub fn bgs_save_load_history_add_history(
     this: Ptr<BSSimpleArray>,
     other: Ptr<BSSimpleArray>,
 ) {
-    let count = e.call(ARRAY_SIZE_OV2, &args![other]).u32();
+    let count = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0062_0b80,
+        crate::dispatch::scene::word_8(e, crate::word_as(other))
+    );
     for index in 0..count {
         let note = typed_call!(
             FAMILY,

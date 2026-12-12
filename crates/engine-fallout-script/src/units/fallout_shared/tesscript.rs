@@ -701,8 +701,8 @@ pub fn script_locals_construct(e: &mut Engine, this: Ptr<ScriptLocals>) -> Ptr<S
 /// `ScriptLocals::ScriptLocals`): empties the action list and the variable
 /// list and frees the script effect data.
 pub fn fn_005a8bc0(e: &mut Engine, this: Ptr<ScriptLocals>) {
-    fn_005a8c00(e, this);
-    fn_005a8c90(e, this);
+    e.call(0x005a_8c00, &engine_core::args![this]);
+    e.call(0x005a_8c90, &engine_core::args![this]);
     let effect_data = e.get(this, ScriptLocals::m_pScriptEffectData);
     if !effect_data.is_null() {
         delete_block(e, effect_data.addr());
@@ -810,7 +810,7 @@ pub fn fn_005a8ef0(e: &mut Engine, this: Ptr<ScriptLocals>, form: u32, mask: u32
 /// (form and flags) and appended; the new list is created on the first item.
 pub fn fn_005a8f40(e: &mut Engine, this: Ptr<ScriptLocals>, source: u32) {
     if !e.get(this, ScriptLocals::m_pActionList).is_null() {
-        fn_005a8c00(e, this);
+        e.call(0x005a_8c00, &engine_core::args![this]);
     }
     if source == 0 {
         return;
@@ -966,7 +966,9 @@ pub fn script_locals_set_variable(e: &mut Engine, this: Ptr<ScriptLocals>, id: u
                 } else {
                     e.call(FULL_NAME_OF_FORM, &args![form]).u32()
                 };
-                let file_name = fn_005a9460(e, Ptr::new(save_load));
+                let file_name = e
+                    .call(0x005a_9460, &engine_core::args![Ptr::<()>::new(save_load)])
+                    .u32();
                 if form != 0 && name != 0 {
                     let format = if reference != 0 {
                         FORMAT_SET_VARIABLE_REF
@@ -1053,7 +1055,7 @@ pub fn fn_005a94f0(e: &mut Engine, this: Ptr<ScriptLocals>) -> u16 {
         let variable = list_item(e, node);
         if variable != 0 && e.mem.f64(variable + 8) != 0.0 {
             let id = e.mem.u32(variable);
-            if fn_005a9480(e, this, id) {
+            if e.call(0x005a_9480, &engine_core::args![this, id]).bool() {
                 size = size.wrapping_add(8);
             } else {
                 size = size.wrapping_add(0xc);
@@ -1115,7 +1117,7 @@ fn old_save_body(e: &mut Engine, this: Ptr<ScriptLocals>, frame: u32) {
         let variable = list_item(e, node);
         if variable != 0 && e.mem.f64(variable + 8) != 0.0 {
             let id = e.mem.u32(variable);
-            if fn_005a9480(e, this, id) {
+            if e.call(0x005a_9480, &engine_core::args![this, id]).bool() {
                 e.mem.set_u32(numeric, 0);
                 e.call(GET_NUMERIC_ID_FROM_DOUBLE, &args![numeric, variable + 8]);
                 e.mem.set_u32(id_word, id | 0x8000_0000);
@@ -1307,7 +1309,7 @@ fn old_load_body(e: &mut Engine, this: Ptr<ScriptLocals>, frame: u32) {
 /// rebuilds the variable list from the master script (when there is one) and
 /// frees the effect data.
 pub fn fn_005a9d00(e: &mut Engine, this: Ptr<ScriptLocals>) {
-    fn_005a8c90(e, this);
+    e.call(0x005a_8c90, &engine_core::args![this]);
     e.call(0x005a_8ea0, &args![this]);
     let master = e.get(this, ScriptLocals::m_pMasterScript);
     if !master.is_null() {
@@ -1349,7 +1351,7 @@ pub fn script_locals_save_game(e: &mut Engine, this: Ptr<ScriptLocals>, buffer: 
             let variable = list_item(e, node);
             if variable != 0 && e.mem.f64(variable + 8) != 0.0 {
                 let id = e.mem.u32(variable);
-                if fn_005a9480(e, this, id) {
+                if e.call(0x005a_9480, &engine_core::args![this, id]).bool() {
                     e.mem.set_u32(numeric, 0);
                     e.call(GET_NUMERIC_ID_FROM_DOUBLE, &args![numeric, variable + 8]);
                     // PC 005a9e37 reloads the ID after the conversion helper.
@@ -1453,7 +1455,7 @@ pub fn script_locals_load_game(e: &mut Engine, this: Ptr<ScriptLocals>, buffer: 
 /// The same body as `fn_005a9d00` (reset the locals), for a method that
 /// takes one stack word it never reads.
 pub fn fn_005aa090(e: &mut Engine, this: Ptr<ScriptLocals>, _unused_0: u32) {
-    fn_005a9d00(e, this);
+    e.call(0x005a_9d00, &engine_core::args![this]);
 }
 
 // Translated from 005aa0f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1466,7 +1468,7 @@ pub fn script_script(e: &mut Engine, this: Ptr<Script>) -> Ptr<Script> {
     e.call(LIST_CONSTRUCT, &args![ref_objects]);
     let variables = this.at(Script::listVariables);
     e.call(LIST_CONSTRUCT, &args![variables]);
-    fn_005aa220(e, this);
+    e.call(0x005a_a220, &engine_core::args![this]);
     this
 }
 
@@ -1489,7 +1491,7 @@ pub fn fn_005aa170(e: &mut Engine, this: Ptr<Script>, flags: u32) -> Ptr<Script>
 /// two embedded lists and the `TESForm` base.
 pub fn fn_005aa1a0(e: &mut Engine, this: Ptr<Script>) {
     e.mem.set_u32(this.addr(), SCRIPT_VTABLE);
-    fn_005aa2a0(e, this);
+    e.call(0x005a_a2a0, &engine_core::args![this]);
     let variables = this.at(Script::listVariables);
     e.call(LIST_DESTRUCT, &args![variables]);
     let ref_objects = this.at(Script::listRefObjects);
@@ -1523,8 +1525,8 @@ pub fn fn_005aa2a0(e: &mut Engine, this: Ptr<Script>) {
     delete_block(e, data.addr());
     let text = e.get(this, Script::m_text);
     delete_block(e, text.addr());
-    fn_005aa2e0(e, this);
-    fn_005aa350(e, this);
+    e.call(0x005a_a2e0, &engine_core::args![this]);
+    e.call(0x005a_a350, &engine_core::args![this]);
 }
 
 // Translated from 005aa2e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1554,7 +1556,7 @@ pub fn fn_005aa350(e: &mut Engine, this: Ptr<Script>) {
     while list != 0 && !list_is_empty(e, list) {
         let item = list_item(e, list);
         if item != 0 {
-            fn_005aa3f0(e, Ptr::new(item), 1);
+            e.call(0x005a_a3f0, &engine_core::args![Ptr::<()>::new(item), 1u32]);
         }
         e.call(LIST_POP_FIRST, &args![list]);
     }
@@ -1593,11 +1595,11 @@ pub fn script_copy_result_script(e: &mut Engine, this: Ptr<Script>, other: Ptr<S
         SCRIPT_SET_COMPILE_DATA,
         &args![this, data_size, compile_data],
     );
-    fn_005aa350(e, this);
+    e.call(0x005a_a350, &engine_core::args![this]);
     let own_refs = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
     let other_refs = e.call(SCRIPT_REF_OBJECT_LIST, &args![other]).u32();
     e.call(SCRIPT_COPY_REF_OBJECTS, &args![other_refs, own_refs, this]);
-    fn_005aa2e0(e, this);
+    e.call(0x005a_a2e0, &engine_core::args![this]);
     let own_vars = e.call(SCRIPT_VARIABLE_LIST, &args![this]).u32();
     let other_vars = e.call(SCRIPT_VARIABLE_LIST, &args![other]).u32();
     e.call(SCRIPT_COPY_VARIABLES, &args![other_vars, own_vars, this]);
@@ -1625,10 +1627,10 @@ pub fn script_add_pending_disabled_reference(e: &mut Engine, reference: u32, fad
             e.mem.set_u32(slot.addr(), reference);
             e.call(LIST_REMOVE, &args![REFERENCES_TO_ENABLE, slot]);
             if fade == 0 {
-                if !script_is_pending_disabled_reference(e, reference) {
+                if !e.call(0x005a_a630, &engine_core::args![reference]).bool() {
                     e.call(LIST_ADD_HEAD, &args![REFERENCES_TO_DISABLE, slot]);
                 }
-            } else if !script_is_pending_fade_disabled_reference(e, reference) {
+            } else if !e.call(0x005a_a6d0, &engine_core::args![reference]).bool() {
                 e.call(LIST_ADD_HEAD, &args![REFERENCES_TO_FADE_DISABLE, slot]);
             }
         });
@@ -1647,7 +1649,7 @@ pub fn script_add_pending_enabled_reference(e: &mut Engine, reference: u32) {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), reference);
             e.call(LIST_REMOVE, &args![REFERENCES_TO_DISABLE, slot]);
-            if !script_is_pending_enabled_reference(e, reference) {
+            if !e.call(0x005a_a680, &engine_core::args![reference]).bool() {
                 e.call(LIST_ADD_HEAD, &args![REFERENCES_TO_ENABLE, slot]);
             }
         });
@@ -1744,7 +1746,11 @@ pub fn script_run_delayed_script_actions_on_references(e: &mut Engine) {
             } else {
                 0
             };
-            if target == 0 || !fn_005aa8c0(e, Ptr::new(target)) {
+            if target == 0
+                || !e
+                    .call(0x005a_a8c0, &engine_core::args![Ptr::<()>::new(target)])
+                    .bool()
+            {
                 e.call(REFERENCE_DISABLE, &args![reference]);
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), reference);
@@ -1771,7 +1777,9 @@ pub fn script_run_delayed_script_actions_on_references(e: &mut Engine) {
 /// fade byte (`011ad7b4`) is set and the float at +0xB8 is not greater than
 /// zero (an unordered value counts as not greater); true otherwise.
 pub fn fn_005aa8c0(e: &mut Engine, this: Ptr) -> bool {
-    if !fn_005aa910(e, this) && e.global::<u8>(FADE_ENABLED_BYTE) != 0 {
+    if !e.call(0x005a_a910, &engine_core::args![this]).bool()
+        && e.global::<u8>(FADE_ENABLED_BYTE) != 0
+    {
         let value = e.mem.f32(this.addr() + 0xb8) as f64;
         let zero: f64 = e.global(ZERO_DOUBLE);
         if value.partial_cmp(&zero) != Some(std::cmp::Ordering::Greater) {
@@ -1844,7 +1852,7 @@ fn form_flag_bit_3(e: &mut Engine, form: u32) -> bool {
 
 /// `new` of `size` bytes zeroed (`005aaee0(1, size)`).
 fn new_zeroed(e: &mut Engine, size: u32) -> u32 {
-    fn_005aaee0(e, 1, size)
+    e.call(0x005a_aee0, &engine_core::args![1u32, size]).u32()
 }
 
 /// The name of a `Script` as the game shows it (virtual `+0x130`).
@@ -1969,7 +1977,10 @@ pub fn script_init(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
         e.vcall(this.addr(), SLOT_SET_DELETED, &args![1u32]);
         return;
     }
-    if !fn_005ab040(e, this, buffer) {
+    if !e
+        .call(0x005a_b040, &engine_core::args![this, buffer])
+        .bool()
+    {
         return;
     }
     let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name));
@@ -1978,16 +1989,22 @@ pub fn script_init(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
     e.call(MEMCPY, &args![header_of(this), source_header, 0x14u32]);
     let size = e.get(header_of(this), ScriptHeader::dataSize);
     let output = e.get(buffer, ScriptCompileData::pOutput);
-    script_set_compile_data(e, this, size, output.addr());
-    fn_005aa350(e, this);
-    fn_005aa2e0(e, this);
+    e.call(0x005a_ae70, &engine_core::args![this, size, output.addr()]);
+    e.call(0x005a_a350, &engine_core::args![this]);
+    e.call(0x005a_a2e0, &engine_core::args![this]);
     if e.get(header_of(this), ScriptHeader::dataSize) != 0 {
         let own_refs = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
         let other_refs = e.call(SCRIPT_REF_OBJECT_LIST, &args![buffer]).u32();
-        fn_005ab7f0(e, other_refs, own_refs, this.addr());
+        e.call(
+            0x005a_b7f0,
+            &engine_core::args![other_refs, own_refs, this.addr()],
+        );
         let own_vars = e.call(SCRIPT_VARIABLE_LIST, &args![this]).u32();
         let other_vars = e.call(SCRIPT_BUFFER_VARIABLE_LIST, &args![buffer]).u32();
-        fn_005ab930(e, other_vars, own_vars, this.addr());
+        e.call(
+            0x005a_b930,
+            &engine_core::args![other_vars, own_vars, this.addr()],
+        );
     }
     e.vcall(this.addr(), SLOT_SET_DELETED, &args![0u32]);
     e.vcall(this.addr(), SLOT_SET_ALTERED, &args![1u32]);
@@ -2284,7 +2301,7 @@ pub fn script_init_item(e: &mut Engine, this: Ptr<Script>, source: Ptr) {
 // Translated from 005ab7d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Runs `Script::InitItem` with this script as its own source.
 pub fn fn_005ab7d0(e: &mut Engine, this: Ptr<Script>) {
-    script_init_item(e, this, this.cast());
+    e.call(0x005a_b400, &engine_core::args![this, this.cast::<()>()]);
 }
 
 // Translated from 005ab7f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2301,7 +2318,11 @@ pub fn fn_005ab7f0(e: &mut Engine, source: u32, destination: u32, _unused_0: u32
         let block = new_block(e, 0x10);
         let item = list_item(e, node);
         let copy = if block != 0 {
-            fn_005ab8b0(e, Ptr::new(block), Ptr::new(item)).addr()
+            e.call(
+                0x005a_b8b0,
+                &engine_core::args![Ptr::<()>::new(block), Ptr::<()>::new(item)],
+            )
+            .u32()
         } else {
             0
         };
@@ -2549,7 +2570,7 @@ pub fn fn_005abf60(e: &mut Engine, this: Ptr<Script>) -> Ptr<ScriptLocals> {
         } else {
             Ptr::NULL
         };
-        let variables = fn_005ac020(e, this);
+        let variables = e.call(0x005a_c020, &engine_core::args![this]).u32();
         e.set(locals, ScriptLocals::m_pLocalList, Ptr::new(variables));
         e.set(locals, ScriptLocals::m_pMasterScript, this.cast());
         locals
@@ -2569,7 +2590,11 @@ pub fn fn_005ac020(e: &mut Engine, this: Ptr<Script>) -> u32 {
             node = list_next(e, node);
             let block = new_block(e, 0x18);
             let copy = if block != 0 {
-                fn_005ac150(e, Ptr::new(block), Ptr::new(variable)).addr()
+                e.call(
+                    0x005a_c150,
+                    &engine_core::args![Ptr::<()>::new(block), Ptr::<()>::new(variable)],
+                )
+                .u32()
             } else {
                 0
             };

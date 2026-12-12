@@ -10,6 +10,9 @@
 //! [`crate::native::Real`] (`at_precision!`): one step rounded to the running thread's precision,
 //! stored to `f32`; a loaded float is quieted with [`x87_quiet`].
 
+use super::blend_controller::enter_scope;
+use super::blend_controller::leave_scope;
+use super::breakable_constraint::store_text;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, layout, Engine};
@@ -35,13 +38,9 @@ const WORLD_SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
 /// function that takes a position vector (`006230f0`, thiscall on the box).
 const CONTROLLER_GET_POSITION: u32 = 0x0062_1a40;
 const SET_POSITION: u32 = 0x0062_30f0;
-/// A function of no effect called on the box (`00a29680`: one `RET`).
-const NO_EFFECT: u32 = 0x00a2_9680;
 /// `NiGetViewerString` (`00a7d330`, cdecl: name) and the string array's resize (`0096ad30`)
 /// and store (`0096ae90`).
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// The vtable of `bhkCollisionBox`, `bNoCollision` and `ms_RTTI` (its first word is the class
 /// name).
 const COLLISION_BOX_VTABLE: u32 = 0x010c_477c;
@@ -55,9 +54,6 @@ const POSITION_SCALE: u32 = 0x011b_21e8;
 const RADIUS_FACTOR: u32 = 0x0126_844c;
 /// The debug color of a box added to a world: (30, 130, 0, 20).
 const DEBUG_COLOR: [u32; 4] = [0x1e, 0x82, 0, 0x14];
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-
 layout! {
     /// `bhkCollisionBox` (Xbox PDB, 0x20 bytes).
     pub struct BhkCollisionBox: 0x20 {
@@ -79,33 +75,6 @@ layout! {
 /// An x87 `FLD dword` of the float at `address`.
 fn load_quiet(e: &Engine, address: u32) -> f32 {
     x87_quiet(e.mem.f32(address))
-}
-
-/// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
-/// Stores the string pointer `text` in the string array: grows the array by its grow-by
-/// (`0096ad30`) when the size (`+0xa`) has reached the capacity (`+8`), then stores through
-/// `0096ae90` (array, index = the old size, address of the pointer).
-fn store_text(e: &mut Engine, array: u32, text: u32) {
-    let size = u32::from(e.mem.u16(array + 0xa));
-    if size >= u32::from(e.mem.u16(array + 8)) {
-        let grow_by = u32::from(e.mem.u16(array + 0xe));
-        e.call(STRING_ARRAY_SET_SIZE, &args![array, grow_by + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRING_ARRAY_SET_AT, &args![array, size, slot]);
-    });
 }
 
 // Typed from 00cbe880
@@ -197,8 +166,8 @@ pub fn bhk_collision_box_update(e: &mut Engine, this: Ptr<BhkCollisionBox>) {
         };
         let object_pointer = e.get(this, BhkCollisionBox::phkObject).addr();
         let shape = if object_pointer != 0 {
-            e.call(NO_EFFECT, &args![this]);
-            e.call(NO_EFFECT, &args![this]);
+            engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
+            engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
             e.mem.u32(object_pointer + 0x10)
         } else {
             0

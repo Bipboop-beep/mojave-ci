@@ -12,6 +12,7 @@
 //! running thread's precision with engine-core's x87 helpers and stored as a float where the exe
 //! stores one.
 
+use super::bound_item_effect::cast as rtti_cast;
 use super::magic_caster_targets;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
@@ -21,10 +22,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `MagicCaster`'s vtable (RTTI `.?AVMagicCaster@@`).
 const MAGIC_CASTER_VTABLE: u32 = 0x0107_ac5c;
-/// The `MagicLight` deleting destructor (`0080fcc0`, `this`; 1).
-const MAGIC_LIGHT_DELETE: u32 = 0x0080_fcc0;
-/// `__RTDynamicCast` (cdecl: object, 0, source type, target type, 0).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// RTTI type descriptors.
 const TYPE_MAGIC_CASTER: u32 = 0x011a_1224;
 const TYPE_MAGIC_TARGET: u32 = 0x011a_0ef8;
@@ -34,28 +31,15 @@ const TYPE_INGREDIENT_ITEM: u32 = 0x0118_39dc;
 const TYPE_SPELL_ITEM: u32 = 0x0118_3060;
 /// The default listener position (`NiPoint3`, three words) passed by value.
 const DEFAULT_POINT: u32 = 0x011f_426c;
-/// `EffectArchetypes::Activate` (cdecl: caster, magic item, effect item, source).
-const EFFECT_ARCHETYPES_ACTIVATE: u32 = 0x0040_3ab0;
-/// `hkpEntity::activate` (Xbox PDB name of `00c9c1d0`) and the getter of the entity's motion
-/// (`009d9f40`).
-const HKP_ENTITY_ACTIVATE: u32 = 0x00c9_c1d0;
-const HKP_ENTITY_MOTION: u32 = 0x009d_9f40;
 /// `MagicItem::GetAVEffect` (`this`; 0): the effect setting of the item's actor-value effect.
 const GET_AV_EFFECT: u32 = 0x0040_a300;
-/// The size of the effect setting's model (`0048cee0`, `ECX` = its `TESModel` at +0x18).
-const MODEL_SIZE: u32 = 0x0048_cee0;
 /// `ModelLoader::ReleaseModel` (`ECX` = the loader; model, 0, 1).
 const MODEL_LOADER_RELEASE: u32 = 0x0044_5300;
 /// The `ModelLoader*` global.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-/// The magic node's count (`00453470`) and its stop (`004def90`), `ECX` = the node.
-const MAGIC_NODE_COUNT: u32 = 0x0045_3470;
 const MAGIC_NODE_STOP: u32 = 0x004d_ef90;
 /// `"Cannot Cast"` (the state's unused second word).
 const TEXT_CANNOT_CAST: u32 = 0x0107_acf0;
-/// `004062a0` (`thiscall`, `ECX` = the spell's effect list at +0xC): a `bool` that refuses
-/// the cast.
-const SPELL_DISABLED: u32 = 0x0040_62a0;
 /// `"CAST: Spell is disabled"`, `"CAST: Already Casting Spell"`, `"Release Cast"` (state
 /// descriptions, unread by the setter).
 const TEXT_SPELL_DISABLED: u32 = 0x0107_acc8;
@@ -66,8 +50,6 @@ const TEXT_RELEASE_CAST: u32 = 0x0107_ace0;
 /// the handle's destructor `00483710`.
 const OBJECT_SOUND_TEST: u32 = 0x0040_8da0;
 const OBJECT_SOUND: u32 = 0x0051_1840;
-const ACTOR_PLAY_SOUND: u32 = 0x0093_3010;
-const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
 /// The spell's name into a string (`0040bef0`, `RET 8`), and the string's destructor
 /// (`004037d0`).
 const SPELL_NAME: u32 = 0x0040_bef0;
@@ -79,16 +61,6 @@ const MESSAGE_TIME: u32 = 0x0101_62c0;
 /// `MagicLight::Fade` (`0081c470`, `RET 8`) and the `0.75` it gets on a release (`01016264`).
 const MAGIC_LIGHT_FADE: u32 = 0x0081_c470;
 const RELEASE_FADE: u32 = 0x0101_6264;
-/// `004839c0` (`cdecl`): the form of an id.
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `00405f30` (`thiscall`, `ECX` = an effect list): whether it has a target effect.
-const HAS_TARGET_EFFECT: u32 = 0x0040_5f30;
-
-/// `__RTDynamicCast` of `object` from `from` to `to`.
-fn rtti_cast(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
-    e.call(RT_DYNAMIC_CAST, &args![object, 0u32, from, to, 0u32])
-        .u32()
-}
 
 // Typed from 00815380
 /// `MagicCaster::StartCast` (Xbox PDB): [`magic_caster_release_cast`] with 0.
@@ -103,25 +75,22 @@ pub fn fn_008153a0(_e: &mut Engine, _this: Ptr, _unused_1: u32, _unused_2: u32) 
 }
 
 // Typed from 008153b0
-/// `MagicCaster`'s destructor body: puts back its vtable (`0107ac5c`),
-/// deletes the `pLight` (+4) when there is one (`0080fcc0` with 1) and
-/// clears it.
 pub fn fn_008153b0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAGIC_CASTER_VTABLE);
     let light = e.mem.u32(this.addr().wrapping_add(4));
     // The exe tests the word, then its copy.
     let object = light;
     if light != 0 && object != 0 {
-        e.call(MAGIC_LIGHT_DELETE, &args![object, 1u32]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_fcc0,
+            crate::magic::magic_ball_projectile::fn_0080fcc0(e, crate::word_as(object), 1u32)
+        );
     }
     e.mem.set_u32(this.addr().wrapping_add(4), 0);
 }
 
 // Typed from 00815410
-/// `MagicCaster::GetCasterAsActor` (Xbox PDB): when the caster's stats
-/// object (slot +0x2C) answers true to its slot +0x100 (the actor test),
-/// the `Actor` the caster is part of (`this - 0x88`, null for a null
-/// `this`); otherwise null.
 pub fn magic_caster_get_caster_as_actor(e: &mut Engine, this: Ptr) -> Ptr {
     let stats = e.vcall(this.addr(), 0x2c, &[]).u32();
     if stats != 0 && e.vcall(stats, 0x100, &[]).bool() {
@@ -146,12 +115,6 @@ pub(super) fn actor_of(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 00815480
-/// `MagicCaster::CastSpell` (Xbox PDB; `thiscall`, `RET 0xC`: spell, target, flag). A
-/// disabled spell (`004062a0`) sets state 5 and fails. By the spell's type (slot +0x18): 1
-/// goes to slot +0x10 (the `SpellItem` cast, the target, the flag), 4 to slot 0 and 0xA to
-/// slot +4 (the cast and the flag); others fail with state 6 while a spell is current, or
-/// become the current spell (slot +0x40) with the target as desired target (slot +0x48)
-/// and start: slot +0x1C for a target effect with a target, slot +0x20 otherwise.
 pub fn magic_caster_cast_spell(
     e: &mut Engine,
     this: Ptr,
@@ -160,9 +123,14 @@ pub fn magic_caster_cast_spell(
     flag: u8,
 ) -> bool {
     let base = this.addr();
-    if e.call(SPELL_DISABLED, &args![spell.wrapping_add(0xc)])
-        .bool()
-    {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_62a0,
+        crate::magic::effect_item_list::has_left_out_effect(
+            e,
+            crate::word_as(spell.wrapping_add(0xc))
+        )
+    ) {
         typed_call!(
             FAMILY,
             0x0081_8af0,
@@ -197,9 +165,14 @@ pub fn magic_caster_cast_spell(
             }
             e.vcall(base, 0x40, &args![spell]);
             e.vcall(base, 0x48, &args![target]);
-            if e.call(HAS_TARGET_EFFECT, &args![spell.wrapping_add(0xc)])
-                .bool()
-                && target != 0
+            if typed_call!(
+                crate::magic::FAMILY,
+                0x0040_5f30,
+                crate::magic::effect_item_list::has_target_effect(
+                    e,
+                    crate::word_as(spell.wrapping_add(0xc))
+                )
+            ) && target != 0
             {
                 e.vcall(base, 0x1c, &[]);
             } else {
@@ -211,10 +184,6 @@ pub fn magic_caster_cast_spell(
 }
 
 // Typed from 00815600
-/// `MagicCaster::CastAbility` (Xbox PDB): for a spell whose type (its
-/// `MagicItem` part at +0x18, slot +0x18) is 4, makes it the current spell
-/// (`SetCurrentSpell` with that part, or null) and runs `FindTargets(0.0,
-/// 0, flag, 1.0, 0)`.
 pub fn magic_caster_cast_ability(e: &mut Engine, this: Ptr, spell: u32, flag: u8) {
     if e.vcall(spell.wrapping_add(0x18), 0x18, &[]).u32() == 4 {
         let item = if spell == 0 {
@@ -232,8 +201,6 @@ pub fn magic_caster_cast_ability(e: &mut Engine, this: Ptr, spell: u32, flag: u8
 }
 
 // Typed from 00815670
-/// `MagicCaster::CastAddiction` (Xbox PDB; `thiscall`, `RET 8`): for a spell of type 0xA,
-/// makes it the current spell and runs `FindTargets(0.0, 0, flag, 1.0, 0)`.
 pub fn magic_caster_cast_addiction(e: &mut Engine, this: Ptr, spell: u32, flag: u8) {
     if e.vcall(spell.wrapping_add(0x18), 0x18, &[]).u32() == 0xa {
         let item = if spell != 0 {
@@ -251,8 +218,6 @@ pub fn magic_caster_cast_addiction(e: &mut Engine, this: Ptr, spell: u32, flag: 
 }
 
 // Typed from 008156e0
-/// `MagicCaster::CastRadiation` (Xbox PDB; `thiscall`, `RET 8`): makes the spell the current
-/// spell and runs `FindTargets(0.0, 0, flag, 1.0, 0)`.
 pub fn magic_caster_cast_radiation(e: &mut Engine, this: Ptr, spell: u32, flag: u8) {
     let item = if spell != 0 {
         spell.wrapping_add(0x18)
@@ -268,9 +233,6 @@ pub fn magic_caster_cast_radiation(e: &mut Engine, this: Ptr, spell: u32, flag: 
 }
 
 // Typed from 00815740
-/// `MagicCaster::CastSpellImmediate` (Xbox PDB): sets the desired target
-/// when given (slot +0x48), the current spell (slot +0x40), and runs
-/// `FindTargets(0.0, 0, flag, effectiveness, hostile_only)`.
 pub fn magic_caster_cast_spell_immediate(
     e: &mut Engine,
     this: Ptr,
@@ -301,9 +263,6 @@ pub fn magic_caster_cast_spell_immediate(
 }
 
 // Typed from 008157a0
-/// `MagicCaster::TransferDisease` (Xbox PDB): for a spell of type 1 and a
-/// non-null `target`, makes it the current spell and runs `FindTargets(0.0,
-/// 0, flag, 1.0, 0)` (`target` is only tested).
 pub fn magic_caster_transfer_disease(e: &mut Engine, this: Ptr, spell: u32, target: u32, flag: u8) {
     if e.vcall(spell.wrapping_add(0x18), 0x18, &[]).u32() == 1 && target != 0 {
         let item = if spell == 0 {
@@ -321,9 +280,6 @@ pub fn magic_caster_transfer_disease(e: &mut Engine, this: Ptr, spell: u32, targ
 }
 
 // Typed from 00815820
-/// `MagicCaster::CastWornEnchantment` (Xbox PDB): for a non-null
-/// enchantment, makes it the current spell and runs `FindTargets(0.0,
-/// source, flag, 1.0, 0)`.
 pub fn magic_caster_cast_worn_enchantment(
     e: &mut Engine,
     this: Ptr,
@@ -343,14 +299,6 @@ pub fn magic_caster_cast_worn_enchantment(
 }
 
 // Typed from 00815870
-/// `MagicCaster::ReleaseCast` (Xbox PDB; `thiscall`, `RET 4`: the source). Without a
-/// current spell, false. When `CheckCast` (slot +0x28 with the spell, a `float` and a word
-/// it fills, 0) fails: (an object-sound branch the exe guards with a local it has just set
-/// to null, translated as the exe has it), the spell's name into a local string, a message
-/// for an actor caster whose slot +0x360 is true (ingredients only when their slot +4 says
-/// so), state 7, `SpellCast(spell, 0)`, no current spell or desired target; false. Otherwise
-/// state 3, `FindTargets(the float, source, 0, 1.0, 0)`, `SpellCast(spell, 1)`, the light
-/// fades over `0.75`; true.
 pub fn magic_caster_release_cast(e: &mut Engine, this: Ptr, source: u32) -> bool {
     let base = this.addr();
     if e.vcall(base, 0x34, &[]).u32() == 0 {
@@ -399,11 +347,23 @@ pub fn magic_caster_release_cast(e: &mut Engine, this: Ptr, source: u32) -> bool
                 && ingredient == 0
             {
                 let sound = e.call(OBJECT_SOUND, &args![object]).u32();
-                e.call(
-                    ACTOR_PLAY_SOUND,
-                    &args![actor, handle, sound, 0u32, 0x4000_0102u32],
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0093_3010,
+                    crate::ai::mobile_object::play_sound_file(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(handle),
+                        crate::word_as(sound),
+                        0u8,
+                        0x4000_0102u32
+                    )
                 );
-                e.call(SOUND_HANDLE_DESTRUCT, &args![handle]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0048_3710,
+                    crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+                );
             }
         }
         let count = e.mem.u32(word);
@@ -429,26 +389,30 @@ pub fn magic_caster_release_cast(e: &mut Engine, this: Ptr, source: u32) -> bool
 }
 
 // Typed from 00815b00
-/// `MagicCaster::InterruptCast` (Xbox PDB): for an actor caster, stops the
-/// magic node when it has something (`00453470`, `004def90`) and deletes
-/// the light; then, with a current spell, sets state 7 (`"Cannot Cast"`),
-/// reports the cast (`SpellCast`, slot +0x24, with the spell and 0),
-/// releases the spell's actor-value effect model when the node was stopped,
-/// and clears the current spell and desired target.
 pub fn magic_caster_interrupt_cast(e: &mut Engine, this: Ptr) {
     let actor = actor_of(e, this);
     let mut stopped = false;
     if actor != 0 {
         let caster = actor.wrapping_add(0x88);
         let node = e.vcall(caster, 0x30, &[]).u32();
-        if node != 0 && e.call(MAGIC_NODE_COUNT, &args![node]).u32() != 0 {
+        if node != 0
+            && typed_call!(
+                crate::dispatch::FAMILY,
+                0x0045_3470,
+                crate::dispatch::scene::esize_of_children(e, crate::word_as(node))
+            ) != 0
+        {
             stopped = true;
             e.call(MAGIC_NODE_STOP, &args![node]);
         }
         let light = e.mem.u32(this.addr().wrapping_add(4));
         let object = light;
         if light != 0 && object != 0 {
-            e.call(MAGIC_LIGHT_DELETE, &args![object, 1u32]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0080_fcc0,
+                crate::magic::magic_ball_projectile::fn_0080fcc0(e, crate::word_as(object), 1u32)
+            );
         }
         e.mem.set_u32(this.addr().wrapping_add(4), 0);
     }
@@ -465,7 +429,16 @@ pub fn magic_caster_interrupt_cast(e: &mut Engine, this: Ptr) {
     if stopped {
         let spell = e.vcall(this.addr(), 0x34, &[]).u32();
         let setting = e.call(GET_AV_EFFECT, &args![spell, 0u32]).u32();
-        if setting != 0 && e.call(MODEL_SIZE, &args![setting.wrapping_add(0x18)]).u32() != 0 {
+        if setting != 0
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x0048_cee0,
+                crate::forms::component_parts::string_part_length(
+                    e,
+                    crate::word_as(setting.wrapping_add(0x18))
+                )
+            ) != 0
+        {
             let model = e.vcall(setting.wrapping_add(0x18), 0x14, &[]).u32();
             let loader = e.global::<u32>(MODEL_LOADER);
             e.call(MODEL_LOADER_RELEASE, &args![loader, model, 0u32, 1u32]);
@@ -476,10 +449,6 @@ pub fn magic_caster_interrupt_cast(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00815c50
-/// `MagicCaster::TargetSelf` (Xbox PDB): when the caster is also a
-/// `MagicTarget` (`__RTDynamicCast`), applies `effect` to itself
-/// (`00817940` with the current spell, `effect` and 0, the default point
-/// passed along unread); false otherwise.
 pub fn magic_caster_target_self(e: &mut Engine, this: Ptr, effect: u32) -> bool {
     let target = rtti_cast(e, this.addr(), TYPE_MAGIC_CASTER, TYPE_MAGIC_TARGET);
     if target == 0 {
@@ -498,8 +467,6 @@ pub fn magic_caster_target_self(e: &mut Engine, this: Ptr, effect: u32) -> bool 
 }
 
 // Typed from 00815cd0
-/// `MagicCaster::CreateActiveEffect` (Xbox PDB): `EffectArchetypes::
-/// Activate(this, item, effect, source)` (cdecl); `EAX` is its result.
 pub fn magic_caster_create_active_effect(
     e: &mut Engine,
     this: Ptr,
@@ -507,18 +474,20 @@ pub fn magic_caster_create_active_effect(
     effect: u32,
     source: u32,
 ) -> u32 {
-    e.call(
-        EFFECT_ARCHETYPES_ACTIVATE,
-        &args![this, item, effect, source],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3ab0,
+        crate::magic::effect_archetype::activate(
+            e,
+            crate::word_as(this),
+            crate::word_as(item),
+            crate::word_as(effect),
+            crate::word_as(source)
+        )
     )
-    .u32()
 }
 
 // Typed from 00817940
-/// Applies `effect` to `target` (a `MagicTarget`): its virtual slot 0 with
-/// the caster, `spell`, `effect` and `flag`. The point passed by value
-/// (three words) is not read. `EAX` is the slot's result (its `AL` is the
-/// callers' bool).
 #[allow(clippy::too_many_arguments)]
 pub fn fn_00817940(
     e: &mut Engine,
@@ -536,27 +505,27 @@ pub fn fn_00817940(
 }
 
 // Typed from 008182d0
-/// `hkpRigidBody::applyLinearImpulse` (the engine map's name for this
-/// body): activates the entity (`00c9c1d0`) and hands `impulse` to its
-/// motion's virtual slot +0x4C (the motion from `009d9f40`).
 pub fn hkp_rigid_body_apply_linear_impulse(e: &mut Engine, this: Ptr, impulse: u32) {
-    e.call(HKP_ENTITY_ACTIVATE, &args![this]);
-    let motion = e.call(HKP_ENTITY_MOTION, &args![this]).u32();
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_c1d0,
+        crate::havok::bodies::activate(e, crate::word_as(this))
+    );
+    let motion = typed_call!(
+        crate::dispatch::FAMILY,
+        0x009d_9f40,
+        crate::dispatch::scene::part_e0(e, crate::word_as(this))
+    )
+    .addr();
     e.vcall(motion, 0x4c, &args![impulse]);
 }
 
 // Typed from 00818af0
-/// Sets the caster's state (`eState`, +8). Two words are taken (`RET 8`);
-/// the second (callers pass a description string) is not read.
 pub fn fn_00818af0(e: &mut Engine, this: Ptr, state: u32, _unused_2: u32) {
     e.mem.set_u32(this.addr().wrapping_add(8), state);
 }
 
 // Typed from 00818be0
-/// `MagicCaster::GetMagicCasterFormID` (Xbox PDB): the form id (+0xC,
-/// `0084e3a0`) of the actor caster, or of the reference a
-/// `NonActorMagicCaster` holds (slot +0x2C of its part at +0xC); 0
-/// otherwise.
 pub fn magic_caster_get_magic_caster_form_id(e: &mut Engine, this: Ptr) -> u32 {
     let actor = actor_of(e, this);
     let non_actor = rtti_cast(
@@ -576,11 +545,12 @@ pub fn magic_caster_get_magic_caster_form_id(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 00818c60
-/// `MagicCaster::GetMagicCasterByNumericID` (Xbox PDB; `cdecl`): the form of the id
-/// (`004839c0`); when its slot +0xF0 answers true, its slot +0x198 (the caster); null
-/// otherwise.
 pub fn magic_caster_get_magic_caster_by_numeric_id(e: &mut Engine, id: u32) -> u32 {
-    let form = e.call(LOOKUP_FORM, &args![id]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(id))
+    );
     if form != 0 && e.vcall(form, 0xf0, &[]).bool() {
         e.vcall(form, 0x198, &[]).u32()
     } else {
@@ -589,8 +559,6 @@ pub fn magic_caster_get_magic_caster_by_numeric_id(e: &mut Engine, id: u32) -> u
 }
 
 // Typed from 00818cb0
-/// `MagicCaster::CheckCast` (Xbox PDB; `thiscall`, `RET 0x10`: the spell and a last word it
-/// never reads, a `float` and a word to fill): stores `1.0` and 0 where given; true.
 pub fn magic_caster_check_cast(
     e: &mut Engine,
     _this: Ptr,

@@ -60,11 +60,6 @@ const PAIN_CLOCK: u32 = 0x114;
 const PAIN_TIMER: u32 = 0x344;
 /// `Actor::ShouldUseAmmo`, called by address (JIP LN's RemoveAmmo answers it).
 const SHOULD_USE_AMMO: u32 = 0x008a_8dd0;
-/// The animation's slot value (`00491040`), `Animation::ClearGroup` (`00496080`),
-/// `Animation::PlayGroup` (`00494740`) and `Animation::BlendOut` (`004994f0`).
-const SLOT_VALUE: u32 = 0x0049_1040;
-const CLEAR_GROUP: u32 = 0x0049_6080;
-const PLAY_GROUP: u32 = 0x0049_4740;
 /// The reference's extra data list (`005d43c0`).
 const EXTRA_LIST: u32 = 0x005d_43c0;
 /// `ItemChange::HasModEffectActive_ov2` (`004bda70`, overridable) and
@@ -73,8 +68,6 @@ const HAS_MOD: u32 = 0x004b_da70;
 const CLIP_ROUNDS: u32 = 0x004f_e160;
 /// The clip count's setter (`006ecd40`).
 const SET_COUNT: u32 = 0x006e_cd40;
-/// The weapon's reload group (`0051e2a0`) and the weapon test that shifts it (`004938c0`).
-const RELOAD_GROUP: u32 = 0x0051_e2a0;
 const SHIFTED_GROUP: u32 = 0x0049_38c0;
 /// The `GameSetting`s: the pain timer's delay, the get-hit effect's strength, the rumble's
 /// duration and its two motors' strength.
@@ -108,7 +101,16 @@ pub(super) fn setting(e: &mut Engine, setting: u32) -> u32 {
 
 /// The animation's value in `slot`.
 fn slot_value(e: &mut Engine, anim: u32, slot: u32) -> u32 {
-    e.call(SLOT_VALUE, &args![anim, slot]).u32()
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_1040,
+        crate::animation::anim_object::current_sequence_of_group(
+            e,
+            crate::word_as(anim),
+            crate::word_as(slot)
+        )
+    )
+    .addr()
 }
 
 /// The animation group in `slot` (`004301b0`).
@@ -131,7 +133,16 @@ pub(super) fn group_type(e: &mut Engine, group: u16) -> u32 {
 
 /// `Animation::ClearGroup(group, 0.0)`.
 fn clear_group(e: &mut Engine, anim: u32, group: u32) {
-    e.call(CLEAR_GROUP, &args![anim, group, 0.0f32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6080,
+        crate::animation::anim_object::clear_group(
+            e,
+            crate::word_as(anim),
+            crate::word_as(group),
+            0.0f32
+        )
+    );
 }
 
 /// `Actor::GetAnimGroup(first, 0, 0, 0)`.
@@ -359,9 +370,17 @@ fn clear_groups(e: &mut Engine, actor: u32, anim: u32, current: u32) -> bool {
     clear_group(e, anim, 7);
     if slot_value(e, anim, 0) == 0 {
         let group = anim_group(e, actor, 0);
-        e.call(
-            PLAY_GROUP,
-            &args![anim, u32::from(group), 0u32, u32::MAX, u32::MAX],
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_4740,
+            crate::animation::anim_object::play_group(
+                e,
+                crate::word_as(anim),
+                crate::word_as(u32::from(group)),
+                crate::word_as(0u32),
+                crate::word_as(u32::MAX),
+                crate::word_as(u32::MAX)
+            )
         );
     }
     found
@@ -505,14 +524,16 @@ pub fn trigger_pain(e: &mut Engine, this: Ptr, start_dialogue: u8, show_effect: 
     }
     if typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {
         let object = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-        e.call(
+        typed_call!(
+            crate::task_queue::FAMILY,
             0x0087_b7c0,
-            &args![
-                object,
-                actor,
-                u32::from(start_dialogue),
-                u32::from(show_effect)
-            ],
+            crate::task_queue::interface::task_queue_interface_queue_actor_trigger_pain(
+                e,
+                crate::word_as(object),
+                crate::word_as(actor),
+                crate::word_as(u32::from(start_dialogue)),
+                crate::word_as(u32::from(show_effect))
+            )
         );
         return;
     }
@@ -615,7 +636,15 @@ pub fn is_close_to_ground(e: &mut Engine, this: Ptr, limit: f32) -> bool {
     let node_z = e.mem.u32(vector.wrapping_add(8));
     e.with_stack(0x10, |e, position| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, position));
-        e.call(0x0081_2b00, &args![controller, position]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_2b00,
+            crate::magic::magic_bolt_projectile::bhk_character_controller_get_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(position)
+            )
+        );
         let ground_z = e.mem.u32(position.addr().wrapping_add(8));
         let height = x87_store32(x87_sub(x87_load32(node_z), x87_m32(ground_z)));
         x87_load32(limit.to_bits()) >= x87_load32(height)
@@ -687,12 +716,29 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         if rounds != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change))
             && count != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change))
         {
-            let group_id = e.call(RELOAD_GROUP, &args![weapon, u32::from(flag)]).u32();
+            let group_id = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::forms::FAMILY,
+                0x0051_e2a0,
+                crate::forms::fallout_shared::weapon_byte_plus_b1(
+                    e,
+                    crate::word_as(weapon),
+                    crate::word_as(u32::from(flag))
+                )
+            ))
+            .u32();
             let group = anim_group(e, actor, group_id);
             if group_type(e, group) == group_id {
-                e.call(
-                    PLAY_GROUP,
-                    &args![act, u32::from(group), 1u32, u32::MAX, u32::MAX],
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_4740,
+                    crate::animation::anim_object::play_group(
+                        e,
+                        crate::word_as(act),
+                        crate::word_as(u32::from(group)),
+                        crate::word_as(1u32),
+                        crate::word_as(u32::MAX),
+                        crate::word_as(u32::MAX)
+                    )
                 );
                 let sequence = slot_value(e, act, 4);
                 typed_call!(
@@ -727,7 +773,16 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         };
         e.call(SET_COUNT, &args![change, count]);
         if mode == 1 {
-            let mut group_id = e.call(RELOAD_GROUP, &args![weapon, u32::from(flag)]).u32();
+            let mut group_id = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::forms::FAMILY,
+                0x0051_e2a0,
+                crate::forms::fallout_shared::weapon_byte_plus_b1(
+                    e,
+                    crate::word_as(weapon),
+                    crate::word_as(u32::from(flag))
+                )
+            ))
+            .u32();
             if e.call(SHIFTED_GROUP, &args![weapon]).bool() {
                 group_id = group_id.wrapping_sub(0x17);
             }
@@ -754,9 +809,17 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
                             0u8
                         )
                     );
-                    e.call(
-                        PLAY_GROUP,
-                        &args![act, u32::from(group), 1u32, u32::MAX, u32::MAX],
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_4740,
+                        crate::animation::anim_object::play_group(
+                            e,
+                            crate::word_as(act),
+                            crate::word_as(u32::from(group)),
+                            crate::word_as(1u32),
+                            crate::word_as(u32::MAX),
+                            crate::word_as(u32::MAX)
+                        )
                     );
                     let sequence = slot_value(e, act, 4);
                     typed_call!(

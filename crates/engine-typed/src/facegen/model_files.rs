@@ -54,7 +54,6 @@ const DATA_LOCK: u32 = 0x00a6_7360;
 const DATA_VERTICES: u32 = 0x00a6_7410;
 const DATA_UNLOCK: u32 = 0x00a6_73d0;
 const SET_CONSISTENCY: u32 = 0x00a6_7050;
-const CURSOR_CONSTRUCT: u32 = 0x0053_4550;
 const HAIR_MORPH_APPLY: u32 = 0x0066_2460;
 /// The `double` 0.0.
 const ZERO: u32 = 0x0101_2060;
@@ -279,7 +278,11 @@ pub fn apply_weighted(e: &mut Engine, geometry: u32, weight: f32) {
     }
     e.with_stack(0x10, |e, cursor| {
         let cursor = cursor.addr();
-        e.call(CURSOR_CONSTRUCT, &args![cursor]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4550,
+            crate::cell_refs::tesland::fn_00534550(e, crate::word_as(cursor))
+        );
         let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
         e.call(DATA_VERTICES, &args![data, cursor]);
         typed_call!(

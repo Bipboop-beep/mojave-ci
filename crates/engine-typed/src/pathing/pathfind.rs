@@ -59,7 +59,6 @@ const INFO_ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const TES_GLOBAL: u32 = 0x011d_ea10;
 const WORD_AT_OFFSET_0X34: u32 = 0x005f_36f0;
-const TES_EXTERIOR_CELL_AT: u32 = 0x0045_9470;
 const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
 const U16_ARRAY_ELEMENT: u32 = 0x005e_eda0;
 const SCRATCH_OBJECT_CONSTRUCT: u32 = 0x0069_af30;
@@ -69,8 +68,6 @@ const TRIANGLE_Z_LIMIT: u32 = 0x0106_b158;
 /// Callees of the tangent builders and the profiler.
 const MATRIX_FROM_HEADING: u32 = 0x004a_0c90;
 const POINT3_UNIT_CROSS: u32 = 0x0053_d1a0;
-const POINT3_SUBTRACT_ASSIGN: u32 = 0x0045_78c0;
-const POINT3_UNITIZE_GET_LENGTH: u32 = 0x0045_7910;
 const TANGENT_CROSS_AXIS: u32 = 0x011a_9484;
 const CIRCLE_AXIS_A: u32 = 0x011a_9478;
 const TANGENT_PROBE_DISTANCE: u32 = 0x0103_2adc;
@@ -83,7 +80,6 @@ const LOCATION_CONSTRUCT_FROM_POSITION_AND_WORLDSPACE: u32 = 0x006d_cea0;
 const COVER_REQUEST_CONSTRUCT: u32 = 0x006e_4080;
 const PROFILE_INTERIOR_HALF_WIDTH: u32 = 0x0101_3d84;
 const PROFILE_POINT_SEARCH_RADIUS: u32 = 0x0101_3970;
-const POINT_ARRAY_CONSTRUCT: u32 = 0x006a_65e0;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const PROFILE_MISMATCH_MESSAGE: u32 = 0x0106_cbd0;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
@@ -99,7 +95,6 @@ const SOLUTION_DESTRUCT: u32 = 0x006e_7720;
 /// Callees and data of the unit's concrete arrays.
 const ARRAY_IS_FULL: u32 = 0x0043_8b90;
 const ARRAY_GROWN_CAPACITY: u32 = 0x009a_3910;
-const ARRAY_SHRUNK_CAPACITY: u32 = 0x0086_9600;
 const PATH_ELEMENTS_DESTROY_RANGE: u32 = 0x0072_ba80;
 const PATH_ELEMENTS_COPY: u32 = 0x009a_3b20;
 const PATH_ELEMENTS_REALLOCATE: u32 = 0x009a_3c50;
@@ -1668,7 +1663,15 @@ pub fn loaded_cells_navmeshes(e: &mut Engine, list: Ptr) -> bool {
             );
             let mut index = 0u32;
             while index < count {
-                let cell = e.call(TES_EXTERIOR_CELL_AT, &args![tes, index]).u32();
+                let cell = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_9470,
+                    crate::cell_refs::tes_p2::fn_00459470(
+                        e,
+                        crate::word_as(tes),
+                        crate::word_as(index)
+                    )
+                );
                 if cell != 0 {
                     let navmeshes = typed_call!(
                         crate::multibound::FAMILY,
@@ -2385,7 +2388,11 @@ pub fn build_first_tangent(
             )
         )
         .addr();
-        e.call(POINT3_SUBTRACT_ASSIGN, &args![end, pulled]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_78c0,
+            crate::cell_refs::tes::fn_004578c0(e, crate::word_as(end), crate::word_as(pulled))
+        );
         let to_copy = f.wrapping_sub(0xa4);
         typed_call!(
             FAMILY,
@@ -2530,7 +2537,11 @@ pub fn build_first_tangent(
             super::point::subtract(e, p(target).cast(), p(to_target).cast(), p(start).cast())
         )
         .addr();
-        let length = e.call(POINT3_UNITIZE_GET_LENGTH, &args![to_target]).f32();
+        let length = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7910,
+            crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(to_target))
+        );
         let cosine = typed_call!(
             leaf::FAMILY,
             0x004b_6190,
@@ -2805,7 +2816,15 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
             super::location::mesh(e, p(location).cast(), p(holder))
         );
         let points = f.wrapping_sub(0x40);
-        e.call(POINT_ARRAY_CONSTRUCT, &args![points, count]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_65e0,
+            crate::pathing::navmeshrender::point_array_new(
+                e,
+                crate::word_as(points),
+                crate::word_as(count)
+            )
+        );
         if mode == 2 {
             let mut index = 0u32;
             while index < count {
@@ -3293,7 +3312,11 @@ pub fn path_array_remove(e: &mut Engine, this: Ptr, index: u32, count: u32, shri
             super::search::smoother_array_should_shrink(e, p(this).cast())
         )
     {
-        let new_capacity = e.call(ARRAY_SHRUNK_CAPACITY, &args![this]).u32();
+        let new_capacity = typed_call!(
+            crate::misc_arrays::FAMILY,
+            0x0086_9600,
+            crate::misc_arrays::arrays::fn_00869600(e, crate::word_as(this))
+        );
         let new_buffer = e.vcall(this, 4, &args![new_capacity]).u32();
         let old_buffer = e.mem.u32(this + 4);
         e.call(

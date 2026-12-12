@@ -5,6 +5,9 @@
 //! **Threads.** Shapes are built and streamed on the thread that owns the world: `Threads::Both`
 //! as the family. **Floats.** None of these do float arithmetic; words are moved as words.
 
+use super::blend_controller::enter_scope;
+use super::blend_controller::leave_scope;
+use super::breakable_constraint::store_text;
 use engine_core::ptr::Ptr;
 use engine_core::{args, layout, typed_call, Engine};
 
@@ -31,8 +34,6 @@ const STREAM_READ: u32 = 0x00a6_45b0;
 const STREAM_GET_LINK_OBJECT: u32 = 0x00a6_3430;
 /// `NiGetViewerString` and the string array's resize and store.
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// `kernel32` `InterlockedIncrement` / `InterlockedDecrement` import slots.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -41,9 +42,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const BV_TREE_SHAPE_VTABLE: u32 = 0x0104_dbac;
 const BV_TREE_SHAPE_COUNT: u32 = 0x0126_82cc;
 const BV_TREE_SHAPE_RTTI: u32 = 0x0126_82d0;
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-
 layout! {
     /// `bhkBvTreeShape` (Xbox PDB, 0x14 bytes): a `bhkShape`.
     pub struct BhkBvTreeShape: 0x14 {
@@ -62,19 +60,6 @@ layout! {
         /// `m_shapeCollection` (Xbox PDB): the Havok shape collection.
         0x04 m_shapeCollection: Ptr,
     }
-}
-
-/// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old
-/// value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
 }
 
 /// The container the tree's Havok object answers (virtual `+0x10`), or 0 when `this` or its
@@ -104,21 +89,6 @@ fn wrapped_shape(e: &mut Engine, this: u32) -> u32 {
     e.mem.u32(collection + 8)
 }
 
-/// Stores the string pointer `text` in the string array: grows the array by its grow-by
-/// (`0096ad30`) when the size (`+0xa`) has reached the capacity (`+8`), then stores through
-/// `0096ae90` (array, index = the old size, address of the pointer).
-fn store_text(e: &mut Engine, array: u32, text: u32) {
-    let size = u32::from(e.mem.u16(array + 0xa));
-    if size >= u32::from(e.mem.u16(array + 8)) {
-        let grow_by = u32::from(e.mem.u16(array + 0xe));
-        e.call(STRING_ARRAY_SET_SIZE, &args![array, grow_by + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRING_ARRAY_SET_AT, &args![array, size, slot]);
-    });
-}
-
 /// Calls `CreateCinfo` (virtual `+0xb4`, with the address of a scratch bool) and answers the
 /// Cinfo.
 fn create_cinfo(e: &mut Engine, this: u32) -> Ptr<HkBvTreeShapeCinfo> {
@@ -127,9 +97,6 @@ fn create_cinfo(e: &mut Engine, this: u32) -> Ptr<HkBvTreeShapeCinfo> {
 }
 
 // Typed from 00ca4da0
-/// `bhkBvTreeShape::~bhkBvTreeShape` (Xbox PDB): sets the vtable, runs `Kill` (`00c876a0`),
-/// lowers the object counter (`012682cc`) and runs the `bhkShape` destructor body
-/// (`00c84c50`).
 pub fn bhk_bv_tree_shape_destructor(e: &mut Engine, this: Ptr<BhkBvTreeShape>) {
     e.mem.set_u32(this.addr(), BV_TREE_SHAPE_VTABLE);
     e.call(SERIALIZABLE_KILL, &args![this]);
@@ -139,9 +106,6 @@ pub fn bhk_bv_tree_shape_destructor(e: &mut Engine, this: Ptr<BhkBvTreeShape>) {
 }
 
 // Typed from 00ca4e10
-/// `bhkBvTreeShape::CopyCinfo` (engine map name), `(cinfo)`: the base `bhkShape::CopyCinfo`
-/// (`00c84e20`), then the Cinfo's shape collection (`+4`) is the tree's container minus
-/// 0x10, or 0 when the object or its Havok object is null or the container is null.
 pub fn bhk_bv_tree_shape_copy_cinfo(
     e: &mut Engine,
     this: Ptr<BhkBvTreeShape>,
@@ -162,12 +126,6 @@ pub fn bhk_bv_tree_shape_copy_cinfo(
 }
 
 // Typed from 00ca4e50
-/// `bhkBvTreeShape::CopyMembers` (engine map name), `(clone, process)`: takes the Cinfo
-/// (`CreateCinfo`, virtual `+0xb4`); if its shape collection is set and wraps a shape (`+8`)
-/// that answers false to `CanShare(process)` (virtual `+0xd0`), the Cinfo's collection
-/// becomes the Havok object (`+8`) of that shape's clone (virtual `+0x48`, 0 when the clone
-/// is null). Then the base `bhkShape::CopyMembers` (`00c84df0`) with `(this, clone,
-/// process)`.
 pub fn bhk_bv_tree_shape_copy_members(
     e: &mut Engine,
     this: Ptr<BhkBvTreeShape>,
@@ -192,8 +150,6 @@ pub fn bhk_bv_tree_shape_copy_members(
 }
 
 // Typed from 00ca4ec0
-/// `bhkBvTreeShape::LoadBinary` (engine map name): reads from the stream (`00a645b0`), runs
-/// `bhkShape::LoadBinary` (`00c84d00`), then clears the Cinfo's shape collection.
 pub fn bhk_bv_tree_shape_load_binary(e: &mut Engine, this: Ptr<BhkBvTreeShape>, stream: Ptr) {
     e.call(STREAM_READ, &args![stream]);
     e.call(SHAPE_LOAD_BINARY, &args![this, stream]);
@@ -202,9 +158,6 @@ pub fn bhk_bv_tree_shape_load_binary(e: &mut Engine, this: Ptr<BhkBvTreeShape>, 
 }
 
 // Typed from 00ca4f00
-/// `bhkBvTreeShape::LinkObject` (engine map name): takes the Cinfo, stores into its shape
-/// collection the Havok object (`+8`) of the next linked object the stream hands out
-/// (`00a63430`, when not null), then runs `bhkShape::LinkObject` (`00c84cc0`).
 pub fn bhk_bv_tree_shape_link_object(e: &mut Engine, this: Ptr<BhkBvTreeShape>, stream: Ptr) {
     let cinfo = create_cinfo(e, this.addr());
     let linked = e.call(STREAM_GET_LINK_OBJECT, &args![stream]).u32();
@@ -220,10 +173,6 @@ pub fn bhk_bv_tree_shape_link_object(e: &mut Engine, this: Ptr<BhkBvTreeShape>, 
 }
 
 // Typed from 00ca4f40
-/// `bhkBvTreeShape::RegisterStreamables` (engine map name; a `bool` in the Xbox PDB):
-/// registers the wrapped shape (virtual `+0x54` on it) when there is one, then the base
-/// registration (`00aa0ad0`), whose answer it answers (the exe ends on that call and leaves
-/// its `EAX`).
 pub fn bhk_bv_tree_shape_register_streamables(
     e: &mut Engine,
     this: Ptr<BhkBvTreeShape>,
@@ -237,8 +186,6 @@ pub fn bhk_bv_tree_shape_register_streamables(
 }
 
 // Typed from 00ca4f80
-/// `bhkBvTreeShape::SaveBinary` (engine map name): calls the stream's virtual `+0x30` with
-/// the wrapped shape (0 when there is none), then `bhkShape::SaveBinary` (`00c84d50`).
 pub fn bhk_bv_tree_shape_save_binary(e: &mut Engine, this: Ptr<BhkBvTreeShape>, stream: Ptr) {
     let wrapped = wrapped_shape(e, this.addr());
     e.vcall(stream.addr(), 0x30, &args![wrapped]);
@@ -246,8 +193,6 @@ pub fn bhk_bv_tree_shape_save_binary(e: &mut Engine, this: Ptr<BhkBvTreeShape>, 
 }
 
 // Typed from 00ca4fd0
-/// `bhkBvTreeShape::BuildDisplayGeometry` (engine map name), two words: forwards both to the
-/// wrapped shape's virtual `+0xd4` when there is one (a tail jump), else does nothing.
 pub fn bhk_bv_tree_shape_build_display_geometry(
     e: &mut Engine,
     this: Ptr<BhkBvTreeShape>,
@@ -261,8 +206,6 @@ pub fn bhk_bv_tree_shape_build_display_geometry(
 }
 
 // Typed from 00ca5010
-/// `bhkBvTreeShape::DestroyDisplayGeometry` (engine map name): the wrapped shape's virtual
-/// `+0xd8` when there is one (a tail jump).
 pub fn bhk_bv_tree_shape_destroy_display_geometry(e: &mut Engine, this: Ptr<BhkBvTreeShape>) {
     let wrapped = wrapped_shape(e, this.addr());
     if wrapped != 0 {
@@ -271,9 +214,6 @@ pub fn bhk_bv_tree_shape_destroy_display_geometry(e: &mut Engine, this: Ptr<BhkB
 }
 
 // Typed from 00ca5040
-/// `bhkBvTreeShape::CanShare` (engine map name), `(other)`: the wrapped shape's virtual
-/// `+0xd0` with `other` when there is one (a tail jump, its answer returned), else the base
-/// `bhkShape::CanShare` (`00c84ec0`).
 pub fn bhk_bv_tree_shape_can_share(e: &mut Engine, this: Ptr<BhkBvTreeShape>, other: Ptr) -> u8 {
     let wrapped = wrapped_shape(e, this.addr());
     if wrapped != 0 {
@@ -283,9 +223,6 @@ pub fn bhk_bv_tree_shape_can_share(e: &mut Engine, this: Ptr<BhkBvTreeShape>, ot
 }
 
 // Typed from 00ca5080
-/// Releases the wrapped shape (unconfirmed name; `Link` calls it): inside the
-/// `TLS + 0x2b4 = 0x10` scope, `InterlockedDecrement` of the wrapped shape's reference count
-/// (`+4`) and, when that reaches 0, its virtual `+4` (`DeleteThis`).
 pub fn fn_00ca5080(e: &mut Engine, this: Ptr<BhkBvTreeShape>) {
     let scope = enter_scope(e);
     let wrapped = wrapped_shape(e, this.addr());
@@ -296,10 +233,6 @@ pub fn fn_00ca5080(e: &mut Engine, this: Ptr<BhkBvTreeShape>) {
 }
 
 // Typed from 00ca5130
-/// `bhkBvTreeShape::Link` (Xbox PDB `Link`, virtual `+0x90`), one word of which the low byte
-/// is tested: when set, the wrapped shape (if there is one) gets `InterlockedIncrement` on
-/// its reference count (`+4`); when clear, `00ca5080` releases it. Then the base
-/// `bhkShape::Link` (`00c84e50`) with the same word.
 pub fn bhk_bv_tree_shape_link(e: &mut Engine, this: Ptr<BhkBvTreeShape>, link: u32) {
     if link & 0xff != 0 {
         let wrapped = wrapped_shape(e, this.addr());
@@ -313,10 +246,6 @@ pub fn bhk_bv_tree_shape_link(e: &mut Engine, this: Ptr<BhkBvTreeShape>, link: u
 }
 
 // Typed from 00ca5190
-/// `bhkBvTreeShape::GetViewerStrings` (Xbox PDB): inside the `TLS + 0x2b4 = 0x10` scope,
-/// the base strings (`00c851c0`), the class name (`NiGetViewerString` of the first word of
-/// the RTTI at `012682d0`) stored in the string array, then the wrapped shape's virtual
-/// `+0x60` with the array when there is one.
 pub fn bhk_bv_tree_shape_get_viewer_strings(
     e: &mut Engine,
     this: Ptr<BhkBvTreeShape>,

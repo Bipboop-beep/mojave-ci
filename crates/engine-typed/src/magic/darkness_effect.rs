@@ -9,33 +9,24 @@
 //! **Floats.** Every x87 step is computed at the running thread's precision (engine-core's x87
 //! helpers), each stored as a float where the exe stores one.
 
+use super::calm_effect::target_actor;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_div, x87_load32, x87_quiet_bits, x87_store32, x87_sub};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `operator new` (`00401000`, cdecl: size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `0082ba60` (thiscall: three words; unnamed): the `ValueModifierEffect` constructor.
 const VALUE_MODIFIER_EFFECT_CONSTRUCTOR: u32 = 0x0082_ba60;
 /// `DarknessEffect`'s vtable (stored by its constructor).
 const DARKNESS_EFFECT_VTABLE: u32 = 0x0107_9d2c;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`).
-const MAGIC_TARGET_GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
-/// `0059bb30` (thiscall): the effect's target (+0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `ValueModifierEffect::Start` (`0082c000`).
 const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
 /// `ValueModifierEffect::Finish` (`0082c810`).
 const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 /// `ValueModifierEffect::FinishInitLoadGame` (`0082cd10`, thiscall: one word).
 const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
-/// `004534f0` (thiscall: one word; unnamed, `tes`): the base `Revert`.
-const BASE_REVERT: u32 = 0x0045_34f0;
 /// `BSShaderManager::RecursiveSetForcedDarkness` (`00b55b00`, cdecl: node, `float`).
 const RECURSIVE_SET_FORCED_DARKNESS: u32 = 0x00b5_5b00;
-/// `0043fcd0` (thiscall on the actor, returns a node; unnamed, `modelloader`).
-const ACTOR_NODE: u32 = 0x0043_fcd0;
 /// `100.0` (`double`, `01017a40`).
 const HUNDRED: u32 = 0x0101_7a40;
 /// `0.0` (`double`, `01012060`).
@@ -78,17 +69,6 @@ fn darken(e: &mut Engine, this: u32, actor: u32) {
     );
 }
 
-/// The effect's target as an actor (`00822b40` of `0059bb30`), null without a target.
-fn target_actor(e: &mut Engine, this: u32) -> u32 {
-    if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
-        0
-    } else {
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
-        e.call(MAGIC_TARGET_GET_TARGET_AS_ACTOR, &args![target])
-            .u32()
-    }
-}
-
 // Typed from 0080c460
 /// Unnamed (`darknesseffect`; thiscall, three words): the `DarknessEffect` constructor:
 /// the `ValueModifierEffect` part (`0082ba60` with the three words), then its vtable;
@@ -107,7 +87,12 @@ pub fn fn_0080c460(e: &mut Engine, this: Ptr, caster: u32, spell: u32, item: u32
 /// `0080c460` with the caster +0x28, spell +8 and effect item +0xc; null when the
 /// allocation fails), given this effect's data through `CopyData` (slot +0x44); returns it.
 pub fn darkness_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x4cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     let copy = if block == 0 {
         0
     } else {
@@ -126,8 +111,6 @@ pub fn darkness_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0080c570
-/// `DarknessEffect::Start` (Xbox PDB): `ValueModifierEffect::Start`, then the target
-/// actor's 3D gets its darkness.
 pub fn darkness_effect_start(e: &mut Engine, this: Ptr) {
     let actor = target_actor(e, this.addr());
     e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
@@ -135,8 +118,6 @@ pub fn darkness_effect_start(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0080c650
-/// `DarknessEffect::Finish` (Xbox PDB): `ValueModifierEffect::Finish`, then the target
-/// actor's 3D gets its darkness again.
 pub fn darkness_effect_finish(e: &mut Engine, this: Ptr) {
     e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
     let actor = target_actor(e, this.addr());
@@ -147,7 +128,12 @@ pub fn darkness_effect_finish(e: &mut Engine, this: Ptr) {
 /// Unnamed (`darknesseffect`; cdecl, three words): a new 0x4c-byte `DarknessEffect`
 /// (`0080c460` with the three words; null when the allocation fails).
 pub fn fn_0080c730(e: &mut Engine, caster: u32, spell: u32, item: u32) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x4cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     if block == 0 {
         0
     } else {
@@ -160,17 +146,26 @@ pub fn fn_0080c730(e: &mut Engine, caster: u32, spell: u32, item: u32) -> u32 {
 }
 
 // Typed from 0080c7b0
-/// `DarknessEffect::FinishInitLoadGame` (Xbox PDB; the word is the actor):
-/// `ValueModifierEffect::FinishInitLoadGame`, then the actor's node (`0043fcd0`), when set,
-/// gets its darkness.
 pub fn darkness_effect_finish_init_load_game(e: &mut Engine, this: Ptr, actor: u32) {
     e.call(
         VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME,
         &args![this, actor],
     );
     let darkness = darkness(e, this.addr(), actor);
-    if e.call(ACTOR_NODE, &args![actor]).u32() != 0 {
-        let node = e.call(ACTOR_NODE, &args![actor]).u32();
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_fcd0,
+        crate::dispatch::scene::reference_3d(e, crate::word_as(actor))
+    )
+    .addr()
+        != 0
+    {
+        let node = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_fcd0,
+            crate::dispatch::scene::reference_3d(e, crate::word_as(actor))
+        )
+        .addr();
         e.call(
             RECURSIVE_SET_FORCED_DARKNESS,
             &args![node, x87_quiet_bits(darkness)],
@@ -179,12 +174,26 @@ pub fn darkness_effect_finish_init_load_game(e: &mut Engine, this: Ptr, actor: u
 }
 
 // Typed from 0080c850
-/// `DarknessEffect::Revert` (Xbox PDB; the word is the actor): the base revert
-/// (`004534f0`), then the actor's node (`0043fcd0`), when set, gets darkness 1.0.
 pub fn darkness_effect_revert(e: &mut Engine, this: Ptr, actor: u32) {
-    e.call(BASE_REVERT, &args![this, actor]);
-    if e.call(ACTOR_NODE, &args![actor]).u32() != 0 {
-        let node = e.call(ACTOR_NODE, &args![actor]).u32();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(this), crate::word_as(actor))
+    );
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_fcd0,
+        crate::dispatch::scene::reference_3d(e, crate::word_as(actor))
+    )
+    .addr()
+        != 0
+    {
+        let node = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_fcd0,
+            crate::dispatch::scene::reference_3d(e, crate::word_as(actor))
+        )
+        .addr();
         e.call(RECURSIVE_SET_FORCED_DARKNESS, &args![node, 1.0f32]);
     }
 }

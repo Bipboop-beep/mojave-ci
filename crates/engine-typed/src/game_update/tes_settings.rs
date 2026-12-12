@@ -54,8 +54,6 @@ const SETTING_DESTRUCT: u32 = 0x0040_4950;
 /// The INI setting collection's singleton getter and constructor.
 const INI_COLLECTION_INSTANCE: u32 = 0x0044_f560;
 const INI_COLLECTION_CONSTRUCT: u32 = 0x0044_f600;
-/// The renderer setting collection's destructor body, singleton and size.
-const COLLECTION_DESTRUCT: u32 = 0x0087_7a10;
 const RENDERER_COLLECTION_INSTANCE: u32 = 0x011f_35a4;
 const RENDERER_COLLECTION_SIZE: u32 = 0x114;
 /// A collection's slots that add (+4) and remove (+8) a setting.
@@ -349,5 +347,9 @@ pub fn renderer_collection_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0045d240
 /// `thiscall`: the renderer setting collection's destructor body `00877a10`; EAX keeps its answer.
 pub fn renderer_collection_destruct(e: &mut Engine, this: Ptr) {
-    e.call(COLLECTION_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0087_7a10,
+        crate::main_unit::main_p2::fn_00877a10(e, crate::word_as(this))
+    );
 }

@@ -89,12 +89,8 @@ const NODE_SCRAP_ARRAY_VTABLE: u32 = 0x0106_b674;
 /// The vtable `006a8a00` / `006a85b0` set (`BSSimpleArray` of A* node pointers).
 const NODE_ARRAY_VTABLE: u32 = 0x0106_b688;
 
-/// `00401030(p)` (cdecl): frees a block through the memory manager.
-const FREE: u32 = 0x0040_1030;
 /// `00501e50(lock)`: `DoorLock::~DoorLock` (map name).
 const DOOR_LOCK_DESTRUCT: u32 = 0x0050_1e50;
-/// `0048_3710(this)`: the destructor the `AStarSearch` destructor runs on its node map and queue.
-const MEMBER_DESTRUCT_483710: u32 = 0x0048_3710;
 /// `00982610(heap)`: the node heap's destructor.
 const NODE_HEAP_DESTRUCT: u32 = 0x0098_2610;
 /// `0052ce20(queue, fitness)`: sets the queue's maximum fitness.
@@ -103,10 +99,6 @@ const QUEUE_SET_MAX_FITNESS: u32 = 0x0052_ce20;
 const SCRAP_HEAP_CONSTRUCT: u32 = 0x00aa_5410;
 /// `00aa42e0(manager)`: the thread's scrap heap.
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
-/// `00401020()`: the memory manager singleton.
-const MEMORY_MANAGER: u32 = 0x0040_1020;
-/// `00b00a00()`: `BSTaskletManager::QInstance` (map name).
-const TASKLET_MANAGER: u32 = 0x00b0_0a00;
 /// `0040fca0(milliseconds)` (cdecl): sleeps (through the import at `00fdf104`).
 const SLEEP: u32 = 0x0040_fca0;
 /// `00996800(map)`: empties the node map.
@@ -117,12 +109,8 @@ const NODE_MAP_BUCKET: u32 = 0x0099_6840;
 const REALLOCATE_NODES: u32 = 0x009a_3c50;
 /// `0072ba80(array, first, count)`: destroys `count` elements.
 const DESTROY_ELEMENTS: u32 = 0x0072_ba80;
-/// `004f5d90(node, heuristic)`: stores the A* node's heuristic.
-const NODE_SET_HEURISTIC: u32 = 0x004f_5d90;
 const RADIUS_SETTING: u32 = 0x011d_6ef0;
 const FIND_PREDICATE: u32 = 0x009a_3830;
-/// `0073cb80(request)`: the request's `bCantOpenDoors` (`+0x98`).
-const REQUEST_CANT_OPEN_DOORS: u32 = 0x0073_cb80;
 /// `0057b460(door)`: a test on the door reference; a door that passes cannot be crossed when
 /// the request does not ignore locks.
 const DOOR_TEST_57B460: u32 = 0x0057_b460;
@@ -136,8 +124,6 @@ const IS_MINIMAL_USE: u32 = 0x0051_8000;
 const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 /// `004e44f0(&value, minimum, maximum)` (cdecl): `BSWrap` (map name).
 const BS_WRAP: u32 = 0x004e_44f0;
-/// `005330e0(&value, minimum, maximum)` (cdecl): clamps the float in place.
-const CLAMP: u32 = 0x0053_30e0;
 /// `007cb2e0(array, &item)`: appends the word at `item` to the array.
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 
@@ -169,15 +155,6 @@ const PI_FLOAT: u32 = 0x0102_b3c8;
 const MINUS_PI_FLOAT: u32 = 0x0106_b648;
 /// A `float` in `.data` that scales the turn penalty (`0119cdf8`).
 const TURN_PENALTY_SCALE: u32 = 0x0119_cdf8;
-
-/// The local array and pointer the search start fills from the high-level solution:
-/// `0042f7d0(this, count)` (constructor), `0042fb00(this)` (constructor), `0042f4c0(this,
-/// &value)` (assignment), `0042fa40(this)` and `0042f830(this)` (destructors).
-const LOCAL_ARRAY_CONSTRUCT: u32 = 0x0042_f7d0;
-const LOCAL_POINTER_CONSTRUCT: u32 = 0x0042_fb00;
-const LOCAL_POINTER_ASSIGN: u32 = 0x0042_f4c0;
-const LOCAL_POINTER_DESTRUCT: u32 = 0x0042_fa40;
-const LOCAL_ARRAY_DESTRUCT: u32 = 0x0042_f830;
 
 // Typed from 006a78f0
 /// `PathingRequest::fCenterRadius` (`+0x78`, Xbox PDB) as `FLD` leaves it.
@@ -267,7 +244,11 @@ pub fn static_avoid_array_deleting_dtor(
 ) -> Ptr<SimpleArray> {
     typed_call!(FAMILY, 0x006a_7f90, static_avoid_array_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -367,7 +348,11 @@ pub fn node_array_deleting_dtor(
 ) -> Ptr<SimpleArray> {
     typed_call!(FAMILY, 0x006a_85b0, node_array_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -395,7 +380,11 @@ pub fn scrap_array_deleting_dtor(
 ) -> Ptr<SimpleArray> {
     typed_call!(FAMILY, 0x006a_8600, scrap_array_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -405,13 +394,15 @@ pub fn scrap_array_deleting_dtor(
 /// destroyed.
 pub fn search_dtor(e: &mut Engine, this: Ptr<NavMeshSearch>) {
     e.mem.set_u32(this.addr(), A_STAR_SEARCH_VTABLE);
-    e.call(
-        MEMBER_DESTRUCT_483710,
-        &args![this.addr().wrapping_add(0x1ff4)],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this.addr().wrapping_add(0x1ff4)))
     );
-    e.call(
-        MEMBER_DESTRUCT_483710,
-        &args![this.addr().wrapping_add(0x14)],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this.addr().wrapping_add(0x14)))
     );
     e.call(NODE_HEAP_DESTRUCT, &args![this.addr().wrapping_add(4)]);
 }
@@ -426,7 +417,11 @@ pub fn search_deleting_dtor(
 ) -> Ptr<NavMeshSearch> {
     typed_call!(FAMILY, 0x006a_7bc0, search_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -450,7 +445,11 @@ pub fn nav_search_deleting_dtor(
 ) -> Ptr<NavMeshSearch> {
     typed_call!(FAMILY, 0x006a_6b00, nav_search_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -462,7 +461,12 @@ pub fn nav_search_deleting_dtor(
 pub fn scrap_array_new(e: &mut Engine, this: Ptr<SimpleArray>) -> Ptr<SimpleArray> {
     typed_call!(FAMILY, 0x006a_8a00, array_new(e, this));
     e.set(this, SimpleArray::vtable, NODE_SCRAP_ARRAY_VTABLE);
-    let manager = e.call(MEMORY_MANAGER, &args![]).u32();
+    let manager = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1020,
+        crate::draw_f::memory::memory_manager(e)
+    )
+    .addr();
     let heap = e.call(GET_THREAD_SCRAP_HEAP, &args![manager]).u32();
     e.mem.set_u32(this.addr().wrapping_add(0x10), heap);
     typed_call!(
@@ -542,8 +546,6 @@ pub fn queue_add_node(e: &mut Engine, this: Ptr<AStarQueue>, node: Ptr<AStarNode
 }
 
 // Typed from 006a7c40
-/// Resets the search: empties the node map and the queue and forgets the best, last and start
-/// nodes.
 pub fn search_reset(e: &mut Engine, this: Ptr<NavMeshSearch>) {
     e.call(NODE_MAP_CLEAR, &args![this.addr().wrapping_add(0x14)]);
     typed_call!(
@@ -670,7 +672,11 @@ pub fn search(
     links: Ptr,
     allow_partial: bool,
 ) -> bool {
-    let manager = e.call(TASKLET_MANAGER, &args![]).u32();
+    let manager = typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0a00,
+        crate::archives::tasklets::q_instance(e)
+    );
     let thread = typed_call!(
         crate::dispatch::FAMILY,
         0x0040_fc90,
@@ -778,10 +784,6 @@ pub fn search_loop(e: &mut Engine, this: Ptr<NavMeshSearch>) -> Ptr<AStarNode> {
 }
 
 // Typed from 006a8290
-/// Builds the path that ends at `last`: counts the nodes up the parent chain, sizes `nodes`
-/// (0x14-byte node data) to that count and `links` (12-byte links) to one less, then fills them
-/// backwards, each node's data and, except for the first node, its parent link. Returns false for
-/// a null `last`.
 #[allow(clippy::cast_sign_loss)] // the count is at least one here.
 pub fn build_path(
     e: &mut Engine,
@@ -994,9 +996,6 @@ fn scale<R: Real>(value: f32, factor: f64) -> f32 {
 }
 
 // Typed from 006a6ef0
-/// `NavMeshSearch::SetNodeData` (Xbox PDB): stores the navmesh, the triangle and the triangle's
-/// centre in the A* node, and sets its heuristic to 0.01 times the distance from that centre to
-/// the goal node's centre.
 pub fn set_node_data(
     e: &mut Engine,
     this: Ptr<NavMeshSearch>,
@@ -1047,7 +1046,15 @@ pub fn set_node_data(
     } else {
         scale::<f64>(distance, factor)
     };
-    e.call(NODE_SET_HEURISTIC, &args![node, heuristic.to_bits()]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_5d90,
+        crate::forms::region::set_second_float(
+            e,
+            crate::word_as(node),
+            crate::word_as(heuristic.to_bits())
+        )
+    );
     e.mem.free(scratch);
     e.mem.free(center);
 }
@@ -1276,7 +1283,12 @@ fn connect_edge<R: Real>(
         0x0069_1140,
         super::navmesh::has_flags(e, record, TRIANGLE_DOOR_FLAG)
     ) {
-        if e.call(REQUEST_CANT_OPEN_DOORS, &args![request]).u8() != 0 {
+        if typed_call!(
+            crate::interface::FAMILY,
+            0x0073_cb80,
+            crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(request))
+        ) != 0
+        {
             return;
         }
         let info = typed_call!(
@@ -1537,7 +1549,16 @@ fn connect_edge<R: Real>(
     let scale_value = float_global(e, EDGE_WIDTH_SCALE);
     let ratio = store(R::ONE - load::<R>(width) / load::<R>(scale_value));
     e.mem.set_f32(l.ratio, ratio);
-    e.call(CLAMP, &args![l.ratio, 0.0f32.to_bits(), 1.0f32.to_bits()]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0053_30e0,
+        crate::game_update::image_space::clamp(
+            e,
+            crate::word_as(l.ratio),
+            0.0f32.to_bits(),
+            1.0f32.to_bits()
+        )
+    );
     let ratio = e.mem.f32(l.ratio);
     let half = e.global::<f64>(HALF);
     let half_r: R = R::narrow(half);
@@ -1766,7 +1787,15 @@ pub fn run_search(
             0x0044_ddc0,
             leaf::word_at_8(e, high_level_solution)
         );
-        e.call(LOCAL_ARRAY_CONSTRUCT, &args![infos, count]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_f7d0,
+            crate::extra_data::arrays::navmesh_array_with(
+                e,
+                crate::word_as(infos),
+                crate::word_as(count)
+            )
+        );
         let mut index = 0u32;
         while index
             < typed_call!(
@@ -1775,7 +1804,11 @@ pub fn run_search(
                 leaf::word_at_8(e, high_level_solution)
             )
         {
-            e.call(LOCAL_POINTER_CONSTRUCT, &args![pointer]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_fb00,
+                crate::extra_data::arrays::navmesh_ptr_null(e, crate::word_as(pointer))
+            );
             let element = typed_call!(
                 FAMILY,
                 0x006a_7ad0,
@@ -1792,12 +1825,28 @@ pub fn run_search(
                     0x0087_7a30,
                     leaf::array_element(e, infos, index)
                 );
-                e.call(LOCAL_POINTER_ASSIGN, &args![slot, pointer]);
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_f4c0,
+                    crate::extra_data::arrays::element_assign(
+                        e,
+                        crate::word_as(slot),
+                        crate::word_as(pointer)
+                    )
+                );
             }
-            e.call(LOCAL_POINTER_DESTRUCT, &args![pointer]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_fa40,
+                crate::extra_data::arrays::navmesh_ptr_drop(e, crate::word_as(pointer))
+            );
             index += 1;
         }
-        e.call(LOCAL_ARRAY_DESTRUCT, &args![infos]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_f830,
+            crate::extra_data::arrays::navmesh_array_drop(e, crate::word_as(infos))
+        );
         e.mem.free(pointer);
         e.mem.free(infos);
     }

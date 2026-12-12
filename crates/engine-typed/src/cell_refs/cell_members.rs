@@ -109,7 +109,6 @@ const SLOT_QUERY_LINKED: u32 = 0xc;
 /// The data handler (a global), its object at +0x624 (`thiscall(handler)`), that object's slots 8
 /// and 0x18 (`(data)`), and the slots 0x2c and 0x28 of what they answer.
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
-const DATA_HANDLER_GROUPS: u32 = 0x0074_0940;
 const SLOT_GROUP_KIND_0: u32 = 8;
 const SLOT_GROUP_KIND_1: u32 = 0x18;
 const SLOT_TESTED_KIND_0: u32 = 0x2c;
@@ -336,7 +335,11 @@ fn data_passes_query(e: &mut Engine, data: u32, query: u32) -> bool {
         && e.vcall(query, SLOT_QUERY_KIND, &args![]).u32() == 0
     {
         let handler = e.global::<u32>(DATA_HANDLER_POINTER);
-        let groups = e.call(DATA_HANDLER_GROUPS, &args![handler]).u32();
+        let groups = typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0940,
+            crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler))
+        );
         let group = e.vcall(groups, SLOT_GROUP_KIND_0, &args![data]).u32();
         let tested = e.vcall(group, SLOT_TESTED_KIND_0, &args![]).u32();
         return typed_call!(
@@ -351,7 +354,11 @@ fn data_passes_query(e: &mut Engine, data: u32, query: u32) -> bool {
         && e.vcall(query, SLOT_QUERY_KIND, &args![]).u32() == 1
     {
         let handler = e.global::<u32>(DATA_HANDLER_POINTER);
-        let groups = e.call(DATA_HANDLER_GROUPS, &args![handler]).u32();
+        let groups = typed_call!(
+            crate::interface::FAMILY,
+            0x0074_0940,
+            crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler))
+        );
         let group = e.vcall(groups, SLOT_GROUP_KIND_1, &args![data]).u32();
         let linked_id = if e.vcall(query, SLOT_QUERY_LINKED, &args![]).u32() != 0 {
             let linked = e.vcall(query, SLOT_QUERY_LINKED, &args![]).u32();

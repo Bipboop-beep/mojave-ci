@@ -8,6 +8,9 @@
 //! on the Havok threads: [`Threads::Both`] as the family. **Floats.** The cinfo scale copies go
 //! through the x87 (`FLD`/`FSTP`) and multiply with the exe's SSE single-precision `MULSS`.
 
+use super::actions::count_up;
+use super::actions::enter_scope;
+use super::blend::transfer;
 use engine_core::ptr::Ptr;
 use engine_core::sse;
 use engine_core::x87::x87_quiet;
@@ -15,27 +18,6 @@ use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// Per-thread word (`TLS + 0x2b4`) that the allocating functions set to 0x10 around their work.
-const SCOPE_WORD: u32 = 0x2b4;
-
-/// Sets the allocation-scope word to 0x10 and returns its address and old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-fn count_up(e: &mut Engine, counter: u32) {
-    let value: u32 = e.global(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
-/// `hkMemoryRouter` lookup (`00c85750`): its `+0x10` is the allocator whose slot `+4`
-/// allocates `(bytes)` and whose slot `+0x10` frees `(pointer, bytes)`.
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-/// The game heap's allocator (`00aa13e0`, cdecl `(size)`).
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 /// `MemoryManager` allocation (`00aa3e40`) and free (`00aa4060`): `this` = the manager at
 /// `011f6238`.
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -50,16 +32,9 @@ const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
 // ---- bhkBallAndSocketConstraint ----
 
-/// `bhkConstraint` functions (Xbox PDB): destructor, `CopyMembers` (`(this, clone, process)`)
-/// and `CopyCinfo` (`(this, cinfo)`).
-const CONSTRAINT_DESTRUCTOR: u32 = 0x00c8_9640;
-const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
-const CONSTRAINT_COPY_CINFO: u32 = 0x00c8_9c80;
 /// `hkConstraintCinfo` functions (Xbox PDB): `CloneData` (`(this, data, cinfo)`),
 /// `LoadBinary` and `SaveBinary` (`(this, stream)`).
 const CONSTRAINT_CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
-const CONSTRAINT_CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
-const CONSTRAINT_CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
 /// `hkpBallAndSocketConstraintData::hkpBallAndSocketConstraintData` (Xbox PDB; `this` = the
 /// block).
 const BALL_AND_SOCKET_DATA_CONSTRUCT: u32 = 0x00d5_4290;
@@ -75,7 +50,11 @@ const VTABLE_CINFO_BLOCK: u32 = 0x010c_8cc8;
 /// The inlined `new bhkBallAndSocketConstraint`: a 0x10-byte block from the game heap, the
 /// base constructors and the two counters; 0 when the allocation fails.
 fn construct_constraint(e: &mut Engine) -> u32 {
-    let object = e.call(HEAP_ALLOCATE, &args![0x10u32]).u32();
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x10u32)
+    );
     if object == 0 {
         return 0;
     }
@@ -91,7 +70,11 @@ fn construct_constraint(e: &mut Engine) -> u32 {
 /// A 0x50-byte `hkpBallAndSocketConstraintData` from the Havok allocator (memory-size word at
 /// `+4` = 0x50), constructed by `00d54290`.
 fn new_constraint_data(e: &mut Engine) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![0x50u32]).u32();
     e.mem.set_u16(block + 4, 0x50);
@@ -99,22 +82,19 @@ fn new_constraint_data(e: &mut Engine) -> u32 {
 }
 
 // Typed from 00cc9640
-/// `bhkBallAndSocketConstraint::~bhkBallAndSocketConstraint` (Xbox PDB): stores the class
-/// vtable, runs `Kill` (`00c876a0`), decrements the class counter and runs the
-/// `bhkConstraint` destructor (`00c89640`).
 pub fn bhk_ball_and_socket_constraint_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CLASS);
     e.call(KILL, &args![this]);
     let count: u32 = e.global(COUNT_CLASS);
     e.set_global(COUNT_CLASS, count.wrapping_sub(1));
-    e.call(CONSTRAINT_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_9640,
+        crate::havok::bhk_constraint::bhk_constraint_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cc96b0
-/// `hkBallAndSocketConstraintCinfo::ApplyScale` (Xbox PDB), cdecl `(scale, cinfo)` with the
-/// scale as a float word: when `cinfo` is not 0 and the scale is not equal to 1.0 (a NaN
-/// scale is not equal), multiplies the two vectors of four floats at `cinfo + 0x20` and
-/// `cinfo + 0x30` by the scale. The exe uses aligned 16-byte loads and stores.
 pub fn hk_ball_and_socket_constraint_cinfo_apply_scale(e: &mut Engine, scale: u32, cinfo: Ptr) {
     if cinfo.addr() == 0 {
         return;
@@ -131,19 +111,11 @@ pub fn hk_ball_and_socket_constraint_cinfo_apply_scale(e: &mut Engine, scale: u3
 }
 
 // Typed from 00cc9700
-/// Unnamed (cdecl, no arguments): `new bhkBallAndSocketConstraint`, 0 when the heap returns 0.
 pub fn fn_00cc9700(e: &mut Engine) -> u32 {
     construct_constraint(e)
 }
 
 // Typed from 00cc9790
-/// `hkBallAndSocketConstraintCinfo::CloneData` (Xbox PDB) with the allocation scope word set
-/// to 0x10: `data` is the destination (a new 0x50-byte `hkpBallAndSocketConstraintData`,
-/// `00d54290`, when it is 0); copies the two vectors at `+0x20` and `+0x30` of the data
-/// block held at `this + 4` into it, scales them by the float at `info + 0x10`
-/// (`FLD`/`FSTP` copy; [`hk_ball_and_socket_constraint_cinfo_apply_scale`] unless it equals
-/// 1.0) and answers what `hkConstraintCinfo::CloneData` (`00c8a1b0`) answers on
-/// `(this, data, info)`.
 pub fn hk_ball_and_socket_constraint_cinfo_clone_data(
     e: &mut Engine,
     this: Ptr,
@@ -181,9 +153,6 @@ pub fn hk_ball_and_socket_constraint_cinfo_clone_data(
 }
 
 // Typed from 00cc9890
-/// `hkBallAndSocketConstraintCinfo::CreateData` (Xbox PDB) with the allocation scope word set
-/// to 0x10: when `this + 4` is 0, builds a 0x50-byte `hkpBallAndSocketConstraintData`
-/// (`00d54290`) there. Answers 0x50.
 pub fn hk_ball_and_socket_constraint_cinfo_create_data(e: &mut Engine, this: Ptr) -> u32 {
     let (word, saved) = enter_scope(e);
     if e.mem.u32(this.addr() + 4) == 0 {
@@ -195,28 +164,26 @@ pub fn hk_ball_and_socket_constraint_cinfo_create_data(e: &mut Engine, this: Ptr
 }
 
 // Typed from 00cc9940
-/// `bhkBallAndSocketConstraint::CreateClone` (Xbox PDB) with the allocation scope word set to
-/// 0x10 and the clone lock held (`00c876f0`, `00c87700`): builds a new
-/// `bhkBallAndSocketConstraint` and runs `bhkConstraint::CopyMembers` (`00c89730`) on
-/// `(this, clone, process)` (with 0 when the allocation failed). Answers the clone.
 pub fn bhk_ball_and_socket_constraint_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     let (word, saved) = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
     let clone = construct_constraint(e);
-    e.call(CONSTRAINT_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_9730,
+        crate::havok::bhk_constraint::bhk_constraint_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     e.call(CLONE_UNLOCK, &args![]);
     e.mem.set_u32(word, saved);
     clone
 }
 
 // Typed from 00cc9a20
-/// `bhkBallAndSocketConstraint::CreateCinfo` (Xbox PDB), with the allocation scope word set
-/// to 0x10: stores in the byte at `created` whether the cinfo at `+0xC` was missing; then
-/// builds it: a 0x14-byte block from the memory manager (`00aa3e40`) whose `+8` is 1, `+0xC`
-/// and `+0x10` are 0, vtable is `010c8cc8` and whose `+4` is 0, the cinfo being the address
-/// `block + 4` (0 when the manager answers 0), stored at `+0xC` and, when `+8` is not 0,
-/// filled by `bhkConstraint::CopyCinfo` (`00c89c80`) given the block (0 for no cinfo).
-/// Answers the cinfo.
 pub fn bhk_ball_and_socket_constraint_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
     let (word, saved) = enter_scope(e);
     let missing = e.mem.u32(this.addr() + 0xc) == 0;
@@ -238,7 +205,15 @@ pub fn bhk_ball_and_socket_constraint_create_cinfo(e: &mut Engine, this: Ptr, cr
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if e.mem.u32(this.addr() + 8) != 0 {
             let argument = if cinfo == 0 { 0 } else { cinfo - 4 };
-            e.call(CONSTRAINT_COPY_CINFO, &args![this, argument]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_9c80,
+                crate::havok::bhk_constraint::bhk_constraint_copy_cinfo(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(argument)
+                )
+            );
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);
@@ -247,10 +222,6 @@ pub fn bhk_ball_and_socket_constraint_create_cinfo(e: &mut Engine, this: Ptr, cr
 }
 
 // Typed from 00cc9af0
-/// Unnamed (virtual slot 0xA4, `(this, flag)` with a byte flag), with the allocation scope
-/// word set to 0x10: when the low byte of `flag` is not 0, runs virtual slot 0 (the scalar
-/// deleting destructor, argument 1) of the cinfo block (`[this + 0xC] - 4`, unless the
-/// cinfo is 0) and clears `+0xC`.
 #[allow(clippy::cast_possible_truncation)] // The exe reads only the low byte.
 pub fn fn_00cc9af0(e: &mut Engine, this: Ptr, flag: u32) {
     let (word, saved) = enter_scope(e);
@@ -265,13 +236,16 @@ pub fn fn_00cc9af0(e: &mut Engine, this: Ptr, flag: u32) {
 }
 
 // Typed from 00cc9b80
-/// `hkBallAndSocketConstraintCinfo::LoadBinary` (Xbox PDB): `hkConstraintCinfo::LoadBinary`
-/// (`00c8a230`) on `(this, stream)`, then reads the two vectors of 16 bytes at `+0x20` and
-/// `+0x30` of the data block at `this + 4` through the read function of the stream's file
-/// (`[stream + 0x24C]`, function at `+8`, `(file, destination, 0x10, &0x10, 1)`), adding
-/// each count to the file position at `+4`.
 pub fn hk_ball_and_socket_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(CONSTRAINT_CINFO_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_a230,
+        crate::havok::bhk_constraint::hk_constraint_cinfo_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let data = e.mem.u32(this.addr() + 4);
     for offset in [0x20u32, 0x30] {
         let file = e.mem.u32(stream.addr() + 0x24c);
@@ -287,13 +261,16 @@ pub fn hk_ball_and_socket_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr
 }
 
 // Typed from 00cc9bf0
-/// `hkBallAndSocketConstraintCinfo::SaveBinary` (Xbox PDB): `hkConstraintCinfo::SaveBinary`
-/// (`00c8a280`) on `(this, stream)`, then writes the two vectors of 16 bytes at `+0x20` and
-/// `+0x30` of the data block at `this + 4` through the write function of the stream's file
-/// (`[stream + 0x250]`, function at `+0xC`, `(file, source, 0x10, &0x10, 1)`), adding each
-/// count to the file position at `+4`.
 pub fn hk_ball_and_socket_constraint_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(CONSTRAINT_CINFO_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_a280,
+        crate::havok::bhk_constraint::hk_constraint_cinfo_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let data = e.mem.u32(this.addr() + 4);
     for offset in [0x20u32, 0x30] {
         let file = e.mem.u32(stream.addr() + 0x250);
@@ -310,14 +287,7 @@ pub fn hk_ball_and_socket_constraint_cinfo_save_binary(e: &mut Engine, this: Ptr
 
 // ---- bhkBallSocketConstraintChain ----
 
-/// `bhkConstraintChain` functions (Xbox PDB): destructor, `CopyCinfo` (`(this, cinfo)`),
-/// `CopyMembers` (`(this, clone, process)`) and, unnamed, the cinfo save (`(this, stream)`).
-const CHAIN_DESTRUCTOR: u32 = 0x00d5_3220;
-const CHAIN_COPY_CINFO: u32 = 0x00d5_3900;
 const CHAIN_COPY_MEMBERS: u32 = 0x00d5_3a80;
-const CHAIN_CINFO_SAVE_BINARY: u32 = 0x00d5_3360;
-/// `hkConstraintChainCinfo::LoadBinary` (Xbox PDB, `(this, stream)`).
-const CHAIN_CINFO_LOAD_BINARY: u32 = 0x00d5_3200;
 /// `hkpBallSocketChainData` (Havok SDK): the constructor (`this` = the block) and the unnamed
 /// `00d53d30` that adds a pair of constraint vectors (`this`, `(first, second)`).
 const CHAIN_DATA_CONSTRUCT: u32 = 0x00d5_3d90;
@@ -326,12 +296,8 @@ const CHAIN_DATA_ADD_PAIR: u32 = 0x00d5_3d30;
 /// vectors, cdecl.
 const STREAM_LOAD_VECTORS: u32 = 0x00cf_0f40;
 const STREAM_SAVE_VECTORS: u32 = 0x00cf_0cf0;
-/// `hkArrayUtil::_reserve` (Xbox PDB): cdecl `(allocator, array, capacity, element size)`.
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// `hkConstraintCinfo::CloneData` (Xbox PDB): `(this, data, cinfo)`.
 const CHAIN_CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
-/// `hkConstraintCinfo::SetData` (Xbox PDB): `(this, data)`.
-const CONSTRAINT_CINFO_SET_DATA: u32 = 0x00c8_9ac0;
 /// The jump chain `00cc5080` -> `00c8a560` that `GetViewerStrings` goes through.
 const VIEWER_STRINGS_TARGET: u32 = 0x00cc_5080;
 /// Class vtable and the two base-class vtables the inlined constructor stores before it, with
@@ -352,7 +318,11 @@ const EMPTY_CAPACITY: u32 = 0x8000_0000;
 /// The inlined `new bhkBallSocketConstraintChain`: a 0x10-byte block from the game heap, the
 /// base constructors and the three counters; 0 when the allocation fails.
 fn construct_chain(e: &mut Engine) -> u32 {
-    let object = e.call(HEAP_ALLOCATE, &args![0x10u32]).u32();
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x10u32)
+    );
     if object == 0 {
         return 0;
     }
@@ -370,7 +340,11 @@ fn construct_chain(e: &mut Engine) -> u32 {
 /// A 0x34-byte `hkpBallSocketChainData` from the Havok allocator (memory-size word at `+4` =
 /// 0x34), constructed by `00d53d90`.
 fn new_chain_data(e: &mut Engine) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![0x34u32]).u32();
     e.mem.set_u16(block + 4, 0x34);
@@ -381,7 +355,11 @@ fn new_chain_data(e: &mut Engine) -> u32 {
 /// `element_size` bytes when its capacity (the low 30 bits of the word at `+8`) is smaller:
 /// twice the capacity, or `wanted` when that is not smaller (signed comparisons).
 fn reserve_elements(e: &mut Engine, array: u32, wanted: u32, element_size: u32) {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
     if (capacity as i32) < (wanted as i32) {
@@ -391,34 +369,24 @@ fn reserve_elements(e: &mut Engine, array: u32, wanted: u32, element_size: u32) 
         } else {
             wanted
         };
-        e.call(
-            ARRAY_RESERVE,
-            &args![allocator, array, new_capacity, element_size],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_08c0,
+            crate::havok::world::reserve(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(array),
+                crate::word_as(new_capacity),
+                crate::word_as(element_size)
+            )
         );
     }
-}
-
-/// One stream transfer: calls the function at `+function` of the file at `[stream + file_slot]`
-/// (`(file, buffer, size, &size, 1)`) and adds the count it answers to the file position at
-/// `+4`.
-fn transfer(e: &mut Engine, stream: u32, file_slot: u32, function: u32, buffer: u32, size: u32) {
-    let file = e.mem.u32(stream + file_slot);
-    let routine = e.mem.u32(file + function);
-    let count = e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), size);
-        e.call(routine, &args![file, buffer, size, slot, 1u32])
-            .u32()
-    });
-    let position = e.mem.u32(file + 4);
-    e.mem.set_u32(file + 4, position.wrapping_add(count));
 }
 
 /// The four words of the chain data that the stream carries after the constraint pairs.
 const CHAIN_DATA_WORDS: [u32; 4] = [0x28, 0x24, 0x2c, 0x30];
 
 // Typed from 00cc8cd0
-/// `hkBallSocketChainCinfo::GetViewerStrings` (Xbox PDB): a jump to `00cc5080` (which jumps
-/// on to `00c8a560`); the words of `(this, strings)` and the answer pass through.
 pub fn hk_ball_socket_chain_cinfo_get_viewer_strings(
     e: &mut Engine,
     this: Ptr,
@@ -428,92 +396,81 @@ pub fn hk_ball_socket_chain_cinfo_get_viewer_strings(
 }
 
 // Typed from 00cc8ce0
-/// `bhkBallSocketConstraintChain::~bhkBallSocketConstraintChain` (Xbox PDB): stores the class
-/// vtable, runs `Kill` (`00c876a0`), decrements the class counter and runs the
-/// `bhkConstraintChain` destructor (`00d53220`).
 pub fn bhk_ball_socket_constraint_chain_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CHAIN_CLASS);
     e.call(KILL, &args![this]);
     let count: u32 = e.global(COUNT_CHAIN_CLASS);
     e.set_global(COUNT_CHAIN_CLASS, count.wrapping_sub(1));
-    e.call(CHAIN_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_3220,
+        crate::havok::constraint_chain::bhk_constraint_chain_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cc8d50
-/// `bhkBallSocketConstraintChain::GetRTTI` (Xbox PDB): takes no arguments and returns the
-/// constant 0x0126_8640.
 pub fn bhk_ball_socket_constraint_chain_get_r_t_t_i(_e: &mut Engine) -> u32 {
     0x0126_8640
 }
 
 // Typed from 00cc8d60
-/// `bhkBallSocketConstraintChain::QCinfoSize` (Xbox PDB): takes no stack words and returns
-/// 0x2c.
 pub fn bhk_ball_socket_constraint_chain_q_cinfo_size(_e: &mut Engine) -> u32 {
     0x2c
 }
 
 // Typed from 00cc8d70
-/// `bhkConstraintChain::GetRTTI` (Xbox PDB): takes no arguments and returns the constant
-/// 0x0126_8f84.
 pub fn bhk_constraint_chain_get_r_t_t_i(_e: &mut Engine) -> u32 {
     0x0126_8f84
 }
 
 // Typed from 00cc8d80
-/// `bhkConstraintChain::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor body at
-/// `00d53220`, then the sized delete (`00aa1460`, `(this, size)`) of 0x10 bytes when bit 0 of
-/// `flags` is set. Answers `this`.
 pub fn bhk_constraint_chain_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const SIZED_DELETE: u32 = 0x00aa_1460;
-    e.call(CHAIN_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_3220,
+        crate::havok::constraint_chain::bhk_constraint_chain_destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x10u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x10u32)
+        );
     }
     this
 }
 
 // Typed from 00cc8da0
-/// `bhkBallSocketConstraintChain::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor
-/// body at `00cc8ce0`, then the sized delete (`00aa1460`, `(this, size)`) of 0x10 bytes when
-/// bit 0 of `flags` is set. Answers `this`.
 pub fn bhk_ball_socket_constraint_chain_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const SIZED_DELETE: u32 = 0x00aa_1460;
     typed_call!(
         FAMILY,
         0x00cc_8ce0,
         bhk_ball_socket_constraint_chain_destructor(e, this)
     );
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x10u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x10u32)
+        );
     }
     this
 }
 
 // Typed from 00cc8dc0
-/// Unnamed (cdecl, no arguments): `new bhkBallSocketConstraintChain`, 0 when the heap
-/// returns 0.
 pub fn fn_00cc8dc0(e: &mut Engine) -> u32 {
     construct_chain(e)
 }
 
 // Typed from 00cc8e60
-/// `hkBallSocketChainCinfo::LoadBinary` (Xbox PDB): runs virtual slot 0x10 (`CreateData`),
-/// has `bhkStream::LoadBinary` (`00cf0f40`, cdecl `(stream, this + 0x20)`) fill the array of
-/// vectors at `+0x20`, hands each consecutive pair of its elements (`+0x24` is the size,
-/// elements are 16 bytes) to `00d53d30` of the data block at `this + 4`, reads four words
-/// of the data block (`+0x28`, `+0x24`, `+0x2C`, `+0x30`) through the read function of the
-/// stream's file (`[stream + 0x24C]`, function at `+8`, `(file, destination, 4, &4, 1)`,
-/// the count added to the file position at `+4`) and answers what `00d53200` answers on
-/// `(this, stream)`.
 pub fn hk_ball_socket_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
     let me = this.addr();
     e.vcall(me, 0x10, &args![]);
@@ -535,16 +492,19 @@ pub fn hk_ball_socket_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream:
     for word in CHAIN_DATA_WORDS {
         transfer(e, stream.addr(), 0x24c, 8, data + word, 4);
     }
-    e.call(CHAIN_CINFO_LOAD_BINARY, &args![this, stream]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_3200,
+        crate::havok::constraint_chain::hk_constraint_chain_cinfo_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 00cc8f60
-/// `hkBallSocketChainCinfo::SaveBinary` (Xbox PDB): has `bhkStream::SaveBinary` (`00cf0cf0`,
-/// cdecl `(stream, this + 0x20)`) write the array of vectors at `+0x20`, writes four words
-/// of the data block at `this + 4` (`+0x28`, `+0x24`, `+0x2C`, `+0x30`) through the write
-/// function of the stream's file (`[stream + 0x250]`, function at `+0xC`,
-/// `(file, source, 4, &4, 1)`, the count added to the file position at `+4`) and answers
-/// what `00d53360` answers on `(this, stream)`.
 pub fn hk_ball_socket_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
     let me = this.addr();
     let data = e.mem.u32(me + 4);
@@ -552,13 +512,19 @@ pub fn hk_ball_socket_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream:
     for word in CHAIN_DATA_WORDS {
         transfer(e, stream.addr(), 0x250, 0xc, data + word, 4);
     }
-    e.call(CHAIN_CINFO_SAVE_BINARY, &args![this, stream]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_3360,
+        crate::havok::constraint_chain::hk_constraint_chain_cinfo_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 00cc9020
-/// `hkBallSocketChainCinfo::CreateData` (Xbox PDB) with the allocation scope word set to
-/// 0x10: when `this + 4` is 0, builds a 0x34-byte `hkpBallSocketChainData` (`00d53d90`)
-/// there. Answers 0x34.
 pub fn hk_ball_socket_chain_cinfo_create_data(e: &mut Engine, this: Ptr) -> u32 {
     let (word, saved) = enter_scope(e);
     if e.mem.u32(this.addr() + 4) == 0 {
@@ -570,10 +536,6 @@ pub fn hk_ball_socket_chain_cinfo_create_data(e: &mut Engine, this: Ptr) -> u32 
 }
 
 // Typed from 00cc90d0
-/// `bhkBallSocketConstraintChain::CreateClone` (Xbox PDB) with the allocation scope word set
-/// to 0x10 and the clone lock held (`00c876f0`, `00c87700`): builds a new
-/// `bhkBallSocketConstraintChain` and runs `bhkConstraintChain::CopyMembers` (`00d53a80`) on
-/// `(this, clone, process)` (with 0 when the allocation failed). Answers the clone.
 pub fn bhk_ball_socket_constraint_chain_create_clone(
     e: &mut Engine,
     this: Ptr,
@@ -589,14 +551,16 @@ pub fn bhk_ball_socket_constraint_chain_create_clone(
 }
 
 // Typed from 00cc91c0
-/// `bhkBallSocketConstraintChain::CopyCinfo` (Xbox PDB): runs `bhkConstraintChain::CopyCinfo`
-/// (`00d53900`) on `(this, out)`, clears `out + 0x24`, then takes the constraint data
-/// (`+0xC` of the Havok constraint at `this + 8`; the exe does not test the Havok constraint
-/// for 0) and copies its `count` pairs of 16-byte vectors (array at `+0x18`, 0x20-byte
-/// elements, count at `+0x1C`) into the array at `out + 0x20` (data, size at `+4`, capacity
-/// at `+8`), after growing it to `2 * count` elements of 16 bytes.
 pub fn bhk_ball_socket_constraint_chain_copy_cinfo(e: &mut Engine, this: Ptr, out: Ptr) {
-    e.call(CHAIN_COPY_CINFO, &args![this, out]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_3900,
+        crate::havok::constraint_chain::bhk_constraint_chain_copy_cinfo(
+            e,
+            crate::word_as(this),
+            crate::word_as(out)
+        )
+    );
     let constraint = if this.addr() == 0 {
         0
     } else {
@@ -626,13 +590,6 @@ pub fn bhk_ball_socket_constraint_chain_copy_cinfo(e: &mut Engine, this: Ptr, ou
 }
 
 // Typed from 00cc9270
-/// `hkBallSocketChainCinfo::CloneData` (Xbox PDB) with the allocation scope word set to
-/// 0x10: `data` is the destination (a new 0x34-byte `hkpBallSocketChainData`, `00d53d90`,
-/// when it is 0). Copies the array of 0x20-byte elements at `+0x18` of the data block at
-/// `this + 4` (count at `+0x1C`) into the array at `+0x18` of the destination (grown first),
-/// scales the eight floats of every element by the float at `info + 0x10` (`FLD`/`FSTP`
-/// copy) unless that equals 1.0, and answers what `hkConstraintCinfo::CloneData`
-/// (`00c8a1b0`) answers on `(this, data, info)`.
 pub fn hk_ball_socket_chain_cinfo_clone_data(
     e: &mut Engine,
     this: Ptr,
@@ -682,13 +639,13 @@ pub fn hk_ball_socket_chain_cinfo_clone_data(
 }
 
 // Typed from 00cc9410
-/// Unnamed (`this`): clears the size at `+0x18`; when the capacity word at `+0x1C` is not
-/// negative, frees the array at `+0x14` (`(pointer, 4 * capacity)` through slot `+0x10` of
-/// the Havok allocator); then clears `+0x14`, sets `+0x1C` to 0x80000000, stores the vtable
-/// `0108ffb4` and runs `hkConstraintCinfo::SetData` (`00c89ac0`) with 0.
 pub fn fn_00cc9410(e: &mut Engine, this: Ptr) {
     let me = this.addr();
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let capacity = e.mem.u32(me + 0x1c);
     e.mem.set_u32(me + 0x18, 0);
@@ -699,16 +656,25 @@ pub fn fn_00cc9410(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(me + 0x14, 0);
     e.mem.set_u32(me + 0x1c, EMPTY_CAPACITY);
     e.mem.set_u32(me, VTABLE_ARRAY_HOLDER);
-    e.call(CONSTRAINT_CINFO_SET_DATA, &args![this, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_9ac0,
+        crate::havok::bhk_constraint::hk_constraint_cinfo_set_data(
+            e,
+            crate::word_as(this),
+            engine_core::Ptr::new(0)
+        )
+    );
 }
 
 // Typed from 00cc94b0
-/// Unnamed (`this`): clears the size at `+0x24`; when the capacity word at `+0x28` is not
-/// negative, frees the array at `+0x20` (`(pointer, 16 * capacity)` through slot `+0x10` of
-/// the Havok allocator); then clears `+0x20`, sets `+0x28` to 0x80000000 and runs `00cc9410`.
 pub fn fn_00cc94b0(e: &mut Engine, this: Ptr) {
     let me = this.addr();
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let capacity = e.mem.u32(me + 0x28);
     e.mem.set_u32(me + 0x24, 0);
@@ -722,9 +688,6 @@ pub fn fn_00cc94b0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00cc9540
-/// `hkBallSocketChainCinfo::_scalar_deleting_destructor_` (Xbox PDB): runs `00cc94b0`, then
-/// frees `this` through the memory manager (`00aa4060`, `this` = the manager at `011f6238`)
-/// when bit 0 of `flags` is set. Answers `this`.
 pub fn hk_ball_socket_chain_cinfo_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr,
@@ -738,14 +701,6 @@ pub fn hk_ball_socket_chain_cinfo_scalar_deleting_destructor(
 }
 
 // Typed from 00cc9560
-/// `bhkBallSocketConstraintChain::CreateCinfo` (Xbox PDB), with the allocation scope word
-/// set to 0x10: stores in the byte at `created` whether the cinfo at `+0xC` was missing; then
-/// builds it: a 0x2c-byte block from the memory manager (`00aa3e40`) holding the vtable
-/// `010ca22c`, `+4` = 0, `+8` = 1, `+0xC`, `+0x10`, `+0x14`, `+0x18` = 0, `+0x1C` and `+0x28`
-/// = 0x80000000, `+0x20` and `+0x24` = 0; the cinfo is the address `block + 4` (0 when the
-/// manager answers 0), stored at `+0xC` and, when `+8` is not 0, filled by
-/// `bhkBallSocketConstraintChain::CopyCinfo` (`00cc91c0`) given the block (0 for no cinfo).
-/// Answers the cinfo.
 pub fn bhk_ball_socket_constraint_chain_create_cinfo(
     e: &mut Engine,
     this: Ptr,

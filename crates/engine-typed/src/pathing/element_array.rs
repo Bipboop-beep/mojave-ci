@@ -24,8 +24,6 @@ const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const FILE_SWAPS: u32 = 0x0040_1680;
 /// The `TES` singleton pointer.
 const TES_SINGLETON: u32 = 0x011d_ea10;
-/// `TES::GetNavMeshInfoMap` (`0045af00`, thiscall on the `TES`, no stack arguments).
-const TES_GET_NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 /// `NavMeshTriangleEdgePortal::Load` (`0069dfd0`, thiscall `(portal, info map, file, data)`).
 const EDGE_PORTAL_LOAD: u32 = 0x0069_dfd0;
 /// `operator delete(block)` (`00401030`, cdecl).
@@ -46,8 +44,6 @@ const INDEX_ARRAY_CONSTRUCTOR: u32 = 0x0043_8660;
 const INDEX_ARRAY_DESTRUCTOR: u32 = 0x0043_8690;
 /// `007cb2e0(array, &value)`: appends a word.
 const INDEX_ARRAY_ADD: u32 = 0x007c_b2e0;
-/// `004941c0(point, divisor)`: divides the point by a `float` in place.
-const VECTOR_DIVIDE: u32 = 0x0049_41c0;
 /// `00ec782f(array, element size, count, constructor, destructor)`: the compiler's vector
 /// constructor iterator.
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
@@ -101,7 +97,12 @@ pub fn init_element_array(e: &mut Engine, this: Ptr<SimpleArray>, reserve: u32, 
 /// with the `TES` singleton's navmesh info map.
 fn load_portal(e: &mut Engine, this: u32, file: Ptr, data: u32) {
     let tes = e.global::<u32>(TES_SINGLETON);
-    let info_map = e.call(TES_GET_NAV_MESH_INFO_MAP, &args![tes]).u32();
+    let info_map = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_af00,
+        crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+    )
+    .addr();
     e.call(
         EDGE_PORTAL_LOAD,
         &args![this.wrapping_add(4), info_map, file, data],
@@ -436,9 +437,14 @@ pub fn grid_setup(e: &mut Engine, this: Ptr<NavMeshGrid>, min: Ptr, max: Ptr, tr
             e.call(CLAMP_UINT, &args![t, 2u32, 0xcu32]);
         }
         let size = e.get(this, NavMeshGrid::side);
-        e.call(
-            VECTOR_DIVIDE,
-            &args![extent.addr(), to_float(f64::from(size))],
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_41c0,
+            crate::animation::anim_object::vector_scale_inverse(
+                e,
+                crate::word_as(extent.addr()),
+                crate::word_as(to_float(f64::from(size)))
+            )
         );
         let extent_x = x87_quiet(e.mem.f32(extent.addr()));
         let column_length = typed_call!(FAMILY, 0x0040_8840, super::point::abs(e, extent_x));

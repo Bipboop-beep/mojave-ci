@@ -17,8 +17,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_mul;
 use engine_core::{args, typed_call, Engine};
 
-/// `ECX` = `BSSimpleArray`: reserves a slot, size + 1, returns the old size.
-const ARRAY_ADD_SLOT: u32 = 0x0097_8bc0;
 /// `ECX` = array, stack (slot, count): constructs `count` 12-byte elements from `slot` on.
 const ARRAY_CONSTRUCT_ELEMENTS: u32 = 0x0049_f8f0;
 /// `ECX` = setting object: the address of its `float` value.
@@ -83,7 +81,11 @@ pub fn bs_simple_array_parent_space_node_add(
     this: Ptr<SimpleArray>,
     item: Ptr,
 ) -> i32 {
-    let index = e.call(ARRAY_ADD_SLOT, &args![this]).u32();
+    let index = typed_call!(
+        crate::ai::FAMILY,
+        0x0097_8bc0,
+        crate::ai::process_lists::fn_00978bc0(e, crate::word_as(this))
+    );
     let buffer = e.get(this, SimpleArray::data);
     let slot = index.wrapping_mul(12).wrapping_add(buffer);
     e.call(ARRAY_CONSTRUCT_ELEMENTS, &args![this, slot, 1u32]);

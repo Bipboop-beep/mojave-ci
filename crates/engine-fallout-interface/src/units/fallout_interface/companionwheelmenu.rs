@@ -384,8 +384,8 @@ fn topic_by_editor_id(e: &mut Engine, name: u32) -> u32 {
 /// reactivity bark and its command script.
 fn follower_command(e: &mut Engine, this: Ptr<CompanionWheelMenu>, name: u32) {
     let topic = topic_by_editor_id(e, name);
-    companion_wheel_menu_play_reactivity_bark(e, this, topic);
-    companion_wheel_menu_run_follower_command_script(e, this, topic);
+    e.call(0x0075_73d0, &engine_core::args![this, topic]);
+    e.call(0x0075_75b0, &engine_core::args![this, topic]);
 }
 
 /// The companion's actor-value owner (`companion + 0xa4`, 0 for no companion).
@@ -444,7 +444,7 @@ pub fn fn_00754c60(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
     if e.get(this, CompanionWheelMenu::bTalkToOnClose) != 0 {
         let manager = e.call(INTERFACE_MANAGER, &args![]).u32();
         e.call(MANAGER_0041FD00, &args![manager, 1u32]);
-        fn_00756980(e, this);
+        e.call(0x0075_6980, &engine_core::args![this]);
     }
     e.set_global(OPEN_WHEEL, 0u32);
     e.call(SOUND_HANDLE_DESTROY, &args![this.addr() + 0x7c]);
@@ -460,7 +460,7 @@ pub fn companion_wheel_menu_scalar_deleting_destructor(
     this: Ptr<CompanionWheelMenu>,
     flags: u32,
 ) -> Ptr<CompanionWheelMenu> {
-    fn_00754c60(e, this);
+    e.call(0x0075_4c60, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -517,7 +517,7 @@ fn variable_is(e: &mut Engine, name: u32, constant: u32) -> u8 {
 /// slot 0 with 1) and 0 returned.
 pub fn companion_wheel_menu_create(e: &mut Engine, companion: u32) -> u32 {
     let manager = e.call(INTERFACE_MANAGER, &args![]).u32();
-    let class = fn_00755260(e);
+    let class = e.call(0x0075_5260, &[]).u32();
     let open = e.call(GET_MENU_BY_CLASS, &args![class]).u32();
     if open != 0 {
         e.vcall(open, 0, &args![1u32]);
@@ -528,7 +528,7 @@ pub fn companion_wheel_menu_create(e: &mut Engine, companion: u32) -> u32 {
     e.set_global(OPEN_WHEEL, menu);
     let made = open_wheel(e) != 0 && {
         let class = e.vcall(open_wheel(e), 0x34, &args![]).u32();
-        class == fn_00755260(e)
+        class == e.call(0x0075_5260, &[]).u32()
     };
     if !made {
         if open_wheel(e) != 0
@@ -662,7 +662,7 @@ pub fn companion_wheel_menu_do_click(
     }
     let highlight = match id {
         0 => {
-            companion_wheel_menu_do_toggle_aggressive_passive(e, this);
+            e.call(0x0075_61b0, &engine_core::args![this]);
             true
         }
         1 => {
@@ -671,38 +671,38 @@ pub fn companion_wheel_menu_do_click(
             true
         }
         2 => {
-            companion_wheel_menu_do_toggle_stay_follow(e, this);
+            e.call(0x0075_63a0, &engine_core::args![this]);
             true
         }
         3 => {
-            fn_00756960(e, this);
+            e.call(0x0075_6960, &engine_core::args![this]);
             false
         }
         4 => {
-            fn_00756930(e, this);
+            e.call(0x0075_6930, &engine_core::args![this]);
             false
         }
         5 => {
-            companion_wheel_menu_do_toggle_near_far(e, this);
+            e.call(0x0075_60c0, &engine_core::args![this]);
             true
         }
         6 => {
-            fn_007568d0(e, this);
+            e.call(0x0075_68d0, &engine_core::args![this]);
             false
         }
         7 => {
-            companion_wheel_menu_do_toggle_ranged_melee(e, this);
+            e.call(0x0075_62b0, &engine_core::args![this]);
             true
         }
         11 => {
             e.call(PLAY_MENU_SOUND, &args![1u32]);
-            companion_wheel_menu_close(e, 1);
+            e.call(0x0075_5270, &engine_core::args![1u8]);
             return;
         }
         _ => return,
     };
     if highlight {
-        companion_wheel_menu_set_button_as_highlighted(e, this, id, 1);
+        e.call(0x0075_57d0, &engine_core::args![this, id, 1u8]);
     }
     e.call(PLAY_MENU_SOUND, &args![1u32]);
 }
@@ -741,7 +741,8 @@ pub fn companion_wheel_menu_do_idle(e: &mut Engine, this: Ptr<CompanionWheelMenu
             return false;
         }
         let manager = e.call(INTERFACE_MANAGER, &args![]).u32();
-        !fn_00755680(e, Ptr::new(manager))
+        !e.call(0x0075_5680, &engine_core::args![Ptr::<()>::new(manager)])
+            .bool()
     };
     // The code starts the stick's x and y at 0.0 and goes on only after reading them (FILD
     // of the words, FSTP to floats).
@@ -773,7 +774,10 @@ pub fn companion_wheel_menu_do_idle(e: &mut Engine, this: Ptr<CompanionWheelMenu
     } else {
         // FLD x; FCHS; FDIV y; FSTP to a local, then that float is pushed.
         let quotient = x87_store32(x87_div(-x87_load32(x), x87_m32(y)));
-        x87_store32(fn_00755660(e, f32::from_bits(quotient)))
+        x87_store32(
+            e.call(0x0075_5660, &engine_core::args![f32::from_bits(quotient)])
+                .f64(),
+        )
     };
     if x87_load32(y) > zero {
         let half: f64 = e.global(HALF_TURN_DOUBLE);
@@ -784,7 +788,10 @@ pub fn companion_wheel_menu_do_idle(e: &mut Engine, this: Ptr<CompanionWheelMenu
         let full: f64 = e.global(FULL_TURN_DOUBLE);
         angle = x87_store32(x87_add(x87_load32(angle), full));
     }
-    companion_wheel_menu_set_button_as_highlighted_ov2(e, this, x87_quiet_bits(angle));
+    e.call(
+        0x0075_5c50,
+        &engine_core::args![this, x87_quiet_bits(angle)],
+    );
 }
 
 // Translated from 00755660 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -861,7 +868,7 @@ pub fn companion_wheel_menu_do_enter(
         return;
     }
     if (0..=7).contains(&id) || id == 0xb {
-        companion_wheel_menu_set_button_as_highlighted(e, this, id, 0);
+        e.call(0x0075_57d0, &engine_core::args![this, id, 0u8]);
     }
 }
 
@@ -936,7 +943,7 @@ pub fn companion_wheel_menu_set_button_as_highlighted(
             clear
         };
         let text = setting_string(e, setting);
-        fn_00755d90(e, this, text);
+        e.call(0x0075_5d90, &engine_core::args![this, text]);
         let index = id as u32;
         if tile_at(e, base, index) != 0 {
             let byte = e.mem.u8(base + flag);
@@ -961,10 +968,10 @@ pub fn companion_wheel_menu_set_button_as_highlighted(
             Some(setting) => setting_string(e, setting),
             None => EMPTY_TEXT,
         };
-        fn_00755d90(e, this, text);
+        e.call(0x0075_5d90, &engine_core::args![this, text]);
     }
     let selected = e.mem.u32(base + 0x70);
-    companion_wheel_menu_set_button_context_text(e, this, selected as i32);
+    e.call(0x0075_5dc0, &engine_core::args![this, selected as i32]);
 }
 
 // Translated from 00755c50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1017,7 +1024,7 @@ pub fn companion_wheel_menu_set_button_as_highlighted_ov2(
         if !(x87_load32(high) > value) {
             continue;
         }
-        companion_wheel_menu_set_button_as_highlighted(e, this, index as i32, 0);
+        e.call(0x0075_57d0, &engine_core::args![this, index as i32, 0u8]);
         return;
     }
 }
@@ -1290,7 +1297,7 @@ pub fn companion_wheel_menu_do_use_stim(e: &mut Engine, this: Ptr<CompanionWheel
             e.call(ACTOR_RESTORE_ACTOR_VALUE, &args![companion, value, amount]);
         }
         let topic = e.call(GET_BARK_TOPIC_BY_TYPE, &args![0xdu32]).u32();
-        companion_wheel_menu_play_reactivity_bark(e, this, topic);
+        e.call(0x0075_73d0, &engine_core::args![this, topic]);
     }
     e.call(ENTRY_DELETE_004459E0, &args![entry, 1u32]);
 }
@@ -1300,11 +1307,11 @@ pub fn companion_wheel_menu_do_use_stim(e: &mut Engine, this: Ptr<CompanionWheel
 /// the fade, then with a companion runs the bark and command script of the topic
 /// `"FollowersTrade"`.
 pub fn fn_007568d0(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
-    companion_wheel_menu_close(e, 1);
+    e.call(0x0075_5270, &engine_core::args![1u8]);
     let topic = topic_by_editor_id(e, FOLLOWERS_TRADE_TEXT);
     if e.mem.u32(this.addr() + 0x68) != 0 {
-        companion_wheel_menu_play_reactivity_bark(e, this, topic);
-        companion_wheel_menu_run_follower_command_script(e, this, topic);
+        e.call(0x0075_73d0, &engine_core::args![this, topic]);
+        e.call(0x0075_75b0, &engine_core::args![this, topic]);
     }
 }
 
@@ -1316,7 +1323,7 @@ pub fn fn_00756930(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
     if companion != 0 {
         e.call(ACTOR_008A7760, &args![companion]);
     }
-    companion_wheel_menu_close(e, 1);
+    e.call(0x0075_5270, &engine_core::args![1u8]);
 }
 
 // Translated from 00756960 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1324,7 +1331,7 @@ pub fn fn_00756930(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
 /// and closes the wheel with the fade.
 pub fn fn_00756960(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
     e.set(this, CompanionWheelMenu::bTalkToOnClose, 1);
-    companion_wheel_menu_close(e, 1);
+    e.call(0x0075_5270, &engine_core::args![1u8]);
 }
 
 /// `MiddleHighProcess::GetSavedAcquireObject` (engine map name, `008d8520`; `thiscall` on an

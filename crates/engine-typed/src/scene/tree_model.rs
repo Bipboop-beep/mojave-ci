@@ -475,9 +475,17 @@ fn apply_textures(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
             let name = e.call(TEXTURE_NAME, &args![leaf_texture]).u32();
             append_path(e, leaf, name);
             let tes = e.global::<u32>(TES);
-            e.call(
-                CREATE_TEXTURE_IMAGE,
-                &args![tes, leaf, frond_texture, 1u32, 0u32],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_68c0,
+                crate::cell_refs::tes::tes_create_texture_image(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(leaf),
+                    crate::word_as(frond_texture),
+                    1u8,
+                    0u8
+                )
             );
         }
 

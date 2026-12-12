@@ -271,7 +271,7 @@ pub fn bhk_character_point_collector_handle_collisions(
     this: Ptr<BhkCharacterPointCollector>,
 ) {
     let t = this.addr();
-    bhk_character_point_collector_reset(e, this);
+    e.call(0x00cd_3290, &engine_core::args![this]);
     let mut k = 0i32;
     while k < e.mem.i32(t + STATES + 4) {
         let index = k as u32;
@@ -528,7 +528,7 @@ pub fn bhk_character_point_collector_add_cd_point(
     if limit < alignment {
         e.mem.set_u32(hit + 0x24, 1);
     }
-    fn_00cd3080(e, this);
+    e.call(0x00cd_3080, &engine_core::args![this]);
 }
 
 // Translated from 00cd3ad0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -541,7 +541,7 @@ pub fn bhk_character_point_collector_scalar_deleting_destructor(
     this: Ptr<BhkCharacterPointCollector>,
     flags: u8,
 ) -> Ptr<BhkCharacterPointCollector> {
-    bhk_character_point_collector_dtor(e, this);
+    e.call(0x00cd_3490, &engine_core::args![this]);
     if flags & 1 != 0 && !this.is_null() {
         let allocator = allocator(e);
         e.vcall(allocator, 8, &args![this, 0x3a0u32]);

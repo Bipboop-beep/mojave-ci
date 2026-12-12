@@ -934,7 +934,11 @@ pub fn is_effect_queued(e: &mut Engine, this: Ptr<EffectSetting>) -> bool {
 /// The name of the effect's archetype (`thiscall(effect)`): the archetype (`00810fd0`), then
 /// [`archetype_name_of`].
 pub fn archetype_name(e: &mut Engine, this: Ptr<EffectSetting>) -> Ptr {
-    let archetype = e.call(GET_ARCHETYPE, &args![this]).u32();
+    let archetype = typed_call!(
+        crate::magic::FAMILY,
+        0x0081_0fd0,
+        crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0040_8a60, archetype_name_of(e, archetype))
 }
 
@@ -1051,7 +1055,11 @@ pub fn copy_from(e: &mut Engine, this: Ptr<EffectSetting>, source: Ptr) {
         0x006d_3b00,
         pathing::pathfind_request_fields::set_target_radius(e, Ptr::new(this.addr()), value)
     );
-    let word = e.call(0x0081_0fd0, &args![setting]).u32();
+    let word = typed_call!(
+        crate::magic::FAMILY,
+        0x0081_0fd0,
+        crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(setting))
+    );
     typed_call!(FAMILY, 0x0040_78a0, set_word_98(e, this, word));
     copy_word(e, this, setting, 0x005f_5f80, 0x009e_3360);
     copy_word(e, this, setting, 0x004f_d380, 0x0057_bd60);

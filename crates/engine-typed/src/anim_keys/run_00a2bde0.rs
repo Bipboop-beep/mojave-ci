@@ -9,6 +9,7 @@
 //! integer work; the key maths keeps the exact x87 helpers, as [`super`]'s docs say for the code
 //! that runs at load time rather than every frame.
 
+use super::key_ops::key_array_bytes;
 use super::FAMILY;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
@@ -20,14 +21,9 @@ use engine_core::{args, entry, typed_call, Engine};
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-/// The compiler's array constructor iterator (`stdcall`, (array, element size, count,
-/// constructor)).
-const VECTOR_CONSTRUCT: u32 = 0x0040_1050;
 /// `00a3d5d0` (`cdecl`, (time, keys, count, &index, key size)): the index a new key goes at, false
 /// when one with that time exists.
 const INSERT_POSITION: u32 = 0x00a3_d5d0;
-/// `_memcpy` (`cdecl`, (destination, source, bytes)).
-const MEMCPY: u32 = 0x00ec_44d0;
 
 /// The 4-byte stream reads and writes of the key load and save functions: a `NiStream`'s input
 /// (+0x24c) and output (+0x250) `NiBinaryStream`, whose position is +4, whose read function is
@@ -44,21 +40,7 @@ const STREAM_WRITE: u32 = 0xc;
 const ROTATION_KEY_LOAD_BASE: u32 = 0x00a2_9640;
 const FLOAT_KEY_LOAD_BASE: u32 = 0x00a2_6eb0;
 const SMALL_KEY_LOAD: u32 = 0x00a2_9580;
-/// `00a28ab0` (`cdecl`, (keys, count, stride)): run on the keys before their tangents, and after
-/// an insert.
-const KEYS_PREPARE: u32 = 0x00a2_8ab0;
-/// `00a351d0` (`thiscall`, five words, `RET 0x14`; unit `NiAnimation/nicontrollersequence`):
-/// the sequence morph.
-const SEQUENCE_MORPH: u32 = 0x00a3_51d0;
 
-/// The quaternion helpers the tangent maths calls: `00a6db50` (`thiscall`, four floats, `RET
-/// 0x10`) sets a quaternion; `NiQuaternion::UnitInverse` (`00a6dc00`, `cdecl` (result,
-/// quaternion)), the product (`00a2bcf0`, `thiscall` (result, right)), `00a6dc90` (`cdecl`
-/// (result, quaternion); a logarithm by its use), `00a2bc90` (`cdecl` (result, float,
-/// quaternion); a scaling by its use), `00a6db70` and `00a6dba0` (`thiscall` (result, right); a
-/// sum and a difference by their use) and `00a88970` (`cdecl` (result, quaternion); an
-/// exponential by its use).
-const QUATERNION_SET: u32 = 0x00a6_db50;
 const QUATERNION_UNIT_INVERSE: u32 = 0x00a6_dc00;
 const QUATERNION_PRODUCT: u32 = 0x00a2_bcf0;
 const QUATERNION_LOG: u32 = 0x00a6_dc90;
@@ -79,7 +61,6 @@ const TWO_DOUBLE: u32 = 0x0101_1590;
 const FLOAT_KEY_VALUE: u32 = 0x00a2_6d70;
 const POS_KEY_VALUE: u32 = 0x00a2_76a0;
 const ROT_KEY_VALUE: u32 = 0x00a2_89b0;
-const COLOR_KEY_VALUE: u32 = 0x00a2_98f0;
 const BYTE_KEY_VALUE: u32 = 0x00a2_9470;
 /// The single-key save functions (`cdecl`, (stream, key)) of the float (`00a26ef0`), position
 /// (`00a27450`), rotation (`00a28720`), one-byte (`00a295f0`) and colour (`00a29660`) keys.
@@ -118,10 +99,6 @@ const LOADERS_REGISTERED: u32 = 0x011f_369d;
 const UNREGISTER_LOADER: u32 = 0x00a6_3520;
 const UNREGISTER_POST_PROCESS: u32 = 0x00a6_3540;
 const LOADER_EXIT_STEP: u32 = 0x00a4_2230;
-const LOADER_EXIT_FINAL: u32 = 0x00a5_6df0;
-/// The animation unit's start-up registration (`00aa2080`, `cdecl`, two words): the functions
-/// `00a2d8a0` and `00a2de70`, made once, when the counter at `011f36a0` goes from 0 to 1.
-const START_UP_REGISTER: u32 = 0x00aa_2080;
 const START_UP_COUNT: u32 = 0x011f_36a0;
 
 /// The class registrations `00a2d8a0` makes, in order: (class name string, creation function).
@@ -199,11 +176,6 @@ const ANIMATION_LOADERS: [(u32, u32); 71] = [
     (0x0109_5a04, 0x00a5_37f0),
 ];
 
-/// `count * size + 4`, the size of a counted array, all ones when either step overflows.
-fn key_array_bytes(count: u32, size: u32) -> u32 {
-    count.saturating_mul(size).saturating_add(4)
-}
-
 /// The array functions' shared body: `count` keys of `size` bytes from the memory manager (the
 /// count in the word before them), built by the array constructor iterator with `constructor`
 /// when there is one. Answers the keys (0 when the allocation fails).
@@ -219,9 +191,16 @@ fn alloc_keys(e: &mut Engine, count: u32, size: u32, constructor: Option<u32>) -
     }
     e.mem.set_u32(block, count);
     if let Some(constructor) = constructor {
-        e.call(
-            VECTOR_CONSTRUCT,
-            &args![block.wrapping_add(4), size, count, constructor],
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1050,
+            crate::dispatch::math::construct_array(
+                e,
+                crate::word_as(block.wrapping_add(4)),
+                crate::word_as(size),
+                crate::word_as(count),
+                crate::word_as(constructor)
+            )
         );
     }
     block.wrapping_add(4)
@@ -262,16 +241,27 @@ fn insert_key(
         let new = alloc_keys(e, grown, size, constructor);
         let index = e.mem.u32(index_at);
         let before = index.wrapping_mul(size);
-        e.call(MEMCPY, &args![new, old, before]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(
+                e,
+                crate::word_as(new),
+                crate::word_as(old),
+                crate::word_as(before)
+            )
+        );
         let count = e.mem.u32(count_at);
         if count > index {
-            e.call(
-                MEMCPY,
-                &args![
-                    new.wrapping_add(before).wrapping_add(size),
-                    old.wrapping_add(before),
-                    (count - index).wrapping_mul(size)
-                ],
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_44d0,
+                crate::crt::mem::memcpy(
+                    e,
+                    crate::word_as(new.wrapping_add(before).wrapping_add(size)),
+                    crate::word_as(old.wrapping_add(before)),
+                    crate::word_as((count - index).wrapping_mul(size))
+                )
             );
         }
         let count = e.mem.u32(count_at);
@@ -605,9 +595,17 @@ pub fn table_entry(e: &mut Engine, row: u32, column: u32) {
 /// The element constructor of the 0x40-byte rotation keys (`thiscall`, no stack words): sets the
 /// quaternion at +4 to (0, 0, 0, 0) (`00a6db50`) and answers `this`.
 pub fn tcb_rot_key_construct(e: &mut Engine, this: u32) -> u32 {
-    e.call(
-        QUATERNION_SET,
-        &args![this.wrapping_add(4), 0u32, 0u32, 0u32, 0u32],
+    typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a6_db50,
+        crate::anim_keys::quaternion::from_floats(
+            e,
+            crate::word_as(this.wrapping_add(4)),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
     this
 }
@@ -727,9 +725,16 @@ pub fn rot_key_load(e: &mut Engine, this: u32, stream: u32) {
 pub fn rot_keys_create(e: &mut Engine, stream: u32, count: u32) -> u32 {
     let keys = allocate_counted(e, count, 0x40);
     if keys != 0 {
-        e.call(
-            VECTOR_CONSTRUCT,
-            &args![keys, 0x40u32, count, 0x00a2_bdb0u32],
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1050,
+            crate::dispatch::math::construct_array(
+                e,
+                crate::word_as(keys),
+                0x40u32,
+                crate::word_as(count),
+                0x00a2_bdb0u32
+            )
         );
     }
     let mut key = keys;
@@ -914,7 +919,16 @@ pub fn rotation_keys_save(e: &mut Engine, stream: u32, keys: u32, count: u32) {
 // Typed from 00a2d670
 /// A jump to `00a28ab0` (`cdecl`, three words): the rotation keys' preparation.
 pub fn keys_prepare(e: &mut Engine, keys: u32, count: u32, stride: u32) {
-    e.call(KEYS_PREPARE, &args![keys, count, stride]);
+    typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a2_8ab0,
+        crate::anim_keys::rot_keys::prepare(
+            e,
+            crate::word_as(keys),
+            crate::word_as(count),
+            crate::word_as(stride)
+        )
+    );
 }
 
 /// The first key while 1.0 is above `time` (`FLD1; FCOMP`, `TEST AH,0x41`), the second otherwise
@@ -952,18 +966,19 @@ pub fn sequence_morph(
     source_weight: u32,
     destination_weight: u32,
 ) -> u32 {
-    e.call(
-        SEQUENCE_MORPH,
-        &args![
-            source,
-            destination,
-            x87_quiet_bits(duration),
-            priority,
-            x87_quiet_bits(source_weight),
-            x87_quiet_bits(destination_weight)
-        ],
-    )
-    .u32()
+    u32::from(typed_call!(
+        crate::animation::FAMILY,
+        0x00a3_51d0,
+        crate::animation::controller_sequence::fn_00a351d0(
+            e,
+            crate::word_as(source),
+            crate::word_as(destination),
+            crate::word_as(x87_quiet_bits(duration)),
+            crate::word_as(priority),
+            crate::word_as(x87_quiet_bits(source_weight)),
+            crate::word_as(x87_quiet_bits(destination_weight))
+        )
+    ))
 }
 
 // ---- The tangents ----
@@ -1314,7 +1329,16 @@ pub fn tcb_rot_keys_fill(e: &mut Engine, keys: u32, count: u32, stride: u32) {
     if count < 2 {
         return;
     }
-    e.call(KEYS_PREPARE, &args![keys, count, stride]);
+    typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a2_8ab0,
+        crate::anim_keys::rot_keys::prepare(
+            e,
+            crate::word_as(keys),
+            crate::word_as(count),
+            crate::word_as(stride)
+        )
+    );
     typed_call!(
         FAMILY,
         0x00a2_beb0,
@@ -1445,9 +1469,18 @@ pub fn colour_key_insert(e: &mut Engine, time: f32, keys_at: u32, count_at: u32)
         Some(0x00a2_ceb0),
         16,
         &mut |e, time, old, count, value| {
-            e.call(
-                COLOR_KEY_VALUE,
-                &args![value, time, old, 5u32, count, 0x14u32],
+            typed_call!(
+                crate::anim_keys::FAMILY,
+                0x00a2_98f0,
+                crate::anim_keys::colour_keys::colour_value(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(time),
+                    crate::word_as(old),
+                    5u32,
+                    crate::word_as(count),
+                    0x14u32
+                )
             );
         },
     )
@@ -1520,7 +1553,16 @@ pub fn rot_key_insert(e: &mut Engine, time: f32, keys_at: u32, count_at: u32) ->
     }
     let keys = e.mem.u32(keys_at);
     let count = e.mem.u32(count_at);
-    e.call(KEYS_PREPARE, &args![keys, count, 0x14u32]);
+    typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a2_8ab0,
+        crate::anim_keys::rot_keys::prepare(
+            e,
+            crate::word_as(keys),
+            crate::word_as(count),
+            crate::word_as(0x14u32)
+        )
+    );
     true
 }
 
@@ -1559,7 +1601,11 @@ pub fn animation_loaders_unregister(e: &mut Engine) {
     e.call(UNREGISTER_POST_PROCESS, &args![0x00a4_2c80u32]);
     typed_call!(FAMILY, 0x00a2_de40, animation_list_destroy(e));
     e.call(LOADER_EXIT_STEP, &args![]);
-    e.call(LOADER_EXIT_FINAL, &args![]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x00a5_6df0,
+        crate::animation::geom_morpher_task::destroy_task_block(e)
+    );
 }
 
 // Typed from 00a2de40
@@ -1584,7 +1630,11 @@ pub fn animation_start_up(e: &mut Engine, this: u32) -> u32 {
     let count = e.mem.u32(START_UP_COUNT);
     e.mem.set_u32(START_UP_COUNT, count.wrapping_add(1));
     if count == 0 {
-        e.call(START_UP_REGISTER, &args![0x00a2_d8a0u32, 0x00a2_de70u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_2080,
+            crate::crt::ni_system::register_startup(e, 0x00a2_d8a0u32, 0x00a2_de70u32)
+        );
     }
     this
 }

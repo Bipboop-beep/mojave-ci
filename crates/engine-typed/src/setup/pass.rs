@@ -67,7 +67,6 @@ const PLAYER_NODE: u32 = 0x0095_0bb0;
 const IMAGE_SPACE_GROUP: u32 = 0x004e_bbc0;
 pub(super) const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const ACCUMULATE_SCENE_LIST: u32 = 0x00b6_bfc0;
-const LIST_CTOR: u32 = 0x0048_f200;
 const LIST_PUSH: u32 = 0x004e_d8c0;
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const LIST_DTOR: u32 = 0x004a_1a30;
@@ -368,7 +367,11 @@ fn push_shared(
     item: u32,
     counter: &mut u32,
 ) {
-    let geometry = e.call(0x0045_c4c0, &args![item]).u32();
+    let geometry = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_c4c0,
+        crate::cell_refs::tes_p2::fn_0045c4c0(e, crate::word_as(item))
+    );
     let shared = typed_call!(
         culling::FAMILY,
         0x00c4_f320,
@@ -377,7 +380,11 @@ fn push_shared(
     if shared == 0 {
         return;
     }
-    let geometry = e.call(0x0045_c4c0, &args![item]).u32();
+    let geometry = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_c4c0,
+        crate::cell_refs::tes_p2::fn_0045c4c0(e, crate::word_as(item))
+    );
     if geometry == 0 {
         return;
     }
@@ -530,7 +537,11 @@ fn spread_interior(
         }
     }
     let world = e.mem.u32(WORLD);
-    let current = e.call(0x0045_7070, &args![world]).u32();
+    let current = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_7070,
+        crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(world))
+    );
     let graph = e.call(0x009d_9f20, &args![current]).u32();
     if graph != 0 {
         let mut i = 0;
@@ -564,7 +575,11 @@ fn sort_and_accumulate(e: &mut Engine, this: u32, target: u32, root_child: u32) 
         let culler = frame + 0x40;
         let lists = (list_a, list_b);
         for list in [list_a, list_b, list_c] {
-            e.call(LIST_CTOR, &args![list]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0048_f200,
+                crate::animation::anim_object::list_construct(e, crate::word_as(list))
+            );
         }
         let node = scene_node(e, 0);
         let mut group = 0;

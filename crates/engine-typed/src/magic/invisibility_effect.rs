@@ -8,6 +8,7 @@
 //! **Floats.** Every x87 step is computed at the running thread's precision (engine-core's x87
 //! helpers), each stored as a float where the exe stores one.
 
+use super::bound_item_effect::cast as cast_to;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -19,27 +20,19 @@ const INVISIBILITY_EFFECT_VTABLE: u32 = 0x0107_a21c;
 /// The `ValueModifierEffect` constructor body `0082ba60` (`thiscall`, `RET 0xC`: caster,
 /// spell, effect item).
 const VALUE_MODIFIER_EFFECT_CONSTRUCTOR: u32 = 0x0082_ba60;
-/// `00401000`: the game's `operator new` (`cdecl`, one word: the size).
-const ALLOCATE: u32 = 0x0040_1000;
 /// `0059bb30` (`thiscall`): the effect's magic target.
 const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`, `thiscall`).
-const GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
 /// `ValueModifierEffect::Start` (`0082c000`, `thiscall`).
 const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
 /// `ValueModifierEffect::Finish` (`0082c810`, `thiscall`).
 const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 /// `ValueModifierEffect::FinishInitLoadGame` (`0082cd10`, `thiscall`, `RET 4`).
 const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
-/// `004534f0` (`thiscall`, `RET 4`): the base `Revert` body the effect runs first.
-const BASE_REVERT: u32 = 0x0045_34f0;
 /// `005b9b00` (`cdecl`, no words; the script functions unit): a `bool` in `AL` that, with the
 /// actor being the player, selects the player's own fade slots.
 const PLAYER_FADE_TEST: u32 = 0x005b_9b00;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `__RTDynamicCast` (`cdecl`: object, 0, source type, target type, 0).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// RTTI type descriptors `.?AVBaseProcess@@` and `.?AVHighProcess@@`.
 const TYPE_BASE_PROCESS: u32 = 0x0118_a6b8;
 const TYPE_HIGH_PROCESS: u32 = 0x0118_a6d4;
@@ -47,48 +40,32 @@ const TYPE_HIGH_PROCESS: u32 = 0x0118_a6d4;
 const HIGH_PROCESS_FADE_OUT: u32 = 0x008f_e960;
 /// `HighProcess::FadeIn` (`008fe8f0`, `thiscall`, `RET 8`).
 const HIGH_PROCESS_FADE_IN: u32 = 0x008f_e8f0;
-/// `Actor::UpdateAlpha` (`008c4640`, `thiscall`).
-const ACTOR_UPDATE_ALPHA: u32 = 0x008c_4640;
 /// `0.0` (`double`, `01012060`), the comparison constant.
 const ZERO: u32 = 0x0101_2060;
 /// The `float` the player's slot +0x384 receives when fading out (`0107a214`).
 const PLAYER_FADE_OUT_VALUE: u32 = 0x0107_a214;
 /// `-1.0` (`float`, `01012054`), passed to the hit effect's constructor.
 const MINUS_ONE: u32 = 0x0101_2054;
-/// `007df1d0` (`thiscall`): the active effect's effect setting.
-const EFFECT_SETTING: u32 = 0x007d_f1d0;
-/// `0048cee0` (`thiscall`, `ECX` = the effect setting's `TESModel` at +0x18): the length of
-/// the model's path (zero when it has none).
-const MODEL_PATH_LENGTH: u32 = 0x0048_cee0;
-/// `00aa13e0` (`cdecl`, one word: the size): the allocation the hit effect is made in.
-const ALLOCATE_TEMP_EFFECT: u32 = 0x00aa_13e0;
 /// `MagicModelHitEffect::MagicModelHitEffect_ov2` (`0081c720`, `thiscall`,
 /// `RET 0xC`: actor, model path, `float`).
 const MAGIC_MODEL_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_c720;
-/// `ProcessLists::AddTempEffect` (`00973fd0`, `thiscall`, `RET 4`) and the process lists it
-/// runs on (`011e0e80`).
-const ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// `0040df50` and `0040df70` (`cdecl`, no words): two `float` settings' values in `ST0`.
 const SETTING_VALUE_FIRST: u32 = 0x0040_df50;
 const SETTING_VALUE_SECOND: u32 = 0x0040_df70;
-/// `004b3ab0` (`cdecl`, five `float`s `a, b, c, d, x`): `(x - c) / (d - c) * (b - a) + a`
-/// in `ST0`.
-const REMAP: u32 = 0x004b_3ab0;
-
-fn cast_to(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
-    e.call(RT_DYNAMIC_CAST, &args![object, 0u32, from, to, 0u32])
-        .u32()
-}
 
 /// The effect's target as an actor: null without a magic target, otherwise
 /// `MagicTarget::GetTargetAsActor` of it (the exe asks `0059bb30` twice).
-fn target_actor(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn target_actor(e: &mut Engine, this: Ptr) -> u32 {
     if e.call(GET_MAGIC_TARGET, &args![this]).u32() == 0 {
         return 0;
     }
     let target = e.call(GET_MAGIC_TARGET, &args![this]).u32();
-    e.call(GET_TARGET_AS_ACTOR, &args![target]).u32()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2b40,
+        crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+    )
 }
 
 /// The actor's value for the effect's actor value (`ValueModifierEffect` +0x48), through
@@ -117,9 +94,6 @@ fn is_player_fade(e: &mut Engine, actor: u32) -> bool {
 }
 
 // Typed from 0080e030
-/// The `InvisibilityEffect` constructor (`thiscall`, `RET 0xC`): the `ValueModifierEffect`
-/// body (`0082ba60`) with the caster, spell and effect item, then its own vtable
-/// (`0107a21c`). Returns `this`.
 pub fn fn_0080e030(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u32) -> Ptr {
     e.call(
         VALUE_MODIFIER_EFFECT_CONSTRUCTOR,
@@ -130,13 +104,14 @@ pub fn fn_0080e030(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u
 }
 
 // Typed from 0080e060
-/// `InvisibilityEffect::Copy` (Xbox PDB): allocates 0x4C bytes (`00401000`), constructs an
-/// `InvisibilityEffect` there with this effect's caster (+0x28), spell (+8) and effect item
-/// (+0xC) (null when the allocation failed), has this effect's slot +0x44 (`CopyData`) copy
-/// itself into it and returns it.
 pub fn invisibility_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
-    let block = e.call(ALLOCATE, &args![0x4cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     let copy = if block != 0 {
         let caster = e.mem.u32(base + 0x28);
         let spell = e.mem.u32(base + 8);
@@ -155,12 +130,6 @@ pub fn invisibility_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0080e110
-/// `InvisibilityEffect::Start` (Xbox PDB): runs `ValueModifierEffect::Start`; then, for a
-/// target actor whose value of the effect's actor value is above `0.0` (the `double` at
-/// `01012060`), fades it out: the player (when `005b9b00` answers true) through its slots
-/// +0x41C (`1.0`) and +0x384 (1, the `float` at `0107a214`), anyone else through
-/// `HighProcess::FadeOut(actor, 0, 0)` when its process is a `HighProcess` whose slot
-/// +0x610 does not answer 4.
 pub fn invisibility_effect_start(e: &mut Engine, this: Ptr) {
     let actor = target_actor(e, this);
     e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
@@ -213,29 +182,60 @@ pub fn invisibility_effect_finish(e: &mut Engine, this: Ptr) {
             let remaining = x87_store32(x87_sub(1.0, x87_load32(fade.to_bits())));
             let low = x87_store32(e.call(SETTING_VALUE_FIRST, &[]).f64());
             let high = x87_store32(e.call(SETTING_VALUE_SECOND, &[]).f64());
-            let alpha = x87_store32(
-                e.call(REMAP, &args![high, low, 0.0f32, 1.0f32, remaining])
-                    .f64(),
-            );
+            let alpha = x87_store32(f64::from(typed_call!(
+                crate::scene::FAMILY,
+                0x004b_3ab0,
+                crate::scene::maths::lerp(
+                    e,
+                    crate::word_as(high),
+                    crate::word_as(low),
+                    0.0f32,
+                    1.0f32,
+                    crate::word_as(remaining)
+                )
+            )));
             e.vcall(actor, 0x384, &args![1u32, alpha]);
         } else {
-            e.call(ACTOR_UPDATE_ALPHA, &args![actor]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008c_4640,
+                crate::ai::actor_magic::update_alpha(e, crate::word_as(actor))
+            );
         }
     } else {
-        e.call(ACTOR_UPDATE_ALPHA, &args![actor]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_4640,
+            crate::ai::actor_magic::update_alpha(e, crate::word_as(actor))
+        );
     }
     let mut hit_effect = 0u32;
-    let setting = e.call(EFFECT_SETTING, &args![this]).u32();
-    if e.call(MODEL_PATH_LENGTH, &args![setting.wrapping_add(0x18)])
-        .u32()
-        != 0
+    let setting = typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f1d0,
+        crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+    );
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cee0,
+        crate::forms::component_parts::string_part_length(
+            e,
+            crate::word_as(setting.wrapping_add(0x18))
+        )
+    ) != 0
     {
-        let block = e.call(ALLOCATE_TEMP_EFFECT, &args![0x3cu32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x3cu32)
+        );
         hit_effect = if block != 0 {
-            let model = e
-                .call(EFFECT_SETTING, &args![this])
-                .u32()
-                .wrapping_add(0x18);
+            let model = typed_call!(
+                crate::interface::FAMILY,
+                0x007d_f1d0,
+                crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+            )
+            .wrapping_add(0x18);
             let minus_one = x87_quiet_bits(e.mem.u32(MINUS_ONE));
             let path = e.vcall(model, 0x14, &[]).u32();
             e.call(
@@ -248,18 +248,28 @@ pub fn invisibility_effect_finish(e: &mut Engine, this: Ptr) {
         };
     }
     if hit_effect != 0 && e.vcall(hit_effect, 0xc4, &[]).bool() {
-        e.call(ADD_TEMP_EFFECT, &args![PROCESS_LISTS, hit_effect]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0097_3fd0,
+            crate::ai::process_lists::add_temp_effect(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(hit_effect)
+            )
+        );
     } else if hit_effect != 0 {
         e.vcall(hit_effect, 0, &args![1u32]);
     }
 }
 
 // Typed from 0080e4c0
-/// Unnamed in the engine map (`cdecl`, three words): allocates 0x4C bytes (`00401000`) and
-/// constructs an `InvisibilityEffect` there with the caster, spell and effect item; returns
-/// it, or null when the allocation failed.
 pub fn fn_0080e4c0(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
-    let block = e.call(ALLOCATE, &args![0x4cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     if block != 0 {
         typed_call!(
             FAMILY,
@@ -285,7 +295,11 @@ pub fn invisibility_effect_finish_init_load_game(e: &mut Engine, this: Ptr, acto
     if is_player_fade(e, actor) {
         player_fade_out(e, actor);
     } else {
-        e.call(ACTOR_UPDATE_ALPHA, &args![actor]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_4640,
+            crate::ai::actor_magic::update_alpha(e, crate::word_as(actor))
+        );
     }
 }
 
@@ -294,11 +308,19 @@ pub fn invisibility_effect_finish_init_load_game(e: &mut Engine, this: Ptr, acto
 /// `004534f0` with the actor, then gives the player's slot +0x384 1 and `0.0` (when
 /// `005b9b00` answers true and the actor is the player) or runs `Actor::UpdateAlpha`.
 pub fn invisibility_effect_revert(e: &mut Engine, this: Ptr, actor: u32) {
-    e.call(BASE_REVERT, &args![this, actor]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(this), crate::word_as(actor))
+    );
     if is_player_fade(e, actor) {
         e.vcall(actor, 0x384, &args![1u32, 0.0f32]);
     } else {
-        e.call(ACTOR_UPDATE_ALPHA, &args![actor]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_4640,
+            crate::ai::actor_magic::update_alpha(e, crate::word_as(actor))
+        );
     }
 }
 

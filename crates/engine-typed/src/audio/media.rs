@@ -6,16 +6,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::fistp_chop64;
 use engine_core::{args, entry, typed_call, Engine};
 
-/// `operator new` (cdecl, one word).
-const ALLOCATE: u32 = 0x0040_1000;
-/// `operator delete` (cdecl, one word).
-const DEALLOCATE: u32 = 0x0040_1030;
-/// `strcpy_s(dest, size, src)` (cdecl).
-const STRCPY_S: u32 = 0x0040_6d30;
-/// Enters a `BSCriticalSection` (`this`, one word).
-const CRITICAL_SECTION_ENTER: u32 = 0x0045_38a0;
-/// Leaves a `BSCriticalSection` (`this`).
-const CRITICAL_SECTION_LEAVE: u32 = 0x0045_38c0;
 /// Imported `WaitForSingleObject`.
 const WAIT_FOR_SINGLE_OBJECT: u32 = 0x00fd_f1c8;
 /// Imported `SetEvent`.
@@ -24,8 +14,6 @@ const SET_EVENT: u32 = 0x00fd_f0d0;
 const CO_INITIALIZE_EX: u32 = 0x00fd_f458;
 /// Imported `CoCreateInstance`.
 const CO_CREATE_INSTANCE: u32 = 0x00fd_f46c;
-/// `_ftol2_sse`: the value in ST0 as a leading `f64` argument.
-const FTOL: u32 = 0x00ec_62c0;
 /// The game's printf-style log (cdecl, variadic).
 const LOG: u32 = 0x005b_5e40;
 
@@ -143,7 +131,16 @@ fn clear_channel(e: &mut Engine, c: &Channel, words: &[u32]) {
     e.set_global(c.fade_end_volume, 0.0f32);
     e.set_global(c.attenuation, 0.0f32);
     e.set_global(c.flags, 0u8);
-    e.call(STRCPY_S, &args![c.file_name, 0x104u32, NONE_TEXT]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(c.file_name),
+            0x104u32,
+            crate::word_as(NONE_TEXT)
+        )
+    );
     for &w in words {
         e.set_global(w, 0u32);
     }
@@ -151,12 +148,20 @@ fn clear_channel(e: &mut Engine, c: &Channel, words: &[u32]) {
 
 // Typed from 00830470
 pub fn fn_00830470(e: &mut Engine) {
-    e.call(CRITICAL_SECTION_ENTER, &args![CRITICAL_SECTION, 0u32]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_38a0,
+        crate::game_update::tes_helpers::enter_lock(e, crate::word_as(CRITICAL_SECTION), 0u32)
+    );
 }
 
 // Typed from 00830490
 pub fn fn_00830490(e: &mut Engine) {
-    e.call(CRITICAL_SECTION_LEAVE, &args![CRITICAL_SECTION]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_38c0,
+        crate::game_update::tes_helpers::leave_lock(e, crate::word_as(CRITICAL_SECTION))
+    );
 }
 
 // Typed from 0082fa30
@@ -303,7 +308,11 @@ pub fn fn_0082f9c0(e: &mut Engine) {
         if e.mem.u32(threads.wrapping_sub(4)) != 0 {
             e.vcall(threads, 0, &args![3u32]);
         } else {
-            e.call(DEALLOCATE, &args![threads.wrapping_sub(4)]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(threads.wrapping_sub(4)))
+            );
         }
     }
     e.set_global(THREADS, 0u32);
@@ -360,15 +369,36 @@ pub fn fam_thread_vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: u
     let this_addr = this.addr();
     if flags & 2 != 0 {
         let count = e.mem.u32(this_addr.wrapping_sub(4));
-        e.call(0x00ec_5fce, &args![this, 0x4cu32, count, 0x0082_f6c0u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_5fce,
+            crate::crt::runtime::eh_vector_destructor_iterator(
+                e,
+                crate::word_as(this),
+                0x4cu32,
+                crate::word_as(count),
+                0x0082_f6c0u32
+            )
+        );
         if flags & 1 != 0 {
-            e.call(DEALLOCATE, &args![this_addr.wrapping_sub(4)]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(
+                    e,
+                    crate::word_as(this_addr.wrapping_sub(4))
+                )
+            );
         }
         this_addr.wrapping_sub(4)
     } else {
         typed_call!(FAMILY, 0x0082_f6c0, fn_0082f6c0(e, this));
         if flags & 1 != 0 {
-            e.call(DEALLOCATE, &args![this]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+            );
         }
         this_addr
     }
@@ -382,12 +412,12 @@ pub fn fn_0082ffd0(e: &mut Engine, value: f32) -> f32 {
 // Typed from 0082fff0
 #[allow(clippy::cast_possible_truncation)] // The double stored as a float, as the x87 stores it.
 pub fn fn_0082fff0(e: &mut Engine, value: f32) -> f32 {
-    e.call(0x00ec_bc80, &args![quiet(value) as f64]).f64() as f32
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_bc80,
+        crate::crt::math_a::log10(e, quiet(value) as f64)
+    ) as f32
 }
-
-/// The media open ([`fn_008300c0`]) and `FalloutAudioMedia::ThreadProc`
-/// ([`fallout_audio_media_thread_proc`]), called by address.
-const OPEN_MEDIA: u32 = 0x0083_00c0;
 
 // Typed from 00830010
 pub fn fn_00830010(e: &mut Engine, object: Ptr) {
@@ -396,24 +426,35 @@ pub fn fn_00830010(e: &mut Engine, object: Ptr) {
     }
     let attenuation = typed_call!(FAMILY, 0x0083_0080, fn_00830080(e, object));
     let looping = typed_call!(FAMILY, 0x0083_0050, fn_00830050(e, object));
-    let file_name = e.call(0x0059_1a40, &args![object]).u32();
-    e.call(
-        OPEN_MEDIA,
-        &args![
-            6i32,
-            file_name,
+    let file_name = typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1a40,
+        crate::forms::fallout_shared::music_file_to_play(e, crate::word_as(object))
+    );
+    typed_call!(
+        crate::audio::FAMILY,
+        0x0083_00c0,
+        crate::audio::media::fn_008300c0(
+            e,
+            crate::word_as(6i32),
+            crate::word_as(file_name),
             1000u32,
-            looping as u8,
-            0u8,
-            attenuation,
+            crate::word_as(looping as u8),
+            crate::word_as(0u8),
+            crate::word_as(attenuation),
             0u32
-        ],
+        )
     );
 }
 
 // Typed from 0082f830
 pub fn fallout_audio_media_startup(e: &mut Engine) {
-    let block = e.call(ALLOCATE, &args![0x9cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x9cu32)
+    )
+    .addr();
     let threads = if block != 0 {
         e.mem.set_u32(block, 2);
         e.call(
@@ -439,16 +480,16 @@ pub fn fallout_audio_media_startup(e: &mut Engine) {
     e.call(0x00aa_6550, &args![second, 0u32]);
 }
 
-/// `BSAudio::QInstance` (map name): the object the audio clock is read from.
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 /// Millisecond clock read from that object (`0063d040`, `thiscall`).
 const AUDIO_CLOCK: u32 = 0x0063_d040;
-/// The media thread's work, started by [`fam_thread_thread_proc`].
-const MEDIA_THREAD_PROC: u32 = 0x0083_0b30;
 
 /// The audio clock: `BSAudio::QInstance()` then `0063d040` on it.
 fn audio_clock(e: &mut Engine) -> u32 {
-    let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
     e.call(AUDIO_CLOCK, &args![audio]).u32()
 }
 
@@ -483,7 +524,14 @@ pub fn fam_thread_thread_proc(e: &mut Engine, this: Ptr) -> u32 {
         typed_call!(FAMILY, 0x0082_f790, fam_thread_wait(e, this));
         e.call(0x00c8_0130, &args![this.addr() + 0x40]);
         if e.mem.u32(this.addr() + 0x3c) & 1 != 0 {
-            e.call(MEDIA_THREAD_PROC, &args![this.addr() + 0x34]);
+            typed_call!(
+                crate::audio::FAMILY,
+                0x0083_0b30,
+                crate::audio::media::fallout_audio_media_thread_proc(
+                    e,
+                    crate::word_as(this.addr() + 0x34)
+                )
+            );
         }
     }
     let state = e.mem.u32(this.addr() + 0x3c);
@@ -500,13 +548,27 @@ pub fn fn_0082f010(e: &mut Engine, this: Ptr, name: Ptr) -> Ptr {
     e.call(0x0044_fae0, &args![this_addr + 0x10c]);
     e.mem.set_u32(this_addr + 0x130, 0);
     e.mem.set_u32(this_addr + 0x134, 0);
-    e.call(STRCPY_S, &args![this_addr + 4, 0x104u32, name]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(this_addr + 4),
+            0x104u32,
+            crate::word_as(name)
+        )
+    );
     let file = e
         .call(0x00af_df20, &args![this_addr + 4, 0u32, 0x4000u32, 8u32])
         .u32();
     e.mem.set_u32(this_addr + 0x108, file);
     let file = e.mem.u32(this_addr + 0x108);
-    let usable = file != 0 && e.call(0x0089_05f0, &args![file]).bool();
+    let usable = file != 0
+        && (typed_call!(
+            crate::ai::FAMILY,
+            0x0089_05f0,
+            crate::ai::actor_p2_trap::byte_at_2c(e, crate::word_as(file))
+        ) != 0);
     if !usable {
         let file = e.mem.u32(this_addr + 0x108);
         if file != 0 {
@@ -526,14 +588,34 @@ pub fn fn_00831de0(e: &mut Engine, this: Ptr) -> bool {
 #[allow(clippy::cast_possible_truncation)] // Each float the exe stores is rounded here too.
 pub fn fn_0082fec0(e: &mut Engine, kind: i32, attenuation: f32) -> f32 {
     let base = if kind == 8 {
-        let p = e.call(0x0040_3e20, &args![0x011d_d084u32]).u32();
+        let p = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3e20,
+            crate::game_update::readers::setting_float(e, 0x011d_d084u32)
+        );
         quiet(e.mem.f32(p))
     } else if kind == 7 {
-        let audio = e.call(AUDIO_INSTANCE, &[]).u32();
-        e.call(0x00ad_7ae0, &args![audio]).f64() as f32
+        let audio = typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
+        f64::from(typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_7ae0,
+            crate::audio::bsaudio::bs_audio_get_radio_volume(e, crate::word_as(audio))
+        )) as f32
     } else {
-        let audio = e.call(AUDIO_INSTANCE, &[]).u32();
-        e.call(0x00ad_7ab0, &args![audio]).f64() as f32
+        let audio = typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
+        f64::from(typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_7ab0,
+            crate::audio::bsaudio::fn_00ad7ab0(e, crate::word_as(audio))
+        )) as f32
     };
     let level = typed_call!(FAMILY, 0x0082_ffd0, fn_0082ffd0(e, base)) as f64;
     let two_thousand: f64 = e.global(0x0107_3490);
@@ -547,8 +629,16 @@ pub fn fn_0082fec0(e: &mut Engine, kind: i32, attenuation: f32) -> f32 {
     let exponent = (decibels as f64 / two_thousand) as f32;
     let ten = global_float(e, 0x0101_7b78);
     let factor = e.call(0x004d_d130, &args![ten, quiet(exponent)]).f64() as f32;
-    let audio = e.call(AUDIO_INSTANCE, &[]).u32();
-    let master = e.call(0x00ad_79f0, &args![audio]).f64();
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
+    let master = f64::from(typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_79f0,
+        crate::audio::bsaudio::fn_00ad79f0(e, crate::word_as(audio))
+    ));
     let mut volume = (master * factor as f64) as f32;
     if (volume as f64) < e.global::<f64>(0x0103_2980) {
         volume = global_float(e, 0x0101_41cc);
@@ -629,7 +719,12 @@ pub fn fn_0082fb70(e: &mut Engine) {
     } else {
         e.call(0x0099_2d90, &args![combat_manager]).u8()
     };
-    if e.call(0x0070_27b0, &args![0x3efu32]).bool() {
+    if (typed_call!(
+        crate::interface::FAMILY,
+        0x0070_27b0,
+        crate::interface::interface_cpp::fn_007027b0(e, crate::word_as(0x3efu32))
+    ) != 0)
+    {
         return;
     }
     let media_object: u32 = e.global(CURRENT_MEDIA_OBJECT);
@@ -654,10 +749,18 @@ pub fn fn_0082fb70(e: &mut Engine) {
     let player: u32 = e.global(0x011d_ea3c);
     let mut player_branch = player == 0;
     if !player_branch {
-        let first = e.call(0x0096_98a0, &args![player]).u32();
+        let first = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_98a0,
+            crate::ai::playercharacter_p4::fn_009698a0(e, crate::word_as(player))
+        );
         if first != 0 {
             let player: u32 = e.global(0x011d_ea3c);
-            let second = e.call(0x0096_98a0, &args![player]).u32();
+            let second = typed_call!(
+                crate::ai::FAMILY,
+                0x0096_98a0,
+                crate::ai::playercharacter_p4::fn_009698a0(e, crate::word_as(player))
+            );
             if e.call(0x0059_5600, &args![second, in_combat as u32]).bool() {
                 player_branch = true;
             }
@@ -667,7 +770,13 @@ pub fn fn_0082fb70(e: &mut Engine) {
     if !player_branch {
         e.set_global(MUSIC_RESET, 0u32);
         let process: u32 = e.global(0x011d_cfb4);
-        if process == 0 || e.call(0x0067_33e0, &args![process]).u32() == 0 {
+        if process == 0
+            || typed_call!(
+                crate::multibound::FAMILY,
+                0x0067_33e0,
+                crate::multibound::getters::word_at_48(e, crate::word_as(process))
+            ) == 0
+        {
             return;
         }
         if typed_call!(
@@ -685,13 +794,25 @@ pub fn fn_0082fb70(e: &mut Engine) {
             typed_call!(FAMILY, 0x0083_0680, fn_00830680(e, 1000u32, 3i32));
         }
         let process: u32 = e.global(0x011d_cfb4);
-        let location = e.call(0x0067_33e0, &args![process]).u32();
+        let location = typed_call!(
+            crate::multibound::FAMILY,
+            0x0067_33e0,
+            crate::multibound::getters::word_at_48(e, crate::word_as(process))
+        );
         let override_object: u32 = e.global(REGION_MEDIA_OVERRIDE);
         let region = if override_object != 0 {
             override_object
         } else {
-            let list = e.call(0x0096_11e0, &args![location]).u32();
-            e.call(0x004f_35b0, &args![list, 7u32]).u32()
+            let list = typed_call!(
+                crate::ai::FAMILY,
+                0x0096_11e0,
+                crate::ai::actor_frame::word_at_18(e, crate::word_as(location))
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_35b0,
+                crate::forms::region::find_data(e, crate::word_as(list), 7u32)
+            )
         };
         if region == 0 {
             return;
@@ -780,13 +901,32 @@ pub fn fn_008300c0(
         }
     }
     let exists = e.with_stack(0x15c, |e, file| {
-        e.call(0x00b0_0260, &args![file, file_name, 0u32, 0x4000u32, 0u32]);
-        let exists = e.call(0x00af_fc60, &args![file]).bool();
+        typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_0260,
+            crate::archives::files::construct(
+                e,
+                crate::word_as(file),
+                crate::word_as(file_name),
+                0u32,
+                0x4000u32,
+                0u8
+            )
+        );
+        let exists = typed_call!(
+            crate::archives::FAMILY,
+            0x00af_fc60,
+            crate::archives::files::exist(e, crate::word_as(file))
+        );
         if !exists {
             e.call(LOG, &args![0x0107_cc24u32, file_name]);
             typed_call!(FAMILY, 0x0083_0490, fn_00830490(e));
         }
-        e.call(0x00af_f240, &args![file]);
+        typed_call!(
+            crate::archives::FAMILY,
+            0x00af_f240,
+            crate::archives::files::destruct(e, crate::word_as(file))
+        );
         exists
     });
     if !exists {
@@ -809,7 +949,16 @@ pub fn fn_008300c0(
     e.set_global(opened.fade_end_volume, target);
     e.set_global(opened.attenuation, quiet(attenuation));
     e.set_global(opened.flags, flags);
-    e.call(STRCPY_S, &args![opened.file_name, 0x104u32, file_name]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(opened.file_name),
+            0x104u32,
+            crate::word_as(file_name)
+        )
+    );
     e.set_global(opened.kind, kind);
     e.set_global(opened.synch_start, synch_time);
     e.set_global(opened.fade_time, fade_time);
@@ -979,7 +1128,11 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
     let mut position = 0u32;
     let mut duration = 0u32;
 
-    let setting = e.call(0x0043_d4d0, &args![0x011d_cfd4u32]).u32();
+    let setting = typed_call!(
+        crate::multibound::FAMILY,
+        0x0043_d4d0,
+        crate::multibound::getters::setting_value(e, engine_core::Ptr::new(0x011d_cfd4))
+    );
     let base = e.mem.u32(setting);
     let tolerance = e
         .call(0x0064_7b70, &args![0x1f4u32, base.wrapping_add(0x1f4)])
@@ -998,7 +1151,16 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
     } else {
         CHANNEL_B.file_name
     };
-    e.call(STRCPY_S, &args![ebp - frame::FILE_NAME, 0x104u32, source]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(ebp - frame::FILE_NAME),
+            0x104u32,
+            crate::word_as(source)
+        )
+    );
     typed_call!(FAMILY, 0x0083_0490, fn_00830490(e));
 
     for slot in [
@@ -1014,7 +1176,12 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
     let mut reader = 0u32;
     e.mem.set_f64(ebp - frame::SECONDS, 0.0);
 
-    let block = e.call(ALLOCATE, &args![0x138u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x138u32)
+    )
+    .addr();
     let stream = if block != 0 {
         typed_call!(
             FAMILY,
@@ -1033,9 +1200,15 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
         let media_type = ebp - frame::MEDIA_TYPE;
         e.call(0x009f_9c70, &args![media_type]);
         copy_guid(e, media_type, 0x0107_cae8);
-        if e.call(0x0048_12f0, &args![ebp - frame::FILE_NAME, 0x0103_3ad8u32])
-            .u32()
-            != 0
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0048_12f0,
+            crate::forms::component_members::find_substring(
+                e,
+                crate::word_as(ebp - frame::FILE_NAME),
+                0x0103_3ad8u32
+            )
+        ) != 0
         {
             copy_guid(e, media_type + 0x10, 0x0107_caf8);
         } else {
@@ -1043,7 +1216,12 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
             e.call(LOG, &args![0x0107_cd04u32, ebp - frame::FILE_NAME]);
         }
         if playing {
-            let block = e.call(ALLOCATE, &args![0x1e8u32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0x1e8u32)
+            )
+            .addr();
             reader = if block != 0 {
                 typed_call!(
                     FAMILY,
@@ -1180,7 +1358,12 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
             } else {
                 let decibels = typed_call!(FAMILY, 0x0082_ffd0, fn_0082ffd0(e, volume)) as f64
                     * e.global::<f64>(0x0107_3490);
-                e.call(FTOL, &args![decibels]).u32()
+                engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_62c0,
+                    crate::crt::math::ftol2_sse(e, decibels)
+                ))
+                .u32()
             };
             e.vcall(audio, 0x1c, &args![level]);
         }
@@ -1219,7 +1402,11 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
             }
         } else {
             let pause = view.flags & 4 != 0 || global_byte(e, PAUSE_BYTE) != 0 || {
-                let audio = e.call(AUDIO_INSTANCE, &[]).u32();
+                let audio = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0045_3a70,
+                    crate::game_update::readers::audio(e)
+                );
                 typed_call!(FAMILY, 0x0083_1de0, fn_00831de0(e, Ptr::new(audio)))
             };
             if pause {

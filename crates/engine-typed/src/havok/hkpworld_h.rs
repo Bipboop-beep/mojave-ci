@@ -119,7 +119,7 @@ fn operations_locked(e: &Engine, world: u32) -> bool {
 }
 
 /// Builds an operation record (kind byte first) on the stack and hands it to the queue.
-fn queue_operation(
+pub(super) fn queue_operation(
     e: &mut Engine,
     this: Ptr,
     kind: u8,

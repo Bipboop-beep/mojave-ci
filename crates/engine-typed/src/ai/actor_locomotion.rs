@@ -105,7 +105,16 @@ pub fn move_delta(e: &mut Engine, this: Ptr, out: Ptr) -> bool {
             dispatch::scene::reference_3d(e, this)
         )
         .addr();
-        e.call(0x00c8_21b0, &args![root, out, flag]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_21b0,
+            crate::havok::blend::bhk_blend_collision_object_set_bip_transform(
+                e,
+                crate::word_as(root),
+                crate::word_as(out),
+                crate::word_as(flag)
+            )
+        );
         let angles = typed_call!(
             extra_data::FAMILY,
             0x0043_0830,
@@ -154,9 +163,31 @@ pub fn move_delta(e: &mut Engine, this: Ptr, out: Ptr) -> bool {
         0x0050_d4a0,
         game_update::readers::flag_10(e, actor)
     ) {
-        e.call(0x0049_4390, &args![animation, out, actor, 1u32, 0u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_4390,
+            crate::animation::anim_object::movement(
+                e,
+                crate::word_as(animation),
+                crate::word_as(out),
+                crate::word_as(actor),
+                1u8,
+                0u8
+            )
+        );
     } else {
-        e.call(0x0049_4390, &args![animation, out, actor, 0u32, 1u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_4390,
+            crate::animation::anim_object::movement(
+                e,
+                crate::word_as(animation),
+                crate::word_as(out),
+                crate::word_as(actor),
+                0u8,
+                1u8
+            )
+        );
     }
     true
 }

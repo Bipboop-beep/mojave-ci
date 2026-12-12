@@ -16,23 +16,12 @@
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// `TESForm::GetFile` (Xbox PDB name of `00484e60`; `ECX` = form, the index).
-const TES_FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB name of `00485d50`; `cdecl`: address of a form id, file).
-const TES_FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// `004839c0` (`cdecl`, a form id): the loaded form with that id, or 0.
-const FORM_BY_ID: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`: object, vfptr offset, source type, target type,
-/// is-reference).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `00474cb0` (`ECX` = form): the length of the name from the form's virtual slot `0x130`, or 0.
 const FORM_NAME_LENGTH: u32 = 0x0047_4cb0;
 /// `005b5e40` (`cdecl` format, ...): the log print.
 const PRINT: u32 = 0x005b_5e40;
 /// The form's name virtual slot, as `00474cb0` reads it.
 const NAME_SLOT: u32 = 0x130;
-/// `00500940` (`ECX` = a `BGSListForm`): the address of its list head, the form plus `0x18`.
-const LIST_HEAD: u32 = 0x0050_0940;
 /// `TESBipedModelForm::GetFormAsBipedModel` (Xbox PDB name of `00480db0`; `cdecl`, a form): the
 /// form's biped model component, or 0.
 const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
@@ -58,11 +47,6 @@ const MESSAGE_NOT_A_BIPED_MODEL: u32 = 0x0101_a4d8;
 /// The list form at +4 of a `BGSBipedModelList`.
 const LIST: u32 = 0x04;
 
-/// `00401170` (unnamed in the engine map): `thiscall` getter, the form type byte at `this + 4`.
-const FORM_TYPE_GETTER: u32 = 0x0040_1170;
-
-/// `00485910` (`cdecl`: chunk signature, word): saves a chunk holding one word.
-const ADD_CHUNK_WORD: u32 = 0x0048_5910;
 /// The chunk signature `BIPL` (`0x4c504942`).
 const CHUNK_BIPL: u32 = 0x4c50_4942;
 /// The `BaseFormComponent` and `BGSBipedModelList` type descriptors (`01183040`, `011868b0`).
@@ -74,29 +58,21 @@ const SET_WORD_4: u32 = 0x006e_cd40;
 
 /// `__RTDynamicCast` of `other` from `BaseFormComponent` to `BGSBipedModelList`.
 fn cast_to_biped_model_list(e: &mut Engine, other: Ptr) -> u32 {
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![
-            other,
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
             0u32,
-            TYPE_BASE_FORM_COMPONENT,
-            TYPE_BGS_BIPED_MODEL_LIST,
+            crate::word_as(TYPE_BASE_FORM_COMPONENT),
+            crate::word_as(TYPE_BGS_BIPED_MODEL_LIST),
             0u32
-        ],
+        )
     )
-    .u32()
 }
 
 // Typed from 00474da0
-/// `BGSBipedModelList::InitItem` (Xbox PDB; `RET 4`, `owner` the form being loaded, possibly
-/// null): turns the form id in `pListForm` into the form list (the id adjusted by the owner's
-/// file, 0 without an owner, with `TESForm::AddCompileIndex`, looked up and cast to
-/// `BGSListForm`). When nothing is left, a `MASTERFILE` message names the owner: unknown (null
-/// owner), by name (when `00474cb0` finds one) or by form id. When the list was found, every item
-/// on it is turned into its biped model component and that component's `0x10` flag is set; the
-/// first item that has no biped model prints a message (owner, list and item, by id and name) and
-/// clears the component's list, ending the walk. The walk also ends at the first empty node. The
-/// owner is used without a null check on that path.
 pub fn bgs_biped_model_list_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
     let loaded = e.mem.u32(this.addr() + LIST);
     if loaded == 0 {
@@ -105,21 +81,42 @@ pub fn bgs_biped_model_list_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
     let file = if owner.is_null() {
         0
     } else {
-        e.call(TES_FORM_GET_FILE, &args![owner, 0xffff_ffffu32])
-            .u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_4e60,
+            crate::forms::tesform::get_file(
+                e,
+                crate::word_as(owner),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
     };
     let adjusted = e.with_stack(4, |e, id| {
         e.mem.set_u32(id.addr(), loaded);
-        e.call(TES_FORM_ADD_COMPILE_INDEX, &args![id, file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5d50,
+            crate::forms::tesform::add_compile_index(e, crate::word_as(id), crate::word_as(file))
+        );
         e.mem.u32(id.addr())
     });
-    let form = e.call(FORM_BY_ID, &args![adjusted]).u32();
-    let list = e
-        .call(
-            RT_DYNAMIC_CAST,
-            &args![form, 0u32, TYPE_TES_FORM, TYPE_BGS_LIST_FORM, 0u32],
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(adjusted))
+    );
+    let list = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(TYPE_TES_FORM),
+            crate::word_as(TYPE_BGS_LIST_FORM),
+            0u32
         )
-        .u32();
+    );
     e.mem.set_u32(this.addr() + LIST, list);
     if list == 0 {
         if owner.is_null() {
@@ -133,7 +130,11 @@ pub fn bgs_biped_model_list_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
         }
         return;
     }
-    let mut node = e.call(LIST_HEAD, &args![list]).u32();
+    let mut node = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(list))
+    );
     while node != 0 {
         if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             return;
@@ -169,10 +170,6 @@ pub fn bgs_biped_model_list_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
 }
 
 // Typed from 00475020
-/// `BGSBipedModelList::GetFormAsBipedModelList` (Xbox PDB): `cdecl`, one stack word. For a
-/// non-null form, answers its biped model list part by the form's type byte (`00401170`): type
-/// 0x18 at `form + 0x164`, type 0x28 at `form + 0xe0`; null for any other type or a null form.
-/// (The exe tests the form for null again inside each case; those tests cannot fail and are kept.)
 pub fn bgs_biped_model_list_get_form_as_biped_model_list(e: &mut Engine, form: Ptr) -> Ptr {
     let mut result = 0;
     if !form.is_null() {
@@ -183,7 +180,11 @@ pub fn bgs_biped_model_list_get_form_as_biped_model_list(e: &mut Engine, form: P
                 form.addr().wrapping_add(offset)
             }
         };
-        match e.call(FORM_TYPE_GETTER, &args![form]).u32() {
+        match u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) {
             0x18 => result = part_at(0x164),
             0x28 => result = part_at(0xe0),
             _ => {}
@@ -193,21 +194,20 @@ pub fn bgs_biped_model_list_get_form_as_biped_model_list(e: &mut Engine, form: P
 }
 
 // Typed from 00474d60
-/// `BGSBipedModelList::Save` (Xbox PDB; `thiscall`, no stack word): when a list is set, saves its
-/// form id (`0084e3a0`) in a `BIPL` chunk (`00485910`).
 pub fn bgs_biped_model_list_save(e: &mut Engine, this: Ptr) {
     let list = e.mem.u32(this.addr() + LIST);
     if list == 0 {
         return;
     }
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, list));
-    e.call(ADD_CHUNK_WORD, &args![CHUNK_BIPL, id]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5910,
+        crate::forms::tesform::add_chunk_word(e, crate::word_as(CHUNK_BIPL), crate::word_as(id))
+    );
 }
 
 // Typed from 00474f70
-/// `BGSBipedModelList::CopyComponent` (Xbox PDB; `RET 4`): casts `other` to a
-/// `BGSBipedModelList` and, when it is one, copies its list: the word at +4 read through
-/// `00726070` and stored through `006ecd40`.
 pub fn bgs_biped_model_list_copy_component(e: &mut Engine, this: Ptr, other: Ptr) {
     let cast = cast_to_biped_model_list(e, other);
     if cast == 0 {
@@ -218,9 +218,6 @@ pub fn bgs_biped_model_list_copy_component(e: &mut Engine, this: Ptr, other: Ptr
 }
 
 // Typed from 00474fc0
-/// `BGSBipedModelList::CompareComponent` (Xbox PDB; `RET 4`, result in `AL`): true ("differs")
-/// when `other` is not a `BGSBipedModelList` or its list (the word at +4, through `00726070`) is
-/// another than this one's.
 pub fn bgs_biped_model_list_compare_component(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let cast = cast_to_biped_model_list(e, other);
     if cast == 0 {

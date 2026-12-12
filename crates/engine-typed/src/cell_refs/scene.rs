@@ -42,8 +42,8 @@ use super::FAMILY;
 use super::{answers_true, base_form, init_action_list, is_actor, kind_test, script, slot_3d};
 use super::{
     CELL_ATTACH_REFERENCE_3D, CELL_LOAD_3D, FORM_FLAGS_48, FORM_FLAG_NO_ATTACH, FORM_TYPE_23,
-    GAME_LOADER_FLAGS, GAME_LOADER_POINTER, PROCESS_LISTS, PROCESS_LISTS_REMOVE_ACTOR,
-    REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST, SCRIPT_SET_ACTION_FLAG, SLOT_KIND_STEP,
+    GAME_LOADER_FLAGS, GAME_LOADER_POINTER, PROCESS_LISTS, REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST,
+    SCRIPT_SET_ACTION_FLAG, SLOT_KIND_STEP,
 };
 use crate::{dispatch, draw, slot_target};
 use engine_core::extend::jip_patches::{NPC_PERKS, NPC_WEAPON_MODS};
@@ -212,7 +212,15 @@ pub fn load_reference(
     if flag == 0 && is_actor(e, reference) {
         // `00451ea0`: the actor's step and the process lists' temp-change list.
         e.vcall(reference, SLOT_KIND_STEP, &args![]);
-        e.call(PROCESS_LISTS_REMOVE_ACTOR, &args![PROCESS_LISTS, reference]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_f400,
+            crate::ai::process_lists::remove_actor_from_temp_change_list(
+                e,
+                engine_core::Ptr::new(PROCESS_LISTS),
+                crate::word_as(reference)
+            )
+        );
     }
     let source_node = if source == 0 {
         0

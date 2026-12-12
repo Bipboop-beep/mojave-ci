@@ -126,11 +126,9 @@ const HUD_MESSAGE: u32 = 0x0070_52f0;
 /// inventory changes and their worn item, the worn item's delete.
 const EXTRA_LIST: u32 = 0x005d_43c0;
 const ADD_EAT_DRINK_ITEM: u32 = 0x0095_d0b0;
-const RELEASE_CAST: u32 = 0x0081_5870;
 const SPELL_LIST_ADD: u32 = 0x0048_d170;
 const SPELL_LIST_HAS: u32 = 0x0048_d830;
 const SPELL_LIST_REMOVE: u32 = 0x0048_d8d0;
-const KIND_IS_PERMANENT: u32 = 0x0080_4b30;
 const DEFAULT_OBJECT: u32 = 0x0058_db10;
 const FIRST_NODE: u32 = 0x0071_7e50;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
@@ -199,7 +197,15 @@ fn finish_use(e: &mut Engine, actor: u32, item: u32, extra: u32) {
 fn cast_and_release(e: &mut Engine, actor: u32, source: u32, released: u32) {
     let caster = actor.wrapping_add(MAGIC_CASTER);
     e.vcall(caster, 0x40, &args![source]);
-    e.call(RELEASE_CAST, &args![caster, released]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_5870,
+        crate::magic::magic_caster::magic_caster_release_cast(
+            e,
+            crate::word_as(caster),
+            crate::word_as(released)
+        )
+    );
 }
 
 /// The caster's slots 0x40 (`source`) and 0x48 (`target`), then `MagicCaster::ReleaseCast`.
@@ -207,13 +213,25 @@ fn cast_at(e: &mut Engine, actor: u32, source: u32, target: u32, released: u32) 
     let caster = actor.wrapping_add(MAGIC_CASTER);
     e.vcall(caster, 0x40, &args![source]);
     e.vcall(caster, 0x48, &args![target]);
-    e.call(RELEASE_CAST, &args![caster, released]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_5870,
+        crate::magic::magic_caster::magic_caster_release_cast(
+            e,
+            crate::word_as(caster),
+            crate::word_as(released)
+        )
+    );
 }
 
 /// The kind of a magic item (its member +0x18's slot 0x18) passes `00804b30`.
 fn kind_is_permanent(e: &mut Engine, item: u32) -> bool {
     let kind = e.vcall(item.wrapping_add(0x18), 0x18, &[]).u32();
-    e.call(KIND_IS_PERMANENT, &args![kind]).bool()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4b30,
+        crate::magic::active_effect::fn_00804b30(e, crate::word_as(kind))
+    )
 }
 
 /// Walks the actor's two effect lists (the base form's list at +0x7c, then the list at +0x2c of
@@ -506,10 +524,22 @@ pub fn cast_on_hit(
             if process_now != 0 && e.vcall(process_now, 0x3e8, &[]).u32() != 0 {
                 let process_now = process(e, actor);
                 let animation = e.vcall(process_now, 0x3e8, &[]).u32();
-                if e.call(0x0048_f7f0, &args![animation]).u32() != 0 {
+                if typed_call!(
+                    crate::animation::FAMILY,
+                    0x0048_f7f0,
+                    crate::animation::anim_object::sequence_group(e, crate::word_as(animation))
+                )
+                .addr()
+                    != 0
+                {
                     let process_now = process(e, actor);
                     let animation = e.vcall(process_now, 0x3e8, &[]).u32();
-                    let data = e.call(0x0048_f7f0, &args![animation]).u32();
+                    let data = typed_call!(
+                        crate::animation::FAMILY,
+                        0x0048_f7f0,
+                        crate::animation::anim_object::sequence_group(e, crate::word_as(animation))
+                    )
+                    .addr();
                     if typed_call!(
                         animation::FAMILY,
                         0x005f_2420,
@@ -920,7 +950,11 @@ pub fn caster_casting_object(e: &mut Engine, this: Ptr) -> u32 {
         0
     };
     let second = if first != 0 {
-        e.call(0x0053_7bd0, &args![first]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_7bd0,
+            crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(first))
+        )
     } else {
         0
     };
@@ -981,7 +1015,16 @@ pub fn caster_step(e: &mut Engine, this: Ptr) {
     let mut ready = false;
     let process = e.vcall(actor, 0x1e4, &[]).u32();
     if process != 0 {
-        let state = e.call(0x0049_1040, &args![process, 2u32]).u32();
+        let state = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(
+                e,
+                crate::word_as(process),
+                2u32
+            )
+        )
+        .addr();
         if state != 0
             && typed_call!(
                 FAMILY,
@@ -1097,7 +1140,11 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
     if e.call(0x004f_d380, &args![checked]).u32() != 0 && !e.call(0x0052_5420, &[]).bool() {
         if e.mem.u32(light_at) != 0 {
             let old = e.mem.u32(light_at);
-            e.call(0x0080_fcc0, &args![old, 1u32]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0080_fcc0,
+                crate::magic::magic_ball_projectile::fn_0080fcc0(e, crate::word_as(old), 1u32)
+            );
         }
         e.mem.set_u32(light_at, 0);
         let memory =
@@ -1119,7 +1166,11 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
     .addr();
     let (controller, interpolator) = node_interpolator(e, node);
     if interpolator != 0 {
-        e.call(0x0048_fef0, &args![controller, 0.0f32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0048_fef0,
+            crate::animation::anim_object::deactivate_all(e, crate::word_as(controller), 0.0f32)
+        );
         e.call(
             0x0047_aab0,
             &args![controller, interpolator, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
@@ -1243,7 +1294,16 @@ pub fn caster_can_cast(
 /// caster with (`flag`, `value` moved through the x87), its `ST0` as it is.
 pub fn caster_effectiveness(e: &mut Engine, this: Ptr, flag: u8, value: f32) -> f64 {
     let value = x87_quiet_bits(value.to_bits());
-    e.call(0x0081_53a0, &args![this, flag, value]).f64()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_53a0,
+        crate::magic::magic_caster::fn_008153a0(
+            e,
+            crate::word_as(this),
+            crate::word_as(flag),
+            crate::word_as(value)
+        )
+    )
 }
 
 // ---- The magic target's virtuals ---------------------------------------------------------------
@@ -1271,8 +1331,11 @@ pub fn target_effect_multiplier(
         magic::FAMILY,
         0x0040_5d80,
         effect_item_list::is_hostile(e, Ptr::new(item.wrapping_add(0xc)))
-    ) || e.call(0x0080_4b60, &args![effect]).bool()
-    {
+    ) || typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4b60,
+        crate::magic::active_effect::fn_00804b60(e, crate::word_as(effect))
+    ) {
         return 1.0;
     }
     let alchemy = if e.vcall(item, 0x18, &[]).i32() == 7 {
@@ -1383,7 +1446,11 @@ pub fn target_apply_effect(
         return applied;
     }
     let kind = e.vcall(item, 0x18, &[]).u32();
-    if e.call(KIND_IS_PERMANENT, &args![kind]).bool() {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4b30,
+        crate::magic::active_effect::fn_00804b30(e, crate::word_as(kind))
+    ) {
         return applied;
     }
     let caster_actor = runtime_cast(e, caster.addr(), TYPE_MAGIC_CASTER, TYPE_ACTOR);
@@ -1477,10 +1544,22 @@ pub fn effect_added(e: &mut Engine, this: Ptr, effect: Ptr) {
         let value = e.vcall(target, 8, &[]).u32();
         let process = e.mem.u32(process_at);
         if e.vcall(process, 0x5c8, &args![value, key_now]).bool()
-            && e.call(0x0097_4e90, &args![PROCESS_LISTS, actor, key_now])
-                .bool()
+            && typed_call!(
+                FAMILY,
+                0x0097_4e90,
+                super::process_lists::fn_00974e90(
+                    e,
+                    crate::word_as(PROCESS_LISTS),
+                    crate::word_as(actor),
+                    crate::word_as(key_now)
+                )
+            )
         {
-            e.call(0x0080_5650, &args![effect]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0080_5650,
+                crate::magic::active_effect::fn_00805650(e, crate::word_as(effect))
+            );
         }
     }
     let kind = |e: &mut Engine| {
@@ -1555,7 +1634,15 @@ fn add_hit_shader(e: &mut Engine, target: u32, id: u32) {
         0
     };
     if e.vcall(shader, 0xc4, &[]).bool() {
-        e.call(0x0097_3fd0, &args![PROCESS_LISTS, shader]);
+        typed_call!(
+            FAMILY,
+            0x0097_3fd0,
+            super::process_lists::add_temp_effect(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(shader)
+            )
+        );
     } else if shader != 0 {
         e.vcall(shader, 0, &args![1u32]);
     }

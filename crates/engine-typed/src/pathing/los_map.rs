@@ -56,7 +56,6 @@ const MEMSET: u32 = 0x0040_3d30;
 const REMOVE_ALL: u32 = 0x0043_8af0;
 const FREE_TABLE: u32 = 0x00aa_10f0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const CHILDREN_SET_SIZE: u32 = 0x0060_bef0;
 
 /// An `NiNode`'s children array (+0x9C).
 const CHILDREN: u32 = 0x9c;
@@ -151,7 +150,15 @@ pub fn max_byte(_e: &mut Engine, a: i8, b: i8) -> i8 {
 // Typed from 006e1fe0
 /// Sizes an `NiNode`'s children array (+0x9C) for `count` (`0060bef0`).
 pub fn children_set_size(e: &mut Engine, this: Ptr, count: u32) {
-    e.call(CHILDREN_SET_SIZE, &args![this.byte_add(CHILDREN), count]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0060_bef0,
+        crate::scripts::quest::fn_0060bef0(
+            e,
+            crate::word_as(this.byte_add(CHILDREN)),
+            crate::word_as(count)
+        )
+    );
 }
 
 /// `PathingLOSMap::NavMeshes` (Xbox PDB), a `BSSimpleArray<NavMeshPtr,1024>`.

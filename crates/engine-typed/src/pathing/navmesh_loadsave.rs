@@ -177,8 +177,6 @@ const PRINT: u32 = 0x005b_5e40;
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_PRINTF: u32 = 0x0040_6f60;
-/// `TES::GetNavMeshInfoMap` (engine map).
-const TES_GET_NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 /// `BSSimpleArray` element addresses: 2-byte (`005eeda0`).
 const ELEMENT_2: u32 = 0x005e_eda0;
 /// `BSSimpleArray<BGSBodyPart *>::AddUninitialized` (engine map): appends `*value`.
@@ -272,7 +270,12 @@ fn array_size(e: &mut Engine, array: u32) -> u32 {
 /// The `NavMeshInfoMap` of the `TES` singleton.
 fn nav_mesh_info_map(e: &mut Engine) -> u32 {
     let tes: u32 = e.global(TES_INSTANCE);
-    e.call(TES_GET_NAV_MESH_INFO_MAP, &args![tes]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_af00,
+        crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+    )
+    .addr()
 }
 
 /// The form id of `form` (the word at +0xc).

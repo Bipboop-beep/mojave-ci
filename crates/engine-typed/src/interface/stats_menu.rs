@@ -211,17 +211,10 @@ const FADE_CONTROL_CALLBACK: u32 = 0x007d_c040;
 /// The idle's callees: `InterfaceManager::IsInPipboyMenu` and the time (milliseconds).
 const IS_IN_PIPBOY_MENU: u32 = 0x0071_78a0;
 const TIME: u32 = 0x0045_7fe0;
-/// The item list callback walk (`007314c0`, `RET 0xc`) and the two row updates it is given.
-const LIST_WALK: u32 = 0x0073_14c0;
 const SPECIAL_UPDATE_FN: u32 = 0x007d_fa30;
 const SKILLS_UPDATE_FN: u32 = 0x007d_fb00;
 /// `ListBox<..>::GetTileFor` (`007a22d0`, `RET 4`: the address of the data).
 const GET_TILE_FOR: u32 = 0x007a_22d0;
-/// The actor value helpers: `GetClampedActorValue` (`RET 4`), `AVDeriveSkill` (cdecl, `ST0`), the
-/// rounding (`00406d90`, cdecl: a float), a misc stat's value (`005a3370`).
-const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-const AV_DERIVE_SKILL: u32 = 0x0064_3c90;
-const MISC_STAT_VALUE: u32 = 0x005a_3370;
 /// The player's level (`0087f9f0`, `AX`) and name (`0055d520`); `GamePlayFormulas::
 /// GetRequiredExperiencePoints` (cdecl).
 const PLAYER_NAME: u32 = 0x0055_d520;
@@ -253,7 +246,6 @@ const PERK_SORT: u32 = 0x007e_04e0;
 /// multiply operators (`CalculateValue`'s `0x7d0` and `0x7d3`).
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
-const LIST_INSERT: u32 = 0x007a_7eb0;
 const LIST_APPEND_ITEM: u32 = 0x0090_5820;
 const VISIBLE_ITEMS_TEXT: u32 = 0x0106_f860;
 const VALUE_ADD_FLOAT: u32 = 0x00a0_9080;
@@ -402,8 +394,6 @@ fn show_change(e: &mut Engine, tile: u32, up: bool) {
     tile_set_int(e, item, USER_1, 1);
 }
 
-/// `BSSimpleList<EffectItemData *>`'s constructor (`thiscall`), run on the list at +4.
-const STATUS_LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 /// Where the status data list's embedded list starts.
 const STATUS_LIST: u32 = 4;
 
@@ -411,9 +401,13 @@ const STATUS_LIST: u32 = 4;
 /// The `StatsMenu::StatusDataList` constructor (`thiscall`): the embedded list at +4 built
 /// (`0096a2d0`), then the vtable. Returns `this`.
 pub fn status_data_list_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(
-        STATUS_LIST_CONSTRUCT,
-        &args![this.addr().wrapping_add(STATUS_LIST)],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(this.addr().wrapping_add(STATUS_LIST))
+        )
     );
     e.mem.set_u32(this.addr(), STATUS_DATA_LIST_VTABLE);
     this
@@ -648,9 +642,16 @@ pub fn stats_menu_update_all_actor_values(e: &mut Engine, this: Ptr) {
         (0xac, SKILL_LIST, SKILLS_UPDATE_FN),
     ] {
         tile_set_int(e, field(e, this.addr(), page), USER_1, 0);
-        e.call(
-            LIST_WALK,
-            &args![this.addr().wrapping_add(list), update, 0u32, 0x7fff_ffffu32],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_14c0,
+            crate::interface::barter_menu::fn_007314c0(
+                e,
+                crate::word_as(this.addr().wrapping_add(list)),
+                crate::word_as(update),
+                crate::word_as(0u32),
+                crate::word_as(0x7fff_ffffu32)
+            )
         );
     }
     typed_call!(
@@ -747,9 +748,15 @@ pub fn stats_menu_update_actor_value(e: &mut Engine, this: Ptr, value: u32) {
                 );
             }
             0x14 => {
-                let clamped = e
-                    .call(GET_CLAMPED_ACTOR_VALUE, &args![values, 0x14u32])
-                    .i32();
+                let clamped = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0066_ef20,
+                    crate::forms::actorvalue::actor_value_owner_get_clamped_actor_value(
+                        e,
+                        crate::word_as(values),
+                        0x14u32
+                    )
+                );
                 let setting = float_setting(e, VALUE_14_SETTING);
                 let whole = ftol2(e, f64::from(setting));
                 // `004a8f20`, in place: the smaller (signed).
@@ -1158,7 +1165,15 @@ pub fn stats_menu_special_update_fn(e: &mut Engine, tile: u32, value: u32) {
         return;
     }
     let values = actor_values(player(e));
-    let current = e.call(GET_CLAMPED_ACTOR_VALUE, &args![values, value]).i32();
+    let current = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_ef20,
+        crate::forms::actorvalue::actor_value_owner_get_clamped_actor_value(
+            e,
+            crate::word_as(values),
+            crate::word_as(value)
+        )
+    );
     let base = e.vcall(values, AV_BASE, &args![value]).i32();
     tile_set_int(e, tile, USER_2, current);
     if base == current {
@@ -1179,11 +1194,37 @@ pub fn stats_menu_skills_update_fn(e: &mut Engine, tile: u32, value: u32) {
     }
     let player = player(e);
     let values = actor_values(player);
-    let current = e.call(GET_CLAMPED_ACTOR_VALUE, &args![values, value]).i32();
+    let current = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_ef20,
+        crate::forms::actorvalue::actor_value_owner_get_clamped_actor_value(
+            e,
+            crate::word_as(values),
+            crate::word_as(value)
+        )
+    );
     let base = e.vcall(values, AV_BASE, &args![value]).i32();
     let owner = if player == 0 { 0 } else { values };
-    let derived = super::narrow(e.call(AV_DERIVE_SKILL, &args![owner, value, 0u32]).f64());
-    let modified = super::narrow(e.call(AV_DERIVE_SKILL, &args![owner, value, 1u32]).f64());
+    let derived = super::narrow(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_3c90,
+        crate::forms::aiformulas::ai_formulas_av_derive_skill(
+            e,
+            crate::word_as(owner),
+            crate::word_as(value),
+            0u8
+        )
+    )));
+    let modified = super::narrow(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_3c90,
+        crate::forms::aiformulas::ai_formulas_av_derive_skill(
+            e,
+            crate::word_as(owner),
+            crate::word_as(value),
+            1u8
+        )
+    )));
     let rounded = typed_call!(
         crate::crt::FAMILY,
         0x0040_6d90,
@@ -1202,7 +1243,12 @@ pub fn stats_menu_skills_update_fn(e: &mut Engine, tile: u32, value: u32) {
 /// A row (when there is one) shows a misc stat's value (`005a3370`) as `0x1005`.
 pub fn fn_007dfc60(e: &mut Engine, tile: u32, stat: u32) {
     if tile != 0 {
-        let value = e.call(MISC_STAT_VALUE, &args![stat]).i32();
+        let value = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_3370,
+            crate::scripts::conditions_p2::fn_005a3370(e, crate::word_as(stat))
+        ))
+        .i32();
         tile_set_int(e, tile, USER_2, value);
     }
 }
@@ -1555,7 +1601,16 @@ pub(super) fn add_item_of(
     let item = super::item_list_box::allocate_item(e, tile, data);
     let list = at.wrapping_add(4);
     if compare != 0 {
-        e.call(LIST_INSERT, &args![list, item, compare]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x007a_7eb0,
+            crate::magic::active_effect::bs_simple_list_active_effect_insert(
+                e,
+                crate::word_as(list),
+                crate::word_as(item),
+                crate::word_as(compare)
+            )
+        );
         if typed_call!(
             super::FAMILY,
             0x0072_42c0,
@@ -1692,9 +1747,6 @@ const AUDIO: u32 = 0x011f_6d98;
 const BUTTON_SOUND: u32 = 0x0106_f380;
 const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const UPDATE_TILE: u32 = 0x00a0_4640;
-const AV_ICON: u32 = 0x0066_e9f0;
-const AV_DESCRIPTION: u32 = 0x0066_e9b0;
-const AV_BADGE: u32 = 0x0066_ea20;
 const REPUTATION_ICON: u32 = 0x0061_66e0;
 const REPUTATION_TITLE: u32 = 0x0061_6710;
 const ROUND_FLOAT: u32 = 0x004e_4430;
@@ -1925,11 +1977,23 @@ pub fn fn_007dc7e0(e: &mut Engine, this: Ptr, value: u32) {
     let scale = scroll_scale(e, scroll);
     let icon_tile = field(e, at, ICON_TILE);
     tile_set_int(e, icon_tile, TRAIT_VISIBLE, 1);
-    let icon = e.call(AV_ICON, &args![value]).u32();
+    let icon = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_e9f0,
+        crate::forms::actorvalue::actor_value_get_actor_value_icon(e, crate::word_as(value))
+    );
     set_text(e, field(e, at, ICON_TILE), TRAIT_IMAGE, icon);
-    let description = e.call(AV_DESCRIPTION, &args![value]).u32();
+    let description = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_e9b0,
+        crate::forms::actorvalue::actor_value_get_actor_value_desc(e, crate::word_as(value))
+    );
     set_text(e, text, TRAIT_STRING, description);
-    let badge = e.call(AV_BADGE, &args![value]).u32();
+    let badge = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_ea20,
+        crate::forms::actorvalue::actor_value_get_item_weapon_type_badge(e, crate::word_as(value))
+    );
     let badge_tile = field(e, at, BADGE_TILE);
     if badge == 0 {
         tile_set_int(e, badge_tile, TRAIT_VISIBLE, 0);
@@ -1991,14 +2055,16 @@ pub fn fn_007dda60(e: &mut Engine) {
 // Typed from 007ddaa0
 /// The general list's rows each show their misc stat's value (`007314c0` with `007dfc60`).
 pub fn fn_007ddaa0(e: &mut Engine, this: Ptr) {
-    e.call(
-        LIST_WALK,
-        &args![
-            this.addr().wrapping_add(GENERAL_LIST),
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_14c0,
+        crate::interface::barter_menu::fn_007314c0(
+            e,
+            crate::word_as(this.addr().wrapping_add(GENERAL_LIST)),
             0x007d_fc60u32,
-            0u32,
-            0x7fff_ffffu32
-        ],
+            crate::word_as(0u32),
+            crate::word_as(0x7fff_ffffu32)
+        )
     );
 }
 
@@ -2383,9 +2449,15 @@ pub fn stats_menu_status_effect_list_register(e: &mut Engine, this: Ptr, effect:
             )
             .addr();
         }
-        e.call(
-            LIST_INSERT,
-            &args![this.addr().wrapping_add(4), entry, EFFECT_SORT],
+        typed_call!(
+            crate::magic::FAMILY,
+            0x007a_7eb0,
+            crate::magic::active_effect::bs_simple_list_active_effect_insert(
+                e,
+                crate::word_as(this.addr().wrapping_add(4)),
+                crate::word_as(entry),
+                crate::word_as(EFFECT_SORT)
+            )
         );
     }
     let setting = typed_call!(super::FAMILY, 0x007d_f1d0, fn_007df1d0(e, Ptr::new(effect)));
@@ -2406,7 +2478,16 @@ pub fn fn_007e09d0(e: &mut Engine, this: Ptr, effect: u32) {
     let setting = typed_call!(super::FAMILY, 0x007d_f1d0, fn_007df1d0(e, Ptr::new(effect)));
     if !list_holds(e, list, setting) {
         let setting = typed_call!(super::FAMILY, 0x007d_f1d0, fn_007df1d0(e, Ptr::new(effect)));
-        e.call(LIST_INSERT, &args![list, setting, STAGE_SORT]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x007a_7eb0,
+            crate::magic::active_effect::bs_simple_list_active_effect_insert(
+                e,
+                crate::word_as(list),
+                crate::word_as(setting),
+                crate::word_as(STAGE_SORT)
+            )
+        );
     }
 }
 
@@ -2562,17 +2643,13 @@ const STATS_MENU_CLASS: i32 = 0x3eb;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const MENU_REMOVE_FROM_XML_ARCHIVE: u32 = 0x00a1_ca20;
-const MENU_REGISTERED: u32 = 0x0086_7a20;
 const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 const RADIATION_STAGE: u32 = 0x0059_2220;
 const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
 const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
-const AV_SECTION_COUNT: u32 = 0x0066_ecf0;
-const AV_OF_SECTION: u32 = 0x0066_ec10;
 const AV_LIST_BOX_ADD_ITEM: u32 = 0x0075_4690;
-const AV_NAME: u32 = 0x0066_e950;
 const MISC_STAT_NAME: u32 = 0x0078_a260;
 const GET_DEFAULT_OBJECT: u32 = 0x0058_db10;
 const METER_LABEL: u32 = 0x007b_52a0;
@@ -2745,7 +2822,6 @@ const SLEEP_STAGE: u32 = 0x0040_2760;
 const HUNGER_STAGE: u32 = 0x0040_2030;
 const TILE_DELETE_CHILDREN: u32 = 0x00a0_4150;
 const STRING_APPEND: u32 = 0x0040_4820;
-const AV_ABBREVIATION: u32 = 0x0066_eb00;
 const TYPE_WORLD: u32 = 0x0118_3060;
 const USAGE_MONITOR_SETTING: u32 = 0x011c_33f4;
 /// `UpdateActiveEffects`'s texts: the stage template, `"%+d"`, `", "`, `"%s %+d"`; the setting the
@@ -2844,7 +2920,11 @@ pub fn stats_menu_create(e: &mut Engine) -> u32 {
         MENU_REMOVE_FROM_XML_ARCHIVE,
         &args![MENU_FILE_TEXT, open_menu(e)],
     );
-    e.call(MENU_REGISTERED, &args![open_menu(e)]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_7a20,
+        crate::save::calendar::fn_00867a20(e, crate::word_as(open_menu(e)))
+    );
     let menu = open_menu(e);
     if menu == 0 || e.vcall(menu, 0x34, &args![]).i32() != STATS_MENU_CLASS {
         let menu = open_menu(e);
@@ -2954,8 +3034,23 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
             &args![menu.wrapping_add(list), field(e, menu, container), template],
         );
         let mut index = 0u32;
-        while index < e.call(AV_SECTION_COUNT, &args![section]).u32() {
-            let value = e.call(AV_OF_SECTION, &args![section, index & 0xff]).u32();
+        while index
+            < typed_call!(
+                crate::forms::FAMILY,
+                0x0066_ecf0,
+                crate::forms::actorvalue::actor_value_get_section_count(e, crate::word_as(section))
+            )
+        {
+            let value = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::forms::FAMILY,
+                0x0066_ec10,
+                crate::forms::actorvalue::actor_value_to_actor_value(
+                    e,
+                    crate::word_as(section),
+                    crate::word_as(index & 0xff)
+                )
+            ))
+            .u32();
             if !av_flag(e, value, 0x2000) && value != 0x1f {
                 let menu = open_menu(e);
                 let item = e
@@ -2964,9 +3059,23 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
                         &args![menu.wrapping_add(list), value, 0u32, 0u32, 0u32],
                     )
                     .u32();
-                let name = e.call(AV_NAME, &args![value]).u32();
+                let name = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0066_e950,
+                    crate::forms::actorvalue::actor_value_get_actor_value_name(
+                        e,
+                        crate::word_as(value)
+                    )
+                );
                 set_text(e, item, TRAIT_STRING, name);
-                let name = e.call(AV_NAME, &args![value]).u32();
+                let name = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0066_e950,
+                    crate::forms::actorvalue::actor_value_get_actor_value_name(
+                        e,
+                        crate::word_as(value)
+                    )
+                );
                 typed_call!(
                     super::FAMILY,
                     0x0070_7e10,
@@ -3013,7 +3122,12 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
         let name = e.call(MISC_STAT_NAME, &args![stat]).u32();
         set_text(e, item, TRAIT_STRING, name);
         let stat = e.mem.u32(index);
-        let value = e.call(MISC_STAT_VALUE, &args![stat]).i32();
+        let value = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_3370,
+            crate::scripts::conditions_p2::fn_005a3370(e, crate::word_as(stat))
+        ))
+        .i32();
         tile_set_int(e, item, USER_2, value);
         typed_call!(
             super::FAMILY,
@@ -3805,7 +3919,15 @@ fn active_effect(e: &mut Engine, this: Ptr, effect: u32, stages: [u32; 4]) {
     let item = field(e, effect, 0xc);
     if has_actor_value(e, item) {
         let key = effect_key(e, item);
-        if e.call(AV_ABBREVIATION, &args![key]).u32() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0066_eb00,
+            crate::forms::actorvalue::actor_value_get_actor_value_abbreviation(
+                e,
+                crate::word_as(key)
+            )
+        ) != 0
+        {
             let magnitude = load_float(e, effect.wrapping_add(0x20));
             // `TEST AH,0x44; JP`: a magnitude other than 0.0 (or a NaN).
             let register = f64::from(magnitude) != constant(e, ZERO) || {
@@ -3861,7 +3983,14 @@ fn stage_lines(e: &mut Engine, this: Ptr, text: u32, slot: u32, tile_offset: u32
         index = index.wrapping_add(1);
         e.call(STRING_ASSIGN, &args![text, prefix]);
         let key = field(e, item(e, node), 0x10);
-        let abbreviation = e.call(AV_ABBREVIATION, &args![key]).u32();
+        let abbreviation = typed_call!(
+            crate::forms::FAMILY,
+            0x0066_eb00,
+            crate::forms::actorvalue::actor_value_get_actor_value_abbreviation(
+                e,
+                crate::word_as(key)
+            )
+        );
         e.call(STRING_APPEND, &args![text, abbreviation]);
         typed_call!(
             super::FAMILY,
@@ -3873,7 +4002,14 @@ fn stage_lines(e: &mut Engine, this: Ptr, text: u32, slot: u32, tile_offset: u32
         let string = e.mem.u32(text);
         set_text(e, line, TRAIT_STRING, string);
         let key = field(e, item(e, node), 0x10);
-        let abbreviation = e.call(AV_ABBREVIATION, &args![key]).u32();
+        let abbreviation = typed_call!(
+            crate::forms::FAMILY,
+            0x0066_eb00,
+            crate::forms::actorvalue::actor_value_get_actor_value_abbreviation(
+                e,
+                crate::word_as(key)
+            )
+        );
         set_text(e, line, USER_2, abbreviation);
         node = next(e, node);
     }
@@ -3944,7 +4080,14 @@ fn effects_list(e: &mut Engine, this: Ptr, text: u32) {
             let data = item(e, entry);
             let value = e.mem.u32(data);
             if value != 0 {
-                let abbreviation = e.call(AV_ABBREVIATION, &args![field(e, data, 0x10)]).u32();
+                let abbreviation = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0066_eb00,
+                    crate::forms::actorvalue::actor_value_get_actor_value_abbreviation(
+                        e,
+                        crate::word_as(field(e, data, 0x10))
+                    )
+                );
                 e.call(
                     STRING_FORMAT,
                     &args![text, ABBREVIATION_FORMAT, abbreviation, value],

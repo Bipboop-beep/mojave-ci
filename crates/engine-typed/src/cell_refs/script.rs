@@ -63,7 +63,6 @@ const RTTI_SCRIPTABLE_FORM: u32 = 0x0118_3254;
 /// script)`), the script's event list made (`thiscall(script)`, the xNVSE port's
 /// `CREATE_EVENT_LIST`) and set into the list (`thiscall(list, event list)`).
 const EXTRA_LIST_SET_SCRIPT: u32 = 0x0041_9ed0;
-const SCRIPT_CREATE_EVENT_LIST: u32 = 0x005a_bf60;
 const EXTRA_LIST_SET_EVENT_LIST: u32 = 0x0041_9f80;
 /// The reference's inventory changes (`cdecl(reference)`, made when there are none) and their
 /// scripts' set-up (`thiscall(changes)`).
@@ -136,7 +135,12 @@ fn set_up(e: &mut Engine, reference: u32, list: u32) {
     let script = typed_call!(FAMILY, 0x0048_26d0, form_script(e, form));
     if script != 0 {
         e.call(EXTRA_LIST_SET_SCRIPT, &args![list, script]);
-        let events = e.call(SCRIPT_CREATE_EVENT_LIST, &args![script]).u32();
+        let events = typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_bf60,
+            crate::scripts::tesscript::fn_005abf60(e, crate::word_as(script))
+        )
+        .addr();
         e.call(EXTRA_LIST_SET_EVENT_LIST, &args![list, events]);
     }
     if typed_call!(FAMILY, 0x0055_d310, has_container(e, reference)) != 0 {

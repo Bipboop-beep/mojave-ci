@@ -26,12 +26,7 @@ const IDLE_SIZE: u32 = 0x38;
 /// The game loader's pointer (`0x011ddf38`), whose object's bit 1 of `+0x244` the
 /// replace reads (`0042ce10`).
 const GAME_LOADER_POINTER: u32 = 0x011d_df38;
-/// `Animation::AddAnimation` (`00490500`), `PlayGroup` (`00494740`), the idle's sequence
-/// (`00490e40`), the group byte speed (`00495520`), the sequence to group (`0048f7f0`) — not
-/// native.
-const ANIMATION_ADD_ANIMATION: u32 = 0x0049_0500;
 const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
-const IDLE_SEQUENCE: u32 = 0x0049_0e40;
 /// The anim group's id (`0047d3b0`) and the idle form's byte and word (`005ff770`,
 /// `004d8a00`).
 const IDLE_FORM_BYTE: u32 = 0x005f_f770;
@@ -77,15 +72,32 @@ pub fn special_idle_queue(e: &mut Engine, this: Ptr<Animation>, idle_form: Ptr, 
                 slot = 4;
             }
             let idle = idle_in(e, this, Animation::spAnimIdle.off);
-            if e.call(IDLE_SEQUENCE, &args![idle]).u32() != 0 {
+            if typed_call!(
+                crate::animation::FAMILY,
+                0x0049_0e40,
+                crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+            )
+            .addr()
+                != 0
+            {
                 let idle = idle_in(e, this, Animation::spAnimIdle.off);
-                let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+                let sequence = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_0e40,
+                    crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+                )
+                .addr();
                 if e.mem
                     .u32(super::helpers::current_sequence_at(this, slot as u32))
                     == sequence
                 {
                     let idle = idle_in(e, this, Animation::spAnimIdle.off);
-                    let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+                    let sequence = typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_0e40,
+                        crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+                    )
+                    .addr();
                     let state = typed_call!(
                         crate::ai::FAMILY,
                         0x0080_41a0,
@@ -93,7 +105,12 @@ pub fn special_idle_queue(e: &mut Engine, this: Ptr<Animation>, idle_form: Ptr, 
                     );
                     if state == 2 || state == 5 {
                         let idle = idle_in(e, this, Animation::spAnimIdle.off);
-                        let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+                        let sequence = typed_call!(
+                            crate::animation::FAMILY,
+                            0x0049_0e40,
+                            crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+                        )
+                        .addr();
                         let name = object_name(e, sequence);
                         e.call(LOG, &args![LOG_QUEUE_JUST_STARTED, name]);
                         return false;
@@ -312,9 +329,16 @@ pub fn special_idle_replace_ov2(e: &mut Engine, this: Ptr<Animation>) -> bool {
                 0x006f_a820,
                 crate::distant_terrain::runs::held_at_10(e, idle.cast())
             );
-            if e.call(ANIMATION_ADD_ANIMATION, &args![this, kf, 0u32])
-                .bool()
-            {
+            if typed_call!(
+                crate::animation::FAMILY,
+                0x0049_0500,
+                crate::animation::anim_object::add_animation(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(kf),
+                    false
+                )
+            ) {
                 typed_call!(
                     crate::scene::FAMILY,
                     0x0066_b0d0,
@@ -357,7 +381,12 @@ pub fn idle_start_on_actor(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) -> 
     let idle = idle_in(e, this, current);
     e.call(IDLE_SET_ACTOR, &args![idle, actor]);
     let idle = idle_in(e, this, current);
-    let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+    let sequence = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_0e40,
+        crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+    )
+    .addr();
     typed_call!(
         crate::ai::FAMILY,
         0x008a_73e0,
@@ -409,8 +438,16 @@ pub fn idle_start(e: &mut Engine, this: Ptr<Animation>) -> bool {
     let mut started = 0u32;
     let mut loaded = false;
     if kf != 0
-        && e.call(ANIMATION_ADD_ANIMATION, &args![this, kf, 0u32])
-            .bool()
+        && typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0500,
+            crate::animation::anim_object::add_animation(
+                e,
+                crate::word_as(this),
+                crate::word_as(kf),
+                false
+            )
+        )
     {
         loaded = held_at_8(e, kf) != 0;
     }
@@ -528,7 +565,14 @@ pub fn special_idle_done_playing(e: &mut Engine, this: Ptr<Animation>) -> bool {
         return true;
     }
     let idle = idle_in(e, this, current);
-    if e.call(IDLE_SEQUENCE, &args![idle]).u32() == 0 {
+    if typed_call!(
+        crate::animation::FAMILY,
+        0x0049_0e40,
+        crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+    )
+    .addr()
+        == 0
+    {
         return false;
     }
     let idle = idle_in(e, this, current);
@@ -583,7 +627,14 @@ pub fn anim_idle_free(e: &mut Engine, this: Ptr<Animation>, idle_ref: Ptr) {
             if entry != 0 {
                 let sequence = e.vcall(entry, 0x10, &args![0xffff_ffffu32]).u32();
                 let idle = pointer_get(e, idle_ref.addr());
-                if sequence != e.call(IDLE_SEQUENCE, &args![idle]).u32() {
+                if sequence
+                    != typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_0e40,
+                        crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+                    )
+                    .addr()
+                {
                     entry = 0;
                     mismatch = true;
                 }
@@ -592,17 +643,36 @@ pub fn anim_idle_free(e: &mut Engine, this: Ptr<Animation>, idle_ref: Ptr) {
                 let idle = pointer_get(e, idle_ref.addr());
                 let slot = word_at_14(e, idle);
                 let idle = pointer_get(e, idle_ref.addr());
-                let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+                let sequence = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_0e40,
+                    crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+                )
+                .addr();
                 if e.mem.u32(super::helpers::current_sequence_at(this, slot)) == sequence {
                     let idle = pointer_get(e, idle_ref.addr());
                     let slot = word_at_14(e, idle) as i32;
-                    e.call(0x0049_6080, &args![this, slot, 0.0f32]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_6080,
+                        crate::animation::anim_object::clear_group(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(slot),
+                            0.0f32
+                        )
+                    );
                 }
             }
         }
         if entry == 0 {
             let idle = pointer_get(e, idle_ref.addr());
-            let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+            let sequence = typed_call!(
+                crate::animation::FAMILY,
+                0x0049_0e40,
+                crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+            )
+            .addr();
             typed_call!(
                 crate::scene::FAMILY,
                 0x0066_b0d0,
@@ -704,9 +774,21 @@ fn special_idle_blend_out(
         slot = 4;
     }
     let idle = idle_in(e, this, field);
-    if e.call(IDLE_SEQUENCE, &args![idle]).u32() != 0 {
+    if typed_call!(
+        crate::animation::FAMILY,
+        0x0049_0e40,
+        crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+    )
+    .addr()
+        != 0
+    {
         let idle = idle_in(e, this, field);
-        let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+        let sequence = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0e40,
+            crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+        )
+        .addr();
         if e.mem
             .u32(super::helpers::current_sequence_at(this, slot as u32))
             == sequence
@@ -716,7 +798,12 @@ fn special_idle_blend_out(
                     .set_u32(super::helpers::current_sequence_at(this, slot as u32), 0);
             } else {
                 let idle = idle_in(e, this, field);
-                let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+                let sequence = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_0e40,
+                    crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+                )
+                .addr();
                 let state = typed_call!(
                     crate::ai::FAMILY,
                     0x0080_41a0,
@@ -724,7 +811,12 @@ fn special_idle_blend_out(
                 );
                 if state == 2 || state == 5 {
                     let idle = idle_in(e, this, field);
-                    let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+                    let sequence = typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_0e40,
+                        crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+                    )
+                    .addr();
                     let name = object_name(e, sequence);
                     e.call(LOG, &args![LOG_IDLE_FREE_JUST_STARTED, name]);
                     return false;
@@ -828,7 +920,12 @@ pub fn idle_sequence_of(e: &mut Engine, this: Ptr<Animation>) -> Ptr {
         return Ptr::NULL;
     }
     let idle = idle_in(e, this, current);
-    e.call(IDLE_SEQUENCE, &args![idle]).ptr::<()>()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::animation::FAMILY,
+        0x0049_0e40,
+        crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+    ))
+    .ptr::<()>()
 }
 
 // Typed from 00498d30
@@ -859,7 +956,14 @@ pub fn special_idle_working(e: &mut Engine, this: Ptr<Animation>, form: Ptr) -> 
             }
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) == 4 {
                 let idle = idle_in(e, this, offset);
-                if e.call(IDLE_SEQUENCE, &args![idle]).u32() != 0 {
+                if typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_0e40,
+                    crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+                )
+                .addr()
+                    != 0
+                {
                     return true;
                 }
             }
@@ -880,7 +984,14 @@ pub fn special_idle_working_ov2(e: &mut Engine, this: Ptr<Animation>, sequence: 
     ] {
         if idle_in(e, this, offset).addr() != 0 {
             let idle = idle_in(e, this, offset);
-            if e.call(IDLE_SEQUENCE, &args![idle]).ptr::<()>() == sequence {
+            if engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::animation::FAMILY,
+                0x0049_0e40,
+                crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+            ))
+            .ptr::<()>()
+                == sequence
+            {
                 return true;
             }
         }
@@ -898,12 +1009,24 @@ pub fn special_idle_working_ov3(e: &mut Engine, this: Ptr<Animation>) -> bool {
     let queued = Animation::spAnimIdleQueued.off;
     if idle_in(e, this, current).addr() != 0 {
         let idle = idle_in(e, this, current);
-        if e.call(IDLE_SEQUENCE, &args![idle]).u32() == 0 {
+        if typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0e40,
+            crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+        )
+        .addr()
+            == 0
+        {
             let idle = idle_in(e, this, current);
             return idle_state(e, idle) != 3;
         }
         let idle = idle_in(e, this, current);
-        let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+        let sequence = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0e40,
+            crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+        )
+        .addr();
         let state = typed_call!(
             crate::ai::FAMILY,
             0x0080_41a0,
@@ -915,11 +1038,23 @@ pub fn special_idle_working_ov3(e: &mut Engine, this: Ptr<Animation>) -> bool {
     }
     if idle_in(e, this, queued).addr() != 0 {
         let idle = idle_in(e, this, queued);
-        if e.call(IDLE_SEQUENCE, &args![idle]).u32() == 0 {
+        if typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0e40,
+            crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+        )
+        .addr()
+            == 0
+        {
             return true;
         }
         let idle = idle_in(e, this, queued);
-        let sequence = e.call(IDLE_SEQUENCE, &args![idle]).u32();
+        let sequence = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0e40,
+            crate::animation::anim_object::idle_sequence(e, crate::word_as(idle))
+        )
+        .addr();
         let state = typed_call!(
             crate::ai::FAMILY,
             0x0080_41a0,

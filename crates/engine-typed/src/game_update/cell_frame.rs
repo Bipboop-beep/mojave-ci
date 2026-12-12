@@ -134,7 +134,6 @@ const PENDING_LIST_ADD: u32 = 0x0063_1540;
 /// (`011df1c4`); the queueing of a task (`0087d160`, by address) and the second task's tag.
 const QUEUE_ENABLED: u32 = 0x011d_f1b8;
 const QUEUE: u32 = 0x011d_f1c4;
-const QUEUE_IF_ACTIVE: u32 = 0x0087_d160;
 const TASK_FRAME: u32 = 0x20;
 const TASK_SECOND: u32 = 6;
 /// A light's colour (+0xd4, three floats) and its revision (+0xa8).
@@ -620,7 +619,15 @@ pub fn queue_second(e: &mut Engine, queue: u32, node: u32) {
             0x0040_f6e0,
             dispatch::refs::add_reference(e, Ptr::new(node))
         );
-        e.call(QUEUE_IF_ACTIVE, &args![queue, task]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_d160,
+            crate::task_queue::interface::queue_if_active(
+                e,
+                crate::word_as(queue),
+                crate::word_as(task)
+            )
+        );
     });
 }
 
@@ -724,11 +731,9 @@ const SEQUENCE_SOUNDS: u32 = 0x004e_ef00;
 const DOOR_OPEN_CLOSE: u32 = 0x0047_ac70;
 const NAME_READ: u32 = 0x0043_b1b0;
 const NAME_COMPARE: u32 = 0x0040_4dc0;
-const ANIMATION_UPDATE: u32 = 0x0049_1180;
 const TARGET_UPDATE_MULT: u32 = 0x009c_8d60;
 const HAVOK_ACTIVATE: u32 = 0x00c6_a270;
 const HAVOK_SET_MOTION: u32 = 0x00c6_a350;
-const QUEUE_MOTION_CHANGE: u32 = 0x0087_b1e0;
 /// The name "Unequip" (the pointer at `01197b5c`), the VATS object (its mode at +8, `0044ddc0`) and
 /// the reference VATS targets (`011f21cc`), the update's -1.0 (`01012054`).
 const NAME_UNEQUIP: u32 = 0x0119_7b5c;
@@ -824,9 +829,16 @@ pub fn reference_animation_step(e: &mut Engine, reference: u32) {
         } else {
             x87_store32(seconds)
         };
-    e.call(
-        ANIMATION_UPDATE,
-        &args![animation, reference, time, minus_one],
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_1180,
+        crate::animation::anim_object::update(
+            e,
+            crate::word_as(animation),
+            crate::word_as(reference),
+            crate::word_as(time),
+            crate::word_as(minus_one)
+        )
     );
 }
 
@@ -917,7 +929,16 @@ pub fn reference_end_sequence(e: &mut Engine, reference: u32, sequence: u32) {
     ) {
         let node = ref_3d(e, reference);
         let manager = typed_call!(ai::FAMILY, 0x0045_37b0, ai::actor_update::current_object(e));
-        e.call(QUEUE_MOTION_CHANGE, &args![manager, node, 1u32]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_b1e0,
+            crate::task_queue::interface::task_queue_interface_queue_havok_motion_change(
+                e,
+                crate::word_as(manager),
+                crate::word_as(node),
+                1u32
+            )
+        );
     } else {
         typed_call!(FAMILY, 0x0045_43c0, cell_havok_world(e, cell));
         let node = ref_3d(e, reference);

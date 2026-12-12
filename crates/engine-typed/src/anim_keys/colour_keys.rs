@@ -9,8 +9,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// `NiColorKey::GenInterp` (`cdecl`, (result, time, keys, type, count, &last index, size)).
-const COLOR_KEY_GEN_INTERP: u32 = 0x00a2_96c0;
 /// The four floats `00a298f0` answers without keys (`011f3680`).
 const COLOR_KEY_DEFAULT: u32 = 0x011f_3680;
 /// `00a3d520` (`cdecl`, two keys): whether their times are equal.
@@ -58,9 +56,19 @@ pub fn colour_value(
     }
     e.with_stack(4, |e, index| {
         e.mem.set_u32(index.addr(), 0);
-        e.call(
-            COLOR_KEY_GEN_INTERP,
-            &args![result, x87_store32(t), keys, kind, count, index, size],
+        typed_call!(
+            crate::animation::FAMILY,
+            0x00a2_96c0,
+            crate::animation::color_key::gen_interp(
+                e,
+                crate::word_as(result),
+                crate::word_as(x87_store32(t)),
+                crate::word_as(keys),
+                crate::word_as(kind),
+                crate::word_as(count),
+                crate::word_as(index),
+                crate::word_as(size)
+            )
         );
     });
     result

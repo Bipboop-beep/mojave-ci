@@ -11,6 +11,8 @@
 //! helpers), each stored as a float where the exe stores one.
 
 use super::active_effect;
+use super::bound_item_effect::cast as cast_to;
+use super::invisibility_effect::target_actor;
 use super::FAMILY;
 use engine_core::extend::jip_patches;
 use engine_core::ptr::Ptr;
@@ -27,36 +29,8 @@ const LIGHT_EFFECT_VTABLE: u32 = 0x0107_a2cc;
 const ACTIVE_EFFECT_CONSTRUCTOR: u32 = 0x0080_3d30;
 /// The `ActiveEffect` destructor body `00803ed0` (`thiscall`).
 const ACTIVE_EFFECT_DESTRUCTOR: u32 = 0x0080_3ed0;
-/// `004534f0` (`thiscall`, `RET 4`): the base `Revert` body.
-const BASE_REVERT: u32 = 0x0045_34f0;
-/// `NiPointer` helpers on the light slot (`ECX` = the slot): `00633c90` constructs it from
-/// a pointer, `0066b0d0` assigns a pointer, `006e5cc0` assigns another `NiPointer`,
-/// `0045cec0` destroys it (all `RET 4` but the destructor).
-const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const POINTER_ASSIGN_POINTER: u32 = 0x006e_5cc0;
-const POINTER_DESTRUCT: u32 = 0x0045_cec0;
-/// `00401000` / `00401030`: the game's `operator new` and `operator delete` (`cdecl`).
-const ALLOCATE: u32 = 0x0040_1000;
-const DEALLOCATE: u32 = 0x0040_1030;
-/// `0059bb30` (`thiscall`): the effect's magic target.
-const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`, `thiscall`).
-const GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
-/// `__RTDynamicCast` (`cdecl`: object, 0, source type, target type, 0) and the RTTI type
-/// descriptors `.?AVActiveEffect@@` and `.?AVLightEffect@@`.
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_LIGHT_EFFECT: u32 = 0x011a_116c;
-/// `00450b80` (`cdecl`, one word): the shadow scene node (`ShadowSceneNode *`) for the index.
-const SHADOW_SCENE_NODE: u32 = 0x0045_0b80;
-/// `ShadowSceneNode::GetLight` (`00b5b4a0`, `RET 4`), `AddLight` (`00b5c940`, `RET 8`) and
-/// `RemoveLight` (`00b5eed0`, `RET 4`) (engine map names).
-const SHADOW_SCENE_NODE_GET_LIGHT: u32 = 0x00b5_b4a0;
-const SHADOW_SCENE_NODE_ADD_LIGHT: u32 = 0x00b5_c940;
-const SHADOW_SCENE_NODE_REMOVE_LIGHT: u32 = 0x00b5_eed0;
-/// `009611e0` (`thiscall`): the word at +0x18 of the light (its parent node).
-const PARENT_NODE: u32 = 0x0096_11e0;
 /// `TESObjectREFR::KillLight` (`00572a50`, `thiscall`, `RET 4`).
 const KILL_LIGHT: u32 = 0x0057_2a50;
 /// `TESObjectREFR::GetSpellEffectLight` (`00572750`, `thiscall`) and the setter
@@ -68,66 +42,28 @@ const LIGHT_COUNT: u32 = 0x011d_c304;
 /// The setting whose integer value is the most light effects allowed (`011d1d18`, read
 /// through `0043d4d0`, which answers the address of its value).
 const MAX_LIGHTS_SETTING: u32 = 0x011d_1d18;
-const SETTING_INT_VALUE: u32 = 0x0043_d4d0;
-/// `00403e20` (`thiscall`): the address of a `float` setting's value.
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// The `float` settings `AttachLight` reads (their names are not in the exe's data).
 const RADIUS_ADD_SETTING: u32 = 0x011d_1980;
 const RADIUS_SCALE_SETTING: u32 = 0x011d_15e0;
 const OFFSET_X_SETTING: u32 = 0x011d_1a30;
 const OFFSET_Y_SETTING: u32 = 0x011d_1a84;
 const OFFSET_Z_SETTING: u32 = 0x011d_15ec;
-/// `007df1d0` (`thiscall`): the active effect's effect setting.
-const EFFECT_SETTING: u32 = 0x007d_f1d0;
 /// `004fd380` (`thiscall`, `ECX` = the effect setting): its light form.
 const SETTING_LIGHT: u32 = 0x004f_d380;
 /// `005b5e40` (`cdecl`, one word): prints an editor warning.
 const EDITOR_WARNING: u32 = 0x005b_5e40;
 /// `"EDITOR: Light Effect has no Light object associated with it. ..."` (`0107a328`).
 const TEXT_NO_LIGHT: u32 = 0x0107_a328;
-/// `00aa13e0` (`cdecl`, one word) and the `NiPointLight` constructor `00a7d670`
-/// (`thiscall`).
-const ALLOCATE_OBJECT: u32 = 0x00aa_13e0;
 const POINT_LIGHT_CONSTRUCTOR: u32 = 0x00a7_d670;
 /// `005e3fc0` (`thiscall`): the light form's colour (bytes red, green, blue).
 const LIGHT_COLOR: u32 = 0x005e_3fc0;
 /// `255.0` (`float`, `01023cd8`).
 const COLOR_SCALE: u32 = 0x0102_3cd8;
-/// Light setters (`thiscall`, `ECX` = the light): diffuse colour `004bc2e0` (`RET 4`, a
-/// point's address), the radius point `0050dd50` (`RET 4`), a `float` `0050dd20` (`RET 4`),
-/// the translation `004bc1f0` (`RET 0xC`, three `float`s).
-const LIGHT_SET_DIFFUSE: u32 = 0x004b_c2e0;
 const LIGHT_SET_RADIUS: u32 = 0x0050_dd50;
 const LIGHT_SET_FLOAT: u32 = 0x0050_dd20;
 const LIGHT_SET_TRANSLATE: u32 = 0x004b_c1f0;
-/// `006d2c40` (`thiscall`, `ECX` = the light form): a `float` in `ST0`.
-const LIGHT_FORM_FLOAT: u32 = 0x006d_2c40;
-/// The active effect's magnitude (`00495460`: the `float` at +0x1C, in `ST0`).
-const MAGNITUDE: u32 = 0x0049_5460;
-/// `TESObjectREFR::GetScale` (`00567400`, `ST0`) and `Actor::GetHeight`
-/// (`008853a0`, `ST0`).
-const GET_SCALE: u32 = 0x0056_7400;
-const GET_HEIGHT: u32 = 0x0088_53a0;
 /// The player (`011dea3c`) and the player's node getter `00950bb0` (`thiscall`, `RET 4`).
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_NODE: u32 = 0x0095_0bb0;
-/// `00810fd0` (`thiscall`): the word at +0x98 of the effect setting (its archetype).
-const SETTING_ARCHETYPE: u32 = 0x0081_0fd0;
-/// `00705cf0` (`thiscall`): a `bool` of the active effect (the walk skips it when true).
-const EFFECT_SKIPPED: u32 = 0x0070_5cf0;
-
-fn cast_to(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
-    e.call(RT_DYNAMIC_CAST, &args![object, 0u32, from, to, 0u32])
-        .u32()
-}
-
-fn target_actor(e: &mut Engine, this: Ptr) -> u32 {
-    if e.call(GET_MAGIC_TARGET, &args![this]).u32() == 0 {
-        return 0;
-    }
-    let target = e.call(GET_MAGIC_TARGET, &args![this]).u32();
-    e.call(GET_TARGET_AS_ACTOR, &args![target]).u32()
-}
 
 fn light(e: &mut Engine, this: Ptr) -> u32 {
     typed_call!(
@@ -139,7 +75,11 @@ fn light(e: &mut Engine, this: Ptr) -> u32 {
 
 /// The address of a `float` setting's value.
 fn setting_value(e: &mut Engine, setting: u32) -> u32 {
-    e.call(SETTING_VALUE, &args![setting]).u32()
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(setting))
+    )
 }
 
 /// `AttachLight`'s attach through the node's slot +0xDC (`0x80ECA8`). JIP LN NVSE's G66 (a
@@ -160,10 +100,6 @@ fn point_light_size(e: &mut Engine) -> u32 {
 }
 
 // Typed from 0080e610
-/// The `LightEffect` constructor (`thiscall`, `RET 0xC`): the `ActiveEffect` constructor
-/// (`00803d30`) with the caster, spell and effect item, its vtable (`0107a2cc`), then the
-/// light pointer at +0x48 constructed null (`00633c90`) and assigned null (`0066b0d0`).
-/// Returns `this`.
 pub fn fn_0080e610(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u32) -> Ptr {
     e.call(
         ACTIVE_EFFECT_CONSTRUCTOR,
@@ -171,8 +107,16 @@ pub fn fn_0080e610(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u
     );
     e.mem.set_u32(this.addr(), LIGHT_EFFECT_VTABLE);
     let slot = this.addr().wrapping_add(0x48);
-    e.call(POINTER_CONSTRUCT, &args![slot, 0u32]);
-    e.call(POINTER_ASSIGN, &args![slot, 0u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, crate::word_as(slot), engine_core::Ptr::new(0))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, crate::word_as(slot), engine_core::Ptr::new(0))
+    );
     this
 }
 
@@ -183,27 +127,34 @@ pub fn fn_0080e610(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effect: u
 pub fn light_effect_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0080_e6d0, fn_0080e6d0(e, this));
     if flags & 1 != 0 {
-        e.call(DEALLOCATE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 0080e6d0
-/// The `LightEffect` destructor (`thiscall`): destroys the light pointer at +0x48
-/// (`0045cec0`), then runs the `ActiveEffect` destructor body (`00803ed0`). It does not put
-/// a vtable back.
 pub fn fn_0080e6d0(e: &mut Engine, this: Ptr) {
-    e.call(POINTER_DESTRUCT, &args![this.addr().wrapping_add(0x48)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(this.addr().wrapping_add(0x48)))
+    );
     e.call(ACTIVE_EFFECT_DESTRUCTOR, &args![this]);
 }
 
 // Typed from 0080e730
-/// `LightEffect::Copy` (Xbox PDB): a new `LightEffect` (0x4C bytes, `00401000`) with this
-/// effect's caster (+0x28), spell (+8) and effect item (+0xC), or null when the allocation
-/// failed; this effect's slot +0x44 (`CopyData`) copies itself into it. Returns it.
 pub fn light_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
-    let block = e.call(ALLOCATE, &args![0x4cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     let copy = if block != 0 {
         let caster = e.mem.u32(base + 0x28);
         let spell = e.mem.u32(base + 8);
@@ -222,9 +173,6 @@ pub fn light_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0080e7e0
-/// `LightEffect::CopyData` (Xbox PDB; `thiscall`, `RET 4`): `ActiveEffect::CopyData` into
-/// the target, then, when the target is a `LightEffect` (`__RTDynamicCast`), its light
-/// pointer (+0x48) is assigned this effect's (`006e5cc0`).
 pub fn light_effect_copy_data(e: &mut Engine, this: Ptr, target: u32) {
     typed_call!(
         FAMILY,
@@ -233,19 +181,19 @@ pub fn light_effect_copy_data(e: &mut Engine, this: Ptr, target: u32) {
     );
     let light_effect = cast_to(e, target, TYPE_ACTIVE_EFFECT, TYPE_LIGHT_EFFECT);
     if light_effect != 0 {
-        e.call(
-            POINTER_ASSIGN_POINTER,
-            &args![
-                light_effect.wrapping_add(0x48),
-                this.addr().wrapping_add(0x48)
-            ],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006e_5cc0,
+            crate::ai::movement::ni_pointer_assign(
+                e,
+                crate::word_as(light_effect.wrapping_add(0x48)),
+                crate::word_as(this.addr().wrapping_add(0x48))
+            )
         );
     }
 }
 
 // Typed from 0080e830
-/// `LightEffect::Start` (Xbox PDB): for a target actor, runs
-/// [`light_effect_attach_best_light_effect`] on the actor's magic target (`actor + 0x94`).
 pub fn light_effect_start(e: &mut Engine, this: Ptr) {
     let actor = target_actor(e, this);
     if actor != 0 {
@@ -264,31 +212,40 @@ pub fn light_effect_start(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0080e8a0
-/// `LightEffect::Update` (Xbox PDB; `thiscall`, `RET 4`, the elapsed time unread): with a
-/// light and a shadow scene node (`00450b80(0)`), adds the light to the node
-/// (`ShadowSceneNode::AddLight(light, 1)`) when `GetLight` does not find it there.
 pub fn light_effect_update(e: &mut Engine, this: Ptr, _unused_1: f32) {
     if light(e, this) == 0 {
         return;
     }
-    let node = e.call(SHADOW_SCENE_NODE, &args![0u32]).u32();
+    let node = typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_0b80,
+        crate::multibound::getters::shadow_scene_node(e, 0u32)
+    );
     if node == 0 {
         return;
     }
     let current = light(e, this);
-    if e.call(SHADOW_SCENE_NODE_GET_LIGHT, &args![node, current])
-        .u32()
-        == 0
+    if typed_call!(
+        crate::scene_node::FAMILY,
+        0x00b5_b4a0,
+        crate::scene_node::lists::get_light(e, crate::word_as(node), crate::word_as(current))
+    ) == 0
     {
         let current = light(e, this);
-        e.call(SHADOW_SCENE_NODE_ADD_LIGHT, &args![node, current, 1u32]);
+        typed_call!(
+            crate::scene_node::FAMILY,
+            0x00b5_c940,
+            crate::scene_node::lists::add_light(
+                e,
+                crate::word_as(node),
+                crate::word_as(current),
+                1u8
+            )
+        );
     }
 }
 
 // Typed from 0080e900
-/// `LightEffect::Finish` (Xbox PDB): detaches the light ([`light_effect_detach_light`]),
-/// then lets the best remaining light effect of the target actor take the light
-/// ([`light_effect_attach_best_light_effect`] on `actor + 0x94`).
 pub fn light_effect_finish(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x0080_ed60, light_effect_detach_light(e, this));
     let actor = target_actor(e, this);
@@ -321,25 +278,41 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
     if e.call(GET_SPELL_EFFECT_LIGHT, &args![actor]).u32() != 0 {
         return;
     }
-    let max_lights = e.call(SETTING_INT_VALUE, &args![MAX_LIGHTS_SETTING]).u32();
+    let max_lights = typed_call!(
+        crate::multibound::FAMILY,
+        0x0043_d4d0,
+        crate::multibound::getters::setting_value(e, crate::word_as(MAX_LIGHTS_SETTING))
+    );
     if e.mem.i32(LIGHT_COUNT) > e.mem.i32(max_lights) {
         return;
     }
-    let setting = e.call(EFFECT_SETTING, &args![this]).u32();
+    let setting = typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f1d0,
+        crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+    );
     let light_form = e.call(SETTING_LIGHT, &args![setting]).u32();
     if light_form == 0 {
         e.call(EDITOR_WARNING, &args![TEXT_NO_LIGHT]);
         return;
     }
     let size = point_light_size(e);
-    let block = e.call(ALLOCATE_OBJECT, &args![size]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(size))
+    );
     let new_light = if block != 0 {
         e.call(POINT_LIGHT_CONSTRUCTOR, &args![block]).u32()
     } else {
         0
     };
     let slot = this.addr().wrapping_add(0x48);
-    e.call(POINTER_ASSIGN, &args![slot, new_light]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, crate::word_as(slot), crate::word_as(new_light))
+    );
     let color = e.call(LIGHT_COLOR, &args![light_form]).u32();
     let red = x87_store32(f64::from(color & 0xff));
     let green = x87_store32(f64::from((color & 0xffff) >> 8 & 0xff));
@@ -357,10 +330,22 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
             fn_0080ed20(e, diffuse, f32::from_bits(scale))
         );
         let current = light(e, this);
-        e.call(LIGHT_SET_DIFFUSE, &args![current, diffuse]);
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_c2e0,
+            crate::game_update::cell_frame::light_set_color(
+                e,
+                crate::word_as(current),
+                crate::word_as(diffuse)
+            )
+        );
     });
     let add = setting_value(e, RADIUS_ADD_SETTING);
-    let magnitude = e.call(MAGNITUDE, &args![this]).f64();
+    let magnitude = f64::from(typed_call!(
+        crate::animation::FAMILY,
+        0x0049_5460,
+        crate::animation::transform::scale_of(e, crate::word_as(this))
+    ));
     let sum = x87_add(magnitude, x87_m32(e.mem.u32(add)));
     let scale_value = setting_value(e, RADIUS_SCALE_SETTING);
     let radius = x87_store32(x87_mul(x87_load32(e.mem.u32(scale_value)), sum));
@@ -373,16 +358,37 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
         let current = light(e, this);
         e.call(LIGHT_SET_RADIUS, &args![current, point]);
     });
-    let value = x87_store32(e.call(LIGHT_FORM_FLOAT, &args![light_form]).f64());
+    let value = x87_store32(f64::from(typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_2c40,
+        crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(light_form))
+    )));
     let current = light(e, this);
     e.call(LIGHT_SET_FLOAT, &args![current, value]);
-    let node = e.call(SHADOW_SCENE_NODE, &args![0u32]).u32();
+    let node = typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_0b80,
+        crate::multibound::getters::shadow_scene_node(e, 0u32)
+    );
     if node != 0 {
         let current = light(e, this);
-        e.call(SHADOW_SCENE_NODE_ADD_LIGHT, &args![node, current, 1u32]);
+        typed_call!(
+            crate::scene_node::FAMILY,
+            0x00b5_c940,
+            crate::scene_node::lists::add_light(
+                e,
+                crate::word_as(node),
+                crate::word_as(current),
+                1u8
+            )
+        );
     }
     let x_value = setting_value(e, OFFSET_X_SETTING);
-    let scale = e.call(GET_SCALE, &args![actor]).f64();
+    let scale = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+    ));
     let x = x87_store32(x87_mul(scale, x87_m32(e.mem.u32(x_value))));
     let y = e.with_stack(0x0c, |e, out| {
         let point = e.vcall(actor, 0x1dc, &args![out]).u32();
@@ -391,23 +397,47 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
             x87_load32(e.mem.u32(point.wrapping_add(4))),
             x87_m32(e.mem.u32(y_value)),
         );
-        let scale = e.call(GET_SCALE, &args![actor]).f64();
+        let scale = f64::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_7400,
+            crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+        ));
         x87_store32(x87_mul(scale, sum))
     });
-    let height = e.call(GET_HEIGHT, &args![actor]).f64();
+    let height = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0088_53a0,
+        crate::ai::actor_update::height(e, crate::word_as(actor))
+    ));
     let z_value = setting_value(e, OFFSET_Z_SETTING);
-    let scale = e.call(GET_SCALE, &args![actor]).f64();
+    let scale = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+    ));
     let z = x87_store32(x87_add(x87_mul(scale, x87_m32(e.mem.u32(z_value))), height));
     let current = light(e, this);
     e.call(LIGHT_SET_TRANSLATE, &args![current, x, y, z]);
     let parent = if actor == e.mem.u32(PLAYER) {
         let player = e.mem.u32(PLAYER);
-        e.call(PLAYER_NODE, &args![player, 0u32]).u32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0095_0bb0,
+            crate::ai::actor_update::player_3d(e, crate::word_as(player), 0u8)
+        )
     } else {
         e.vcall(actor, 0x1d0, &[]).u32()
     };
     e.with_stack(4, |e, holder| {
-        e.call(POINTER_CONSTRUCT, &args![holder, parent]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(holder),
+                crate::word_as(parent)
+            )
+        );
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
         if !jip_skips_attach(e, node) {
             let current = light(e, this);
@@ -417,13 +447,15 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
         e.call(SET_SPELL_EFFECT_LIGHT, &args![actor, current]);
         let count = e.mem.u32(LIGHT_COUNT).wrapping_add(1);
         e.mem.set_u32(LIGHT_COUNT, count);
-        e.call(POINTER_DESTRUCT, &args![holder]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(holder))
+        );
     });
 }
 
 // Typed from 0080ed20
-/// Unnamed in the engine map (`thiscall`, `RET 4`): divides the three `float`s at `this` by
-/// the argument in place (x87 `FDIV` each, stored as `float`). Returns `this`.
 pub fn fn_0080ed20(e: &mut Engine, this: Ptr, divisor: f32) -> Ptr {
     for offset in [0u32, 4, 8] {
         let address = this.addr().wrapping_add(offset);
@@ -434,22 +466,34 @@ pub fn fn_0080ed20(e: &mut Engine, this: Ptr, divisor: f32) -> Ptr {
 }
 
 // Typed from 0080ed60
-/// `LightEffect::DetachLight` (Xbox PDB). With a light: removes it from the shadow scene
-/// node (`00450b80(0)`, `RemoveLight`), from its parent node (the parent's slot +0xE8),
-/// clears the target actor's light (`TESObjectREFR::KillLight(1)`), assigns the light
-/// pointer null and counts the light down (`011dc304`, not below 0).
 pub fn light_effect_detach_light(e: &mut Engine, this: Ptr) {
     let actor = target_actor(e, this);
     if light(e, this) == 0 {
         return;
     }
-    let node = e.call(SHADOW_SCENE_NODE, &args![0u32]).u32();
+    let node = typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_0b80,
+        crate::multibound::getters::shadow_scene_node(e, 0u32)
+    );
     if node != 0 {
         let current = light(e, this);
-        e.call(SHADOW_SCENE_NODE_REMOVE_LIGHT, &args![node, current]);
+        typed_call!(
+            crate::scene_node::FAMILY,
+            0x00b5_eed0,
+            crate::scene_node::lists::remove_light(
+                e,
+                crate::word_as(node),
+                crate::word_as(current)
+            )
+        );
     }
     let current = light(e, this);
-    let parent = e.call(PARENT_NODE, &args![current]).u32();
+    let parent = typed_call!(
+        crate::ai::FAMILY,
+        0x0096_11e0,
+        crate::ai::actor_frame::word_at_18(e, crate::word_as(current))
+    );
     if parent != 0 {
         let current = light(e, this);
         e.vcall(parent, 0xe8, &args![current]);
@@ -457,7 +501,15 @@ pub fn light_effect_detach_light(e: &mut Engine, this: Ptr) {
     if actor != 0 {
         e.call(KILL_LIGHT, &args![actor, 1u32]);
     }
-    e.call(POINTER_ASSIGN, &args![this.addr().wrapping_add(0x48), 0u32]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x48)),
+            engine_core::Ptr::new(0)
+        )
+    );
     let count = e.mem.i32(LIGHT_COUNT).wrapping_sub(1);
     e.mem.set_u32(LIGHT_COUNT, count as u32);
     if count < 0 {
@@ -466,13 +518,6 @@ pub fn light_effect_detach_light(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0080ee50
-/// `LightEffect::AttachBestLightEffect` (Xbox PDB; `cdecl`, one word: the magic target).
-/// Walks the target's active effects (its slot +8 answers the list) and, of the light
-/// effects among them (effect setting archetype 0xD, `00810fd0`; `00705cf0` false; cast to
-/// `LightEffect`), keeps the one with the greatest magnitude (`00495460`, compared as the
-/// exe compares: a later one wins only when strictly greater), detaching the light of each
-/// other one ([`light_effect_detach_light`]); the winner gets
-/// [`light_effect_attach_light`].
 pub fn light_effect_attach_best_light_effect(e: &mut Engine, target: u32) {
     if target == 0 {
         return;
@@ -483,16 +528,36 @@ pub fn light_effect_attach_best_light_effect(e: &mut Engine, target: u32) {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let effect = e.mem.u32(item);
         if effect != 0 {
-            let setting = e.call(EFFECT_SETTING, &args![effect]).u32();
-            if e.call(SETTING_ARCHETYPE, &args![setting]).u32() == 0xd
-                && !e.call(EFFECT_SKIPPED, &args![effect]).bool()
+            let setting = typed_call!(
+                crate::interface::FAMILY,
+                0x007d_f1d0,
+                crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(effect))
+            );
+            if typed_call!(
+                crate::magic::FAMILY,
+                0x0081_0fd0,
+                crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(setting))
+            ) == 0xd
+                && !(typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_5cf0,
+                    crate::interface::interface_cpp_p2::fn_00705cf0(e, crate::word_as(effect))
+                ) != 0)
             {
                 let candidate = cast_to(e, effect, TYPE_ACTIVE_EFFECT, TYPE_LIGHT_EFFECT);
                 let replaces = if best == 0 {
                     true
                 } else {
-                    let best_magnitude = e.call(MAGNITUDE, &args![best]).f64();
-                    let candidate_magnitude = e.call(MAGNITUDE, &args![candidate]).f64();
+                    let best_magnitude = f64::from(typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_5460,
+                        crate::animation::transform::scale_of(e, crate::word_as(best))
+                    ));
+                    let candidate_magnitude = f64::from(typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_5460,
+                        crate::animation::transform::scale_of(e, crate::word_as(candidate))
+                    ));
                     // FCOMP / TEST AH,0x41 / JNZ: replaced only when greater.
                     candidate_magnitude > best_magnitude
                 };
@@ -526,10 +591,13 @@ pub fn light_effect_attach_best_light_effect(e: &mut Engine, target: u32) {
 }
 
 // Typed from 0080ef50
-/// Unnamed in the engine map (`cdecl`, three words): a new `LightEffect` (0x4C bytes,
-/// `00401000`) with the caster, spell and effect item, or null when the allocation failed.
 pub fn fn_0080ef50(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 {
-    let block = e.call(ALLOCATE, &args![0x4cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     if block != 0 {
         typed_call!(
             FAMILY,
@@ -543,8 +611,6 @@ pub fn fn_0080ef50(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 
 }
 
 // Typed from 0080efd0
-/// `LightEffect::FinishInitLoadGame` (Xbox PDB; `thiscall`, `RET 4`):
-/// `ActiveEffect::FinishInitLoadGame` with the argument, then this effect's slot +0x50.
 pub fn light_effect_finish_init_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
     typed_call!(
         FAMILY,
@@ -555,8 +621,6 @@ pub fn light_effect_finish_init_load_game(e: &mut Engine, this: Ptr, buffer: u32
 }
 
 // Typed from 0080f000
-/// `LightEffect::FinishLoadGame` (Xbox PDB; `thiscall`, `RET 4`): `ActiveEffect::
-/// FinishLoadGame` with the argument, then this effect's slot +0x50.
 pub fn light_effect_finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
     typed_call!(
         FAMILY,
@@ -567,10 +631,12 @@ pub fn light_effect_finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
 }
 
 // Typed from 0080f030
-/// `LightEffect::Revert` (Xbox PDB; `thiscall`, `RET 4`): the base body `004534f0` with the
-/// argument, then [`light_effect_detach_light`].
 pub fn light_effect_revert(e: &mut Engine, this: Ptr, actor: u32) {
-    e.call(BASE_REVERT, &args![this, actor]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(this), crate::word_as(actor))
+    );
     typed_call!(FAMILY, 0x0080_ed60, light_effect_detach_light(e, this));
 }
 

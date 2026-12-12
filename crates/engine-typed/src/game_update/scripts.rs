@@ -72,7 +72,6 @@ const SCOPE_END: u32 = 0x0040_4ee0;
 const CONTEXT_SCRIPT: u32 = 0x15;
 const INVENTORY_SOURCE: u32 = 0x0102_0778;
 const LINE_RUN_SCRIPTS: u32 = 0x264b;
-const REFERENCE_SET_PARENT_CELL: u32 = 0x0087_ce80;
 const REFERENCE_STORE_OWNER_WORD: u32 = 0x0049_eea0;
 const REFERENCE_SET_EXTRA: u32 = 0x0056_8bb0;
 const REFERENCE_SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
@@ -311,7 +310,15 @@ pub fn inventory_run_scripts(e: &mut Engine, this: u32, owner: u32) -> bool {
             ],
         );
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
-        e.call(REFERENCE_SET_PARENT_CELL, &args![scratch, cell]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_ce80,
+            crate::task_queue::interface::fn_0087ce80(
+                e,
+                crate::word_as(scratch),
+                crate::word_as(cell)
+            )
+        );
         let stored = typed_call!(
             dispatch::FAMILY,
             0x0043_6aa0,
@@ -343,7 +350,11 @@ pub fn inventory_run_scripts(e: &mut Engine, this: u32, owner: u32) -> bool {
             node = node_next(e, node);
         }
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
-        e.call(REFERENCE_SET_PARENT_CELL, &args![scratch, 0u32]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_ce80,
+            crate::task_queue::interface::fn_0087ce80(e, crate::word_as(scratch), 0u32)
+        );
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
         e.call(REFERENCE_SET_OBJECT_REFERENCE, &args![scratch, 0u32]);
         e.call(SCOPE_END, &args![guard]);

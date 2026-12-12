@@ -27,7 +27,6 @@ const PATH_MANAGER_FINISH: u32 = 0x006e_bcd0;
 const PATH_MANAGER_WAIT: u32 = 0x006e_bc50;
 const NAVMESH_RENDER_OBJECT: u32 = 0x0055_2ba0;
 const NAVMESH_RENDER_ENABLED: u32 = 0x0055_2bb0;
-const NAVMESH_RENDER_REDRAW: u32 = 0x006a_5ca0;
 const SCOPE_GUARD_CTOR: u32 = 0x0040_4eb0;
 const SCOPE_GUARD_DTOR: u32 = 0x0040_4ee0;
 const NAVMESH_TRIANGLE_COUNT: u32 = 0x0055_8200;
@@ -45,7 +44,6 @@ const RECORD_ARRAY_AT: u32 = 0x006a_1440;
 const RECORD_ARRAY_REMOVE: u32 = 0x0069_1c90;
 const RECORD_COPY: u32 = 0x006c_4350;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-const HOLDER_POINTER: u32 = 0x0045_8b50;
 const NAVMESH_HOLDER_ASSIGN: u32 = 0x0042_f4c0;
 const NAVMESH_INFO_LOAD_HOLDER: u32 = 0x0069_ad00;
 const NAVMESH_HOLDER_CTOR: u32 = 0x0042_fb00;
@@ -295,7 +293,11 @@ pub fn update(e: &mut Engine, this: Ptr) {
                     let render = e.call(NAVMESH_RENDER_OBJECT, &args![]).u32();
                     if e.call(NAVMESH_RENDER_ENABLED, &args![render]).bool() {
                         let render = e.call(NAVMESH_RENDER_OBJECT, &args![]).u32();
-                        e.call(NAVMESH_RENDER_REDRAW, &args![render]);
+                        typed_call!(
+                            crate::pathing::FAMILY,
+                            0x006a_5ca0,
+                            crate::pathing::navmeshrender::redraw(e, crate::word_as(render))
+                        );
                     }
                 }
             }
@@ -388,7 +390,11 @@ pub fn run_update_cycle(e: &mut Engine, this: Ptr) {
     let render = e.call(NAVMESH_RENDER_OBJECT, &args![]).u32();
     if e.call(NAVMESH_RENDER_ENABLED, &args![render]).bool() {
         let render = e.call(NAVMESH_RENDER_OBJECT, &args![]).u32();
-        e.call(NAVMESH_RENDER_REDRAW, &args![render]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_5ca0,
+            crate::pathing::navmeshrender::redraw(e, crate::word_as(render))
+        );
     }
     path_manager_call(e, PATH_MANAGER_FINISH);
     typed_call!(
@@ -580,7 +586,12 @@ pub fn reconnect_portals(e: &mut Engine, this: Ptr) -> bool {
         while task_index < count {
             let element = array_at(e, tasks, task_index);
             let task = e.mem.u32(element);
-            if e.call(HOLDER_POINTER, &args![task + TASK_NEW_MESH]).u32() != 0 {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8b50,
+                crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(task + TASK_NEW_MESH))
+            ) != 0
+            {
                 let portals = task + TASK_PORTAL_SWAPS;
                 let mut portal_index = 0;
                 while portal_index < array_size(e, portals) {
@@ -644,7 +655,12 @@ fn reconnect_portal(
         if other_index != task_index {
             let element = array_at(e, tasks, other_index);
             let other = e.mem.u32(element);
-            if e.call(HOLDER_POINTER, &args![other + TASK_NEW_MESH]).u32() != 0 {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8b50,
+                crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(other + TASK_NEW_MESH))
+            ) != 0
+            {
                 let other_portals = other + TASK_PORTAL_SWAPS;
                 let other_record = at(0x70);
                 let mut other_portal = 0;

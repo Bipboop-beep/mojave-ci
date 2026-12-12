@@ -228,8 +228,6 @@ fn row_offset(row: u32, column: u32) -> u32 {
 }
 
 // Typed from 00a2aa50
-/// Stores animation function-table entries for one (row, column) pair (`cdecl`; no Xbox PDB
-/// name): the offset is `(row * 6 + column) * 4` into each table.
 pub fn store_position_key_row(e: &mut Engine, row: u32, column: u32) {
     let at = row_offset(row, column);
     for (table, value) in [
@@ -246,8 +244,6 @@ pub fn store_position_key_row(e: &mut Engine, row: u32, column: u32) {
 }
 
 // Typed from 00a2baa0
-/// Stores animation function-table entries for one (row, column) pair (`cdecl`; no Xbox PDB
-/// name): the offset is `(row * 6 + column) * 4` into each table.
 pub fn store_tcb_position_key_row(e: &mut Engine, row: u32, column: u32) {
     let at = row_offset(row, column);
     for (table, value) in [

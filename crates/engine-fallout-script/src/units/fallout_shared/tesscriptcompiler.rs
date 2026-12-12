@@ -292,9 +292,9 @@ pub fn script_compile_data_script_compile_data(e: &mut Engine, this: Ptr) -> Ptr
 /// exception frame is not translated.
 pub fn script_compile_data_destructor(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    fn_005ae670(e, this);
-    fn_005ae6c0(e, this);
-    fn_005ae730(e, this);
+    e.call(0x005a_e670, &engine_core::args![this]);
+    e.call(0x005a_e6c0, &engine_core::args![this]);
+    e.call(0x005a_e730, &engine_core::args![this]);
     let output = word_at(e, base, 0x20);
     e.call(OPERATOR_DELETE, &args![output]);
     e.call(LIST_DESTRUCT, &args![base.wrapping_add(0x50)]);
@@ -444,7 +444,8 @@ pub fn script_compile_data_get_variable(e: &mut Engine, this: Ptr, word: u32) ->
     }
     let handler = e.global::<u32>(DATA_HANDLER);
     if e.call(GET_GLOBAL, &args![handler, word]).u32() != 0
-        && script_compile_data_get_referenced_object(e, this, word, 0, 0)
+        && e.call(0x005a_fad0, &engine_core::args![this, word, 0u8, 0u8])
+            .bool()
     {
         clear_variable_id(e, word);
         e.mem.set_u8(word.wrapping_add(0x204), 0x47);
@@ -564,7 +565,7 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr) -> bool {
     let last_id = word_at(e, header, 0xc);
     e.mem.set_u32(base.wrapping_add(0x34), last_id);
     if word_at(e, base, 0) != 0 {
-        while script_compiler_get_next_expression(e, this, data) != 0xffff {}
+        while e.call(0x005a_eed0, &engine_core::args![this, data]).u32() != 0xffff {}
         if e.mem.i32(base.wrapping_add(0x14)) > 0 {
             return false;
         }
@@ -585,7 +586,7 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr) -> bool {
                 report(e, data, TEXT_START_WITH_SCRIPTNAME);
                 return false;
             }
-            if !script_compiler_verify_blocks(e, this, data) {
+            if !e.call(0x005b_1180, &engine_core::args![this, data]).bool() {
                 return false;
             }
         }
@@ -595,7 +596,10 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr) -> bool {
         let line = node_item(e, node);
         let number = e.mem.u32(line);
         e.mem.set_u32(base.wrapping_add(0x1c), number);
-        if !script_compiler_compile_line(e, this, script, data, line) {
+        if !e
+            .call(0x005a_ff40, &engine_core::args![this, script, data, line])
+            .bool()
+        {
             return false;
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -603,7 +607,7 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr) -> bool {
     let size = word_at(e, base, 0x24);
     e.mem.set_u32(base.wrapping_add(0x30), size);
     if e.site(0x005a_ed78, &[base]).is_none()
-        && !script_compile_data_verify_referenced_object_list(e, data)
+        && !e.call(0x005a_fa50, &engine_core::args![data]).bool()
     {
         return false;
     }
@@ -633,7 +637,7 @@ pub fn script_compiler_compile_partial_script(
 ) -> bool {
     e.with_stack(0x58, |e, data| {
         let base = data.addr();
-        script_compile_data_script_compile_data(e, data);
+        e.call(0x005a_e490, &engine_core::args![data]);
         e.mem.set_u32(base + 8, compiler);
         e.mem.set_u8(base + 0x18, 1);
         let named = if reference != 0 && e.call(REFR_SCRIPT, &args![reference]).u32() != 0 {
@@ -658,8 +662,10 @@ pub fn script_compiler_compile_partial_script(
         }
         let text = e.call(SCRIPT_TEXT, &args![script]).u32();
         e.mem.set_u32(base, text);
-        let compiled = script_compiler_compile(e, this, script, data);
-        script_compile_data_destructor(e, data);
+        let compiled = e
+            .call(0x005a_eb90, &engine_core::args![this, script, data])
+            .bool();
+        e.call(0x005a_e5c0, &engine_core::args![data]);
         compiled
     })
 }
@@ -691,7 +697,8 @@ pub fn script_compiler_get_next_expression(e: &mut Engine, _this: Ptr, data: Ptr
     }
     let block = e.call(OPERATOR_NEW, &args![0x41cu32]).u32();
     let line = if block != 0 {
-        script_line_script_line(e, Ptr::new(block)).addr()
+        e.call(0x005a_f370, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };
@@ -708,16 +715,20 @@ pub fn script_compiler_get_next_expression(e: &mut Engine, _this: Ptr, data: Ptr
     e.mem.set_u32(base.wrapping_add(4), offset);
     e.with_stack(0x430, |e, words| {
         let word = words.addr();
-        fn_005af310(e, Ptr::new(word));
-        let found = script_compiler_get_next_word(
-            e,
-            data,
-            word,
-            line.wrapping_add(4),
-            line.wrapping_add(0x208),
-            1,
-            1,
-        );
+        e.call(0x005a_f310, &engine_core::args![Ptr::<()>::new(word)]);
+        let found = e
+            .call(
+                0x005a_f5f0,
+                &engine_core::args![
+                    data,
+                    word,
+                    line.wrapping_add(4),
+                    line.wrapping_add(0x208),
+                    1u8,
+                    1u8
+                ],
+            )
+            .u32();
         if found == 0 {
             script_compiler_script_error(e, data, TEXT_SYNTAX_ERROR_LINE, &[line.wrapping_add(4)]);
             return drop_line(e, line);
@@ -753,8 +764,13 @@ pub fn script_compiler_get_next_expression(e: &mut Engine, _this: Ptr, data: Ptr
             let name = word.wrapping_add(0x218);
             let offset = word.wrapping_add(0x214);
             e.mem.set_u32(offset, 0);
-            fn_005af310(e, Ptr::new(name));
-            if script_compiler_get_next_word(e, data, name, line.wrapping_add(4), offset, 0, 0) != 0
+            e.call(0x005a_f310, &engine_core::args![Ptr::<()>::new(name)]);
+            if e.call(
+                0x005a_f5f0,
+                &engine_core::args![data, name, line.wrapping_add(4), offset, 0u8, 0u8],
+            )
+            .u32()
+                != 0
             {
                 e.call(STRING_SET, &args![base.wrapping_add(0xc), name, 0u32]);
             } else {
@@ -923,11 +939,18 @@ fn read_after_reference(
     } else {
         e.mem.set_u8(word.wrapping_add(length).wrapping_sub(1), 0);
     }
-    if !script_compile_data_get_referenced_object(e, data, word, 0, force) {
+    if !e
+        .call(0x005a_fad0, &engine_core::args![data, word, 0u8, force])
+        .bool()
+    {
         script_compiler_script_error(e, data, TEXT_UNKNOWN_OBJECT, &[word]);
         return 0;
     }
-    script_compiler_get_next_word(e, data, word, text, position, 1, force)
+    e.call(
+        0x005a_f5f0,
+        &engine_core::args![data, word, text, position, 1u8, force],
+    )
+    .u32()
 }
 
 // Translated from 005af5f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -951,12 +974,12 @@ pub fn script_compiler_get_next_word(
     allow_reference: u8,
     force: u8,
 ) -> u32 {
-    fn_005b1b60(e, text, position);
+    e.call(0x005b_1b60, &engine_core::args![text, position]);
     let mut length = 0u32;
     let at = |e: &Engine| text.wrapping_add(e.mem.u32(position));
     if e.mem.i8(at(e)) == 0x22 {
         let from = e.mem.u32(position);
-        if !fn_005b1b00(e, text, from) {
+        if !e.call(0x005b_1b00, &engine_core::args![text, from]).bool() {
             report(e, data, TEXT_MISMATCHED_QUOTES);
             return 0;
         }
@@ -1019,14 +1042,14 @@ pub fn script_compiler_get_next_word(
         return length;
     }
     if word_at(e, word, 0x200) != 0 {
-        if !script_compile_data_get_variable(e, data, word)
-            && !script_compiler_get_function(e, word)
+        if !e.call(0x005a_e7a0, &engine_core::args![data, word]).bool()
+            && !e.call(0x005b_1910, &engine_core::args![word]).bool()
         {
             script_compiler_script_error(e, data, TEXT_UNKNOWN_VARIABLE_OR_FUNCTION, &[word]);
             return 0;
         }
         let index = word_at(e, word, 0x200);
-        let object = script_compile_data_get_referenced_object_ov2(e, data, index);
+        let object = e.call(0x005a_fe30, &engine_core::args![data, index]).u32();
         let form = word_at(e, object, 8);
         let reference = e
             .call(
@@ -1052,8 +1075,10 @@ pub fn script_compiler_get_next_word(
             return 0;
         }
     }
-    if e.mem.i8(word.wrapping_add(0x204)) == 0 && !script_compile_data_get_variable(e, data, word) {
-        script_compiler_get_function(e, word);
+    if e.mem.i8(word.wrapping_add(0x204)) == 0
+        && !e.call(0x005a_e7a0, &engine_core::args![data, word]).bool()
+    {
+        e.call(0x005b_1910, &engine_core::args![word]);
     }
     length
 }
@@ -1159,7 +1184,9 @@ pub fn script_compile_data_get_referenced_object(
         }
         if !found {
             found = e.with_stack(4, |e, end| {
-                let id = fn_005afe10(e, word, end.addr(), 0x10);
+                let id = e
+                    .call(0x005a_fe10, &engine_core::args![word, end.addr(), 0x10u32])
+                    .u32();
                 let end = e.mem.u32(end.addr());
                 if id != 0 && end != 0 && e.mem.i8(end) == 0 {
                     let form = e.call(LOOKUP_FORM, &args![id]).u32();
@@ -1256,9 +1283,9 @@ pub fn script_compiler_is_valid_variable_name(e: &mut Engine, name: u32) -> bool
         return false;
     }
     e.with_stack(0x214, |e, word| {
-        fn_005af310(e, word);
+        e.call(0x005a_f310, &engine_core::args![word]);
         e.call(STRCPY_S, &args![word, 0x200u32, name]);
-        !script_compiler_get_function(e, word.addr())
+        !e.call(0x005b_1910, &engine_core::args![word.addr()]).bool()
     })
 }
 
@@ -1463,8 +1490,14 @@ pub fn script_compiler_replace_variables_and_functions(
         while e.mem.u32(position) < length {
             let c = e.mem.i8(text.wrapping_add(e.mem.u32(position)));
             if e.call(ISALPHA, &args![c as i32]).u32() != 0 || c == 0x22 {
-                fn_005af310(e, Ptr::new(word));
-                if script_compiler_get_next_word(e, data, word, text, position, 1, 1) == 0 {
+                e.call(0x005a_f310, &engine_core::args![Ptr::<()>::new(word)]);
+                if e.call(
+                    0x005a_f5f0,
+                    &engine_core::args![data, word, text, position, 1u8, 1u8],
+                )
+                .u32()
+                    == 0
+                {
                     return 0;
                 }
                 if word_at(e, word, 0x200) != 0 {
@@ -1508,7 +1541,7 @@ pub fn script_compiler_replace_variables_and_functions(
                         let parameters = word_at(e, definition, 0x14);
                         let compile = word_at(e, definition, 0x1c);
                         let parameter_count = e.mem.u16(definition.wrapping_add(0x12));
-                        script_line_script_line(e, Ptr::new(line));
+                        e.call(0x005a_f370, &engine_core::args![Ptr::<()>::new(line)]);
                         let rest = text.wrapping_add(e.mem.u32(position));
                         e.call(STRCPY_S, &args![line + 4, 0x200u32, rest]);
                         e.mem.set_u32(line + 0x40c, 0);
@@ -1541,7 +1574,8 @@ pub fn script_compiler_replace_variables_and_functions(
                     }
                 } else if e.mem.i8(word + 0x204) != 0x47 {
                     if word_at(e, word, 0x200) == 0
-                        && script_compile_data_get_referenced_object(e, data, word, 0, 0)
+                        && e.call(0x005a_fad0, &engine_core::args![data, word, 0u8, 0u8])
+                            .bool()
                     {
                         put_u8(e, out, &mut count, 0x5a);
                         let index = e.mem.u16(word + 0x200);
@@ -1751,7 +1785,7 @@ fn compile_parameters_on_copy(e: &mut Engine, data: Ptr, line: u32, definition: 
     let count = e.mem.u16(definition.wrapping_add(0x12));
     e.with_stack(0x41c, |e, copy| {
         let copy = copy.addr();
-        script_line_script_line(e, Ptr::new(copy));
+        e.call(0x005a_f370, &engine_core::args![Ptr::<()>::new(copy)]);
         let rest = line.wrapping_add(word_at(e, line, 0x208)).wrapping_add(4);
         e.call(STRCPY_S, &args![copy + 4, 0x200u32, rest]);
         e.mem.set_u32(copy + 0x40c, 0);
@@ -1785,7 +1819,12 @@ fn compile_expression(
     e.call(MEMSET, &args![infix, 0u32, 0x200u32]);
     e.mem.set_u32(infix_length, 0);
     let text = line.wrapping_add(start).wrapping_add(4);
-    let length = script_compiler_replace_variables_and_functions(e, this, data, line, text, infix);
+    let length = e
+        .call(
+            0x005b_1570,
+            &engine_core::args![this, data, line, text, infix],
+        )
+        .u32();
     e.mem.set_u32(infix_length, length);
     length != 0
 }
@@ -1840,7 +1879,7 @@ pub fn script_compiler_compile_line(
         let infix = word + 0xb4c;
         let infix_length = word + 0xd4c;
         let variable_at = word + 0xd50;
-        fn_005af310(e, Ptr::new(word));
+        e.call(0x005a_f310, &engine_core::args![Ptr::<()>::new(word)]);
         e.mem.set_u32(position, 0);
         e.call(EXPRESSION_CONSTRUCT, &args![expression]);
         let fail = |e: &mut Engine| {
@@ -1859,7 +1898,13 @@ pub fn script_compiler_compile_line(
         let opcode = word_at(e, line, 0x410);
         match opcode.wrapping_sub(0x10) {
             0x0 => {
-                if script_compiler_get_next_word(e, data, word, text, offset, 0, 0) == 0 {
+                if e.call(
+                    0x005a_f5f0,
+                    &engine_core::args![data, word, text, offset, 0u8, 0u8],
+                )
+                .u32()
+                    == 0
+                {
                     return fail_with(e, TEXT_MISSING_BLOCK_TYPE);
                 }
                 let mut found = false;
@@ -1884,7 +1929,10 @@ pub fn script_compiler_compile_line(
                 let entry = BLOCK_TYPES.wrapping_add((index as u32).wrapping_mul(0x28));
                 let code = e.mem.u16(entry.wrapping_add(8));
                 line_put_u16(e, line, code);
-                if script_compiler_count_block_lines(e, this, data, line) == -1 {
+                if e.call(0x005b_12c0, &engine_core::args![this, data, line])
+                    .i32()
+                    == -1
+                {
                     return fail_with(e, TEXT_MISMATCHED_BEGIN_END);
                 }
                 let size = word_at(e, line, 0x40c);
@@ -1933,10 +1981,16 @@ pub fn script_compiler_compile_line(
                 e.set_global::<u32>(BLOCK_JUMP, 0);
             }
             0x2 | 0x3 | 0x4 | 0xf => {
-                if script_compiler_get_next_word(e, data, word, text, offset, 0, 0) == 0 {
+                if e.call(
+                    0x005a_f5f0,
+                    &engine_core::args![data, word, text, offset, 0u8, 0u8],
+                )
+                .u32()
+                    == 0
+                {
                     return fail_with(e, TEXT_MISSING_VARIABLE_NAME);
                 }
-                if !script_compiler_is_valid_variable_name(e, word) {
+                if !e.call(0x005a_feb0, &engine_core::args![word]).bool() {
                     script_compiler_script_error(e, data, TEXT_INVALID_VARIABLE_NAME, &[word]);
                     return fail(e);
                 }
@@ -1970,11 +2024,17 @@ pub fn script_compiler_compile_line(
                     let variable = e.mem.u32(variable_at);
                     let id = e.mem.u32(variable);
                     e.mem.set_u32(word + 0x20c, id);
-                    script_compile_data_get_referenced_object(e, data, word, 1, 0);
+                    e.call(0x005a_fad0, &engine_core::args![data, word, 1u8, 0u8]);
                 }
             }
             0x5 => {
-                if script_compiler_get_next_word(e, data, word, text, offset, 1, 1) == 0 {
+                if e.call(
+                    0x005a_f5f0,
+                    &engine_core::args![data, word, text, offset, 1u8, 1u8],
+                )
+                .u32()
+                    == 0
+                {
                     return fail_with(e, TEXT_SET_MISSING_VARIABLE);
                 }
                 let kind = e.mem.i8(word + 0x204);
@@ -1982,8 +2042,11 @@ pub fn script_compiler_compile_line(
                     script_compiler_script_error(e, data, TEXT_UNKNOWN_VARIABLE, &[word]);
                     return fail(e);
                 }
-                fn_005af310(e, Ptr::new(second));
-                script_compiler_get_next_word(e, data, second, text, offset, 0, 0);
+                e.call(0x005a_f310, &engine_core::args![Ptr::<()>::new(second)]);
+                e.call(
+                    0x005a_f5f0,
+                    &engine_core::args![data, second, text, offset, 0u8, 0u8],
+                );
                 let first = e.mem.i8(second);
                 let mut is_to = e.call(TOLOWER, &args![first as i32]).u32() == 0x74;
                 if is_to {
@@ -2010,10 +2073,10 @@ pub fn script_compiler_compile_line(
                     line_put_u16(e, line, id);
                 }
                 let start = word_at(e, line, 0x208);
-                if !fn_005b1a90(e, text, start) {
+                if !e.call(0x005b_1a90, &engine_core::args![text, start]).bool() {
                     return fail_with(e, TEXT_SET_MISMATCHED_PARENTHESES);
                 }
-                fn_005b1b60(e, text, offset);
+                e.call(0x005b_1b60, &engine_core::args![text, offset]);
                 let start = word_at(e, line, 0x208);
                 if !compile_expression(e, this, data, line, start, infix, infix_length) {
                     return fail_with(e, TEXT_SET_MISSING_EXPRESSION);
@@ -2037,11 +2100,11 @@ pub fn script_compiler_compile_line(
                 // Seam 005B0A3F: an answer passes over the parentheses check (to 005B0A91).
                 if e.site(0x005b_0a3f, &[]).is_none() {
                     let start = e.mem.u32(position);
-                    if !fn_005b1a90(e, text, start) {
+                    if !e.call(0x005b_1a90, &engine_core::args![text, start]).bool() {
                         return fail_with(e, TEXT_MISMATCHED_PARENTHESES);
                     }
                 }
-                fn_005b1b60(e, text, position);
+                e.call(0x005b_1b60, &engine_core::args![text, position]);
                 let start = e.mem.u32(position);
                 if !compile_expression(e, this, data, line, start, infix, infix_length) {
                     return fail(e);
@@ -2061,7 +2124,9 @@ pub fn script_compiler_compile_line(
                     report(e, data, message);
                     return fail(e);
                 }
-                let lines = script_compiler_count_if_lines(e, this, data, line);
+                let lines = e
+                    .call(0x005b_13e0, &engine_core::args![this, data, line])
+                    .i32();
                 if lines == -1 {
                     return fail_with(e, TEXT_MISMATCHED_IF_THEN_ELSE);
                 }
@@ -2072,7 +2137,9 @@ pub fn script_compiler_compile_line(
                 line_put_bytes(e, line, postfix, length);
             }
             0x7 => {
-                let lines = script_compiler_count_if_lines(e, this, data, line);
+                let lines = e
+                    .call(0x005b_13e0, &engine_core::args![this, data, line])
+                    .i32();
                 if lines == -1 {
                     return fail_with(e, TEXT_MISMATCHED_IF_THEN_ELSE);
                 }
@@ -2100,7 +2167,7 @@ pub fn script_compiler_compile_line(
                     && word_at(e, line, 0x414) != 0
                 {
                     let index = word_at(e, line, 0x414);
-                    let object = script_compile_data_get_referenced_object_ov2(e, data, index);
+                    let object = e.call(0x005a_fe30, &engine_core::args![data, index]).u32();
                     let form = word_at(e, object, 8);
                     let reference = e
                         .call(
@@ -2759,7 +2826,7 @@ pub fn script_compiler_standard_compile(
             }
             let kind = word_at(e, entry, 4);
             let allow = e.mem.u8(PARAMETER_TYPES.wrapping_add(kind.wrapping_mul(8)));
-            fn_005af310(e, Ptr::new(word));
+            e.call(0x005a_f310, &engine_core::args![Ptr::<()>::new(word)]);
             // Seam 005B1C65, the parameter's word read (words: the line, the compile data, the
             // parameters, the index): xNVSE's inline expression in parentheses. Answered 1, the
             // parameter is compiled (the next one follows); 0, a syntax error (false).
@@ -2774,15 +2841,19 @@ pub fn script_compiler_standard_compile(
                 }
                 None => {}
             }
-            let length = script_compiler_get_next_word(
-                e,
-                data,
-                word,
-                line.wrapping_add(4),
-                line.wrapping_add(0x208),
-                allow,
-                0,
-            );
+            let length = e
+                .call(
+                    0x005a_f5f0,
+                    &engine_core::args![
+                        data,
+                        word,
+                        line.wrapping_add(4),
+                        line.wrapping_add(0x208),
+                        allow,
+                        0u8
+                    ],
+                )
+                .u32();
             if length == 0 {
                 if e.mem.u8(entry.wrapping_add(8)) == 0 {
                     let name = e.mem.u32(entry);
@@ -2806,7 +2877,9 @@ pub fn script_compiler_standard_compile(
                 word,
             };
             if e.mem.u8(object_at) != 0
-                && (!script_compile_data_get_referenced_object(e, data, word, 0, 0)
+                && (!e
+                    .call(0x005a_fad0, &engine_core::args![data, word, 0u8, 0u8])
+                    .bool()
                     || word_at(e, word, 0x200) == 0)
             {
                 return parameter.fail(e, TEXT_ITEM_NOT_FOUND);
@@ -2903,10 +2976,15 @@ pub fn script_compiler_message_box_compile(
         let variable_word = text_word + 0x428;
         let button_words = text_word + 0x63c;
         let time_word = text_word + 0x1b04;
-        fn_005af310(e, Ptr::new(text_word));
+        e.call(0x005a_f310, &engine_core::args![Ptr::<()>::new(text_word)]);
         let mut message = 0u32;
         if text_only != 0 {
-            let length = script_compiler_get_next_word(e, data, text_word, text, offset, 0, 0);
+            let length = e
+                .call(
+                    0x005a_f5f0,
+                    &engine_core::args![data, text_word, text, offset, 0u8, 0u8],
+                )
+                .u32();
             if length == 0 {
                 report(e, data, TEXT_NO_MESSAGE_TEXT);
                 return false;
@@ -2914,8 +2992,16 @@ pub fn script_compiler_message_box_compile(
             line_put_u16(e, line, length as u16);
             line_put_bytes(e, line, text_word, length);
         } else {
-            fn_005af310(e, Ptr::new(message_word));
-            let length = script_compiler_get_next_word(e, data, message_word, text, offset, 0, 0);
+            e.call(
+                0x005a_f310,
+                &engine_core::args![Ptr::<()>::new(message_word)],
+            );
+            let length = e
+                .call(
+                    0x005a_f5f0,
+                    &engine_core::args![data, message_word, text, offset, 0u8, 0u8],
+                )
+                .u32();
             let name = e.mem.u32(parameters);
             if length == 0 {
                 script_compiler_script_error(e, data, TEXT_MISSING_PARAMETER, &[name]);
@@ -2925,7 +3011,12 @@ pub fn script_compiler_message_box_compile(
                 script_compiler_script_error(e, data, TEXT_PARAMETER_NOT_VARIABLE, &[name]);
                 return false;
             }
-            if !script_compile_data_get_referenced_object(e, data, message_word, 0, 0)
+            if !e
+                .call(
+                    0x005a_fad0,
+                    &engine_core::args![data, message_word, 0u8, 0u8],
+                )
+                .bool()
                 || word_at(e, message_word, 0x200) == 0
             {
                 let name = e.mem.u32(parameters);
@@ -2978,8 +3069,17 @@ pub fn script_compiler_message_box_compile(
         line_put_u16(e, line, conversions as u16);
         let mut index = 0i32;
         while index < conversions {
-            fn_005af310(e, Ptr::new(variable_word));
-            if script_compiler_get_next_word(e, data, variable_word, text, offset, 1, 0) == 0 {
+            e.call(
+                0x005a_f310,
+                &engine_core::args![Ptr::<()>::new(variable_word)],
+            );
+            if e.call(
+                0x005a_f5f0,
+                &engine_core::args![data, variable_word, text, offset, 1u8, 0u8],
+            )
+            .u32()
+                == 0
+            {
                 script_compiler_script_error(
                     e,
                     data,
@@ -3013,7 +3113,12 @@ pub fn script_compiler_message_box_compile(
             let mut read = 0i32;
             loop {
                 let button = button_words.wrapping_add((read as u32).wrapping_mul(0x214));
-                let length = script_compiler_get_next_word(e, data, button, text, offset, 0, 0);
+                let length = e
+                    .call(
+                        0x005a_f5f0,
+                        &engine_core::args![data, button, text, offset, 0u8, 0u8],
+                    )
+                    .u32();
                 if length as i32 > 0 {
                     read += 1;
                 }
@@ -3033,8 +3138,13 @@ pub fn script_compiler_message_box_compile(
             }
         } else {
             let mut time = 0u32;
-            fn_005af310(e, Ptr::new(time_word));
-            let length = script_compiler_get_next_word(e, data, time_word, text, offset, 0, 0);
+            e.call(0x005a_f310, &engine_core::args![Ptr::<()>::new(time_word)]);
+            let length = e
+                .call(
+                    0x005a_f5f0,
+                    &engine_core::args![data, time_word, text, offset, 0u8, 0u8],
+                )
+                .u32();
             if length as i32 > 0 {
                 if e.call(IS_AN_INTEGER, &args![time_word]).u32() == 0 {
                     report(e, data, TEXT_MESSAGE_TIME);
@@ -3057,21 +3167,33 @@ pub fn script_compiler_message_box_compile(
 /// Unnamed in the map, a compile function (`cdecl`: parameter count, parameters, line,
 /// compile data): `MessageBoxCompile` with buttons (flags 1, 0); its `AL` passes through.
 pub fn fn_005b3c40(e: &mut Engine, count: u16, parameters: u32, line: u32, data: Ptr) -> bool {
-    script_compiler_message_box_compile(e, u32::from(count), parameters, line, data, 1, 0)
+    e.call(
+        0x005b_3cd0,
+        &engine_core::args![u32::from(count), parameters, line, data, 1u8, 0u8],
+    )
+    .bool()
 }
 
 // Translated from 005b3c70 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the map, a compile function: `MessageBoxCompile` with a display time (flags 0,
 /// 0).
 pub fn fn_005b3c70(e: &mut Engine, count: u16, parameters: u32, line: u32, data: Ptr) -> bool {
-    script_compiler_message_box_compile(e, u32::from(count), parameters, line, data, 0, 0)
+    e.call(
+        0x005b_3cd0,
+        &engine_core::args![u32::from(count), parameters, line, data, 0u8, 0u8],
+    )
+    .bool()
 }
 
 // Translated from 005b3ca0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the map, a compile function: `MessageBoxCompile` with a message text (flags 0,
 /// 1).
 pub fn fn_005b3ca0(e: &mut Engine, count: u16, parameters: u32, line: u32, data: Ptr) -> bool {
-    script_compiler_message_box_compile(e, u32::from(count), parameters, line, data, 0, 1)
+    e.call(
+        0x005b_3cd0,
+        &engine_core::args![u32::from(count), parameters, line, data, 0u8, 1u8],
+    )
+    .bool()
 }
 /// This unit's translated functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {

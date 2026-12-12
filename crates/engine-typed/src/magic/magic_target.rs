@@ -100,19 +100,9 @@ const BASE_SPELL_LIST: u32 = 0x7c;
 /// 4 before the word [`EXTENDS_ANY`] is compared with.
 const ALCHEMY_9C: u32 = 0x9c;
 
-/// An active effect (thiscall): its active byte (`+0x10`), started byte (`+0x11`), and target
-/// (`+0x24`).
-const EFFECT_IS_ACTIVE: u32 = 0x0083_3c20;
 const EFFECT_HAS_STARTED: u32 = 0x0082_4060;
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `ActiveEffect` (thiscall): `Dispel(byte)`, the update (seconds), the stores of the elapsed seconds
-/// (`+4`) and the displacement spell (`+0x44`), and the check of its conditions (seconds, byte).
-const EFFECT_DISPEL: u32 = 0x0080_4210;
-const EFFECT_UPDATE: u32 = 0x0080_4560;
 const EFFECT_SET_DISPLACEMENT: u32 = 0x008d_8040;
-const EFFECT_CHECK_CONDITIONS: u32 = 0x0080_43f0;
-/// Cdecl: whether a spell type is 1, 4 or 10.
-const TYPE_IS_LASTING: u32 = 0x0080_4b30;
 /// An effect item's actor value (thiscall), [`NO_ACTOR_VALUE`] without one.
 const ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 /// The update of the displaced effects (thiscall on the target).
@@ -138,8 +128,6 @@ const COUNT_MISC_STAT: u32 = 0x004d_5c60;
 const DEFAULT_OBJECT: u32 = 0x0058_db10;
 const MODIFIER_TRIGGER: u32 = 0x0052_99a0;
 const MODIFIER_TRIGGER_IF_NOT_ACTIVE: u32 = 0x0052_9ae0;
-/// `TaskQueueInterface::QueueDeleteActiveEffect(effect)` (thiscall).
-const QUEUE_DELETE_EFFECT: u32 = 0x0087_b890;
 
 /// The entry point of the addiction chance, the misc stat of the addictions, the default object of
 /// the wear-off's image space modifier and the form id of the addiction's.
@@ -308,7 +296,12 @@ fn is_done(e: &mut Engine, effect: u32) -> bool {
 }
 
 fn is_active(e: &mut Engine, effect: u32) -> bool {
-    e.call(EFFECT_IS_ACTIVE, &args![effect]).bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x0083_3c20,
+        crate::audio::radio::fn_00833c20(e, crate::word_as(effect))
+    ))
+    .bool()
 }
 
 fn has_flag_80(e: &mut Engine, effect: u32) -> bool {
@@ -359,7 +352,15 @@ fn is_running(e: &mut Engine, effect: u32, spell: u32, caster: u32) -> bool {
 
 /// `ActiveEffect::Dispel`.
 fn dispel_effect(e: &mut Engine, effect: u32, now: bool) {
-    e.call(EFFECT_DISPEL, &args![effect, now]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4210,
+        crate::magic::active_effect::active_effect_dispel(
+            e,
+            crate::word_as(effect),
+            crate::word_as(now)
+        )
+    );
 }
 
 pub(super) fn spell_type(e: &mut Engine, spell: u32) -> u32 {
@@ -601,8 +602,11 @@ pub fn has_value_effect(e: &mut Engine, this: Ptr<MagicTarget>, actor_value: u32
 /// Whether [`update_target`] updates an effect: a lasting one can be left alone once it has started.
 fn needs_update(e: &mut Engine, effect: u32) -> bool {
     let kind = type_of(e, effect);
-    !e.call(TYPE_IS_LASTING, &args![kind]).bool()
-        || !setting_has(e, effect, SETTING_FLAG_2)
+    !engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4b30,
+        crate::magic::active_effect::fn_00804b30(e, crate::word_as(kind))
+    ) || !setting_has(e, effect, SETTING_FLAG_2)
         || !e.call(EFFECT_HAS_STARTED, &args![effect]).bool()
         || has_flag_80(e, effect)
         || displacement_of(e, effect) != 0
@@ -628,7 +632,15 @@ pub fn update_target(e: &mut Engine, this: Ptr<MagicTarget>, seconds: f32) {
             if !marked_removed(e, effect) {
                 if needs_update(e, effect) {
                     let seconds = x87_quiet_bits(seconds.to_bits());
-                    e.call(EFFECT_UPDATE, &args![effect, seconds]);
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0080_4560,
+                        crate::magic::active_effect::fn_00804560(
+                            e,
+                            crate::word_as(effect),
+                            crate::word_as(seconds)
+                        )
+                    );
                 }
                 if is_done(e, effect) {
                     finish_effect(e, effect);
@@ -1005,7 +1017,11 @@ pub fn displace_spell(e: &mut Engine, this: Ptr<MagicTarget>, displacing: u32, s
     while let Some(effect) = take_effect(e, &mut node) {
         if effect != 0 && spell_of(e, effect) == spell {
             e.call(EFFECT_SET_DISPLACEMENT, &args![effect, displacing]);
-            e.call(EFFECT_CHECK_CONDITIONS, &args![effect, 0.0f32, true]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0080_43f0,
+                crate::magic::active_effect::fn_008043f0(e, crate::word_as(effect), 0.0f32, true)
+            );
         }
     }
 }
@@ -1124,7 +1140,15 @@ pub fn remove_effect(e: &mut Engine, this: Ptr<MagicTarget>, effect: u32, now: b
         let effect = e.mem.u32(argument.addr());
         if by_task {
             let queue = typed_call!(ai::FAMILY, 0x0045_37b0, ai::actor_update::current_object(e));
-            e.call(QUEUE_DELETE_EFFECT, &args![queue, effect]);
+            engine_core::typed_call!(
+                crate::task_queue::FAMILY,
+                0x0087_b890,
+                crate::task_queue::interface::task_queue_interface_queue_delete_active_effect(
+                    e,
+                    crate::word_as(queue),
+                    crate::word_as(effect)
+                )
+            );
         } else if effect != 0 {
             e.vcall(effect, SLOT_EFFECT_DELETE, &args![1u32]);
         }

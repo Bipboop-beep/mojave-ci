@@ -56,11 +56,6 @@ const SAVE_BYTES: u32 = 0x0085_79b0;
 const LOAD_BYTES: u32 = 0x0085_79e0;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-/// The save buffer's writer (`this`; data, size, 0), the load buffer's reader (`this`; out, size)
-/// and form id reader (`this`; out).
-const BUFFER_WRITE: u32 = 0x0086_5e50;
-const BUFFER_READ: u32 = 0x0086_4980;
-const BUFFER_READ_FORM_ID: u32 = 0x0086_48e0;
 
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
@@ -405,7 +400,17 @@ pub fn after_load(e: &mut Engine, this: u32) {
 /// then the form (types 0 and 1, the save family's form id) or the object type's word (type 2).
 pub fn save_game(e: &mut Engine, this: u32, buffer: u32) {
     for (offset, size) in [(TYPE, 1u32), (VALUE, 4), (RADIUS, 4)] {
-        e.call(BUFFER_WRITE, &args![buffer, at(this, offset), size, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(this, offset)),
+                crate::word_as(size),
+                0u32
+            )
+        );
     }
     match kind(e, this) {
         0 | 1 => {
@@ -417,7 +422,17 @@ pub fn save_game(e: &mut Engine, this: u32, buffer: u32) {
             );
         }
         2 => {
-            e.call(BUFFER_WRITE, &args![buffer, at(this, HELD), 4u32, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(at(this, HELD)),
+                    4u32,
+                    0u32
+                )
+            );
         }
         _ => {}
     }
@@ -428,14 +443,40 @@ pub fn save_game(e: &mut Engine, this: u32, buffer: u32) {
 /// then the form id into the word at +4 (types 0 and 1) or the object type's word (type 2).
 pub fn load_game(e: &mut Engine, this: u32, buffer: u32) {
     for (offset, size) in [(TYPE, 1u32), (VALUE, 4), (RADIUS, 4)] {
-        e.call(BUFFER_READ, &args![buffer, at(this, offset), size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(this, offset)),
+                crate::word_as(size)
+            )
+        );
     }
     match kind(e, this) {
         0 | 1 => {
-            e.call(BUFFER_READ_FORM_ID, &args![buffer, at(this, HELD)]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_48e0,
+                crate::save::load_game_buffer::load_form_id_into(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(at(this, HELD))
+                )
+            );
         }
         2 => {
-            e.call(BUFFER_READ, &args![buffer, at(this, HELD), 4u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(at(this, HELD)),
+                    4u32
+                )
+            );
         }
         _ => {}
     }

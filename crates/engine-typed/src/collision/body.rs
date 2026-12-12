@@ -24,7 +24,6 @@ const ABS_MASK: u32 = 0x0101_7d10;
 /// The shared zero vector a body without an entity answers (`00458b20`) and the vector's finish
 /// (`0045c650`), by address.
 const ZERO_VECTOR_GETTER: u32 = 0x0045_8b20;
-const VECTOR_FINISH: u32 = 0x0045_c650;
 /// `NiQuaternion::FromRotation`'s constants: 1.0 and 0.5 (doubles at `01012070`, `01011588`) and the
 /// next-index table (`011a9e98`).
 const ONE_DOUBLE: u32 = 0x0101_2070;
@@ -344,5 +343,10 @@ pub fn linear_velocity_of(e: &mut Engine, this: Ptr) -> Ptr {
         0x009d_9f40,
         dispatch::scene::part_e0(e, this)
     );
-    e.call(VECTOR_FINISH, &args![part]).ptr()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_c650,
+        crate::cell_refs::tes_p2::fn_0045c650(e, crate::word_as(part))
+    ))
+    .ptr()
 }

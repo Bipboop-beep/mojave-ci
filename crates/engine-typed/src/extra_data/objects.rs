@@ -165,7 +165,6 @@ const LIGHT_DELETE: u32 = 0x0041_8f10;
 const ACTOR_LIST_DELETE: u32 = 0x0047_02f0;
 const AUDIO_BUOY_DATA_DELETE: u32 = 0x007b_3fa0;
 const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
-const MENU_TOPIC_DELETE: u32 = 0x0042_5ff0;
 /// The inventory changes' destructor body.
 const INVENTORY_CHANGES_DROP: u32 = 0x004b_f150;
 /// Other units' constructors and destructors of members (`thiscall(member)`): the limbs' array, the
@@ -1398,7 +1397,11 @@ pub fn topic_drop(e: &mut Engine, this: u32) {
     let topic = word_at(e, this, EXTRA_PAYLOAD);
     e.mem.set_u8(topic.wrapping_add(0x24), 0);
     if topic != 0 {
-        e.call(MENU_TOPIC_DELETE, &args![topic, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0042_5ff0,
+            crate::interface::menutopic::fn_00425ff0(e, crate::word_as(topic), 1u32)
+        );
     }
     extra_drop(e, this);
 }

@@ -113,7 +113,15 @@ pub fn fill_navmesh_list(e: &mut Engine, list: Ptr) -> bool {
             );
             let mut index = 0u32;
             while index < count {
-                let cell = e.call(0x0045_9470, &args![tes, index]).u32();
+                let cell = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_9470,
+                    crate::cell_refs::tes_p2::fn_00459470(
+                        e,
+                        crate::word_as(tes),
+                        crate::word_as(index)
+                    )
+                );
                 if cell != 0 {
                     let navmeshes = e.call(0x0070_ec90, &args![cell]).u32();
                     if navmeshes != 0 {

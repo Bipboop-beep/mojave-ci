@@ -7,6 +7,7 @@
 //! `typed_call!`; the rest by address with `e.call`, as the translation has them. Integer and
 //! pointer work only: every function is exact.
 
+use super::manager::copy_string;
 use super::{manager, structs, FAMILY};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -57,10 +58,6 @@ const RETRY_FLAG: u32 = 0x011d_e23c;
 const SETTING_VALUE: u32 = 0x0040_3df0;
 /// A second copy of the same code.
 const SETTING_VALUE_COPY: u32 = 0x004c_69f0;
-/// The float setting getter (`eax` is the value's address).
-const SETTING_FLOAT: u32 = 0x0040_3e20;
-/// The integer setting getter (`eax` is the value's address).
-const SETTING_INT: u32 = 0x0043_d4d0;
 const MESSAGE_SETTING_CANNOT_SAVE: u32 = 0x011d_2364;
 const MESSAGE_SETTING_SAVING: u32 = 0x011d_4930;
 const MESSAGE_SETTING_SAVE_FAILED: u32 = 0x011d_4f0c;
@@ -108,19 +105,10 @@ const PATH_SIZE: u32 = 0x104;
 
 // ---- Functions of other units ---------------------------------------------
 
-const STRING_COPY: u32 = 0x0040_6d30;
-const STRING_APPEND: u32 = 0x0040_6d50;
-const STRING_LENGTH: u32 = 0x0044_a670;
 const FORMAT: u32 = 0x0040_6d00;
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
 const STRING_COMPARE: u32 = 0x0040_8b20;
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
-const STRING_COMPARE_PREFIX: u32 = 0x0045_64f0;
 const STRING_FIND_CHARACTER: u32 = 0x00ec_7690;
-const MEMORY_SET: u32 = 0x00ec_61c0;
-const FILE_ACCESS: u32 = 0x00ec_bf05;
-const FILE_RENAME: u32 = 0x00ec_862c;
 const BSSTRING_CONSTRUCT: u32 = 0x0040_37b0;
 const BSSTRING_DESTRUCT: u32 = 0x0040_37d0;
 const BSSTRING_SET: u32 = 0x0040_37f0;
@@ -131,85 +119,38 @@ const GET_LOCAL_TIME: u32 = 0x00fd_f0d8;
 const FIND_FIRST_FILE: u32 = 0x00fd_f070;
 const FIND_NEXT_FILE: u32 = 0x00fd_f068;
 const FIND_CLOSE: u32 = 0x00fd_f064;
-const CONTENT_CLOSE: u32 = 0x0084_ff90;
 const SAVE_FOLDER_PATH: u32 = 0x0084_ff30;
 const OPEN_SAVE_FILE: u32 = 0x0085_0030;
-const SAVE_FILE_DESTRUCT: u32 = 0x0084_62c0;
-const SAVE_FILE_IS_OPEN: u32 = 0x0084_63c0;
-const FILE_ENTRY_CONSTRUCT: u32 = 0x0084_65b0;
-const FILE_ENTRY_DESTRUCT: u32 = 0x0084_6690;
-const FILE_ENTRY_LOAD: u32 = 0x0084_6a20;
-const FILE_ENTRY_TEST_A: u32 = 0x0084_6ad0;
-const FILE_ENTRY_IS_AUTOSAVE: u32 = 0x0084_6af0;
-const FILE_ENTRY_TEST_B: u32 = 0x0084_6b10;
 const FILE_ENTRY_SAVE_NUMBER: u32 = 0x007d_6950;
 const FILE_ENTRY_COMPARE: u32 = 0x0084_fbe0;
 const LIST_SORT: u32 = 0x0083_fd60;
-const LIST_CLEAR: u32 = 0x0047_0470;
-const LIST_DELETE: u32 = 0x0047_02f0;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
-const GAME_SAVE: u32 = 0x0084_7850;
-const GAME_LOAD: u32 = 0x0084_7df0;
-const GAME_CLEANUP_EXPIRED_DATA: u32 = 0x0084_ab20;
-const GAME_SET_FLAG: u32 = 0x0084_7d00;
 const GAME_FLAG_IS_SET: u32 = 0x0056_21d0;
-const GAME_HISTORY: u32 = 0x0044_1110;
-const HISTORY_SIZE: u32 = 0x0062_0b80;
-const HISTORY_REWIND: u32 = 0x0084_e250;
-const SAVE_HEADER: u32 = 0x0084_d4b0;
-const LOAD_HEADER: u32 = 0x0084_d8c0;
 const SHOW_NOTICE: u32 = 0x0070_52f0;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
-const MESSAGE_BOX_RESULT: u32 = 0x0070_3fa0;
-const CONSOLE_IS_VISIBLE: u32 = 0x0070_3d50;
-const CONSOLE_OPEN: u32 = 0x0070_3e10;
 const CONSOLE_REFRESH: u32 = 0x0071_4d70;
-const INTERFACE_GET: u32 = 0x004b_7210;
-const KILL_MENU_BG_TEXTURE: u32 = 0x0087_7430;
-const MENU_COUNT: u32 = 0x0070_2440;
-const MENU_ID_AT: u32 = 0x0070_2400;
-const PLAYER_STATE: u32 = 0x004f_8960;
 const PLAYER_CANNOT_SAVE: u32 = 0x0093_a740;
-const VATS_ACTIVE: u32 = 0x0052_5430;
 const PLAYER_NAME: u32 = 0x0055_d520;
 const PLAYER_LOCATION_NAME: u32 = 0x0057_8870;
-const FRAME_SECONDS: u32 = 0x0045_3850;
 const SKY_UPDATE: u32 = 0x0063_ac70;
-const PATH_MANAGER: u32 = 0x0047_d0b0;
-const AUDIO: u32 = 0x0045_3a70;
 const FADER_ACTIVE: u32 = 0x0070_1450;
-const LOADING_MENU_OPEN: u32 = 0x0070_5ea0;
-const SYSTEM_UTILITY_INSTANCE: u32 = 0x00af_2640;
-const MSG_DIALOG_INSTANCE: u32 = 0x0085_26c0;
 const DIRECTORY_CONSTRUCT: u32 = 0x00b0_0820;
 const DIRECTORY_NEXT: u32 = 0x00b0_0720;
 const DIRECTORY_DESTRUCT: u32 = 0x00b0_0860;
 const DIRECTORY_IS_FILE: u32 = 0x0085_2700;
-const DIRECTORY_FILE_NAME: u32 = 0x0043_6aa0;
 const FILE_CONSTRUCT: u32 = 0x00b0_0900;
 const FILE_DESTRUCT: u32 = 0x00b0_0950;
-const FILE_GET_SIZE: u32 = 0x0065_c290;
-const FILE_READ: u32 = 0x0085_26d0;
-const SAVE_LOAD_FILE_CONSTRUCT: u32 = 0x0084_61e0;
-const SAVE_FILE_BUFFER: u32 = 0x0068_efb0;
-const BUFFER_DATA: u32 = 0x008d_85e0;
-const FILE_ENTRY_FILL: u32 = 0x0084_dab0;
-const FILE_ENTRY_MARK: u32 = 0x006e_a330;
 const ENTRY_LOCATION: u32 = 0x007d_6970;
 const ENTRY_PLAYER_NAME: u32 = 0x007d_5180;
 const ENTRY_LEVEL_NAME: u32 = 0x007d_5140;
 const ENTRY_CELL_NAME: u32 = 0x0075_f8c0;
 const ENTRY_LEVEL: u32 = 0x007d_5160;
 const COPY_DONE_CALLBACK: u32 = 0x0085_2740;
-const SET_WORD_AT_20: u32 = 0x0050_f9c0;
-const GAME_DATA_BUSY: u32 = 0x004f_1540;
 const SLEEP: u32 = 0x0040_fca0;
 const DEBUG_PRINT: u32 = 0x0084_cbd0;
 const COPY_GUARD_OBJECT: u32 = 0x011d_e308;
-const GUARD_DATA: u32 = 0x0040_8d60;
 const GUARD_SET: u32 = 0x004d_e2d0;
 const SETTING_PLAYER_NAME: u32 = 0x011d_3954;
 const SETTING_CELL_NAME: u32 = 0x011d_4f78;
@@ -251,16 +192,25 @@ const FIND_DATA_FILE_NAME: u32 = 0x2c;
 
 // ---- Small helpers ---------------------------------------------------------
 
-fn copy_string(e: &mut Engine, destination: u32, size: u32, source: u32) {
-    e.call(STRING_COPY, &args![destination, size, source]);
-}
-
 fn append_string(e: &mut Engine, destination: u32, size: u32, source: u32) {
-    e.call(STRING_APPEND, &args![destination, size, source]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d50,
+        crate::crt::game_wrappers::strcat_s(
+            e,
+            crate::word_as(destination),
+            crate::word_as(size),
+            crate::word_as(source)
+        )
+    );
 }
 
 fn string_length(e: &mut Engine, text: u32) -> u32 {
-    e.call(STRING_LENGTH, &args![text]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a670,
+        crate::forms::debug_string::text_length(e, crate::word_as(text))
+    )
 }
 
 /// Shows an on-screen notice: the text of `setting` (read with `getter`), the icon and the flag.
@@ -272,9 +222,11 @@ fn show_notice(e: &mut Engine, getter: u32, setting: u32, icon: u32, flag: u32) 
 
 /// Opens a message box with `text` and a single button (the version errors).
 fn show_error_box(e: &mut Engine, text: u32) {
-    let ok = e
-        .call(SETTING_VALUE, &args![MESSAGE_SETTING_BUTTON_OK])
-        .u32();
+    let ok = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, crate::word_as(MESSAGE_SETTING_BUTTON_OK))
+    );
     e.call(
         SHOW_MESSAGE_BOX,
         &args![text, 0u32, 0u32, 0u32, 0u32, 0x17u32, 0.0f32, 0.0f32, ok, 0u32],
@@ -291,13 +243,21 @@ fn queued_save_blocked(e: &mut Engine) -> bool {
     if e.call(FADER_ACTIVE, &args![faders, 2u32]).bool() {
         return true;
     }
-    e.call(LOADING_MENU_OPEN, &args![]).bool()
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5ea0,
+        crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
+    )
 }
 
 /// Hands the frame time (`00453850`, in ST0) to `Sky::Update`, on the object `008d8520` returns
 /// for the world object.
 fn update_sky_for_save(e: &mut Engine) {
-    let seconds = e.call(FRAME_SECONDS, &args![]).f32();
+    let seconds = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3850,
+        crate::game_update::tes_helpers::scaled_frame_seconds(e)
+    );
     let world = e.global::<u32>(WORLD);
     let owner = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, world));
     e.call(SKY_UPDATE, &args![owner, seconds]);
@@ -320,19 +280,15 @@ pub fn bgssaveloadmanager_remove_save_game(e: &mut Engine, entry: Ptr) {
 }
 
 // Typed from 00847dd0
-/// The engine map names this `BGSSaveLoadManager::GetMinorVersion`, but the body only runs
-/// `BGSSaveGameBuffer::~BGSSaveGameBuffer` (`00865c10`) on its `this` (identical-code folding).
 pub fn fn_00847dd0(e: &mut Engine, this: Ptr) {
-    e.call(0x0086_5c10, &args![this]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5c10,
+        crate::save::savegame_buffer::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00850100
-/// `BGSSaveLoadManager::CloseSaveFile` (Xbox PDB): deletes `file` (a `BGSSaveLoadFile`, whose
-/// first member is its path) and, when `rotate` is set, moves the temporary file it wrote into
-/// place: `XContentClose` gives the temporary name, the final name is that without its
-/// 4-character suffix, the older copies are shifted to `.bak` names first (as many generations
-/// as the integer setting at `0x011de2c8` says), and the temporary file is renamed to the final
-/// name.
 pub fn bgssaveloadmanager_close_save_file(e: &mut Engine, this: Ptr, file: Ptr, rotate: bool) {
     e.with_stack(5 * PATH_SIZE, |e, base| {
         let file_name = base.addr();
@@ -347,12 +303,26 @@ pub fn bgssaveloadmanager_close_save_file(e: &mut Engine, this: Ptr, file: Ptr, 
             typed_call!(FAMILY, 0x0085_0330, fn_00850330(e, file, 1));
         }
         if rotate {
-            e.call(CONTENT_CLOSE, &args![this, file_name, temp_name, rotate]);
+            typed_call!(
+                crate::main_unit::FAMILY,
+                0x0084_ff90,
+                crate::main_unit::misc_018::fn_0084ff90(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(file_name),
+                    crate::word_as(temp_name),
+                    crate::word_as(rotate)
+                )
+            );
             copy_string(e, final_name, PATH_SIZE, temp_name);
             let length = string_length(e, final_name);
             e.mem
                 .set_u8(final_name.wrapping_add(length).wrapping_sub(4), 0);
-            let counter = e.call(SETTING_INT, &args![BACKUP_COUNT_SETTING]).u32();
+            let counter = typed_call!(
+                crate::multibound::FAMILY,
+                0x0043_d4d0,
+                crate::multibound::getters::setting_value(e, crate::word_as(BACKUP_COUNT_SETTING))
+            );
             let mut generation = e.mem.i32(counter).wrapping_sub(1);
             while generation >= 0 {
                 copy_string(e, older, PATH_SIZE, final_name);
@@ -361,37 +331,77 @@ pub fn bgssaveloadmanager_close_save_file(e: &mut Engine, this: Ptr, file: Ptr, 
                 }
                 copy_string(e, newer, PATH_SIZE, older);
                 append_string(e, newer, PATH_SIZE, BACKUP_EXTENSION);
-                if e.call(FILE_ACCESS, &args![older, 0u32]).i32() != -1 {
-                    if e.call(FILE_ACCESS, &args![newer, 0u32]).i32() != -1 {
+                if typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_bf05,
+                    crate::crt::stdio::access(e, crate::word_as(older), 0u32)
+                ) != -1
+                {
+                    if typed_call!(
+                        crate::crt::FAMILY,
+                        0x00ec_bf05,
+                        crate::crt::stdio::access(e, crate::word_as(newer), 0u32)
+                    ) != -1
+                    {
                         e.call(DELETE_FILE, &args![newer]);
                     }
-                    e.call(FILE_RENAME, &args![older, newer]);
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x00ec_862c,
+                        crate::crt::stdio_b::rename(
+                            e,
+                            crate::word_as(older),
+                            crate::word_as(newer)
+                        )
+                    );
                 }
                 generation -= 1;
             }
-            e.call(FILE_RENAME, &args![temp_name, final_name]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_862c,
+                crate::crt::stdio_b::rename(
+                    e,
+                    crate::word_as(temp_name),
+                    crate::word_as(final_name)
+                )
+            );
             copy_string(e, temp_name, PATH_SIZE, final_name);
         }
     });
 }
 
 // Typed from 00850330
-/// `BGSSaveLoadFile` scalar deleting destructor: runs the destructor body (`008462c0`), and
-/// frees the object when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00850330(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(SAVE_FILE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_62c0,
+        crate::save::save_file::fn_008462c0(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00850360
-/// Deletes the save file called `name` from disk: builds its path with `XContentClose` and
-/// calls `DeleteFileA`. The second stack word is never read.
 pub fn fn_00850360(e: &mut Engine, this: Ptr, name: Ptr, _unused_1: u32) {
     e.with_stack(PATH_SIZE, |e, path| {
-        e.call(CONTENT_CLOSE, &args![this, name, path, 0u32]);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_ff90,
+            crate::main_unit::misc_018::fn_0084ff90(
+                e,
+                crate::word_as(this),
+                crate::word_as(name),
+                crate::word_as(path),
+                0u32
+            )
+        );
         // The seam at this call (`0x00850398`, ADR-0016): the script extender deletes the
         // save's co-save first (xNVSE's `DeleteGameHook`); words: the path.
         e.site(0x0085_0398, &[path.addr()]);
@@ -460,9 +470,21 @@ pub fn bgssaveloadmanager_save_game(
         }
         copy_string(e, name_copy, PATH_SIZE, name.addr());
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        e.call(GAME_CLEANUP_EXPIRED_DATA, &args![game]);
-        let history = e.call(GAME_HISTORY, &args![game]).u32();
-        let history_size = e.call(HISTORY_SIZE, &args![history]).u32();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_ab20,
+            crate::dispatch::saveload::cleanup_expired_data(e, crate::word_as(game))
+        );
+        let history = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(game))
+        );
+        let history_size = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0062_0b80,
+            crate::dispatch::scene::word_8(e, crate::word_as(history))
+        );
         typed_call!(FAMILY, 0x0085_0ba0, fn_00850ba0(e, this));
 
         let open_file = e.mem.u32(this.addr() + 0x20);
@@ -488,9 +510,21 @@ pub fn bgssaveloadmanager_save_game(
             );
         }
         typed_call!(FAMILY, 0x0085_0ea0, fn_00850ea0(e, this, file));
-        e.call(GAME_SAVE, &args![game, file]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_7850,
+            crate::save::game::bgssaveloadgame_save_game(
+                e,
+                crate::word_as(game),
+                crate::word_as(file)
+            )
+        );
         if e.call(GAME_FLAG_IS_SET, &args![game]).bool() {
-            e.call(GAME_SET_FLAG, &args![game, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_7d00,
+                crate::save::misc_small::fn_00847d00(e, crate::word_as(game), 0u8)
+            );
             show_notice(
                 e,
                 SETTING_VALUE_COPY,
@@ -512,15 +546,37 @@ pub fn bgssaveloadmanager_save_game(
             );
         }
         if dump_statistics {
-            e.call(CONTENT_CLOSE, &args![this, name, statistics, 0u32]);
+            typed_call!(
+                crate::main_unit::FAMILY,
+                0x0084_ff90,
+                crate::main_unit::misc_018::fn_0084ff90(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(name),
+                    crate::word_as(statistics),
+                    0u32
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0085_3a30,
                 structs::fn_00853a30(e, Ptr::new(statistics))
             );
         }
-        let history = e.call(GAME_HISTORY, &args![game]).u32();
-        e.call(HISTORY_REWIND, &args![history, history_size]);
+        let history = typed_call!(
+            crate::pathing::FAMILY,
+            0x0044_1110,
+            crate::pathing::location::world_space(e, crate::word_as(game))
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_e250,
+            crate::save::history::bgs_save_load_history_rewind(
+                e,
+                crate::word_as(history),
+                crate::word_as(history_size)
+            )
+        );
 
         let open_file = e.mem.u32(this.addr() + 0x20);
         if file.addr() != open_file && e.mem.u32(this.addr()) != 0 {
@@ -545,10 +601,12 @@ pub fn bgssaveloadmanager_save_game(
 }
 
 // Typed from 00850720
-/// Callback of the "load failed, try again?" message box: when the player answered yes
-/// (result 1), loads the remembered save again.
 pub fn fn_00850720(e: &mut Engine) {
-    let answer = e.call(MESSAGE_BOX_RESULT, &args![]).u8() as i8;
+    let answer = typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3fa0,
+        crate::interface::interface_cpp::interface_get_message_menu_result(e)
+    ) as i8;
     if answer == 1 {
         let manager = Ptr::new(e.global::<u32>(MANAGER_INSTANCE));
         let device_id: u32 = e.global(RETRY_DEVICE_ID);
@@ -562,13 +620,6 @@ pub fn fn_00850720(e: &mut Engine) {
 }
 
 // Typed from 00850760
-/// Loads the save called `name` (the manager's `LoadGame`). Returns whether it loaded.
-///
-/// Opens the file (or uses the open simulated one), checks the header, and lets
-/// `BGSSaveLoadGame::LoadGame` read it. On success the world is brought back up
-/// (`00850d60`). On failure the name is kept for the retry message box. `do_stats` writes and
-/// opens the statistics file after a good load. `quiet_load` is forced to 1 when the byte
-/// behind `0x011de248` is zero.
 pub fn fn_00850760(
     e: &mut Engine,
     this: Ptr,
@@ -593,12 +644,24 @@ pub fn fn_00850760(
         };
         let mut loaded = false;
         if !file.is_null() {
-            let console_was_visible = e.call(CONSOLE_IS_VISIBLE, &args![]).bool();
-            let setting = e.call(0x0040_8d60, &args![QUIET_LOAD_SETTING]).u32();
+            let console_was_visible = typed_call!(
+                crate::interface::FAMILY,
+                0x0070_3d50,
+                crate::interface::interface_cpp::interface_is_console_visible(e)
+            );
+            let setting = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_8d60,
+                crate::game_update::readers::setting_byte(e, crate::word_as(QUIET_LOAD_SETTING))
+            );
             if e.mem.u8(setting) == 0 {
                 quiet_load = 1;
             }
-            if e.call(SAVE_FILE_IS_OPEN, &args![file]).bool()
+            if (typed_call!(
+                crate::save::FAMILY,
+                0x0084_63c0,
+                crate::save::save_file::fn_008463c0(e, crate::word_as(file))
+            ) != 0)
                 && typed_call!(
                     FAMILY,
                     0x0085_0ed0,
@@ -607,7 +670,16 @@ pub fn fn_00850760(
             {
                 e.mem.set_u8(this.addr() + 0x26, 1);
                 let game = e.global::<u32>(SAVE_LOAD_GAME);
-                loaded = e.call(GAME_LOAD, &args![game, file, quiet_load]).bool();
+                loaded = typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_7df0,
+                    crate::save::game::bgssaveloadgame_load_game(
+                        e,
+                        crate::word_as(game),
+                        crate::word_as(file),
+                        crate::word_as(quiet_load)
+                    )
+                );
                 e.mem.set_u8(this.addr() + 0x26, 0);
                 if loaded {
                     typed_call!(FAMILY, 0x0085_0d60, fn_00850d60(e, this));
@@ -615,15 +687,30 @@ pub fn fn_00850760(
                     copy_string(e, RETRY_NAME, PATH_SIZE, name.addr());
                     e.set_global(RETRY_DEVICE_ID, device_id);
                     e.set_global(RETRY_FLAG, do_stats);
-                    let text = e
-                        .call(SETTING_VALUE, &args![MESSAGE_SETTING_LOAD_FAILED])
-                        .u32();
-                    let yes = e
-                        .call(SETTING_VALUE, &args![MESSAGE_SETTING_BUTTON_YES])
-                        .u32();
-                    let no = e
-                        .call(SETTING_VALUE, &args![MESSAGE_SETTING_BUTTON_NO])
-                        .u32();
+                    let text = typed_call!(
+                        crate::game_update::FAMILY,
+                        0x0040_3df0,
+                        crate::game_update::readers::setting_string(
+                            e,
+                            crate::word_as(MESSAGE_SETTING_LOAD_FAILED)
+                        )
+                    );
+                    let yes = typed_call!(
+                        crate::game_update::FAMILY,
+                        0x0040_3df0,
+                        crate::game_update::readers::setting_string(
+                            e,
+                            crate::word_as(MESSAGE_SETTING_BUTTON_YES)
+                        )
+                    );
+                    let no = typed_call!(
+                        crate::game_update::FAMILY,
+                        0x0040_3df0,
+                        crate::game_update::readers::setting_string(
+                            e,
+                            crate::word_as(MESSAGE_SETTING_BUTTON_NO)
+                        )
+                    );
                     e.call(
                         SHOW_MESSAGE_BOX,
                         &args![
@@ -651,7 +738,17 @@ pub fn fn_00850760(
                 );
             }
             if loaded && do_stats != 0 {
-                e.call(CONTENT_CLOSE, &args![this, name, statistics, 0u32]);
+                typed_call!(
+                    crate::main_unit::FAMILY,
+                    0x0084_ff90,
+                    crate::main_unit::misc_018::fn_0084ff90(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(name),
+                        crate::word_as(statistics),
+                        0u32
+                    )
+                );
                 typed_call!(
                     FAMILY,
                     0x0085_3a30,
@@ -659,9 +756,17 @@ pub fn fn_00850760(
                 );
             }
             if console_was_visible {
-                e.call(CONSOLE_OPEN, &args![]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_3e10,
+                    crate::interface::interface_cpp::interface_open_console(e)
+                );
                 let interface = e.global::<u32>(INTERFACE_MANAGER);
-                let manager = e.call(INTERFACE_GET, &args![]).u32();
+                let manager = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x004b_7210,
+                    crate::game_update::readers::platform_swap_word(e)
+                );
                 e.call(CONSOLE_REFRESH, &args![manager, interface]);
             }
             if loaded {
@@ -673,7 +778,11 @@ pub fn fn_00850760(
             }
         }
         let main = e.global::<u32>(MAIN);
-        e.call(KILL_MENU_BG_TEXTURE, &args![main]);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0087_7430,
+            crate::main_unit::main_p2::main_kill_menu_bg_texture(e, crate::word_as(main))
+        );
         loaded
     })
 }
@@ -696,9 +805,6 @@ pub fn fn_008509a0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 008509f0
-/// Quick load: shows the "quick loading" notice and loads `quicksave`, answering whether the
-/// load succeeded (the exe ends on the `00850760` call and leaves its `EAX`; the caller tests
-/// `AL`).
 pub fn fn_008509f0(e: &mut Engine, this: Ptr) -> bool {
     show_notice(
         e,
@@ -715,8 +821,6 @@ pub fn fn_008509f0(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 00850a40
-/// Runs a queued autosave: clears the autosave queue byte and the "handled corrupt" flag,
-/// updates the sky for the frame time, saves as `autosave`.
 pub fn fn_00850a40(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(this.addr() + 0x0f, 0);
     e.mem.set_u8(this.addr() + 0x0e, 0);
@@ -729,9 +833,6 @@ pub fn fn_00850a40(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00850a90
-/// Runs a queued system save: clears its queue byte (+0x11) and the "handled corrupt" flag,
-/// updates the sky, makes the system save name (stored in the manager's `BSString` at +0x30
-/// when that is still empty) and saves under it.
 pub fn fn_00850a90(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(this.addr() + 0x11, 0);
     e.mem.set_u8(this.addr() + 0x0e, 0);
@@ -751,9 +852,6 @@ pub fn fn_00850a90(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00850b40
-/// Writes the system save name into `buffer`: `"systemsave <player name>"` cut to 0x1b
-/// characters and scrubbed of characters a file name cannot hold (`ScrubFileName` on the
-/// singleton manager).
 pub fn fn_00850b40(e: &mut Engine, buffer: Ptr) {
     let player = e.global::<u32>(PLAYER);
     let player_name = e.call(PLAYER_NAME, &args![player]).u32();
@@ -779,29 +877,42 @@ pub fn fn_00850b40(e: &mut Engine, buffer: Ptr) {
 }
 
 // Typed from 00850ba0
-/// Pauses background work before a save: asks the path manager to stop (`006ebc70`), pauses
-/// the I/O manager (`00c3e310`), and then waits until the path manager reports it has stopped
-/// (`006ebc90`), nudging it (`006ebc50`) each time round.
 pub fn fn_00850ba0(e: &mut Engine, _unused_this: Ptr) {
-    let path_manager = e.call(PATH_MANAGER, &args![]).u32();
-    e.call(0x006e_bc70, &args![path_manager]);
+    let path_manager = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_d0b0,
+        crate::forms::actor_base_data::path_manager_instance(e)
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bc70,
+        crate::pathing::pause_control::pause(e, crate::word_as(path_manager))
+    );
     let io_manager = e.global::<u32>(IO_MANAGER);
     e.call(0x00c3_e310, &args![io_manager]);
     loop {
-        let path_manager = e.call(PATH_MANAGER, &args![]).u32();
-        if e.call(0x006e_bc90, &args![path_manager]).bool() {
+        let path_manager = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_d0b0,
+            crate::forms::actor_base_data::path_manager_instance(e)
+        );
+        if typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bc90,
+            crate::pathing::pause_control::is_paused(e, crate::word_as(path_manager))
+        ) {
             break;
         }
-        let path_manager = e.call(PATH_MANAGER, &args![]).u32();
+        let path_manager = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_d0b0,
+            crate::forms::actor_base_data::path_manager_instance(e)
+        );
         e.call(0x006e_bc50, &args![path_manager]);
     }
 }
 
 // Typed from 00850c20
-/// Tears the running game down before a load: clears the exterior cell loader and the world's
-/// caches, silences and flushes the audio, ends VATS, resets the global time multiplier to 1.0,
-/// makes the player's world update, and then runs the path manager until it is idle. `this` is
-/// not used.
 pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
     let loader = e.global::<u32>(EXTERIOR_CELL_LOADER);
     e.call(0x0052_7fc0, &args![loader]);
@@ -809,22 +920,75 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
     e.call(0x0044_8420, &args![model_loader]);
     e.call(0x005b_4940, &args![]);
     e.call(0x005a_e270, &args![]);
-    e.call(0x005a_9d60, &args![]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_9d60,
+        crate::scripts::tesscript::fn_005a9d60(e)
+    );
     // `BSAudio::KillAllOfType(-1, 0)`.
-    let audio = e.call(AUDIO, &args![]).u32();
-    e.call(0x00ad_84e0, &args![audio, u32::MAX, 0u32]);
-    let audio = e.call(AUDIO, &args![]).u32();
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_84e0,
+        crate::audio::bsaudio::bs_audio_kill_all_of_type(
+            e,
+            crate::word_as(audio),
+            crate::word_as(u32::MAX),
+            0u32
+        )
+    );
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
     let multithreaded = e.call(0x005b_b4d0, &args![audio]).u8();
     // `BSAudio::SetMultiThreaded(0)`, ten flushes, then the old setting back.
-    let audio = e.call(AUDIO, &args![]).u32();
-    e.call(0x00ad_7230, &args![audio, 0u32]);
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_7230,
+        crate::audio::bsaudio::bs_audio_set_multi_threaded(e, crate::word_as(audio), 0u8)
+    );
     for _ in 0..10u32 {
-        let audio = e.call(AUDIO, &args![]).u32();
-        e.call(0x00ad_7740, &args![audio, 0u32]);
+        let audio = typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_7740,
+            crate::audio::bsaudio::fn_00ad7740(e, crate::word_as(audio), 0u8)
+        );
     }
-    let audio = e.call(AUDIO, &args![]).u32();
-    e.call(0x00ad_7230, &args![audio, multithreaded]);
-    if e.call(VATS_ACTIVE, &args![VATS]).bool() {
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_7230,
+        crate::audio::bsaudio::bs_audio_set_multi_threaded(
+            e,
+            crate::word_as(audio),
+            crate::word_as(multithreaded)
+        )
+    );
+    if typed_call!(
+        crate::game_update::FAMILY,
+        0x0052_5430,
+        crate::game_update::readers::word_8_set(e, crate::word_as(VATS))
+    ) {
         // `VATS::QuitVATSPlayback(1, 0)` and `VATS::SetMode(0, 0)`.
         e.call(0x009c_8950, &args![VATS, 1u32, 0u32]);
         e.call(0x009c_6c30, &args![VATS, 0u32, 0u32]);
@@ -836,35 +1000,83 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
         e.call(0x0093_e770, &args![player, 2u32, 1u32]);
     }
     let world = e.global::<u32>(WORLD);
-    e.call(0x0045_7d70, &args![world, 1u32, 0u32, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_7d70,
+        crate::cell_refs::tes_p2::fn_00457d70(
+            e,
+            crate::word_as(world),
+            1u8,
+            engine_core::Ptr::new(0),
+            0u8
+        )
+    );
     loop {
-        let path_manager = e.call(PATH_MANAGER, &args![]).u32();
-        if e.call(0x006e_bcb0, &args![path_manager]).bool() {
+        let path_manager = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_d0b0,
+            crate::forms::actor_base_data::path_manager_instance(e)
+        );
+        if typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bcb0,
+            crate::pathing::pause_control::is_running(e, crate::word_as(path_manager))
+        ) {
             break;
         }
-        let path_manager = e.call(PATH_MANAGER, &args![]).u32();
+        let path_manager = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_d0b0,
+            crate::forms::actor_base_data::path_manager_instance(e)
+        );
         e.call(0x006e_bc50, &args![path_manager]);
-        let obstacles = e.call(0x006c_0720, &args![]).u32();
-        e.call(0x006c_3640, &args![obstacles]);
+        let obstacles = typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_0720,
+            crate::pathing::obstacle_manager::instance(e)
+        )
+        .addr();
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_3640,
+            crate::pathing::obstacle_update::update(e, crate::word_as(obstacles))
+        );
     }
-    let path_manager = e.call(PATH_MANAGER, &args![]).u32();
+    let path_manager = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_d0b0,
+        crate::forms::actor_base_data::path_manager_instance(e)
+    );
     e.call(0x006e_bcf0, &args![path_manager]);
 }
 
 // Typed from 00850d60
-/// Brings the world back up after a successful load: rebuilds AI tasks and caches, updates
-/// the terrain around the player, fades the screen in, resumes the loading thread, and lets
-/// the path manager run again. `this` is not used.
 pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
     e.call(0x005f_5880, &args![]);
     let main = e.global::<u32>(MAIN);
-    e.call(0x0086_f6a0, &args![main]);
-    e.call(0x0086_f670, &args![main]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0086_f6a0,
+        crate::main_unit::unit::main_update_non_render_safe_ai_tasks(e, crate::word_as(main))
+    );
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0086_f670,
+        crate::game_update::scripts::frame_scripts(e, crate::word_as(main))
+    );
     let model_loader = e.global::<u32>(MODEL_LOADER);
     e.call(0x0044_8620, &args![model_loader, 0u32]);
     let world = e.global::<u32>(WORLD);
-    e.call(0x0045_9a00, &args![world]);
-    e.call(0x0048_3710, &args![main]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_9a00,
+        crate::cell_refs::tes_p2::fn_00459a00(e, crate::word_as(world))
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(main))
+    );
     let grid = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, world));
     e.call(0x004b_a8d0, &args![grid]);
     e.call(0x009c_a410, &args![VATS]);
@@ -875,8 +1087,21 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
         // Virtual slot 0x1f4 of the player (`Actor::GetLocationOnReference` in the player's
         // vtable) returns a position.
         let position = e.vcall(player, 0x1f4, &args![]).u32();
-        let terrain = e.call(0x0058_6170, &args![world_space]).u32();
-        e.call(0x006f_ca90, &args![terrain, position, 0xfu32]);
+        let terrain = typed_call!(
+            crate::game_update::FAMILY,
+            0x0058_6170,
+            crate::game_update::cell_frame::world_terrain_manager(e, crate::word_as(world_space))
+        );
+        typed_call!(
+            crate::distant_terrain::FAMILY,
+            0x006f_ca90,
+            crate::distant_terrain::terrain_manager::update(
+                e,
+                crate::word_as(terrain),
+                crate::word_as(position),
+                0xfu32
+            )
+        );
     }
     let start_menu = e.call(0x00a2_5920, &args![]).u32();
     if start_menu != 0 {
@@ -885,40 +1110,98 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
         let start_menu = e.call(0x00a2_5920, &args![]).u32();
         e.call(0x007d_0bb0, &args![start_menu]);
     }
-    let fade = e.call(SETTING_FLOAT, &args![FADE_SETTING]).u32();
+    let fade = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(FADE_SETTING))
+    );
     let fade_seconds = e.mem.f32(fade);
     let faders = e.global::<u32>(FADER_MANAGER);
     e.call(0x0070_0960, &args![faders, 1u32, fade_seconds, 1u32]);
     e.call(0x0078_cfc0, &args![]);
-    e.call(0x0045_7d70, &args![world, 0u32, 0u32, 0u32]);
-    let audio = e.call(AUDIO, &args![]).u32();
-    e.call(0x00ad_8740, &args![audio]);
-    e.call(0x0083_0660, &args![]);
-    e.call(0x0097_7660, &args![PROCESS_LISTS]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_7d70,
+        crate::cell_refs::tes_p2::fn_00457d70(
+            e,
+            crate::word_as(world),
+            0u8,
+            engine_core::Ptr::new(0),
+            0u8
+        )
+    );
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_8740,
+        crate::audio::bsaudio::fn_00ad8740(e, crate::word_as(audio))
+    );
+    typed_call!(
+        crate::audio::FAMILY,
+        0x0083_0660,
+        crate::audio::media::fn_00830660(e)
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0097_7660,
+        crate::ai::process_lists::rebuild_close_to_player(e, crate::word_as(PROCESS_LISTS))
+    );
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    e.call(0x0084_cc40, &args![game, 0u32]);
-    let obstacles = e.call(0x006c_0720, &args![]).u32();
-    e.call(0x006c_39c0, &args![obstacles]);
-    let path_manager = e.call(PATH_MANAGER, &args![]).u32();
-    e.call(0x006e_bcd0, &args![path_manager]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_cc40,
+        crate::save::global_data::fn_0084cc40(e, crate::word_as(game), 0u8)
+    );
+    let obstacles = typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_0720,
+        crate::pathing::obstacle_manager::instance(e)
+    )
+    .addr();
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_39c0,
+        crate::pathing::obstacle_update::run_update_cycle(e, crate::word_as(obstacles))
+    );
+    let path_manager = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_d0b0,
+        crate::forms::actor_base_data::path_manager_instance(e)
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bcd0,
+        crate::pathing::pause_control::resume(e, crate::word_as(path_manager))
+    );
 }
 
 // Typed from 00850ea0
-/// Writes the save header of `file`: sets flag mask 4 of the game object (`00847d00(on)`;
-/// the save is treated as failed when it is still set afterwards, see `SaveGame`) and calls
-/// `BGSSaveLoadHeader::SaveHeader`.
 pub fn fn_00850ea0(e: &mut Engine, _unused_this: Ptr, file: Ptr) {
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    e.call(GAME_SET_FLAG, &args![game, 1u32]);
-    e.call(SAVE_HEADER, &args![file]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_7d00,
+        crate::save::misc_small::fn_00847d00(e, crate::word_as(game), 1u8)
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_d4b0,
+        crate::save::header::bgssaveloadheader_save_header(e, crate::word_as(file))
+    );
 }
 
 // Typed from 00850ed0
-/// `BGSSaveLoadManager::LoadGameHeader` (Xbox PDB): reads the header of `file` and accepts
-/// versions 0x2f and 0x30. Anything else raises a message box (no version for 0 or less,
-/// "outdated" below 0x2f, "newer" above 0x30) and returns false.
 pub fn bgssaveloadmanager_load_game_header(e: &mut Engine, _unused_this: Ptr, file: Ptr) -> bool {
-    let version = e.call(LOAD_HEADER, &args![file]).i32();
+    let version = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::save::FAMILY,
+        0x0084_d8c0,
+        crate::save::header::bgssaveloadheader_load_header(e, crate::word_as(file))
+    ))
+    .i32();
     if (OLDEST_LOADABLE_VERSION..=SAVE_VERSION).contains(&version) {
         return true;
     }
@@ -945,14 +1228,23 @@ pub fn bgssaveloadmanager_load_game_header(e: &mut Engine, _unused_this: Ptr, fi
 }
 
 // Typed from 00850fe0
-/// Whether the game may save now. No when the player's state is 1 or 2 or the player cannot
-/// save, or when VATS is active. Unless `is_autosave`, also no when a menu other than these is
-/// open: ids 0, 3 and 0x3f5 are fine, 0x3e9 only while the open list-box menu has no entries.
 pub fn fn_00850fe0(e: &mut Engine, _unused_this: Ptr, is_autosave: bool) -> bool {
     let player = e.global::<u32>(PLAYER);
     if player != 0 {
-        if e.call(PLAYER_STATE, &args![player]).i32() == 2
-            || e.call(PLAYER_STATE, &args![player]).i32() == 1
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_8960,
+            crate::dispatch::refs::word_108(e, crate::word_as(player))
+        ))
+        .i32()
+            == 2
+            || engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::dispatch::FAMILY,
+                0x004f_8960,
+                crate::dispatch::refs::word_108(e, crate::word_as(player))
+            ))
+            .i32()
+                == 1
         {
             return false;
         }
@@ -960,13 +1252,26 @@ pub fn fn_00850fe0(e: &mut Engine, _unused_this: Ptr, is_autosave: bool) -> bool
             return false;
         }
     }
-    if e.call(VATS_ACTIVE, &args![VATS]).bool() {
+    if typed_call!(
+        crate::game_update::FAMILY,
+        0x0052_5430,
+        crate::game_update::readers::word_8_set(e, crate::word_as(VATS))
+    ) {
         return false;
     }
     if !is_autosave {
-        let count = e.call(MENU_COUNT, &args![]).u32();
+        let count = typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2440,
+            crate::interface::interface_cpp::fn_00702440(e)
+        );
         for index in 0..count {
-            let menu = e.call(MENU_ID_AT, &args![index]).i32();
+            let menu = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2400,
+                crate::interface::interface_cpp::fn_00702400(e, crate::word_as(index))
+            ))
+            .i32();
             if menu > 0x3e9 {
                 if menu != 0x3f5 {
                     return false;
@@ -984,9 +1289,6 @@ pub fn fn_00850fe0(e: &mut Engine, _unused_this: Ptr, is_autosave: bool) -> bool
 }
 
 // Typed from 00851120
-/// `BGSSaveLoadManager::GetVersionInfo` (Xbox PDB): writes
-/// `"<user> - <m/d/yy h:m:s>, EXE Version: 1.4.0.525, Save Version 48.27"` into `buffer`
-/// (`size` characters).
 pub fn bgssaveloadmanager_get_version_info(
     e: &mut Engine,
     _unused_this: Ptr,
@@ -1000,9 +1302,17 @@ pub fn bgssaveloadmanager_get_version_info(
         let system_time = name_size + 4;
         let empty = e.mem.u8(EMPTY_STRING);
         e.mem.set_u8(user, empty);
-        e.call(MEMORY_SET, &args![user + 1, 0u32, 0x103u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_61c0,
+            crate::crt::mem::memset(e, crate::word_as(user + 1), 0u32, 0x103u32)
+        );
         e.mem.set_u8(time_text, empty);
-        e.call(MEMORY_SET, &args![time_text + 1, 0u32, 0x103u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_61c0,
+            crate::crt::mem::memset(e, crate::word_as(time_text + 1), 0u32, 0x103u32)
+        );
         e.mem.set_u32(name_size, PATH_SIZE);
         e.call(GET_USER_NAME, &args![user, name_size]);
         e.call(GET_LOCAL_TIME, &args![system_time]);
@@ -1044,8 +1354,6 @@ pub fn bgssaveloadmanager_get_version_info(
 }
 
 // Typed from 00851250
-/// Remembers `name` and `device_id` as the most recent save. Does nothing for a null name or
-/// when the same name is already remembered.
 pub fn fn_00851250(e: &mut Engine, this: Ptr, name: Ptr, device_id: i32) {
     if name.is_null() {
         return;
@@ -1054,18 +1362,24 @@ pub fn fn_00851250(e: &mut Engine, this: Ptr, name: Ptr, device_id: i32) {
     if current != 0 && e.call(STRING_COMPARE, &args![current, name]).i32() == 0 {
         return;
     }
-    e.call(FREE, &args![current]);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(current))
+    );
     let size = string_length(e, name.addr()).wrapping_add(1);
-    let copy = e.call(ALLOCATE, &args![size]).ptr::<()>();
+    let copy = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    ))
+    .ptr::<()>();
     e.mem.set_u32(this.addr() + 0x14, copy.addr());
     copy_string(e, copy.addr(), size, name.addr());
     e.mem.set_u32(this.addr() + 0x18, device_id as u32);
 }
 
 // Typed from 008512f0
-/// `BGSSaveLoadManager::LoadMostRecentSaveGame` (Xbox PDB): loads the remembered most recent
-/// save (name and device id), quietly and without the statistics file. Returns false when no
-/// save is remembered.
 pub fn bgssaveloadmanager_load_most_recent_save_game(e: &mut Engine, this: Ptr) -> bool {
     if !typed_call!(FAMILY, 0x0085_1230, manager::fn_00851230(e, this)) {
         return false;
@@ -1080,17 +1394,23 @@ pub fn bgssaveloadmanager_load_most_recent_save_game(e: &mut Engine, this: Ptr) 
 }
 
 // Typed from 00851330
-/// Reads the save folder: rebuilds the list of save files from every `*.fos` file with a size
-/// (`00851680` for each), sorts it, and sets the next save number from the first entry (its
-/// number, plus 1 unless that entry is an autosave or one of the two other kinds `00846ad0`
-/// and `00846b10` test). The C++ exception frame is not translated.
 pub fn fn_00851330(e: &mut Engine, this: Ptr) {
     if e.mem.u32(this.addr()) != 0 {
         typed_call!(FAMILY, 0x0085_1540, fn_00851540(e, this));
     }
-    let node = e.call(ALLOCATE, &args![8u32]).u32();
+    let node = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 8u32)
+    )
+    .addr();
     let list = if node != 0 {
-        e.call(LIST_CONSTRUCT, &args![node]).u32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(node))
+        )
+        .addr()
     } else {
         0
     };
@@ -1133,9 +1453,21 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr) {
         if first != 0 && e.mem.u32(this.addr() + 0x08) <= 1 {
             let number = e.call(FILE_ENTRY_SAVE_NUMBER, &args![first]).u32();
             e.mem.set_u32(this.addr() + 0x08, number);
-            if !e.call(FILE_ENTRY_TEST_A, &args![first]).bool()
-                && !e.call(FILE_ENTRY_IS_AUTOSAVE, &args![first]).bool()
-                && !e.call(FILE_ENTRY_TEST_B, &args![first]).bool()
+            if !(typed_call!(
+                crate::save::FAMILY,
+                0x0084_6ad0,
+                crate::save::save_file::fn_00846ad0(e, crate::word_as(first))
+            ) != 0)
+                && !(typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_6af0,
+                    crate::save::save_file::is_autosave(e, crate::word_as(first))
+                ) != 0)
+                && !(typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_6b10,
+                    crate::save::save_file::fn_00846b10(e, crate::word_as(first))
+                ) != 0)
             {
                 e.mem.set_u32(this.addr() + 0x08, number.wrapping_add(1));
             }
@@ -1144,8 +1476,6 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00851540
-/// Empties the save file list: deletes every entry, then the list itself, and zeroes the
-/// count. The next-save number is left alone.
 pub fn fn_00851540(e: &mut Engine, this: Ptr) {
     let mut node = e.mem.u32(this.addr());
     while node != 0 {
@@ -1158,10 +1488,18 @@ pub fn fn_00851540(e: &mut Engine, this: Ptr) {
     }
     let list = e.mem.u32(this.addr());
     if list != 0 {
-        e.call(LIST_CLEAR, &args![list]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(list))
+        );
         let list = e.mem.u32(this.addr());
         if list != 0 {
-            e.call(LIST_DELETE, &args![list, 1u32]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0047_02f0,
+                crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+            );
         }
         e.mem.set_u32(this.addr(), 0);
     }
@@ -1169,20 +1507,23 @@ pub fn fn_00851540(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 008515f0
-/// `BGSSaveLoadFileEntry` scalar deleting destructor: runs the destructor body (`00846690`),
-/// then frees the object when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_008515f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(FILE_ENTRY_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_6690,
+        crate::save::save_file::fn_00846690(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00851620
-/// Removes `entry` from the list and deletes it, then refreshes the count. The list's remove
-/// routine (`00905330`) takes the entry by address and may replace it, so the entry deleted is
-/// what it leaves there.
 pub fn fn_00851620(e: &mut Engine, this: Ptr, entry: Ptr) {
     let list = e.mem.u32(this.addr());
     if list == 0 {
@@ -1202,9 +1543,6 @@ pub fn fn_00851620(e: &mut Engine, this: Ptr, entry: Ptr) {
 }
 
 // Typed from 00851680
-/// Adds a list entry for the save file `name` (without its `.fos` suffix): builds the
-/// `BGSSaveLoadFileEntry`, loads its details, puts it at the head of the list and counts it.
-/// The third word is never read. The C++ exception frame is not translated.
 pub fn fn_00851680(e: &mut Engine, this: Ptr, name: Ptr, device_id: u32, _unused_2: u32) {
     e.with_stack(PATH_SIZE + 4, |e, base| {
         let buffer = base.addr();
@@ -1220,15 +1558,33 @@ pub fn fn_00851680(e: &mut Engine, this: Ptr, name: Ptr, device_id: u32, _unused
                 e.mem.set_u8(suffix, 0);
             }
         }
-        let block = e.call(ALLOCATE, &args![FILE_ENTRY_SIZE]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(FILE_ENTRY_SIZE))
+        )
+        .addr();
         let entry = if block != 0 {
-            e.call(FILE_ENTRY_CONSTRUCT, &args![block, buffer, device_id])
-                .u32()
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_65b0,
+                crate::save::save_file::fn_008465b0(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(buffer),
+                    crate::word_as(device_id)
+                )
+            )
+            .addr()
         } else {
             0
         };
         e.mem.set_u32(entry_slot, entry);
-        e.call(FILE_ENTRY_LOAD, &args![entry]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_6a20,
+            crate::save::save_file::fn_00846a20(e, crate::word_as(entry))
+        );
         let list = e.mem.u32(this.addr());
         e.call(LIST_ADD_HEAD, &args![list, entry_slot]);
         let count = e.mem.u32(this.addr() + 0x04);
@@ -1237,11 +1593,6 @@ pub fn fn_00851680(e: &mut Engine, this: Ptr, name: Ptr, device_id: u32, _unused
 }
 
 // Typed from 008517c0
-/// `BGSSaveLoadManager::GenerateSaveFileName` (Xbox PDB): writes
-/// `"<prefix> <save number> - <player>, <location>, <play time>"` into `buffer`. `long_hours`
-/// gives the play time three-digit hours; unless it is set the name is cut to 0xff characters
-/// and scrubbed of characters a file name cannot hold. `alternate_prefix` picks the second
-/// prefix text.
 pub fn bgssaveloadmanager_generate_save_file_name(
     e: &mut Engine,
     this: Ptr,
@@ -1269,7 +1620,11 @@ pub fn bgssaveloadmanager_generate_save_file_name(
         } else {
             NAME_PREFIX_GENERATED
         };
-        let prefix = e.call(SETTING_VALUE, &args![prefix_setting]).u32();
+        let prefix = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, crate::word_as(prefix_setting))
+        );
         let number = e.mem.u32(this.addr() + 0x08);
         e.call(
             FORMAT,
@@ -1298,12 +1653,6 @@ pub fn bgssaveloadmanager_generate_save_file_name(
 }
 
 // Typed from 008518d0
-/// `BGSSaveLoadManager::ScrubFileName` (Xbox PDB): replaces characters a file name cannot
-/// hold by spaces, in place. Characters below `'0'` (compared as signed bytes, so every byte
-/// of 0x80 and up too) and above `'z'` become spaces; a character found in the forbidden set
-/// (`\t \ / : * < > ? | " + = @ ^ [ ] \` ;`) becomes a space as well, except a double quote,
-/// which would become `'`. The quote test runs after the first replacement, and `'"'` is below
-/// `'0'`, so that case never happens; this is what the code does.
 pub fn bgssaveloadmanager_scrub_file_name(e: &mut Engine, _unused_this: Ptr, text: Ptr) {
     let length = string_length(e, text.addr());
     for index in 0..length {
@@ -1332,30 +1681,39 @@ pub fn bgssaveloadmanager_scrub_file_name(e: &mut Engine, _unused_this: Ptr, tex
 }
 
 // Typed from 00851980
-/// `BGSSaveLoadManager::IsSaveFileNameGenerated` (Xbox PDB): whether `name` starts with the
-/// generated-name prefix text followed by a space.
 pub fn bgssaveloadmanager_is_save_file_name_generated(
     e: &mut Engine,
     _unused_this: Ptr,
     name: Ptr,
 ) -> bool {
     e.with_stack(PATH_SIZE, |e, prefix| {
-        let text = e.call(SETTING_VALUE, &args![NAME_PREFIX_GENERATED]).u32();
+        let text = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, crate::word_as(NAME_PREFIX_GENERATED))
+        );
         copy_string(e, prefix.addr(), PATH_SIZE, text);
         append_string(e, prefix.addr(), PATH_SIZE, SPACE);
         if name.is_null() {
             return false;
         }
         let length = string_length(e, prefix.addr());
-        e.call(STRING_COMPARE_PREFIX, &args![name, prefix, length])
-            .u32()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_64f0,
+            crate::game_update::tes_helpers::strnicmp(
+                e,
+                crate::word_as(name),
+                crate::word_as(prefix),
+                crate::word_as(length)
+            )
+        ))
+        .u32()
             == 0
     })
 }
 
 // Typed from 00851aa0
-/// Whether `name` is a name the player chose: not a generated name and not an autosave,
-/// quicksave or system save name.
 pub fn fn_00851aa0(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
     !(typed_call!(
         FAMILY,
@@ -1367,8 +1725,6 @@ pub fn fn_00851aa0(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
 }
 
 // Typed from 00851b40
-/// `BGSSaveLoadManager::GetPlayerLocationName` (Xbox PDB): copies the player's current
-/// location name into `buffer`, or an empty string when there is none.
 pub fn bgssaveloadmanager_get_player_location_name(e: &mut Engine, _unused_this: Ptr, buffer: Ptr) {
     e.with_stack(8, |e, text| {
         e.call(BSSTRING_CONSTRUCT, &args![text]);
@@ -1386,9 +1742,6 @@ pub fn bgssaveloadmanager_get_player_location_name(e: &mut Engine, _unused_this:
 }
 
 // Typed from 00851bf0
-/// `BGSSaveLoadManager::GetPlayTimeString` (Xbox PDB): writes the player's play time
-/// (milliseconds, from `00851cb0`) as `HH.MM.SS` into `buffer`; with `long_hours` the hours
-/// get three digits.
 pub fn bgssaveloadmanager_get_play_time_string(
     e: &mut Engine,
     _unused_this: Ptr,
@@ -1418,11 +1771,6 @@ pub fn bgssaveloadmanager_get_play_time_string(
 }
 
 // Typed from 00851d90
-/// `BGSSaveLoadManager::UpdateQueuedSaves` (Xbox PDB): each frame, counts a queued autosave,
-/// forced save or system save down; at 1 it runs once neither fader kind nor the in-game
-/// loading menu is active (an autosave through `00850a40`, a forced save as `SaveGame(0, -1,
-/// 0)` followed by clearing its byte, a system save through `00850a90`). Only the first queue
-/// that is set is looked at. The saves run on the singleton manager.
 pub fn bgssaveloadmanager_update_queued_saves(e: &mut Engine, this: Ptr) {
     let autosave = e.mem.u8(this.addr() + 0x0f);
     if autosave != 0 {
@@ -1461,22 +1809,12 @@ pub fn bgssaveloadmanager_update_queued_saves(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00852080
-/// `BGSSaveLoadManager::CopySaveGames` (Xbox PDB): the Xbox "copy saves from the host"
-/// routine. It saves the data byte of the guard object (`0x011de308`) and clears it, then
-/// walks the `Saves/` folder; for every plain file ending in `.fos` it opens it, reads it whole
-/// into a new `BGSSaveLoadFile`, builds a list entry for it, fills the save-data buffer object
-/// (title `-SAVE-`, location, a description made of the player name, level and cell texts,
-/// sizes, the `SAVEBACK.PNG` image and the completion callback `00852740`), parks the file in
-/// the manager (`+0x20`), starts the operation through the game-data utility (`00851f50`, slot
-/// 0x20) and polls until its busy byte clears, sleeping 10 ms between polls. A file that
-/// cannot be opened or read is reported with the debug print and skipped. At the end the guard
-/// byte is restored.
-///
-/// The path buffer is never initialised by the game before the two appends (its stack contents
-/// are whatever was there; here it starts empty). The stack-protector check and the exception
-/// frame are not translated, and the stack parameter is never read.
 pub fn bgssaveloadmanager_copy_save_games(e: &mut Engine, this: Ptr, _unused_1: u32) {
-    let guard_data = e.call(GUARD_DATA, &args![COPY_GUARD_OBJECT]).u32();
+    let guard_data = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_8d60,
+        crate::game_update::readers::setting_byte(e, crate::word_as(COPY_GUARD_OBJECT))
+    );
     let saved_byte = e.mem.u8(guard_data);
     e.call(GUARD_SET, &args![COPY_GUARD_OBJECT, 0u32]);
 
@@ -1503,19 +1841,34 @@ pub fn bgssaveloadmanager_copy_save_games(e: &mut Engine, this: Ptr, _unused_1: 
             if e.call(DIRECTORY_IS_FILE, &args![walker]).u32() & 0xff != 1 {
                 continue;
             }
-            let name = e.call(DIRECTORY_FILE_NAME, &args![walker]).u32();
+            let name = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_6aa0,
+                crate::dispatch::refs::position(e, crate::word_as(walker))
+            )
+            .addr();
             let length = string_length(e, name);
             let name_end = name.wrapping_add(length).wrapping_sub(4);
-            let differs = e
-                .call(
-                    STRING_COMPARE_PREFIX,
-                    &args![name_end, SAVE_EXTENSION, 4u32],
+            let differs = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_64f0,
+                crate::game_update::tes_helpers::strnicmp(
+                    e,
+                    crate::word_as(name_end),
+                    crate::word_as(SAVE_EXTENSION),
+                    4u32
                 )
-                .u32();
+            ))
+            .u32();
             if differs != 0 {
                 continue;
             }
-            let name = e.call(DIRECTORY_FILE_NAME, &args![walker]).u32();
+            let name = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_6aa0,
+                crate::dispatch::refs::position(e, crate::word_as(walker))
+            )
+            .addr();
             e.call(
                 FORMAT,
                 &args![path, PATH_SIZE, COPY_PATH_FORMAT, folder, name],
@@ -1564,26 +1917,62 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
     } = *at;
     e.mem.set_u32(size, 0);
     e.mem.set_u32(size + 4, 0);
-    e.call(FILE_GET_SIZE, &args![file, size]);
+    typed_call!(
+        crate::archives::FAMILY,
+        0x0065_c290,
+        crate::archives::search_paths::system_file_do_get_size(
+            e,
+            crate::word_as(file),
+            crate::word_as(size)
+        )
+    );
     let size_low = e.mem.u32(size);
     let size_high = e.mem.u32(size + 4);
-    let memory = e.call(ALLOCATE, &args![0x110u32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x110u32)
+    )
+    .addr();
     let save_file = if memory != 0 {
-        e.call(
-            SAVE_LOAD_FILE_CONSTRUCT,
-            &args![memory, COPY_BUFFER_NAME, 0u32, size_low],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_61e0,
+            crate::save::save_file::file_construct(
+                e,
+                crate::word_as(memory),
+                crate::word_as(COPY_BUFFER_NAME),
+                0u8,
+                crate::word_as(size_low)
+            )
         )
-        .u32()
+        .addr()
     } else {
         0
     };
-    let buffer = e.call(SAVE_FILE_BUFFER, &args![save_file]).u32();
+    let buffer = typed_call!(
+        crate::pathing::FAMILY,
+        0x0068_efb0,
+        crate::pathing::navmesh::info(e, crate::word_as(save_file))
+    );
     e.mem.set_u32(bytes_read, 0);
     e.mem.set_u32(bytes_read + 4, 0);
-    let data = e.call(BUFFER_DATA, &args![buffer]).u32();
-    e.call(
-        FILE_READ,
-        &args![file, data, size_low, size_high, bytes_read],
+    let data = typed_call!(
+        crate::ai::FAMILY,
+        0x008d_85e0,
+        crate::ai::actor_steps::word_15c(e, crate::word_as(buffer))
+    );
+    typed_call!(
+        crate::archives::FAMILY,
+        0x0085_26d0,
+        crate::archives::search_paths::system_file_do_read(
+            e,
+            crate::word_as(file),
+            crate::word_as(data),
+            crate::word_as(size_low),
+            crate::word_as(size_high),
+            crate::word_as(bytes_read)
+        )
     );
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, file)) != 0 {
         e.call(DEBUG_PRINT, &args![COPY_READ_FAILED, path]);
@@ -1592,19 +1981,51 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
 
     e.call(FORMAT, &args![message, PATH_SIZE, COPY_PROGRESS]);
     append_string(e, message, PATH_SIZE, path);
-    let utility = e.call(SYSTEM_UTILITY_INSTANCE, &args![]).u32();
-    let dialog = e.call(MSG_DIALOG_INSTANCE, &args![utility]).u32();
+    let utility = typed_call!(
+        crate::crt::FAMILY,
+        0x00af_2640,
+        crate::crt::platform::system_utility(e)
+    )
+    .addr();
+    let dialog = typed_call!(
+        crate::crt::FAMILY,
+        0x0085_26c0,
+        crate::crt::platform::msg_dialog_utility_q_instance(e, crate::word_as(utility))
+    )
+    .addr();
     e.vcall(dialog, 8, &args![message, 1000u32]);
 
-    let memory = e.call(ALLOCATE, &args![FILE_ENTRY_SIZE]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(FILE_ENTRY_SIZE))
+    )
+    .addr();
     let entry = if memory != 0 {
-        e.call(FILE_ENTRY_CONSTRUCT, &args![memory, path, 0u32])
-            .u32()
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_65b0,
+            crate::save::save_file::fn_008465b0(
+                e,
+                crate::word_as(memory),
+                crate::word_as(path),
+                0u32
+            )
+        )
+        .addr()
     } else {
         0
     };
-    e.call(FILE_ENTRY_FILL, &args![save_file, entry]);
-    e.call(FILE_ENTRY_MARK, &args![entry]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_dab0,
+        crate::save::header::fn_0084dab0(e, crate::word_as(save_file), crate::word_as(entry))
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_a330,
+        crate::pathing::task_messages::task_data_set_cancelled(e, crate::word_as(entry))
+    );
     typed_call!(
         FAMILY,
         0x0085_1f60,
@@ -1636,7 +2057,11 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
     let player_name = if e.call(ENTRY_PLAYER_NAME, &args![entry]).u32() != 0 {
         e.call(ENTRY_PLAYER_NAME, &args![entry]).u32()
     } else {
-        e.call(SETTING_VALUE, &args![SETTING_PLAYER_NAME]).u32()
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, crate::word_as(SETTING_PLAYER_NAME))
+        )
     };
     let level_name = if e.call(ENTRY_LEVEL_NAME, &args![entry]).u32() != 0 {
         e.call(ENTRY_LEVEL_NAME, &args![entry]).u32()
@@ -1646,11 +2071,23 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
     let cell_name = if e.call(ENTRY_CELL_NAME, &args![entry]).u32() != 0 {
         e.call(ENTRY_CELL_NAME, &args![entry]).u32()
     } else {
-        e.call(SETTING_VALUE, &args![SETTING_CELL_NAME]).u32()
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, crate::word_as(SETTING_CELL_NAME))
+        )
     };
-    let player_label = e.call(SETTING_VALUE, &args![SETTING_PLAYER_NAME]).u32();
+    let player_label = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_PLAYER_NAME))
+    );
     let level = e.call(ENTRY_LEVEL, &args![entry]).u32();
-    let level_label = e.call(SETTING_VALUE, &args![SETTING_LEVEL_LABEL]).u32();
+    let level_label = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_LEVEL_LABEL))
+    );
     e.call(
         FORMAT,
         &args![
@@ -1671,7 +2108,11 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
         manager::fn_00851fc0(e, Ptr::new(buffer), Ptr::new(description))
     );
 
-    let data = e.call(BUFFER_DATA, &args![buffer]).u32();
+    let data = typed_call!(
+        crate::ai::FAMILY,
+        0x008d_85e0,
+        crate::ai::actor_steps::word_15c(e, crate::word_as(buffer))
+    );
     let third = data.wrapping_add(typed_call!(
         FAMILY,
         0x0085_1f30,
@@ -1706,14 +2147,34 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
     if entry != 0 {
         typed_call!(FAMILY, 0x0085_15f0, fn_008515f0(e, Ptr::new(entry), 1));
     }
-    e.call(SET_WORD_AT_20, &args![this, save_file]);
-    let utility = e.call(SYSTEM_UTILITY_INSTANCE, &args![]).u32();
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_f9c0,
+        crate::forms::object::set_word_20(e, crate::word_as(this), crate::word_as(save_file))
+    );
+    let utility = typed_call!(
+        crate::crt::FAMILY,
+        0x00af_2640,
+        crate::crt::platform::system_utility(e)
+    )
+    .addr();
     let operations = typed_call!(FAMILY, 0x0085_1f50, manager::fn_00851f50(e, utility));
     e.vcall(operations, 0x20, &args![buffer]);
     loop {
-        let utility = e.call(SYSTEM_UTILITY_INSTANCE, &args![]).u32();
+        let utility = typed_call!(
+            crate::crt::FAMILY,
+            0x00af_2640,
+            crate::crt::platform::system_utility(e)
+        )
+        .addr();
         let operations = typed_call!(FAMILY, 0x0085_1f50, manager::fn_00851f50(e, utility));
-        if e.call(GAME_DATA_BUSY, &args![operations]).u32() & 0xff != 1 {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_1540,
+            crate::dispatch::refs::extra_kind(e, crate::word_as(operations))
+        )) & 0xff
+            != 1
+        {
             break;
         }
         e.call(SLEEP, &args![10u32]);

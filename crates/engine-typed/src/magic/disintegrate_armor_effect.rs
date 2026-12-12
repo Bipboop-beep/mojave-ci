@@ -32,10 +32,6 @@ image! {
     }
 }
 
-/// `operator new` (`00401000`, cdecl: size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `operator delete` (`00401030`, cdecl: the block).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `DisintegrateArmorEffect`'s vtable (stored by its destructor).
 const DISINTEGRATE_ARMOR_EFFECT_VTABLE: u32 = 0x0107_9f2c;
 /// `0080d1a0` (thiscall on a new 0x4c-byte block: caster, spell, effect item; unnamed):
@@ -45,14 +41,10 @@ const DISINTEGRATE_ARMOR_EFFECT_CONSTRUCTOR: u32 = 0x0080_d1a0;
 const ACTIVE_EFFECT_DESTRUCTOR: u32 = 0x0080_3ed0;
 /// `004459e0` (thiscall: one word; with 1 here, an item change's deleting destructor).
 const DELETE_ITEM_CHANGE: u32 = 0x0044_59e0;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`).
-const MAGIC_TARGET_GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `Actor::GetRandomWornArmor` (`0089d8b0`, thiscall: one word).
 const ACTOR_GET_RANDOM_WORN_ARMOR: u32 = 0x0089_d8b0;
-/// `00495460` (thiscall on the effect, returns `ST0`; unnamed): its magnitude.
-const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
 /// `005b6f70` (no arguments, `AL`; unnamed, the script functions unit).
 const SCRIPT_TEST: u32 = 0x005b_6f70;
 /// `ItemChange::GetFullName` (`004be2d0`).
@@ -80,8 +72,6 @@ const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 const INVENTORY_CHANGES_GET_WORN_ITEM: u32 = 0x004c_8c10;
 
 // Typed from 0080d1e0
-/// `DisintegrateArmorEffect::__scalar_deleting_destructor` (Xbox PDB): the destructor
-/// (`fn_0080d210`), then `operator delete` when bit 0 of `flags` is set; returns `this`.
 pub fn disintegrate_armor_effect_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<DisintegrateArmorEffect>,
@@ -89,7 +79,11 @@ pub fn disintegrate_armor_effect_scalar_deleting_destructor(
 ) -> u32 {
     typed_call!(FAMILY, 0x0080_d210, fn_0080d210(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this.addr()
 }
@@ -108,12 +102,13 @@ pub fn fn_0080d210(e: &mut Engine, this: Ptr<DisintegrateArmorEffect>) {
 }
 
 // Typed from 0080d2a0
-/// `DisintegrateArmorEffect::Copy` (Xbox PDB): a new 0x4c-byte effect (`operator new`,
-/// then `0080d1a0` with the caster +0x28, spell +8 and effect item +0xc; null when the
-/// allocation fails), given this effect's data through `ActiveEffect::CopyData` (called
-/// directly); returns it.
 pub fn disintegrate_armor_effect_copy(e: &mut Engine, this: Ptr<DisintegrateArmorEffect>) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x4cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     let copy = if block == 0 {
         0
     } else {
@@ -135,18 +130,16 @@ pub fn disintegrate_armor_effect_copy(e: &mut Engine, this: Ptr<DisintegrateArmo
 }
 
 // Typed from 0080d340
-/// `DisintegrateArmorEffect::Start` (Xbox PDB): for a target actor, a random worn armor
-/// (`GetRandomWornArmor` with 0) becomes the armor; with one, the actor's slot +0x3c8
-/// damages it by the magnitude (a `float`, then 1); when `005b6f70` is true the damage is
-/// reported (`00703c00` with the format, the actor's name, the item's name and the
-/// magnitude as a `double`); then the item change is deleted (the pointer stays).
 pub fn disintegrate_armor_effect_start(e: &mut Engine, this: Ptr<DisintegrateArmorEffect>) {
     let actor = if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
         0
     } else {
         let target = e.call(EFFECT_TARGET, &args![this]).u32();
-        e.call(MAGIC_TARGET_GET_TARGET_AS_ACTOR, &args![target])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     };
     if actor == 0 {
         return;
@@ -158,11 +151,19 @@ pub fn disintegrate_armor_effect_start(e: &mut Engine, this: Ptr<DisintegrateArm
     if e.get(this, DisintegrateArmorEffect::pArmor) == 0 {
         return;
     }
-    let magnitude = x87_store32(e.call(EFFECT_MAGNITUDE, &args![this]).f64());
+    let magnitude = x87_store32(f64::from(typed_call!(
+        crate::animation::FAMILY,
+        0x0049_5460,
+        crate::animation::transform::scale_of(e, crate::word_as(this))
+    )));
     let armor = e.get(this, DisintegrateArmorEffect::pArmor);
     e.vcall(actor, 0x3c8, &args![armor, magnitude, 1u32]);
     if e.call(SCRIPT_TEST, &[]).bool() {
-        let magnitude = e.call(EFFECT_MAGNITUDE, &args![this]).f64();
+        let magnitude = f64::from(typed_call!(
+            crate::animation::FAMILY,
+            0x0049_5460,
+            crate::animation::transform::scale_of(e, crate::word_as(this))
+        ));
         let armor = e.get(this, DisintegrateArmorEffect::pArmor);
         let item_name = e.call(ITEM_CHANGE_GET_FULL_NAME, &args![armor]).u32();
         let actor_name = e.call(ACTOR_NAME, &args![actor]).u32();
@@ -178,8 +179,6 @@ pub fn disintegrate_armor_effect_start(e: &mut Engine, this: Ptr<DisintegrateArm
 }
 
 // Typed from 0080d4f0
-/// `DisintegrateArmorEffect::GetSaveSize` (Xbox PDB): `ActiveEffect::GetSaveSize`, 4 more
-/// from save version 0x37. Returns `AX`.
 pub fn disintegrate_armor_effect_get_save_size(
     e: &mut Engine,
     this: Ptr<DisintegrateArmorEffect>,
@@ -199,9 +198,6 @@ pub fn disintegrate_armor_effect_get_save_size(
 }
 
 // Typed from 0080d540
-/// `DisintegrateArmorEffect::SaveGame` (Xbox PDB): `ActiveEffect::SaveGame`, then (save
-/// version 0x37 or later) the first biped slot the armor (a `TESObjectARMO`) fills, -1
-/// without one, as 4 bytes.
 pub fn disintegrate_armor_effect_save_game(
     e: &mut Engine,
     this: Ptr<DisintegrateArmorEffect>,
@@ -252,11 +248,6 @@ pub fn disintegrate_armor_effect_save_game(
 }
 
 // Typed from 0080d610
-/// `DisintegrateArmorEffect::LoadGame` (Xbox PDB; the word is passed on and used as the
-/// actor): `ActiveEffect::LoadGame`, then (save version 0x37 or later) the saved slot;
-/// unless it is -1, the armor becomes the worn item of that slot (`GetWornItem` with 1) of
-/// the actor's container changes when there are some, and the armor's item change is then
-/// deleted (the pointer stays).
 pub fn disintegrate_armor_effect_load_game(
     e: &mut Engine,
     this: Ptr<DisintegrateArmorEffect>,

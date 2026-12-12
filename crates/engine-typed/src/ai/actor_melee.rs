@@ -764,7 +764,16 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     0x008d_85e0,
                     actor_steps::word_15c(e, Ptr::new(weapon_form))
                 );
-                let value = e.call(0x0066_ef20, &args![actor + 0xa4, bound]).u32();
+                let value = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0066_ef20,
+                    crate::forms::actorvalue::actor_value_owner_get_clamped_actor_value(
+                        e,
+                        crate::word_as(actor + 0xa4),
+                        crate::word_as(bound)
+                    )
+                ))
+                .u32();
                 multiplier = stored(e.call(0x0064_4520, &args![value, group_type]).f64());
             }
             damage = x87_store32(
@@ -835,7 +844,15 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             same_word(e, contact);
             let hit = first_hit(e, caster);
             let hit = same_word(e, hit);
-            e.call(0x0045_8620, &args![contact, hit]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8620,
+                crate::cell_refs::tes_p2::fn_00458620(
+                    e,
+                    crate::word_as(contact),
+                    crate::word_as(hit)
+                )
+            );
             let mut weight;
             if weapon_form != 0 {
                 weight = x87_store32(e.call(0x004b_e380, &args![weapon_form, 0u32]).f64());
@@ -879,7 +896,15 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             let mut material = 0u32;
             if layer_of(e, body_ref, class_scratch_a) == 0x11 {
                 let tes = e.mem.u32(TES);
-                material = e.call(0x0045_7880, &args![tes, contact]).u32();
+                material = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_7880,
+                    crate::cell_refs::tes::fn_00457880(
+                        e,
+                        crate::word_as(tes),
+                        crate::word_as(contact)
+                    )
+                );
             } else {
                 let shape = typed_call!(
                     crate::scene::FAMILY,
@@ -988,7 +1013,15 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 same_word(e, normal);
                 let hit = first_hit(e, caster);
                 let inner = at_10(e, hit);
-                e.call(0x0045_8620, &args![normal, inner]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_8620,
+                    crate::cell_refs::tes_p2::fn_00458620(
+                        e,
+                        crate::word_as(normal),
+                        crate::word_as(inner)
+                    )
+                );
                 copy_point(e, decal_direction, normal);
                 normalize(e, decal_direction);
                 copy_point(e, decal_origin, contact);
@@ -1060,7 +1093,15 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         let is_landscape = e.call(0x004a_3a20, &args![kept]).u32() == 1;
                         let target = if is_landscape {
                             let tes = e.mem.u32(TES);
-                            let mut found = e.call(0x0045_7620, &args![tes, contact]).u32();
+                            let mut found = typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x0045_7620,
+                                crate::cell_refs::tes::fn_00457620(
+                                    e,
+                                    crate::word_as(tes),
+                                    crate::word_as(contact)
+                                )
+                            );
                             if found != 0
                                 && typed_call!(
                                     FAMILY,
@@ -1181,7 +1222,15 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                             )
                         )
                         .addr();
-                        e.call(0x0045_78c0, &args![reflected, spread]);
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0045_78c0,
+                            crate::cell_refs::tes::fn_004578c0(
+                                e,
+                                crate::word_as(reflected),
+                                crate::word_as(spread)
+                            )
+                        );
                         normalize(e, reflected);
                         let at = point_at(e, contact);
                         let off = point_at(e, reflected);
@@ -1224,7 +1273,17 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     if e.call(0x0047_7ba0, &args![hit_ref]).bool() && actor == e.mem.u32(PLAYER) {
                         let strength = f32::from_bits(quiet_at(e, HIT_SHAKE_STRENGTH));
                         let player = e.mem.u32(PLAYER);
-                        e.call(0x0096_3eb0, &args![player, 10u32, strength, 0u32]);
+                        typed_call!(
+                            FAMILY,
+                            0x0096_3eb0,
+                            super::playercharacter_p3::fn_00963eb0(
+                                e,
+                                crate::word_as(player),
+                                10u32,
+                                crate::word_as(strength),
+                                0u32
+                            )
+                        );
                     }
                 }
             }

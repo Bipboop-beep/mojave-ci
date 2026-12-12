@@ -37,11 +37,7 @@ const RESET_FIRST: u32 = 0x0045_1570;
 const SET_FLAG_BYTE: u32 = 0x0045_1520;
 /// The integer setting `00453980` answers.
 const LOADED_CELLS_SETTING: u32 = 0x011c_3c90;
-/// `004539a0`'s callees by address.
-const RESET_STEP_A: u32 = 0x0045_5200;
-const KEEPS_CELL: u32 = 0x0045_4bd0;
 const UNLOAD_CELL: u32 = 0x0046_2290;
-const RESET_STEP_B: u32 = 0x0045_4d50;
 const CLEAR_ITEM: u32 = 0x008d_7dc0;
 /// `TES`'s byte `004539a0` sets last.
 const TES_BYTE_B4: u32 = 0xb4;
@@ -68,8 +64,6 @@ const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
 const PATH_SIZE: u32 = 0x104;
 const HKX_SUFFIX: u32 = 0x0101_7cec;
 const WORLD_SAVE: u32 = 0x00c6_7430;
-/// The world's toggle (`thiscall(world, byte)`).
-const WORLD_TOGGLE: u32 = 0x0045_4380;
 /// The flag byte `00456c80` stores.
 const WORLD_FLAG: u32 = 0x011c_3c0d;
 /// `TES`'s byte at +0x60 and the grid's member `00456cb0` hands it to.
@@ -193,17 +187,38 @@ pub fn reset(e: &mut Engine, this: Ptr, first: u8, second: u8) {
         0x0048_3710,
         dispatch::refs::nothing_1(e, audio)
     );
-    e.call(RESET_STEP_A, &args![this, u32::from(first), 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_5200,
+        crate::cell_refs::tes::fn_00455200(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(first)),
+            engine_core::Ptr::new(0)
+        )
+    );
     let cell = interior_cell(e, this.addr());
     if cell != 0 && first == 0 && {
         let cell = interior_cell(e, this.addr());
-        e.call(KEEPS_CELL, &args![this, cell]).u8() == 0
+        u8::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_4bd0,
+            crate::cell_refs::tes::fn_00454bd0(e, crate::word_as(this), crate::word_as(cell))
+        )) == 0
     } {
         let cell = interior_cell(e, this.addr());
         let handler = e.global::<u32>(DATA_HANDLER);
         e.call(UNLOAD_CELL, &args![handler, cell]);
     }
-    e.call(RESET_STEP_B, &args![this, u32::from(first)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_4d50,
+        crate::cell_refs::tes::fn_00454d50(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(first))
+        )
+    );
     if first == 0 && second == 0 {
         e.call(CLEAR_ITEM, &args![this, 0u32]);
     }
@@ -314,7 +329,15 @@ pub fn toggle_world(e: &mut Engine, _this: Ptr) {
     let world = current_world(e);
     let old = u8::from(flag == 0);
     if world != 0 {
-        e.call(WORLD_TOGGLE, &args![world, u32::from(old)]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_4380,
+            crate::cell_refs::tes::fn_00454380(
+                e,
+                crate::word_as(world),
+                crate::word_as(u32::from(old))
+            )
+        );
     }
     typed_call!(FAMILY, 0x0045_6c90, set_ragdoll_byte(e, old));
 }

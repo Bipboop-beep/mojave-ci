@@ -68,8 +68,6 @@ const ARRAY_VTABLE: u32 = 0x0106_cf0c;
 /// The vtable of `BSSimpleArray<PathingLOSGridCell *,1024>` (`0106cef8`).
 const CELL_ARRAY_VTABLE: u32 = 0x0106_cef8;
 
-/// Callees.
-const OFFSET_TARGET: u32 = 0x006a_62f0;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const MEMSET: u32 = 0x0040_3d30;
 const REMOVE_ALL: u32 = 0x0043_8af0;
@@ -83,7 +81,16 @@ const ARRAY_INIT: u32 = 0x006b_3eb0;
 /// Forwards `this` and one word to `006a62f0` (the word at `this+4` plus the argument); answers
 /// the address it returns.
 pub fn element_at(e: &mut Engine, this: Ptr, offset: u32) -> Ptr {
-    e.call(OFFSET_TARGET, &args![this, offset]).ptr()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_62f0,
+        crate::pathing::navmeshrender::byte_array_at(
+            e,
+            crate::word_as(this),
+            crate::word_as(offset)
+        )
+    ))
+    .ptr()
 }
 
 // Typed from 006e0f20
@@ -188,25 +195,8 @@ const GRID_MAP_LOCK: u32 = 0x4c;
 /// The `PathingLOSGridMap` vtable (by its RTTI).
 const GRID_MAP_VTABLE: u32 = 0x0106_ceac;
 
-/// `BGSSaveGameBuffer` raw save (`00865e50`, `thiscall`: data, size, 0).
-const SAVE_DATA: u32 = 0x0086_5e50;
 /// `BGSSaveGameBuffer::SaveFormID` (engine map), `thiscall`, `RET 8`.
 const SAVE_FORM_ID: u32 = 0x0086_5db0;
-/// `BGSSaveGameBuffer::SaveVariableSizedValue` (engine map), `thiscall`, `RET 4`.
-const SAVE_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f60;
-/// `BGSSaveGameBuffer::StartVariableSizedValue` (engine map), `thiscall`: returns a mark the
-/// matching `_ov2` save takes.
-const START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
-/// `BGSSaveGameBuffer::SaveVariableSizedValue_ov2` (engine map), `thiscall`, `RET 8`: (value,
-/// mark).
-const SAVE_VARIABLE_SIZED_VALUE_AT: u32 = 0x0086_5ff0;
-/// `BGSLoadGameBuffer` raw load (`00864980`, `thiscall`: data, size).
-const LOAD_DATA: u32 = 0x0086_4980;
-/// `BGSLoadGameBuffer::LoadVariableSizedValue` (engine map), `thiscall`.
-const LOAD_VARIABLE_SIZED_VALUE: u32 = 0x0086_4a60;
-/// `BGSLoadGameBuffer::LoadFormID_ov2` (engine map), `thiscall`, `RET 4`: the form id into an out
-/// word.
-const LOAD_FORM_ID: u32 = 0x0086_48e0;
 /// The `NiPointer` constructors (`0042fb00`: null; `0042fa20`, `RET 4`: from a pointer argument)
 /// and destructor (`0042fa40`).
 const NI_POINTER_CONSTRUCT: u32 = 0x0042_fb00;
@@ -239,8 +229,6 @@ const CELL_UPDATE_LOCATION: u32 = 0x006d_f780;
 /// and destructor (`00438690`), both `thiscall`.
 const INDEX_ARRAY_CONSTRUCT: u32 = 0x0043_8660;
 const INDEX_ARRAY_DESTRUCT: u32 = 0x0043_8690;
-/// `TES::GetNavMeshInfoMap` (engine map) on the `TES` singleton (`011dea10`).
-const TES_GET_NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 const TES_SINGLETON: u32 = 0x011d_ea10;
 /// `BSSimpleArray<TESObjectWEAP *,1024>::SetSize` (engine map; folded), `thiscall`, `RET 8`:
 /// (size, shrink).
@@ -307,8 +295,28 @@ const CHAR_ARRAY_DESTROY_ELEMENTS: u32 = 0x0072_ba80;
 /// `iNavMeshGridCellIndex` (4 bytes); when not all seen, the seen-triangle count and each byte of
 /// the list.
 pub fn cell_save_game(e: &mut Engine, this: Ptr<LosGridCell>, buffer: Ptr) {
-    e.call(SAVE_DATA, &args![buffer, this, 1u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, this.byte_add(0x18), 4u32, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this),
+            1u32,
+            0u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(0x18)),
+            4u32,
+            0u32
+        )
+    );
     if e.get(this, LosGridCell::bAllSeen) == 0 {
         let list = this.byte_add(4);
         // The exe tests the list's address (`this + 4`) for null.
@@ -317,10 +325,28 @@ pub fn cell_save_game(e: &mut Engine, this: Ptr<LosGridCell>, buffer: Ptr) {
         } else {
             0
         };
-        e.call(SAVE_VARIABLE_SIZED_VALUE, &args![buffer, count]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5f60,
+            crate::save::savegame_buffer::save_variable_sized_value(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(count)
+            )
+        );
         for i in 0..count {
             let item = typed_call!(FAMILY, 0x006e_0ed0, element_at(e, list, i)).addr();
-            e.call(SAVE_DATA, &args![buffer, item, 1u32, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(item),
+                    1u32,
+                    0u32
+                )
+            );
         }
     }
 }
@@ -329,15 +355,46 @@ pub fn cell_save_game(e: &mut Engine, this: Ptr<LosGridCell>, buffer: Ptr) {
 /// `PathingLOSGridCell::LoadGame` (Xbox PDB): the reverse of [`cell_save_game`]; sizes the list
 /// with `006e10c0` (shrinking) before reading its bytes.
 pub fn cell_load_game(e: &mut Engine, this: Ptr<LosGridCell>, buffer: Ptr) {
-    e.call(LOAD_DATA, &args![buffer, this, 1u32]);
-    e.call(LOAD_DATA, &args![buffer, this.byte_add(0x18), 4u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this),
+            1u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(0x18)),
+            4u32
+        )
+    );
     if e.get(this, LosGridCell::bAllSeen) == 0 {
-        let count = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+        let count = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         let list = this.byte_add(4);
         typed_call!(FAMILY, 0x006e_10c0, char_array_set_size(e, list, count, 1));
         for i in 0..count {
             let item = typed_call!(FAMILY, 0x006e_0ed0, element_at(e, list, i)).addr();
-            e.call(LOAD_DATA, &args![buffer, item, 1u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(item),
+                    1u32
+                )
+            );
         }
     }
 }
@@ -492,7 +549,15 @@ pub fn grid_save_game(e: &mut Engine, this: Ptr<LosGrid>, buffer: Ptr) {
     } else {
         0
     };
-    e.call(SAVE_VARIABLE_SIZED_VALUE, &args![buffer, count]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f60,
+        crate::save::savegame_buffer::save_variable_sized_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count)
+        )
+    );
     for i in 0..count {
         let slot = typed_call!(
             FAMILY,
@@ -511,18 +576,35 @@ pub fn grid_save_game(e: &mut Engine, this: Ptr<LosGrid>, buffer: Ptr) {
 /// allocation fails), loaded (`006dfa70`) and given the navmesh info (`00600ab0`).
 pub fn grid_load_game(e: &mut Engine, this: Ptr<LosGrid>, buffer: Ptr) {
     let form_id = e.with_stack(4, |e, form_id| {
-        e.call(LOAD_FORM_ID, &args![buffer, form_id]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_48e0,
+            crate::save::load_game_buffer::load_form_id_into(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(form_id)
+            )
+        );
         e.mem.u32(form_id.addr())
     });
     let tes: u32 = e.global(TES_SINGLETON);
-    let map = e.call(TES_GET_NAV_MESH_INFO_MAP, &args![tes]).u32();
+    let map = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_af00,
+        crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+    )
+    .addr();
     let info = typed_call!(
         FAMILY,
         0x0069_3d70,
         super::navmesh::reference_by_id(e, Ptr::new(map), form_id)
     );
     e.set(this, LosGrid::pNavMeshInfo, Ptr::new(info));
-    let count = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let count = typed_call!(
+        crate::save::FAMILY,
+        0x0086_4a60,
+        crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+    );
     e.call(WORD_ARRAY_SET_SIZE, &args![this, count, 1u32]);
     for i in 0..count {
         let slot = typed_call!(
@@ -1007,7 +1089,11 @@ pub fn location_update(e: &mut Engine, this: Ptr<LosGridMap>, location: Ptr, fla
 /// `fSightRadius` (4 bytes each) and the center location (its vtable slot 0).
 pub fn grid_map_save_game(e: &mut Engine, this: Ptr<LosGridMap>, buffer: Ptr) {
     let mut count = 0u32;
-    let mark = e.call(START_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let mark = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let table = this.byte_add(8);
     let position = e.call(MAP_FIRST_POSITION, &args![table]).u32();
     e.with_stack(0xc, |e, words| {
@@ -1026,10 +1112,49 @@ pub fn grid_map_save_game(e: &mut Engine, this: Ptr<LosGridMap>, buffer: Ptr) {
             }
         }
     });
-    e.call(SAVE_VARIABLE_SIZED_VALUE_AT, &args![buffer, count, mark]);
-    e.call(SAVE_DATA, &args![buffer, this.byte_add(0x18), 4u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, this.byte_add(0x44), 4u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, this.byte_add(0x48), 4u32, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(mark)
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(0x18)),
+            4u32,
+            0u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(0x44)),
+            4u32,
+            0u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(0x48)),
+            4u32,
+            0u32
+        )
+    );
     e.vcall(this.addr().wrapping_add(GRID_MAP_CENTER), 0, &args![buffer]);
 }
 
@@ -1040,7 +1165,11 @@ pub fn grid_map_save_game(e: &mut Engine, this: Ptr<LosGridMap>, buffer: Ptr) {
 /// set in the table. Then `fPercentSeen`, `fRadius`, `fSightRadius` and the center location (its
 /// vtable slot 4).
 pub fn grid_map_load_game(e: &mut Engine, this: Ptr<LosGridMap>, buffer: Ptr) {
-    let count = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let count = typed_call!(
+        crate::save::FAMILY,
+        0x0086_4a60,
+        crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+    );
     for _ in 0..count {
         let block = e.call(ALLOCATE, &args![0x14u32]).u32();
         let grid = if block != 0 {
@@ -1053,7 +1182,15 @@ pub fn grid_map_load_game(e: &mut Engine, this: Ptr<LosGridMap>, buffer: Ptr) {
             Ptr::NULL
         };
         let key = e.with_stack(4, |e, key| {
-            e.call(LOAD_FORM_ID, &args![buffer, key]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_48e0,
+                crate::save::load_game_buffer::load_form_id_into(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(key)
+                )
+            );
             e.mem.u32(key.addr())
         });
         typed_call!(FAMILY, 0x006e_0070, grid_load_game(e, grid, buffer));
@@ -1064,9 +1201,36 @@ pub fn grid_map_load_game(e: &mut Engine, this: Ptr<LosGridMap>, buffer: Ptr) {
             typed_call!(FAMILY, 0x006e_0480, grid_scalar_deleting_dtor(e, grid, 1));
         }
     }
-    e.call(LOAD_DATA, &args![buffer, this.byte_add(0x18), 4u32]);
-    e.call(LOAD_DATA, &args![buffer, this.byte_add(0x44), 4u32]);
-    e.call(LOAD_DATA, &args![buffer, this.byte_add(0x48), 4u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(0x18)),
+            4u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(0x44)),
+            4u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.byte_add(0x48)),
+            4u32
+        )
+    );
     e.vcall(this.addr().wrapping_add(GRID_MAP_CENTER), 4, &args![buffer]);
 }
 

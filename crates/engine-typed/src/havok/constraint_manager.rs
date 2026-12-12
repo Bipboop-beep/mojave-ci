@@ -9,6 +9,8 @@
 //! **Threads.** Constraints are cloned and streamed on the main thread and on the Havok
 //! threads: [`Threads::Both`] as the family. **Floats.** None: every value is a word.
 
+use super::blend_controller::enter_scope;
+use super::blend_controller::leave_scope;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -17,12 +19,8 @@ use super::FAMILY;
 /// The memory manager (`011f6238`), allocating through `00aa3e40` (thiscall, size).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-/// `hkConstraintCinfo::SetData` (`00c89ac0`, thiscall, one argument: the data).
-const CINFO_SET_DATA: u32 = 0x00c8_9ac0;
 /// Reference count increment of a Havok object (`00c90510`, thiscall).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
-/// Per-thread word the functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
 /// Size of every Cinfo object.
 const CINFO_SIZE: u32 = 0x14;
 /// The vtable `00cf4820` stores.
@@ -69,18 +67,6 @@ fn type_name(constraint_type: u32) -> Option<u32> {
     })
 }
 
-/// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
 // Typed from 00cf4790
 /// `bhkConstraintManager::GetTypeName`, `(constraint_type)`: the address of the name string for
 /// the constraint types 0 to 13, `0106f148` for the types 4, 5 and 11 and every number above 13.
@@ -89,9 +75,6 @@ pub fn bhk_constraint_manager_get_type_name(_e: &mut Engine, constraint_type: u3
 }
 
 // Typed from 00cf4820
-/// The constructor of the Cinfo object for constraint type 3 (unconfirmed identity; the exe
-/// shares this shape with the other Cinfo constructors): clears `+4`, sets `+8` to 1, clears
-/// `+0xc` and `+0x10` and stores the vtable `010cc2e0`. Answers the object.
 pub fn fn_00cf4820(e: &mut Engine, this: Ptr) -> Ptr {
     let object = this.addr();
     e.mem.set_u32(object + 4, 0);

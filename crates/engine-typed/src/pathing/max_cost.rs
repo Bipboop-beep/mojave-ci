@@ -22,8 +22,6 @@ const SIMPLE_ARRAY_VTABLE: u32 = 0x0106_b8a0;
 /// `.?AV?$BSScrapArray@UNavMeshSearchNode@@$0EAA@@@`).
 const SCRAP_ARRAY_VTABLE: u32 = 0x0106_b88c;
 
-/// Callees.
-const BASE_DTOR: u32 = 0x006a_6b00;
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 
@@ -54,13 +52,7 @@ const SCRAP_HEAP_DEALLOCATE: u32 = 0x00aa_5610;
 const LINK_ARRAY_DTOR: u32 = 0x006a_bdc0;
 const LINK_SCRAP_ARRAY_DTOR: u32 = 0x006a_bde0;
 const COPY: u32 = 0x0040_1460;
-const SEARCH_RESET: u32 = 0x006a_7c40;
-const ADD_START_NODE: u32 = 0x006a_7c90;
-const SEARCH: u32 = 0x006a_7d60;
-const NODE_FOR_KEY: u32 = 0x006a_7e00;
-const SET_NODE_DATA: u32 = 0x006a_6ef0;
 const RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
-const REQUEST_FLAG: u32 = 0x0073_cb80;
 const CLOSED_DOOR_INFO: u32 = 0x0069_9af0;
 const DOOR_LOCK_CTOR: u32 = 0x0050_1d20;
 const DOOR_LOCK_DTOR: u32 = 0x0050_1e50;
@@ -76,7 +68,11 @@ const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 /// `NavMeshSearch` destructor (`006a6b00`, which stores that class's vtable `0106b63c`).
 pub fn dtor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAX_COST_VTABLE);
-    e.call(BASE_DTOR, &args![this]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_6b00,
+        crate::pathing::navmesh_search::nav_search_dtor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006abc30
@@ -342,7 +338,11 @@ pub fn build_node_path(
         e.mem.set_u32(base + CURRENT_REQUEST, request);
         e.call(ARRAY_RELEASE, &args![nodes, 0u32]);
         e.call(ARRAY_RELEASE, &args![links, 0u32]);
-        e.call(SEARCH_RESET, &args![this]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7c40,
+            crate::pathing::navmesh_search::search_reset(e, crate::word_as(this))
+        );
         if !typed_call!(
             FAMILY,
             0x006a_9520,
@@ -388,8 +388,28 @@ pub fn build_node_path(
             0x006a_94f0,
             super::search::node_key(e, this, Ptr::new(navmesh), triangle)
         );
-        e.call(ADD_START_NODE, &args![this, key, start, heuristic]);
-        e.call(SEARCH, &args![this, nodes, links, 0u32]).u8() != 0
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7c90,
+            crate::pathing::navmesh_search::add_start_node(
+                e,
+                crate::word_as(this),
+                crate::word_as(key),
+                crate::word_as(start),
+                crate::word_as(heuristic)
+            )
+        );
+        u8::from(typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7d60,
+            crate::pathing::navmesh_search::search(
+                e,
+                crate::word_as(this),
+                crate::word_as(nodes),
+                crate::word_as(links),
+                false
+            )
+        )) != 0
     })
 }
 
@@ -429,9 +449,16 @@ pub fn search_point(
             0x006a_94f0,
             super::search::node_key(e, this, Ptr::new(navmesh), triangle)
         );
-        e.call(
-            ADD_START_NODE,
-            &args![this, key, base + START_NODE, heuristic],
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7c90,
+            crate::pathing::navmesh_search::add_start_node(
+                e,
+                crate::word_as(this),
+                crate::word_as(key),
+                crate::word_as(base + START_NODE),
+                crate::word_as(heuristic)
+            )
         );
         let goal = goal.addr();
         if e.mem.u32(goal) != 0 || e.mem.u16(goal + 4) != 0xffff {
@@ -475,9 +502,17 @@ pub fn search_point(
             0x006a_bd40,
             scrap_link_array_ctor(e, Ptr::new(link_array))
         );
-        let found = e
-            .call(SEARCH, &args![this, node_array, link_array, 0u32])
-            .u8();
+        let found = u8::from(typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7d60,
+            crate::pathing::navmesh_search::search(
+                e,
+                crate::word_as(this),
+                crate::word_as(node_array),
+                crate::word_as(link_array),
+                false
+            )
+        ));
         if found != 0 {
             copy_words(e, out.addr(), point.addr(), 3);
         } else {
@@ -596,7 +631,12 @@ fn max_cost_connection(
         super::navmesh::has_flags(e, record, 0x1000)
     ) {
         let request = e.mem.u32(this + CURRENT_REQUEST);
-        if e.call(REQUEST_FLAG, &args![request]).u8() != 0 {
+        if typed_call!(
+            crate::interface::FAMILY,
+            0x0073_cb80,
+            crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(request))
+        ) != 0
+        {
             return;
         }
         let info = e
@@ -646,17 +686,29 @@ fn max_cost_connection(
             e.mem.u16(next_triangle)
         )
     );
-    match e.call(NODE_FOR_KEY, &args![this, key, cost, next]).u32() {
+    match typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7e00,
+        crate::pathing::navmesh_search::get_or_create_node(
+            e,
+            crate::word_as(this),
+            crate::word_as(key),
+            crate::word_as(cost),
+            crate::word_as(next)
+        )
+    ) {
         0 => {
             let new_node = e.mem.u32(next);
-            e.call(
-                SET_NODE_DATA,
-                &args![
-                    this,
-                    new_node,
-                    e.mem.u32(next_navmesh),
-                    u32::from(e.mem.u16(next_triangle))
-                ],
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_6ef0,
+                crate::pathing::navmesh_search::set_node_data(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(new_node),
+                    crate::word_as(e.mem.u32(next_navmesh)),
+                    crate::word_as(u32::from(e.mem.u16(next_triangle)))
+                )
             );
         }
         1 => {}

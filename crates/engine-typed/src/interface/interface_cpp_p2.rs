@@ -103,13 +103,6 @@ const LOADING_MENU_CREATE: u32 = 0x0078_8cc0;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// Writes `(pointer, size)` bytes into the save game (`008579b0`).
 const SAVE_GAME_WRITE: u32 = 0x0085_79b0;
-/// Save game buffer write (`00865e50`): `(pointer, size, 0)`.
-const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
-/// Load game buffer read (`00864980`): `(pointer, size)`.
-const LOAD_BUFFER_READ: u32 = 0x0086_4980;
-/// `BGSLoadGameBuffer::LoadString` (Xbox PDB): reads a string into the given
-/// buffer.
-const LOAD_BUFFER_LOAD_STRING: u32 = 0x0086_49a0;
 /// The manager's sub-object at `+0x4d4`: `007187a0` writes a string into a
 /// buffer, `00718890` takes one.
 const MANAGER_SUBOBJECT: u32 = 0x4d4;
@@ -197,7 +190,7 @@ fn smaller_float(a: f32, b: f32) -> f32 {
 }
 
 /// `Tile::SetInt` (`00700320`, the dispatch family's).
-fn tile_set_int(e: &mut Engine, tile: u32, trait_id: u32, value: u32) {
+pub(super) fn tile_set_int(e: &mut Engine, tile: u32, trait_id: u32, value: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x0070_0320,
@@ -633,7 +626,17 @@ pub fn fn_007066d0(e: &mut Engine, stream: u32) {
             (second_byte, 1),
             (third_byte, 1),
         ] {
-            e.call(SAVE_BUFFER_WRITE, &args![stream, data, size, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(data),
+                    crate::word_as(size),
+                    0u32
+                )
+            );
         }
         let float = typed_call!(
             super::FAMILY,
@@ -647,8 +650,28 @@ pub fn fn_007066d0(e: &mut Engine, stream: u32) {
             super::map_menu_p2::fn_007a17e0(e)
         );
         e.mem.set_f32(second_float, float);
-        e.call(SAVE_BUFFER_WRITE, &args![stream, first_float, 4u32, 0u32]);
-        e.call(SAVE_BUFFER_WRITE, &args![stream, second_float, 4u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(stream),
+                crate::word_as(first_float),
+                4u32,
+                0u32
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(stream),
+                crate::word_as(second_float),
+                4u32,
+                0u32
+            )
+        );
 
         zero(e, text, STATE_STRING_SIZE);
         let current = manager(e);
@@ -662,8 +685,28 @@ pub fn fn_007066d0(e: &mut Engine, stream: u32) {
             SUBOBJECT_GET_STRING,
             &args![current.wrapping_add(MANAGER_SUBOBJECT), text],
         );
-        e.call(SAVE_BUFFER_WRITE, &args![stream, length, 4u32, 0u32]);
-        e.call(SAVE_BUFFER_WRITE, &args![stream, text, size as u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(stream),
+                crate::word_as(length),
+                4u32,
+                0u32
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(stream),
+                crate::word_as(text),
+                size as u32,
+                0u32
+            )
+        );
     });
 }
 
@@ -716,10 +759,46 @@ pub fn interface_load_game(e: &mut Engine, stream: u32) {
         e.mem.set_u8(first_byte, 0);
         e.mem.set_u8(second_byte, 0);
         e.mem.set_u8(third_byte, 0);
-        e.call(LOAD_BUFFER_READ, &args![stream, word, 4u32]);
-        e.call(LOAD_BUFFER_READ, &args![stream, first_byte, 1u32]);
-        e.call(LOAD_BUFFER_READ, &args![stream, second_byte, 1u32]);
-        e.call(LOAD_BUFFER_READ, &args![stream, third_byte, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(stream),
+                crate::word_as(word),
+                4u32
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(stream),
+                crate::word_as(first_byte),
+                1u32
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(stream),
+                crate::word_as(second_byte),
+                1u32
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(stream),
+                crate::word_as(third_byte),
+                1u32
+            )
+        );
         let current = manager(e);
         let root = in_place::menus_root(e, current);
         let saved = e.mem.u32(word);
@@ -736,8 +815,26 @@ pub fn interface_load_game(e: &mut Engine, stream: u32) {
         typed_call!(super::FAMILY, 0x0070_69d0, fn_007069d0(e, byte));
         e.mem.set_f32(first_float, 0.0);
         e.mem.set_f32(second_float, 0.0);
-        e.call(LOAD_BUFFER_READ, &args![stream, first_float, 4u32]);
-        e.call(LOAD_BUFFER_READ, &args![stream, second_float, 4u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(stream),
+                crate::word_as(first_float),
+                4u32
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(stream),
+                crate::word_as(second_float),
+                4u32
+            )
+        );
         let float = e.mem.f32(first_float);
         typed_call!(
             super::FAMILY,
@@ -758,16 +855,42 @@ pub fn interface_load_game(e: &mut Engine, stream: u32) {
             let (length, text) = (base + 0x10c, base + 0x110);
             zero(e, text, STATE_STRING_SIZE);
             e.mem.set_u32(length, 0);
-            e.call(LOAD_BUFFER_READ, &args![stream, length, 4u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(length),
+                    4u32
+                )
+            );
             let size = e.mem.u32(length);
-            e.call(LOAD_BUFFER_READ, &args![stream, text, size]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(text),
+                    crate::word_as(size)
+                )
+            );
             let current = manager(e);
             e.call(
                 SUBOBJECT_SET_STRING,
                 &args![current.wrapping_add(MANAGER_SUBOBJECT), text],
             );
         } else {
-            e.call(LOAD_BUFFER_LOAD_STRING, &args![stream, base]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_49a0,
+                crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(base)
+                )
+            );
         }
     });
 }
@@ -877,7 +1000,11 @@ pub fn fn_00706ae0(e: &mut Engine) {
         );
         let object = e.mem.u32(FINISH_OBJECT);
         e.call(0x0095_3060, &args![object, value, 0.0f32, 1u32]);
-        e.call(0x0083_e510, &[]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0083_e510,
+            crate::interface::menutopic::fn_0083e510(e)
+        );
     }
     typed_call!(
         super::FAMILY,
@@ -1458,7 +1585,11 @@ pub fn fn_007073d0(e: &mut Engine, name: u32, dest: u32) -> bool {
 pub fn interface_release_model_file(e: &mut Engine, model: u32) {
     let loader = e.mem.u32(MODEL_LOADER);
     if loader != 0 {
-        e.call(0x0045_a5e0, &args![loader, model]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_a5e0,
+            crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(model))
+        );
     }
 }
 
@@ -1555,7 +1686,17 @@ pub fn interface_copy_or_deep_copy_node(e: &mut Engine, node: u32) -> u32 {
         e.call(0x004a_d050, &args![process, 1.0f32]);
         let copy = if e.call(0x004b_5bf0, &args![node]).bool() {
             let owner = e.mem.u32(DEEP_COPY_OWNER);
-            e.call(0x0045_7ba0, &args![owner, node, process]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_7ba0,
+                crate::cell_refs::tes_p2::tes_create_deep_copy_same_textures(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(node),
+                    crate::word_as(process)
+                )
+            )
+            .addr()
         } else {
             e.call(0x00a5_d2c0, &args![node, process]).u32()
         };
@@ -1625,8 +1766,6 @@ const START_MENU_CREATE: u32 = 0x007c_b7d0;
 const HUD_SET_MENU_MODE: u32 = 0x0077_1700;
 /// `MessageMenu::Create` (Xbox PDB), no arguments.
 const MESSAGE_MENU_CREATE: u32 = 0x007a_8ba0;
-/// `CompanionWheelMenu::CreateCompanionWheelMenu` (Xbox PDB), `cdecl`.
-const COMPANION_WHEEL_MENU_CREATE: u32 = 0x0075_4cf0;
 /// Source and target type descriptors of the cast made for queued menu
 /// kind 8.
 const COMPANION_CAST_SOURCE: u32 = 0x0118_41cc;
@@ -1665,12 +1804,6 @@ const TILE_RELEASE: u32 = 0x009f_f690;
 const TILE_MENU_DESTRUCTOR: u32 = 0x00a1_eff0;
 /// `operator delete` (`00401030`), `cdecl`.
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// Constructors the `Tile` constructor runs on its members: `0048f200`
-/// (at `+4`), `00709e80` (at `+0x10`), the string constructor (at
-/// `+0x20`), and `00633c90` and `0066b0d0` (both at `+0x2c`, one word 0;
-/// the first done in place: with null it stores the null and adds no
-/// reference, the menu manager file's `IN_PLACE`).
-const TILE_MEMBER_AT_4: u32 = 0x0048_f200;
 const TILE_MEMBER_AT_2C_SECOND: u32 = 0x0066_b0d0;
 /// The `float` at `01016264`, returned by `00709ac0`.
 const RETURNED_SCALE: u32 = 0x0101_6264;
@@ -1678,9 +1811,7 @@ const RETURNED_SCALE: u32 = 0x0101_6264;
 const SURGERY_MENU_FN: u32 = 0x007e_47a0;
 const LOCKPICK_MENU_FN: u32 = 0x0078_e7c0;
 const SLOT_MACHINE_MENU_FN: u32 = 0x007c_19c0;
-const BLACKJACK_MENU_FN: u32 = 0x0073_3500;
 const ROULETTE_MENU_FN: u32 = 0x007b_bcf0;
-const CARAVAN_MENU_FN: u32 = 0x0074_0f30;
 const HUD_MAIN_MENU_FN: u32 = 0x0077_f0d0;
 
 /// Item stats display (`00707e30`): the exe's strings and constants, and the
@@ -1864,7 +1995,7 @@ fn tile_set_float(e: &mut Engine, tile: u32, trait_id: u32, value: f32) {
 
 /// The string trait setter (`00a01350`, the dispatch family's), with the flag 1 every caller here
 /// passes.
-fn tile_set_text(e: &mut Engine, tile: u32, trait_id: u32, text: u32) {
+pub(super) fn tile_set_text(e: &mut Engine, tile: u32, trait_id: u32, text: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x00a0_1350,
@@ -2201,7 +2332,7 @@ fn item_form(e: &Engine, item: u32) -> u32 {
 
 /// The form's type byte (`00401170`: its `+4`).
 #[inline(always)]
-fn form_type(e: &Engine, form: u32) -> u32 {
+pub(super) fn form_type(e: &Engine, form: u32) -> u32 {
     u32::from(e.mem.u8(form.wrapping_add(4)))
 }
 
@@ -2908,7 +3039,7 @@ pub fn interface_handle_queued_menu_open(e: &mut Engine) {
                             ],
                         )
                         .u32();
-                    created = e.call(COMPANION_WHEEL_MENU_CREATE, &args![wheel]).bool();
+                    created = typed_call!(crate::interface::FAMILY, 0x0075_4cf0, crate::interface::companion_wheel_menu::companion_wheel_menu_create_companion_wheel_menu(e, crate::word_as(wheel)));
                 }
                 9 => {
                     let block = e.call(OPERATOR_NEW, &args![0x40u32]).u32();
@@ -2994,7 +3125,11 @@ pub fn fn_00709840(e: &mut Engine, this: u32) -> u32 {
 /// translated.
 pub fn fn_00709860(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(this, TILE_VTABLE);
-    e.call(TILE_MEMBER_AT_4, &args![this.wrapping_add(4)]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f200,
+        crate::animation::anim_object::list_construct(e, crate::word_as(this.wrapping_add(4)))
+    );
     typed_call!(
         super::FAMILY,
         0x0070_9e80,
@@ -3134,7 +3269,11 @@ pub fn fn_00709b00(e: &mut Engine) {
 // Typed from 00709b10
 /// Static wrapper: calls `00733500` (the blackjack menu).
 pub fn fn_00709b10(e: &mut Engine) {
-    e.call(BLACKJACK_MENU_FN, &[]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_3500,
+        crate::interface::blackjack_menu::fn_00733500(e)
+    );
 }
 
 // Typed from 00709b20
@@ -3146,7 +3285,11 @@ pub fn fn_00709b20(e: &mut Engine) {
 // Typed from 00709b30
 /// Static wrapper: calls `00740f30` (the Caravan menu).
 pub fn fn_00709b30(e: &mut Engine) {
-    e.call(CARAVAN_MENU_FN, &[]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0074_0f30,
+        crate::interface::caravan_menu::caravan_menu_render_scene(e)
+    );
 }
 
 // Typed from 00709b40

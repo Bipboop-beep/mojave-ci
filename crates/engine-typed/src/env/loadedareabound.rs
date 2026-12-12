@@ -25,49 +25,22 @@ const SIMPLE_ARRAY_VTABLE: u32 = 0x0104_e190;
 /// The `TES` singleton `FindWarpLocation` looks a cell up through.
 const TES_SINGLETON: u32 = 0x011d_ea10;
 
-/// The sized free (`00aa1460`: the object, its size) and the plain one (`00401030`).
-const SIZED_FREE: u32 = 0x00aa_1460;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `BSHandleRefObject::Release`-style release of a phantom pointer (`0066b0d0`: the slot, the new
-/// value), and the interface release (`00438af0`).
-const PHANTOM_RELEASE: u32 = 0x0066_b0d0;
 const INTERFACE_RELEASE: u32 = 0x0043_8af0;
 /// The element destructor (`0045cec0`) and the vector destructor iterator (`00ec5fce`: first
 /// element, element size, count, destructor) that tears the six phantom slots down.
 const ELEMENT_DESTRUCTOR: u32 = 0x0045_cec0;
-const VECTOR_DESTRUCTOR: u32 = 0x00ec_5fce;
-/// The base object's destructor (`00496910`) and the reference release `00629b40` ends with
-/// (`00483710`).
-const BASE_DESTRUCT: u32 = 0x0049_6910;
-const BASE_RELEASE: u32 = 0x0048_3710;
 
-/// `MobileObject::GetCharController` (`009306d0`): the character controller of an actor.
-const CHAR_CONTROLLER: u32 = 0x0093_06d0;
-/// `TESObjectCELL::GetWorldSpace` (`0054ddd0`) and `Pathing::GetNavMeshZForLocation`
-/// (`006d97b0`: the point, the cell, the world, the Z out).
-const CELL_WORLD_SPACE: u32 = 0x0054_ddd0;
-const NAV_MESH_Z: u32 = 0x006d_97b0;
 /// `TES`'s find at a point (`004519d0`: the TES singleton, x, y and z) and the object type
 /// (`00450fd0`: a cell is 5, the test here asks for 6).
 const TES_FIND_AT: u32 = 0x0045_19d0;
 const OBJECT_TYPE: u32 = 0x0045_0fd0;
-/// The transform and shape helpers of the warp: the shape point (`004a3e00`), a transform
-/// reset (`00437c10`), the transform's constructor (`006295a0`) and one more point into it
-/// (`00629560`), the body-handle to collision-object step (`00620b80`), and the body lookup
-/// (`00984230`).
-const SHAPE_POINT: u32 = 0x004a_3e00;
 const TRANSFORM_RESET: u32 = 0x0043_7c10;
 const TRANSFORM_CONSTRUCT: u32 = 0x0062_95a0;
 const TRANSFORM_POINT: u32 = 0x0062_9560;
-const COLLISION_OBJECT: u32 = 0x0062_0b80;
 const BODY_LOOKUP: u32 = 0x0098_4230;
 /// `TESObjectCELL::GetCOCPlacementInfo` (`0054cfd0`: the cell, the point out, the normal).
 const COC_PLACEMENT: u32 = 0x0054_cfd0;
-/// The collision-shape helpers of `00629930`: point (`00458a60`), combine (`00628cc0`) and the
-/// shape test (`00458990`: the shape, mode 7).
-const SHAPE_POINT_CHECK: u32 = 0x0045_8a60;
 const SHAPE_COMBINE: u32 = 0x0062_8cc0;
-const SHAPE_TEST: u32 = 0x0045_8990;
 
 /// The container allocator accessor (`004a4840`: a one-byte temporary, the container), the
 /// `hkArray` grow (`00c90940`: allocator, array, element size), its capacity (`0062a100`), its
@@ -77,16 +50,10 @@ const SHAPE_TEST: u32 = 0x0045_8990;
 /// the map item's free (`006b8310`: the map's item manager, the item), the simple array's
 /// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
 const CONTAINER_ALLOCATOR: u32 = 0x004a_4840;
-const ARRAY_GROW: u32 = 0x00c9_0940;
 const ARRAY_CAPACITY: u32 = 0x0062_a100;
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 const ELEMENT_COPY: u32 = 0x0055_9a00;
 const BUCKETS_ALLOCATE: u32 = 0x00aa_1070;
-const MEMORY_CLEAR: u32 = 0x0040_3d30;
 const BUCKETS_FREE: u32 = 0x00aa_10f0;
-const MAP_ITEM_FREE: u32 = 0x006b_8310;
-const SIMPLE_ARRAY_INIT: u32 = 0x006b_3eb0;
-const SIMPLE_ARRAY_RELEASE: u32 = 0x0084_54f0;
 const ARRAY_RELEASE_BODY: u32 = 0x0062_a0b0;
 
 image! {
@@ -117,7 +84,15 @@ pub fn loaded_area_bound_scalar_deleting_destructor(
 ) -> Ptr<LoadedAreaBound> {
     typed_call!(FAMILY, 0x0062_70f0, fn_006270f0(e, this));
     if flags & 1 != 0 {
-        e.call(SIZED_FREE, &args![this, LoadedAreaBound::SIZE]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(
+                e,
+                crate::word_as(this),
+                crate::word_as(LoadedAreaBound::SIZE)
+            )
+        );
     }
     this
 }
@@ -129,15 +104,34 @@ pub fn loaded_area_bound_scalar_deleting_destructor(
 pub fn fn_006270f0(e: &mut Engine, this: Ptr<LoadedAreaBound>) {
     e.mem.set_u32(this.addr(), LOADED_BOUND_VTABLE);
     for index in 0..6 {
-        e.call(PHANTOM_RELEASE, &args![this.addr() + 8 + index * 4, 0u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(this.addr() + 8 + index * 4),
+                engine_core::Ptr::new(0)
+            )
+        );
     }
     e.call(INTERFACE_RELEASE, &args![this.addr() + 0x24]);
     typed_call!(FAMILY, 0x0062_9e50, fn_00629e50(e, this.byte_add(0x24)));
-    e.call(
-        VECTOR_DESTRUCTOR,
-        &args![this.addr() + 8, 4u32, 6u32, ELEMENT_DESTRUCTOR],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(this.addr() + 8),
+            4u32,
+            crate::word_as(6u32),
+            crate::word_as(ELEMENT_DESTRUCTOR)
+        )
     );
-    e.call(BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_6910,
+        crate::dispatch::refs::ref_object_drop(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006295e0
@@ -165,9 +159,17 @@ pub fn loaded_area_bound_warp_actor(e: &mut Engine, this: Ptr<LoadedAreaBound>, 
             loaded_area_bound_find_warp_location(e, this, actor, Ptr::new(actor_point), point)
         );
         e.vcall(actor.addr(), 0x2a8, &args![point]);
-        let controller = e.call(CHAR_CONTROLLER, &args![actor]).u32();
+        let controller = typed_call!(
+            crate::ai::FAMILY,
+            0x0093_06d0,
+            crate::ai::mobile_object::char_controller(e, crate::word_as(actor))
+        );
         if controller != 0 {
-            let controller = e.call(CHAR_CONTROLLER, &args![actor]).u32();
+            let controller = typed_call!(
+                crate::ai::FAMILY,
+                0x0093_06d0,
+                crate::ai::mobile_object::char_controller(e, crate::word_as(actor))
+            );
             typed_call!(
                 FAMILY,
                 0x0062_9650,
@@ -228,10 +230,22 @@ pub fn loaded_area_bound_find_warp_location(
         copy_point(e, candidate, requested.addr());
         let mut valid = false;
         if !actor.is_null() {
-            let world = e.call(CELL_WORLD_SPACE, &args![cell]).u32();
-            if e.call(NAV_MESH_Z, &args![candidate, cell, world, nav_z])
-                .bool()
-            {
+            let world = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_ddd0,
+                crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
+            );
+            if typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_97b0,
+                crate::pathing::pathfind_solvers_b::get_nav_mesh_z_for_location(
+                    e,
+                    crate::word_as(candidate),
+                    crate::word_as(cell),
+                    crate::word_as(world),
+                    crate::word_as(nav_z)
+                )
+            ) {
                 // The exe's copy quiets a signaling NaN (FLD then FSTP).
                 let mut bits = e.mem.u32(nav_z);
                 if bits & 0x7f80_0000 == 0x7f80_0000 && bits & 0x007f_ffff != 0 {
@@ -280,7 +294,11 @@ pub fn loaded_area_bound_find_warp_location(
         }
         if valid {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, shape));
-            e.call(SHAPE_POINT, &args![shape, out]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_3e00,
+                crate::dispatch::math::havok_vector(e, crate::word_as(shape), crate::word_as(out))
+            );
             e.call(TRANSFORM_RESET, &args![transform]);
             e.call(TRANSFORM_CONSTRUCT, &args![transform]);
             for (offset, addend) in [(0x10, 0x10), (0x1c, 0)] {
@@ -289,7 +307,11 @@ pub fn loaded_area_bound_find_warp_location(
                     0x0055_9450,
                     leaf::word_at_0(e, this.addr() + offset)
                 );
-                let body = e.call(COLLISION_OBJECT, &args![body]).u32();
+                let body = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0062_0b80,
+                    crate::dispatch::scene::word_8(e, crate::word_as(body))
+                );
                 let body = e.call(BODY_LOOKUP, &args![body]).u32();
                 e.call(TRANSFORM_POINT, &args![transform, body + addend]);
             }
@@ -310,13 +332,32 @@ pub fn loaded_area_bound_find_warp_location(
 pub fn fn_00629930(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
     e.with_stack(0x40, |e, stack| {
         let base = stack.addr();
-        e.call(SHAPE_POINT_CHECK, &args![this, base + 0x20, other]);
-        e.call(
-            SHAPE_POINT_CHECK,
-            &args![other, base + 0x10, this.addr() + 0x10],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8a60,
+            crate::cell_refs::tes_p2::fn_00458a60(
+                e,
+                crate::word_as(this),
+                crate::word_as(base + 0x20),
+                crate::word_as(other)
+            )
+        );
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8a60,
+            crate::cell_refs::tes_p2::fn_00458a60(
+                e,
+                crate::word_as(other),
+                crate::word_as(base + 0x10),
+                crate::word_as(this.addr() + 0x10)
+            )
         );
         e.call(SHAPE_COMBINE, &args![base, base + 0x20, base + 0x10]);
-        e.call(SHAPE_TEST, &args![base, 7u32]).u32()
+        u32::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8990,
+            crate::cell_refs::tes_p2::fn_00458990(e, crate::word_as(base), 7u32)
+        ))
     })
 }
 
@@ -368,7 +409,11 @@ pub fn fn_00629a20(e: &mut Engine, this: Ptr, size: i32) {
 pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0062_9e50, fn_00629e50(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -398,7 +443,16 @@ pub fn fn_00629ad0(e: &mut Engine, this: Ptr, allocator: Ptr, value: Ptr) {
     let capacity = e.call(ARRAY_CAPACITY, &args![this]).u32();
     let count = e.mem.u32(this.addr() + 4);
     if count == capacity {
-        e.call(ARRAY_GROW, &args![allocator, this, 4u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_0940,
+            crate::havok::world::reserve_more(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(this),
+                crate::word_as(4u32)
+            )
+        );
     }
     let destination = e
         .mem
@@ -414,7 +468,11 @@ pub fn fn_00629ad0(e: &mut Engine, this: Ptr, allocator: Ptr, value: Ptr) {
 /// of `00629b40` is not modeled, as in its translation.
 pub fn fn_00629b40(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x0062_a080, fn_0062a080(e, this));
-    e.call(BASE_RELEASE, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00629ba0
@@ -428,7 +486,16 @@ pub fn fn_00629ba0(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     let table = e.call(BUCKETS_ALLOCATE, &args![bytes]).u32();
     e.mem.set_u32(this.addr() + 8, table);
     let clear_bytes = e.mem.u32(this.addr() + 4).wrapping_mul(4);
-    e.call(MEMORY_CLEAR, &args![table, 0u32, clear_bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(table),
+            crate::word_as(0u32),
+            crate::word_as(clear_bytes)
+        )
+    );
     this
 }
 
@@ -534,7 +601,15 @@ pub fn fn_00629eb0(e: &mut Engine, this: Ptr) {
 /// frees it through the map's item manager at +0xc.
 pub fn ni_t_map_delete_item(e: &mut Engine, this: Ptr, item: Ptr) {
     e.mem.set_u16(item.addr() + 8, 0);
-    e.call(MAP_ITEM_FREE, &args![this.addr() + 0xc, item]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_8310,
+        crate::pathing::search::free_item(
+            e,
+            crate::word_as(this.addr() + 0xc),
+            crate::word_as(item)
+        )
+    );
 }
 
 // Typed from 00629f10
@@ -569,7 +644,17 @@ pub fn fn_00629f70(e: &mut Engine, this: Ptr, allocator: Ptr, required: i32) {
         } else {
             required
         };
-        e.call(ARRAY_RESERVE, &args![allocator, this, target, 4u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_08c0,
+            crate::havok::world::reserve(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(this),
+                crate::word_as(target),
+                crate::word_as(4u32)
+            )
+        );
     }
 }
 
@@ -577,7 +662,11 @@ pub fn fn_00629f70(e: &mut Engine, this: Ptr, allocator: Ptr, required: i32) {
 /// Constructs a simple pointer array with zero initial size.
 pub fn fn_00629fd0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), SIMPLE_ARRAY_VTABLE);
-    e.call(SIMPLE_ARRAY_INIT, &args![this, 0u32, 0u32]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -585,7 +674,11 @@ pub fn fn_00629fd0(e: &mut Engine, this: Ptr) -> Ptr {
 /// Destroys the simple pointer array's contents.
 pub fn fn_0062a000(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SIMPLE_ARRAY_VTABLE);
-    e.call(SIMPLE_ARRAY_RELEASE, &args![this, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 0062a020
@@ -593,17 +686,24 @@ pub fn fn_0062a000(e: &mut Engine, this: Ptr) {
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0062_9eb0, fn_00629eb0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 0062a050
-/// Scalar deleting destructor of `BSSimpleArray<bhkRigidBody *,1024>` (Xbox PDB).
 pub fn bs_simple_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0062_a000, fn_0062a000(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

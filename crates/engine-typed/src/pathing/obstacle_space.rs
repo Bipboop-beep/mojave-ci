@@ -20,7 +20,6 @@ const NAVMESH_HOLDER_ARRAY_ADD: u32 = 0x0042_f850;
 const NAVMESH_HOLDER_DTOR: u32 = 0x0042_fa40;
 const GET_WORD_AT_8: u32 = 0x0062_0b80;
 const BOX_OVERLAP: u32 = 0x006d_93d0;
-const TES_GET_CURRENT_CELL: u32 = 0x0045_7070;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
 const WORLD_SPACE_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 const CELL_IS_IN_STATE_SIX: u32 = 0x0045_0ff0;
@@ -32,7 +31,6 @@ const TRANSFORM_FROM_HAVOK: u32 = 0x0062_4ad0;
 const RIGID_BODY_GET_AABB_LOCAL: u32 = 0x00c8_d390;
 const MATRIX_TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 const AABB_DEFAULT: u32 = 0x0043_7c10;
-const HK_VECTOR_TO_POINT3: u32 = 0x0045_8620;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const POINT3_UNIT_CROSS: u32 = 0x0053_d1a0;
 const POINT3_CROSS: u32 = 0x004b_3800;
@@ -156,7 +154,11 @@ fn grow_bounds(e: &mut Engine, minimum: u32, maximum: u32, corners: u32) {
 pub fn get_cell_list_for_obstacle(e: &mut Engine, obstacle: u32, cells: u32) -> bool {
     e.call(ARRAY_CLEAR, &args![cells, 0u32]);
     let tes = e.global::<u32>(TES_POINTER);
-    let current = e.call(TES_GET_CURRENT_CELL, &args![tes]).u32();
+    let current = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_7070,
+        crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
+    );
     if current == 0 {
         return false;
     }
@@ -411,8 +413,20 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, lower));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, upper));
-        e.call(HK_VECTOR_TO_POINT3, &args![lower, aabb]);
-        e.call(HK_VECTOR_TO_POINT3, &args![upper, aabb + 0x10]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(lower), crate::word_as(aabb))
+        );
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(upper),
+                crate::word_as(aabb + 0x10)
+            )
+        );
         copy_point(e, center, transform_translation);
 
         e.call(

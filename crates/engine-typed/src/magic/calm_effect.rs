@@ -13,21 +13,11 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, AbiFn, Engine};
 
-/// `operator new` (`00401000`, cdecl: size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `0080a900` (thiscall on a new 0x4c-byte block: caster, spell, effect item; unnamed):
 /// the `CalmEffect` constructor `Copy` uses.
 const CONSTRUCTOR: u32 = 0x0080_a900;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`).
-const MAGIC_TARGET_GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `00493bb0` (thiscall on the actor, `AL`; unnamed, `animation`).
-const ACTOR_TEST: u32 = 0x0049_3bb0;
-/// `00495460` (thiscall on the effect, returns `ST0`; unnamed): its magnitude.
-const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
-/// `0087f9f0` (thiscall on the actor, returns `AX`; unnamed, `actor`): its level.
-const ACTOR_LEVEL: u32 = 0x0087_f9f0;
 /// `MagicFormulas::CheckTargetLevelMagnitude` (`006494d0`, cdecl: level, magnitude).
 const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
 /// `ValueModifierEffect::Start` (`0082c000`).
@@ -38,30 +28,29 @@ const VALUE_MODIFIER_EFFECT_UPDATE: u32 = 0x0082_c660;
 const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 /// `CombatController::StartCalmed` (`009807d0`).
 const COMBAT_CONTROLLER_START_CALMED: u32 = 0x0098_07d0;
-/// `0047c850` (thiscall on the combat controller, `AL`; unnamed).
-const COMBAT_CONTROLLER_TEST: u32 = 0x0047_c850;
-/// `00483710` (thiscall on the combat controller; unnamed).
-const COMBAT_CONTROLLER_END: u32 = 0x0048_3710;
-/// `ActiveEffect::Dispel` (`00804210`, thiscall: one byte).
-const ACTIVE_EFFECT_DISPEL: u32 = 0x0080_4210;
 
 /// The effect's target as an actor (`00822b40` of `0059bb30`), null without a target.
-fn target_actor(e: &mut Engine, this: u32) -> u32 {
+pub(super) fn target_actor(e: &mut Engine, this: u32) -> u32 {
     if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
         0
     } else {
         let target = e.call(EFFECT_TARGET, &args![this]).u32();
-        e.call(MAGIC_TARGET_GET_TARGET_AS_ACTOR, &args![target])
-            .u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     }
 }
 
 // Typed from 0080a930
-/// `CalmEffect::Copy` (Xbox PDB): a new 0x4c-byte effect (`operator new`, then `0080a900`
-/// with the caster +0x28, spell +8 and effect item +0xc; null when the allocation fails),
-/// given this effect's data through `CopyData` (slot +0x44); returns it.
 pub fn calm_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x4cu32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     let copy = if block == 0 {
         0
     } else {
@@ -77,33 +66,46 @@ pub fn calm_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0080a9e0
-/// `CalmEffect::CheckTarget` (Xbox PDB): true for a target actor whose slots +0x22c (with
-/// 0) and +0x2e8 are false, `00493bb0` true, and `CheckTargetLevelMagnitude` accepts its
-/// level (`0087f9f0`) for the effect's magnitude (`00495460`, stored as a `float`).
 pub fn calm_effect_check_target(e: &mut Engine, this: Ptr, target: u32) -> bool {
     let actor = if target == 0 {
         0
     } else {
-        e.call(MAGIC_TARGET_GET_TARGET_AS_ACTOR, &args![target])
-            .u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     };
     if actor == 0
         || e.vcall(actor, 0x22c, &args![0u32]).bool()
         || e.vcall(actor, 0x2e8, &[]).bool()
-        || !e.call(ACTOR_TEST, &args![actor]).bool()
+        || !(engine_core::typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0049_3bb0,
+            crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
+        ) != 0)
     {
         return false;
     }
-    let magnitude = e.call(EFFECT_MAGNITUDE, &args![this]).f64();
+    let magnitude = f64::from(engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0049_5460,
+        crate::animation::transform::scale_of(e, crate::word_as(this))
+    ));
     let magnitude = x87_store32(magnitude);
-    let level = u32::from(e.call(ACTOR_LEVEL, &args![actor]).u16());
+    let level = u32::from(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f9f0,
+            crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(actor))
+        ))
+        .u16(),
+    );
     e.call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
         .bool()
 }
 
 // Typed from 0080aa90
-/// `CalmEffect::Start` (Xbox PDB): `ValueModifierEffect::Start`, then the target actor's
-/// combat controller (slot +0x428), when it has one, starts being calmed.
 pub fn calm_effect_start(e: &mut Engine, this: Ptr) {
     e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
     let actor = target_actor(e, this.addr());
@@ -114,10 +116,6 @@ pub fn calm_effect_start(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0080ab10
-/// `CalmEffect::Update` (Xbox PDB): `ValueModifierEffect::Update` with `seconds` (`FLD`/
-/// `FSTP`: a signalling NaN arrives quiet); then, for a target actor, the effect is
-/// dispelled when its slot +0x22c (with 0) or +0x2e8 is true, or when its combat
-/// controller (slot +0x428) says no through `0047c850` (true without a controller).
 pub fn calm_effect_update(e: &mut Engine, this: Ptr, seconds: f32) {
     e.call(
         VALUE_MODIFIER_EFFECT_UPDATE,
@@ -129,25 +127,35 @@ pub fn calm_effect_update(e: &mut Engine, this: Ptr, seconds: f32) {
     }
     let calm = if actor != 0 && e.vcall(actor, 0x428, &[]).u32() != 0 {
         let controller = e.vcall(actor, 0x428, &[]).u32();
-        e.call(COMBAT_CONTROLLER_TEST, &args![controller]).u8()
+        u8::from(engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x0047_c850,
+            crate::draw::shapes::answers_false(e, crate::word_as(controller))
+        ))
     } else {
         1
     };
     if e.vcall(actor, 0x22c, &args![0u32]).bool() || e.vcall(actor, 0x2e8, &[]).bool() || calm == 0
     {
-        e.call(ACTIVE_EFFECT_DISPEL, &args![this, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0080_4210,
+            crate::magic::active_effect::active_effect_dispel(e, crate::word_as(this), false)
+        );
     }
 }
 
 // Typed from 0080abf0
-/// `CalmEffect::Finish` (Xbox PDB): `ValueModifierEffect::Finish`, then `00483710` on the
-/// target actor's combat controller (slot +0x428) when it has one.
 pub fn calm_effect_finish(e: &mut Engine, this: Ptr) {
     e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
     let actor = target_actor(e, this.addr());
     if actor != 0 && e.vcall(actor, 0x428, &[]).u32() != 0 {
         let controller = e.vcall(actor, 0x428, &[]).u32();
-        e.call(COMBAT_CONTROLLER_END, &args![controller]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(controller))
+        );
     }
 }
 

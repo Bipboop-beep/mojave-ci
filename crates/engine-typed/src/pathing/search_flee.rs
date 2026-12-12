@@ -95,8 +95,6 @@ const NORMALIZE: u32 = 0x004a_0c10;
 /// The triangle flag of a door, and the one the radius test checks.
 const TRIANGLE_DOOR_FLAG: u32 = 0x1000;
 const TRIANGLE_BLOCKED_FLAG: u32 = 0x10;
-/// `0073cb80(request)`: `bCantOpenDoors` (`+0x98`).
-const REQUEST_CANT_OPEN_DOORS: u32 = 0x0073_cb80;
 /// `NavMesh::GetClosedDoorInfoForTriangle` (`00699af0`).
 const GET_DOOR_INFO: u32 = 0x0069_9af0;
 /// `004839c0(form id)` (cdecl): the form, or 0.
@@ -394,7 +392,12 @@ fn door_cost(e: &mut Engine, request: Ptr, mesh: u32, triangle: u32, l: &Locals)
     ) {
         return Some(cost);
     }
-    if e.call(REQUEST_CANT_OPEN_DOORS, &args![request]).bool() {
+    if (typed_call!(
+        crate::interface::FAMILY,
+        0x0073_cb80,
+        crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(request))
+    ) != 0)
+    {
         return None;
     }
     let info = e.call(GET_DOOR_INFO, &args![mesh, triangle]).u32();

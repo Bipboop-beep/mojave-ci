@@ -24,10 +24,6 @@ const CHILDREN_COUNT: u32 = 0xa8;
 const CHILDREN_GROW_BY: u32 = 0xaa;
 /// An object's parent (+0x18).
 const PARENT: u32 = 0x18;
-/// The array's resize (`0060bef0`, the new capacity), store at an index (`004b0310`, the index and
-/// the address of the pointer) and remove (`00869260`, the word that gets the pointer and the index).
-const ARRAY_SET_SIZE: u32 = 0x0060_bef0;
-const ARRAY_REMOVE_AT: u32 = 0x0086_9260;
 /// The node's slots: the detach that hands the child back (+0xe4), the one by index (+0xec), the
 /// store at an index (+0xf4).
 const SLOT_DETACH_CHILD_OUT: u32 = 0xe4;
@@ -68,9 +64,14 @@ fn attach_parent(e: &mut Engine, child: u32, node: Ptr) {
 fn grow_for(e: &mut Engine, node: u32, at: u32) {
     if at >= u32::from(e.mem.u16(node + CHILDREN_CAPACITY)) {
         let grow_by = u32::from(e.mem.u16(node + CHILDREN_GROW_BY));
-        e.call(
-            ARRAY_SET_SIZE,
-            &args![node + CHILDREN, grow_by.wrapping_add(at)],
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_bef0,
+            crate::scripts::quest::fn_0060bef0(
+                e,
+                crate::word_as(node + CHILDREN),
+                crate::word_as(grow_by.wrapping_add(at))
+            )
         );
     }
 }
@@ -138,7 +139,16 @@ fn remove_at(e: &mut Engine, node: u32, index: u32, held: u32, child: u32) {
         let slot = slot.addr();
         e.mem.set_u32(slot, held);
         e.mem.set_u32(child + PARENT, 0);
-        e.call(ARRAY_REMOVE_AT, &args![node + CHILDREN, slot, index]);
+        typed_call!(
+            crate::garbage::FAMILY,
+            0x0086_9260,
+            crate::garbage::collector::ni_t_array_ni_pointer_ni_av_object_remove_at(
+                e,
+                crate::word_as(node + CHILDREN),
+                crate::word_as(slot),
+                crate::word_as(index)
+            )
+        );
         let removed = e.mem.u32(slot);
         if removed != 0 {
             release(e, removed);
@@ -215,7 +225,15 @@ pub fn add_first_empty(e: &mut Engine, this: Ptr, element: Ptr) -> u32 {
     let size = u32::from(size);
     if size >= u32::from(e.mem.u16(array + (CHILDREN_CAPACITY - CHILDREN))) {
         let grow_by = u32::from(e.mem.u16(array + (CHILDREN_GROW_BY - CHILDREN)));
-        e.call(ARRAY_SET_SIZE, &args![array, grow_by.wrapping_add(size)]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_bef0,
+            crate::scripts::quest::fn_0060bef0(
+                e,
+                crate::word_as(array),
+                crate::word_as(grow_by.wrapping_add(size))
+            )
+        );
     }
     typed_call!(
         scene::FAMILY,

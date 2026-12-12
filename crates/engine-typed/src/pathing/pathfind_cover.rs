@@ -62,8 +62,6 @@ const CELL_GET_LAND_HEIGHT: u32 = 0x0055_47c0;
 /// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
 /// whether it found one.
 const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
-/// `ECX` = the holder (a `NiPointer` to a navmesh): the navmesh pointer it holds.
-const NAV_HOLDER_GET: u32 = 0x0045_8b50;
 /// `ECX` = the search `fn_006d34d0` runs: constructor.
 const RANDOM_POINT_SEARCH_CONSTRUCT: u32 = 0x006a_8a80;
 /// `ECX` = the same search: destructor.
@@ -365,7 +363,11 @@ pub fn fn_006d34d0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) -> bo
             return false;
         }
         let start = at(-0x4c);
-        let navmesh = e.call(NAV_HOLDER_GET, &args![holder]).u32();
+        let navmesh = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(holder))
+        );
         e.mem.set_u32(start, navmesh);
         let start_triangle = e.mem.u16(triangle);
         e.mem.set_u16(start + 4, start_triangle);

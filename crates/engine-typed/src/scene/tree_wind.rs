@@ -24,8 +24,6 @@ const TIMER: u32 = 0x011f_6394;
 const CANOPY_SHADOW_GRASS: u32 = 0x011d_5d4c;
 const SHADER_CANOPY_SHADOW_GRASS: u32 = 0x011a_dce0;
 const SHADER_CANOPY_SHADOW_SCALE: u32 = 0x011f_d890;
-/// `Sky`'s wind speed and its fog property.
-const SKY_WIND_SPEED: u32 = 0x0045_36e0;
 const SKY_FOG: u32 = 0x0045_0570;
 
 /// The time SpeedTree's clock is given, each wind matrix's phase, and the wind speed of the last
@@ -180,7 +178,11 @@ fn update_from_sky(e: &mut Engine) {
         0.0
     } else {
         let sky = sky(e);
-        f32::from_bits(x87_store32(e.call(SKY_WIND_SPEED, &args![sky]).f64()))
+        f32::from_bits(x87_store32(f64::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_36e0,
+            crate::cell_refs::tes::fn_004536e0(e, crate::word_as(sky))
+        ))))
     };
     let this = manager(e);
     e.set(this, BSTreeManager::fWindSpeed, speed);

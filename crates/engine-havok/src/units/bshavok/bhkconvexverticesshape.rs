@@ -241,7 +241,7 @@ pub fn fn_00ccdd00(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00ccdc40(e, Ptr::new(block))
+    e.call(0x00cc_dc40, &engine_core::args![Ptr::<()>::new(block)]).ptr()
 }
 
 // Translated from 00ccdd70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -258,7 +258,7 @@ pub fn bhk_convex_vertices_shape_copy_members(
     let cinfo = cinfo_of(e, this);
     let scale = f32::from_bits(x87_quiet_bits(e.mem.u32(process + 0x10)));
     if scale != 1.0 {
-        fn_00ccdc90(e, Ptr::new(cinfo), scale);
+        e.call(0x00cc_dc90, &engine_core::args![Ptr::<()>::new(cinfo), scale]);
     }
     e.call(SHAPE_COPY_MEMBERS, &args![this, source, process]);
 }
@@ -292,7 +292,7 @@ pub fn bhk_convex_vertices_shape_load_binary(e: &mut Engine, this: Ptr, stream: 
 pub fn bhk_convex_vertices_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let old = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let clone = fn_00ccdd00(e);
+    let clone = e.call(0x00cc_dd00, &[]).ptr();
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
     e.call(CLONE_UNLOCK, &args![]);
     leave_scope(e, old);
@@ -425,7 +425,7 @@ pub fn bhk_convex_vertices_shape_create_cinfo(e: &mut Engine, this: Ptr, created
         }
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if e.mem.u32(this.addr() + 8) != 0 {
-            bhk_convex_vertices_shape_copy_cinfo(e, this, cinfo);
+            e.call(0x00cc_e010, &engine_core::args![this, cinfo]);
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);
@@ -551,14 +551,14 @@ pub fn bhk_convex_vertices_shape_build_display_geometry(
         e.mem.set_u32(view, target);
         e.mem.set_u32(view + 4, size);
         e.mem.set_u32(view + 8, 0x10);
-        fn_00cce5e0(e, Ptr::new(geometry));
+        e.call(0x00cc_e5e0, &engine_core::args![Ptr::<()>::new(geometry)]);
         e.call(CREATE_CONVEX_GEOMETRY, &args![view, geometry]);
         e.vcall(
             this.addr(),
             0xdc,
             &args![parent, geometry, extra, GEOMETRY_NAME],
         );
-        hk_geometry_destructor(e, Ptr::new(geometry));
+        e.call(0x00cc_e530, &engine_core::args![Ptr::<()>::new(geometry)]);
         release_array(e, copy);
         release_array(e, scratch);
     });
@@ -575,7 +575,7 @@ pub fn bhk_convex_vertices_shape_kill_cinfo(e: &mut Engine, this: Ptr, kill: u32
     if kill as u8 != 0 {
         let cinfo = e.mem.u32(this.addr() + 0xc);
         if cinfo != 0 {
-            fn_00cce290(e, Ptr::new(cinfo));
+            e.call(0x00cc_e290, &engine_core::args![Ptr::<()>::new(cinfo)]);
             e.call(POOL_RELEASE, &args![POOL, cinfo]);
         }
         e.mem.set_u32(this.addr() + 0xc, 0);

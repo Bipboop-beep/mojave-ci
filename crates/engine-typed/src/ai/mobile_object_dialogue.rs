@@ -155,7 +155,7 @@ fn word_at_20(e: &mut Engine, this: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this))
 }
 
-fn item_of(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn item_of(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
 }
 
@@ -323,12 +323,24 @@ pub fn voice_update(
                             release(e, created);
                         });
                     }
-                    let manager = e.call(0x00ad_9060, &[]).u32();
+                    let manager = typed_call!(
+                        crate::audio::FAMILY,
+                        0x00ad_9060,
+                        crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+                    )
+                    .addr();
                     let actor_id = form_id(e, this);
                     let handle_id = word_at_0(e, sound_handle);
-                    e.call(
+                    typed_call!(
+                        crate::audio::FAMILY,
                         0x00ad_bfd0,
-                        &args![manager, handle_id, 0x0093_5cc0u32, actor_id],
+                        crate::audio::bsaudiomanager::bs_audio_manager_set_completion_callback(
+                            e,
+                            crate::word_as(manager),
+                            crate::word_as(handle_id),
+                            0x0093_5cc0u32,
+                            crate::word_as(actor_id)
+                        )
                     );
                     play_voice = false;
                     set_byte(e, this, SOUND_FILE_DONE, 0);
@@ -382,12 +394,24 @@ pub fn voice_update(
                     )
                     .f64();
                 let volume = stored(volume);
-                let manager = e.call(0x00ad_9060, &[]).u32();
+                let manager = typed_call!(
+                    crate::audio::FAMILY,
+                    0x00ad_9060,
+                    crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+                )
+                .addr();
                 let actor_id = form_id(e, this);
                 let handle_id = word_at_0(e, voice_handle);
-                e.call(
+                typed_call!(
+                    crate::audio::FAMILY,
                     0x00ad_bfd0,
-                    &args![manager, handle_id, 0x0093_5d90u32, actor_id],
+                    crate::audio::bsaudiomanager::bs_audio_manager_set_completion_callback(
+                        e,
+                        crate::word_as(manager),
+                        crate::word_as(handle_id),
+                        0x0093_5d90u32,
+                        crate::word_as(actor_id)
+                    )
                 );
                 set_byte(e, this, VOICE_FILE_DONE, 0);
                 let process = process_of(e, this);
@@ -556,7 +580,16 @@ fn end_cast(e: &mut Engine, conversation: u32) {
                 extra_data::more_setters::remove_talking_actor(e, extras)
             );
         }
-        e.call(0x0096_d470, &args![PROCESS_LISTS, reference, 0u32]);
+        typed_call!(
+            FAMILY,
+            0x0096_d470,
+            super::process_lists::remove_reference(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(reference),
+                0u32
+            )
+        );
         typed_call!(
             FAMILY,
             0x0096_e870,
@@ -755,7 +788,16 @@ pub fn start_conversation(
         );
         let process = e.mem.u32(this.wrapping_add(PROCESS));
         e.vcall(process, 0x214, &[]);
-        if target != e.mem.u32(PLAYER) && !e.call(0x0083_b9a0, &args![conversation]).bool() {
+        if target != e.mem.u32(PLAYER)
+            && !typed_call!(
+                crate::interface::FAMILY,
+                0x0083_b9a0,
+                crate::interface::conversation::conversation_first_item(
+                    e,
+                    crate::word_as(conversation)
+                )
+            )
+        {
             return false;
         }
         let process = process_of(e, this);
@@ -897,7 +939,16 @@ pub fn start_package_dialogue(e: &mut Engine, this: Ptr, source: Ptr) -> bool {
     );
     let process = e.mem.u32(this.wrapping_add(PROCESS));
     e.vcall(process, 0x214, &[]);
-    if target != e.mem.u32(PLAYER) && !e.call(0x0083_b9a0, &args![conversation]).bool() {
+    if target != e.mem.u32(PLAYER)
+        && !typed_call!(
+            crate::interface::FAMILY,
+            0x0083_b9a0,
+            crate::interface::conversation::conversation_first_item(
+                e,
+                crate::word_as(conversation)
+            )
+        )
+    {
         return false;
     }
     if !typed_call!(
@@ -1375,8 +1426,22 @@ fn response_text(e: &mut Engine, response: u32) -> u32 {
 
 /// A dialogue item's current response's (`0083c820`) current response's text.
 fn item_text(e: &mut Engine, item: u32) -> u32 {
-    let first = e.call(0x0083_c820, &args![item]).u32();
-    let second = e.call(0x0083_c820, &args![first]).u32();
+    let first = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(item)
+        )
+    );
+    let second = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(first)
+        )
+    );
     response_text(e, second)
 }
 
@@ -1414,7 +1479,15 @@ pub fn sound_callback_finish(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(package.wrapping_add(0x90), value);
             if e.call(0x008c_dd90, &args![package]).u32() != 0 {
                 let item = e.call(0x008c_dd90, &args![package]).u32();
-                e.call(0x0083_c850, &args![item, 1u32]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0083_c850,
+                    crate::interface::dialogue_item::dialogue_item_run_result(
+                        e,
+                        crate::word_as(item),
+                        1u32
+                    )
+                );
             }
         }
         set_byte(e, this, VOICE_FILE_DONE, 1);
@@ -1527,7 +1600,14 @@ fn show_dialogue(e: &mut Engine, this: u32) {
         let item = e.vcall(process, 0x248, &[]).u32();
         face_action(e, this, face, node, amount);
         if item != 0 {
-            let response = e.call(0x0083_c820, &args![item]).u32();
+            let response = typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c820,
+                crate::interface::dialogue_item::dialogue_item_get_current_response(
+                    e,
+                    crate::word_as(item)
+                )
+            );
             let mut visible = subtitles_on(e) && response_text(e, response) != 0;
             if !visible {
                 visible = speaks(e, this);
@@ -1577,17 +1657,50 @@ fn show_conversation_item(e: &mut Engine, this: u32, package: u32) {
     let first = e.call(0x008d_80e0, &args![package]).u32();
     let second = e.call(0x009e_e040, &args![package]).u32();
     let player = e.mem.u32(PLAYER);
-    e.call(0x0096_7730, &args![player, second, first, package]);
+    typed_call!(
+        FAMILY,
+        0x0096_7730,
+        super::playercharacter_p3::player_character_check_for_closes_conversation(
+            e,
+            crate::word_as(player),
+            crate::word_as(second),
+            crate::word_as(first),
+            crate::word_as(package)
+        )
+    );
     let player = e.mem.u32(PLAYER);
     if package != e.mem.u32(player.wrapping_add(0x208)) && e.mem.u8(SHOW_DIALOGUE) == 0 {
         return;
     }
     let item = e.call(0x005e_3fc0, &args![package]).u32();
-    if item == 0 || e.call(0x0083_c820, &args![item]).u32() == 0 {
+    if item == 0
+        || typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c820,
+            crate::interface::dialogue_item::dialogue_item_get_current_response(
+                e,
+                crate::word_as(item)
+            )
+        ) == 0
+    {
         return;
     }
-    let response = e.call(0x0083_c820, &args![item]).u32();
-    if e.call(0x0083_c820, &args![response]).u32() != 0
+    let response = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(item)
+        )
+    );
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(response)
+        )
+    ) != 0
         && item_text(e, item) != 0
         && (subtitles_on(e) || speaks(e, this))
     {

@@ -55,9 +55,6 @@ const IS_3D: u32 = 0x00ae_9cf0;
 const IS_3D_OTHER: u32 = 0x00ae_9d10;
 /// `BSGameSound`'s after-play step.
 const AFTER_PLAY: u32 = 0x00ae_9af0;
-/// `BSAudioManager::QInstance` and the manager's volume scale for a sound type.
-const MANAGER_INSTANCE: u32 = 0x00ad_9060;
-const MANAGER_SCALE: u32 = 0x00ad_ac30;
 /// The `double` constants the volume reads: 0, 1, 100, the minimum volume, the decibel scale
 /// (`log10` to hundredths) and the reverb scale; and the `float` floor a quiet sound gets.
 const ZERO: u32 = 0x0101_2060;
@@ -599,9 +596,23 @@ pub fn set_volume(e: &mut Engine, this: Ptr, volume: f32) -> u8 {
     if f64::from(f32::from_bits(bits)) < double_at(e, ZERO) {
         bits = 0;
     }
-    let manager = e.call(MANAGER_INSTANCE, &[]).u32();
+    let manager = typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_9060,
+        crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+    )
+    .addr();
     let kind = field(e, this, SOUND_TYPE_FLAGS);
-    let scaled = e.call(MANAGER_SCALE, &[manager, bits, kind]).f64();
+    let scaled = f64::from(typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_ac30,
+        crate::audio::bsaudiomanager::fn_00adac30(
+            e,
+            crate::word_as(manager),
+            crate::word_as(bits),
+            crate::word_as(kind)
+        )
+    ));
     let mut bits = x87_quiet_bits(to_float(scaled).to_bits());
     let flags = state(e, this);
     let floor = x87_quiet_bits(e.mem.u32(FLOOR));

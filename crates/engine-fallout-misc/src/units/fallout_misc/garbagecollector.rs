@@ -618,11 +618,13 @@ pub fn garbage_collector_update(e: &mut Engine) {
         while remaining != 0 && budget != 0 {
             remaining -= 1;
             budget -= 1;
-            ni_t_array_ni_pointer_ni_av_object_remove_at(
-                e,
-                Ptr::new(ACTOR_3D_GARBAGE_FLAG_SET),
-                Ptr::new(released),
-                remaining,
+            e.call(
+                0x0086_9260,
+                &engine_core::args![
+                    Ptr::<()>::new(ACTOR_3D_GARBAGE_FLAG_SET),
+                    Ptr::<()>::new(released),
+                    remaining
+                ],
             );
             if e.call(0x0052_aa80, &args![released, 0u32]).bool() {
                 let object = e.mem.u32(released);
@@ -743,12 +745,16 @@ pub fn garbage_collector_clear_all(e: &mut Engine, try_lock: u8) {
     let saved_flag = e.mem.u8(flag_address);
     e.mem.set_u8(flag_address, 0);
 
-    if !fn_00869180(e, KIND_EFFECT) && e.call(0x0078_d1f0, &args![]).bool() {
+    if !e.call(0x0086_9180, &engine_core::args![KIND_EFFECT]).bool()
+        && e.call(0x0078_d1f0, &args![]).bool()
+    {
         e.call(0x004dffa0, &args![Ptr::<()>::new(EFFECT_GARBAGE_FLAG_SET)]);
         e.call(0x0045_2530, &args![]);
     }
 
-    if !fn_00869180(e, KIND_ANIM) && e.call(0x00868250, &args![Ptr::<()>::new(loader(e))]).bool() {
+    if !e.call(0x0086_9180, &engine_core::args![KIND_ANIM]).bool()
+        && e.call(0x00868250, &args![Ptr::<()>::new(loader(e))]).bool()
+    {
         let count = array_size(e, ANIM_GARBAGE);
         for index in 0..count {
             let animation = array_pointer_at(e, ANIM_GARBAGE, index);
@@ -761,7 +767,9 @@ pub fn garbage_collector_clear_all(e: &mut Engine, try_lock: u8) {
         e.call(0x004a_af10, &args![model_loader]);
     }
 
-    if !fn_00869180(e, KIND_BIPED) && e.call(0x00868250, &args![Ptr::<()>::new(loader(e))]).bool() {
+    if !e.call(0x0086_9180, &engine_core::args![KIND_BIPED]).bool()
+        && e.call(0x00868250, &args![Ptr::<()>::new(loader(e))]).bool()
+    {
         let count = array_size(e, BIPED_GARBAGE_FLAG_SET);
         for index in 0..count {
             let biped = array_pointer_at(e, BIPED_GARBAGE_FLAG_SET, index);
@@ -775,7 +783,10 @@ pub fn garbage_collector_clear_all(e: &mut Engine, try_lock: u8) {
         e.call(0x004a_af10, &args![model_loader]);
     }
 
-    if !fn_00869180(e, KIND_ACTOR_3D) {
+    if !e
+        .call(0x0086_9180, &engine_core::args![KIND_ACTOR_3D])
+        .bool()
+    {
         let mut index = 0;
         while index < array_size(e, ACTOR_3D_GARBAGE_FLAG_SET) {
             let slot = typed_call!(
@@ -795,7 +806,8 @@ pub fn garbage_collector_clear_all(e: &mut Engine, try_lock: u8) {
         );
     }
 
-    if !fn_00869180(e, KIND_OBJECT) && e.call(0x00868250, &args![Ptr::<()>::new(loader(e))]).bool()
+    if !e.call(0x0086_9180, &engine_core::args![KIND_OBJECT]).bool()
+        && e.call(0x00868250, &args![Ptr::<()>::new(loader(e))]).bool()
     {
         // Each destructor removes its reference from the array again.
         while array_size(e, OBJECT_GARBAGE_FLAG_SET) != 0 {
@@ -809,7 +821,10 @@ pub fn garbage_collector_clear_all(e: &mut Engine, try_lock: u8) {
         e.call(0x004a_af10, &args![model_loader]);
     }
 
-    if !fn_00869180(e, KIND_NAVMESH) {
+    if !e
+        .call(0x0086_9180, &engine_core::args![KIND_NAVMESH])
+        .bool()
+    {
         let mut index = 0;
         while index < simple_array_size(e, NAVMESH_GARBAGE_FLAG_SET) {
             let navmesh = array_pointer_at(e, NAVMESH_GARBAGE_FLAG_SET, index);

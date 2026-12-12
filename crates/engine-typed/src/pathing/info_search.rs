@@ -89,7 +89,6 @@ const DOOR_IS_MINIMAL_USE: u32 = 0x0051_8000;
 const DOOR_TEST: u32 = 0x0057_b4b0;
 const DOOR_TELEPORT: u32 = 0x0056_8e50;
 const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
-const GET_NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 const INFO_TEST: u32 = 0x0068_f320;
 const PLUS_4: u32 = 0x0071_7e50;
 const DEALLOCATE: u32 = 0x0040_1030;
@@ -777,7 +776,12 @@ fn add_door_connection(
         return;
     }
     let tes = e.global::<u32>(TES_SINGLETON);
-    let map = e.call(GET_NAV_MESH_INFO_MAP, &args![tes]).u32();
+    let map = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_af00,
+        crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+    )
+    .addr();
     let key = e.mem.u32(portal.wrapping_add(0xc));
     let other = typed_call!(
         FAMILY,

@@ -16,7 +16,6 @@ use engine_core::{args, typed_call, Engine};
 /// (`cdecl`: out, scale, vector), `004dfe30` adds (`thiscall`: out, other). No typed family
 /// holds them, so they stay calls by address.
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
-const POINT2_SCALE: u32 = 0x0053_2fd0;
 const POINT2_ADD: u32 = 0x004d_fe30;
 /// `004390c0`: whether two points are equal (`thiscall`, one word).
 const POINT_EQUALS: u32 = 0x0043_90c0;
@@ -144,7 +143,16 @@ pub fn segment_line_2d(
         let scaled_slot = frame.byte_add(0x18).cast::<Point2>();
         let point = frame.byte_add(0x3c).cast::<Point2>();
         e.call(POINT2_SUBTRACT, &args![d, direction, c]);
-        e.call(POINT2_SCALE, &args![scaled_slot, t, direction]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0053_2fd0,
+            crate::forms::fallout_shared::scale_four_into(
+                e,
+                crate::word_as(scaled_slot),
+                crate::word_as(t),
+                crate::word_as(direction)
+            )
+        );
         e.call(POINT2_ADD, &args![c, point, scaled_slot]);
         // FMUL; FCOMP 0.0; TEST AH,0x41; JNZ: the crossing point when the product is not above
         // zero (a NaN goes to the ends).

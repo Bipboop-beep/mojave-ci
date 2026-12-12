@@ -303,8 +303,6 @@ const MENU_REMOVE_FROM_XML_ARCHIVE: u32 = 0x00a1_ca20;
 const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_DESTRUCT: u32 = 0x00a1_c520;
-const MENU_SET_BYTE_1C: u32 = 0x0086_7a20;
-const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
 const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
@@ -316,7 +314,6 @@ const SOUND_LIST_CONSTRUCT: u32 = 0x0076_b930;
 const SOUND_LIST_DESTRUCT: u32 = 0x0076_b8a0;
 const WAYPOINTS_CONSTRUCT: u32 = 0x0071_9b80;
 const AUDIO: u32 = 0x011f_6d98;
-const AUDIO_GET_RADIO_VOLUME: u32 = 0x00ad_7ae0;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
@@ -326,10 +323,7 @@ const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const TALKING_ACTIVATOR_TEST: u32 = 0x004f_ee60;
-const CONVERSATION_DESTRUCT: u32 = 0x0083_b8d0;
-const ARRAY_SHRUNK_SIZE: u32 = 0x0086_9600;
 const ARRAY_MOVE: u32 = 0x0069_2480;
-const PLAYER_NOTE_AT: u32 = 0x0096_6bb0;
 const OBJECTIVE_SHOWN: u32 = 0x005a_5e70;
 const STATION_NAME: u32 = 0x0055_d520;
 const GET_RADIO_STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
@@ -546,7 +540,11 @@ pub fn map_menu_map_menu(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u32(at.wrapping_add(offset), 0);
     }
     let audio = e.mem.u32(AUDIO);
-    let volume = narrow(e.call(AUDIO_GET_RADIO_VOLUME, &args![audio]).f64());
+    let volume = narrow(f64::from(typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_7ae0,
+        crate::audio::bsaudio::bs_audio_get_radio_volume(e, crate::word_as(audio))
+    )));
     e.mem.set_f32(at.wrapping_add(0xc8), volume);
     for offset in [0xd0u32, NEXT_LOCAL_GRID, 0x114] {
         e.mem.set_u32(at.wrapping_add(offset), 0);
@@ -659,7 +657,11 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
         }
         return 0;
     }
-    e.call(MENU_SET_BYTE_1C, &args![menu]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_7a20,
+        crate::save::calendar::fn_00867a20(e, crate::word_as(menu))
+    );
     let menu = singleton(e);
     e.call(MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
     let menu = singleton(e);
@@ -762,7 +764,11 @@ pub fn fn_00796f90(e: &mut Engine, this: Ptr) -> bool {
 /// The `Conversation` deleting destructor: its destructor body, then the object freed when bit 0
 /// of `flags` is set. `this`.
 pub fn fn_00798450(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(CONVERSATION_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0083_b8d0,
+        crate::interface::conversation::fn_0083b8d0(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -791,7 +797,11 @@ pub fn map_menu_update_menu(e: &mut Engine) {
         let text = strings.addr();
         let date = text.wrapping_add(8);
         in_place::empty_string(e, text);
-        let hour = narrow(e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f64());
+        let hour = narrow(f64::from(typed_call!(
+            crate::save::FAMILY,
+            0x0086_7da0,
+            crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+        )));
         let whole = ftol2(e, f64::from(hour));
         let sixty: f64 = e.global(SIXTY_DOUBLE);
         // The fraction and the minutes stay on the x87 stack (its wide exponent) into `_ftol2`.
@@ -1236,7 +1246,11 @@ pub fn fn_007a1b10(e: &mut Engine, this: Ptr, index: u32, shrink: u8) {
             pathing::search::smoother_array_should_shrink(e, Ptr::new(at))
         );
     if shrinks {
-        let reserve = e.call(ARRAY_SHRUNK_SIZE, &args![at]).u32();
+        let reserve = typed_call!(
+            crate::misc_arrays::FAMILY,
+            0x0086_9600,
+            crate::misc_arrays::arrays::fn_00869600(e, crate::word_as(at))
+        );
         let buffer = e.vcall(at, ALLOCATE_SLOT, &args![reserve]).u32();
         let old = e.mem.u32(at.wrapping_add(4));
         e.call(ARRAY_MOVE, &args![at, buffer, old, index]);
@@ -1468,7 +1482,15 @@ pub fn map_menu_update_notes(e: &mut Engine, this: Ptr) {
         if index as i32 >= item_count(e, player.wrapping_add(PLAYER_NOTES)) as i32 {
             break;
         }
-        let note = e.call(PLAYER_NOTE_AT, &args![player, index]).u32();
+        let note = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_6bb0,
+            crate::ai::playercharacter_p3::fn_00966bb0(
+                e,
+                crate::word_as(player),
+                crate::word_as(index)
+            )
+        );
         let name = name_characters(e, note.wrapping_add(NOTE_NAME));
         let tile = typed_call!(
             super::FAMILY,

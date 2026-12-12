@@ -19,7 +19,6 @@ const REQUEST_COPY_TO: u32 = 0x006e_2750;
 const GET_TARGET: u32 = 0x0040_36b0;
 /// `00865df0` / `00864e0`: `SaveFormID_ov2` / `LoadFormID_ov2` (engine map).
 const SAVE_FORM: u32 = 0x0086_5df0;
-const LOAD_FORM_ID: u32 = 0x0086_48e0;
 /// `004839c0`: the form of a form id; `00ec43fb`: `__RTDynamicCast`.
 const LOOKUP_FORM: u32 = 0x0048_39c0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -119,7 +118,15 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingRequestSafeStraightLine>, buff
         0x006e_5f50,
         super::requests::opt_load(e, this.cast(), buffer)
     );
-    e.call(LOAD_FORM_ID, &args![buffer, this.addr() + 0xb8]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_48e0,
+        crate::save::load_game_buffer::load_form_id_into(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.addr() + 0xb8)
+        )
+    );
 }
 
 // Typed from 006e6140

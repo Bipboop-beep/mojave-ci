@@ -46,9 +46,6 @@ const SAVE_SIZE_LOG: u32 = 0x011d_e4e8;
 const SAVE_BYTES: u32 = 0x0085_79b0;
 const LOAD_BYTES: u32 = 0x0085_79e0;
 const LOG: u32 = 0x005b_5e40;
-/// The save buffer's write (address, size, 0) and read (address, size).
-const BUFFER_SAVE: u32 = 0x0086_5e50;
-const BUFFER_LOAD: u32 = 0x0086_4980;
 /// `operator new` and the location's and target's sizes.
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const LOCATION_SIZE: u32 = 0xc;
@@ -397,9 +394,16 @@ pub fn save_game(e: &mut Engine, this: u32, buffer: u32) {
     if !has_created_id(e, this) {
         return;
     }
-    e.call(
-        BUFFER_SAVE,
-        &args![buffer, at(this, SAVED_BYTES), 0xcu32, 0u32],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(at(this, SAVED_BYTES)),
+            0xcu32,
+            0u32
+        )
     );
     let location = e.mem.u32(at(this, LOCATION));
     let target = e.mem.u32(at(this, TARGET));
@@ -407,7 +411,17 @@ pub fn save_game(e: &mut Engine, this: u32, buffer: u32) {
     let parts = u8::from(location != 0) | u8::from(target != 0) << 1 | u8::from(data != 0) << 2;
     e.with_stack(4, |e, slot| {
         e.mem.set_u8(slot.addr(), parts);
-        e.call(BUFFER_SAVE, &args![buffer, slot, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(slot),
+                1u32,
+                0u32
+            )
+        );
     });
     let location = e.mem.u32(at(this, LOCATION));
     if location != 0 {
@@ -425,7 +439,17 @@ pub fn save_game(e: &mut Engine, this: u32, buffer: u32) {
     if data != 0 {
         e.vcall(data, SLOT_DATA_SAVE, &args![buffer]);
     }
-    e.call(BUFFER_SAVE, &args![buffer, at(this, PROCEDURE), 4u32, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(at(this, PROCEDURE)),
+            4u32,
+            0u32
+        )
+    );
 }
 
 /// The buffer's flag test for a package from a file (`00428110` or `0042ce30`, then `004280f0`, in
@@ -458,10 +482,28 @@ pub fn load_game(e: &mut Engine, this: u32, buffer: u32) {
         }
         return;
     }
-    e.call(BUFFER_LOAD, &args![buffer, at(this, SAVED_BYTES), 0xcu32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(at(this, SAVED_BYTES)),
+            0xcu32
+        )
+    );
     let parts = e.with_stack(4, |e, slot| {
         e.mem.set_u8(slot.addr(), 0);
-        e.call(BUFFER_LOAD, &args![buffer, slot, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(slot),
+                1u32
+            )
+        );
         e.mem.u8(slot.addr())
     });
     if parts & 1 != 0 {
@@ -482,7 +524,16 @@ pub fn load_game(e: &mut Engine, this: u32, buffer: u32) {
         let data = e.mem.u32(at(this, DATA));
         e.vcall(data, SLOT_DATA_LOAD, &args![buffer]);
     }
-    e.call(BUFFER_LOAD, &args![buffer, at(this, PROCEDURE), 4u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(at(this, PROCEDURE)),
+            4u32
+        )
+    );
 }
 
 // Typed from 00679a90

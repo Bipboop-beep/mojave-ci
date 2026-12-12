@@ -1146,7 +1146,10 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
                     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, 0x011df244u32));
                 actors = count;
                 e.with_stack(16, |e, descriptor| {
-                    fn_0087cf10(e, descriptor, 0x0087cfb0, 0x011df244, count);
+                    e.call(
+                        0x0087_cf10,
+                        &engine_core::args![descriptor, 0x0087cfb0u32, 0x011df244u32, count],
+                    );
                     e.call(0x00c44c90, &args![e.global::<u32>(0x01202df4), descriptor]);
                 });
                 e.call(0x008454f0, &args![0x011df244u32, 0u32]);
@@ -1156,11 +1159,14 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, 0x011df1c4u32)) != 0 {
                 e.with_stack(36, |e, array| {
                     e.call(0x0087_d1b0, &args![array]);
-                    fn_0087d030(e, array);
+                    e.call(0x0087_d030, &engine_core::args![array]);
                     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
                     nodes = count;
-                    let descriptor = Ptr::new(array.addr() + 20);
-                    fn_0087cf10(e, descriptor, 0x0087cf50, array.addr(), count);
+                    let descriptor: Ptr = Ptr::new(array.addr() + 20);
+                    e.call(
+                        0x0087_cf10,
+                        &engine_core::args![descriptor, 0x0087cf50u32, array.addr(), count],
+                    );
                     e.call(0x00c44c90, &args![e.global::<u32>(0x01202df4), descriptor]);
                     e.call(0x0087_d230, &args![array]);
                 });
@@ -1174,9 +1180,16 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
         }
         5 => {
             let object = e.mem.u32(task.addr() + 4);
-            let was_zero = fn_0087ce50(e, Ptr::new(object)) == e.global::<f64>(0x01012060);
+            let was_zero = e
+                .call(0x0087_ce50, &engine_core::args![Ptr::<()>::new(object)])
+                .f64()
+                == e.global::<f64>(0x01012060);
             e.call(0x005526f0, &args![object]);
-            if was_zero && fn_0087ce50(e, Ptr::new(object)) > e.global::<f64>(0x01012060) {
+            if was_zero
+                && e.call(0x0087_ce50, &engine_core::args![Ptr::<()>::new(object)])
+                    .f64()
+                    > e.global::<f64>(0x01012060)
+            {
                 let reference = e.call(0x0056f930, &args![object]).u32();
                 let cell = e
                     .call(0x00457070, &args![e.global::<u32>(0x011dea10)])
@@ -1239,7 +1252,7 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
                 let value = x87_quiet(e.mem.f32(data + 0x14));
                 e.call(0x0088fb00, &args![e.mem.u32(data), value, data, actor]);
             }
-            fn_0087cea0(e, Ptr::new(data));
+            e.call(0x0087_cea0, &engine_core::args![Ptr::<()>::new(data)]);
         }
         12 | 13 => {
             if tag == 12 {
@@ -1251,7 +1264,7 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
             let object = e.mem.u32(task.addr() + 4);
             let value = x87_quiet(e.mem.f32(task.addr() + 8));
             let flag = e.mem.u8(task.addr() + 12);
-            let collection = fn_0087ce70(e);
+            let collection: Ptr = e.call(0x0087_ce70, &[]).ptr();
             let iterator = e.call(0x004b9ba0, &args![collection]).u32();
             e.with_stack(12, |e, state| {
                 e.mem.set_u32(state.addr(), iterator);
@@ -1334,13 +1347,16 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
             if actor != 0 {
                 e.call(0x0089a760, &args![actor, data, 0u32]);
             }
-            fn_0087cea0(e, Ptr::new(data));
+            e.call(0x0087_cea0, &engine_core::args![Ptr::<()>::new(data)]);
         }
         18 => {
             let object = e.mem.u32(task.addr() + 4);
             if object != 0 {
                 let effect = e.call(0x0081b8e0, &args![object]).u32();
-                fn_0087ce80(e, Ptr::new(object), effect);
+                e.call(
+                    0x0087_ce80,
+                    &engine_core::args![Ptr::<()>::new(object), effect],
+                );
             }
         }
         19 => {
@@ -1533,7 +1549,7 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
                 let delta = e.call(0x00458b20, &[]).u32();
                 e.call(0x0080fb00, &args![controller, delta]);
                 e.call(0x005d10f0, &args![controller]);
-                fn_0087cee0(e, Ptr::new(controller));
+                e.call(0x0087_cee0, &engine_core::args![Ptr::<()>::new(controller)]);
                 e.call(0x00c6e030, &args![controller]);
             }
         }

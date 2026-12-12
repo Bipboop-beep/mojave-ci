@@ -411,7 +411,11 @@ pub fn refresh_after_life_state(e: &mut Engine, this: Ptr) {
     if object == 0 {
         return;
     }
-    e.call(0x00c9_bdf0, &args![object, 1.0f32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_bdf0,
+        crate::havok::blend_controller::fn_00c9bdf0(e, crate::word_as(object), 1.0f32)
+    );
     let face = typed_call!(FAMILY, 0x008a_dcb0, face_animation_data(e, Ptr::new(actor)));
     if face != 0 {
         e.vcall(face, 0xd8, &args![0u32, 0u32]);
@@ -433,7 +437,15 @@ pub fn refresh_after_life_state(e: &mut Engine, this: Ptr) {
             0x0045_43c0,
             game_update::cell_frame::cell_havok_world(e, cell)
         );
-        e.call(0x00c7_0c90, &args![controller, world]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_0c90,
+            crate::havok::character_controller::bhk_character_controller_set_world(
+                e,
+                crate::word_as(controller),
+                crate::word_as(world)
+            )
+        );
     }
     let ragdoll = e.mem.u32(actor.wrapping_add(RAGDOLL));
     if ragdoll != 0 {
@@ -914,7 +926,11 @@ pub fn move_group(
             leaf::point3_new(e, direction, second, first, 0u32)
         );
         let mut travelled = 0u32;
-        e.call(0x0096_a2d0, &args![list]);
+        typed_call!(
+            FAMILY,
+            0x0096_a2d0,
+            super::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
+        );
         e.mem.set_u32(leader_word, leader);
         e.call(0x005a_e3d0, &args![list, leader_word]);
         let mut node = list;
@@ -1037,9 +1053,26 @@ pub fn move_group(
             }
             if typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {
                 let queue = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-                e.call(0x0087_b650, &args![queue, actor, pos]);
+                typed_call!(
+                    crate::task_queue::FAMILY,
+                    0x0087_b650,
+                    crate::task_queue::interface::fn_0087b650(
+                        e,
+                        crate::word_as(queue),
+                        crate::word_as(actor),
+                        crate::word_as(pos)
+                    )
+                );
                 let queue = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-                e.call(0x0087_b190, &args![queue, actor]);
+                typed_call!(
+                    crate::task_queue::FAMILY,
+                    0x0087_b190,
+                    crate::task_queue::interface::fn_0087b190(
+                        e,
+                        crate::word_as(queue),
+                        crate::word_as(actor)
+                    )
+                );
             } else {
                 e.vcall(actor, 0x2a8, &args![pos]);
             }

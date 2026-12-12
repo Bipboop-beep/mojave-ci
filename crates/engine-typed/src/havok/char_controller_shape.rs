@@ -11,6 +11,8 @@
 //! destination's NaN winning, [`engine_core::sse`]); the radius moved through the x87 stack is
 //! quieted with [`x87_quiet_bits`].
 
+use super::blend_controller::enter_scope;
+use super::blend_controller::leave_scope;
 use engine_core::ptr::Ptr;
 use engine_core::sse::{add, sub};
 use engine_core::x87::x87_quiet_bits;
@@ -20,8 +22,6 @@ use super::FAMILY;
 
 /// The base constructor of the 0x10-byte serializable part (`00c87c30`).
 const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
-/// The memory router (`00c85750`, a family member).
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
 /// Constructor of the Havok convex vertices shape (`00d59bd0`, thiscall on the new block, three
 /// stack words: the strided vertices record, the plane equations array, the radius).
 const CONVEX_VERTICES_SHAPE_CONSTRUCT: u32 = 0x00d5_9bd0;
@@ -43,9 +43,6 @@ const CONVEX_VERTICES_COUNT: u32 = 0x0126_869c;
 const CHAR_CONTROLLER_SHAPE_RTTI: u32 = 0x0126_86e8;
 /// The size of the Havok shape `Init` allocates.
 const HAVOK_SHAPE_SIZE: u32 = 0x70;
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-
 layout! {
     /// `bhkCharControllerShape` (a `bhkConvexVerticesShape`, Xbox PDB, 0x14 bytes).
     pub struct BhkCharControllerShape: 0x14 {
@@ -72,22 +69,7 @@ layout! {
     }
 }
 
-/// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
 // Typed from 00cd7d10
-/// Takes `this` and two stack words, reads none of them and answers 0x70 (the size of the Havok
-/// shape [`bhk_char_controller_shape_init`] allocates). The engine map names it
-/// `hkpConvexVerticesShape::calcSizeForSpu`, a name taken from a vtable; unconfirmed.
 pub fn fn_00cd7d10(_e: &mut Engine, _this: Ptr, _unused_0: u32, _unused_1: u32) -> u32 {
     HAVOK_SHAPE_SIZE
 }
@@ -160,12 +142,6 @@ pub fn bhk_char_controller_shape_init(
 }
 
 // Typed from 00cd7e80
-/// Constructs the shape at `this` from a Cinfo (unconfirmed name; the Xbox PDB has a
-/// `bhkCharControllerShape(hkConvexVerticesShapeCinfo const&)` constructor): the base
-/// constructor (`00c87c30`), then each base class's vtable stored and its object counter
-/// raised (`012680f8`, `01268274`, `01268250`, `0126869c`), `+0xc` and `+0x10` cleared, the
-/// final vtable `010cb4ac`, [`bhk_char_controller_shape_init`] on the Cinfo and the counter
-/// `0126869c` raised once more. Answers `this`.
 pub fn fn_00cd7e80(
     e: &mut Engine,
     this: Ptr<BhkCharControllerShape>,

@@ -37,10 +37,18 @@ fn with_task_if_target(e: &mut Engine, this: Ptr<TaskQueueInterface>, object: Pt
     e.with_stack(0x20, |e, task| {
         e.mem.set_u32(task.addr(), 0x12);
         let target = e.call(0x0059_bb30, &args![object]).u32();
-        let actor = e.call(0x0082_2b40, &args![target]).u32();
+        let actor = typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        );
         if actor != 0 {
             let target = e.call(0x0059_bb30, &args![object]).u32();
-            let actor = e.call(0x0082_2b40, &args![target]).u32();
+            let actor = typed_call!(
+                crate::magic::FAMILY,
+                0x0082_2b40,
+                crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+            );
             if e.vcall(actor, 0x1d0, &[]).u32() == 0 {
                 return;
             }
@@ -51,7 +59,6 @@ fn with_task_if_target(e: &mut Engine, this: Ptr<TaskQueueInterface>, object: Pt
 }
 
 // Typed from 0087a670
-/// Initializes the two queues, makes the first active and clears the thread.
 pub fn fn_0087a670(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -73,8 +80,6 @@ pub fn fn_0087a890(e: &mut Engine, this: Ptr, argument: u32) -> u8 {
 }
 
 // Typed from 0087d160
-/// `TaskQueueInterface::QueueIfActive` (Xbox PDB): enqueues when active, otherwise executes
-/// synchronously.
 pub fn queue_if_active(e: &mut Engine, this: Ptr<TaskQueueInterface>, task: Ptr) {
     if e.global::<u8>(0x011a31f4) == 0 {
         e.call(0x0087_b990, &args![task]);
@@ -91,7 +96,6 @@ pub fn queue_if_active(e: &mut Engine, this: Ptr<TaskQueueInterface>, task: Ptr)
 }
 
 // Typed from 0087aa40
-/// `TaskQueueInterface::QueueWeaponFire` (Xbox PDB): packs tag 0x20 and dispatches the task.
 pub fn task_queue_interface_queue_weapon_fire(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -111,7 +115,6 @@ pub fn fn_0087aa90(e: &mut Engine, this: Ptr<TaskQueueInterface>) {
 }
 
 // Typed from 0087ac00
-/// `TaskQueueInterface::QueueNodeAttach` (Xbox PDB): packs tag 0x07 and dispatches the task.
 pub fn task_queue_interface_queue_node_attach(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -125,37 +128,50 @@ pub fn task_queue_interface_queue_node_attach(
         e.mem.set_u32(task.addr() + 8, argument_2.addr());
         e.mem.set_u8(task.addr() + 12, argument_3);
         e.mem.set_u8(task.addr() + 16, argument_4);
-        e.call(0x0040_f6e0, &args![argument_1]);
-        e.call(0x0040_f6e0, &args![argument_2]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_f6e0,
+            crate::dispatch::refs::add_reference(e, crate::word_as(argument_1))
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_f6e0,
+            crate::dispatch::refs::add_reference(e, crate::word_as(argument_2))
+        );
     });
 }
 
 // Typed from 0087ac60
-/// Packs tag 0x08 and dispatches the task. A null argument 1 suppresses all calls.
 pub fn fn_0087ac60(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: Ptr) {
     if argument_1.is_null() {
         return;
     }
     with_task(e, this, 0x8, |e, task| {
         e.mem.set_u32(task.addr() + 4, argument_1.addr());
-        e.call(0x0040_f6e0, &args![argument_1]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_f6e0,
+            crate::dispatch::refs::add_reference(e, crate::word_as(argument_1))
+        );
     });
 }
 
 // Typed from 0087acb0
-/// Packs tag 0x2F and dispatches the task. A null argument 1 suppresses all calls.
 pub fn fn_0087acb0(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: Ptr) {
     if argument_1.is_null() {
         return;
     }
     with_task(e, this, 0x2f, |e, task| {
         e.mem.set_u32(task.addr() + 4, argument_1.addr());
-        e.call(0x0040_f6e0, &args![argument_1]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_f6e0,
+            crate::dispatch::refs::add_reference(e, crate::word_as(argument_1))
+        );
     });
 }
 
 // Typed from 0087ad00
-/// Packs tag 0x09 and dispatches the task. A null argument 1 suppresses all calls.
 pub fn fn_0087ad00(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -168,24 +184,30 @@ pub fn fn_0087ad00(
     with_task(e, this, 0x9, |e, task| {
         e.mem.set_u32(task.addr() + 4, argument_1.addr());
         e.mem.set_u32(task.addr() + 8, argument_2);
-        e.call(0x0040_f6e0, &args![argument_1]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_f6e0,
+            crate::dispatch::refs::add_reference(e, crate::word_as(argument_1))
+        );
     });
 }
 
 // Typed from 0087ad50
-/// Packs tag 0x0A and dispatches the task. A null argument 1 suppresses all calls.
 pub fn fn_0087ad50(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: Ptr) {
     if argument_1.is_null() {
         return;
     }
     with_task(e, this, 0xa, |e, task| {
         e.mem.set_u32(task.addr() + 4, argument_1.addr());
-        e.call(0x0040_f6e0, &args![argument_1]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_f6e0,
+            crate::dispatch::refs::add_reference(e, crate::word_as(argument_1))
+        );
     });
 }
 
 // Typed from 0087ae10
-/// Packs tag 0x11 and dispatches the task. A null argument 2 suppresses all calls.
 pub fn fn_0087ae10(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -198,12 +220,15 @@ pub fn fn_0087ae10(
     with_task(e, this, 0x11, |e, task| {
         e.mem.set_u32(task.addr() + 4, argument_1);
         e.mem.set_u32(task.addr() + 8, argument_2.addr());
-        e.call(0x0087_adf0, &args![argument_2]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_adf0,
+            crate::task_queue::interface::fn_0087adf0(e, crate::word_as(argument_2))
+        );
     });
 }
 
 // Typed from 0087af50
-/// Packs tag 0x0D and dispatches the task. A null argument 1 suppresses all calls.
 pub fn fn_0087af50(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -222,7 +247,6 @@ pub fn fn_0087af50(
 }
 
 // Typed from 0087afa0
-/// Packs tag 0x30 and dispatches the task. A null argument 1 suppresses all calls.
 pub fn fn_0087afa0(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: Ptr, argument_2: u8) {
     if argument_1.is_null() {
         return;
@@ -234,8 +258,6 @@ pub fn fn_0087afa0(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: Pt
 }
 
 // Typed from 0087aff0
-/// `TaskQueueInterface::QueueActorKill` (Xbox PDB): packs tag 0x0E and dispatches the task.
-/// A null argument 1 suppresses all calls.
 pub fn task_queue_interface_queue_actor_kill(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -254,7 +276,6 @@ pub fn task_queue_interface_queue_actor_kill(
 }
 
 // Typed from 0087b040
-/// Packs tag 0x0F and dispatches the task. A null argument 1 suppresses all calls.
 pub fn fn_0087b040(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -273,8 +294,6 @@ pub fn fn_0087b040(
 }
 
 // Typed from 0087b090
-/// `TaskQueueInterface::QueueActorKnockExplosion` (Xbox PDB): packs tag 0x10 and dispatches the
-/// task. A null argument 1 suppresses all calls.
 pub fn task_queue_interface_queue_actor_knock_explosion(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -297,7 +316,6 @@ pub fn task_queue_interface_queue_actor_knock_explosion(
 }
 
 // Typed from 0087ada0
-/// Packs tag 0x0B and dispatches the task. A null argument 2 suppresses all calls.
 pub fn fn_0087ada0(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -317,12 +335,14 @@ pub fn fn_0087ada0(
 // Typed from 0087adf0
 /// Passes the embedded member at +0x60 to 0040b460 (cdecl).
 pub fn fn_0087adf0(e: &mut Engine, object: Ptr) {
-    e.call(0x0040_b460, &args![object.addr().wrapping_add(0x60)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_b460,
+        crate::dispatch::refs::increment(e, crate::word_as(object.addr().wrapping_add(0x60)))
+    );
 }
 
 // Typed from 0087ae60
-/// Queues tag 0x0C only for a nonnull object with virtual slot +0x220 returning a nonzero low
-/// byte. Upper return bytes do not affect the gate.
 pub fn fn_0087ae60(e: &mut Engine, this: Ptr<TaskQueueInterface>, object: Ptr) {
     if !object.is_null() && e.vcall(object.addr(), 0x220, &[]).u8() != 0 {
         with_task(e, this, 0x0c, |e, task| {
@@ -332,8 +352,6 @@ pub fn fn_0087ae60(e: &mut Engine, this: Ptr<TaskQueueInterface>, object: Ptr) {
 }
 
 // Typed from 0087aec0
-/// Queues tag 0x12 for a nonnull target with no actor, or with an actor whose virtual slot
-/// +0x1D0 returns nonzero. The second actor lookup is deliberately repeated rather than cached.
 pub fn fn_0087aec0(e: &mut Engine, this: Ptr<TaskQueueInterface>, object: Ptr) {
     if object.is_null() {
         return;
@@ -342,20 +360,21 @@ pub fn fn_0087aec0(e: &mut Engine, this: Ptr<TaskQueueInterface>, object: Ptr) {
 }
 
 // Typed from 0087b0f0
-/// Packs tag 0x13 and dispatches the task. A null argument 1 suppresses all calls.
 pub fn fn_0087b0f0(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: Ptr) {
     if argument_1.is_null() {
         return;
     }
-    e.call(0x0040_f6e0, &args![argument_1]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_f6e0,
+        crate::dispatch::refs::add_reference(e, crate::word_as(argument_1))
+    );
     with_task(e, this, 0x13, |e, task| {
         e.mem.set_u32(task.addr() + 4, argument_1.addr());
     });
 }
 
 // Typed from 0087b140
-/// `TaskQueueInterface::QueueHavokRemove` (Xbox PDB): packs tag 0x14 and dispatches the task.
-/// A null argument 1 suppresses all calls.
 pub fn task_queue_interface_queue_havok_remove(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -364,14 +383,17 @@ pub fn task_queue_interface_queue_havok_remove(
     if argument_1.is_null() {
         return;
     }
-    e.call(0x0040_f6e0, &args![argument_1]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_f6e0,
+        crate::dispatch::refs::add_reference(e, crate::word_as(argument_1))
+    );
     with_task(e, this, 0x14, |e, task| {
         e.mem.set_u32(task.addr() + 4, argument_1.addr());
     });
 }
 
 // Typed from 0087b190
-/// Packs tag 0x2C and dispatches the task. A null argument 1 suppresses all calls.
 pub fn fn_0087b190(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: Ptr) {
     if argument_1.is_null() {
         return;
@@ -382,8 +404,6 @@ pub fn fn_0087b190(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: Pt
 }
 
 // Typed from 0087b1e0
-/// `TaskQueueInterface::QueueHavokMotionChange` (Xbox PDB): packs tag 0x22 and dispatches the
-/// task. A null argument 1 suppresses all calls.
 pub fn task_queue_interface_queue_havok_motion_change(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -393,7 +413,11 @@ pub fn task_queue_interface_queue_havok_motion_change(
     if argument_1.is_null() {
         return;
     }
-    e.call(0x0040_f6e0, &args![argument_1]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_f6e0,
+        crate::dispatch::refs::add_reference(e, crate::word_as(argument_1))
+    );
     with_task(e, this, 0x22, |e, task| {
         e.mem.set_u32(task.addr() + 4, argument_1.addr());
         e.mem.set_u32(task.addr() + 8, argument_2);
@@ -417,8 +441,6 @@ pub fn fn_0087b270(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: u3
 }
 
 // Typed from 0087b300
-/// `TaskQueueInterface::QueueHavokAdjustForceAddCount` (Xbox PDB): packs tag 0x31 and dispatches
-/// the task.
 pub fn task_queue_interface_queue_havok_adjust_force_add_count(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -432,12 +454,15 @@ pub fn task_queue_interface_queue_havok_adjust_force_add_count(
         e.mem.set_u8(task.addr() + 8, argument_2);
         e.mem.set_u8(task.addr() + 12, argument_3);
         e.mem.set_u8(task.addr() + 16, argument_4);
-        e.call(0x0040_f6e0, &args![argument_1]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_f6e0,
+            crate::dispatch::refs::add_reference(e, crate::word_as(argument_1))
+        );
     });
 }
 
 // Typed from 0087b360
-/// `TaskQueueInterface::QueueAttachWeapon` (Xbox PDB): packs tag 0x15 and dispatches the task.
 pub fn task_queue_interface_queue_attach_weapon(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -465,7 +490,6 @@ pub fn fn_0087b3b0(
 }
 
 // Typed from 0087b400
-/// `TaskQueueInterface::QueueSet3DNull` (Xbox PDB): packs tag 0x17 and dispatches the task.
 pub fn task_queue_interface_queue_set_3d_null(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -477,7 +501,6 @@ pub fn task_queue_interface_queue_set_3d_null(
 }
 
 // Typed from 0087b440
-/// `TaskQueueInterface::QueueDismemberLimb` (Xbox PDB): packs tag 0x18 and dispatches the task.
 pub fn task_queue_interface_queue_dismember_limb(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -545,8 +568,6 @@ pub fn fn_0087b580(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: u3
 }
 
 // Typed from 0087b5c0
-/// `TaskQueueInterface::QueueCharacterReset3D` (Xbox PDB): packs tag 0x1D and dispatches the
-/// task.
 pub fn task_queue_interface_queue_character_reset_3d(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -558,7 +579,6 @@ pub fn task_queue_interface_queue_character_reset_3d(
 }
 
 // Typed from 0087b600
-/// `TaskQueueInterface::QueueSetOpenState` (Xbox PDB): packs tag 0x1E and dispatches the task.
 pub fn task_queue_interface_queue_set_open_state(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -574,7 +594,6 @@ pub fn task_queue_interface_queue_set_open_state(
 }
 
 // Typed from 0087b6b0
-/// TaskQueueInterface task producer (Xbox PDB); byte slots retain their low byte only.
 pub fn task_queue_interface_queue_actor_set_havok_weapon(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -588,7 +607,6 @@ pub fn task_queue_interface_queue_actor_set_havok_weapon(
 }
 
 // Typed from 0087b7c0
-/// TaskQueueInterface task producer (Xbox PDB); byte slots retain their low byte only.
 pub fn task_queue_interface_queue_actor_trigger_pain(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -604,7 +622,6 @@ pub fn task_queue_interface_queue_actor_trigger_pain(
 }
 
 // Typed from 0087b810
-/// TaskQueueInterface task producer (Xbox PDB); byte slots retain their low byte only.
 pub fn task_queue_interface_queue_actor_apply_critical_stage(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -616,7 +633,6 @@ pub fn task_queue_interface_queue_actor_apply_critical_stage(
 }
 
 // Typed from 0087b850
-/// TaskQueueInterface task producer (Xbox PDB); byte slots retain their low byte only.
 pub fn task_queue_interface_queue_actor_reset_loaded_anims(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -628,7 +644,6 @@ pub fn task_queue_interface_queue_actor_reset_loaded_anims(
 }
 
 // Typed from 0087b890
-/// TaskQueueInterface task producer (Xbox PDB); byte slots retain their low byte only.
 pub fn task_queue_interface_queue_delete_active_effect(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -640,15 +655,37 @@ pub fn task_queue_interface_queue_delete_active_effect(
 }
 
 // Typed from 0087ab50
-/// Appends a two-word entry when the global container is enabled. Reloads the indexed element
-/// before writing its second word, as the exe does.
 pub fn fn_0087ab50(e: &mut Engine, _unused_this: Ptr<TaskQueueInterface>, first: u32, second: u32) {
-    let enabled = e.call(0x0040_8d60, &args![0x011d_f214u32]).u32();
+    let enabled = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_8d60,
+        crate::game_update::readers::setting_byte(e, 0x011d_f214u32)
+    );
     if e.mem.u8(enabled) != 0 {
-        let index = e.call(0x0084_5460, &args![0x011d_f244u32]).u32();
-        let entry = e.call(0x0069_50d0, &args![0x011d_f244u32, index]).u32();
+        let index = typed_call!(
+            crate::save::FAMILY,
+            0x0084_5460,
+            crate::save::run_00845230::fn_00845460(e, engine_core::Ptr::new(0x011d_f244))
+        );
+        let entry = typed_call!(
+            crate::pathing::FAMILY,
+            0x0069_50d0,
+            crate::pathing::search::entry_8(
+                e,
+                engine_core::Ptr::new(0x011d_f244),
+                crate::word_as(index)
+            )
+        );
         e.mem.set_u32(entry, first);
-        let entry = e.call(0x0069_50d0, &args![0x011d_f244u32, index]).u32();
+        let entry = typed_call!(
+            crate::pathing::FAMILY,
+            0x0069_50d0,
+            crate::pathing::search::entry_8(
+                e,
+                engine_core::Ptr::new(0x011d_f244),
+                crate::word_as(index)
+            )
+        );
         e.mem.set_u32(entry.wrapping_add(4), second);
     }
 }
@@ -663,7 +700,6 @@ pub fn fn_0087b2b0(e: &mut Engine, this: Ptr<TaskQueueInterface>, argument_1: Pt
 }
 
 // Typed from 0087b650
-/// Packs a value and three x87-rounded vector components into the task record.
 pub fn fn_0087b650(e: &mut Engine, this: Ptr<TaskQueueInterface>, value: u32, vector: Ptr) {
     with_task(e, this, 0x21, |e, task| {
         e.mem.set_u32(task.addr() + 4, value);
@@ -675,7 +711,6 @@ pub fn fn_0087b650(e: &mut Engine, this: Ptr<TaskQueueInterface>, value: u32, ve
 }
 
 // Typed from 0087b700
-/// Packs a value and three x87-rounded vector components into the task record.
 pub fn fn_0087b700(e: &mut Engine, this: Ptr<TaskQueueInterface>, value: f32, vector: Ptr) {
     with_task(e, this, 0x24, |e, task| {
         e.mem.set_u32(task.addr() + 4, x87_quiet(value).to_bits());
@@ -687,7 +722,6 @@ pub fn fn_0087b700(e: &mut Engine, this: Ptr<TaskQueueInterface>, value: f32, ve
 }
 
 // Typed from 0087b760
-/// Packs a value and three x87-rounded vector components into the task record.
 pub fn task_queue_interface_queue_add_ripple(
     e: &mut Engine,
     this: Ptr<TaskQueueInterface>,
@@ -704,7 +738,6 @@ pub fn task_queue_interface_queue_add_ripple(
 }
 
 // Typed from 0087b8d0
-/// Allocates and initializes the global queue interface; allocation failure stores null.
 pub fn fn_0087b8d0(e: &mut Engine, first: Ptr, second: Ptr) {
     let storage = e
         .call(0x0040_1000, &args![0x10u32])
@@ -712,8 +745,17 @@ pub fn fn_0087b8d0(e: &mut Engine, first: Ptr, second: Ptr) {
     let queue = if storage.is_null() {
         storage
     } else {
-        e.call(0x0087_a670, &args![storage, first, second])
-            .ptr::<TaskQueueInterface>()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_a670,
+            crate::task_queue::interface::fn_0087a670(
+                e,
+                crate::word_as(storage),
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        ))
+        .ptr::<TaskQueueInterface>()
     };
     e.set_global(0x011df1a8, queue.addr());
 }
@@ -755,34 +797,46 @@ pub fn fn_0087cf10(e: &mut Engine, this: Ptr, callback: u32, context: u32, count
 /// Returns the world-bound value through the original ST0 result.
 pub fn fn_0087ce50(e: &mut Engine, object: Ptr) -> f64 {
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, object));
-    e.call(0x0084_d030, &args![bound]).f64()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0084_d030,
+        crate::scripts::run::float_at_c(e, crate::word_as(bound))
+    )
 }
 
 // Typed from 0087cea0
-/// Releases the object only when the helper on its +0x60 member returns zero.
 pub fn fn_0087cea0(e: &mut Engine, object: Ptr) {
-    if e.call(0x0040_19a0, &args![object.addr().wrapping_add(0x60)])
-        .u32()
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_19a0,
+        crate::dispatch::refs::decrement(e, crate::word_as(object.addr().wrapping_add(0x60)))
+    ))
+    .u32()
         == 0
     {
-        e.call(0x0040_1030, &args![object]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(object))
+        );
     }
 }
 
 // Typed from 0087cee0
 /// Tests the bit-mask helper on the PC member at +0x410.
 pub fn fn_0087cee0(e: &mut Engine, object: Ptr) -> bool {
-    e.call(
+    typed_call!(
+        crate::havok::FAMILY,
         0x0062_1270,
-        &args![object.addr().wrapping_add(0x410), 0x80u32],
-    )
-    .u32()
-        != 0
+        crate::havok::bodies::flags_masked(
+            e,
+            crate::word_as(object.addr().wrapping_add(0x410)),
+            0x80u32
+        )
+    ) != 0
 }
 
 // Typed from 0087cfb0
-/// `ActorHavokSyncParallelArrayTaskFunc` (Xbox PDB): preserves each low-byte gate and live entry
-/// reload.
 pub fn actor_havok_sync_parallel_array_task_func(e: &mut Engine, array: Ptr, index: u32) {
     let entry = e.call(0x0084_4160, &args![array, index]).u32();
     let actor = e.mem.u32(entry);
@@ -795,34 +849,99 @@ pub fn actor_havok_sync_parallel_array_task_func(e: &mut Engine, array: Ptr, ind
     if e.call(0x0055_2470, &args![e.mem.u32(entry + 4)]).u8() != 0 {
         return;
     }
-    if e.call(0x0093_3840, &args![e.mem.u32(entry)]).u8() != 0 {
+    if u8::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0093_3840,
+        crate::ai::mobile_object::in_dialogue_with_player(e, crate::word_as(e.mem.u32(entry)))
+    )) != 0
+    {
         return;
     }
     e.call(0x00c6_c3d0, &args![e.mem.u32(entry + 4), 2u32]);
 }
 
 // Typed from 0087d030
-/// Expands large node groups into retained nonnull children, then clears the source array.
 pub fn fn_0087d030(e: &mut Engine, output: Ptr) {
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, 0x011df1c4u32));
     e.with_stack(8, |e, temporaries| {
         for index in 0..count {
-            let entry = e.call(0x006a_7ad0, &args![0x011df1c4u32, index]).u32();
+            let entry = typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_7ad0,
+                crate::pathing::search::element(
+                    e,
+                    engine_core::Ptr::new(0x011df1c4),
+                    crate::word_as(index)
+                )
+            );
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-            let children = e.call(0x0043_b480, &args![node]).u32();
+            let children = u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b480,
+                crate::dispatch::scene::child_count(e, crate::word_as(node))
+            ));
             if children <= 10 {
                 let temporary = temporaries.addr();
-                e.call(0x0063_3c90, &args![temporary, node]);
-                e.call(0x006c_61b0, &args![output, temporary]);
-                e.call(0x0045_cec0, &args![temporary]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0063_3c90,
+                    crate::animation::queued::pointer_init(
+                        e,
+                        crate::word_as(temporary),
+                        crate::word_as(node)
+                    )
+                );
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006c_61b0,
+                    crate::pathing::ni_pointer_map::array_add(
+                        e,
+                        crate::word_as(output),
+                        crate::word_as(temporary)
+                    )
+                );
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0045_cec0,
+                    crate::dispatch::refs::release_held(e, crate::word_as(temporary))
+                );
             } else {
                 for child_index in 0..children {
-                    let child = e.call(0x0043_b4a0, &args![node, child_index]).u32();
+                    let child = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0043_b4a0,
+                        crate::dispatch::scene::child(
+                            e,
+                            crate::word_as(node),
+                            crate::word_as(child_index)
+                        )
+                    )
+                    .addr();
                     if child != 0 {
                         let temporary = temporaries.addr() + 4;
-                        e.call(0x0063_3c90, &args![temporary, child]);
-                        e.call(0x006c_61b0, &args![output, temporary]);
-                        e.call(0x0045_cec0, &args![temporary]);
+                        typed_call!(
+                            crate::animation::FAMILY,
+                            0x0063_3c90,
+                            crate::animation::queued::pointer_init(
+                                e,
+                                crate::word_as(temporary),
+                                crate::word_as(child)
+                            )
+                        );
+                        typed_call!(
+                            crate::pathing::FAMILY,
+                            0x006c_61b0,
+                            crate::pathing::ni_pointer_map::array_add(
+                                e,
+                                crate::word_as(output),
+                                crate::word_as(temporary)
+                            )
+                        );
+                        typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0045_cec0,
+                            crate::dispatch::refs::release_held(e, crate::word_as(temporary))
+                        );
                     }
                 }
             }

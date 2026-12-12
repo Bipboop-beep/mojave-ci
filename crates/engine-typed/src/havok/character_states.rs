@@ -10,8 +10,11 @@
 //! [`engine_core::x87::x87_quiet`] and every chain the translation computes in `f64` is computed
 //! in `f64` here too, rounded once at the store.
 
+use super::character_controller::inverse_length;
+use super::character_listener::length_squared as sum_of_squares;
+use super::character_listener::set_lanes;
 use engine_core::ptr::Ptr;
-use engine_core::x87::{rsqrt_estimate, x87_quiet, x87_quiet_bits};
+use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
@@ -44,12 +47,6 @@ const ZERO_CONSTANT: u32 = 0x0101_1d78;
 
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
-
-fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
-    for (i, lane) in value.into_iter().enumerate() {
-        e.mem.set_f32(at + 4 * i as u32, lane);
-    }
 }
 
 fn words(e: &Engine, at: u32) -> [u32; 4] {
@@ -101,10 +98,6 @@ const PROJECTION_VECTOR: u32 = 0x010c_7160;
 const FALL_DISTANCE_BOUND: u32 = 0x0101_ffa0;
 /// `hkpCharacterMovementUtil::calculateMovement` (`00d6aef0`, cdecl `(input, output)`).
 const CALCULATE_MOVEMENT: u32 = 0x00d6_aef0;
-/// `bhkCharacterController::GetPosition_ov2` (`00c6e300`, `(controller, out)`).
-const GET_POSITION: u32 = 0x00c6_e300;
-/// `bhkCharacterController::GetFallDistance` (`00c70550`).
-const GET_FALL_DISTANCE: u32 = 0x00c7_0550;
 
 /// The test of `iFlags` bit 8 at `0xCD3FDD`. JIP LN NVSE's G29 (a fix, the row
 /// `NV_JIP_GAME_PATCHES`) also takes the block for its own no-fall flag: the seam is asked with
@@ -144,12 +137,19 @@ pub fn bhk_character_state_in_air_update(e: &mut Engine, this: Ptr, controller: 
     if e.mem.u32(c + WANT_STATE) == 0xb {
         let fall_time = e.mem.f32(c + FALL_TIME);
         if 1.0 < f64::from(fall_time) {
-            let distance = e.call(GET_FALL_DISTANCE, &args![controller]).f32();
+            let distance = typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_0550,
+                crate::havok::character_controller::bhk_character_controller_get_fall_distance(
+                    e,
+                    crate::word_as(controller)
+                )
+            );
             if f64::from(distance) < e.mem.f64(FALL_DISTANCE_BOUND) {
                 e.mem.set_u32(c + WANT_STATE, 0);
                 e.mem.set_u8(c + AIRBORNE, 1);
                 e.with_stack(0x10, |e, position| {
-                    e.call(GET_POSITION, &args![controller, position]);
+                    typed_call!(crate::havok::FAMILY, 0x00c6_e300, crate::havok::character_controller::bhk_character_controller_get_position_ov2(e, crate::word_as(controller), crate::word_as(position)));
                     let saved = lanes(e, position.addr());
                     set_lanes(e, c + SAVED_POSITION, saved);
                 });
@@ -237,32 +237,11 @@ const JUMP_ZERO: u32 = 0x0101_1d78;
 const JUMP_THREE: u32 = 0x0101_7718;
 const JUMP_HALF: u32 = 0x0101_6248;
 const ZERO_VECTOR: u32 = 0x0126_7e30;
-const X87_SQRT: u32 = 0x00ec_6040;
 /// `bhkCharacterProxy::UnMarkRead` (`00c89720`), `hkpCharacterProxy::getLinearVelocity`
 /// (`00cac950`), `00458620` (an angle extraction, `(out, input)`) and
 /// `bhkCharacterController::GetCurrentState` (`00cbc510`, `(manager, state)`).
 const UN_MARK_READ: u32 = 0x00c8_9720;
 const GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
-const EXTRACT_ANGLES: u32 = 0x0045_8620;
-const GET_CURRENT_STATE: u32 = 0x00cb_c510;
-
-/// `z*z + (y*y + x*x)`, the `MULPS` / `ADDSS` sum of squares.
-fn sum_of_squares(v: [f32; 4]) -> f32 {
-    let squares = v.map(|lane| lane * lane);
-    squares[2] + (squares[1] + squares[0])
-}
-
-/// The `RSQRTSS` estimate refined once with the `CMPEQSS` / `ANDNPS` zero guard.
-fn inverse_length(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
 
 /// The fall start height's store at `0xCD4468` to the state update at `0xCD4481`. JIP LN NVSE's
 /// G65 (a fix, the row `NV_JIP_GAME_PATCHES`) replaces that span: the seam is asked with the
@@ -312,7 +291,14 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _this: Ptr, controller
     let scale = inverse_length(sum, zero, half, three);
     let length = sum * scale;
     let product = (f64::from(height) * (f64::from(length) + f64::from(length))) as f32;
-    let root = x87_quiet(e.call(X87_SQRT, &args![f64::from(product)]).f32());
+    let root = x87_quiet(
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6040,
+            crate::crt::math::ci_sqrt(e, f64::from(product))
+        ))
+        .f32(),
+    );
     let speed = -root;
     let launch = scaled.map(|lane| speed * (scale * lane));
     let proxy = e.mem.u32(c + PHK_OBJECT);
@@ -329,8 +315,24 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _this: Ptr, controller
     let height = e.with_stack(0x50, |e, frame| {
         let x = frame.addr();
         set_lanes(e, x + 0x20, velocity);
-        e.call(GET_POSITION, &args![controller, x + 0x30]);
-        e.call(EXTRACT_ANGLES, &args![x + 0x20, x + 0x30]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_e300,
+            crate::havok::character_controller::bhk_character_controller_get_position_ov2(
+                e,
+                crate::word_as(controller),
+                crate::word_as(x + 0x30)
+            )
+        );
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(x + 0x20),
+                crate::word_as(x + 0x30)
+            )
+        );
         e.mem.u32(x + 0x28)
     });
     if !jump_height_seam(e, controller, height) {
@@ -347,7 +349,15 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _this: Ptr, controller
     e.mem.set_u32(c + FLAGS, flags & 0xfffd_feff);
     let current = e.mem.u32(c + CURRENT_STATE);
     let manager = e.mem.u32(c + STATE_MANAGER);
-    let state = e.call(GET_CURRENT_STATE, &args![manager, current]).u32();
+    let state = typed_call!(
+        crate::ai::FAMILY,
+        0x00cb_c510,
+        crate::ai::mobile_object_dialogue::controller_current_state(
+            e,
+            crate::word_as(manager),
+            crate::word_as(current)
+        )
+    );
     e.vcall(state, 0x20, &args![controller]);
 }
 
@@ -357,7 +367,6 @@ const MOVEMENT_LIMIT: u32 = 0x0101_3d84;
 const DISTANCE_FACTOR: u32 = 0x0126_86e4;
 const DISTANCE_FACTOR_SCALE: u32 = 0x0102_40c0;
 const HALF_DOUBLE: u32 = 0x0101_1588;
-const FALL_START: u32 = 0x0081_2b00;
 
 // Typed from 00cd4800
 /// `bhkCharacterStateOnGround::Update` (Xbox PDB), virtual `(this, controller)`. `this` is
@@ -381,7 +390,15 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
             e.mem.set_f32(c + OUT_VELOCITY + 8, 0.0);
         }
         let height = e.with_stack(0x20, |e, out| {
-            e.call(FALL_START, &args![controller, out]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_2b00,
+                crate::magic::magic_bolt_projectile::bhk_character_controller_get_position(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(out)
+                )
+            );
             x87_quiet(e.mem.f32(out.addr() + 8))
         });
         e.mem.set_f32(c + FALL_START_HEIGHT, height);
@@ -393,7 +410,15 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
         );
         let current = e.mem.u32(c + CURRENT_STATE);
         let manager = e.mem.u32(c + STATE_MANAGER);
-        let state = e.call(GET_CURRENT_STATE, &args![manager, current]).u32();
+        let state = typed_call!(
+            crate::ai::FAMILY,
+            0x00cb_c510,
+            crate::ai::mobile_object_dialogue::controller_current_state(
+                e,
+                crate::word_as(manager),
+                crate::word_as(current)
+            )
+        );
         e.vcall(state, 0x20, &args![controller]);
         return;
     }
@@ -402,7 +427,15 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
             let x = frame.addr();
             let saved = lanes(e, c + SAVED_POSITION);
             set_lanes(e, x + 0x20, saved);
-            e.call(GET_POSITION, &args![controller, x + 0x10]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_e300,
+                crate::havok::character_controller::bhk_character_controller_get_position_ov2(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(x + 0x10)
+                )
+            );
             let position = lanes(e, x + 0x10);
             let difference = [0, 1, 2, 3].map(|i| position[i] - saved[i]);
             let squares = difference.map(|lane| lane * lane);
@@ -479,14 +512,11 @@ const PROJECTILE_VECTOR: u32 = 0x010c_7160;
 const VTABLE_CLASS: u32 = 0x010c_b344;
 
 // Typed from 00cd3c80
-/// `bhkCharacterStateProjectile::getType` (Xbox PDB): takes no arguments and returns 6.
 pub fn bhk_character_state_projectile_get_type(_e: &mut Engine) -> u32 {
     6
 }
 
 // Typed from 00cd3c90
-/// Unnamed (the constructor, `this` only): stores 1 in the 16-bit word at `+6` and the class
-/// vtable at `+0`. Answers `this`.
 pub fn fn_00cd3c90(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(this.addr() + 6, 1);
     e.mem.set_u32(this.addr(), VTABLE_CLASS);
@@ -561,7 +591,15 @@ pub fn bhk_character_state_projectile_update(e: &mut Engine, _this: Ptr, control
             set_lanes(e, velocity_at, restored);
         }
         let position_height = e.with_stack(0x10, |e, position| {
-            e.call(GET_POSITION, &args![controller, position]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_e300,
+                crate::havok::character_controller::bhk_character_controller_get_position_ov2(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(position)
+                )
+            );
             x87_quiet(e.mem.f32(position.addr() + 8))
         });
         let bound = x87_quiet(e.mem.f32(c + 0x53c));

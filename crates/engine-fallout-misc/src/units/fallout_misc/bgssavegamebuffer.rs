@@ -91,7 +91,10 @@ pub fn start_variable_value(e: &mut Engine, this: Ptr<BGSSaveGameBuffer>) -> u32
     e.with_stack(4, |e, marker| {
         e.mem.set_u8(marker.addr(), b'#');
         let position = e.get(this, BGSSaveGameBuffer::iBufferPosition);
-        write_at(e, this, marker, 1, position, 0);
+        e.call(
+            0x0086_5ce0,
+            &engine_core::args![this, marker, 1u32, position, 0u8],
+        );
     });
     start
 }
@@ -132,15 +135,24 @@ pub fn finish_variable_value(e: &mut Engine, this: Ptr<BGSSaveGameBuffer>, value
     e.with_stack(4, |e, encoded| {
         if value < 0x40 {
             e.mem.set_u8(encoded.addr(), (value << 2) as u8);
-            write_at(e, this, encoded, 1, start, 0);
+            e.call(
+                0x0086_5ce0,
+                &engine_core::args![this, encoded, 1u32, start, 0u8],
+            );
         } else if value < 0x4000 {
-            insert_space(e, this, start, 1);
+            e.call(0x0086_6140, &engine_core::args![this, start, 1u32]);
             e.mem.set_u16(encoded.addr(), ((value << 2) | 1) as u16);
-            write_at(e, this, encoded, 2, start, 0);
+            e.call(
+                0x0086_5ce0,
+                &engine_core::args![this, encoded, 2u32, start, 0u8],
+            );
         } else if value < 0x40000000 {
-            insert_space(e, this, start, 3);
+            e.call(0x0086_6140, &engine_core::args![this, start, 3u32]);
             e.mem.set_u32(encoded.addr(), (value << 2) | 2);
-            write_at(e, this, encoded, 4, start, 0);
+            e.call(
+                0x0086_5ce0,
+                &engine_core::args![this, encoded, 4u32, start, 0u8],
+            );
         } else {
             e.call(0x00845cc0, &args![0x0107ee00u32, value]);
         }
@@ -213,7 +225,7 @@ pub fn destruct(e: &mut Engine, this: Ptr<BGSSaveGameBuffer>) {
 pub fn save(e: &mut Engine, this: Ptr<BGSSaveGameBuffer>, file: Ptr) {
     e.call(SAVE_DATA_TO_FILE, &args![file, this.addr() + 0x0c, 4u32]);
     let size = e.get(this, BGSSaveGameBuffer::iBufferPosition);
-    save_ov2(e, this, file, size);
+    e.call(0x0086_5c80, &engine_core::args![this, file, size]);
 }
 
 // Translated from 00865c80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -305,7 +317,10 @@ pub fn bgs_save_game_buffer_save_data(
     e.with_stack(0x10, |e, quaternion| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, quaternion));
         e.call(QUATERNION_FROM_ROTATION, &args![quaternion, rotation]);
-        save_bytes(e, this, quaternion, 0x10, 0);
+        e.call(
+            0x0086_5e50,
+            &engine_core::args![this, quaternion, 0x10u32, 0u32],
+        );
     });
 }
 

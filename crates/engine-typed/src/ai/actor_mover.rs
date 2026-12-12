@@ -158,12 +158,6 @@ const DETAILED_HANDLER_SIMPLE: u32 = 0x009d_ff40;
 const DETAILED_HANDLER: u32 = 0x009e_0190;
 const VIRTUAL_HANDLER: u32 = 0x009e_a770;
 const HANDLER_ATTACH: u32 = 0x009e_71b0;
-/// Reports to the task queue (`0087b650`: actor, position; `0087b190`: actor).
-const REPORT_PATH_END: u32 = 0x0087_b650;
-const REPORT_MOVE_DONE: u32 = 0x0087_b190;
-/// The `TES` water height at a position in a cell, its nav mesh info map, the grid coordinates'
-/// pack.
-const NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 const PACK_GRID_COORDS: u32 = 0x0058_7410;
 /// `TESObjectREFR`'s world space, relevant water height, move to a new space and location set;
 /// `TESWorldSpace::GetCellFromWorldCoord`.
@@ -178,17 +172,9 @@ const GET_DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// slot 0x218 answer, `IsFollowing_ov2`, follow fallback, a float, placement and request byte
 /// setter.
 const ACTOR_SLOT_218: u32 = 0x008e_ea60;
-/// The animation's delta, table element and `ShouldBeMoving`.
-const ANIMATION_GET_DELTA: u32 = 0x0049_4390;
-const ANIMATION_ELEMENT: u32 = 0x0049_1040;
-const ANIMATION_SHOULD_BE_MOVING: u32 = 0x0049_5be0;
 /// A float's rounding (`004e4450`) and `GetZAngleFromVector`.
 const FLOAT_ROUND: u32 = 0x004e_4450;
 const Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
-/// The save buffer's byte writer, the load buffer's reader and `LoadFormID_ov2`.
-const SAVE_BYTES: u32 = 0x0086_5e50;
-const LOAD_BYTES: u32 = 0x0086_4980;
-const LOAD_FORM_ID: u32 = 0x0086_48e0;
 /// The debug print (overridable).
 const PRINT_LINE: u32 = 0x005b_5e40;
 /// `ActorPathingMessage`'s constructor and destructor.
@@ -1742,7 +1728,11 @@ fn begin_rotation(e: &mut Engine, this: Ptr, angle: f32, flag: u8) -> bool {
     let actor = actor(e, m);
     if e.vcall(actor, 0x1e4, &[]).u32() != 0 {
         let animation = e.vcall(actor, 0x1e4, &[]).u32();
-        if e.call(ANIMATION_SHOULD_BE_MOVING, &args![animation]).bool() {
+        if typed_call!(
+            crate::animation::FAMILY,
+            0x0049_5be0,
+            crate::animation::anim_object::should_be_moving(e, crate::word_as(animation))
+        ) {
             set_flag(e, m, STOP_MOVE_ANIM, true);
         }
     }
@@ -1942,7 +1932,16 @@ fn rebuild_detailed_handler(e: &mut Engine, this: Ptr, actor: u32) {
             let position = position_of(e, node + 4, scratch);
             if test {
                 let target = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-                e.call(REPORT_PATH_END, &args![target, actor, position]);
+                typed_call!(
+                    crate::task_queue::FAMILY,
+                    0x0087_b650,
+                    crate::task_queue::interface::fn_0087b650(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(actor),
+                        crate::word_as(position)
+                    )
+                );
             } else {
                 e.vcall(actor, 0x2a8, &args![position]);
             }
@@ -2074,9 +2073,17 @@ pub fn compute_move_delta(e: &mut Engine, this: Ptr) {
                 } else {
                     (0, 1)
                 };
-                e.call(
-                    ANIMATION_GET_DELTA,
-                    &args![animation, delta, actor, first, second],
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_4390,
+                    crate::animation::anim_object::movement(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(delta),
+                        crate::word_as(actor),
+                        crate::word_as(first),
+                        crate::word_as(second)
+                    )
                 );
             } else if !typed_call!(
                 FAMILY,
@@ -2115,7 +2122,14 @@ pub fn compute_move_delta(e: &mut Engine, this: Ptr) {
                 } else {
                     let animation = e.vcall(actor, 0x1e4, &[]).u32();
                     if animation == 0
-                        || !e.call(ANIMATION_SHOULD_BE_MOVING, &args![animation]).bool()
+                        || !typed_call!(
+                            crate::animation::FAMILY,
+                            0x0049_5be0,
+                            crate::animation::anim_object::should_be_moving(
+                                e,
+                                crate::word_as(animation)
+                            )
+                        )
                     {
                         set_flag(e, m, STOP_MOVE_ANIM, false);
                     }
@@ -2163,9 +2177,27 @@ fn animation_blocks_run(e: &mut Engine, actor: u32) -> bool {
         return true;
     }
     for index in [0u32, 1, 4] {
-        let element = e.call(ANIMATION_ELEMENT, &args![animation, index]).u32();
+        let element = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(
+                e,
+                crate::word_as(animation),
+                crate::word_as(index)
+            )
+        )
+        .addr();
         if element != 0 {
-            let element = e.call(ANIMATION_ELEMENT, &args![animation, index]).u32();
+            let element = typed_call!(
+                crate::animation::FAMILY,
+                0x0049_1040,
+                crate::animation::anim_object::current_sequence_of_group(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(index)
+                )
+            )
+            .addr();
             let value = typed_call!(
                 FAMILY,
                 0x0080_41a0,
@@ -2508,7 +2540,12 @@ fn place_outside_nav_mesh(e: &mut Engine, m: u32, actor: u32, scratch: u32) {
         .u32();
     let world_space = e.call(GET_WORLD_SPACE, &args![actor]).u32();
     let tes = e.mem.u32(TES_POINTER);
-    let map = e.call(NAV_MESH_INFO_MAP, &args![tes]).u32();
+    let map = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_af00,
+        crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+    )
+    .addr();
     let info = typed_call!(
         pathing::FAMILY,
         0x006b_7850,
@@ -2777,9 +2814,26 @@ pub fn move_actor_to_location(e: &mut Engine, this: Ptr, position: Ptr) -> bool 
     let actor = actor(e, this.addr());
     if typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {
         let target = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-        e.call(REPORT_PATH_END, &args![target, actor, position]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_b650,
+            crate::task_queue::interface::fn_0087b650(
+                e,
+                crate::word_as(target),
+                crate::word_as(actor),
+                crate::word_as(position)
+            )
+        );
         let target = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-        e.call(REPORT_MOVE_DONE, &args![target, actor]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_b190,
+            crate::task_queue::interface::fn_0087b190(
+                e,
+                crate::word_as(target),
+                crate::word_as(actor)
+            )
+        );
     } else {
         e.vcall(actor, 0x2a8, &args![position]);
     }
@@ -2825,11 +2879,30 @@ const SAVED_FIELDS: [(u32, u32); 17] = [
 ];
 
 fn save_bytes(e: &mut Engine, buffer: u32, address: u32, size: u32) {
-    e.call(SAVE_BYTES, &args![buffer, address, size, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(address),
+            crate::word_as(size),
+            0u32
+        )
+    );
 }
 
 fn load_bytes(e: &mut Engine, buffer: u32, address: u32, size: u32) {
-    e.call(LOAD_BYTES, &args![buffer, address, size]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(address),
+            crate::word_as(size)
+        )
+    );
 }
 
 // Typed from 009df100
@@ -2926,7 +2999,15 @@ pub fn load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
         if e.vcall(load, 0x00, &[]).u8() >= 7 {
             e.vcall(m.wrapping_add(FAILED_DESTINATION), 0x04, &args![buffer]);
         }
-        e.call(LOAD_FORM_ID, &args![load, m.wrapping_add(DETECTION_DOOR)]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_48e0,
+            crate::save::load_game_buffer::load_form_id_into(
+                e,
+                crate::word_as(load),
+                crate::word_as(m.wrapping_add(DETECTION_DOOR))
+            )
+        );
         e.mem.set_u8(frame + 0x3e, 0);
         load_bytes(e, load, frame + 0x3e, 1);
         let flags = e.mem.u8(frame + 0x3e);

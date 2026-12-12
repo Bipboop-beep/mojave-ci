@@ -270,8 +270,6 @@ const SOUND_IS_PLAYING: u32 = 0x00ad_8930;
 const SOUND_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_GET_DURATION: u32 = 0x00ad_8b30;
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
-const AUDIO_EXIT_DIALOGUE: u32 = 0x00ad_8650;
-const AUDIO_SET_RADIO_VOLUME: u32 = 0x00ad_7c00;
 const AUDIO: u32 = 0x011f_6d98;
 const SOUND_LIST_CLEAR: u32 = 0x0076_b7a0;
 const AFTER_NOTE_SOUND: u32 = 0x0076_24c0;
@@ -286,7 +284,6 @@ const NOTE_TYPE: u32 = 0x005e_8d40;
 const NOTE_TEXT_OBJECT: u32 = 0x005e_91d0;
 const NOTE_IMAGE: u32 = 0x005e_9160;
 const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
-const LIST_BOX_FILTER_RANGE: u32 = 0x0073_14c0;
 const CURSOR_X: u32 = 0x0076_97f0;
 const CONTROLS_TEST_A: u32 = 0x00a2_3a50;
 const CONTROLS_TEST_B: u32 = 0x00a2_4660;
@@ -1155,7 +1152,11 @@ pub fn map_menu_stop_note_sound(e: &mut Engine, this: Ptr) {
     stop_note_sounds(e, |_| at);
     play_named_sound(e, HOLOTAPE_STOP_SOUND);
     let audio = e.mem.u32(AUDIO);
-    e.call(AUDIO_EXIT_DIALOGUE, &args![audio]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_8650,
+        crate::audio::bsaudio::bs_audio_exit_dialogue(e, crate::word_as(audio))
+    );
     e.call(AFTER_NOTE_SOUND, &args![]);
 }
 
@@ -1309,14 +1310,16 @@ fn enter_quest(e: &mut Engine, at: u32, tile: u32) -> i32 {
     set_int(e, map_tile(e, at, 13), item_type, 4);
     set_int(e, map_tile(e, at, 13), 0xfa3, 1);
     e.mem.set_u32(at.wrapping_add(DISPLAYED_TARGET), 0);
-    e.call(
-        LIST_BOX_FILTER_RANGE,
-        &args![
-            at.wrapping_add(OBJECTIVES),
-            OBJECTIVE_TARGET_FILTER,
-            0u32,
-            0x7fff_ffffu32
-        ],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_14c0,
+        crate::interface::barter_menu::fn_007314c0(
+            e,
+            crate::word_as(at.wrapping_add(OBJECTIVES)),
+            crate::word_as(OBJECTIVE_TARGET_FILTER),
+            crate::word_as(0u32),
+            crate::word_as(0x7fff_ffffu32)
+        )
     );
     let has_target = u32::from(field(e, at, DISPLAYED_TARGET) != 0);
     set_int(e, map_tile(e, at, 12), 0xfaf, has_target);
@@ -1792,7 +1795,15 @@ fn load_playing_sounds(e: &mut Engine, this: Ptr) {
         );
         let volume = x87_quiet_bits(field(e, at, OLD_RADIO_VOLUME));
         let audio = e.mem.u32(AUDIO);
-        e.call(AUDIO_SET_RADIO_VOLUME, &args![audio, volume]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_7c00,
+            crate::audio::bsaudio::bs_audio_set_radio_volume(
+                e,
+                crate::word_as(audio),
+                crate::word_as(volume)
+            )
+        );
     } else if all_ready {
         e.mem.set_u8(at.wrapping_add(SOUNDS_LOADING), 0);
         let length = count
@@ -3381,7 +3392,6 @@ fn join_waypoints(e: &mut Engine, list: u32, id: u32, scale: (u32, u32)) {
 /// the geometry's allocators, the scissor shape, the tile shader and alpha properties, the shader
 /// manager's preparation, the saved maps' directories and file names and the texture's save.
 const HEIGHT_OFFSET_DOUBLE: u32 = 0x0102_0758;
-const LOCAL_MAP_UV_SCALE: u32 = 0x0087_9d90;
 const RENDER_STATE: u32 = 0x011f_f3a8;
 const RENDER_STATE_SOURCE: u32 = 0x011a_9bd0;
 const RENDER_FLAG: u32 = 0x011f_f103;
@@ -3541,7 +3551,11 @@ fn local_map_step(e: &mut Engine, save: u8, position: u32) {
     let player = e.mem.u32(PLAYER);
     let cell_size: i32 = if interior(e, player) { 0x800 } else { 0x400 };
     let side = local_grid_side(e);
-    let uv_scale = x87_store32(e.call(LOCAL_MAP_UV_SCALE, &args![]).f64());
+    let uv_scale = x87_store32(f64::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0087_9d90,
+        crate::dispatch::misc_018::fn_00879d90(e)
+    )));
     let saved = [0u32, 4, 8, 0xc].map(|k| e.mem.u32(RENDER_STATE + k));
     for k in [0u32, 4, 8, 0xc] {
         let value = e.mem.u32(RENDER_STATE_SOURCE + k);

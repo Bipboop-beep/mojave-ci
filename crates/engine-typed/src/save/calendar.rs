@@ -15,8 +15,6 @@ const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 /// The default year and hour when the global is null.
 const DEFAULT_YEAR: u32 = 0x0101_8fa8;
 const DEFAULT_HOUR: u32 = 0x0101_8f7c;
-/// `_ftol2_sse`: truncates ST0 to an integer.
-const FTOL: u32 = 0x00ec_62c0;
 
 /// `"%02d.%02d.%02d"`.
 const DATE_FORMAT: u32 = 0x0108_2624;
@@ -42,7 +40,12 @@ fn global_value(e: &mut Engine, global: Ptr) -> f32 {
 
 /// `_ftol2_sse` on a float.
 fn float_to_int(e: &mut Engine, value: f32) -> i32 {
-    e.call(FTOL, &args![f64::from(value)]).i32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, f64::from(value))
+    ))
+    .i32()
 }
 
 // Typed from 00867950
@@ -60,7 +63,11 @@ pub fn calendar_get_date_string(e: &mut Engine, this: Ptr<Calendar>, result: Ptr
     e.call(0x0040_37b0, &args![text]);
     let year = typed_call!(FAMILY, 0x0086_7c60, fn_00867c60(e, this)) as u32;
     #[allow(clippy::cast_possible_truncation)] // The day's low byte, as the exe keeps it.
-    let day = e.call(0x0086_7d60, &args![this]).u32() as i8;
+    let day = typed_call!(
+        crate::ai::FAMILY,
+        0x0086_7d60,
+        crate::ai::middle_low_process::calendar_day(e, crate::word_as(this))
+    ) as i8;
     let month = typed_call!(FAMILY, 0x0086_7d20, calendar_get_month(e, this));
     e.call(
         0x0040_6f60,
@@ -119,7 +126,6 @@ pub fn calendar_get_month(e: &mut Engine, this: Ptr<Calendar>) -> i32 {
 }
 
 // Typed from 00867da0
-/// `Calendar::GetHour` (Xbox PDB): the hour global, 12.0 when there is no hour global.
 pub fn calendar_get_hour(e: &mut Engine, this: Ptr<Calendar>) -> f32 {
     let hour_global = e.get(this, Calendar::pGameHour);
     if hour_global.is_null() {

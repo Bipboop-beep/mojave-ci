@@ -134,8 +134,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const REFERENCE_IS_FURNITURE: u32 = 0x0056_8680;
 const BODY_OWNER: u32 = 0x004b_5a20;
-const BODY_SCENE_OBJECT: u32 = 0x0081_0660;
-const PICKER_KEEPS: u32 = 0x0096_2950;
 const NODE_DETACH: u32 = 0x0045_0f90;
 const BODY_DEACTIVATE: u32 = 0x00c6_a0b0;
 const BODY_SET_MOTION: u32 = 0x00c6_a350;
@@ -144,26 +142,19 @@ const BORDER_CONTAINS: u32 = 0x004f_8360;
 const PLAYER_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_HAS_BORDER: u32 = 0x0058_6260;
 const RETURN_TO_GOOD_POSITION: u32 = 0x0094_dbe0;
-const GROUP_IS_ALIVE: u32 = 0x005a_4320;
 const GROUP_REMOVE: u32 = 0x0098_69a0;
 const COMBATANT_COUNT: u32 = 0x0099_31c0;
-const PIPBOY_ACTIVE: u32 = 0x0096_7ae0;
 const WEAPON_DATA: u32 = 0x0050_4e60;
 const MODEL_SWITCH: u32 = 0x0095_1a10;
 const GOD_MODE: u32 = 0x0095_26b0;
 const VALUE_PART: u32 = 0x0094_c3d0;
 const PLAYER_UPDATE_MULT: u32 = 0x009c_8cc0;
 const TARGET_UPDATE_MULT: u32 = 0x009c_8d60;
-const ANIMATION_UPDATE: u32 = 0x0049_1180;
 const IS_AIM_GROUP: u32 = 0x005f_2630;
-const ANIMATION_SEQUENCE: u32 = 0x0049_1040;
 const ANIMATION_GROUP: u32 = 0x0089_7910;
-const SEQUENCE_DATA: u32 = 0x0048_f7f0;
-const UPDATE_MOVEMENT_NO_WORLD: u32 = 0x0049_39d0;
 const ACTOR_BLOCKED: u32 = 0x0043_7bd0;
 const SITS_OR_SLEEPS: u32 = 0x0057_9670;
 const SET_PICK_COUNT_OVERRIDE: u32 = 0x00c6_6230;
-const SCALE_ANIMATION_VECTOR: u32 = 0x0049_4390;
 const SET_POSITION_Z: u32 = 0x0057_5b70;
 
 /// An `f64` the exe stores as a float (the translation's widened step), rounded once.
@@ -361,7 +352,11 @@ pub fn bumped_reference(e: &mut Engine, this: u32) -> u32 {
     }
     let body = controller_body(e, controller, C_BUMPED, 0xc0);
     let node = if body != 0 {
-        e.call(BODY_SCENE_OBJECT, &args![body]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_0660,
+            crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(body))
+        )
     } else {
         0
     };
@@ -401,7 +396,15 @@ pub fn update_picked(e: &mut Engine, this: u32) {
         let root = e.vcall(entry, 0x1d0, &args![]).u32();
         let remove = if root == 0 {
             true
-        } else if !e.call(PICKER_KEEPS, &args![this, root]).bool() {
+        } else if !typed_call!(
+            crate::ai::FAMILY,
+            0x0096_2950,
+            crate::ai::playercharacter_p3::fn_00962950(
+                e,
+                crate::word_as(this),
+                crate::word_as(root)
+            )
+        ) {
             e.call(NODE_DETACH, &args![root, 0u32]);
             e.call(BODY_DEACTIVATE, &args![root, 1u32, 1u32, 0u32]);
             true
@@ -580,7 +583,13 @@ pub fn set_last_good_position(e: &mut Engine, this: u32) {
 /// (`009931c0`).
 pub fn update_player_combat(e: &mut Engine, this: u32, time_step: f32) {
     let group = e.mem.u32(this.wrapping_add(F_COMBAT_GROUP));
-    if group != 0 && e.call(GROUP_IS_ALIVE, &args![group]).u32() == 0 {
+    if group != 0
+        && typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_4320,
+            crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(group))
+        ) == 0
+    {
         e.call(GROUP_REMOVE, &args![group, this]);
         e.mem.set_u32(this.wrapping_add(F_COMBAT_GROUP), 0);
     }
@@ -643,7 +652,14 @@ pub fn greet_timer(e: &mut Engine, this: u32) {
 /// keeps it (`00504e60`, `0048cee0`); then marks it ended and switches back if it was remembered.
 pub fn update_temp_first_person(e: &mut Engine, this: u32) {
     if e.mem.u8(this.wrapping_add(F_TEMP_FIRST_PERSON)) == 0
-        || e.call(PIPBOY_ACTIVE, &args![this]).bool()
+        || typed_call!(
+            crate::ai::FAMILY,
+            0x0096_7ae0,
+            crate::ai::playercharacter_p4::player_character_is_pipboy_active(
+                e,
+                crate::word_as(this)
+            )
+        )
         || e.mem.u32(VATS_OBJECT.wrapping_add(8)) == 4
     {
         return;
@@ -815,11 +831,31 @@ pub fn update_animations(e: &mut Engine, this: u32) {
     let minus_one = e.mem.f32(MINUS_ONE_FLOAT);
     let third = typed_call!(FAMILY, 0x0095_0a60, animation(e, this, 0));
     if third != 0 {
-        e.call(ANIMATION_UPDATE, &args![third, this, delta, minus_one]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1180,
+            crate::animation::anim_object::update(
+                e,
+                crate::word_as(third),
+                crate::word_as(this),
+                crate::word_as(delta),
+                crate::word_as(minus_one)
+            )
+        );
     }
     let first = e.mem.u32(this.wrapping_add(F_FIRST_PERSON_ANIMATION));
     if first != 0 {
-        e.call(ANIMATION_UPDATE, &args![first, this, delta, minus_one]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1180,
+            crate::animation::anim_object::update(
+                e,
+                crate::word_as(first),
+                crate::word_as(this),
+                crate::word_as(delta),
+                crate::word_as(minus_one)
+            )
+        );
     }
     let process = e.mem.u32(this.wrapping_add(F_PROCESS));
     if process != 0 {
@@ -868,7 +904,16 @@ pub fn update_turn_timer(e: &mut Engine, this: u32, seconds: f32) {
 /// `004994f0`).
 fn blend_out_unless_playing(e: &mut Engine, player: u32, which: u8, group: u32) {
     let animation = typed_call!(FAMILY, 0x0095_0a60, animation(e, player, which));
-    let sequence = e.call(ANIMATION_SEQUENCE, &args![animation, 4u32]).u32();
+    let sequence = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_1040,
+        crate::animation::anim_object::current_sequence_of_group(
+            e,
+            crate::word_as(animation),
+            4u32
+        )
+    )
+    .addr();
     let wanted = e
         .call(
             ANIMATION_GROUP,
@@ -876,7 +921,12 @@ fn blend_out_unless_playing(e: &mut Engine, player: u32, which: u8, group: u32) 
         )
         .u16();
     if sequence != 0 {
-        let data = e.call(SEQUENCE_DATA, &args![sequence]).u32();
+        let data = typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f7f0,
+            crate::animation::anim_object::sequence_group(e, crate::word_as(sequence))
+        )
+        .addr();
         let playing = typed_call!(
             forms::FAMILY,
             0x0047_d3b0,
@@ -988,7 +1038,15 @@ fn animation_movement(e: &mut Engine, this: u32, anim: u32, player: u32) {
         is_player && typed_call!(FAMILY, 0x004e_af60, readers::third_person(e, player)) == 0;
     // The movement mode setting (`0043d4d0`: its value, read in place) at each test the exe makes.
     if is_player || e.mem.u32(MOVEMENT_MODE_VALUE) == 1 {
-        e.call(UPDATE_MOVEMENT_NO_WORLD, &args![anim, this]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_39d0,
+            crate::animation::anim_object::update_movement_no_world_update(
+                e,
+                crate::word_as(anim),
+                crate::word_as(this)
+            )
+        );
     }
     let blocked = e.call(ACTOR_BLOCKED, &args![this]).bool()
         || e.vcall(this, 0x22c, &args![0u32]).bool()
@@ -1074,9 +1132,17 @@ fn animation_movement(e: &mut Engine, this: u32, anim: u32, player: u32) {
             let value = e.mem.u32(SCALE_VECTOR + 4 * word);
             e.mem.set_u32(slot.addr() + 4 * word, value);
         }
-        e.call(
-            SCALE_ANIMATION_VECTOR,
-            &args![anim, slot, this, u32::from(flag), 0u32],
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_4390,
+            crate::animation::anim_object::movement(
+                e,
+                crate::word_as(anim),
+                crate::word_as(slot),
+                crate::word_as(this),
+                crate::word_as(u32::from(flag)),
+                0u8
+            )
         );
         e.mem.f32(slot.addr() + 8)
     });

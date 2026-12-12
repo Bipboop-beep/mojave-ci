@@ -399,14 +399,39 @@ fn start_speech(e: &mut Engine, actor: u32, speaker: u32, handle: u32, notify: u
             ],
         )
         .f32();
-    let manager = e.call(0x00ad_9060, &[]).u32();
+    let manager = typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_9060,
+        crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+    )
+    .addr();
     if notify != 0 {
         let id = form_id(e, actor);
         let sound = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, handle));
-        e.call(0x00ad_c050, &args![manager, sound, SPEECH_STARTED, id]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_c050,
+            crate::audio::bsaudiomanager::fn_00adc050(
+                e,
+                crate::word_as(manager),
+                crate::word_as(sound),
+                crate::word_as(SPEECH_STARTED),
+                crate::word_as(id)
+            )
+        );
         let id = form_id(e, actor);
         let sound = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, handle));
-        e.call(0x00ad_bfd0, &args![manager, sound, SPEECH_DONE, id]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_bfd0,
+            crate::audio::bsaudiomanager::bs_audio_manager_set_completion_callback(
+                e,
+                crate::word_as(manager),
+                crate::word_as(sound),
+                crate::word_as(SPEECH_DONE),
+                crate::word_as(id)
+            )
+        );
     }
     e.mem.set_u8(actor.wrapping_add(VOICE_FILE_DONE), 0);
     let process = actor_process(e, actor);
@@ -556,10 +581,25 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
                     1u32
                 )
             );
-            let manager = e.call(0x00ad_9060, &[]).u32();
+            let manager = typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_9060,
+                crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+            )
+            .addr();
             let own_id = form_id(e, actor);
             let sound = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, queued));
-            e.call(0x00ad_bfd0, &args![manager, sound, QUEUED_DONE, own_id]);
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_bfd0,
+                crate::audio::bsaudiomanager::bs_audio_manager_set_completion_callback(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(sound),
+                    crate::word_as(QUEUED_DONE),
+                    crate::word_as(own_id)
+                )
+            );
             e.mem.set_u8(actor.wrapping_add(SOUND_FILE_DONE), 0);
             speaking = false;
             e.mem.set_u8(actor.wrapping_add(SPEAKING_DONE), 0);
@@ -760,7 +800,16 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
     let actor = this.addr();
     if typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {
         let queue = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-        e.call(0x0087_b6b0, &args![queue, actor, mode]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_b6b0,
+            crate::task_queue::interface::task_queue_interface_queue_actor_set_havok_weapon(
+                e,
+                crate::word_as(queue),
+                crate::word_as(actor),
+                crate::word_as(mode)
+            )
+        );
         return 0;
     }
     let root = if actor == e.mem.u32(PLAYER) {

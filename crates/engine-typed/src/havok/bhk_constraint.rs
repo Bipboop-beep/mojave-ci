@@ -17,9 +17,6 @@ use super::FAMILY;
 
 /// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
 const SCOPE_WORD: u32 = 0x2b4;
-/// `hkMemoryRouter` lookup (`00c85750`): its `+0x10` is the allocator whose slot `+4`
-/// allocates `(size)`.
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
 /// `hkReferencedObject::addReference` (`00c90510`) and `removeReference` (`00c905b0`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -49,8 +46,6 @@ const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
 /// `bhkWorld::Add_ov2` (`00c6b320`) and `bhkWorld::Remove_ov3` (`00c68d50`), one stack word.
 const WORLD_ADD: u32 = 0x00c6_b320;
 const WORLD_REMOVE: u32 = 0x00c6_8d50;
-/// `00a29680`, called twice around a read of a field of `ESI->+8` by `ProcessEntityB`.
-const PROCESS_ENTITY_GUARD: u32 = 0x00a2_9680;
 /// `hkOstream::hkOstream` (`00cc0500`, `(buffer, size, flag)`), its `operator<<(const char*)`
 /// (`00cc01c0`) and its destructor (`00cc00e0`).
 const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
@@ -69,8 +64,6 @@ const MOTOR2_SAVE: u32 = 0x00cf_4490;
 const MOTOR3_CONSTRUCT: u32 = 0x00cf_45d0;
 const MOTOR3_LOAD: u32 = 0x00cf_4600;
 const MOTOR3_SAVE: u32 = 0x00cf_4670;
-/// `00cf4790`, the type-name text of a constraint data type (cdecl, one argument).
-const CONSTRAINT_TYPE_NAME: u32 = 0x00cf_4790;
 /// `NiGetViewerString` overloads (cdecl): `00a7d4d0` `(name, integer)`, `00a7d5e0`
 /// `(name, text)`; both answer the new text.
 const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
@@ -80,7 +73,6 @@ const FORMAT_TEXT: u32 = 0x0040_6d00;
 /// The `NiTArray` growth (`0096ad30`, one stack word) and store (`0096ae90`,
 /// `(index, &value)`) the viewer-string list uses.
 const ARRAY_GROW: u32 = 0x0096_ad30;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// The count of live `bhkConstraint` objects (decremented by the destructor).
 const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 /// The vtable of `bhkConstraint` (RTTI-confirmed: `.?AVbhkConstraint@@`).
@@ -107,7 +99,7 @@ layout! {
 }
 
 /// Raises the per-thread allocation word to 0x10 and answers the old value.
-fn enter_scope(e: &mut Engine) -> u32 {
+pub(super) fn enter_scope(e: &mut Engine) -> u32 {
     let word = e.tls() + SCOPE_WORD;
     let old = e.mem.u32(word);
     e.mem.set_u32(word, 0x10);
@@ -115,7 +107,7 @@ fn enter_scope(e: &mut Engine) -> u32 {
 }
 
 /// Puts the per-thread allocation word back.
-fn leave_scope(e: &mut Engine, old: u32) {
+pub(super) fn leave_scope(e: &mut Engine, old: u32) {
     let word = e.tls() + SCOPE_WORD;
     e.mem.set_u32(word, old);
 }
@@ -123,8 +115,12 @@ fn leave_scope(e: &mut Engine, old: u32) {
 /// Allocates `size` bytes from the Havok allocator (the memory router's allocator, virtual slot
 /// `+4`) and stores the size as the block's 16-bit word at `+4`.
 #[allow(clippy::cast_possible_truncation)] // The exe stores the size's low 16 bits.
-fn allocate_havok(e: &mut Engine, size: u32) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+pub(super) fn allocate_havok(e: &mut Engine, size: u32) -> u32 {
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![size]).u32();
     e.mem.set_u16(block + 4, size as u16);
@@ -134,7 +130,7 @@ fn allocate_havok(e: &mut Engine, size: u32) -> u32 {
 /// A transfer through a stream's reader or writer object: the cdecl function pointer in the
 /// object's `slot` (`+8` reads, `+0xC` writes) is called as `(object, buffer, size, &size, 1)`,
 /// and its result is added to the object's byte count at `+4`.
-fn stream_transfer(e: &mut Engine, object: u32, slot: u32, buffer: u32, size: u32) {
+pub(super) fn stream_transfer(e: &mut Engine, object: u32, slot: u32, buffer: u32, size: u32) {
     let function = e.mem.u32(object + slot);
     let done = e.with_stack(4, |e, size_word| {
         e.mem.set_u32(size_word.addr(), size);
@@ -170,7 +166,16 @@ fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     }
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), text);
-        e.call(ARRAY_SET_AT, &args![list, index, value]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(list),
+                crate::word_as(index),
+                crate::word_as(value)
+            )
+        );
     });
 }
 
@@ -207,9 +212,6 @@ pub fn unmark_read_entry(e: &mut Engine, words: &[u32]) -> engine_core::Ret {
 }
 
 // Typed from 00c89640
-/// `bhkConstraint::~bhkConstraint` (Xbox PDB): sets the `bhkConstraint` vtable, runs
-/// `bhkSerializable::Kill`, decrements the live-object count at `01268188` and runs the
-/// `bhkSerializable` destructor.
 pub fn bhk_constraint_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CONSTRAINT);
     e.call(SERIALIZABLE_KILL, &args![this]);
@@ -219,16 +221,11 @@ pub fn bhk_constraint_destructor(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00c896b0
-/// `bhkConstraint::LoadBinary` (Xbox PDB): a tail jump to `bhkSerializable::LoadBinary`
-/// (`00c87650`) with the same stream.
 pub fn bhk_constraint_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     e.call(SERIALIZABLE_LOAD_BINARY, &args![this, stream]);
 }
 
 // Typed from 00c896c0
-/// `bhkConstraint::IsEqual` (Xbox PDB): the base comparison (`00ba87d0`) and then, when it
-/// holds, whether virtual slots `0xCC` and `0xD0` answer the same on both objects (the other
-/// object is asked first for each).
 pub fn bhk_constraint_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if !e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).bool() {
         return false;
@@ -361,8 +358,6 @@ pub fn bhk_constraint_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32
 }
 
 // Typed from 00c899b0
-/// `bhkConstraint::GethkEntityA` (Xbox PDB): the Havok constraint's entity A (`+0x14`), or 0
-/// without a Havok constraint.
 pub fn bhk_constraint_gethk_entity_a(e: &mut Engine, this: Ptr<BhkConstraint>) -> u32 {
     let instance = e.get(this, BhkConstraint::phkObject);
     if instance.is_null() {
@@ -373,8 +368,6 @@ pub fn bhk_constraint_gethk_entity_a(e: &mut Engine, this: Ptr<BhkConstraint>) -
 }
 
 // Typed from 00c899c0
-/// `bhkConstraint::GethkEntityB` (Xbox PDB): the Havok constraint's entity B (`+0x18`), or 0
-/// without a Havok constraint.
 pub fn bhk_constraint_gethk_entity_b(e: &mut Engine, this: Ptr<BhkConstraint>) -> u32 {
     let instance = e.get(this, BhkConstraint::phkObject);
     if instance.is_null() {
@@ -385,9 +378,6 @@ pub fn bhk_constraint_gethk_entity_b(e: &mut Engine, this: Ptr<BhkConstraint>) -
 }
 
 // Typed from 00c899d0
-/// `bhkConstraint::Link` (Xbox PDB): with a `this` and a Havok constraint, stores `this` (when
-/// the low byte of `flag` is not 0) or 0 into the Havok constraint's word at `+0x2C`; then a
-/// tail jump to `bhkRefObject::Link` (`00c87c90`) with the same word.
 pub fn bhk_constraint_link(e: &mut Engine, this: Ptr, flag: u32) {
     if !this.is_null() {
         let instance = e.mem.u32(this.addr() + 8);
@@ -400,8 +390,6 @@ pub fn bhk_constraint_link(e: &mut Engine, this: Ptr, flag: u32) {
 }
 
 // Typed from 00c89a00
-/// `bhkConstraint::GethkWorld` (Xbox PDB): with a Havok constraint whose `+8` is set, virtual
-/// slot `0xCC`'s answer's Havok object (`+8`), else 0.
 pub fn bhk_constraint_gethk_world(e: &mut Engine, this: Ptr<BhkConstraint>) -> u32 {
     let instance = e.get(this, BhkConstraint::phkObject);
     if instance.is_null() || e.mem.u32(instance.addr() + 8) == 0 {
@@ -416,10 +404,6 @@ pub fn bhk_constraint_gethk_world(e: &mut Engine, this: Ptr<BhkConstraint>) -> u
 }
 
 // Typed from 00c89a30
-/// `bhkConstraint::Add` (Xbox PDB): false without a Havok constraint. With no world it calls
-/// virtual slot `0xA0` and answers false. Otherwise, when the constraint's world (slot `0x94`)
-/// differs from the target's: slot `0xA0`, slot `0xD4` with `(world, 1)`, `bhkWorld::Add` with
-/// the Havok constraint, and true.
 pub fn bhk_constraint_add(e: &mut Engine, this: Ptr, world: Ptr) -> bool {
     let instance = if this.is_null() {
         0
@@ -465,8 +449,6 @@ pub fn hk_constraint_cinfo_set_data(e: &mut Engine, this: Ptr<HkConstraintCinfo>
 }
 
 // Typed from 00c89b60
-/// `ahkpConstraintInstance::setEntityA` (engine map name): in the Havok allocation scope,
-/// references the new entity, releases the old one and stores the new one at `+0x14`.
 pub fn ahkp_constraint_instance_set_entity_a(e: &mut Engine, this: Ptr, entity: Ptr) {
     let old = enter_scope(e);
     if !entity.is_null() {
@@ -481,8 +463,6 @@ pub fn ahkp_constraint_instance_set_entity_a(e: &mut Engine, this: Ptr, entity: 
 }
 
 // Typed from 00c89bf0
-/// `ahkpConstraintInstance::setEntityB` (engine map name): as `setEntityA`, for the word at
-/// `+0x18`.
 pub fn ahkp_constraint_instance_set_entity_b(e: &mut Engine, this: Ptr, entity: Ptr) {
     let old = enter_scope(e);
     if !entity.is_null() {
@@ -532,8 +512,6 @@ pub fn bhk_constraint_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr<HkConstra
 }
 
 // Typed from 00c89cd0
-/// `bhkConstraint::SetEntityA` (Xbox PDB): with a `this` whose Havok constraint exists, a tail
-/// jump to `setEntityA` (`00c89b60`) on it with the same entity; otherwise nothing.
 pub fn bhk_constraint_set_entity_a(e: &mut Engine, this: Ptr, entity: Ptr) {
     if this.is_null() {
         return;
@@ -549,8 +527,6 @@ pub fn bhk_constraint_set_entity_a(e: &mut Engine, this: Ptr, entity: Ptr) {
 }
 
 // Typed from 00c89cf0
-/// `bhkConstraint::SetEntityB` (Xbox PDB): as `SetEntityA`, through `setEntityB`
-/// (`00c89bf0`).
 pub fn bhk_constraint_set_entity_b(e: &mut Engine, this: Ptr, entity: Ptr) {
     if this.is_null() {
         return;
@@ -566,11 +542,6 @@ pub fn bhk_constraint_set_entity_b(e: &mut Engine, this: Ptr, entity: Ptr) {
 }
 
 // Typed from 00c89d10
-/// `bhkConstraint::SethkObject` (Xbox PDB): in the Havok allocation scope, when the new object
-/// differs from the current one and the current one has a Havok object at `+8`, raises the use
-/// count (`+0x94`) of the entity at `+0x14`'s object `+8` (if any) around the Havok object's
-/// virtual slot 4 call with the current object, then `bhkRefObject::SethkObject` stores the new
-/// one.
 pub fn bhk_constraint_sethk_object(e: &mut Engine, this: Ptr, object: Ptr) {
     let old = enter_scope(e);
     let current = if this.is_null() {
@@ -631,10 +602,6 @@ pub fn bhk_constraint_init(e: &mut Engine, this: Ptr, cinfo_inner: u32) {
 }
 
 // Typed from 00c89ec0
-/// `bhkConstraint::Remove` (Xbox PDB): in the Havok allocation scope, takes the world (slot
-/// `0x94`) and its Havok world (`+0x350`); when that exists, removes the Havok constraint from
-/// it (`bhkWorld::Remove`), calls virtual slot `0xD4` with `(world, 0)` and answers the
-/// removal's result; otherwise false.
 pub fn bhk_constraint_remove(e: &mut Engine, this: Ptr) -> u8 {
     let old = enter_scope(e);
     let world = e.vcall(this.addr(), 0x94, &args![]).u32();
@@ -698,9 +665,9 @@ pub fn bhk_constraint_process_entity_b(e: &mut Engine, this: Ptr, entity: Ptr, f
             let hk_object = e.mem.u32(linked + 8);
             let mut keep_flags = false;
             if hk_object != 0 {
-                e.call(PROCESS_ENTITY_GUARD, &args![linked]);
+                typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words linked);
                 keep_flags = e.mem.u32(hk_object + 8) != 0;
-                e.call(PROCESS_ENTITY_GUARD, &args![linked]);
+                typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words linked);
             }
             if !keep_flags {
                 let other = e.vcall(this.addr(), 0xcc, &args![]).u32();
@@ -723,8 +690,6 @@ pub fn bhk_constraint_process_entity_b(e: &mut Engine, this: Ptr, entity: Ptr, f
 }
 
 // Typed from 00c8a1b0
-/// `hkConstraintCinfo::CloneData` (Xbox PDB), `(this, data, _unused_1)`: in the Havok allocation
-/// scope, `SetData(data)` and then releases `data` once. The second stack word is never read.
 pub fn hk_constraint_cinfo_clone_data(
     e: &mut Engine,
     this: Ptr<HkConstraintCinfo>,
@@ -742,9 +707,6 @@ pub fn hk_constraint_cinfo_clone_data(
 }
 
 // Typed from 00c8a230
-/// `hkConstraintCinfo::LoadBinary` (Xbox PDB): reads the link ids from the stream
-/// (`00a64670`), calls virtual slot 4 (`+0x10`, the data builder), then reads the priority
-/// (`+8`, 4 bytes) through the stream's reader at `+0x24C`.
 pub fn hk_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr<HkConstraintCinfo>, stream: u32) {
     e.call(STREAM_READ_LINK_IDS, &args![stream]);
     e.vcall(this.addr(), 0x10, &args![]);
@@ -759,10 +721,6 @@ pub fn hk_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr<HkConstraintCin
 }
 
 // Typed from 00c8a280
-/// `hkConstraintCinfo::SaveBinary` (Xbox PDB): through the stream's writer (`+0x250`) writes
-/// the dword 2 (a local), then entity A's and entity B's `+0xC` (or 0) through the stream's
-/// virtual slot `0x30`, calls virtual slot 4 (`+0x10`) and writes the priority (`+8`, 4 bytes)
-/// through the writer again.
 pub fn hk_constraint_cinfo_save_binary(e: &mut Engine, this: Ptr<HkConstraintCinfo>, stream: u32) {
     let writer = e.mem.u32(stream + 0x250);
     e.with_stack(4, |e, local| {
@@ -821,10 +779,6 @@ pub fn fn_00c8a330(e: &mut Engine, _this: u32, stream: u32) -> u32 {
 }
 
 // Typed from 00c8a4b0
-/// `hkConstraintCinfo::SaveMotor` (Xbox PDB), `(motor, stream)` with no `this`: writes the
-/// motor's type byte (`motor + 8`, or a 0 byte for no motor) through the stream's writer
-/// (`+0x250`), then for type 1, 2 or 3 (the byte as signed) calls the motor's saver (`00cf4260`,
-/// `00cf4490`, `00cf4670`) with the stream.
 pub fn hk_constraint_cinfo_save_motor(e: &mut Engine, motor: Ptr, stream: u32) {
     let writer = e.mem.u32(stream + 0x250);
     if motor.is_null() {
@@ -843,11 +797,6 @@ pub fn hk_constraint_cinfo_save_motor(e: &mut Engine, motor: Ptr, stream: u32) {
 }
 
 // Typed from 00c8a560
-/// `hkConstraintCinfo::GetViewerStrings` (Xbox PDB): in the Havok allocation scope appends to
-/// the viewer-string list: when the data (`+4`) exists, its type name (virtual slot 8, `+0x20`,
-/// through `00cf4790`) under the name at `01097e6c`; the entity A text (`%`-formatted by
-/// `sprintf_s` with the format at `010c4430` into a 0x20-byte buffer) under the name at
-/// `010c5ed4`; likewise entity B under `010c5ec8`; and the priority under `010c5ebc`.
 pub fn hk_constraint_cinfo_get_viewer_strings(
     e: &mut Engine,
     this: Ptr<HkConstraintCinfo>,
@@ -857,7 +806,14 @@ pub fn hk_constraint_cinfo_get_viewer_strings(
     let data = e.get(this, HkConstraintCinfo::pData);
     if !data.is_null() {
         let kind = e.vcall(data.addr(), 0x20, &args![]).u32();
-        let name = e.call(CONSTRAINT_TYPE_NAME, &args![kind]).u32();
+        let name = typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_4790,
+            crate::havok::constraint_manager::bhk_constraint_manager_get_type_name(
+                e,
+                crate::word_as(kind)
+            )
+        );
         let text = e
             .call(VIEWER_STRING_TEXT, &args![0x0109_7e6cu32, name])
             .u32();

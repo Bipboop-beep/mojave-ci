@@ -68,9 +68,6 @@ const SLOT_FLAG_14: u32 = 0x14;
 /// finish, the keyframe's time and the `-1.0` (`01012054`) saved without a keyframe.
 const CHANGED_LIST: u32 = 0x8000_0000;
 const SAVED_LIST: u32 = 0x14;
-const SAVE_BYTES: u32 = 0x0086_5e50;
-const START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
-const FINISH_VARIABLE_SIZED_VALUE: u32 = 0x0086_5ff0;
 const KEYFRAME_GET_TIME: u32 = 0x0048_8d50;
 const NO_TIME: u32 = 0x0101_2054;
 const FIELD_BYTES: u32 = 2;
@@ -428,7 +425,11 @@ pub fn save_leveled_list(e: &mut Engine, this: u32, buffer: u32) {
         return;
     }
     let mut count = 0u32;
-    let start = e.call(START_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let start = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut node = this.wrapping_add(SAVED_LIST);
     while node != 0 {
         let entry = item(e, node);
@@ -441,7 +442,17 @@ pub fn save_leveled_list(e: &mut Engine, this: u32, buffer: u32) {
             );
             for field in [ENTRY_FIELD_6, ENTRY_FIELD_4] {
                 let at = entry.wrapping_add(field);
-                e.call(SAVE_BYTES, &args![buffer, at, FIELD_BYTES, 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5e50,
+                    crate::save::savegame_buffer::save_bytes(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(at),
+                        crate::word_as(FIELD_BYTES),
+                        0u32
+                    )
+                );
             }
             let mut time = x87_quiet_bits(e.mem.u32(NO_TIME));
             let keyframe = e.mem.u32(entry.wrapping_add(ENTRY_EXTRA));
@@ -450,11 +461,30 @@ pub fn save_leveled_list(e: &mut Engine, this: u32, buffer: u32) {
             }
             e.with_stack(FLOAT_BYTES, |e, local| {
                 e.mem.set_u32(local.addr(), time);
-                e.call(SAVE_BYTES, &args![buffer, local, FLOAT_BYTES, 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5e50,
+                    crate::save::savegame_buffer::save_bytes(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(local),
+                        crate::word_as(FLOAT_BYTES),
+                        0u32
+                    )
+                );
             });
             count = count.wrapping_add(1);
         }
         node = actor_base_data::node_next(e, node);
     }
-    e.call(FINISH_VARIABLE_SIZED_VALUE, &args![buffer, count, start]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(start)
+        )
+    );
 }

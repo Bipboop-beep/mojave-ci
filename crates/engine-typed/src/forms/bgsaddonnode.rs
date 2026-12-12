@@ -18,12 +18,6 @@
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// `TESForm::GetFile` (Xbox PDB, `00484e60`, `RET 4`).
-const FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB, `00485d50`, cdecl, two words).
-const FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// Looks up a form by id (`004839c0`, cdecl, one word).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl, five words).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// RTTI type descriptor `.?AVTESForm@@`, the cast's source type.
@@ -50,7 +44,6 @@ const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const FILE_SWAPS_ENDIAN: u32 = 0x0040_1680;
-const FILE_TEXTURE_SWAP_WORD: u32 = 0x0040_3570;
 
 /// The chunk types the record reader handles (four characters, little-endian).
 const CHUNK_EDID: u32 = 0x4449_4445;
@@ -72,18 +65,9 @@ const SOUND: u32 = 0x54;
 const DATA: u32 = 0x58;
 const MASTER_INDEX: u32 = 0x5c;
 
-/// `TESForm::StartForm` and `TESForm::CloseForm` (Xbox PDB; `004855a0`, `00485680`, `thiscall` on
-/// the form).
-const FORM_START_FORM: u32 = 0x0048_55a0;
-const FORM_CLOSE_FORM: u32 = 0x0048_5680;
 /// `TESModelTextureSwap::Save` (Xbox PDB name of `0048a520`; `RET 0xc`: the model, texture and
 /// texture-swap chunk signatures).
 const MODEL_TEXTURE_SWAP_SAVE: u32 = 0x0048_a520;
-/// `00485910` (`cdecl`: chunk signature, word): saves a chunk holding one word.
-const ADD_CHUNK_WORD: u32 = 0x0048_5910;
-/// `TESForm::__AddChunkData` (Xbox PDB name of `00485990`; `cdecl`: chunk signature, address,
-/// size).
-const ADD_CHUNK_DATA: u32 = 0x0048_5990;
 /// `00401500` (`cdecl`, no arguments, `AL`): whether saved data is byte-swapped.
 const SWAP_ON_SAVE: u32 = 0x0040_1500;
 /// `00512810` (`ECX` = the four `ADDON_DATA` bytes): swaps their byte order.
@@ -92,12 +76,12 @@ const SWAP_ADDON_DATA: u32 = 0x0051_2810;
 const ADDON_DATA_SIZE: u32 = 4;
 
 // Typed from 004f8c90
-/// `BGSAddonNode::InitItem` (Xbox PDB): unless `004013e0` answers true, initializes the model
-/// (`TESModelTextureSwap::InitItem`, `0048aa80`), resolves the sound form id at `pSound` (the id
-/// adjusted to the node's file, then looked up and cast; a warning with the node's name, vtable
-/// +0x130, when nothing is found) and calls `00484ab0(1)`.
 pub fn bgs_addon_node_init_item(e: &mut Engine, this: Ptr) {
-    if e.call(0x0040_13e0, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     e.call(0x0048_aa80, &args![this.addr() + MODEL_TEXTURE_SWAP, this]);
@@ -105,11 +89,31 @@ pub fn bgs_addon_node_init_item(e: &mut Engine, this: Ptr) {
     if sound != 0 {
         let id = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), sound);
-            let file = e.call(FORM_GET_FILE, &args![this, 0xffff_ffffu32]).u32();
-            e.call(FORM_ADD_COMPILE_INDEX, &args![slot, file]);
+            let file = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_4e60,
+                crate::forms::tesform::get_file(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(0xffff_ffffu32)
+                )
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_5d50,
+                crate::forms::tesform::add_compile_index(
+                    e,
+                    crate::word_as(slot),
+                    crate::word_as(file)
+                )
+            );
             e.mem.u32(slot.addr())
         });
-        let form = e.call(LOOKUP_FORM, &args![id]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let cast = e
             .call(
                 DYNAMIC_CAST,
@@ -122,7 +126,11 @@ pub fn bgs_addon_node_init_item(e: &mut Engine, this: Ptr) {
             e.call(WARNING, &args![MISSING_SOUND_FORMAT, id, name]);
         }
     }
-    e.call(0x0048_4ab0, &args![this, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
+    );
 }
 
 // Typed from 004f8d50
@@ -140,7 +148,11 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if form_type != 0x58 {
         return false;
     }
-    e.call(0x0048_5110, &args![this, file]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
     loop {
         let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
         if chunk == 0 {
@@ -174,7 +186,11 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, data| {
                     e.call(FILE_CHUNK_DATA_SIZED, &args![file, data, size]);
-                    let word = e.call(FILE_TEXTURE_SWAP_WORD, &args![file]).u16();
+                    let word = typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_3570,
+                        crate::magic::alchemy_item::form_version(e, crate::word_as(file))
+                    );
                     e.call(
                         0x0048_a7b0,
                         &args![
@@ -194,7 +210,11 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 if e.call(FILE_SWAPS_ENDIAN, &args![file]).bool() {
                     e.call(SWAP_ADDON_DATA, &args![this.addr() + DATA]);
                 }
-                if e.call(0x0044_8bf0, &args![this]).bool() {
+                if typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_8bf0,
+                    crate::cell_refs::loader_members::addon_flag_0(e, crate::word_as(this))
+                ) {
                     let index = e.global::<u32>(MASTER_PARTICLE_SYSTEM_COUNT);
                     e.mem.set_u32(this.addr() + MASTER_INDEX, index);
                     let count = e.global::<u32>(MASTER_PARTICLE_SYSTEM_COUNT);
@@ -218,12 +238,12 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 }
 
 // Typed from 004f8fe0
-/// `BGSAddonNode::Save` (Xbox PDB; `thiscall`, no stack word): starts the form record, saves the
-/// model (`MODL`, `MODT`, `MODS`), the index (`DATA`), the sound's form id (`SNAM`, only when a
-/// sound is set), then the four `ADDON_DATA` bytes (`DNAM`), byte swapped before and swapped back
-/// after when `00401500` says so, and closes the record.
 pub fn bgs_addon_node_save(e: &mut Engine, this: Ptr) {
-    e.call(FORM_START_FORM, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_55a0,
+        crate::forms::tesform::start_form(e, crate::word_as(this))
+    );
     e.call(
         MODEL_TEXTURE_SWAP_SAVE,
         &args![
@@ -234,21 +254,46 @@ pub fn bgs_addon_node_save(e: &mut Engine, this: Ptr) {
         ],
     );
     let index = e.mem.u32(this.addr() + INDEX);
-    e.call(ADD_CHUNK_WORD, &args![CHUNK_DATA, index]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5910,
+        crate::forms::tesform::add_chunk_word(e, crate::word_as(CHUNK_DATA), crate::word_as(index))
+    );
     let sound = e.mem.u32(this.addr() + SOUND);
     if sound != 0 {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
-        e.call(ADD_CHUNK_WORD, &args![CHUNK_SNAM, id]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5910,
+            crate::forms::tesform::add_chunk_word(
+                e,
+                crate::word_as(CHUNK_SNAM),
+                crate::word_as(id)
+            )
+        );
     }
     let data = this.addr() + DATA;
     if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
         e.call(SWAP_ADDON_DATA, &args![data]);
     }
-    e.call(ADD_CHUNK_DATA, &args![CHUNK_DNAM, data, ADDON_DATA_SIZE]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5990,
+        crate::forms::tesform::add_chunk_data(
+            e,
+            crate::word_as(CHUNK_DNAM),
+            crate::word_as(data),
+            crate::word_as(ADDON_DATA_SIZE)
+        )
+    );
     if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
         e.call(SWAP_ADDON_DATA, &args![data]);
     }
-    e.call(FORM_CLOSE_FORM, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5680,
+        crate::forms::tesform::close_form(e, crate::word_as(this))
+    );
 }
 
 /// This unit's functions, by exe address.

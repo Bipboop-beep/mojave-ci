@@ -256,7 +256,6 @@ const SLOT_APPLY_MORPH: u32 = 0x4;
 /// vertex count (`00456650`).
 const GEOMETRY_LOCK: u32 = 0x00a6_7360;
 const GEOMETRY_UNLOCK: u32 = 0x00a6_73d0;
-const CURSOR_CONSTRUCT: u32 = 0x0053_4550;
 const CURSOR_READ: u32 = 0x0065_6fd0;
 const CURSOR_NEXT: u32 = 0x0065_7be0;
 const OBJECT_VERTEX_COUNT: u32 = 0x0045_6650;
@@ -800,7 +799,11 @@ pub fn extra_data_construct(
     e.call(EXTRA_DATA_BASE_CONSTRUCT, &args![this, name]);
     e.mem.set_u32(t, BASE_MORPH_EXTRA_DATA_VTABLE);
     e.with_stack(0xc, |e, cursor| {
-        e.call(CURSOR_CONSTRUCT, &args![cursor]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4550,
+            crate::cell_refs::tesland::fn_00534550(e, crate::word_as(cursor))
+        );
         if object != 0 && e.call(OBJECT_GEOMETRY, &args![object]).u32() != 0 {
             let geometry = e.call(OBJECT_GEOMETRY, &args![object]).u32();
             if e.call(GEOMETRY_LOCK, &args![geometry, 1u32]).bool() {

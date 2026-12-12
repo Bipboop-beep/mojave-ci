@@ -61,7 +61,6 @@ const POINT2_PLUS_POINT2: u32 = 0x004d_fe30;
 const SCALAR_TIMES_POINT: u32 = 0x004a_3760;
 const COLOUR_TIMES_SCALAR: u32 = 0x0053_2f40;
 const COLOUR_PLUS_COLOUR: u32 = 0x0053_2e40;
-const LOCKED_COLOUR_AT: u32 = 0x0053_4780;
 const POINT_CROSS: u32 = 0x004b_3800;
 const UNITIZE: u32 = 0x004a_0c10;
 /// The square root (`00ec6040`: the value in ST0, its root in ST0).
@@ -265,7 +264,16 @@ fn locked_colours(
         write_words(e, colour, &[0; 4]);
     }
     for (index, colour) in indices.into_iter().zip(zeroed) {
-        e.call(LOCKED_COLOUR_AT, &args![lock, index, colour]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4780,
+            crate::cell_refs::tesland::fn_00534780(
+                e,
+                crate::word_as(lock),
+                crate::word_as(index),
+                crate::word_as(colour)
+            )
+        );
     }
     weighted_by_calls(
         e,
@@ -994,7 +1002,16 @@ fn shape_record_colour(
             write_words(e, colour, &[0; 4]);
         }
         for (index, colour) in indices.into_iter().zip(zeroed) {
-            e.call(LOCKED_COLOUR_AT, &args![lock, index, colour]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_4780,
+                crate::cell_refs::tesland::fn_00534780(
+                    e,
+                    crate::word_as(lock),
+                    crate::word_as(index),
+                    crate::word_as(colour)
+                )
+            );
         }
         let colour: [u32; 4] = weighted(e, zeroed, weights.values(e));
         write_words(e, out, &colour);

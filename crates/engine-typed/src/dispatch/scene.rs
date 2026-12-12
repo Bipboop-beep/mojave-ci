@@ -19,8 +19,6 @@ const FRUSTUM_PLANES: u32 = 0x011c_6330;
 const FRUSTUM_GUARD: u32 = 0x011c_6394;
 const FRUSTUM_CAMERA: u32 = 0x011c_632c;
 const FRUSTUM_STAMP: u32 = 0x0118_90e0;
-/// `NiFrustumPlanes::NiFrustumPlanes` (`0045c620`) and `::Set` from a camera (`00a755d0`).
-const FRUSTUM_PLANES_CONSTRUCT: u32 = 0x0045_c620;
 const FRUSTUM_PLANES_SET: u32 = 0x00a7_55d0;
 /// The camera state stamp's owner (`011f6394`; the stamp is its word at +0x14, `00825c00`).
 const CAMERA_STAMP_OWNER: u32 = 0x011f_6394;
@@ -552,7 +550,14 @@ pub fn in_frustum(e: &mut Engine, bound: Ptr, camera: Ptr) -> bool {
     let guard: u32 = e.global(FRUSTUM_GUARD);
     if guard & 1 == 0 {
         e.set_global(FRUSTUM_GUARD, guard | 1);
-        e.call(FRUSTUM_PLANES_CONSTRUCT, &args![FRUSTUM_PLANES]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_c620,
+            crate::cell_refs::tes_p2::ni_frustum_planes_ni_frustum_planes(
+                e,
+                crate::word_as(FRUSTUM_PLANES)
+            )
+        );
     }
     let mut current = false;
     if e.global::<u32>(FRUSTUM_CAMERA) == camera.addr() {

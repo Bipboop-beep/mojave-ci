@@ -34,12 +34,10 @@ const EDGE_WIDE_FLAG: u32 = 0x0098_2be0;
 const COMBAT_PLAN_CONTAINS_ACTION: u32 = 0x0098_1940;
 const WEAPON_IS_RANGED: u32 = 0x004c_0c30;
 const WORLD_LOCATION_IS_LOADED: u32 = 0x0052_7a00;
-const EXPLOSION_DAMAGE: u32 = 0x006a_78f0;
 const EXPLOSION_DANGER_REACH: u32 = 0x0064_79a0;
 const ENTRY_CONSTRUCT: u32 = 0x006d_5320;
 const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 const MAKE_LINE: u32 = 0x004b_3890;
-const TES_ADD_TEMP_DEBUG_OBJECT: u32 = 0x0045_8e20;
 const MAKE_TRI_POINT: u32 = 0x004b_29b0;
 
 /// Exe float/double constants, globals, and `Setting` addresses.
@@ -459,7 +457,11 @@ pub fn combat_utilities_is_dangerous_explosion(e: &mut Engine, explosion: Ptr) -
     if explosion.is_null() {
         return false;
     }
-    let damage_bits = x87_store32(e.call(EXPLOSION_DAMAGE, &args![explosion]).f64());
+    let damage_bits = x87_store32(f64::from(typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_78f0,
+        crate::pathing::navmesh_search::center_radius(e, crate::word_as(explosion))
+    )));
     let min_damage_bits = setting_f32_bits(e, SETTING_DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE);
     if super::fcom(x87_load32(min_damage_bits), x87_load32(damage_bits)) & 0x41 == 0 {
         return false;
@@ -785,9 +787,15 @@ fn add_temp_debug_object(e: &mut Engine, object: u32) {
         SETTING_DEBUG_COMBAT_PROJECTILE_LOS_TIME,
     ));
     let tes = e.mem.u32(TES_OBJECT);
-    e.call(
-        TES_ADD_TEMP_DEBUG_OBJECT,
-        &args![tes, object, f32::from_bits(seconds_bits)],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8e20,
+        crate::cell_refs::tes_p2::tes_add_temp_debug_object(
+            e,
+            crate::word_as(tes),
+            crate::word_as(object),
+            crate::word_as(f32::from_bits(seconds_bits))
+        )
     );
 }
 

@@ -13,6 +13,9 @@
 //! streamed on the main thread and on the Havok threads: [`Threads::Both`] as the family.
 //! **Floats.** None: every value is a word.
 
+use super::blend_controller::enter_scope;
+use super::blend_controller::leave_scope;
+use super::character_proxy::allocator;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -23,19 +26,6 @@ use super::FAMILY;
 const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-/// `hkConstraintCinfo::LoadBinary` (`00c8a230`) and `SaveBinary` (`00c8a280`), family members.
-const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
-const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
-/// `bhkConstraint` (engine map names): `SaveBinary` (`00c89920`), `RegisterStreamables`
-/// (`00c898e0`), `IsEqual` (`00c896c0`), `~bhkConstraint` (`00c89640`), `CopyCinfo`
-/// (`00c89c80`), `CopyMembers` (`00c89730`) and `LinkObject` (`00c89860`), family members.
-const CONSTRAINT_SAVE_BINARY: u32 = 0x00c8_9920;
-const CONSTRAINT_REGISTER_STREAMABLES: u32 = 0x00c8_98e0;
-const CONSTRAINT_IS_EQUAL: u32 = 0x00c8_96c0;
-const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
-const CONSTRAINT_COPY_CINFO: u32 = 0x00c8_9c80;
-const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
-const CONSTRAINT_LINK_OBJECT: u32 = 0x00c8_9860;
 /// `bhkSerializable::Kill` (`00c876a0`).
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// The Havok constraint chain instance: constructor (`00dd0530`) and `addEntity`
@@ -45,14 +35,9 @@ const INSTANCE_ADD_ENTITY: u32 = 0x00dd_04d0;
 /// Reference count decrement of a Havok object (`00c905b0`) and `hkArrayUtil::_reserve`
 /// (`00c908c0`, a family member).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
-/// The memory router (`00c85750`, a family member).
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
 /// `bhkWorld::Add_ov2` (`00c6b320`) and `Remove_ov3` (`00c68d50`).
 const WORLD_ADD: u32 = 0x00c6_b320;
 const WORLD_REMOVE: u32 = 0x00c6_8d50;
-/// A function of no effect called on a wrapper (`00a29680`).
-const NO_EFFECT: u32 = 0x00a2_9680;
 /// The Havok string stream: constructor (`00cc0500`), string write (`00cc01c0`) and
 /// destructor (`00cc00e0`), and the error reporter object at `01268360` (virtual `+0xc`).
 const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
@@ -67,28 +52,8 @@ const REPORT_LINE: u32 = 0x168;
 /// `bhkConstraintChain::iCount` (static, `01268f80`) and the vtable (`010ca14c`).
 const INSTANCE_COUNT: u32 = 0x0126_8f80;
 const CONSTRAINT_CHAIN_VTABLE: u32 = 0x010c_a14c;
-/// Per-thread word the functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
 /// Size of the Havok constraint chain instance.
 const INSTANCE_SIZE: u32 = 0x48;
-
-/// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
-/// The allocator of the memory router (`00c85750`, field `+0x10`).
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, super::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 /// Makes the `hkArray` at `array` hold `wanted` elements: when its capacity (low 30 bits of
 /// `+8`) is below `wanted` (signed), reserves the larger of twice the capacity and `wanted`
@@ -421,9 +386,9 @@ fn add_entity(e: &mut Engine, this: Ptr, world: Ptr, entity: u32, wrapper: u32) 
     let havok_entity = e.mem.u32(wrapper + 8);
     let mut in_world = false;
     if havok_entity != 0 {
-        e.call(NO_EFFECT, &args![wrapper]);
+        typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words wrapper);
         in_world = e.mem.u32(havok_entity + 8) != 0;
-        e.call(NO_EFFECT, &args![wrapper]);
+        typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words wrapper);
     }
     if !in_world {
         let source = e.vcall(this.addr(), 0xcc, &args![]).u32();

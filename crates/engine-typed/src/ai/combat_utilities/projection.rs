@@ -42,17 +42,13 @@ const SETTING_AIMING_NUM_ITERATIONS: u32 = 0x011c_fc08;
 
 /// Non-native external callees.
 const WEAPON_TYPE_446390: u32 = 0x0044_6390;
-const POINT_UNITIZE_GET_LENGTH: u32 = 0x0045_7910;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const ASIN: u32 = 0x004b_54c0;
 const WEAPON_FLAG_4C0C30: u32 = 0x004c_0c30;
 const PROJECTILE_EXPLOSION: u32 = 0x004f_d3c0;
 const ACTOR_FLAG_579670: u32 = 0x0057_9670;
-const TRIG_TAN: u32 = 0x0057_dd70;
-const EXPLOSION_DAMAGE: u32 = 0x006a_78f0;
 const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
-const PROJECTILE_GRAVITY: u32 = 0x0096_6980;
 const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
 
 /// Computes `sneaking` and the actor's quieted height bits (`GetSneakHeight(0)` or `GetHeight`).
@@ -704,7 +700,11 @@ pub fn get_angle_to_projected_point_ov2(
             pathing::point::subtract(e, Ptr::new(to_arg), Ptr::new(direction), Ptr::new(from_arg))
         );
         let dir_z_bits = x87_quiet_bits(e.mem.u32(direction + 8));
-        let length = e.call(POINT_UNITIZE_GET_LENGTH, &args![direction]).f32();
+        let length = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7910,
+            crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(direction))
+        );
         let length_bits = x87_quiet_bits(length.to_bits());
         let sine = f32::from_bits(x87_store32(x87_div(
             x87_load32(dir_z_bits),
@@ -754,7 +754,11 @@ pub fn get_projected_point_for_target(
     }
     let zero = e.mem.f64(DOUBLE_ZERO);
     let arcing = high && {
-        let gravity = e.call(PROJECTILE_GRAVITY, &args![projectile]).f64();
+        let gravity = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0096_6980,
+            crate::ai::playercharacter_p3::fn_00966980(e, crate::word_as(projectile))
+        ));
         parity_even(fcom(gravity, zero), 0x44)
     };
     if arcing {
@@ -791,7 +795,11 @@ pub fn get_projected_point_for_target(
                 game_update::readers::setting_float(e, SETTING_COMBAT_SPLASH_DAMAGE_MIN_RADIUS)
             );
             if !parity_even(fcom(x87_load32(e.mem.u32(min_radius_addr)), radius), 0x41) && !fast {
-                let damage = e.call(EXPLOSION_DAMAGE, &args![explosion]).f64();
+                let damage = f64::from(typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006a_78f0,
+                    crate::pathing::navmesh_search::center_radius(e, crate::word_as(explosion))
+                ));
                 let min_damage_addr = typed_call!(
                     game_update::FAMILY,
                     0x0040_3e20,
@@ -911,7 +919,11 @@ pub fn get_projected_point_for_target_ov3(
         } else {
             copy_point(e, from.addr(), start);
         }
-        let base_gravity = e.call(PROJECTILE_GRAVITY, &args![projectile]).f64();
+        let base_gravity = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0096_6980,
+            crate::ai::playercharacter_p3::fn_00966980(e, crate::word_as(projectile))
+        ));
         let gravity = f32::from_bits(x87_store32(x87_mul(
             base_gravity,
             x87_m32(e.mem.u32(GRAVITY_FACTOR)),
@@ -1112,7 +1124,11 @@ pub fn get_projected_point_for_target_ov4(
             e.mem.set_f32(arc_dist_addr, distance);
             let dist_bits = x87_quiet_bits(e.mem.u32(arc_dist_addr));
             let angle_arg = f32::from_bits(x87_quiet_bits(e.mem.u32(angle_addr)));
-            let tangent = e.call(TRIG_TAN, &args![angle_arg]).f64();
+            let tangent = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0057_dd70,
+                crate::forms::fallout_shared::sqrt_estimate(e, crate::word_as(angle_arg))
+            ));
             let z = x87_store32(x87_add(
                 x87_mul(tangent, x87_m32(dist_bits)),
                 x87_m32(from.0[2]),

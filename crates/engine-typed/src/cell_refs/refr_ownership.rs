@@ -101,7 +101,6 @@ const CELL_GLOBAL: u32 = 0x0054_6aa0;
 const CELL_RANK: u32 = 0x0054_6ac0;
 const CELL_ZONE: u32 = 0x0054_6c20;
 const WORLD_SPACE: u32 = 0x0057_5d70;
-const WORLD_SPACE_ZONE: u32 = 0x0045_8400;
 /// `TESObjectREFR::pParentCell` (+0x40).
 const PARENT_CELL: u32 = 0x40;
 /// No rank.
@@ -464,7 +463,11 @@ pub fn encounter_zone(e: &mut Engine, this: u32) -> u32 {
     }
     if zone == 0 && e.call(WORLD_SPACE, &args![this]).u32() != 0 {
         let world = e.call(WORLD_SPACE, &args![this]).u32();
-        zone = e.call(WORLD_SPACE_ZONE, &args![world]).u32();
+        zone = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8400,
+            crate::cell_refs::tes_p2::fn_00458400(e, crate::word_as(world))
+        );
     }
     zone
 }
@@ -479,7 +482,11 @@ pub fn cell_encounter_zone(e: &mut Engine, this: u32) -> u32 {
     }
     match e.call(WORLD_SPACE, &args![this]).u32() {
         0 => 0,
-        world => e.call(WORLD_SPACE_ZONE, &args![world]).u32(),
+        world => typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8400,
+            crate::cell_refs::tes_p2::fn_00458400(e, crate::word_as(world))
+        ),
     }
 }
 

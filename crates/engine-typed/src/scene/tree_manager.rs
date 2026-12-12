@@ -50,8 +50,6 @@ const SHADER_CANOPY_SHADOW: u32 = 0x011f_95e4;
 /// The path of the canopy shadow's texture, and the name of the white texture made without it.
 const CANOPY_SHADOW_PATH: u32 = 0x0106_63fc;
 const CANOPY_SHADOW_NAME: u32 = 0x0106_63e8;
-/// `TES::RemoveTextureImage`.
-const REMOVE_TEXTURE_IMAGE: u32 = 0x0045_6800;
 /// `NiPixelData`'s constructor, pixels and `MarkAsChanged`, and the RGB24 `NiPixelFormat`.
 const PIXEL_DATA_CONSTRUCT: u32 = 0x00a7_c190;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
@@ -785,7 +783,16 @@ pub fn clear_canopy_shadow(e: &mut Engine) {
         assign(e, slot, 0);
         typed_call!(FAMILY, 0x0066_4820, set_shader_canopy_shadow(e, 0));
         let tes = e.global::<u32>(TES);
-        e.call(REMOVE_TEXTURE_IMAGE, &args![tes, CANOPY_SHADOW_PATH, 0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_6800,
+            crate::cell_refs::tes::tes_remove_texture_image(
+                e,
+                crate::word_as(tes),
+                crate::word_as(CANOPY_SHADOW_PATH),
+                0u32
+            )
+        );
     }
 }
 

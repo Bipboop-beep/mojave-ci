@@ -20,8 +20,6 @@
 use engine_core::prelude::*;
 
 // Typed from 00733fd0
-/// Unnamed (`thiscall`, `RET 4`, one `float`): stores the float at +0xf8 (`FLD`/`FSTP`, so a
-/// signalling NaN is stored quieted).
 pub fn fn_00733fd0(e: &mut Engine, this: Ptr, value: f32) {
     e.mem.set_u32(
         this.addr().wrapping_add(0xf8),
@@ -51,43 +49,21 @@ const BLACKJACK_FLAGS: u32 = 0xdb0;
 /// The class number.
 const BLACKJACK_MENU_CLASS: u32 = 0x439;
 
-/// `MemoryManager` free (`00401030`, cdecl).
-const FREE: u32 = 0x0040_1030;
-/// The `NiPointer` constructor (`00633c90`, `RET 4`) and assignment from another
-/// `NiPointer` (`006e5cc0`, `RET 4`; the map's folded name).
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_COPY: u32 = 0x006e_5cc0;
 /// The interface manager singleton (`004b7210`: the word at `011d8a80`), read in place.
 const MANAGER_SINGLETON: u32 = 0x011d_8a80;
-/// Its menu tile (`0045cd60`), the tile float setter (`00a012d0`, `RET 0xc`) and the string
-/// trait setter (`00a01350`, `RET 0xc`).
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
-const TILE_SET_STRING: u32 = 0x00a0_1350;
 /// `255.0` (`01023cd8`) and `-5.0` (`0102caf8`), `float`s.
 const FULL_ALPHA: u32 = 0x0102_3cd8;
 const MINUS_FIVE: u32 = 0x0102_caf8;
 /// A tile's child list walk: `0073ac90` (the current item's slot), `006317a0` (the child
 /// at a node, `RET 4`) and `007b52d0` (the next node, `RET 4`).
 const CHILD_LIST_ITEM: u32 = 0x0073_ac90;
-const CHILD_LIST_AT: u32 = 0x0063_17a0;
-const CHILD_LIST_FOLLOWING: u32 = 0x007b_52d0;
 /// The light's three-float set (`004bc1f0`, `RET 0xc`).
 const SET_FLOATS: u32 = 0x004b_c1f0;
 /// A named child object (`004aae30`, cdecl: the root and the name) and the app-culled
 /// setter (`00450f90`, `RET 4`).
 const FIND_OBJECT: u32 = 0x004a_ae30;
-const SET_APP_CULLED: u32 = 0x0045_0f90;
-/// The update data's initialisation (`0043d410`, `RET 0xc`), the node getter
-/// `0043b4a0` (`RET 4`) and the object update (`00a59c60`, `RET 4`).
-const UPDATE_DATA_INIT: u32 = 0x0043_d410;
-const NODE_GET: u32 = 0x0043_b4a0;
-const UPDATE: u32 = 0x00a5_9c60;
-/// A setting's string (`00403df0`), the name of a name component (`00408da0`), the
-/// formatter (`00406d00`, cdecl, variadic) and `strlen` (`0044a670`, cdecl).
-const SETTING_STRING: u32 = 0x0040_3df0;
 const NAME_OF: u32 = 0x0040_8da0;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
-const STRING_LENGTH: u32 = 0x0044_a670;
 /// `"Hand1_Arrow:0"`, `"Hand1_Arrow:0@#2..."` (`01070e58`, `01070e44`), `"%s %s%i"`
 /// (`01070e80`), `"%s %s"` (`01012058`) and `"%s%i"` (`01029ca8`).
 const HAND_ARROW_NAME: u32 = 0x0107_0e58;
@@ -102,12 +78,25 @@ fn blackjack_menu(e: &Engine) -> u32 {
 }
 
 // Typed from 00731710
-// Translation incomplete: 00731710 - the C++ exception-unwinding frame (FS:[0] around the first pointer) is not translated.
-/// Unnamed (`thiscall`; a card's constructor): the two `NiPointer`s at +8 and +0xc
-/// empty, the words at +0 and +4 set to 0xe and 5. Returns `this`.
 pub fn fn_00731710(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(NI_POINTER_CONSTRUCT, &args![this.addr() + 8, 0u32]);
-    e.call(NI_POINTER_CONSTRUCT, &args![this.addr() + 0xc, 0u32]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(this.addr() + 8),
+            engine_core::Ptr::new(0)
+        )
+    );
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(
+            e,
+            crate::word_as(this.addr() + 0xc),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u32(this.addr(), 0xe);
     e.mem.set_u32(this.addr() + 4, 5);
     this
@@ -120,8 +109,6 @@ pub fn black_jack_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007317a0
-/// `BlackJackMenu::AttachTileByID` (Xbox PDB, `RET 8`): ids 0 to 9 store the tile in
-/// `pTiles` (+0x34); others are ignored.
 pub fn black_jack_menu_attach_tile_by_id(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     if (0..0xa).contains(&id) {
         e.mem
@@ -130,20 +117,19 @@ pub fn black_jack_menu_attach_tile_by_id(e: &mut Engine, this: Ptr, id: i32, til
 }
 
 // Typed from 007317d0
-/// `BlackJackMenu::`scalar deleting destructor'` (Xbox PDB): the destructor body
-/// (`00731800`), then the block freed (`00401030`) when bit 0 of `flags` is set. Returns
-/// `this`.
 pub fn black_jack_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x00731800, fn_00731800(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00731d30
-/// Unnamed (no arguments): with the menu open, sets its state (+0x28) to 0xd and the
-/// interface manager's menu tile's alpha (trait `0xfa9`) to 255.
 pub fn fn_00731d30(e: &mut Engine) {
     if blackjack_menu(e) == 0 {
         return;
@@ -153,25 +139,47 @@ pub fn fn_00731d30(e: &mut Engine) {
     let alpha = x87_quiet_bits(e.global::<u32>(FULL_ALPHA));
     let manager = e.mem.u32(MANAGER_SINGLETON);
     let tile = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, manager));
-    e.call(TILE_SET_FLOAT, &args![tile, 0xfa9u32, alpha, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_12d0,
+        crate::dispatch::tile::set_float(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfa9u32),
+            crate::word_as(alpha),
+            1u8
+        )
+    );
 }
 
 // Typed from 007324f0
-/// Unnamed (`thiscall`, `RET 4`; a card's assignment): copies the two words and assigns
-/// the two `NiPointer`s (+8, +0xc, `006e5cc0`). Returns `this`.
 pub fn fn_007324f0(e: &mut Engine, this: Ptr, other: u32) -> Ptr {
     let word = e.mem.u32(other);
     e.mem.set_u32(this.addr(), word);
     let word = e.mem.u32(other + 4);
     e.mem.set_u32(this.addr() + 4, word);
-    e.call(NI_POINTER_COPY, &args![this.addr() + 8, other + 8]);
-    e.call(NI_POINTER_COPY, &args![this.addr() + 0xc, other + 0xc]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x006e_5cc0,
+        crate::ai::movement::ni_pointer_assign(
+            e,
+            crate::word_as(this.addr() + 8),
+            crate::word_as(other + 8)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x006e_5cc0,
+        crate::ai::movement::ni_pointer_assign(
+            e,
+            crate::word_as(this.addr() + 0xc),
+            crate::word_as(other + 0xc)
+        )
+    );
     this
 }
 
 // Typed from 00733f50
-/// Unnamed (`thiscall`): clears the words at +0 and +4 and the 16-bit word at +8.
-/// Returns `this`.
 pub fn fn_00733f50(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), 0);
     e.mem.set_u32(this.addr() + 4, 0);
@@ -192,15 +200,11 @@ pub fn fn_00733f90(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 00734d30
-/// Unnamed (`thiscall`, `RET 4`): whether the flags word (+0xdb0) has a bit of the
-/// mask (0 or 1).
 pub fn fn_00734d30(e: &mut Engine, this: Ptr, mask: u32) -> bool {
     e.mem.u32(this.addr() + BLACKJACK_FLAGS) & mask != 0
 }
 
 // Typed from 00734d50
-/// Unnamed (`thiscall`, `RET 8`: a mask and a `bool`): sets the mask's bits in the flags
-/// word (+0xdb0), or clears them.
 pub fn fn_00734d50(e: &mut Engine, this: Ptr, mask: u32, set: u8) {
     let flags = e.mem.u32(this.addr() + BLACKJACK_FLAGS);
     let flags = if set != 0 {
@@ -218,10 +222,6 @@ pub fn fn_00737e30(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 00738c30
-/// `BlackJackMenu::SetTileTextAlpha` (Xbox PDB, `thiscall`, `RET 8`: a tile index and an
-/// alpha; `this` is not read): sets the alpha (trait `0xfa9`) of every child of the open
-/// menu's tile at that index (its child list at +4, walked with `0073ac90`, `006317a0`
-/// and `007b52d0`).
 pub fn black_jack_menu_set_tile_text_alpha(e: &mut Engine, _this: Ptr, index: i32, alpha: f32) {
     let tile_of = |e: &Engine| {
         let me = blackjack_menu(e);
@@ -238,19 +238,36 @@ pub fn black_jack_menu_set_tile_text_alpha(e: &mut Engine, _this: Ptr, index: i3
         if e.mem.u32(item) == 0 {
             break;
         }
-        let slot = e.call(CHILD_LIST_AT, &args![list, node]).u32();
-        let child = e.mem.u32(slot);
-        e.call(
-            TILE_SET_FLOAT,
-            &args![child, 0xfa9u32, x87_quiet_bits(alpha.to_bits()), 1u32],
+        let slot = engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x0063_17a0,
+            crate::multibound::getters::item_address(e, crate::word_as(list), crate::word_as(node))
         );
-        node = e.call(CHILD_LIST_FOLLOWING, &args![list, node]).u32();
+        let child = e.mem.u32(slot);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_12d0,
+            crate::dispatch::tile::set_float(
+                e,
+                crate::word_as(child),
+                crate::word_as(0xfa9u32),
+                crate::word_as(x87_quiet_bits(alpha.to_bits())),
+                1u8
+            )
+        );
+        node = engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x007b_52d0,
+            crate::multibound::getters::next_position(
+                e,
+                crate::word_as(list),
+                crate::word_as(node)
+            )
+        );
     }
 }
 
 // Typed from 00738fb0
-/// Unnamed (`thiscall`, `RET 4`; `this` is not read): a card's points: 10 for ranks 9 to
-/// 11, 11 for rank 12 (the ace), else the rank plus 2.
 pub fn fn_00738fb0(_e: &mut Engine, _this: Ptr, rank: i32) -> i32 {
     if rank >= 9 {
         if rank <= 0xb {
@@ -264,9 +281,6 @@ pub fn fn_00738fb0(_e: &mut Engine, _this: Ptr, rank: i32) -> i32 {
 }
 
 // Typed from 00738ff0
-/// Unnamed (`thiscall`, `RET 4`: a hand's first node): the hand's value: the points of
-/// every card (`00738fb0` of its rank, the card's first word), each ace (rank 12) counted
-/// as 1 instead of 11 while the total is above 21.
 pub fn fn_00738ff0(e: &mut Engine, this: Ptr, hand: u32) -> i32 {
     let mut total = 0i32;
     let mut aces = 0i32;
@@ -294,9 +308,6 @@ pub fn fn_00738ff0(e: &mut Engine, this: Ptr, hand: u32) -> i32 {
 }
 
 // Typed from 007395a0
-/// Unnamed (`thiscall`; whether the player may split): true when the player's hand
-/// (+0xd94) holds exactly two cards of the same rank and the chips (+0x74) are at least
-/// twice the bet (+0x6c); stored in flag 4 (`00734d50`).
 pub fn fn_007395a0(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
     let mut node = e.mem.u32(base + 0xd94);
@@ -335,10 +346,6 @@ pub fn fn_007395a0(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 00739650
-/// Unnamed (`thiscall`, `RET 4`: whether for the split hand; whether the player may double
-/// down): false when the chips (+0x74) are below the bet (+0x6c) plus twice the split
-/// bet (+0x70) for the split hand, or the split bet plus twice the bet otherwise; stored
-/// in flag 0x200 (split) or 0x40.
 pub fn fn_00739650(e: &mut Engine, this: Ptr, split: u8) -> bool {
     let base = this.addr();
     let mut allowed = true;
@@ -361,8 +368,6 @@ pub fn fn_00739650(e: &mut Engine, this: Ptr, split: u8) -> bool {
 }
 
 // Typed from 00739970
-/// Unnamed (`thiscall`, `RET 4`: a `bool`): sets the three floats of the hand geometry
-/// (+0xdbc, `004bc1f0`) to 0, 0 and -5.0 without the flag, else to zero.
 pub fn fn_00739970(e: &mut Engine, this: Ptr, flag: u8) {
     let zero = x87_store32(0.0);
     let last = if flag == 0 {
@@ -380,8 +385,6 @@ fn shoe_count(_e: &Engine, decks: u32) -> u32 {
 }
 
 // Typed from 007399d0
-/// Unnamed (`thiscall`): the cards remaining (+0xda0) become the deck count (+0xd9c)
-/// times 0x34.
 pub fn fn_007399d0(e: &mut Engine, this: Ptr) {
     let decks = e.mem.u32(this.addr() + 0xd9c);
     e.mem.set_u32(this.addr() + 0xda0, shoe_count(e, decks));
@@ -391,13 +394,14 @@ pub fn fn_007399d0(e: &mut Engine, this: Ptr) {
 fn set_table_object_culled(e: &mut Engine, this: Ptr, name: u32, culled: u32) {
     let root = e.mem.u32(this.addr() + 0xdb4);
     let object = e.call(FIND_OBJECT, &args![root, name]).u32();
-    e.call(SET_APP_CULLED, &args![object, culled]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0045_0f90,
+        crate::scene::trees::set_app_culled(e, crate::word_as(object), crate::word_as(culled))
+    );
 }
 
 // Typed from 007399f0
-/// Unnamed (`thiscall`; points the hand arrow): with flag 0x10 shows the split hand's
-/// arrow (`"Hand1_Arrow:0@#2..."`) and hides the hand's (`"Hand1_Arrow:0"`), else the
-/// other way round; then updates the table model's node (`0043b4a0(1)` of `011d9098`).
 pub fn fn_007399f0(e: &mut Engine, this: Ptr) {
     if typed_call!(super::FAMILY, 0x00734d30, fn_00734d30(e, this, 0x10)) {
         set_table_object_culled(e, this, HAND_ARROW_NAME, 1);
@@ -407,10 +411,29 @@ pub fn fn_007399f0(e: &mut Engine, this: Ptr) {
         set_table_object_culled(e, this, SPLIT_HAND_ARROW_NAME, 1);
     }
     e.with_stack(0xc, |e, data| {
-        e.call(UPDATE_DATA_INIT, &args![data, x87_store32(0.0), 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(data),
+                crate::word_as(x87_store32(0.0)),
+                0u8,
+                0u8
+            )
+        );
         let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
-        let node = e.call(NODE_GET, &args![model, 1u32]).u32();
-        e.call(UPDATE, &args![node, data]);
+        let node = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(model), 1u32)
+        )
+        .addr();
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(node), crate::word_as(data))
+        );
     });
 }
 
@@ -422,29 +445,35 @@ pub fn fn_00739ad0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0073ab40
-// Translation incomplete: 0073ab40 - the /GS cookie check (00ec408c) on the label buffer is not translated.
-/// Unnamed (`thiscall`; the bet label): `"%s %s%i"` of the casino's name, the label
-/// setting (`011d3e08`) and the bet (the word at +4 of `011d9054`) into a 0x104-byte
-/// buffer; when shorter than 23 characters it is written again as `"%s %s"`, padded with
-/// spaces to 23 (each step writes a space over the last character and ends the text
-/// after it), and the bet appended (`"%s%i"`). Set on `pTiles[2]` (+0x3c) with the trait
-/// id at `011d9044`.
 pub fn fn_0073ab40(e: &mut Engine, this: Ptr) {
     // The frame below `EBP`: the buffer is at `EBP - 0x110`.
     e.with_stack(0x104, |e, buffer| {
         let buffer = buffer.addr();
         let data = e.global::<u32>(BET_DATA);
         let value = e.mem.u32(data + 4);
-        let label = e.call(SETTING_STRING, &args![0x011d_3e08u32]).u32();
+        let label = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, 0x011d_3e08u32)
+        );
         let casino = e.global::<u32>(CASINO);
         let name = e.call(NAME_OF, &args![casino + 0x18]).u32();
         e.call(
             FORMAT_TEXT,
             &args![buffer, 0x104u32, LABEL_VALUE_FORMAT, name, label, value],
         );
-        let length = e.call(STRING_LENGTH, &args![buffer]).i32();
+        let length = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0044_a670,
+            crate::forms::debug_string::text_length(e, crate::word_as(buffer))
+        ))
+        .i32();
         if length < 0x17 {
-            let label = e.call(SETTING_STRING, &args![0x011d_3e08u32]).u32();
+            let label = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, 0x011d_3e08u32)
+            );
             let casino = e.global::<u32>(CASINO);
             let name = e.call(NAME_OF, &args![casino + 0x18]).u32();
             e.call(
@@ -468,7 +497,17 @@ pub fn fn_0073ab40(e: &mut Engine, this: Ptr) {
         }
         let which = e.global::<u32>(LABEL_TRAIT);
         let tile = e.mem.u32(this.addr() + 0x3c);
-        e.call(TILE_SET_STRING, &args![tile, which, buffer, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(tile),
+                crate::word_as(which),
+                crate::word_as(buffer),
+                1u8
+            )
+        );
     });
 }
 
@@ -477,37 +516,24 @@ pub fn fn_0073ab40(e: &mut Engine, this: Ptr) {
 /// destructor) with the card destructor `00914ae0`.
 const BLACKJACK_MENU_VTABLE: u32 = 0x0107_08fc;
 const MENU_DESTRUCT: u32 = 0x00a1_c520;
-const VECTOR_DESTRUCTOR_ITERATOR: u32 = 0x00ec_5fce;
 const CARD_DESTRUCTOR: u32 = 0x0091_4ae0;
 /// The player (`PlayerCharacter *` global), `00969b20` on it, the camera holder
 /// (`011d90bc`, an `NiPointer`), `NiPointer` assignment (`0066b0d0`, `RET 4`) and
 /// destruction (`0045cec0`).
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_TELL: u32 = 0x0096_9b20;
 const CAMERA_HOLDER: u32 = 0x011d_90bc;
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 /// The casino's entry by index (`00504e00`, `thiscall`, `RET 4`; its slot +0x14 gives a
 /// model path), the model loader (`011c3b3c`) and its release by path (`0045a5e0`,
 /// `RET 4`).
 const CASINO_ENTRY: u32 = 0x0050_4e00;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_RELEASE: u32 = 0x0045_a5e0;
 /// The three terminal meshes released (`010709c0`, `01070988`, `01070950`) and the
 /// `"_Shadow.NIF"` suffix (`01070944`).
 const TABLE_MESH_ONE: u32 = 0x0107_09c0;
 const TABLE_MESH_TWO: u32 = 0x0107_0988;
 const TABLE_MESH_THREE: u32 = 0x0107_0950;
 const SHADOW_SUFFIX: u32 = 0x0107_0944;
-/// The shadow scene node (`00450b80`, cdecl: 1), `00b5d180` on it and `00572160` on the
-/// table model.
-const SHADOW_SCENE_NODE: u32 = 0x0045_0b80;
-const SCENE: u32 = 0x00b5_d180;
 const MODEL_CLEANUP: u32 = 0x0057_2160;
-/// `004702f0` (`thiscall`, `RET 4`): a hand list's deletion.
-const LIST_DELETE: u32 = 0x0047_02f0;
-/// The copier (`00406d30`, cdecl, three words).
-const COPY_TEXT: u32 = 0x0040_6d30;
 /// The menu render: the renderer (`0043c4b0`) and its `007148c0` (`RET 8`), `0045c670`,
 /// the culler (`008d80e0`), `00c4f270` (`RET 4`), `00709d50` (cdecl: the camera and a
 /// `float`, 0.15 at `01030ff4`), the interface manager's texture (`007fd640`), the
@@ -516,16 +542,11 @@ const COPY_TEXT: u32 = 0x0040_6d30;
 /// three words) and `00c4f2d0`.
 const GET_RENDERER: u32 = 0x0043_c4b0;
 const RENDERER_BEGIN: u32 = 0x0071_48c0;
-const GET_CULLER_OBJECT: u32 = 0x0045_c670;
 const CULLER_MAKE: u32 = 0x008d_80e0;
 const CULLER_BEGIN: u32 = 0x00c4_f270;
-const SET_CAMERA: u32 = 0x0070_9d50;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
 const TEXTURE: u32 = 0x007f_d640;
-const CULLER_SET_ACCUMULATOR: u32 = 0x004a_0fd0;
-const GET_CAMERA: u32 = 0x0066_29f0;
 const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const RENDER: u32 = 0x00b6_c0d0;
 const CULLER_END: u32 = 0x00c4_f2d0;
 
 /// The model path of the casino's entry `index` (`00504e00`, its slot +0x14).
@@ -538,46 +559,77 @@ fn casino_entry_path(e: &mut Engine, index: u32) -> u32 {
 /// Releases a model by path (`0045a5e0` on the model loader).
 fn release_model(e: &mut Engine, path: u32) {
     let loader = e.global::<u32>(MODEL_LOADER);
-    e.call(MODEL_RELEASE, &args![loader, path]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_a5e0,
+        crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(path))
+    );
 }
 
 // Typed from 00731800
-// Translation incomplete: 00731800 - the C++ exception-unwinding frame (FS:[0]) and the /GS cookie check (00ec408c) are not translated.
-/// The `BlackJackMenu` destructor body (unnamed in the engine map): the vtable; tells the
-/// player (`00969b20`), clears the camera holder (`011d90bc`), releases the casino's
-/// entry 8 model and the three table meshes, detaches the table model from the shadow
-/// scene node (slot +0xe8), `00b5d180` on that node, `00572160` on the model and clears
-/// its holder (`011d9098`); clears the geometry and animation pointers (+0xdb4..+0xdc0,
-/// +0xdf4..+0xdfc, the three tables of 8 at +0xe0c, +0xe2c, +0xe4c); for the casino's
-/// entries 0 to 5 releases each model and its shadow model (the path with everything
-/// from its first `.` replaced by `"_Shadow.NIF"`, in a 0x104-byte buffer) and clears
-/// the chip pointers (+0xdc4, +0xddc), which a second loop clears again; clears +0xe6c,
-/// +0xe04, +0xe08, the three hands (+0xd90..+0xd98) and the statics `011d9054`,
-/// `011d9058` and the singleton; deletes the hands (read after clearing, so never),
-/// destroys the 0xd0 cards at +0x90 and runs the `Menu` destructor.
 pub fn fn_00731800(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, BLACKJACK_MENU_VTABLE);
     let player = e.global::<u32>(PLAYER);
-    e.call(PLAYER_TELL, &args![player]);
-    e.call(NI_POINTER_ASSIGN, &args![CAMERA_HOLDER, 0u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_9b20,
+        crate::ai::playercharacter_p4::fn_00969b20(e, crate::word_as(player))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(CAMERA_HOLDER),
+            engine_core::Ptr::new(0)
+        )
+    );
     let path = casino_entry_path(e, 8);
     release_model(e, path);
     for mesh in [TABLE_MESH_ONE, TABLE_MESH_TWO, TABLE_MESH_THREE] {
         release_model(e, mesh);
     }
-    let scene = e.call(SHADOW_SCENE_NODE, &args![1u32]).u32();
+    let scene = engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_0b80,
+        crate::multibound::getters::shadow_scene_node(e, 1u32)
+    );
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
     e.vcall(scene, 0xe8, &args![model]);
-    let scene = e.call(SHADOW_SCENE_NODE, &args![1u32]).u32();
-    e.call(SCENE, &args![scene]);
+    let scene = engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_0b80,
+        crate::multibound::getters::shadow_scene_node(e, 1u32)
+    );
+    engine_core::typed_call!(
+        crate::scene_node::FAMILY,
+        0x00b5_d180,
+        crate::scene_node::lists::queue_all_removals(e, crate::word_as(scene))
+    );
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
     e.call(MODEL_CLEANUP, &args![model]);
-    e.call(NI_POINTER_ASSIGN, &args![TABLE_MODEL, 0u32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(TABLE_MODEL),
+            engine_core::Ptr::new(0)
+        )
+    );
     for offset in [0xdb4u32, 0xdb8, 0xdbc, 0xdc0, 0xdf4, 0xdf8, 0xdfc] {
         e.mem.set_u32(base + offset, 0);
     }
-    e.call(NI_POINTER_ASSIGN, &args![CAMERA_HOLDER, 0u32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(CAMERA_HOLDER),
+            engine_core::Ptr::new(0)
+        )
+    );
     for i in 0..8 {
         e.mem.set_u32(base + 0xe0c + 4 * i, 0);
         e.mem.set_u32(base + 0xe2c + 4 * i, 0);
@@ -589,9 +641,22 @@ pub fn fn_00731800(e: &mut Engine, this: Ptr) {
         for i in 0..6 {
             let mut dot = 0;
             let path = casino_entry_path(e, i);
-            e.call(COPY_TEXT, &args![buffer, 0x104u32, path]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(buffer),
+                    0x104u32,
+                    crate::word_as(path)
+                )
+            );
             let mut j = 0u32;
-            while j < e.call(STRING_LENGTH, &args![buffer]).u32() {
+            while j < engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0044_a670,
+                crate::forms::debug_string::text_length(e, crate::word_as(buffer))
+            ) {
                 if e.mem.u8(buffer + j) as i8 as i32 == 0x2e {
                     dot = buffer + j;
                     break;
@@ -599,7 +664,16 @@ pub fn fn_00731800(e: &mut Engine, this: Ptr) {
                 j += 1;
             }
             if dot != 0 {
-                e.call(COPY_TEXT, &args![dot, 0xfu32, SHADOW_SUFFIX]);
+                engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d30,
+                    crate::crt::game_wrappers::strcpy_s(
+                        e,
+                        crate::word_as(dot),
+                        0xfu32,
+                        crate::word_as(SHADOW_SUFFIX)
+                    )
+                );
             }
             let path = casino_entry_path(e, i);
             release_model(e, path);
@@ -621,29 +695,28 @@ pub fn fn_00731800(e: &mut Engine, this: Ptr) {
     for offset in [0xd94u32, 0xd98, 0xd90] {
         let hand = e.mem.u32(base + offset);
         if hand != 0 {
-            e.call(LIST_DELETE, &args![hand, 1u32]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x0047_02f0,
+                crate::scene::containers::list_delete(e, crate::word_as(hand), 1u32)
+            );
         }
     }
-    e.call(
-        VECTOR_DESTRUCTOR_ITERATOR,
-        &args![base + 0x90, 0x10u32, 0xd0u32, CARD_DESTRUCTOR],
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(base + 0x90),
+            0x10u32,
+            crate::word_as(0xd0u32),
+            crate::word_as(CARD_DESTRUCTOR)
+        )
     );
     e.call(MENU_DESTRUCT, &args![this]);
 }
 
 // Typed from 00733500
-// Translation incomplete: 00733500 - the C++ exception-unwinding frame (FS:[0] around the local NiPointer) is not translated.
-/// Unnamed (no arguments; the table's render): `007148c0(renderer, 0, 4)`; the culler of
-/// `0045c670()` (`008d80e0`, `00c4f270(1)`), the camera (`011d90bc`) given 0.15
-/// (`00709d50`), a local `NiPointer` to the interface manager's texture (`007fd640`) made
-/// the culler's accumulator; the scene is accumulated
-/// (`BSShaderUtil::AccumulateScene(camera, shadow scene node, culler)`, the camera being
-/// `006629f0` of the object when the holder is empty) and rendered (`00b6c0d0(camera,
-/// texture, 0)`); the accumulator is cleared, the local released and destroyed and
-/// `00c4f2d0` closes the culler.
-///
-/// Port-added: the whole draw (its clear, its scene) is one native section of a 3D menu when the
-/// run asks for them (`NV_NATIVE_DRAW`; `engine_core::native_draw::pass`).
 pub fn fn_00733500(e: &mut Engine) {
     engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Menu, draw_table);
 }
@@ -652,39 +725,47 @@ pub fn fn_00733500(e: &mut Engine) {
 fn draw_table(e: &mut Engine) {
     let renderer = e.call(GET_RENDERER, &args![]).u32();
     e.call(RENDERER_BEGIN, &args![renderer, 0u32, 4u32]);
-    let object = e.call(GET_CULLER_OBJECT, &args![]).u32();
+    let object = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_c670,
+        crate::game_update::readers::world_root(e)
+    );
     let culler = e.call(CULLER_MAKE, &args![object]).u32();
     e.call(CULLER_BEGIN, &args![culler, 1u32]);
     let camera = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, CAMERA_HOLDER));
     let value = x87_quiet_bits(e.global::<u32>(CAMERA_VALUE));
-    e.call(SET_CAMERA, &args![camera, value]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_9d50,
+        crate::interface::interface_cpp_p3::fn_00709d50(
+            e,
+            crate::word_as(camera),
+            crate::word_as(value)
+        )
+    );
     let manager = e.mem.u32(MANAGER_SINGLETON);
     let texture = e.call(TEXTURE, &args![manager]).u32();
     // The local `NiPointer` at `EBP - 0x20`.
     e.with_stack(4, |e, pointer| {
-        e.call(NI_POINTER_CONSTRUCT, &args![pointer, texture]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(pointer), crate::word_as(texture)));
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-        e.call(CULLER_SET_ACCUMULATOR, &args![culler, held]);
+        engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), crate::word_as(held)));
         let view = if camera != 0 {
             camera
         } else {
-            e.call(GET_CAMERA, &args![object]).u32()
+            engine_core::typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(object)))
         };
-        let scene = e.call(SHADOW_SCENE_NODE, &args![1u32]).u32();
+        let scene = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
         e.call(ACCUMULATE_SCENE, &args![view, scene, culler]);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-        e.call(RENDER, &args![view, held, 0u32]);
-        e.call(CULLER_SET_ACCUMULATOR, &args![culler, 0u32]);
-        e.call(NI_POINTER_ASSIGN, &args![pointer, 0u32]);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(view), crate::word_as(held)); words view, held, 0u32);
+        engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), engine_core::Ptr::new(0)));
+        engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(pointer), engine_core::Ptr::new(0)));
         e.call(CULLER_END, &args![culler]);
-        e.call(NI_POINTER_DESTRUCT, &args![pointer]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(pointer)));
     });
 }
 
-/// `Tile::Poke` (`00a01290`, `RET 8`) and the integer trait setter (`00700320`,
-/// `RET 8`).
-const TILE_POKE: u32 = 0x00a0_1290;
-const TILE_SET_INT: u32 = 0x0070_0320;
 /// The bet tiles' label settings without a bet in play (`011d4c78`, `011d4234`,
 /// `011d4e28`, `011d25ec`, `011d30fc`) and with one (`011d3da8`, `011d3354`,
 /// `011d487c`, `011d37f8`, `011d33fc`).
@@ -711,10 +792,6 @@ const ABS: u32 = 0x00ec_7d40;
 const LIST_ADD_EMPTY: u32 = 0x0072_6c60;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x0090_5820;
-/// `NiAVObject::GetProperty` (`00a59d30`, `RET 4`) and the property's type word
-/// (`00441110`; the map's folded name is `PathingLocation::GetWorldspace`).
-const GET_PROPERTY: u32 = 0x00a5_9d30;
-const PROPERTY_TYPE: u32 = 0x0044_1110;
 /// The card mesh names: `"Hand1_0%i:%i"`, `"Hand1_0%i_Back:0"`, `"Hand2_0%i:%i"`,
 /// `"Hand2_0%i_Back:0"`, `"Dealer_0%i:0"`, `"Dealer_0%i_Back:0"`.
 const HAND_ONE_FRONT: u32 = 0x0107_0e34;
@@ -732,11 +809,6 @@ fn card_at(this: Ptr, index: u32) -> u32 {
 }
 
 // Typed from 00738cc0
-/// `BlackJackMenu::SetBetTiles` (Xbox PDB; no `this`, one `bool`): pokes the five bet
-/// tiles (+0x44..+0x54 of the open menu, trait `0xfc4` with 1.0) and labels them: without
-/// a bet in play with the idle labels and shows the bet tile (+0x40, trait `0xfa3` 1);
-/// with one with the play labels, the text of tiles 4 to 8 at full alpha
-/// (`SetTileTextAlpha` with 255), and hides the bet tile.
 pub fn black_jack_menu_set_bet_tiles(e: &mut Engine, playing: u8) {
     let labels = if playing == 0 {
         IDLE_BET_LABELS
@@ -746,10 +818,33 @@ pub fn black_jack_menu_set_bet_tiles(e: &mut Engine, playing: u8) {
     for (i, setting) in labels.iter().enumerate() {
         let offset = 0x44 + 4 * i as u32;
         let tile = e.mem.u32(blackjack_menu(e) + offset);
-        e.call(TILE_POKE, &args![tile, 0xfc4u32, x87_store32(1.0)]);
-        let text = e.call(SETTING_STRING, &args![*setting]).u32();
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1290,
+            crate::dispatch::tile::poke(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfc4u32),
+                crate::word_as(x87_store32(1.0))
+            )
+        );
+        let text = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, crate::word_as(*setting))
+        );
         let tile = e.mem.u32(blackjack_menu(e) + offset);
-        e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, text, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfc4u32),
+                crate::word_as(text),
+                1u8
+            )
+        );
         if playing != 0 {
             let alpha = f32::from_bits(x87_quiet_bits(e.global::<u32>(FULL_ALPHA)));
             let me = Ptr::new(blackjack_menu(e));
@@ -762,7 +857,16 @@ pub fn black_jack_menu_set_bet_tiles(e: &mut Engine, playing: u8) {
     }
     let tile = e.mem.u32(blackjack_menu(e) + 0x40);
     let shown = if playing == 0 { 1u32 } else { 0 };
-    e.call(TILE_SET_INT, &args![tile, 0xfa3u32, shown]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfa3u32),
+            crate::word_as(shown)
+        )
+    );
 }
 
 /// Adds the address of the card at `index` to a hand through a local holding it: with
@@ -775,12 +879,6 @@ fn add_card(e: &mut Engine, this: Ptr, hand: u32, index: u32, adder: u32) {
 }
 
 // Typed from 007393f0
-/// Unnamed (`thiscall`; the deal): clears the two hand results (+0x2c, +0x30), deals a
-/// card (`00739090(0, 0, 0)`) into the dealer's hand (+0xd90; `00726c60` when it is
-/// missing or empty, else `005ae3d0`), one into the player's (+0xd94; the non-empty case
-/// adds to the dealer's hand, as the code does), then one more to each with luck (the
-/// dealer's with the dealer flag), appended (`00905820`). Returns the player's hand
-/// value (`00738ff0`).
 pub fn fn_007393f0(e: &mut Engine, this: Ptr) -> i32 {
     let base = this.addr();
     e.mem.set_u32(base + 0x2c, 0);
@@ -819,17 +917,6 @@ pub fn fn_007393f0(e: &mut Engine, this: Ptr) -> i32 {
 }
 
 // Typed from 00739090
-// Translation incomplete: 00739090 - the C++ exception-unwinding frame (FS:[0] around the two local cards) is not translated.
-/// Unnamed (`thiscall`, `RET 0xc`: a hand, a `bool` for luck, a `bool` for the dealer;
-/// draws a card). Reshuffles (`007399d0`) below 5 cards left. Without a hand or luck, or
-/// with a luck skill (+0x68) between 5 and 6 for the dealer's side (above 4 for the
-/// dealer, below 6 for the player), picks a random index among the remaining cards
-/// (`00944460(0, remaining)`, the count lowered first). Otherwise draws `|luck - 5|`
-/// candidates and keeps the one that brings the hand closest below 22 (an ace counted 11
-/// only up to 21; for hands up to 9 also closest to 11), and when that is not the first
-/// candidate marks good luck (+0x78) or, for the dealer, bad luck (+0x79). The chosen
-/// card is swapped with the last remaining one (`007324f0` through two local cards,
-/// `00731710` and `00914ae0`), the count lowered, and the old count returned.
 pub fn fn_00739090(e: &mut Engine, this: Ptr, hand: u32, luck: u8, dealer: u8) -> u32 {
     let base = this.addr();
     // The frame below `EBP`: the candidates at `EBP - 0x50` (five words), then the
@@ -966,31 +1053,70 @@ pub fn fn_00739090(e: &mut Engine, this: Ptr, hand: u32, luck: u8, dealer: u8) -
 /// model's node `0043b4a0(hand)`; property 3 when its type word is 8 to 12, else none).
 fn card_property(e: &mut Engine, hand: u32, name: u32) -> u32 {
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
-    let node = e.call(NODE_GET, &args![model, hand]).u32();
+    let node = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b4a0,
+        crate::dispatch::scene::child(e, crate::word_as(model), crate::word_as(hand))
+    )
+    .addr();
     let object = e.call(FIND_OBJECT, &args![node, name]).u32();
-    let usable = e.call(GET_PROPERTY, &args![object, 3u32]).u32() != 0 && {
-        let property = e.call(GET_PROPERTY, &args![object, 3u32]).u32();
-        e.call(PROPERTY_TYPE, &args![property]).i32() >= 8 && {
-            let property = e.call(GET_PROPERTY, &args![object, 3u32]).u32();
-            e.call(PROPERTY_TYPE, &args![property]).i32() <= 0xc
-        }
-    };
+    let usable = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(e, crate::word_as(object), crate::word_as(3u32))
+    ) != 0
+        && {
+            let property = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x00a5_9d30,
+                crate::cell_refs::scenegraph::get_property(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(3u32)
+                )
+            );
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x0044_1110,
+                crate::pathing::location::world_space(e, crate::word_as(property))
+            ))
+            .i32()
+                >= 8
+                && {
+                    let property = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x00a5_9d30,
+                        crate::cell_refs::scenegraph::get_property(
+                            e,
+                            crate::word_as(object),
+                            crate::word_as(3u32)
+                        )
+                    );
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0044_1110,
+                        crate::pathing::location::world_space(e, crate::word_as(property))
+                    ))
+                    .i32()
+                        <= 0xc
+                }
+        };
     if usable {
-        e.call(GET_PROPERTY, &args![object, 3u32]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(object),
+                crate::word_as(3u32)
+            )
+        )
     } else {
         0
     }
 }
 
 // Typed from 007396e0
-// Translation incomplete: 007396e0 - the /GS cookie check (00ec408c) on the name buffers is not translated.
-/// `BlackJackMenu::SwapCardTextures` (Xbox PDB, `RET 0xc`: the hand (0 the player's, 1
-/// the split, 2 the dealer's), the card's place 1 to 7, the card). Names the card's front
-/// and back meshes for the hand (`"Hand1_0%i:%i"` with the place and place - 1 and
-/// `"Hand1_0%i_Back:0"`, the `"Hand2_..."` pair, or `"Dealer_0%i:0"` and its back, in
-/// two 0x1e-byte buffers) and gives each mesh's texturing property (slot +0xf0 with 0, 0)
-/// the card's front (+8) and back (+0xc) textures. Nothing for other places or hands, or
-/// without a card.
 pub fn black_jack_menu_swap_card_textures(
     e: &mut Engine,
     _this: Ptr,
@@ -1116,27 +1242,51 @@ fn cull_card_meshes(e: &mut Engine, this: Ptr, culled: impl Fn(&Engine, &HandMes
                 let root = e.mem.u32(base + hand.root);
                 let object = e.call(FIND_OBJECT, &args![root, front]).u32();
                 let flag = culled(e, hand, place);
-                e.call(SET_APP_CULLED, &args![object, flag]);
+                engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x0045_0f90,
+                    crate::scene::trees::set_app_culled(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(flag)
+                    )
+                );
                 for name in [back, shadow] {
                     let root = e.mem.u32(base + hand.root);
                     let object = e.call(FIND_OBJECT, &args![root, name]).u32();
-                    e.call(SET_APP_CULLED, &args![object, flag]);
+                    engine_core::typed_call!(
+                        crate::scene::FAMILY,
+                        0x0045_0f90,
+                        crate::scene::trees::set_app_culled(
+                            e,
+                            crate::word_as(object),
+                            crate::word_as(flag)
+                        )
+                    );
                 }
             }
         }
-        let data = e
-            .call(UPDATE_DATA_INIT, &args![data, x87_store32(0.0), 0u32, 0u32])
-            .u32();
+        let data = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(
+                e,
+                crate::word_as(data),
+                crate::word_as(x87_store32(0.0)),
+                0u8,
+                0u8
+            )
+        );
         let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
-        e.call(UPDATE, &args![model, data]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_9c60,
+            crate::scene::walk::update(e, crate::word_as(model), crate::word_as(data))
+        );
     });
 }
 
 // Typed from 00737e50
-// Translation incomplete: 00737e50 - the /GS cookie check (00ec408c) on the name buffers is not translated.
-/// Unnamed (`thiscall`; shows the dealt cards): for the player's, the dealer's and the
-/// split hand, shows the card meshes (front, back, shadow) of the places below the hand's
-/// card count (+0x84, +0x8c, +0x88) and hides the others; then updates the table model.
 pub fn fn_00737e50(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     cull_card_meshes(e, this, |e, hand, place| {
@@ -1145,9 +1295,6 @@ pub fn fn_00737e50(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00738270
-// Translation incomplete: 00738270 - the /GS cookie check (00ec408c) on the name buffers is not translated.
-/// Unnamed (`thiscall`): shows every card mesh (front, back, shadow) of the three hands'
-/// seven places, then updates the table model.
 pub fn fn_00738270(e: &mut Engine, this: Ptr) {
     cull_card_meshes(e, this, |_, _, _| 0);
 }
@@ -1161,7 +1308,6 @@ const CASINO_DATA: u32 = 0x0050_4e60;
 const CASINO_DECK: u32 = 0x0050_4e20;
 const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const TEXTURE_MANAGER: u32 = 0x011d_ea10;
-const CREATE_TEXTURE_IMAGE: u32 = 0x0045_68c0;
 const SWAP_LANGUAGE_TEXTURE_PATH: u32 = 0x004b_7240;
 const FIND_CHARACTERS: u32 = 0x0048_12f0;
 /// `"\"` (`01013444`), `"%s%s"` (`0101996c`), the terminal texture folder (`01070a18`),
@@ -1239,9 +1385,22 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
             e.mem.set_u32(base + 0xdc4 + 4 * i, chip);
             let mut dot = 0;
             let path = casino_entry_path(e, i);
-            e.call(COPY_TEXT, &args![model_path, 0x104u32, path]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(model_path),
+                    0x104u32,
+                    crate::word_as(path)
+                )
+            );
             let mut j = 0u32;
-            while j < e.call(STRING_LENGTH, &args![model_path]).u32() {
+            while j < engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0044_a670,
+                crate::forms::debug_string::text_length(e, crate::word_as(model_path))
+            ) {
                 if e.mem.u8(model_path + j) as i8 as i32 == 0x2e {
                     dot = model_path + j;
                     break;
@@ -1249,7 +1408,16 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
                 j += 1;
             }
             if dot != 0 {
-                e.call(COPY_TEXT, &args![dot, 0xfu32, SHADOW_SUFFIX]);
+                engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d30,
+                    crate::crt::game_wrappers::strcpy_s(
+                        e,
+                        crate::word_as(dot),
+                        0xfu32,
+                        crate::word_as(SHADOW_SUFFIX)
+                    )
+                );
                 let shadow = load_model(e, model_path);
                 e.mem.set_u32(base + 0xddc + 4 * i, shadow);
             }
@@ -1282,7 +1450,16 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
             let casino = e.global::<u32>(CASINO);
             let entry = e.call(CASINO_DECK, &args![casino, (deck + 7) as u32]).u32();
             let text = e.call(NAME_OF, &args![entry]).u32();
-            e.call(COPY_TEXT, &args![path, 0x104u32, text]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(path),
+                    0x104u32,
+                    crate::word_as(text)
+                )
+            );
             let mut p = e
                 .call(FIND_CHARACTERS, &args![path, BACKSLASH_TEXT])
                 .u32()
@@ -1327,12 +1504,28 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
                 FORMAT_TEXT,
                 &args![full, 0x104u32, CARD_BACK_FORMAT, path, name],
             );
-            e.call(NI_POINTER_CONSTRUCT, &args![texture, 0u32]);
+            engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x0063_3c90,
+                crate::animation::queued::pointer_init(
+                    e,
+                    crate::word_as(texture),
+                    engine_core::Ptr::new(0)
+                )
+            );
             e.call(SWAP_LANGUAGE_TEXTURE_PATH, &args![full, swapped, 0x104u32]);
             let manager = e.global::<u32>(TEXTURE_MANAGER);
-            e.call(
-                CREATE_TEXTURE_IMAGE,
-                &args![manager, swapped, texture, 0u32, 0u32],
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_68c0,
+                crate::cell_refs::tes::tes_create_texture_image(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(swapped),
+                    crate::word_as(texture),
+                    0u8,
+                    0u8
+                )
             );
             for i in 0..0x34i32 {
                 e.mem.set_i32(card, (i + 0xc) % 0xd);
@@ -1353,11 +1546,27 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
                 );
                 e.call(SWAP_LANGUAGE_TEXTURE_PATH, &args![full, swapped, 0x104u32]);
                 let manager = e.global::<u32>(TEXTURE_MANAGER);
-                e.call(
-                    CREATE_TEXTURE_IMAGE,
-                    &args![manager, swapped, card + 8, 0u32, 0u32],
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_68c0,
+                    crate::cell_refs::tes::tes_create_texture_image(
+                        e,
+                        crate::word_as(manager),
+                        crate::word_as(swapped),
+                        crate::word_as(card + 8),
+                        0u8,
+                        0u8
+                    )
                 );
-                e.call(NI_POINTER_COPY, &args![card + 0xc, texture]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x006e_5cc0,
+                    crate::ai::movement::ni_pointer_assign(
+                        e,
+                        crate::word_as(card + 0xc),
+                        crate::word_as(texture)
+                    )
+                );
                 let slot = (deck.wrapping_mul(0x34).wrapping_add(i)) as u32;
                 typed_call!(
                     super::FAMILY,
@@ -1375,7 +1584,11 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
                     suit = suit.wrapping_add(1);
                 }
             }
-            e.call(NI_POINTER_DESTRUCT, &args![texture]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0045_cec0,
+                crate::dispatch::refs::release_held(e, crate::word_as(texture))
+            );
             deck += 1;
         }
         let decks = e.mem.u32(base + 0xd9c);
@@ -1390,15 +1603,6 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 00738560
-/// `BlackJackMenu::UpdateTileAlpha` (Xbox PDB, `RET 4`: a tile index; nothing in state
-/// 0xa). Dims (128) or lights (255) the text of the button tiles by the flags
-/// (`00734d30`; jump table `00738c08`): tile 3 by 0x800 (split hand, flag 0x10) or 0x400;
-/// tile 4 lit by 0x100 (split) or 0x40; tile 5 dimmed on the split hand, else lit by 4;
-/// tile 6 dimmed by 0x400 (split), else lit only by 8 without 0x800; tile 7 dimmed by
-/// 1; tile 8 lit; tile 9 untouched; tile 10 updates them all (on the split hand 3 and 4
-/// by 0x800 and 0x100, 5 and 7 dimmed, 8 lit, 6 by 0x400; otherwise all of 3, 4, 5, 7
-/// dimmed by 0x400 or 0x20, else each by its flag, then 8 dimmed by 0x20 unless 8 is set
-/// without 0x800, and 6 lit only by 8 without 0x800).
 pub fn black_jack_menu_update_tile_alpha(e: &mut Engine, this: Ptr, tile: i32) {
     if e.mem.u32(this.addr() + 0x28) == 0xa {
         return;
@@ -1550,18 +1754,26 @@ fn set_chip_heights(e: &mut Engine, this: Ptr, heights: &[(u32, ChipHeight)]) {
 /// Updates the table model (`00a59c60`) with fresh update data (`0043d410` with 0.0, 0,
 /// 0) in the 12-byte local at `data`.
 fn update_table_model_at(e: &mut Engine, data: u32) {
-    e.call(UPDATE_DATA_INIT, &args![data, x87_store32(0.0), 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0043_d410,
+        crate::game_update::frame::update_data_new(
+            e,
+            crate::word_as(data),
+            crate::word_as(x87_store32(0.0)),
+            0u8,
+            0u8
+        )
+    );
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
-    e.call(UPDATE, &args![model, data]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_9c60,
+        crate::scene::walk::update(e, crate::word_as(model), crate::word_as(data))
+    );
 }
 
 // Typed from 00739b30
-/// `BlackJackMenu::SetBetChips` (Xbox PDB, `thiscall`): stacks the twelve chip models
-/// (+0xdc4..+0xdf0, the six chips and their shadows) to show the bet (+0x6c): each gets
-/// `(0, 0, height)` (`004bc1f0`), the height 0, -5 (hidden) or a stack height, in eight
-/// bet ranges (below 7, 40, up to 100, 300, 500, below 1000, 1500, and above; the last
-/// stacks `bet / 500 - 3`, at most 10, chips of 0.18); then updates the table model.
-/// Some ranges set a model out of order or one model twice, as the code does.
 pub fn black_jack_menu_set_bet_chips(e: &mut Engine, this: Ptr) {
     use ChipHeight::{Constant, Count, OfBet, Zero};
     let base = this.addr();
@@ -1739,29 +1951,16 @@ pub fn black_jack_menu_set_bet_chips(e: &mut Engine, this: Ptr) {
 /// `"object1"` (`01070ba0`, the camera object) and `"Deck:0"` (`01070a3c`).
 const CAMERA_OBJECT_NAME: u32 = 0x0107_0ba0;
 const DECK_OBJECT_NAME: u32 = 0x0107_0a3c;
-/// The allocator (`00aa13e0`, cdecl) and the `NiNode` constructor (`00a5ecb0`, `RET 4`,
-/// with 0) the table model's root is made with (0xac bytes).
-const ALLOCATE_NODE: u32 = 0x00aa_13e0;
-const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-/// `NiObjectNET::GetController` (`00a5c570`, `RET 4`) with the RTTI record `011f36ac`
-/// (unconfirmed which class), the fixed-string constructor (`00438170`, `RET 4`) and
-/// destructor (`004381b0`), the sequence lookup `0047a520` (`RET 4`),
-/// `NiControllerManager::DeactivateAll` (`0048fef0`, `RET 4`, a `float`) and
-/// `NiTimeController::StartAnimations` (`00a6d2d0`, cdecl).
-const GET_CONTROLLER: u32 = 0x00a5_c570;
 const CONTROLLER_RTTI: u32 = 0x011f_36ac;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const SEQUENCE: u32 = 0x0047_a520;
-const DEACTIVATE_ALL: u32 = 0x0048_fef0;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 /// The camera maker `007c2180` (`thiscall`), `NiAVObject::GetWorldBound` (`0043d450`)
 /// and the bound's radius (`0084d030`, `ST0`), `3.0` (`double`, `01021928`) and
 /// `ShadowSceneNode::AddAllLightsFromNode_Recurse` (`00b5ca70`, `RET 8`).
 const MAKE_CAMERA: u32 = 0x007c_2180;
-const BOUND_RADIUS: u32 = 0x0084_d030;
 const THREE: u32 = 0x0102_1928;
-const ADD_ALL_LIGHTS: u32 = 0x00b5_ca70;
 
 /// One model's animation sequences: the model's offset, where its controller is kept,
 /// and each sequence's name and the offset it is kept at.
@@ -1828,33 +2027,63 @@ const MODEL_SEQUENCES: [ModelSequences; 4] = [
 /// The texturing property of `object` (property 3 when its type word is 8 to 12, else
 /// none), asked for as the code asks.
 fn texturing_property(e: &mut Engine, object: u32) -> u32 {
-    let usable = e.call(GET_PROPERTY, &args![object, 3u32]).u32() != 0 && {
-        let property = e.call(GET_PROPERTY, &args![object, 3u32]).u32();
-        e.call(PROPERTY_TYPE, &args![property]).i32() >= 8 && {
-            let property = e.call(GET_PROPERTY, &args![object, 3u32]).u32();
-            e.call(PROPERTY_TYPE, &args![property]).i32() <= 0xc
-        }
-    };
+    let usable = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00a5_9d30,
+        crate::cell_refs::scenegraph::get_property(e, crate::word_as(object), crate::word_as(3u32))
+    ) != 0
+        && {
+            let property = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x00a5_9d30,
+                crate::cell_refs::scenegraph::get_property(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(3u32)
+                )
+            );
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x0044_1110,
+                crate::pathing::location::world_space(e, crate::word_as(property))
+            ))
+            .i32()
+                >= 8
+                && {
+                    let property = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x00a5_9d30,
+                        crate::cell_refs::scenegraph::get_property(
+                            e,
+                            crate::word_as(object),
+                            crate::word_as(3u32)
+                        )
+                    );
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0044_1110,
+                        crate::pathing::location::world_space(e, crate::word_as(property))
+                    ))
+                    .i32()
+                        <= 0xc
+                }
+        };
     if usable {
-        e.call(GET_PROPERTY, &args![object, 3u32]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(
+                e,
+                crate::word_as(object),
+                crate::word_as(3u32)
+            )
+        )
     } else {
         0
     }
 }
 
 // Typed from 00732540
-// Translation incomplete: 00732540 - the C++ exception-unwinding frame (FS:[0] around the node allocation and the fixed strings) is not translated.
-/// `BlackJackMenu::Prepare3DElements` (Xbox PDB, `thiscall`): loads the three hand
-/// meshes (+0xdb8, +0xdbc, +0xdc0); the table's `"object1"` becomes the camera
-/// (`011d90bc`); a new node (0xac bytes, `00a5ecb0`) the table model (`011d9098`), with
-/// the table, the hands and the twelve chip models attached (slot +0xdc with 1); the bet
-/// chips (`SetBetChips`), the hand geometry (`00739970(0)`) and the hidden arrows
-/// (`00739ad0`); the model updated. For the table and each hand with a controller
-/// (`GetController`), keeps it and its named sequences (`0047a520` of a fixed string),
-/// deactivates all (0.0) and starts the model's animations. Updates the model again;
-/// without a camera makes one (`007c2180`); gives the deck's texturing property (slot
-/// +0xf0) the first card's back texture (+0x9c); attaches the model to the shadow scene
-/// node and adds its lights within three times its bound's radius.
 pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     for (offset, mesh) in [
@@ -1867,14 +2096,35 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     }
     let root = e.mem.u32(base + 0xdb4);
     let camera = e.call(FIND_OBJECT, &args![root, CAMERA_OBJECT_NAME]).u32();
-    e.call(NI_POINTER_ASSIGN, &args![CAMERA_HOLDER, camera]);
-    let block = e.call(ALLOCATE_NODE, &args![0xacu32]).u32();
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(
+            e,
+            crate::word_as(CAMERA_HOLDER),
+            crate::word_as(camera)
+        )
+    );
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xacu32)
+    );
     let node = if block != 0 {
-        e.call(NODE_CONSTRUCT, &args![block, 0u32]).u32()
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_ecb0,
+            crate::scene::node::node_new(e, crate::word_as(block), 0u32)
+        )
+        .addr()
     } else {
         0
     };
-    e.call(NI_POINTER_ASSIGN, &args![TABLE_MODEL, node]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, crate::word_as(TABLE_MODEL), crate::word_as(node))
+    );
     let attach = |e: &mut Engine, offset: u32| {
         let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
         let child = e.mem.u32(base + offset);
@@ -1902,7 +2152,16 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
         let mut string = ebp - 0x54;
         for set in &MODEL_SEQUENCES {
             let model = e.mem.u32(base + set.model);
-            let controller = e.call(GET_CONTROLLER, &args![model, CONTROLLER_RTTI]).u32();
+            let controller = engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_c570,
+                crate::scene::passes::get_controller(
+                    e,
+                    crate::word_as(model),
+                    crate::word_as(CONTROLLER_RTTI)
+                )
+            )
+            .addr();
             if controller == 0 {
                 string -= 4 * set.sequences.len() as u32;
                 continue;
@@ -1917,7 +2176,15 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 string -= 4;
             }
             let controller = e.mem.u32(base + set.controller);
-            e.call(DEACTIVATE_ALL, &args![controller, x87_store32(0.0)]);
+            engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x0048_fef0,
+                crate::animation::anim_object::deactivate_all(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(x87_store32(0.0))
+                )
+            );
             let model = e.mem.u32(base + set.model);
             e.call(START_ANIMATIONS, &args![model]);
         }
@@ -1925,7 +2192,15 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     });
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, CAMERA_HOLDER)) == 0 {
         let camera = e.call(MAKE_CAMERA, &args![this]).u32();
-        e.call(NI_POINTER_ASSIGN, &args![CAMERA_HOLDER, camera]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(CAMERA_HOLDER),
+                crate::word_as(camera)
+            )
+        );
     }
     let root = e.mem.u32(base + 0xdb4);
     let deck = e.call(FIND_OBJECT, &args![root, DECK_OBJECT_NAME]).u32();
@@ -1934,17 +2209,38 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
         let image = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x9c));
         e.vcall(property, 0xf0, &args![0u32, 0u32, image]);
     }
-    let scene = e.call(SHADOW_SCENE_NODE, &args![1u32]).u32();
+    let scene = engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_0b80,
+        crate::multibound::getters::shadow_scene_node(e, 1u32)
+    );
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
     e.vcall(scene, 0xdc, &args![model, 1u32]);
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, model));
-    let radius = e.call(BOUND_RADIUS, &args![bound]).f64();
+    let radius = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x0084_d030,
+        crate::scripts::run::float_at_c(e, crate::word_as(bound))
+    );
     let three: f64 = e.global(THREE);
     let reach = x87_quiet_bits(x87_store32(x87_mul(radius, three)));
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
-    let scene = e.call(SHADOW_SCENE_NODE, &args![1u32]).u32();
-    e.call(ADD_ALL_LIGHTS, &args![scene, model, reach]);
+    let scene = engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_0b80,
+        crate::multibound::getters::shadow_scene_node(e, 1u32)
+    );
+    engine_core::typed_call!(
+        crate::scene_node::FAMILY,
+        0x00b5_ca70,
+        crate::scene_node::lists::add_all_lights_from_node(
+            e,
+            crate::word_as(scene),
+            crate::word_as(model),
+            crate::word_as(reach)
+        )
+    );
 }
 
 /// `Tile::GetMenuByClass` (`00a09030`, cdecl), the bet limits the menu is opened with
@@ -1958,15 +2254,9 @@ const VALUE_TRAIT: u32 = 0x011d_9048;
 /// (`0084e3a0`: the word at +0xc), the allocator (`00401000`, cdecl).
 const CASINO_RECORDS: u32 = 0x005a_6260;
 
-const ALLOCATE: u32 = 0x0040_1000;
-/// Whether the player is barred from the casinos (`00969b80`) and the time left
-/// (`00969b40`), both `thiscall` on the player.
-const PLAYER_BARRED: u32 = 0x0096_9b80;
-const PLAYER_BAR_TIME: u32 = 0x0096_9b40;
 /// The casino's chip form (`007316d0`, `thiscall`) and
 /// `Actor::GetItemCountinContainer` (`00575610`, `RET 4`).
 const CASINO_CHIP: u32 = 0x0073_16d0;
-const GET_ITEM_COUNT: u32 = 0x0057_5610;
 /// The popup message (`007052f0`, cdecl, six words) with its icon (`01049638`) and
 /// `2.0` seconds (`010162c0`), the sounds: `BSAudio::QInstance` (`00453a70`),
 /// `BSAudio::GetSoundHandleByName` (`00ad7550`, `RET 0xc`), `BSSoundHandle::Play`
@@ -1975,10 +2265,8 @@ const GET_ITEM_COUNT: u32 = 0x0057_5610;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_TIME: u32 = 0x0101_62c0;
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
 const POPUP_SOUND: u32 = 0x0102_5cc4;
 /// The menu file: the manager's `00586150` and `Tile::ReadFile` (`00a01b00`, `RET 4`)
 /// of the blackjack menu file name (`01070c38`), `Tile::GetMenu` (`00a03c90`),
@@ -1993,7 +2281,6 @@ const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const PRINT_FAILURE: u32 = 0x005b_5e40;
 const CREATION_FAILED_TEXT: u32 = 0x0107_0be0;
-const TILE_GET_FLOAT: u32 = 0x00a0_11b0;
 const DEPTH_TRAIT_6006: u32 = 0x0107_04f0;
 const DEPTH_TRAIT_102: u32 = 0x0107_04e8;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
@@ -2011,7 +2298,11 @@ const MENU_NEW_GAME: u32 = 0x0073_16f0;
 /// Plays a sound by name through the 12-byte handle local at `handle`
 /// (`GetSoundHandleByName(handle, name, 0x121)`, `Play(0)`, the destructor).
 fn play_sound(e: &mut Engine, handle: u32, name: u32) {
-    let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
+    let audio = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
     let sound = e
         .call(
             GET_SOUND_HANDLE_BY_NAME,
@@ -2019,7 +2310,11 @@ fn play_sound(e: &mut Engine, handle: u32, name: u32) {
         )
         .u32();
     e.call(SOUND_PLAY, &args![sound, 0u32]);
-    e.call(SOUND_HANDLE_DESTRUCT, &args![handle]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+    );
 }
 
 /// Shows the text at `buffer` as a popup message (the icon, 2.0 seconds) and plays
@@ -2034,23 +2329,6 @@ fn show_popup(e: &mut Engine, buffer: u32, handle: u32) {
 }
 
 // Typed from 00733630
-// Translation incomplete: 00733630 - the C++ exception-unwinding frame (FS:[0]) and the /GS cookie check (00ec408c) are not translated.
-/// `BlackJackMenu::Create` (Xbox PDB, cdecl: the casino, the two bet limits and a
-/// required earnings figure). Keeps the casino and the limits in their statics; finds
-/// the player's record for the casino (+0x610 list, by the casino's form id) or adds a
-/// new one (12 bytes, `00733f50`; `00726c60` to a missing or empty list, else
-/// `005ae3d0`). While the player is barred, shows `"%s\nTime Remaining: %i"` and
-/// returns 0; with the record's earnings (+4) at the casino's limit (+0x28), fewer
-/// chips than the minimum bet, or earnings below a non-zero `required`, shows the
-/// matching message and returns 0. Otherwise closes an open blackjack menu (slot 0 with
-/// 1), reads the menu file and, when it makes a blackjack menu, sets it up: the menu
-/// tile, the depth (when trait 0xfa7 is 6006 or 102), the shuffle sound, the luck
-/// (+0x68, actor value 0xb) and bet (+0x6c), the label/value tiles (+0x34, +0x38, +0x3c:
-/// minimum bet, chips held, the casino's name with its label and the earnings), the
-/// earnings tile hidden, the bet label (`0073ab40`) and the message tile (+0x40); with
-/// the casino data loaded the bet tiles, the 3D elements and the menu shown; returns the
-/// file's tile. A menu of another class (or a failed set-up) is closed when `00726070`
-/// answers non-zero, and 0 returned.
 pub fn black_jack_menu_create(
     e: &mut Engine,
     casino: u32,
@@ -2093,7 +2371,12 @@ pub fn black_jack_menu_create(
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
         if e.global::<u32>(BET_DATA) == 0 {
-            let block = e.call(ALLOCATE, &args![0xcu32]).u32();
+            let block = engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0xcu32)
+            )
+            .addr();
             let record = if block != 0 {
                 typed_call!(super::FAMILY, 0x00733f50, fn_00733f50(e, Ptr::new(block))).addr()
             } else {
@@ -2110,7 +2393,15 @@ pub fn black_jack_menu_create(
             let player = e.global::<u32>(PLAYER);
             let list = e.call(CASINO_RECORDS, &args![player]).u32();
             if list == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
-                e.call(LIST_ADD_EMPTY, &args![list, holder]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6c60,
+                    crate::interface::small_units::fn_00726c60(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(holder)
+                    )
+                );
             } else {
                 e.call(LIST_ADD_HEAD, &args![list, holder]);
             }
@@ -2118,10 +2409,23 @@ pub fn black_jack_menu_create(
             e.set_global(BET_DATA, record);
         }
         let player = e.global::<u32>(PLAYER);
-        if e.call(PLAYER_BARRED, &args![player]).bool() {
+        if engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_9b80,
+            crate::ai::playercharacter_p4::fn_00969b80(e, crate::word_as(player))
+        ) {
             let player = e.global::<u32>(PLAYER);
-            let left = e.call(PLAYER_BAR_TIME, &args![player]).u32();
-            let text = e.call(SETTING_STRING, &args![0x011d_451cu32]).u32();
+            let left = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_9b40,
+                crate::ai::playercharacter_p4::fn_00969b40(e, crate::word_as(player))
+            ))
+            .u32();
+            let text = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, 0x011d_451cu32)
+            );
             let buffer = local(0x12c);
             e.call(
                 FORMAT_TEXT,
@@ -2131,7 +2435,11 @@ pub fn black_jack_menu_create(
             return 0;
         }
         let message = |e: &mut Engine, setting: u32, buffer: u32, handle: u32| {
-            let text = e.call(SETTING_STRING, &args![setting]).u32();
+            let text = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, crate::word_as(setting))
+            );
             e.call(FORMAT_TEXT, &args![buffer, 0x104u32, text]);
             show_popup(e, buffer, handle);
         };
@@ -2145,7 +2453,16 @@ pub fn black_jack_menu_create(
         let casino = e.global::<u32>(CASINO);
         let chip = e.call(CASINO_CHIP, &args![casino]).u32();
         let player = e.global::<u32>(PLAYER);
-        let chips = e.call(GET_ITEM_COUNT, &args![player, chip]).i32();
+        let chips = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0057_5610,
+            crate::ai::actor_core::item_count_in_container(
+                e,
+                crate::word_as(player),
+                crate::word_as(chip)
+            )
+        ))
+        .i32();
         if chips < e.global::<i32>(MINIMUM_BET) {
             message(e, 0x011d_2424, local(0x33c), local(0x4b0));
             return 0;
@@ -2189,17 +2506,32 @@ pub fn black_jack_menu_create(
 /// file's tile, or 0 when the casino data is missing.
 fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
     let me = |e: &Engine| blackjack_menu(e);
-    let depth = e.call(TILE_GET_FLOAT, &args![tile, 0xfa7u32]).f64();
+    let depth = f64::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_11b0,
+        crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0xfa7u32))
+    ));
     // FCOMP; TEST AH,0x44; JNP: equal (NaN is not).
     let deep = depth == e.global::<f64>(DEPTH_TRAIT_6006) || {
-        let depth = e.call(TILE_GET_FLOAT, &args![tile, 0xfa7u32]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_11b0,
+            crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(0xfa7u32))
+        ));
         depth == e.global::<f64>(DEPTH_TRAIT_102)
     };
     if deep {
         let maximum = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
-        e.call(
-            TILE_SET_FLOAT,
-            &args![tile, 0xfadu32, x87_store32(maximum), 1u32],
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_12d0,
+            crate::dispatch::tile::set_float(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfadu32),
+                crate::word_as(x87_store32(maximum)),
+                1u8
+            )
         );
     }
     play_sound(e, handle, SHUFFLE_SOUND);
@@ -2211,20 +2543,52 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
     let minimum = e.global::<u32>(MINIMUM_BET);
     e.mem.set_u32(me(e) + 0x6c, minimum);
     let label = |e: &mut Engine, offset: u32, setting: u32| {
-        let text = e.call(SETTING_STRING, &args![setting]).u32();
+        let text = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, crate::word_as(setting))
+        );
         let which = e.global::<u32>(LABEL_TRAIT);
         let tile = e.mem.u32(me(e) + offset);
-        e.call(TILE_SET_STRING, &args![tile, which, text, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(tile),
+                crate::word_as(which),
+                crate::word_as(text),
+                1u8
+            )
+        );
     };
     let poke = |e: &mut Engine, offset: u32| {
         let which = e.global::<u32>(VALUE_TRAIT);
         let tile = e.mem.u32(me(e) + offset);
-        e.call(TILE_POKE, &args![tile, which, x87_store32(1.0)]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1290,
+            crate::dispatch::tile::poke(
+                e,
+                crate::word_as(tile),
+                crate::word_as(which),
+                crate::word_as(x87_store32(1.0))
+            )
+        );
     };
     let value = |e: &mut Engine, offset: u32, value: u32| {
         let which = e.global::<u32>(VALUE_TRAIT);
         let tile = e.mem.u32(me(e) + offset);
-        e.call(TILE_SET_INT, &args![tile, which, value]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(tile),
+                crate::word_as(which),
+                crate::word_as(value)
+            )
+        );
     };
     label(e, 0x34, 0x011d_3804);
     poke(e, 0x34);
@@ -2235,12 +2599,29 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
     let casino = e.global::<u32>(CASINO);
     let chip = e.call(CASINO_CHIP, &args![casino]).u32();
     let player = e.global::<u32>(PLAYER);
-    let chips = e.call(GET_ITEM_COUNT, &args![player, chip]).u32();
+    let chips = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0057_5610,
+        crate::ai::actor_core::item_count_in_container(
+            e,
+            crate::word_as(player),
+            crate::word_as(chip)
+        )
+    );
     value(e, 0x38, chips);
     let casino = e.global::<u32>(CASINO);
     let full_name = e.call(NAME_OF, &args![casino + 0x18]).u32();
-    if e.call(STRING_LENGTH, &args![full_name]).u32() != 0 {
-        let text = e.call(SETTING_STRING, &args![0x011d_3e08u32]).u32();
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a670,
+        crate::forms::debug_string::text_length(e, crate::word_as(full_name))
+    ) != 0
+    {
+        let text = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, 0x011d_3e08u32)
+        );
         let casino = e.global::<u32>(CASINO);
         let full_name = e.call(NAME_OF, &args![casino + 0x18]).u32();
         e.call(
@@ -2248,7 +2629,11 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
             &args![name, 0x40u32, LABEL_FORMAT, full_name, text],
         );
     } else {
-        let text = e.call(SETTING_STRING, &args![0x011d_3e08u32]).u32();
+        let text = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, 0x011d_3e08u32)
+        );
         let casino = e.global::<u32>(CASINO);
         let full_name = e.vcall(casino, 0x130, &args![]).u32();
         e.call(
@@ -2258,7 +2643,17 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
     }
     let which = e.global::<u32>(LABEL_TRAIT);
     let label_tile = e.mem.u32(me(e) + 0x3c);
-    e.call(TILE_SET_STRING, &args![label_tile, which, name, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(label_tile),
+            crate::word_as(which),
+            crate::word_as(name),
+            1u8
+        )
+    );
     poke(e, 0x3c);
     let record = e.global::<u32>(BET_DATA);
     let earnings = e.mem.u32(record + 4);
@@ -2267,13 +2662,45 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
     let earnings_tile = e
         .call(CHILD_TILE, &args![label_tile, EARNINGS_TILE_NAME])
         .u32();
-    e.call(TILE_SET_INT, &args![earnings_tile, 0xfa3u32, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(earnings_tile),
+            crate::word_as(0xfa3u32),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(super::FAMILY, 0x0073ab40, fn_0073ab40(e, Ptr::new(me(e))));
     let message = e.mem.u32(me(e) + 0x40);
-    e.call(TILE_POKE, &args![message, 0xfc4u32, x87_store32(1.0)]);
-    let text = e.call(SETTING_STRING, &args![0x011d_4c84u32]).u32();
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1290,
+        crate::dispatch::tile::poke(
+            e,
+            crate::word_as(message),
+            crate::word_as(0xfc4u32),
+            crate::word_as(x87_store32(1.0))
+        )
+    );
+    let text = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, 0x011d_4c84u32)
+    );
     let message = e.mem.u32(me(e) + 0x40);
-    e.call(TILE_SET_STRING, &args![message, 0xfc4u32, text, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(message),
+            crate::word_as(0xfc4u32),
+            crate::word_as(text),
+            1u8
+        )
+    );
     if !typed_call!(
         super::FAMILY,
         0x00731d70,
@@ -2293,7 +2720,16 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
     );
     e.call(MENU_PREP_FOR_VISIBILITY, &args![me(e), 0u32]);
     let message = e.mem.u32(me(e) + 0x40);
-    e.call(TILE_SET_INT, &args![message, 0xfa3u32, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(message),
+            crate::word_as(0xfa3u32),
+            crate::word_as(0u32)
+        )
+    );
     e.call(MENU_NEW_GAME, &args![me(e)]);
     tile
 }
@@ -2311,11 +2747,29 @@ const DECREASE_BET_SOUND: u32 = 0x0107_0c88;
 fn show_bet_value(e: &mut Engine, value: impl Fn(&Engine) -> u32) {
     let which = e.global::<u32>(VALUE_TRAIT);
     let tile = e.mem.u32(blackjack_menu(e) + 0x34);
-    e.call(TILE_POKE, &args![tile, which, x87_store32(1.0)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1290,
+        crate::dispatch::tile::poke(
+            e,
+            crate::word_as(tile),
+            crate::word_as(which),
+            crate::word_as(x87_store32(1.0))
+        )
+    );
     let value = value(e);
     let which = e.global::<u32>(VALUE_TRAIT);
     let tile = e.mem.u32(blackjack_menu(e) + 0x34);
-    e.call(TILE_SET_INT, &args![tile, which, value]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(which),
+            crate::word_as(value)
+        )
+    );
 }
 
 /// The number of cards in a hand (nodes with an item, from `node`).
@@ -2357,33 +2811,21 @@ fn hit_hand(e: &mut Engine, this: Ptr, hand: u32, result: u32, bust: u32, double
     if hand_size(e, list) >= 7 {
         typed_call!(super::FAMILY, 0x00734d50, fn_00734d50(e, this, bust, 1));
         let tile = e.mem.u32(base + 0x58);
-        e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, MAX_HAND_TEXT, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfc4u32),
+                crate::word_as(MAX_HAND_TEXT),
+                1u8
+            )
+        );
     }
 }
 
 // Typed from 00733ff0
-// Translation incomplete: 00733ff0 - the C++ exception-unwinding frame (FS:[0] around the sound handles) is not translated.
-/// `BlackJackMenu::DoClick` (Xbox PDB, `thiscall`, `RET 8`: the clicked tile id and a
-/// word not read), in state (+0x28) 10 (betting) or 4 (playing); jump table `00734d18`:
-/// - 3, playing: hit. State 2, flag 1, the stand tile updated (7), flags 0x100, 0x40
-///   and 4 cleared; on the split hand (0x10 without 0x800) a hit on it, else without
-///   0x10 or 0x400 a hit on the player's hand; then all tiles updated.
-/// - 4, betting: deals (state 1, `007316f0`, luck marks and split bet cleared, flag
-///   0x40, tiles 4 to 8 dimmed, `007393f0`). Playing: doubles down unless on the split
-///   hand with 0x100, when 0x40 is set (the bet doubled, flags 0x80 and 0x400, a card
-///   drawn with luck, `00739650(0)` when allowed, state 2, flag 1, the bet shown with the
-///   split bet, a hand above 21 lost (+0x2c 4), 0x40 cleared); all tiles updated.
-/// - 5, betting: raises the bet by a step for its range (1, 5, 10, 25, 100, 500), to at
-///   most the chips (+0x74) and the maximum bet, with a sound when it grew; the chips and
-///   value shown. Playing with flag 4: splits (state 3, flag 1; the second card moved to
-///   the split hand, the split bet the bet, one card dealt to each hand, blackjacks
-///   marked, doubling checked for both hands, flag 8 set, 4 cleared, the arrow shown).
-/// - 6, betting: lowers the bet to the step below for its range, to at least the minimum
-///   bet, with a sound when it shrank. Playing with flag 8 (split): switches the hand
-///   (0x10) when the target hand is not bust; the arrow and an empty message.
-/// - 7, betting: the bet becomes the maximum (at most the chips). Playing without flag
-///   1: stands (0x400, result 6, state 8).
-/// - 8, betting: closes (`00731d30`). Playing: state 8.
 pub fn black_jack_menu_do_click(e: &mut Engine, this: Ptr, id: i32, _unused_2: u32) {
     let base = this.addr();
     let state = |e: &Engine| e.mem.u32(base + 0x28);
@@ -2565,7 +3007,17 @@ pub fn black_jack_menu_do_click(e: &mut Engine, this: Ptr, id: i32, _unused_2: u
                     }
                     typed_call!(super::FAMILY, 0x007399f0, fn_007399f0(e, this));
                     let tile = e.mem.u32(base + 0x58);
-                    e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, EMPTY_STRING, 1u32]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_1350,
+                        crate::dispatch::tile::set_string(
+                            e,
+                            crate::word_as(tile),
+                            crate::word_as(0xfc4u32),
+                            crate::word_as(EMPTY_STRING),
+                            1u8
+                        )
+                    );
                     typed_call!(
                         super::FAMILY,
                         0x00738560,
@@ -2639,7 +3091,15 @@ fn split_hand(e: &mut Engine, this: Ptr, ebp: u32) {
     let split = e.mem.u32(base + 0xd98);
     if split == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, split)) {
         let split = e.mem.u32(base + 0xd98);
-        e.call(LIST_ADD_EMPTY, &args![split, card]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0072_6c60,
+            crate::interface::small_units::fn_00726c60(
+                e,
+                crate::word_as(split),
+                crate::word_as(card)
+            )
+        );
     } else {
         let split = e.mem.u32(base + 0xd98);
         e.call(LIST_ADD_HEAD, &args![split, card]);
@@ -2654,7 +3114,15 @@ fn split_hand(e: &mut Engine, this: Ptr, ebp: u32) {
     let index = typed_call!(super::FAMILY, 0x00739090, fn_00739090(e, this, list, 0, 0));
     let holder = ebp - 0x64;
     e.mem.set_u32(holder, card_at(this, index));
-    e.call(LIST_ADD_EMPTY, &args![second, holder]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_6c60,
+        crate::interface::small_units::fn_00726c60(
+            e,
+            crate::word_as(second),
+            crate::word_as(holder)
+        )
+    );
     let list = e.mem.u32(base + 0xd98);
     let index = typed_call!(super::FAMILY, 0x00739090, fn_00739090(e, this, list, 0, 0));
     let holder = ebp - 0x68;
@@ -2695,20 +3163,11 @@ fn split_hand(e: &mut Engine, this: Ptr, ebp: u32) {
 /// it belongs to (`011d90dc`) and the time of the next step (`011d90d8`, a `float`).
 const IDLE_GUARD: u32 = 0x011d_90f0;
 const IDLE_OBJECT: u32 = 0x011d_90e4;
-const IDLE_OBJECT_CONSTRUCT: u32 = 0x0041_a250;
 const IDLE_OBJECT_DESTRUCT: u32 = 0x00fd_7de0;
-const ATEXIT: u32 = 0x00ec_658f;
 const IDLE_TIME: u32 = 0x011d_90e0;
 const IDLE_STATE: u32 = 0x011d_90dc;
 const NEXT_STEP: u32 = 0x011d_90d8;
-/// `Interface::IsTopMenuID` (`00702450`, cdecl), the list constructor `0096a2d0`
-/// (`thiscall`, 8 bytes), the clock (`011f6394`, its milliseconds through `00825c00`:
-/// the word at +0x14) and the constants 1000.0 (`01017b70`), 1.0 (`01012070`), 0.0
-/// (`01012060`) and 2.0 (`01011590`), `double`s.
-const IS_TOP_MENU_ID: u32 = 0x0070_2450;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const CLOCK: u32 = 0x011f_6394;
-const MILLISECONDS: u32 = 0x0082_5c00;
 const THOUSAND_DOUBLE: u32 = 0x0101_7b70;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const TWO_DOUBLE: u32 = 0x0101_1590;
@@ -2716,7 +3175,6 @@ const TWO_DOUBLE: u32 = 0x0101_1590;
 /// (`0047aab0`, `RET 0x18`) and stop (`0047b220`, `RET 8`) on a controller manager.
 const SEQUENCE_LENGTH: u32 = 0x0050_8100;
 const PLAY_SEQUENCE: u32 = 0x0047_aab0;
-const STOP_SEQUENCE: u32 = 0x0047_b220;
 /// `"GAMEBlackJackCardDeal"` (`01070d74`), `"...CardFlip"` (`01070d5c`),
 /// `"...CardCollect"` (`01070d40`), `"...CardCollectDealer"` (`01070d20`), `"...Win"`
 /// (`01070cf8`) and `"...Lose"` (`01070ce4`).
@@ -2740,7 +3198,6 @@ const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const GET_FULL_NAME: u32 = 0x0048_2720;
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const LOSS_ICON: u32 = 0x0102_08a0;
 const GAIN_ICON: u32 = 0x0103_a830;
 const LOSS_FORMAT: u32 = 0x0101_c178;
@@ -2753,16 +3210,13 @@ const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_GIVE: u32 = 0x0048_21a0;
 const CONTAINER_DESTRUCT: u32 = 0x0048_1680;
 const CASINO_QUEST: u32 = 0x0050_4e40;
-const QUEST: u32 = 0x0060_c9c0;
 /// `MiscStatManager::Increment` (`004d5c60`, cdecl), `_ftol2` (`00ec62c0`, `ST0`), 0.51
 /// (`01070d18`), 0.5 (`01011588`) and 0.25 (`010290b0`), `double`s; the hand list's
 /// clear (`00470470`); `"%s %d %s%s"` (`01070d0c`) and `"%s"` (`01019f08`).
 const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
-const FTOL2: u32 = 0x00ec_62c0;
 const ROUNDING_0_51: u32 = 0x0107_0d18;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const QUARTER_DOUBLE: u32 = 0x0102_90b0;
-const LIST_CLEAR: u32 = 0x0047_0470;
 const RESULT_FORMAT: u32 = 0x0107_0d0c;
 const STRING_FORMAT_TEXT: u32 = 0x0101_9f08;
 
@@ -2805,28 +3259,57 @@ fn play_sequence(e: &mut Engine, this: Ptr, controller: u32, sequence: u32) {
 fn stop_sequence(e: &mut Engine, this: Ptr, controller: u32, sequence: u32) {
     let sequence = e.mem.u32(this.addr().wrapping_add(sequence));
     let controller = e.mem.u32(this.addr() + controller);
-    e.call(
-        STOP_SEQUENCE,
-        &args![controller, sequence, x87_store32(0.0)],
+    engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0047_b220,
+        crate::game_update::cell_frame::manager_finish_sequence(
+            e,
+            crate::word_as(controller),
+            crate::word_as(sequence),
+            crate::word_as(x87_store32(0.0))
+        )
     );
 }
 
 /// Initialises the update data at `data` with the time `time` (`0043d410(time, 1, 0)`).
 fn init_update_data(e: &mut Engine, data: u32, time: u32) {
-    e.call(UPDATE_DATA_INIT, &args![data, time, 1u32, 0u32]);
+    engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0043_d410,
+        crate::game_update::frame::update_data_new(
+            e,
+            crate::word_as(data),
+            crate::word_as(time),
+            1u8,
+            0u8
+        )
+    );
 }
 
 /// Updates the table model's node `node` (`0043b4a0`) with the data at `data`.
 fn update_model_node(e: &mut Engine, data: u32, node: u32) {
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
-    let object = e.call(NODE_GET, &args![model, node]).u32();
-    e.call(UPDATE, &args![object, data]);
+    let object = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b4a0,
+        crate::dispatch::scene::child(e, crate::word_as(model), crate::word_as(node))
+    )
+    .addr();
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_9c60,
+        crate::scene::walk::update(e, crate::word_as(object), crate::word_as(data))
+    );
 }
 
 /// Updates the table model itself with the data at `data`.
 fn update_model(e: &mut Engine, data: u32) {
     let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TABLE_MODEL));
-    e.call(UPDATE, &args![model, data]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_9c60,
+        crate::scene::walk::update(e, crate::word_as(model), crate::word_as(data))
+    );
 }
 
 /// Hides the message tile's value (+0x58, trait `0xfa3` 0) once the state time is
@@ -2834,7 +3317,16 @@ fn update_model(e: &mut Engine, data: u32) {
 fn hide_message_after_a_second(e: &mut Engine, this: Ptr) {
     if idle_time(e) > e.global::<f64>(ONE_DOUBLE) {
         let tile = e.mem.u32(this.addr() + 0x58);
-        e.call(TILE_SET_INT, &args![tile, 0xfa3u32, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfa3u32),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 
@@ -2844,46 +3336,43 @@ fn indexed(offset: u32, index: u32) -> u32 {
 }
 
 // Typed from 00734db0
-// Translation incomplete: 00734db0 - the C++ exception-unwinding frame (FS:[0]) and the /GS cookie check (00ec408c) are not translated.
-/// `BlackJackMenu::DoIdle` (Xbox PDB, `thiscall`): the table's per-frame step. The first
-/// call constructs the static `011d90e4` (destructor given to `_atexit`). Without a last
-/// tick (+0x7c) makes the three hand lists (+0xd94, +0xd98, +0xd90) and clears the state
-/// time; otherwise, when the menu is on top, adds the milliseconds since the last tick
-/// (none above 1000) to the state time, or clears it when the state changed. Keeps the
-/// tick and the state; when not on top lights the interface's menu tile. Then by state
-/// (+0x28, jump table `00737dcc`):
-/// - 1: deals the opening cards along the sequences (sounds, card textures, the dealer's
-///   reveal), then scores blackjacks, sets the doubling and split flags and moves to 4
-///   (or 8 on a blackjack).
-/// - 2: plays the hit card's sequence for the player's or the split hand, then moves on
-///   (3 after a split, 8 when a hand is done, else 4).
-/// - 3: the split's set-up and hand switching.
-/// - 4: moves to 8 when the hands are done.
-/// - 7: collects the cards, then resets the table and the bet tiles and updates the
-///   casino record's level (each quarter of the casino's limit earned), closing at a new
-///   level (`00731d30`) or going back to betting (10).
-/// - 8: reveals the dealer's card; 9: the dealer's draw; 11: the dealer's turn; 12:
-///   settles the bets (winnings 1.5 times for blackjack through the ratio +0x60, half
-///   back on surrender), shows the result and moves to 7.
-/// - 10: reshuffles at the casino's shuffle point, keeps the bet within the chips and
-///   closes (`00731d30`) when the chips are below the minimum bet.
-/// - 13: once faded (one second), gives or takes the chips the player won or lost and
-///   rewards the casino's quest at a new level.
 pub fn black_jack_menu_do_idle(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let guard = e.global::<u32>(IDLE_GUARD);
     if guard & 1 == 0 {
         e.set_global(IDLE_GUARD, guard | 1);
-        e.call(IDLE_OBJECT_CONSTRUCT, &args![IDLE_OBJECT]);
-        e.call(ATEXIT, &args![IDLE_OBJECT_DESTRUCT]);
+        engine_core::typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_a250,
+            crate::extra_data::access::sound_handle_init(e, crate::word_as(IDLE_OBJECT))
+        );
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_658f,
+            crate::crt::runtime::atexit(e, crate::word_as(IDLE_OBJECT_DESTRUCT))
+        );
     }
     let class = e.vcall(base, 0x34, &args![]).u32();
-    let top = e.call(IS_TOP_MENU_ID, &args![class]).bool();
+    let top = (engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2450,
+        crate::interface::interface_cpp::interface_is_top_menu_id(e, crate::word_as(class))
+    ) != 0);
     if e.mem.u32(base + 0x7c) == 0 {
         for offset in [0xd94u32, 0xd98, 0xd90] {
-            let block = e.call(ALLOCATE, &args![8u32]).u32();
+            let block = engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 8u32)
+            )
+            .addr();
             let list = if block != 0 {
-                e.call(LIST_CONSTRUCT, &args![block]).u32()
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_a2d0,
+                    crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+                )
+                .addr()
             } else {
                 0
             };
@@ -2892,7 +3381,12 @@ pub fn black_jack_menu_do_idle(e: &mut Engine, this: Ptr) {
         e.set_global(IDLE_TIME, x87_store32(0.0));
         e.set_global(IDLE_STATE, 0u32);
     } else if top {
-        let now = e.call(MILLISECONDS, &args![CLOCK]).i32();
+        let now = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0082_5c00,
+            crate::scene::frame::word_at_14(e, crate::word_as(CLOCK))
+        ))
+        .i32();
         let mut elapsed = now.wrapping_sub(e.mem.i32(base + 0x7c));
         if elapsed > 0x3e8 {
             elapsed = 0;
@@ -2905,7 +3399,11 @@ pub fn black_jack_menu_do_idle(e: &mut Engine, this: Ptr) {
             e.set_global(IDLE_TIME, x87_store32(time));
         }
     }
-    let now = e.call(MILLISECONDS, &args![CLOCK]).u32();
+    let now = engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(CLOCK))
+    );
     e.mem.set_u32(base + 0x7c, now);
     let state = e.mem.u32(base + 0x28);
     e.set_global(IDLE_STATE, state);
@@ -2913,7 +3411,17 @@ pub fn black_jack_menu_do_idle(e: &mut Engine, this: Ptr) {
         let alpha = x87_quiet_bits(e.global::<u32>(FULL_ALPHA));
         let manager = e.mem.u32(MANAGER_SINGLETON);
         let tile = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, manager));
-        e.call(TILE_SET_FLOAT, &args![tile, 0xfa9u32, alpha, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_12d0,
+            crate::dispatch::tile::set_float(
+                e,
+                crate::word_as(tile),
+                crate::word_as(0xfa9u32),
+                crate::word_as(alpha),
+                1u8
+            )
+        );
     }
     // The frame below `EBP`: `local(n)` is `EBP - n` (0x520 bytes).
     e.with_stack(0x520, |e, frame| {
@@ -3350,7 +3858,15 @@ fn idle_collect(e: &mut Engine, this: Ptr, ebp: u32) {
     stop_sequence(e, this, 0xe00, 0xe4c);
     for controller in [0xdf4u32, 0xe00, 0xdf8, 0xdfc] {
         let controller = e.mem.u32(base + controller);
-        e.call(DEACTIVATE_ALL, &args![controller, x87_store32(0.0)]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x0048_fef0,
+            crate::animation::anim_object::deactivate_all(
+                e,
+                crate::word_as(controller),
+                crate::word_as(x87_store32(0.0))
+            )
+        );
     }
     typed_call!(super::FAMILY, 0x00738270, fn_00738270(e, this));
     e.call(MENU_NEW_GAME, &args![this]);
@@ -3510,7 +4026,11 @@ fn idle_bet(e: &mut Engine, this: Ptr, ebp: u32) {
         show_bet_value(e, |e| e.mem.u32(base + 0x6c));
     }
     if e.mem.i32(base + 0x74) < e.global::<i32>(MINIMUM_BET) {
-        let text = e.call(SETTING_STRING, &args![0x011d_2424u32]).u32();
+        let text = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, 0x011d_2424u32)
+        );
         let buffer = ebp - 0x3c4;
         e.call(FORMAT_TEXT, &args![buffer, 0x104u32, text]);
         show_popup(e, buffer, ebp - 0x470);
@@ -3590,7 +4110,12 @@ fn scaled_winnings(e: &mut Engine, bet: i32, ratio: u32, rounding: u32) -> i32 {
         x87_mul(f64::from(bet), x87_m32(ratio)),
         e.global::<f64>(rounding),
     );
-    e.call(FTOL2, &args![value]).i32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, value)
+    ))
+    .i32()
 }
 
 /// State 12 of `DoIdle`: settles the bets.
@@ -3627,7 +4152,12 @@ fn idle_settle(e: &mut Engine, this: Ptr, ebp: u32) {
                 x87_div(bet, e.global::<f64>(TWO_DOUBLE)),
                 e.global::<f64>(ROUNDING_0_51),
             );
-            let back = e.call(FTOL2, &args![value]).i32();
+            let back = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_62c0,
+                crate::crt::math::ftol2_sse(e, value)
+            ))
+            .i32();
             net = back.wrapping_neg().wrapping_add(net);
         }
         _ => {}
@@ -3646,11 +4176,29 @@ fn idle_settle(e: &mut Engine, this: Ptr, ebp: u32) {
     e.mem.set_i32(base + 0x74, chips);
     let which = e.global::<u32>(VALUE_TRAIT);
     let tile = e.mem.u32(blackjack_menu(e) + 0x38);
-    e.call(TILE_POKE, &args![tile, which, x87_store32(1.0)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1290,
+        crate::dispatch::tile::poke(
+            e,
+            crate::word_as(tile),
+            crate::word_as(which),
+            crate::word_as(x87_store32(1.0))
+        )
+    );
     let chips = e.mem.u32(base + 0x74);
     let which = e.global::<u32>(VALUE_TRAIT);
     let tile = e.mem.u32(blackjack_menu(e) + 0x38);
-    e.call(TILE_SET_INT, &args![tile, which, chips]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(which),
+            crate::word_as(chips)
+        )
+    );
     let record = e.global::<u32>(BET_DATA);
     let earnings = e.mem.i32(record + 4).wrapping_add(net);
     let record = e.global::<u32>(BET_DATA);
@@ -3658,9 +4206,21 @@ fn idle_settle(e: &mut Engine, this: Ptr, ebp: u32) {
     typed_call!(super::FAMILY, 0x0073ab40, fn_0073ab40(e, this));
     let buffer = ebp - 0x2b4;
     let result = |e: &mut Engine, setting: u32, amount: i32| {
-        let coins = e.call(SETTING_STRING, &args![0x011d_3114u32]).u32();
-        let chips = e.call(SETTING_STRING, &args![0x011d_5050u32]).u32();
-        let text = e.call(SETTING_STRING, &args![setting]).u32();
+        let coins = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, 0x011d_3114u32)
+        );
+        let chips = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, 0x011d_5050u32)
+        );
+        let text = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, crate::word_as(setting))
+        );
         e.call(
             FORMAT_TEXT,
             &args![buffer, 0x104u32, RESULT_FORMAT, text, amount, chips, coins],
@@ -3683,25 +4243,65 @@ fn idle_settle(e: &mut Engine, this: Ptr, ebp: u32) {
         result(e, setting, net.wrapping_neg());
         play_sound(e, ebp - 0x464, LOSE_SOUND);
     } else {
-        let text = e.call(SETTING_STRING, &args![0x011d_3f88u32]).u32();
+        let text = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, 0x011d_3f88u32)
+        );
         e.call(
             FORMAT_TEXT,
             &args![buffer, 0x104u32, STRING_FORMAT_TEXT, text],
         );
     }
     let tile = e.mem.u32(blackjack_menu(e) + 0x58);
-    e.call(TILE_POKE, &args![tile, 0xfc4u32, x87_store32(1.0)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1290,
+        crate::dispatch::tile::poke(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfc4u32),
+            crate::word_as(x87_store32(1.0))
+        )
+    );
     let tile = e.mem.u32(blackjack_menu(e) + 0x58);
-    e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, buffer, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfc4u32),
+            crate::word_as(buffer),
+            1u8
+        )
+    );
     let tile = e.mem.u32(blackjack_menu(e) + 0x58);
-    e.call(TILE_SET_INT, &args![tile, 0xfa3u32, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfa3u32),
+            crate::word_as(1u32)
+        )
+    );
     for offset in [0xd94u32, 0xd90] {
         let list = e.mem.u32(base + offset);
-        e.call(LIST_CLEAR, &args![list]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(list))
+        );
     }
     if typed_call!(super::FAMILY, 0x00734d30, fn_00734d30(e, this, 8)) {
         let list = e.mem.u32(base + 0xd98);
-        e.call(LIST_CLEAR, &args![list]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(list))
+        );
         show_bet_value(e, |e| e.mem.u32(base + 0x6c));
         e.mem.set_u32(base + 0x70, 0);
     }
@@ -3731,14 +4331,42 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
     let alpha = x87_quiet_bits(e.global::<u32>(FULL_ALPHA));
     let manager = e.mem.u32(MANAGER_SINGLETON);
     let tile = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, manager));
-    e.call(TILE_SET_FLOAT, &args![tile, 0xfa9u32, alpha, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_12d0,
+        crate::dispatch::tile::set_float(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xfa9u32),
+            crate::word_as(alpha),
+            1u8
+        )
+    );
     let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
-    e.call(TILE_SET_INT, &args![tile, 0x1772u32, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0x1772u32),
+            crate::word_as(1u32)
+        )
+    );
     e.call(MENU_START_FADE_OUT, &args![this]);
     let casino = e.global::<u32>(CASINO);
     let chip = e.call(CASINO_CHIP, &args![casino]).u32();
     let player = e.global::<u32>(PLAYER);
-    let held = e.call(GET_ITEM_COUNT, &args![player, chip]).i32();
+    let held = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0057_5610,
+        crate::ai::actor_core::item_count_in_container(
+            e,
+            crate::word_as(player),
+            crate::word_as(chip)
+        )
+    ))
+    .i32();
     let change = e.mem.i32(base + 0x74).wrapping_sub(held);
     let chip_name = |e: &mut Engine| {
         let casino = e.global::<u32>(CASINO);
@@ -3749,8 +4377,17 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
         let casino = e.global::<u32>(CASINO);
         let chip = e.call(CASINO_CHIP, &args![casino]).u32();
         let player = e.global::<u32>(PLAYER);
-        e.call(GET_PICK_UP_SOUND_NAME, &args![player, chip, 1u32, 0u32])
-            .u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008a_dcf0,
+            crate::ai::actor_life_state::pick_up_sound_name(
+                e,
+                crate::word_as(player),
+                crate::word_as(chip),
+                1u8,
+                0u8
+            )
+        )
     };
     if change < 0 {
         let casino = e.global::<u32>(CASINO);
@@ -3764,8 +4401,16 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
         );
         let text = ebp - 0x24;
         e.call(STRING_CONSTRUCT, &args![text]);
-        let first = e.call(SETTING_STRING, &args![0x011d_3db4u32]).u32();
-        let second = e.call(SETTING_STRING, &args![0x011d_3114u32]).u32();
+        let first = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, 0x011d_3db4u32)
+        );
+        let second = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, 0x011d_3114u32)
+        );
         let name = chip_name(e);
         e.call(
             STRING_FORMAT,
@@ -3795,9 +4440,21 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
             e.call(CONTAINER_GIVE, &args![container, player, 1u32]);
             let text = ebp - 0x38;
             e.call(STRING_CONSTRUCT, &args![text]);
-            let first = e.call(SETTING_STRING, &args![0x011d_3abcu32]).u32();
-            let second = e.call(SETTING_STRING, &args![0x011d_4e7cu32]).u32();
-            let third = e.call(SETTING_STRING, &args![0x011d_3114u32]).u32();
+            let first = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, 0x011d_3abcu32)
+            );
+            let second = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, 0x011d_4e7cu32)
+            );
+            let third = engine_core::typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, 0x011d_3114u32)
+            );
             let name = chip_name(e);
             e.call(
                 STRING_FORMAT,
@@ -3818,7 +4475,11 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
         let casino = e.global::<u32>(CASINO);
         let quest = e.call(CASINO_QUEST, &args![casino]).u32();
         if quest != 0 {
-            e.call(QUEST, &args![quest, 1u32]);
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x0060_c9c0,
+                crate::scripts::quest::fn_0060c9c0(e, crate::word_as(quest), 1u8)
+            );
         }
     }
 }

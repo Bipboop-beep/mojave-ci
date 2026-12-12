@@ -80,7 +80,7 @@ const LOG_TIME_NAN: u32 = 0x0104_84f8;
 /// A controller sequence's priority for a bone name (`thiscall(sequence, name, 0)`).
 const SEQUENCE_PRIORITY: u32 = 0x004e_f9a0;
 
-fn at(this: Ptr, offset: u32) -> u32 {
+pub(super) fn at(this: Ptr, offset: u32) -> u32 {
     this.addr().wrapping_add(offset)
 }
 

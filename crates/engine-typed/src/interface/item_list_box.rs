@@ -85,9 +85,6 @@ const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 /// The allocator (cdecl: size).
 const ALLOCATE: u32 = 0x0040_1000;
-/// The list's insert after a node (thiscall: item, node) and append of the word at an address
-/// (thiscall: address).
-const LIST_INSERT_AFTER: u32 = 0x007a_7eb0;
 const LIST_APPEND: u32 = 0x0090_5820;
 /// The local list's append of the word at an address, its remove-all and destructor (thiscall).
 const LOCAL_APPEND: u32 = 0x005a_e3d0;
@@ -257,7 +254,16 @@ pub fn list_box_add_item(
     let list = at.wrapping_add(4);
     if after != 0 {
         let item = allocate_item(e, tile, data);
-        e.call(LIST_INSERT_AFTER, &args![list, item, after]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x007a_7eb0,
+            crate::magic::active_effect::bs_simple_list_active_effect_insert(
+                e,
+                crate::word_as(list),
+                crate::word_as(item),
+                crate::word_as(after)
+            )
+        );
         if flag(e, this, 0) {
             typed_call!(super::FAMILY, 0x0071_a670, list_box_synchronize(e, this));
         }

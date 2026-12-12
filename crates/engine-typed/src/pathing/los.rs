@@ -93,20 +93,12 @@ const POINTER_SET: u32 = 0x0066_b0d0;
 const LOS_MAP_FILL: u32 = 0x006e_07a0;
 /// `0048d150`: the request's start location.
 const REQUEST_START: u32 = 0x0048_d150;
-/// `AStarSearch<NavMeshSearchNode,NavMeshSearchLink>::AddStartNode` (`006a7c90`, `RET 0xC`).
-const ADD_START_NODE: u32 = 0x006a_7c90;
-/// `AStarSearch<..>::Search` (`006a7d60`, `RET 0xC`).
-const SEARCH: u32 = 0x006a_7d60;
-/// `AStarSearch<..>::GetOrCreateAStarNode` (`006a7e00`, `RET 0xC`: key, cost, out node).
-const NODE_FOR_KEY: u32 = 0x006a_7e00;
 /// `PathingLocation::ResolveNavMeshInfo` (`006dd6f0`, `RET 4`).
 const RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 /// `004a8f20` (cdecl, two ints; AL).
 const PICK: u32 = 0x004a_8f20;
 /// `006e2050` (`RET 4`): whether the LOS map covers a navmesh (AL).
 const MAP_HAS: u32 = 0x006e_2050;
-/// `0073cb80`, on the request (AL).
-const REQUEST_FLAG: u32 = 0x0073_cb80;
 /// `NavMesh::GetClosedDoorInfoForTriangle` (`00699af0`, `RET 4`).
 const CLOSED_DOOR_INFO: u32 = 0x0069_9af0;
 /// `004839c0` (cdecl): the door's lock.
@@ -322,9 +314,16 @@ pub fn los_build_node_path(
             0x006a_94f0,
             super::search::node_key(e, this, Ptr::new(navmesh), triangle as u16)
         );
-        e.call(
-            ADD_START_NODE,
-            &args![this, key, base + START_NODE, heuristic],
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7c90,
+            crate::pathing::navmesh_search::add_start_node(
+                e,
+                crate::word_as(this),
+                crate::word_as(key),
+                crate::word_as(base + START_NODE),
+                crate::word_as(heuristic)
+            )
         );
         let holder = ebp - 0x24;
         typed_call!(
@@ -383,7 +382,17 @@ pub fn los_build_node_path(
             )
             .u8();
         e.mem.set_u8(base + MIN_LOS_SCORE, pick);
-        let found = e.call(SEARCH, &args![this, first, second, 0u32]).u8();
+        let found = u8::from(typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7d60,
+            crate::pathing::navmesh_search::search(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                crate::word_as(second),
+                false
+            )
+        ));
         e.call(LOCATION_DTOR, &args![location]);
         typed_call!(
             extra_data::FAMILY,
@@ -463,7 +472,12 @@ fn los_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: u
         super::navmesh::has_flags(e, record, 0x1000u32)
     ) {
         let request = e.mem.u32(this + CURRENT_REQUEST);
-        if e.call(REQUEST_FLAG, &args![request]).u8() != 0 {
+        if typed_call!(
+            crate::interface::FAMILY,
+            0x0073_cb80,
+            crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(request))
+        ) != 0
+        {
             return;
         }
         let info = e
@@ -633,7 +647,17 @@ fn los_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: u
             e.mem.u16(next_triangle)
         )
     );
-    match e.call(NODE_FOR_KEY, &args![this, key, cost, next]).u32() {
+    match typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7e00,
+        crate::pathing::navmesh_search::get_or_create_node(
+            e,
+            crate::word_as(this),
+            crate::word_as(key),
+            crate::word_as(cost),
+            crate::word_as(next)
+        )
+    ) {
         0 => {
             let new_node = e.mem.u32(next);
             typed_call!(

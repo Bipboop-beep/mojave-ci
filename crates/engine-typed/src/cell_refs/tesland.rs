@@ -125,18 +125,9 @@ const F64_2048: u32 = 0x0101_6968;
 
 // ---- Callees outside this unit --------------------------------------------
 
-const ALLOCATE: u32 = 0x0040_1000;
-const DEALLOCATE: u32 = 0x0040_1030;
-const MEMORY_COPY: u32 = 0x0040_1460;
-const MEMORY_SET: u32 = 0x0040_3d30;
-const VECTOR_CONSTRUCT: u32 = 0x0040_1050;
 const NI_ALLOCATE: u32 = 0x00aa_1070;
-const NI_ALLOCATE_OBJECT: u32 = 0x00aa_13e0;
 const FORMAT_STRING: u32 = 0x0040_6d00;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-const SCOPE_GUARD_ENTER: u32 = 0x0040_4eb0;
-const SCOPE_GUARD_LEAVE: u32 = 0x0040_4ee0;
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TES_OBJECT_LAND: u32 = 0x0118_ac10;
 const RTTI_TES_LAND_TEXTURE: u32 = 0x0118_6350;
@@ -145,38 +136,17 @@ const NI_POINT2_CONSTRUCT: u32 = 0x0045_2dc0;
 const NI_COLOR_CONSTRUCT: u32 = 0x0041_4430;
 const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
-const TEXTURING_PROPERTY_SET: u32 = 0x0066_b0d0;
-const QUEUED_FILE_POINTER_SET: u32 = 0x006f_74f0;
-const SMART_POINTER_RELEASE: u32 = 0x0045_cec0;
-const SMART_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
 const TEXTURE_SET_CONSTRUCT: u32 = 0x0059_22e0;
 const TEXTURE_SET_SET_PATH: u32 = 0x0059_2cc0;
 const LAND_TEXTURE_CONSTRUCT: u32 = 0x0054_0c50;
 const LAND_TEXTURE_SET_TEXTURE_SET: u32 = 0x0098_4f60;
 const DATA_HANDLER_ADD_TEXTURE_SET: u32 = 0x0051_0130;
-const SETTING_GET_STRING: u32 = 0x0040_3df0;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const TEXTURE_MAP_CONSTRUCT: u32 = 0x00a6_9e00;
 const TEXTURING_PROPERTY_CONSTRUCT: u32 = 0x00a6_aa40;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const PROPERTY_SET_MODE: u32 = 0x0043_9360;
-const FORM_CONSTRUCT: u32 = 0x0048_3370;
-const FORM_DESTRUCT: u32 = 0x0048_3630;
-const FORM_BASE_DESTRUCT: u32 = 0x0048_3710;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
-const FORM_LOAD: u32 = 0x0048_5110;
-const FORM_LOOKUP_BY_ID: u32 = 0x0048_39c0;
-const FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-const FORM_GET_FILE: u32 = 0x0048_4e60;
-const NI_POINTER_SLOT_CONSTRUCT: u32 = 0x0052_8cb0;
-const QUEUED_FILE_POINTER_DESTRUCT: u32 = 0x0044_cbf0;
-const CELL_GET_DATA_X: u32 = 0x0054_4c30;
-const CELL_GET_DATA_Y: u32 = 0x0054_4c60;
-const CELL_GET_WORLD_SPACE: u32 = 0x0054_ddd0;
-const CELL_GET_3D: u32 = 0x0054_5cb0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
-const CELL_GET_NODE: u32 = 0x0045_c9a0;
-const WORLD_SPACE_HAS_LAND: u32 = 0x0058_6390;
 const WORLD_SPACE_FIND_LAND_DATA: u32 = 0x0058_5ee0;
 const FILE_GET_TES_FORM: u32 = 0x0047_2660;
 const FILE_GET_CHUNK: u32 = 0x0047_26b0;
@@ -185,74 +155,44 @@ const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_GET_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 const FILE_GET_ACTIVE: u32 = 0x0047_1d60;
-const FILE_GET_NAME: u32 = 0x0089_1170;
 const FILE_GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const FILE_RECORD_OFFSET: u32 = 0x0046_7bb0;
 const SWAP_WORD: u32 = 0x0050_3210;
-const LOADING_MENU_VISIBLE: u32 = 0x0070_5e80;
 const DISABLE_WARNINGS: u32 = 0x0043_b2b0;
-const LOADING_MASTER_FILE: u32 = 0x0055_1680;
-const NI_POINT3_NORMALIZE: u32 = 0x004a_0c10;
-const FLOAT_TO_INT: u32 = 0x0040_6d90;
 const LAND_DEFAULT_HEIGHT: u32 = 0x0053_a550;
-const LAND_HAS_VERTEX_ARRAYS: u32 = 0x0045_cb90;
 const LAND_SET_VERTEX_OPACITY: u32 = 0x0053_a8a0;
 const LAND_FLUSH_WARNINGS: u32 = 0x0053_a940;
 const LAND_QUADRANT_EXTENTS: u32 = 0x0053_f390;
 const LAND_BUILD_FOLLOW_UPS: [u32; 3] = [0x0053_bc10, 0x0053_aeb0, 0x0053_9960];
 const LAND_BASE_HEIGHT: u32 = 0x0049_db00;
 const RENDERER_GET: u32 = 0x0043_c4b0;
-const FORM_LOOKUP: u32 = 0x0048_67a0;
-const SWAP_BYTES_32: u32 = 0x0040_1080;
-const SWAP_BYTES_16: u32 = 0x0040_7a90;
-const GEOMETRY_GET_MODEL_DATA: u32 = 0x0043_b4a0;
 const GEOMETRY_GET_POSITIONS: u32 = 0x0049_ec60;
 const GEOMETRY_GET_NORMALS: u32 = 0x004a_8030;
 const GEOMETRY_GET_COLORS: u32 = 0x004a_8050;
 const GEOMETRY_GET_DATA: u32 = 0x0054_95f0;
-const GEOMETRY_DATA_GET_OWNER: u32 = 0x004a_8a90;
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
 const GEOMETRY_DATA_BEGIN: u32 = 0x00a6_7360;
 const GEOMETRY_DATA_LOCK_POSITIONS: u32 = 0x00a6_75b0;
 const GEOMETRY_DATA_LOCK_COLORS: u32 = 0x00a6_7660;
 const GEOMETRY_DATA_END: u32 = 0x00a6_73d0;
 const LOCK_CONSTRUCT: u32 = 0x0054_0720;
-const LOCK_CHECK_INDEX: u32 = 0x0045_34f0;
-const NODE_GET_CULLED: u32 = 0x0045_6610;
-const NODE_SET_CULLED: u32 = 0x0045_0f90;
 const NODE_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xf8;
-const NODE_UPDATE: u32 = 0x00a5_9c60;
-const NODE_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1c40;
-const NODE_SET_TRANSLATE: u32 = 0x0044_0460;
-const TRI_STRIPS_VERTEX_COUNT: u32 = 0x0045_6650;
-const BOUND_COMPUTE_FROM_DATA: u32 = 0x00a7_ee30;
-const GEOMETRY_DATA_MARK_CHANGED: u32 = 0x00a6_7090;
 const GEOMETRY_DATA_SET_CONSISTENCY: u32 = 0x00a6_7050;
-const GEOMETRY_DATA_SET_KEEP_FLAGS: u32 = 0x0044_10f0;
-const GEOMETRY_DATA_SET_COMPRESS_FLAGS: u32 = 0x0044_10d0;
-const FACE_GEN_NODE_GET_ANIMATION_DATA: u32 = 0x0066_29f0;
-const ANIMATION_DATA_GET_ROOT: u32 = 0x0043_b230;
-const ROOT_SET_LOCAL_TRANSLATE: u32 = 0x0043_9680;
 const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
 const OBJECT_SET_NAME: u32 = 0x00a5_b950;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const CELL_MOPP_CREATE: u32 = 0x0062_1f60;
 const CELL_MOPP_PREPARE: u32 = 0x0062_1e60;
-const GEOMETRY_GET_SCHEDULER: u32 = 0x0040_30b0;
 const RENDERER_QUEUE_SLOT: u32 = 0xec;
 const RENDERER_AFTER_QUEUE: u32 = 0x00e7_4120;
-const VECTOR_DESTRUCT_ITERATOR: u32 = 0x00ec_5fce;
 const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
 const HAVOK_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const HAVOK_ADD_REFERENCE: u32 = 0x00c9_0510;
-const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
-const MAP_GET_NEXT: u32 = 0x006b_7f20;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const QUEUED_FILE_CONSTRUCT: u32 = 0x00c3_c590;
 const LAND_TEXTURE_QUEUE: u32 = 0x0054_1540;
@@ -272,7 +212,6 @@ const ADDITIONAL_GEOMETRY_DATA_RTTI: u32 = 0x011f_4a30;
 const PACKED_ADDITIONAL_GEOMETRY_DATA_RTTI: u32 = 0x011f_4aac;
 const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
 const ADDITIONAL_GEOMETRY_DATA_DESTRUCT: u32 = 0x00a7_3080;
-const NI_FREE: u32 = 0x00aa_1460;
 const MEMBER_CONSTRUCT: u32 = 0x0054_0830;
 const MEMBER_CONSTRUCT_AGAIN: u32 = 0x005e_03d0;
 const MEMBER_DESTRUCT: u32 = 0x0054_0800;
@@ -280,50 +219,29 @@ const MEMBER_DESTRUCT: u32 = 0x0054_0800;
 const HAVOK_BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 const HAVOK_REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e378;
 const HAVOK_MOPP_CODE_VTABLE: u32 = 0x0102_e368;
-const MOPP_ALLOCATE: u32 = 0x0056_d280;
 const MOPP_MEMBER_CONSTRUCT_A: u32 = 0x0062_40d0;
-const MOPP_MEMBER_CONSTRUCT_B: u32 = 0x0062_99a0;
 const MOPP_ARRAY_SET_SIZE: u32 = 0x0054_0750;
 const MOPP_MEMBER_FINISH: u32 = 0x0054_07b0;
 const MOPP_ARRAY_DESTRUCT: u32 = 0x0054_08e0;
-const HAVOK_MEMORY_ROUTER: u32 = 0x00c8_5750;
-const HAVOK_ALLOCATOR_OF_ROUTER: u32 = 0x0044_edb0;
 
-const TABLE_ENTRY: u32 = 0x0045_0b80;
-const CELL_PHYSICS_OBJECT: u32 = 0x0045_43c0;
-const SLOT_HOLDS_OTHER_THAN: u32 = 0x0052_aa80;
 const PHYSICS_OBJECT_ADD_BODY: u32 = 0x0053_80d0;
-const SHADOW_SCENE_NODE_REMOVE_OBJECT: u32 = 0x00b5_b1c0;
-const OBJECT_FIELD_0X18: u32 = 0x0096_11e0;
 const NODE_DETACH_SLOT: u32 = 0xf0;
 const BORDER_OWNER_SLOT: u32 = 0xe8;
 
-const SMART_POINTER_GET_OBJECT: u32 = 0x0046_0140;
-const CELL_MOPP: u32 = 0x0041_bb10;
 const HAVOK_BASE_CONSTRUCT: u32 = 0x004b_5020;
 
-const FORM_TYPE: u32 = 0x0040_1170;
 const TYPE_IS_REFERENCE_KIND: u32 = 0x0055_48a0;
-const GET_REF_PERSISTS: u32 = 0x0056_53d0;
-const FORM_ID_IN_CELL_FILE: u32 = 0x0048_5be0;
 const CELL_SAVE_ID: u32 = 0x0054_4210;
-const FORM_FLAG_SETTER: u32 = 0x0048_4730;
 const CELL_SLOT_REFERENCE_OWNED: u32 = 0x38;
 const CELL_SLOT_REFERENCE_CHECK: u32 = 0x3c;
 const CELL_SLOT_SAVE_CHECK: u32 = 0x110;
 const CHILD_CELL_PARENT_SLOT: u32 = 0;
 const CELL_SLOT_MARK: u32 = 0xc8;
 
-const FORM_START: u32 = 0x0048_55a0;
-const FORM_CLOSE: u32 = 0x0048_5680;
-const FORM_COMPRESS_SAVE_BUFFER: u32 = 0x0048_3d70;
-const FORM_ADD_CHUNK_DATA: u32 = 0x0048_5990;
-const FORM_ADD_CHUNK_ARRAY: u32 = 0x0048_56f0;
 const IS_BIG_ENDIAN: u32 = 0x0040_1500;
 const LAND_LOAD_FOR_SAVE: u32 = 0x0053_db20;
 const LAND_LAYER_OPACITY: u32 = 0x0053_a830;
 const INT_ABS: u32 = 0x00ec_7d40;
-const FTOL2: u32 = 0x00ec_62c0;
 
 const LOADED_LAND_DATA_CONSTRUCT: u32 = 0x0054_05a0;
 
@@ -421,12 +339,24 @@ fn ni_color(e: &mut Engine, r: f32, g: f32, b: f32, a: f32) -> Vec<u32> {
 /// The allocation-tag scope guard the loaders run under.
 fn scoped<R>(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine) -> R) -> R {
     e.with_stack(GUARD_SIZE, |e, guard| {
-        e.call(
-            SCOPE_GUARD_ENTER,
-            &args![guard, GUARD_TAG, 1u32, SOURCE_FILE, line],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(guard),
+                crate::word_as(GUARD_TAG),
+                1u8,
+                crate::word_as(SOURCE_FILE),
+                crate::word_as(line)
+            )
         );
         let result = body(e);
-        e.call(SCOPE_GUARD_LEAVE, &args![guard]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(guard))
+        );
         result
     })
 }
@@ -439,11 +369,23 @@ fn allocate_vector(
     count: u32,
     construct: u32,
 ) -> u32 {
-    let memory = e.call(ALLOCATE, &args![size]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .addr();
     if memory != 0 {
-        e.call(
-            VECTOR_CONSTRUCT,
-            &args![memory, element_size, count, construct],
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1050,
+            crate::dispatch::math::construct_array(
+                e,
+                crate::word_as(memory),
+                crate::word_as(element_size),
+                crate::word_as(count),
+                crate::word_as(construct)
+            )
         );
     }
     memory
@@ -451,11 +393,18 @@ fn allocate_vector(
 
 /// A `__RTDynamicCast` from `TESForm`.
 fn form_cast(e: &mut Engine, form: u32, target: u32) -> u32 {
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![form, 0u32, RTTI_TES_FORM, target, 0u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(RTTI_TES_FORM),
+            crate::word_as(target),
+            0u32
+        )
     )
-    .u32()
 }
 
 /// The cell coordinates of the land `(x, y)`, evaluated y first as the message calls do.
@@ -468,12 +417,12 @@ fn cell_coordinates(e: &mut Engine, this: u32) -> (i32, i32) {
 // ---- Constructor, destructors and statics ---------------------------------
 
 // Typed from 00533120
-/// `TESObjectLAND::TESObjectLAND` (Xbox PDB): builds the form and the `TESChildCell` part, stores
-/// the two vtables, constructs the queued textures slot, defines the statics when no land has yet,
-/// clears the flags, the cell and the loaded data, sets the form type to 0x42 and counts the land
-/// in `iLANDsinuse`. Returns `this`.
 pub fn tes_object_land_tes_object_land(e: &mut Engine, this: u32) -> u32 {
-    e.call(FORM_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3370,
+        crate::forms::tesform::construct(e, crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x0053_3240,
@@ -482,16 +431,27 @@ pub fn tes_object_land_tes_object_land(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(this, LAND_VTABLE);
     e.mem
         .set_u32(this.wrapping_add(CHILD_CELL_OFFSET), CHILD_CELL_VTABLE);
-    e.call(
-        NI_POINTER_SLOT_CONSTRUCT,
-        &args![this.wrapping_add(TESObjectLAND::spQueuedTextures.off), 0u32],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_8cb0,
+        crate::forms::fallout_shared::store_counted(
+            e,
+            crate::word_as(this.wrapping_add(TESObjectLAND::spQueuedTextures.off)),
+            0u32
+        )
     );
     if e.global::<u8>(STATICS_DEFINED) == 0 {
         typed_call!(FAMILY, 0x0053_3420, tes_object_land_initialize_statics(e));
     }
-    e.call(
-        MEMORY_SET,
-        &args![this.wrapping_add(TESObjectLAND::Data.off), 0u32, 4u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(this.wrapping_add(TESObjectLAND::Data.off)),
+            crate::word_as(0u32),
+            4u32
+        )
     );
     e.mem
         .set_u32(this.wrapping_add(TESObjectLAND::pParentCell.off), 0);
@@ -504,26 +464,25 @@ pub fn tes_object_land_tes_object_land(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 005331f0
-/// `TESChildCell::GetSaveParentCell` for a land (slot 0 of the vtable `0102dccc`; `this` is the
-/// `TESChildCell` part at +0x18): the land's parent cell.
 pub fn fn_005331f0(e: &mut Engine, this: u32) -> u32 {
     let land = this.wrapping_sub(CHILD_CELL_OFFSET);
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, land))
 }
 
 // Typed from 00533210
-/// `TESObjectLAND::__vecDelDtor` (Xbox PDB, "scalar deleting destructor", slot 0x10): runs the
-/// destructor and frees the land when bit 0 of `flags` is set. Returns `this`.
 pub fn tes_object_land_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0053_3260, tes_object_land_destructor(e, this));
     if flags & 1 != 0 {
-        e.call(DEALLOCATE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00533240
-/// `TESChildCell::TESChildCell`: stores the vtable of the abstract class. Returns `this`.
 pub fn fn_00533240(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(this, CHILD_CELL_ABSTRACT_VTABLE);
     this
@@ -554,16 +513,29 @@ pub fn tes_object_land_destructor(e: &mut Engine, this: u32) {
             DEFAULT_NORMAL_SET,
         ] {
             let memory = e.global::<u32>(block);
-            e.call(DEALLOCATE, &args![memory]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(memory))
+            );
         }
         for quadrant in 0..QUADRANTS {
             let memory = e.global::<u32>(DEFAULT_VERTEX_BLOCKS + 4 * quadrant);
-            e.call(DEALLOCATE, &args![memory]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(memory))
+            );
         }
         e.set_global(STATICS_DEFINED, 0u8);
-        e.call(
-            TEXTURING_PROPERTY_SET,
-            &args![DEFAULT_TEXTURING_PROPERTY, 0u32],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(DEFAULT_TEXTURING_PROPERTY),
+                engine_core::Ptr::new(0)
+            )
         );
         for slot in [DEFAULT_LAND_TEXTURE, DEFAULT_TEXTURE_SET] {
             let object = e.global::<u32>(slot);
@@ -573,12 +545,24 @@ pub fn tes_object_land_destructor(e: &mut Engine, this: u32) {
             e.set_global(slot, 0u32);
         }
     }
-    e.call(FORM_BASE_DESTRUCT, &args![this]);
-    e.call(
-        QUEUED_FILE_POINTER_DESTRUCT,
-        &args![this.wrapping_add(TESObjectLAND::spQueuedTextures.off)],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    e.call(FORM_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_cbf0,
+        crate::cell_refs::queue::task_pointer_release(
+            e,
+            crate::word_as(this.wrapping_add(TESObjectLAND::spQueuedTextures.off))
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3630,
+        crate::forms::tesform::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00533420
@@ -587,7 +571,11 @@ pub fn tes_object_land_destructor(e: &mut Engine, this: u32) {
 pub fn tes_object_land_initialize_statics(e: &mut Engine) {
     scoped(e, 0xc6, |e| {
         // The default texture set and its two texture paths.
-        let memory = e.call(NI_ALLOCATE_OBJECT, &args![0xa0u32]).u32();
+        let memory = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0xa0u32)
+        );
         let texture_set = if memory == 0 {
             0
         } else {
@@ -599,7 +587,11 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
                 (0u32, DEFAULT_DIFFUSE_TEXTURE_SETTING),
                 (1u32, DEFAULT_NORMAL_TEXTURE_SETTING),
             ] {
-                let name = e.call(SETTING_GET_STRING, &args![setting]).u32();
+                let name = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0040_3df0,
+                    crate::game_update::readers::setting_string(e, crate::word_as(setting))
+                );
                 e.call(
                     FORMAT_STRING,
                     &args![path, 0x104u32, LANDSCAPE_PATH_FORMAT, name],
@@ -614,7 +606,12 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         e.call(DATA_HANDLER_ADD_TEXTURE_SET, &args![word, texture_set]);
 
         // The default land texture.
-        let memory = e.call(ALLOCATE, &args![0x28u32]).u32();
+        let memory = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x28u32)
+        )
+        .addr();
         let land_texture = if memory == 0 {
             0
         } else {
@@ -630,10 +627,23 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         // The diffuse texture of the set (slot 0x90 of the base at +0x30) goes into a smart
         // pointer that lives until the end of the function.
         let diffuse = e.mem.alloc(4);
-        e.call(SMART_POINTER_CONSTRUCT, &args![diffuse, 0u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(diffuse),
+                engine_core::Ptr::new(0)
+            )
+        );
         let texture_set = e.global::<u32>(DEFAULT_TEXTURE_SET);
         e.vcall(texture_set + 0x30, 0x90, &args![0u32, diffuse]);
-        let memory = e.call(ALLOCATE, &args![0x10u32]).u32();
+        let memory = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x10u32)
+        )
+        .addr();
         let map = if memory == 0 {
             0
         } else {
@@ -644,15 +654,24 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
             )
             .u32()
         };
-        let memory = e.call(NI_ALLOCATE_OBJECT, &args![0x30u32]).u32();
+        let memory = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x30u32)
+        );
         let property = if memory == 0 {
             0
         } else {
             e.call(TEXTURING_PROPERTY_CONSTRUCT, &args![memory]).u32()
         };
-        e.call(
-            TEXTURING_PROPERTY_SET,
-            &args![DEFAULT_TEXTURING_PROPERTY, property],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(DEFAULT_TEXTURING_PROPERTY),
+                crate::word_as(property)
+            )
         );
         let property = typed_call!(
             leaf::FAMILY,
@@ -668,7 +687,12 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         typed_call!(FAMILY, 0x0053_3f40, fn_00533f40(e, property, map));
 
         // The triangle list of a quadrant: 16 x 16 cells, six indices each.
-        let triangles = e.call(ALLOCATE, &args![0xc00u32]).u32();
+        let triangles = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0xc00u32)
+        )
+        .addr();
         e.set_global(DEFAULT_TRIANGLE_LIST, triangles);
         let mut count = 0u32;
         for row in 0..16u32 {
@@ -726,7 +750,12 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         e.set_global(DEFAULT_COLORS, colors);
         let normals = allocate_vector(e, 0xd8c, 12, QUADRANT_VERTICES, NI_POINT3_DEFAULT_CONSTRUCT);
         e.set_global(DEFAULT_NORMALS, normals);
-        let flags = e.call(ALLOCATE, &args![0x121u32]).u32();
+        let flags = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x121u32)
+        )
+        .addr();
         e.set_global(DEFAULT_NORMAL_SET, flags);
         let coordinates =
             allocate_vector(e, 0x908, 8, QUADRANT_VERTICES, NI_POINT3_DEFAULT_CONSTRUCT);
@@ -773,14 +802,16 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
             }
         }
         e.set_global(STATICS_DEFINED, 1u8);
-        e.call(SMART_POINTER_RELEASE, &args![diffuse]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(diffuse))
+        );
         e.mem.free(diffuse);
     })
 }
 
 // Typed from 00533f40
-/// Sets the map at slot 0 of the texturing property's table (`this + 0x1c`): when it differs from
-/// the current one, deletes the current map (virtual destructor, slot 0) and stores the new one.
 pub fn fn_00533f40(e: &mut Engine, this: u32, map: u32) {
     let table = this.wrapping_add(0x1c);
     let slot = typed_call!(
@@ -795,13 +826,21 @@ pub fn fn_00533f40(e: &mut Engine, this: u32, map: u32) {
         }
         e.with_stack(4, |e, value| {
             e.mem.set_u32(value.addr(), map);
-            e.call(ARRAY_SET_AT, &args![table, 0u32, value]);
+            typed_call!(
+                crate::process::FAMILY,
+                0x0096_ae90,
+                crate::process::array::set_element(
+                    e,
+                    crate::word_as(table),
+                    0u32,
+                    crate::word_as(value)
+                )
+            );
         });
     }
 }
 
 // Typed from 00533fb0
-/// Sets the 16-bit `value` of a texturing property through `00439360(value, 0xe, 1)`.
 pub fn fn_00533fb0(e: &mut Engine, this: u32, value: u16) {
     e.call(PROPERTY_SET_MODE, &args![this, value as u32, 0xeu32, 1u32]);
 }
@@ -809,7 +848,6 @@ pub fn fn_00533fb0(e: &mut Engine, this: u32, value: u16) {
 // ---- Cell accessors and flags ---------------------------------------------
 
 // Typed from 00533fd0
-/// The land's cell X: from the loaded data when there is any, else from the parent cell, else 0.
 pub fn fn_00533fd0(e: &mut Engine, this: u32) -> i32 {
     let data = loaded_data(e, this);
     if data != 0 {
@@ -819,7 +857,11 @@ pub fn fn_00533fd0(e: &mut Engine, this: u32) -> i32 {
     if cell == 0 {
         return 0;
     }
-    e.call(CELL_GET_DATA_X, &args![cell]).i32()
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0054_4c30,
+        crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
+    )
 }
 
 // Typed from 00534010
@@ -833,12 +875,14 @@ pub fn fn_00534010(e: &mut Engine, this: u32) -> i32 {
     if cell == 0 {
         return 0;
     }
-    e.call(CELL_GET_DATA_Y, &args![cell]).i32()
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0054_4c60,
+        crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))
+    )
 }
 
 // Typed from 00534050
-/// The world X of the land's cell corner: the cell X times 4096, returned in `ST0` (the `FILD` of
-/// an integer, so an exact `f64`).
 pub fn fn_00534050(e: &mut Engine, this: u32) -> f64 {
     let x = typed_call!(FAMILY, 0x0053_3fd0, fn_00533fd0(e, this));
     f64::from(x.wrapping_shl(12))
@@ -858,24 +902,35 @@ pub fn fn_005340b0(e: &mut Engine, this: u32) -> u32 {
     if cell == 0 {
         return 0;
     }
-    e.call(CELL_GET_WORLD_SPACE, &args![cell]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_ddd0,
+        crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
+    )
 }
 
 // Typed from 005340e0
-/// `TESObjectLAND::SetCell` (Xbox PDB): stores the parent cell; for a cell whose world space has
-/// land data (`00586390(0)`) sets flag 0x400 (the data comes from the world space's land file),
-/// otherwise clears it.
 pub fn tes_object_land_set_cell(e: &mut Engine, this: u32, cell: u32) {
     e.mem
         .set_u32(this.wrapping_add(TESObjectLAND::pParentCell.off), cell);
     if cell == 0 {
         return;
     }
-    let world_space = e.call(CELL_GET_WORLD_SPACE, &args![cell]).u32();
+    let world_space = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_ddd0,
+        crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
+    );
     if world_space != 0
-        && e.call(WORLD_SPACE_HAS_LAND, &args![world_space, 0u32])
-            .u32()
-            != 0
+        && typed_call!(
+            crate::game_update::FAMILY,
+            0x0058_6390,
+            crate::game_update::cell_frame::world_parent_for(
+                e,
+                crate::word_as(world_space),
+                crate::word_as(0u32)
+            )
+        ) != 0
     {
         typed_call!(FAMILY, 0x0053_4160, fn_00534160(e, this, true));
         return;
@@ -940,7 +995,11 @@ fn write_default_color(e: &mut Engine, out: u32) {
 
 /// The vertex arrays exist (`0045cb90`: loaded data with `ppVertices`).
 fn has_vertex_arrays(e: &mut Engine, this: u32) -> bool {
-    e.call(LAND_HAS_VERTEX_ARRAYS, &args![this]).bool()
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_cb90,
+        crate::game_update::tes_settings::held_word_set(e, crate::word_as(this))
+    )
 }
 
 // Typed from 00534240
@@ -971,7 +1030,12 @@ pub fn fn_00534240(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
             element(e, meshes, block)
         };
         if mesh != 0 {
-            let geometry = e.call(GEOMETRY_GET_MODEL_DATA, &args![mesh, 0u32]).u32();
+            let geometry = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4a0,
+                crate::dispatch::scene::child(e, crate::word_as(mesh), 0u32)
+            )
+            .addr();
             let positions = e.call(GEOMETRY_GET_POSITIONS, &args![geometry]).u32();
             copy_words(e, positions.wrapping_add(offset), out, 3);
         } else {
@@ -1016,7 +1080,12 @@ pub fn fn_00534390(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
             element(e, meshes, block)
         };
         if mesh != 0 {
-            let geometry = e.call(GEOMETRY_GET_MODEL_DATA, &args![mesh, 0u32]).u32();
+            let geometry = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4a0,
+                crate::dispatch::scene::child(e, crate::word_as(mesh), 0u32)
+            )
+            .addr();
             if e.call(GEOMETRY_GET_NORMALS, &args![geometry]).u32() != 0 {
                 let normals = e.call(GEOMETRY_GET_NORMALS, &args![geometry]).u32();
                 copy_words(e, normals.wrapping_add(offset), out, 3);
@@ -1025,7 +1094,11 @@ pub fn fn_00534390(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
                 let geometry_data = e.call(GEOMETRY_GET_DATA, &args![geometry]).u32();
                 found = e.with_stack(12, |e, lock| {
                     typed_call!(FAMILY, 0x0053_4550, fn_00534550(e, lock.addr()));
-                    let owner = e.call(GEOMETRY_DATA_GET_OWNER, &args![geometry_data]).u32();
+                    let owner = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x004a_8a90,
+                        crate::dispatch::scene::next_controller(e, crate::word_as(geometry_data))
+                    );
                     if owner != 0
                         && e.vcall(owner, OWNER_CAN_LOCK_SLOT, &[]).bool()
                         && e.call(GEOMETRY_DATA_BEGIN, &args![geometry_data, 1u32])
@@ -1055,10 +1128,12 @@ pub fn fn_00534550(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 00534570
-/// Copies the three floats of vertex `index` of a locked vertex stream (`this` = `{base, stride,
-/// packed}`) into `out`.
 pub fn fn_00534570(e: &mut Engine, this: u32, index: i32, out: u32) {
-    e.call(LOCK_CHECK_INDEX, &args![this, index]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(this), crate::word_as(index))
+    );
     let base = e.mem.u32(this);
     let stride = e.mem.u32(this.wrapping_add(4));
     let vertex = (index as u32).wrapping_mul(stride).wrapping_add(base);
@@ -1093,7 +1168,12 @@ pub fn fn_005345c0(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
             element(e, meshes, block)
         };
         if mesh != 0 {
-            let geometry = e.call(GEOMETRY_GET_MODEL_DATA, &args![mesh, 0u32]).u32();
+            let geometry = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4a0,
+                crate::dispatch::scene::child(e, crate::word_as(mesh), 0u32)
+            )
+            .addr();
             if e.call(GEOMETRY_GET_NORMALS, &args![geometry]).u32() != 0 {
                 let colors = e.call(GEOMETRY_GET_COLORS, &args![geometry]).u32();
                 copy_words(e, colors.wrapping_add((index as u32) << 4), out, 4);
@@ -1102,7 +1182,11 @@ pub fn fn_005345c0(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
                 let geometry_data = e.call(GEOMETRY_GET_DATA, &args![geometry]).u32();
                 found = e.with_stack(12, |e, lock| {
                     typed_call!(FAMILY, 0x0053_4550, fn_00534550(e, lock.addr()));
-                    let owner = e.call(GEOMETRY_DATA_GET_OWNER, &args![geometry_data]).u32();
+                    let owner = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x004a_8a90,
+                        crate::dispatch::scene::next_controller(e, crate::word_as(geometry_data))
+                    );
                     if owner != 0
                         && e.vcall(owner, OWNER_CAN_LOCK_SLOT, &[]).bool()
                         && e.call(GEOMETRY_DATA_BEGIN, &args![geometry_data, 1u32])
@@ -1125,12 +1209,13 @@ pub fn fn_005345c0(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
 }
 
 // Typed from 00534780
-/// Reads the colour of vertex `index` of a locked colour stream (`this` = `{base, stride,
-/// packed}`) into `out`. A packed stream holds one 32-bit `0xAARRGGBB` word per vertex, which
-/// becomes `(r, g, b, a) / 255`; otherwise the four floats are copied.
 #[allow(clippy::cast_possible_truncation)] // a small index or quadrant, cut on purpose
 pub fn fn_00534780(e: &mut Engine, this: u32, index: i32, out: u32) {
-    e.call(LOCK_CHECK_INDEX, &args![this, index]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(this), crate::word_as(index))
+    );
     let base = e.mem.u32(this);
     let stride = e.mem.u32(this.wrapping_add(4));
     let vertex = (index as u32).wrapping_mul(stride).wrapping_add(base);
@@ -1153,15 +1238,24 @@ pub fn fn_00534780(e: &mut Engine, this: u32, index: i32, out: u32) {
 }
 
 // Typed from 00534880
-/// Looks the form `id` up (`004867a0(0, id)`) and casts it to `TESObjectLAND`; the first stack
-/// word is not read.
 pub fn fn_00534880(e: &mut Engine, this: u32, _unused_1: u32, id: u32) -> u32 {
-    let form = e.call(FORM_LOOKUP, &args![this, 0u32, id]).u32();
-    e.call(
-        RT_DYNAMIC_CAST,
-        &args![form, 0u32, RTTI_TES_FORM, RTTI_TES_OBJECT_LAND, 0u32],
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_67a0,
+        crate::forms::tesform::copy_form(e, crate::word_as(this), 0u32, crate::word_as(id))
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(RTTI_TES_FORM),
+            crate::word_as(RTTI_TES_OBJECT_LAND),
+            0u32
+        )
     )
-    .u32()
 }
 
 // Typed from 005348c0
@@ -1196,7 +1290,16 @@ pub fn fn_005348c0(e: &mut Engine, this: u32, form: u32) {
             let source_block = e.mem.u32(from.wrapping_add(field));
             let destination = e.mem.u32(destination.wrapping_add(4 * quadrant));
             let source_block = e.mem.u32(source_block.wrapping_add(4 * quadrant));
-            e.call(MEMORY_COPY, &args![destination, source_block, size]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(destination),
+                    crate::word_as(source_block),
+                    crate::word_as(size)
+                )
+            );
         }
         let destination = e
             .mem
@@ -1206,14 +1309,32 @@ pub fn fn_005348c0(e: &mut Engine, this: u32, form: u32) {
             .u32(from.wrapping_add(LoadedLandData::ppPercentArrays.off + 4 * quadrant));
         let destination = e.mem.u32(destination);
         let source_block = e.mem.u32(source_block);
-        e.call(MEMORY_COPY, &args![destination, source_block, 0x2420u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1460,
+            crate::crt::mem::memcpy_wrapper(
+                e,
+                crate::word_as(destination),
+                crate::word_as(source_block),
+                0x2420u32
+            )
+        );
         let destination = e
             .mem
             .u32(to.wrapping_add(LoadedLandData::pQuadTextureArray.off + 4 * quadrant));
         let source_block = e
             .mem
             .u32(from.wrapping_add(LoadedLandData::pQuadTextureArray.off + 4 * quadrant));
-        e.call(MEMORY_COPY, &args![destination, source_block, 0x18u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1460,
+            crate::crt::mem::memcpy_wrapper(
+                e,
+                crate::word_as(destination),
+                crate::word_as(source_block),
+                0x18u32
+            )
+        );
         let base_texture = e
             .mem
             .u32(from.wrapping_add(LoadedLandData::pDefQuadTexture.off + 4 * quadrant));
@@ -1222,21 +1343,25 @@ pub fn fn_005348c0(e: &mut Engine, this: u32, form: u32) {
             base_texture,
         );
     }
-    e.call(
-        MEMORY_COPY,
-        &args![
-            this.wrapping_add(TESObjectLAND::Data.off),
-            source.wrapping_add(TESObjectLAND::Data.off),
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(this.wrapping_add(TESObjectLAND::Data.off)),
+            crate::word_as(source.wrapping_add(TESObjectLAND::Data.off)),
             4u32
-        ],
+        )
     );
-    e.call(
-        MEMORY_COPY,
-        &args![
-            to.wrapping_add(LoadedLandData::HeightExtentsMin.off),
-            from.wrapping_add(LoadedLandData::HeightExtentsMin.off),
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(to.wrapping_add(LoadedLandData::HeightExtentsMin.off)),
+            crate::word_as(from.wrapping_add(LoadedLandData::HeightExtentsMin.off)),
             8u32
-        ],
+        )
     );
     if !was_loaded {
         typed_call!(
@@ -1334,7 +1459,11 @@ fn read_height_chunk(e: &mut Engine, this: u32, buffer: u32) {
         let origin = quadrant_origin(quadrant);
         for k in 0..QUADRANT_VERTICES {
             let sample = grid_index(origin, k) as usize;
-            let rounded = e.call(FLOAT_TO_INT, &args![heights[sample]]).i32();
+            let rounded = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d90,
+                crate::crt::game_wrappers::round_to_int(e, crate::word_as(heights[sample]))
+            );
             let z = rounded.wrapping_shl(3) as f32;
             let x_offset: f32 = e.global(X_OFFSETS + 4 * quadrant);
             let x = ((k % 0x11) << 7) as f32 + x_offset;
@@ -1400,7 +1529,11 @@ fn read_normal_chunk(e: &mut Engine, this: u32, buffer: u32) {
                 e.mem
                     .set_f32(normal.wrapping_add(4 * component), native::to_float(value));
             }
-            e.call(NI_POINT3_NORMALIZE, &args![normal]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_0c10,
+                crate::dispatch::math::normalize(e, crate::word_as(normal))
+            );
         }
     }
 }
@@ -1428,14 +1561,27 @@ fn read_color_chunk(e: &mut Engine, this: u32, buffer: u32) {
 fn queue_texture(e: &mut Engine, this: u32, texture: u32) {
     let slot = this.wrapping_add(TESObjectLAND::spQueuedTextures.off);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot)) == 0 {
-        let memory = e.call(ALLOCATE, &args![0x28u32]).u32();
+        let memory = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x28u32)
+        )
+        .addr();
         let queued = if memory == 0 {
             0
         } else {
             e.call(QUEUED_FILE_CONSTRUCT, &args![memory, QUEUE_PRIORITY])
                 .u32()
         };
-        e.call(QUEUED_FILE_POINTER_SET, &args![slot, queued]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x006f_74f0,
+            crate::cell_refs::queue::task_pointer_assign(
+                e,
+                crate::word_as(slot),
+                crate::word_as(queued)
+            )
+        );
     }
     let queued = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
     e.call(LAND_TEXTURE_QUEUE, &args![texture, QUEUE_PRIORITY, queued]);
@@ -1451,7 +1597,11 @@ fn read_additional_texture_chunk(
 ) {
     e.with_stack(8, |e, record| {
         let record = record.addr();
-        e.call(MEMORY_SET, &args![record, 0u32, 8u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(e, crate::word_as(record), crate::word_as(0u32), 8u32)
+        );
         e.call(FILE_GET_CHUNK_DATA, &args![file, record, 8u32]);
         if file_needs_swap(e, file) {
             typed_call!(FAMILY, 0x0053_5a60, fn_00535a60(e, record));
@@ -1470,9 +1620,21 @@ fn read_additional_texture_chunk(
         let texture = if e.mem.u32(record) == 0 {
             typed_call!(FAMILY, 0x0053_5ae0, fn_00535ae0(e))
         } else {
-            e.call(FORM_ADD_COMPILE_INDEX, &args![record, file]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_5d50,
+                crate::forms::tesform::add_compile_index(
+                    e,
+                    crate::word_as(record),
+                    crate::word_as(file)
+                )
+            );
             let id = e.mem.u32(record);
-            let form = e.call(FORM_LOOKUP_BY_ID, &args![id]).u32();
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, crate::word_as(id))
+            );
             let texture = form_cast(e, form, RTTI_TES_LAND_TEXTURE);
             if texture == 0 {
                 let id = e.mem.u32(record);
@@ -1509,14 +1671,30 @@ fn read_base_texture_chunk(
 ) {
     e.with_stack(8, |e, record| {
         let record = record.addr();
-        e.call(MEMORY_SET, &args![record, 0u32, 8u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(e, crate::word_as(record), crate::word_as(0u32), 8u32)
+        );
         e.call(FILE_GET_CHUNK_DATA, &args![file, record, 8u32]);
         if file_needs_swap(e, file) {
             typed_call!(FAMILY, 0x0053_5a60, fn_00535a60(e, record));
         }
-        e.call(FORM_ADD_COMPILE_INDEX, &args![record, file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5d50,
+            crate::forms::tesform::add_compile_index(
+                e,
+                crate::word_as(record),
+                crate::word_as(file)
+            )
+        );
         let id = e.mem.u32(record);
-        let form = e.call(FORM_LOOKUP_BY_ID, &args![id]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let texture = form_cast(e, form, RTTI_TES_LAND_TEXTURE);
         let quadrant = u32::from(e.mem.u8(record.wrapping_add(4)));
         let data = loaded_data(e, this);
@@ -1549,7 +1727,12 @@ fn read_vertex_texture_chunk(
     if state.quadrant >= 0 && state.layer >= 0 {
         let size = e.call(FILE_GET_CHUNK_SIZE, &args![file]).u32();
         if size % 8 == 0 {
-            let entries = e.call(ALLOCATE, &args![size]).u32();
+            let entries = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, crate::word_as(size))
+            )
+            .addr();
             e.call(FILE_GET_CHUNK_DATA, &args![file, entries, size]);
             for i in 0..size >> 3 {
                 let entry = entries.wrapping_add(8 * i);
@@ -1580,9 +1763,17 @@ fn read_vertex_texture_chunk(
                     ],
                 );
             }
-            e.call(DEALLOCATE, &args![entries]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(entries))
+            );
         } else {
-            let name = e.call(FILE_GET_NAME, &args![file]).u32();
+            let name = typed_call!(
+                crate::scene::FAMILY,
+                0x0089_1170,
+                crate::scene::frame::member_at_20(e, crate::word_as(file))
+            );
             let (x, y) = cell_coordinates(e, this);
             e.call(LOG_MESSAGE, &args![messages.unrecognized_data, x, y, name]);
             state.warned = true;
@@ -1595,7 +1786,12 @@ fn read_vertex_texture_chunk(
 /// The `MPCD` chunk: the Havok MOPP code.
 fn read_mopp_chunk(e: &mut Engine, this: u32, file: u32) {
     let size = e.call(FILE_GET_CHUNK_SIZE, &args![file]).u32();
-    let code = e.call(ALLOCATE, &args![size]).u32();
+    let code = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .addr();
     e.call(FILE_GET_CHUNK_DATA, &args![file, code, size]);
     let data = loaded_data(e, this);
     let old = e.mem.u32(data.wrapping_add(LoadedLandData::pMoppCode.off));
@@ -1620,7 +1816,11 @@ fn read_mopp_chunk(e: &mut Engine, this: u32, file: u32) {
         e.call(HAVOK_ADD_REFERENCE, &args![new]);
         typed_call!(FAMILY, 0x0053_41a0, fn_005341a0(e, this, true));
     }
-    e.call(DEALLOCATE, &args![code]);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(code))
+    );
 }
 
 // ---- Loading ---------------------------------------------------------------
@@ -1633,10 +1833,19 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
             return false;
         }
         typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-        e.call(FORM_LOAD, &args![this, file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5110,
+            crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+        );
         let mut state = ChunkState::new();
         let active = e.call(FILE_GET_ACTIVE, &args![file]).bool();
-        let load_geometry = (active || e.call(LOADING_MASTER_FILE, &[]).bool())
+        let load_geometry = (active
+            || (typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_1680,
+                crate::cell_refs::cell_members::thread_byte_25d(e)
+            ) != 0))
             && !typed_call!(FAMILY, 0x0053_4140, fn_00534140(e, this));
         if load_geometry {
             typed_call!(FAMILY, 0x0053_9500, fn_00539500(e, this, 0));
@@ -1732,19 +1941,35 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
 }
 
 // Typed from 00535a60
-/// Byte swaps an `ATXT`/`BTXT` record: the form id (a 32-bit word at +0) and the layer (a 16-bit
-/// word at +6).
 pub fn fn_00535a60(e: &mut Engine, this: u32) {
-    e.call(SWAP_BYTES_32, &args![this, 0u32]);
-    e.call(SWAP_BYTES_16, &args![this.wrapping_add(6), 0u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1080,
+        crate::crt::game_wrappers::swap_word_in_place(e, crate::word_as(this), 0u32)
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7a90,
+        crate::magic::effect_setting::swap_half(e, crate::word_as(this.wrapping_add(6)), 0u32)
+    );
 }
 
 // Typed from 00535aa0
-/// Byte swaps a `VTXT` entry: the position (a 16-bit word at +0) and the opacity (a 32-bit word at
-/// +4).
 pub fn fn_00535aa0(e: &mut Engine, this: u32) {
-    e.call(SWAP_BYTES_16, &args![this, 0u32]);
-    e.call(SWAP_BYTES_32, &args![this.wrapping_add(4), 0u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_7a90,
+        crate::magic::effect_setting::swap_half(e, crate::word_as(this), 0u32)
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1080,
+        crate::crt::game_wrappers::swap_word_in_place(
+            e,
+            crate::word_as(this.wrapping_add(4)),
+            0u32
+        )
+    );
 }
 
 // Typed from 00535ae0
@@ -1754,12 +1979,18 @@ pub fn fn_00535ae0(e: &mut Engine) -> u32 {
 }
 
 // Typed from 00535af0
-/// The scene node of quadrant `index` (0 to 3) of the parent cell's 3D (`0045c9a0`), or null
-/// without a cell or for an index of 4 or more.
 pub fn fn_00535af0(e: &mut Engine, this: u32, index: i32) -> u32 {
     let cell = e.mem.u32(this.wrapping_add(TESObjectLAND::pParentCell.off));
     if cell != 0 && index < 4 {
-        return e.call(CELL_GET_NODE, &args![cell, index]).u32();
+        return typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_c9a0,
+            crate::game_update::cells::quadrant_node(
+                e,
+                crate::word_as(cell),
+                crate::word_as(index)
+            )
+        );
     }
     0
 }
@@ -1793,7 +2024,12 @@ pub fn tes_object_land_get_world_offset_for_block(
 /// builds the quadrant meshes (`005374f0`) when `build_meshes` is set.
 pub fn tes_object_land_load_vertices(e: &mut Engine, this: u32, build_meshes: bool) -> bool {
     scoped(e, 0x455, |e| {
-        let build_meshes = if e.call(LOADING_MENU_VISIBLE, &[]).bool() {
+        let build_meshes = if (typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5e80,
+            crate::interface::interface_cpp_p2::interface_get_loading_menu_visible(e)
+        ) != 0)
+        {
             false
         } else {
             build_meshes
@@ -1808,7 +2044,15 @@ pub fn tes_object_land_load_vertices(e: &mut Engine, this: u32, build_meshes: bo
         if !typed_call!(FAMILY, 0x0053_4140, fn_00534140(e, this)) {
             let flags = e.mem.u32(this.wrapping_add(TESObjectLAND::Data.off));
             let has_file = flags & (FLAG_HEIGHTS | FLAG_COLORS | FLAG_TEXTURES) != 0
-                && e.call(FORM_GET_FILE, &args![this, 0xffff_ffffu32]).u32() != 0;
+                && typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_4e60,
+                    crate::forms::tesform::get_file(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(0xffff_ffffu32)
+                    )
+                ) != 0;
             if !has_file {
                 typed_call!(FAMILY, 0x0053_9500, fn_00539500(e, this, 0));
                 if build_meshes {
@@ -1847,7 +2091,15 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         if flags & (FLAG_HEIGHTS | FLAG_COLORS | FLAG_TEXTURES) == 0 {
             return true;
         }
-        let form_file = e.call(FORM_GET_FILE, &args![this, 0xffff_ffffu32]).u32();
+        let form_file = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_4e60,
+            crate::forms::tesform::get_file(
+                e,
+                crate::word_as(this),
+                crate::word_as(0xffff_ffffu32)
+            )
+        );
         file = e.call(FILE_GET_THREAD_SAFE_FILE, &args![form_file]).u32();
         if !e.call(FILE_FIND_FORM, &args![file, this]).bool() {
             failed = true;
@@ -1897,12 +2149,26 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         let name = if file == 0 {
             UNKNOWN_FILE_NAME
         } else {
-            e.call(FILE_GET_NAME, &args![file]).u32()
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0089_1170,
+                crate::scene::frame::member_at_20(e, crate::word_as(file))
+            )
         };
         let cell = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-        let y = e.call(CELL_GET_DATA_Y, &args![cell]).u32();
+        let y = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::game_update::FAMILY,
+            0x0054_4c60,
+            crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))
+        ))
+        .u32();
         let cell = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-        let x = e.call(CELL_GET_DATA_X, &args![cell]).u32();
+        let x = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::game_update::FAMILY,
+            0x0054_4c30,
+            crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
+        ))
+        .u32();
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         e.call(LOG_MESSAGE, &args![LAND_LOAD_FAILED, id, x, y, name]);
         e.call(DISABLE_WARNINGS, &args![1u32]);
@@ -1988,7 +2254,11 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         e.call(LAND_FLUSH_WARNINGS, &args![this]);
     }
     if got_heights && !got_normals {
-        let name = e.call(FILE_GET_NAME, &args![file]).u32();
+        let name = typed_call!(
+            crate::scene::FAMILY,
+            0x0089_1170,
+            crate::scene::frame::member_at_20(e, crate::word_as(file))
+        );
         let (x, y) = cell_coordinates(e, this);
         e.call(LOG_MESSAGE, &args![NO_NORMAL_DATA, x, y, name]);
     }
@@ -2016,15 +2286,27 @@ pub fn tes_object_land_un_load_vertices(e: &mut Engine, this: u32) -> bool {
                 let percent = e.mem.u32(percent_slot);
                 if percent != 0 {
                     let first = e.mem.u32(percent);
-                    e.call(DEALLOCATE, &args![first]);
-                    e.call(DEALLOCATE, &args![percent]);
+                    typed_call!(
+                        crate::draw_f::FAMILY,
+                        0x0040_1030,
+                        crate::draw_f::memory::operator_delete(e, crate::word_as(first))
+                    );
+                    typed_call!(
+                        crate::draw_f::FAMILY,
+                        0x0040_1030,
+                        crate::draw_f::memory::operator_delete(e, crate::word_as(percent))
+                    );
                     e.mem.set_u32(percent_slot, 0);
                 }
                 let layers_slot =
                     at.wrapping_add(LoadedLandData::pQuadTextureArray.off + 4 * quadrant);
                 let layers = e.mem.u32(layers_slot);
                 if layers != 0 {
-                    e.call(DEALLOCATE, &args![layers]);
+                    typed_call!(
+                        crate::draw_f::FAMILY,
+                        0x0040_1030,
+                        crate::draw_f::memory::operator_delete(e, crate::word_as(layers))
+                    );
                     e.mem.set_u32(layers_slot, 0);
                 }
                 for field in [
@@ -2036,18 +2318,33 @@ pub fn tes_object_land_un_load_vertices(e: &mut Engine, this: u32) -> bool {
                     let array = e.mem.u32(at.wrapping_add(field));
                     if array != 0 {
                         let block = e.mem.u32(array.wrapping_add(4 * quadrant));
-                        e.call(DEALLOCATE, &args![block]);
+                        typed_call!(
+                            crate::draw_f::FAMILY,
+                            0x0040_1030,
+                            crate::draw_f::memory::operator_delete(e, crate::word_as(block))
+                        );
                         e.mem.set_u32(array.wrapping_add(4 * quadrant), 0);
                     }
                 }
                 let map = at.wrapping_add(GRASS_MAP_OFFSET + 0x10 * quadrant);
                 if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, map)) > 0 {
-                    let first = e.call(MAP_FIRST_POSITION, &args![map]).u32();
+                    let first = typed_call!(
+                        crate::scene::FAMILY,
+                        0x004b_9ba0,
+                        crate::scene::maths::map_first(e, crate::word_as(map))
+                    );
                     e.mem.set_u32(position_cell, first);
                     while e.mem.u32(position_cell) != 0 {
-                        e.call(
-                            MAP_GET_NEXT,
-                            &args![map, position_cell, key_cell, value_cell],
+                        typed_call!(
+                            crate::pathing::FAMILY,
+                            0x006b_7f20,
+                            crate::pathing::navmesh_info_map::map_step(
+                                e,
+                                crate::word_as(map),
+                                crate::word_as(position_cell),
+                                crate::word_as(key_cell),
+                                crate::word_as(value_cell)
+                            )
                         );
                         let value = e.mem.u32(value_cell);
                         if value != 0 {
@@ -2055,10 +2352,21 @@ pub fn tes_object_land_un_load_vertices(e: &mut Engine, this: u32) -> bool {
                                 let pointer = e.mem.u32(value.wrapping_add(4 * item));
                                 if pointer != 0 {
                                     e.mem.set_u32(pointer, 0);
-                                    e.call(DEALLOCATE, &args![pointer]);
+                                    typed_call!(
+                                        crate::draw_f::FAMILY,
+                                        0x0040_1030,
+                                        crate::draw_f::memory::operator_delete(
+                                            e,
+                                            crate::word_as(pointer)
+                                        )
+                                    );
                                 }
                             }
-                            e.call(DEALLOCATE, &args![value]);
+                            typed_call!(
+                                crate::draw_f::FAMILY,
+                                0x0040_1030,
+                                crate::draw_f::memory::operator_delete(e, crate::word_as(value))
+                            );
                         }
                     }
                 }
@@ -2072,7 +2380,11 @@ pub fn tes_object_land_un_load_vertices(e: &mut Engine, this: u32) -> bool {
             LoadedLandData::ppNormals.off,
         ] {
             let array = e.mem.u32(at.wrapping_add(field));
-            e.call(DEALLOCATE, &args![array]);
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(array))
+            );
         }
         let mopp = e.mem.u32(data.wrapping_add(LoadedLandData::pMoppCode.off));
         if mopp != 0 {
@@ -2091,36 +2403,46 @@ pub fn tes_object_land_un_load_vertices(e: &mut Engine, this: u32) -> bool {
 }
 
 // Typed from 00537100
-/// `LoadedLandData`'s scalar deleting destructor: runs [`fn_00537130`] and frees the block when bit
-/// 0 of `flags` is set. Returns `this`.
 pub fn fn_00537100(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0053_7130, fn_00537130(e, this));
     if flags & 1 != 0 {
-        e.call(DEALLOCATE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00537130
-/// `LoadedLandData`'s destructor body: releases the land rigid body, runs the destructors of the
-/// four grass maps (16 bytes each), releases the border lines.
 pub fn fn_00537130(e: &mut Engine, this: u32) {
-    e.call(
-        SMART_POINTER_RELEASE,
-        &args![this.wrapping_add(LoadedLandData::spLandRB.off)],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(
+            e,
+            crate::word_as(this.wrapping_add(LoadedLandData::spLandRB.off))
+        )
     );
-    e.call(
-        VECTOR_DESTRUCT_ITERATOR,
-        &args![
-            this.wrapping_add(GRASS_MAP_OFFSET),
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(this.wrapping_add(GRASS_MAP_OFFSET)),
             0x10u32,
-            QUADRANTS,
-            GRASS_MAP_DESTRUCT
-        ],
+            crate::word_as(QUADRANTS),
+            crate::word_as(GRASS_MAP_DESTRUCT)
+        )
     );
-    e.call(
-        SMART_POINTER_RELEASE,
-        &args![this.wrapping_add(LoadedLandData::spBorder.off)],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(
+            e,
+            crate::word_as(this.wrapping_add(LoadedLandData::spBorder.off))
+        )
     );
 }
 
@@ -2134,19 +2456,47 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
     let block = u32::from(block);
     let coordinates = allocate_vector(e, 0x908, 8, QUADRANT_VERTICES, NI_POINT3_DEFAULT_CONSTRUCT);
     let default_coordinates = e.global::<u32>(DEFAULT_TEXTURE_COORDINATES);
-    e.call(
-        MEMORY_COPY,
-        &args![coordinates, default_coordinates, 0x908u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(coordinates),
+            crate::word_as(default_coordinates),
+            0x908u32
+        )
     );
     let lengths = e.call(NI_ALLOCATE, &args![2u32]).u32();
     let indices = e.call(NI_ALLOCATE, &args![0x7fau32]).u32();
     e.mem.set_u16(lengths, 0x3fd);
-    e.call(MEMORY_COPY, &args![indices, TRIANGLE_STRIP_LIST, 0x7fau32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(indices),
+            crate::word_as(TRIANGLE_STRIP_LIST),
+            0x7fau32
+        )
+    );
     let normals = allocate_vector(e, 0xd8c, 12, QUADRANT_VERTICES, NI_POINT3_DEFAULT_CONSTRUCT);
     let source_normals = e.mem.u32(data.wrapping_add(LoadedLandData::ppNormals.off));
     let source_normals = element(e, source_normals, block);
-    e.call(MEMORY_COPY, &args![normals, source_normals, 0xd8cu32]);
-    let memory = e.call(NI_ALLOCATE_OBJECT, &args![0xc4u32]).u32();
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(normals),
+            crate::word_as(source_normals),
+            0xd8cu32
+        )
+    );
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xc4u32)
+    );
     let strips = if memory == 0 {
         0
     } else {
@@ -2180,7 +2530,15 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
             0x0053_5b30,
             tes_object_land_get_world_offset_for_block(e, this, offset.addr(), block)
         );
-        e.call(NODE_SET_TRANSLATE, &args![strips, offset]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0044_0460,
+            crate::animation::bone::set_translate(
+                e,
+                crate::word_as(strips),
+                crate::word_as(offset)
+            )
+        );
     });
     e.with_stack(0x104, |e, name| {
         e.call(
@@ -2201,20 +2559,49 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
 #[allow(clippy::cast_possible_truncation)] // a small index or quadrant, cut on purpose
 pub fn fn_005374f0(e: &mut Engine, this: u32) {
     let cell = e.mem.u32(this.wrapping_add(TESObjectLAND::pParentCell.off));
-    if cell == 0 || e.call(CELL_GET_3D, &args![cell]).u32() == 0 {
+    if cell == 0
+        || typed_call!(
+            crate::multibound::FAMILY,
+            0x0054_5cb0,
+            crate::multibound::getters::cell_3d(e, crate::word_as(cell))
+        ) == 0
+    {
         return;
     }
     let data = loaded_data(e, this);
     if e.mem.u32(data.wrapping_add(LoadedLandData::ppMesh.off)) == 0 {
-        let memory = e.call(ALLOCATE, &args![0x10u32]).u32();
+        let memory = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x10u32)
+        )
+        .addr();
         e.mem
             .set_u32(data.wrapping_add(LoadedLandData::ppMesh.off), memory);
         // Locals: the four hidden flags at +0 and the four strips at +0x10.
         e.with_stack(0x20, |e, frame| {
             let hidden = frame.addr();
             let strips = frame.addr().wrapping_add(0x10);
-            e.call(MEMORY_SET, &args![hidden, 0u32, 4u32]);
-            e.call(MEMORY_SET, &args![strips, 0u32, 0x10u32]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_3d30,
+                crate::crt::mem::memset_wrapper(
+                    e,
+                    crate::word_as(hidden),
+                    crate::word_as(0u32),
+                    4u32
+                )
+            );
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_3d30,
+                crate::crt::mem::memset_wrapper(
+                    e,
+                    crate::word_as(strips),
+                    crate::word_as(0u32),
+                    0x10u32
+                )
+            );
             let float_max: f32 = e.global(LARGEST_F32);
             let negative_float_max: f32 = e.global(LOWEST_F32);
             let extents = ni_point2(e, float_max, negative_float_max);
@@ -2228,10 +2615,18 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                     continue;
                 }
                 let node = element(e, meshes, quadrant);
-                let was_hidden = e.call(NODE_GET_CULLED, &args![node]).u8();
+                let was_hidden = u8::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0045_6610,
+                    crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(node))
+                ));
                 e.mem.set_u8(hidden.wrapping_add(quadrant), was_hidden);
                 let node = element(e, meshes, quadrant);
-                e.call(NODE_SET_CULLED, &args![node, 1u32]);
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0045_0f90,
+                    crate::scene::trees::set_app_culled(e, crate::word_as(node), 1u8)
+                );
                 let property = typed_call!(
                     leaf::FAMILY,
                     0x0055_9450,
@@ -2247,18 +2642,45 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                 e.mem.set_u32(strips.wrapping_add(4 * quadrant), tri_strips);
                 let node = element(e, meshes, quadrant);
                 e.vcall(node, NODE_ATTACH_CHILD_SLOT, &args![0u32, tri_strips]);
-                let vertex_count = e.call(TRI_STRIPS_VERTEX_COUNT, &args![tri_strips]).u16();
+                let vertex_count = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0045_6650,
+                    crate::forms::unplaced_members::member_fatigue(e, crate::word_as(tri_strips))
+                );
                 let positions = e.call(GEOMETRY_GET_POSITIONS, &args![tri_strips]).u32();
                 let bound = typed_call!(FAMILY, 0x0053_7b10, fn_00537b10(e, tri_strips));
-                e.call(
-                    BOUND_COMPUTE_FROM_DATA,
-                    &args![bound, u32::from(vertex_count), positions],
+                typed_call!(
+                    crate::geometry::FAMILY,
+                    0x00a7_ee30,
+                    crate::geometry::bound::compute_from_data(
+                        e,
+                        crate::word_as(bound),
+                        crate::word_as(u32::from(vertex_count)),
+                        crate::word_as(positions)
+                    )
                 );
                 let geometry_data = e.call(GEOMETRY_GET_DATA, &args![tri_strips]).u32();
-                e.call(GEOMETRY_DATA_MARK_CHANGED, &args![geometry_data, 0xfu32]);
+                typed_call!(
+                    crate::particles::FAMILY,
+                    0x00a6_7090,
+                    crate::particles::data::mark_as_changed(
+                        e,
+                        crate::word_as(geometry_data),
+                        0xfu32
+                    )
+                );
                 let node = element(e, meshes, quadrant);
-                let animation = e.call(FACE_GEN_NODE_GET_ANIMATION_DATA, &args![node]).u32();
-                let root = e.call(ANIMATION_DATA_GET_ROOT, &args![animation]).u32();
+                let animation = typed_call!(
+                    crate::multibound::FAMILY,
+                    0x0066_29f0,
+                    crate::multibound::getters::multibound_of(e, crate::word_as(node))
+                );
+                let root = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b230,
+                    crate::dispatch::scene::first_controller(e, crate::word_as(animation))
+                )
+                .addr();
                 let (low, high) = e.with_stack(8, |e, extents| {
                     e.call(LAND_QUADRANT_EXTENTS, &args![this, extents, quadrant]);
                     (
@@ -2275,7 +2697,15 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                         0x0041_6870,
                         leaf::point3_new(e, local, size, size, half_height)
                     );
-                    e.call(ROOT_SET_LOCAL_TRANSLATE, &args![root, point]);
+                    typed_call!(
+                        crate::multibound::FAMILY,
+                        0x0043_9680,
+                        crate::multibound::getters::set_center(
+                            e,
+                            crate::word_as(root),
+                            crate::word_as(point)
+                        )
+                    );
                 });
                 let corner_x = typed_call!(FAMILY, 0x0053_4050, fn_00534050(e, this))
                     + e.global::<f64>(F64_1024);
@@ -2323,12 +2753,25 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                         GEOMETRY_DATA_SET_CONSISTENCY,
                         &args![geometry_data, 0x4000u32],
                     );
-                    e.call(GEOMETRY_DATA_SET_KEEP_FLAGS, &args![geometry_data, 1u32]);
-                    e.call(
-                        GEOMETRY_DATA_SET_COMPRESS_FLAGS,
-                        &args![geometry_data, 0x11u32 | 6],
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_10f0,
+                        crate::cell_refs::queue::set_byte_39(e, crate::word_as(geometry_data), 1u8)
                     );
-                    let scheduler = e.call(GEOMETRY_GET_SCHEDULER, &args![tri_strips]).u32();
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_10d0,
+                        crate::cell_refs::queue::set_byte_38(
+                            e,
+                            crate::word_as(geometry_data),
+                            crate::word_as(0x11u32 | 6)
+                        )
+                    );
+                    let scheduler = typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_30b0,
+                        crate::magic::alchemy_item::addiction_item(e, crate::word_as(tri_strips))
+                    );
                     // Only a scheduler whose saved acquire object (asked twice, as the code
                     // does) is 1 to 5 gets the geometry queued.
                     let accepted = scheduler != 0
@@ -2352,12 +2795,42 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                 let node = element(e, meshes, quadrant);
                 if node != 0 {
                     let was_hidden = u32::from(e.mem.u8(hidden.wrapping_add(quadrant)));
-                    e.call(NODE_SET_CULLED, &args![node, was_hidden]);
+                    typed_call!(
+                        crate::scene::FAMILY,
+                        0x0045_0f90,
+                        crate::scene::trees::set_app_culled(
+                            e,
+                            crate::word_as(node),
+                            crate::word_as(was_hidden)
+                        )
+                    );
                     e.with_stack(0x10, |e, update| {
-                        e.call(UPDATE_DATA_CONSTRUCT, &args![update, 0.0f32, 0u32, 0u32]);
-                        e.call(NODE_UPDATE, &args![node, update]);
+                        typed_call!(
+                            crate::game_update::FAMILY,
+                            0x0043_d410,
+                            crate::game_update::frame::update_data_new(
+                                e,
+                                crate::word_as(update),
+                                0.0f32,
+                                0u8,
+                                0u8
+                            )
+                        );
+                        typed_call!(
+                            crate::scene::FAMILY,
+                            0x00a5_9c60,
+                            crate::scene::walk::update(
+                                e,
+                                crate::word_as(node),
+                                crate::word_as(update)
+                            )
+                        );
                     });
-                    e.call(NODE_UPDATE_PROPERTIES, &args![node]);
+                    typed_call!(
+                        crate::scene::FAMILY,
+                        0x00a5_a040,
+                        crate::scene::properties::update_properties(e, crate::word_as(node))
+                    );
                 }
             }
         });
@@ -2382,7 +2855,15 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
             e.call(CELL_QUADRANT_TEST, &args![cell, quadrant]).bool()
         };
         let node = element(e, meshes, quadrant);
-        e.call(NODE_SET_CULLED, &args![node, hide as u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0045_0f90,
+            crate::scene::trees::set_app_culled(
+                e,
+                crate::word_as(node),
+                crate::word_as(hide as u32)
+            )
+        );
     }
 }
 
@@ -2401,13 +2882,22 @@ pub fn fn_00537b10(e: &mut Engine, this: u32) -> u32 {
         0x0055_9450,
         leaf::word_at_0(e, this.wrapping_add(0xb8))
     );
-    e.call(SMART_POINTER_GET_OBJECT, &args![held]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_0140,
+        crate::dispatch::refs::at_10(e, crate::word_as(held))
+    )
+    .addr()
 }
 
 // Typed from 00537b30
 /// The result of `0041bb10` on the member at `this + 0x28` (a cell's MOPP holder).
 pub fn fn_00537b30(e: &mut Engine, this: u32) -> u32 {
-    e.call(CELL_MOPP, &args![this.wrapping_add(0x28)]).u32()
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_bb10,
+        crate::extra_data::cell_data::cell_mopp(e, crate::word_as(this.wrapping_add(0x28)))
+    )
 }
 
 // Typed from 00537b50
@@ -2422,8 +2912,6 @@ pub fn fn_00537b50(e: &mut Engine, this: u32) -> bool {
 }
 
 // Typed from 00537b80
-/// Constructor of the local `fn_005374f0` keeps: runs `00537bb0`, then sets +8 to 0 and +0xc to
-/// 1.0. Returns `this`.
 pub fn fn_00537b80(e: &mut Engine, this: u32) -> u32 {
     typed_call!(FAMILY, 0x0053_7bb0, fn_00537bb0(e, this));
     e.mem.set_u32(this.wrapping_add(8), 0);
@@ -2478,8 +2966,6 @@ pub fn ni_additional_geometry_data_get_rtti(_e: &mut Engine) -> u32 {
 }
 
 // Typed from 00537cb0
-/// `NiAdditionalGeometryData::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor body
-/// `00a73080` and frees the 0x2C bytes when bit 0 of `flags` is set. Returns `this`.
 pub fn ni_additional_geometry_data_scalar_deleting_destructor(
     e: &mut Engine,
     this: u32,
@@ -2487,7 +2973,11 @@ pub fn ni_additional_geometry_data_scalar_deleting_destructor(
 ) -> u32 {
     e.call(ADDITIONAL_GEOMETRY_DATA_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
-        e.call(NI_FREE, &args![this, 0x2cu32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x2cu32)
+        );
     }
     this
 }
@@ -2505,8 +2995,6 @@ pub fn bs_packed_additional_geometry_data_get_rtti(_e: &mut Engine) -> u32 {
 }
 
 // Typed from 00537d10
-/// `BSPackedAdditionalGeometryData::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor
-/// `00537d40` and frees the 0x34 bytes when bit 0 of `flags` is set. Returns `this`.
 pub fn bs_packed_additional_geometry_data_scalar_deleting_destructor(
     e: &mut Engine,
     this: u32,
@@ -2514,7 +3002,11 @@ pub fn bs_packed_additional_geometry_data_scalar_deleting_destructor(
 ) -> u32 {
     typed_call!(FAMILY, 0x0053_7d40, fn_00537d40(e, this));
     if flags & 1 != 0 {
-        e.call(NI_FREE, &args![this, 0x34u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x34u32)
+        );
     }
     this
 }
@@ -2530,9 +3022,14 @@ pub fn fn_00537d40(e: &mut Engine, this: u32) {
 // Typed from 00537eb0
 /// Releases what the loaded data of a land holds in the scene and physics.
 pub fn fn_00537eb0(e: &mut Engine, this: u32) {
-    e.call(
-        QUEUED_FILE_POINTER_SET,
-        &args![this.wrapping_add(TESObjectLAND::spQueuedTextures.off), 0u32],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x006f_74f0,
+        crate::cell_refs::queue::task_pointer_assign(
+            e,
+            crate::word_as(this.wrapping_add(TESObjectLAND::spQueuedTextures.off)),
+            0u32
+        )
     );
     let data = loaded_data(e, this);
     if data == 0 {
@@ -2544,17 +3041,32 @@ pub fn fn_00537eb0(e: &mut Engine, this: u32) {
         let physics = if cell == 0 {
             0
         } else {
-            e.call(CELL_PHYSICS_OBJECT, &args![cell]).u32()
+            typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_43c0,
+                crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
+            )
         };
         let body_slot = data.wrapping_add(LoadedLandData::spLandRB.off);
         if physics != 0
-            && e.call(SLOT_HOLDS_OTHER_THAN, &args![body_slot, 0u32])
-                .bool()
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x0052_aa80,
+                crate::forms::fallout_shared::word_differs(e, crate::word_as(body_slot), 0u32)
+            )
         {
             let body = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, body_slot));
             e.call(PHYSICS_OBJECT_ADD_BODY, &args![physics, body]);
         }
-        e.call(TEXTURING_PROPERTY_SET, &args![body_slot, 0u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(body_slot),
+                engine_core::Ptr::new(0)
+            )
+        );
         for quadrant in 0..QUADRANTS {
             let node = element(e, meshes, quadrant);
             if node != 0 {
@@ -2564,27 +3076,59 @@ pub fn fn_00537eb0(e: &mut Engine, this: u32) {
                 e.mem.set_u32(colors.wrapping_add(4 * quadrant), 0);
                 let normals = e.mem.u32(data.wrapping_add(LoadedLandData::ppNormals.off));
                 let block = element(e, normals, quadrant);
-                e.call(DEALLOCATE, &args![block]);
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_1030,
+                    crate::draw_f::memory::operator_delete(e, crate::word_as(block))
+                );
                 e.mem.set_u32(normals.wrapping_add(4 * quadrant), 0);
-                let manager = e.call(TABLE_ENTRY, &args![0u32]).u32();
-                e.call(SHADOW_SCENE_NODE_REMOVE_OBJECT, &args![manager, node]);
+                let manager = typed_call!(
+                    crate::multibound::FAMILY,
+                    0x0045_0b80,
+                    crate::multibound::getters::shadow_scene_node(e, 0u32)
+                );
+                typed_call!(
+                    crate::scene_node::FAMILY,
+                    0x00b5_b1c0,
+                    crate::scene_node::lists::remove_object(
+                        e,
+                        crate::word_as(manager),
+                        crate::word_as(node)
+                    )
+                );
                 e.vcall(node, NODE_DETACH_SLOT, &args![0u32]);
             }
             e.mem.set_u32(meshes.wrapping_add(4 * quadrant), 0);
         }
-        e.call(DEALLOCATE, &args![meshes]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(meshes))
+        );
         e.mem
             .set_u32(data.wrapping_add(LoadedLandData::ppMesh.off), 0);
     }
     let border_slot = data.wrapping_add(LoadedLandData::spBorder.off);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, border_slot)) != 0 {
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, border_slot));
-        let owner = e.call(OBJECT_FIELD_0X18, &args![border]).u32();
+        let owner = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_11e0,
+            crate::ai::actor_frame::word_at_18(e, crate::word_as(border))
+        );
         if owner != 0 {
             let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, border_slot));
             e.vcall(owner, BORDER_OWNER_SLOT, &args![border]);
         }
-        e.call(TEXTURING_PROPERTY_SET, &args![border_slot, 0u32]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                crate::word_as(border_slot),
+                engine_core::Ptr::new(0)
+            )
+        );
     }
 }
 
@@ -2605,12 +3149,25 @@ pub fn tes_object_land_save(e: &mut Engine, this: u32) {
     if !typed_call!(FAMILY, 0x0053_41e0, fn_005341e0(e, this)) {
         e.call(LAND_LOAD_FOR_SAVE, &args![this]);
     }
-    e.call(FORM_START, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_55a0,
+        crate::forms::tesform::start_form(e, crate::word_as(this))
+    );
     let flags_word = this.wrapping_add(TESObjectLAND::Data.off);
     if is_big_endian(e) {
         e.call(SWAP_WORD, &args![flags_word]);
     }
-    e.call(FORM_ADD_CHUNK_DATA, &args![CHUNK_DATA, flags_word, 4u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5990,
+        crate::forms::tesform::add_chunk_data(
+            e,
+            crate::word_as(CHUNK_DATA),
+            crate::word_as(flags_word),
+            4u32
+        )
+    );
     if is_big_endian(e) {
         e.call(SWAP_WORD, &args![flags_word]);
     }
@@ -2623,8 +3180,16 @@ pub fn tes_object_land_save(e: &mut Engine, this: u32) {
     if e.mem.u32(this.wrapping_add(TESObjectLAND::Data.off)) & FLAG_TEXTURES != 0 {
         save_textures(e, this);
     }
-    e.call(FORM_CLOSE, &args![this]);
-    e.call(FORM_COMPRESS_SAVE_BUFFER, &args![]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5680,
+        crate::forms::tesform::close_form(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3d70,
+        crate::forms::tesform::compress_save_buffer(e)
+    );
 }
 
 /// The cells of the 33 x 33 grid that quadrant `quadrant` writes, without the shared edge
@@ -2667,21 +3232,41 @@ fn save_heights_and_normals(e: &mut Engine, this: u32) {
         for (vertex, grid) in quadrant_grid_cells(quadrant) {
             let position = element(e, vertices, quadrant as u32).wrapping_add(vertex * 12);
             let height = e.mem.f32(position.wrapping_add(8));
-            heights[grid] = e.call(FLOAT_TO_INT, &args![height]).i32() >> 3;
+            heights[grid] = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d90,
+                crate::crt::game_wrappers::round_to_int(e, crate::word_as(height))
+            ) >> 3;
             let normal = element(e, normals, quadrant as u32).wrapping_add(vertex * 12);
-            e.call(NI_POINT3_NORMALIZE, &args![normal]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_0c10,
+                crate::dispatch::math::normalize(e, crate::word_as(normal))
+            );
             for axis in 0..3 {
                 let scaled =
                     f64::from(e.mem.f32(normal.wrapping_add(4 * axis))) * e.global::<f64>(F64_127);
-                normal_bytes[grid * 3 + axis as usize] = e.call(FTOL2, &args![scaled]).u32() as u8;
+                normal_bytes[grid * 3 + axis as usize] =
+                    engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::crt::FAMILY,
+                        0x00ec_62c0,
+                        crate::crt::math::ftol2_sse(e, scaled)
+                    ))
+                    .u32() as u8;
             }
         }
     }
     e.with_stack(0xcc3, |e, buffer| {
         e.mem.write(buffer.addr(), &normal_bytes);
-        e.call(
-            FORM_ADD_CHUNK_ARRAY,
-            &args![CHUNK_NORMALS, buffer, 0xcc3u32],
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_56f0,
+            crate::forms::tesform::add_chunk_array(
+                e,
+                crate::word_as(CHUNK_NORMALS),
+                crate::word_as(buffer),
+                0xcc3u32
+            )
         );
     });
     let mut previous = heights[0];
@@ -2715,7 +3300,16 @@ fn save_heights_and_normals(e: &mut Engine, this: u32) {
         if is_big_endian(e) {
             e.call(SWAP_WORD, &args![chunk]);
         }
-        e.call(FORM_ADD_CHUNK_DATA, &args![CHUNK_HEIGHTS, chunk, 0x448u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5990,
+            crate::forms::tesform::add_chunk_data(
+                e,
+                crate::word_as(CHUNK_HEIGHTS),
+                crate::word_as(chunk),
+                0x448u32
+            )
+        );
         if is_big_endian(e) {
             e.call(SWAP_WORD, &args![chunk]);
         }
@@ -2744,7 +3338,16 @@ fn save_colors(e: &mut Engine, this: u32) {
     }
     e.with_stack(0xcc3, |e, buffer| {
         e.mem.write(buffer.addr(), &bytes);
-        e.call(FORM_ADD_CHUNK_ARRAY, &args![CHUNK_COLORS, buffer, 0xcc3u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_56f0,
+            crate::forms::tesform::add_chunk_array(
+                e,
+                crate::word_as(CHUNK_COLORS),
+                crate::word_as(buffer),
+                0xcc3u32
+            )
+        );
     });
 }
 
@@ -2759,7 +3362,16 @@ fn save_texture_record(e: &mut Engine, tag: u32, form_id: u32, quadrant: u32, la
         if is_big_endian(e) {
             typed_call!(FAMILY, 0x0053_5a60, fn_00535a60(e, record.addr()));
         }
-        e.call(FORM_ADD_CHUNK_DATA, &args![tag, record, 8u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5990,
+            crate::forms::tesform::add_chunk_data(
+                e,
+                crate::word_as(tag),
+                crate::word_as(record),
+                8u32
+            )
+        );
         if is_big_endian(e) {
             typed_call!(FAMILY, 0x0053_5a60, fn_00535a60(e, record.addr()));
         }
@@ -2831,9 +3443,15 @@ fn save_textures(e: &mut Engine, this: u32) {
                         );
                     }
                 }
-                e.call(
-                    FORM_ADD_CHUNK_DATA,
-                    &args![CHUNK_VERTEX_TEXTURE, buffer, count * 8],
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_5990,
+                    crate::forms::tesform::add_chunk_data(
+                        e,
+                        crate::word_as(CHUNK_VERTEX_TEXTURE),
+                        crate::word_as(buffer),
+                        crate::word_as(count * 8)
+                    )
                 );
                 if is_big_endian(e) {
                     for i in 0..count {
@@ -2854,7 +3472,11 @@ fn save_textures(e: &mut Engine, this: u32) {
 pub fn fn_00538c00(e: &mut Engine, _unused_0: u32, data: u32, size: u32, out: u32) -> bool {
     let mut built = false;
     if data != 0 && size != 0 && out != 0 {
-        let memory = e.call(MOPP_ALLOCATE, &args![0x30u32]).u32();
+        let memory = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_d280,
+            crate::cell_refs::havok_members::havok_allocate(e, 0x30u32)
+        );
         let object = if memory == 0 {
             0
         } else {
@@ -2862,9 +3484,15 @@ pub fn fn_00538c00(e: &mut Engine, _unused_0: u32, data: u32, size: u32, out: u3
         };
         e.mem.set_u32(out, object);
         if size > 0x10 {
-            e.call(
-                MEMORY_COPY,
-                &args![object.wrapping_add(0x10), data, 0x10u32],
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(object.wrapping_add(0x10)),
+                    crate::word_as(data),
+                    0x10u32
+                )
             );
             let remaining = size - 0x10;
             if remaining != 0 {
@@ -2877,9 +3505,15 @@ pub fn fn_00538c00(e: &mut Engine, _unused_0: u32, data: u32, size: u32, out: u3
                     0x0055_9450,
                     leaf::word_at_0(e, object.wrapping_add(0x20))
                 );
-                e.call(
-                    MEMORY_COPY,
-                    &args![buffer, data.wrapping_add(0x10), remaining],
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1460,
+                    crate::crt::mem::memcpy_wrapper(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(data.wrapping_add(0x10)),
+                        crate::word_as(remaining)
+                    )
                 );
                 built = true;
             }
@@ -2900,7 +3534,11 @@ pub fn fn_00538d70(e: &mut Engine, this: u32) -> u32 {
     typed_call!(FAMILY, 0x0053_8ef0, fn_00538ef0(e, this));
     e.mem.set_u32(this, HAVOK_MOPP_CODE_VTABLE);
     e.call(MOPP_MEMBER_CONSTRUCT_A, &args![this.wrapping_add(0x10)]);
-    e.call(MOPP_MEMBER_CONSTRUCT_B, &args![this.wrapping_add(0x20)]);
+    typed_call!(
+        crate::env::FAMILY,
+        0x0062_99a0,
+        crate::env::loadedareabound::fn_006299a0(e, crate::word_as(this.wrapping_add(0x20)))
+    );
     typed_call!(
         leaf::FAMILY,
         0x0068_15c0,
@@ -2912,7 +3550,6 @@ pub fn fn_00538d70(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 00538e10
-/// Destructor body of the referenced-object base: stores its vtable and runs `fn_00538e30`.
 pub fn fn_00538e10(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, HAVOK_REFERENCED_OBJECT_VTABLE);
     typed_call!(FAMILY, 0x0053_8e30, fn_00538e30(e, this));
@@ -2925,12 +3562,14 @@ pub fn fn_00538e30(e: &mut Engine, this: u32) {
 }
 
 // Typed from 00538e50
-/// `hkBaseObject::_scalar_deleting_destructor_` (Xbox PDB): the destructor body `fn_00538e30`,
-/// then the allocator's free when bit 0 of `flags` is set. Returns `this`.
 pub fn hk_base_object_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0053_8e30, fn_00538e30(e, this));
     if flags & 1 != 0 {
-        e.call(DEALLOCATE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -2948,8 +3587,16 @@ pub fn fn_00538e80(e: &mut Engine, this: u32, flags: u32) -> u32 {
 // Typed from 00538eb0
 /// Gives the object back to the Havok allocator.
 pub fn fn_00538eb0(e: &mut Engine, object: u32) {
-    let router = e.call(HAVOK_MEMORY_ROUTER, &args![]).u32();
-    let allocator = e.call(HAVOK_ALLOCATOR_OF_ROUTER, &args![router]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
+    let allocator = typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(router))
+    );
     let size = u32::from(e.mem.u16(object.wrapping_add(4)));
     e.vcall(allocator, 8, &args![object, size]);
 }
@@ -2997,10 +3644,12 @@ pub fn fn_00538fb0(e: &mut Engine, this: u32) {
 }
 
 // Typed from 00539010
-/// Runs the form method `00484730` with `flag`, and when `flag` is set and the land has a parent
-/// cell, calls slot `0xc8` of that cell's vtable with 1.
 pub fn fn_00539010(e: &mut Engine, this: u32, flag: u8) {
-    e.call(FORM_FLAG_SETTER, &args![this, flag]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4730,
+        crate::forms::tesform::set_listed_flag(e, crate::word_as(this), crate::word_as(flag))
+    );
     let cell = e.mem.u32(this.wrapping_add(TESObjectLAND::pParentCell.off));
     if flag != 0 && cell != 0 {
         e.vcall(cell, CELL_SLOT_MARK, &args![1u32]);
@@ -3011,7 +3660,11 @@ pub fn fn_00539010(e: &mut Engine, this: u32, flag: u8) {
 /// Slot `0x3c` of the land's vtable: whether the land saves `form`.
 pub fn fn_00539060(e: &mut Engine, this: u32, form: u32) -> u8 {
     let child_cell = this.wrapping_add(CHILD_CELL_OFFSET);
-    let kind = e.call(FORM_TYPE, &args![form]).u32();
+    let kind = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ));
     if !e.call(TYPE_IS_REFERENCE_KIND, &args![kind]).bool() {
         let cell = e.vcall(child_cell, CHILD_CELL_PARENT_SLOT, &args![]).u32();
         return e.vcall(cell, CELL_SLOT_REFERENCE_CHECK, &args![form]).u8();
@@ -3025,11 +3678,24 @@ pub fn fn_00539060(e: &mut Engine, this: u32, form: u32) -> u8 {
             .vcall(cell, CELL_SLOT_REFERENCE_CHECK, &args![other_cell])
             .u8();
     }
-    let kind = e.call(FORM_TYPE, &args![form]).u32();
+    let kind = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ));
     match kind {
         0x3a..=0x40 | 0x69 => {
             let reference = form_cast(e, form, RTTI_TES_OBJECT_REFR);
-            if reference != 0 && !e.call(GET_REF_PERSISTS, &args![reference]).bool() {
+            if reference != 0
+                && !typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_53d0,
+                    crate::cell_refs::refr_animation::get_ref_persists(
+                        e,
+                        crate::word_as(reference)
+                    )
+                )
+            {
                 1
             } else {
                 0
@@ -3049,7 +3715,11 @@ pub fn fn_005391d0(e: &mut Engine, this: u32, reference: u32) -> u8 {
     let kind = e.mem.u32(reference.wrapping_add(0xc));
     if (8..=9).contains(&kind) {
         let id = e.mem.u32(reference.wrapping_add(8));
-        let form = e.call(FORM_LOOKUP_BY_ID, &args![id]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let cell = form_cast(e, form, RTTI_TES_OBJECT_CELL);
         if cell != 0 {
             let _same = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this)) == cell;
@@ -3091,7 +3761,11 @@ pub fn fn_00539280(e: &mut Engine, this: u32, reference: u32, flag: u8, second_f
         }
     }
     let id = e.mem.u32(reference.wrapping_add(8));
-    if e.call(FORM_ID_IN_CELL_FILE, &args![cell, id]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5be0,
+        crate::forms::tesform::same_low_id(e, crate::word_as(cell), crate::word_as(id))
+    ) {
         let kind = e.mem.u32(reference.wrapping_add(0xc));
         if kind == 8 {
             0
@@ -3145,7 +3819,6 @@ pub fn fn_00539360(e: &mut Engine, this: u32, out: u32, reference: u32) {
 }
 
 // Typed from 00539460
-/// Whether any of the flag bits 1 (heights), 4 (textures) or 2 (colours) of the land's data is set.
 pub fn fn_00539460(e: &mut Engine, this: u32) -> bool {
     e.mem.u32(this.wrapping_add(TESObjectLAND::Data.off))
         & (FLAG_HEIGHTS | FLAG_COLORS | FLAG_TEXTURES)
@@ -3182,7 +3855,12 @@ pub fn fn_00539500(e: &mut Engine, this: u32, source: u32) -> bool {
     {
         return false;
     }
-    let memory = e.call(ALLOCATE, &args![0xa4u32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xa4u32)
+    )
+    .addr();
     let data = if memory == 0 {
         0
     } else {
@@ -3191,10 +3869,18 @@ pub fn fn_00539500(e: &mut Engine, this: u32, source: u32) -> bool {
     e.mem
         .set_u32(this.wrapping_add(TESObjectLAND::pLoadedData.off), data);
     let cell = e.mem.u32(this.wrapping_add(TESObjectLAND::pParentCell.off));
-    let x = e.call(CELL_GET_DATA_X, &args![cell]).i32();
+    let x = typed_call!(
+        crate::game_update::FAMILY,
+        0x0054_4c30,
+        crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
+    );
     e.mem
         .set_i32(data.wrapping_add(LoadedLandData::iCellX.off), x);
-    let y = e.call(CELL_GET_DATA_Y, &args![cell]).i32();
+    let y = typed_call!(
+        crate::game_update::FAMILY,
+        0x0054_4c60,
+        crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))
+    );
     e.mem
         .set_i32(data.wrapping_add(LoadedLandData::iCellY.off), y);
     for field in [
@@ -3203,7 +3889,12 @@ pub fn fn_00539500(e: &mut Engine, this: u32, source: u32) -> bool {
         LoadedLandData::ppNormals.off,
         LoadedLandData::ppNormalsSet.off,
     ] {
-        let array = e.call(ALLOCATE, &args![0x10u32]).u32();
+        let array = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x10u32)
+        )
+        .addr();
         e.mem.set_u32(data.wrapping_add(field), array);
     }
     let default_height = e.call(LAND_DEFAULT_HEIGHT, &args![this]).f32();
@@ -3219,12 +3910,22 @@ pub fn fn_00539500(e: &mut Engine, this: u32, source: u32) -> bool {
         let normals = allocate_vector(e, 0xd8c, 12, QUADRANT_VERTICES, NI_POINT3_DEFAULT_CONSTRUCT);
         let array = e.mem.u32(data.wrapping_add(LoadedLandData::ppNormals.off));
         e.mem.set_u32(array.wrapping_add(slot), normals);
-        let flags = e.call(ALLOCATE, &args![0x121u32]).u32();
+        let flags = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x121u32)
+        )
+        .addr();
         let array = e
             .mem
             .u32(data.wrapping_add(LoadedLandData::ppNormalsSet.off));
         e.mem.set_u32(array.wrapping_add(slot), flags);
-        let percent = e.call(ALLOCATE, &args![0x484u32]).u32();
+        let percent = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x484u32)
+        )
+        .addr();
         e.mem.set_u32(
             data.wrapping_add(LoadedLandData::ppPercentArrays.off + slot),
             percent,
@@ -3234,7 +3935,12 @@ pub fn fn_00539500(e: &mut Engine, this: u32, source: u32) -> bool {
             data.wrapping_add(LoadedLandData::pDefQuadTexture.off + slot),
             default_texture,
         );
-        let layers = e.call(ALLOCATE, &args![0x18u32]).u32();
+        let layers = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x18u32)
+        )
+        .addr();
         e.mem.set_u32(
             data.wrapping_add(LoadedLandData::pQuadTextureArray.off + slot),
             layers,
@@ -3243,13 +3949,49 @@ pub fn fn_00539500(e: &mut Engine, this: u32, source: u32) -> bool {
             continue;
         }
         let blocks = e.global::<u32>(DEFAULT_VERTEX_BLOCKS + slot);
-        e.call(MEMORY_COPY, &args![vertices, blocks, 0xd8cu32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1460,
+            crate::crt::mem::memcpy_wrapper(
+                e,
+                crate::word_as(vertices),
+                crate::word_as(blocks),
+                0xd8cu32
+            )
+        );
         let defaults = e.global::<u32>(DEFAULT_COLORS);
-        e.call(MEMORY_COPY, &args![colors, defaults, 0x1210u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1460,
+            crate::crt::mem::memcpy_wrapper(
+                e,
+                crate::word_as(colors),
+                crate::word_as(defaults),
+                0x1210u32
+            )
+        );
         let defaults = e.global::<u32>(DEFAULT_NORMALS);
-        e.call(MEMORY_COPY, &args![normals, defaults, 0xd8cu32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1460,
+            crate::crt::mem::memcpy_wrapper(
+                e,
+                crate::word_as(normals),
+                crate::word_as(defaults),
+                0xd8cu32
+            )
+        );
         let defaults = e.global::<u32>(DEFAULT_NORMAL_SET);
-        e.call(MEMORY_COPY, &args![flags, defaults, 0x121u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1460,
+            crate::crt::mem::memcpy_wrapper(
+                e,
+                crate::word_as(flags),
+                crate::word_as(defaults),
+                0x121u32
+            )
+        );
         if default_height != e.global::<f32>(F32_MINUS_2048) {
             for vertex in 0..QUADRANT_VERTICES {
                 e.mem.set_f32(
@@ -3258,15 +4000,38 @@ pub fn fn_00539500(e: &mut Engine, this: u32, source: u32) -> bool {
                 );
             }
         }
-        let block = e.call(ALLOCATE, &args![0x2420u32]).u32();
-        e.call(MEMORY_SET, &args![block, 0u32, 0x2420u32]);
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x2420u32)
+        )
+        .addr();
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(
+                e,
+                crate::word_as(block),
+                crate::word_as(0u32),
+                0x2420u32
+            )
+        );
         for entry in 0..QUADRANT_VERTICES {
             e.mem.set_u32(
                 percent.wrapping_add(4 * entry),
                 block.wrapping_add(0x20 * entry),
             );
         }
-        e.call(MEMORY_SET, &args![layers, 0u32, 0x18u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(
+                e,
+                crate::word_as(layers),
+                crate::word_as(0u32),
+                0x18u32
+            )
+        );
     }
     true
 }

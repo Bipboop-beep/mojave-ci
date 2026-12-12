@@ -13,8 +13,6 @@ use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `00401000`: the game's `operator new` (`cdecl`, one word).
-const ALLOCATE: u32 = 0x0040_1000;
 /// The `LockEffect` constructor `0080f390` (`thiscall`, `RET 0xC`: caster, spell, effect
 /// item).
 const LOCK_EFFECT_CONSTRUCTOR: u32 = 0x0080_f390;
@@ -31,8 +29,6 @@ const GET_LOCK: u32 = 0x0056_9160;
 const ADD_LOCK: u32 = 0x0056_90a0;
 const ADD_LOCK_CHANGE: u32 = 0x0057_89b0;
 const LOCK: u32 = 0x0056_9250;
-/// The active effect's magnitude (`00495460`: the `float` at +0x1C, in `ST0`).
-const MAGNITUDE: u32 = 0x0049_5460;
 
 /// The reference of a `NonActorMagicTarget`: its `MagicTarget` part (+0xC) slot +4
 /// (`GetTargetStatsObject`).
@@ -41,13 +37,14 @@ fn target_reference(e: &mut Engine, target: u32) -> u32 {
 }
 
 // Typed from 0080f3c0
-/// `LockEffect::Copy` (Xbox PDB): a new `LockEffect` (0x48 bytes, `00401000`, constructed by
-/// `0080f390`) with this effect's caster (+0x28), spell (+8) and effect item (+0xC), or
-/// null when the allocation failed; this effect's slot +0x44 (`CopyData`) copies itself into
-/// it. Returns it.
 pub fn lock_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
-    let block = e.call(ALLOCATE, &args![0x48u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x48u32)
+    )
+    .addr();
     let copy = if block != 0 {
         let caster = e.mem.u32(base + 0x28);
         let spell = e.mem.u32(base + 8);
@@ -65,12 +62,6 @@ pub fn lock_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0080f470
-/// `LockEffect::Start` (Xbox PDB). Only for a non-actor target (the magic target cast to
-/// `NonActorMagicTarget`) with a reference: when the reference has a lock whose flags byte
-/// (+8) lacks bit 1 or has bit 0, the effect dispels itself (`ActiveEffect::Dispel(0)`).
-/// Otherwise it adds a lock (`AddLock`) whose level byte is the magnitude truncated
-/// (`_ftol2`), key word (+4) 0 and flags 2, then records the change (`AddLockChange`) and
-/// locks the reference (`Lock`).
 pub fn lock_effect_start(e: &mut Engine, this: Ptr) {
     let magic_target = e.call(GET_MAGIC_TARGET, &args![this]).u32();
     let target = e
@@ -103,7 +94,11 @@ pub fn lock_effect_start(e: &mut Engine, this: Ptr) {
     }
     let reference = target_reference(e, target);
     let lock = e.call(ADD_LOCK, &args![reference]).u32();
-    let magnitude = e.call(MAGNITUDE, &args![this]).f64();
+    let magnitude = f64::from(typed_call!(
+        crate::animation::FAMILY,
+        0x0049_5460,
+        crate::animation::transform::scale_of(e, crate::word_as(this))
+    ));
     let level = crt::low_word(typed_call!(
         crt::FAMILY,
         0x00ec_62c0,

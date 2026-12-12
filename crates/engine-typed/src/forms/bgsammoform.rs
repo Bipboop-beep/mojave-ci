@@ -19,12 +19,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 /// `TESForm::GetFile` (Xbox PDB name of `00484e60`; `ECX` = form, the index).
 const TES_FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB name of `00485d50`; `cdecl`: address of a form id, file).
-const TES_FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// `004839c0` (`cdecl`, a form id): the loaded form with that id, or 0.
-const FORM_BY_ID: u32 = 0x0048_39c0;
-/// `00401170` (`ECX` = form): the byte at +4 (`TESForm::cFormType`).
-const FORM_TYPE: u32 = 0x0040_1170;
 /// `00474cb0` (`ECX` = form): the length of the name from the form's virtual slot `0x130`, or 0.
 const FORM_NAME_LENGTH: u32 = 0x0047_4cb0;
 /// `005b5e40` (`cdecl` format, ...): the log print.
@@ -49,16 +43,10 @@ const AMMO: u32 = 0x04;
 /// `00474a40` (`thiscall`, no stack word): the ammo form (the word at +4 when its form type is
 /// 0x55), or null.
 const GET_AMMO_FORM: u32 = 0x0047_4a40;
-/// `00500940` (`thiscall`, no stack word; the terminal unit).
-const AMMO_ENTRY_LIST: u32 = 0x0050_0940;
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The type descriptors of the cast: from `TESForm` (`01183028`) to `TESAmmo` (`011840c4`).
 const TES_FORM_TYPE: u32 = 0x0118_3028;
 const TES_AMMO_TYPE: u32 = 0x0118_40c4;
 
-/// `00485910` (`cdecl`: chunk signature, word): saves a chunk holding one word.
-const ADD_CHUNK_WORD: u32 = 0x0048_5910;
 /// The chunk signature `NAM0` (`0x304d414e`).
 const CHUNK_NAM0: u32 = 0x304d_414e;
 /// The cast's type descriptors: from `BaseFormComponent` (`01183040`) to `BGSAmmoForm`
@@ -68,25 +56,21 @@ const BGS_AMMO_FORM_TYPE: u32 = 0x0118_6890;
 
 /// `__RTDynamicCast` of `other` from `BaseFormComponent` to `BGSAmmoForm`.
 fn cast_to_ammo_form(e: &mut Engine, other: Ptr) -> u32 {
-    e.call(
-        DYNAMIC_CAST,
-        &args![
-            other,
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(other),
             0u32,
-            BASE_FORM_COMPONENT_TYPE,
-            BGS_AMMO_FORM_TYPE,
+            crate::word_as(BASE_FORM_COMPONENT_TYPE),
+            crate::word_as(BGS_AMMO_FORM_TYPE),
             0u32
-        ],
+        )
     )
-    .u32()
 }
 
 // Typed from 00474bc0
-/// `BGSAmmoForm::InitItem` (Xbox PDB; `RET 4`, `owner` the form being loaded): turns the form id in
-/// `pFormAmmo` into the form (the id adjusted by the owner's file with `TESForm::AddCompileIndex`,
-/// then looked up). A form whose type byte is neither 0x29 nor 0x55 is dropped. When nothing is
-/// left, a `MASTERFILE` message names the owner: unknown (null owner), by name (when `00474cb0`
-/// finds one) or by form id. `GetFile` is called on `owner` even when it is null.
 pub fn bgs_ammo_form_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
     let loaded = e.mem.u32(this.addr() + AMMO);
     if loaded == 0 {
@@ -97,14 +81,30 @@ pub fn bgs_ammo_form_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
         let file = e
             .call(TES_FORM_GET_FILE, &args![owner, 0xffff_ffffu32])
             .u32();
-        e.call(TES_FORM_ADD_COMPILE_INDEX, &args![id, file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5d50,
+            crate::forms::tesform::add_compile_index(e, crate::word_as(id), crate::word_as(file))
+        );
         e.mem.u32(id.addr())
     });
-    let form = e.call(FORM_BY_ID, &args![adjusted]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(adjusted))
+    );
     e.mem.set_u32(this.addr() + AMMO, form);
     if form != 0
-        && e.call(FORM_TYPE, &args![form]).u32() != FORM_TYPE_FIRST
-        && e.call(FORM_TYPE, &args![form]).u32() != FORM_TYPE_SECOND
+        && u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) != FORM_TYPE_FIRST
+        && u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) != FORM_TYPE_SECOND
     {
         e.mem.set_u32(this.addr() + AMMO, 0);
     }
@@ -122,44 +122,51 @@ pub fn bgs_ammo_form_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
 }
 
 // Typed from 00474a80
-/// `BGSAmmoForm::IsRockItLauncher` (Xbox PDB; `thiscall`, no stack word): true when the ammo form
-/// (`00474a40`) is set and the first entry of its list (`00500940`, then `006815c0`) is set and is
-/// not a `TESAmmo` (`__RTDynamicCast` from `TESForm` gives null); false otherwise.
 pub fn bgs_ammo_form_is_rock_it_launcher(e: &mut Engine, this: Ptr) -> bool {
     if e.call(GET_AMMO_FORM, &args![this]).u32() == 0 {
         return false;
     }
     let ammo = e.call(GET_AMMO_FORM, &args![this]).u32();
-    let list = e.call(AMMO_ENTRY_LIST, &args![ammo]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(ammo))
+    );
     let holder = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
     let entry = e.mem.u32(holder);
     if entry == 0 {
         return false;
     }
-    let cast = e
-        .call(
-            DYNAMIC_CAST,
-            &args![entry, 0u32, TES_FORM_TYPE, TES_AMMO_TYPE, 0u32],
+    let cast = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(entry),
+            0u32,
+            crate::word_as(TES_FORM_TYPE),
+            crate::word_as(TES_AMMO_TYPE),
+            0u32
         )
-        .u32();
+    );
     cast == 0
 }
 
 // Typed from 00474af0
-/// `BGSAmmoForm::Save` (Xbox PDB; `thiscall`, no stack word): when an ammo form is set, saves its
-/// form id (`0084e3a0`) in a `NAM0` chunk (`00485910`).
 pub fn bgs_ammo_form_save(e: &mut Engine, this: Ptr) {
     let ammo = e.mem.u32(this.addr() + AMMO);
     if ammo == 0 {
         return;
     }
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, ammo));
-    e.call(ADD_CHUNK_WORD, &args![CHUNK_NAM0, id]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5910,
+        crate::forms::tesform::add_chunk_word(e, crate::word_as(CHUNK_NAM0), crate::word_as(id))
+    );
 }
 
 // Typed from 00474b30
-/// `BGSAmmoForm::CopyComponent` (Xbox PDB; `RET 4`): casts `other` to a `BGSAmmoForm`
-/// (`__RTDynamicCast`) and, when it is one, copies its ammo form.
 pub fn bgs_ammo_form_copy_component(e: &mut Engine, this: Ptr, other: Ptr) {
     let cast = cast_to_ammo_form(e, other);
     if cast == 0 {
@@ -170,8 +177,6 @@ pub fn bgs_ammo_form_copy_component(e: &mut Engine, this: Ptr, other: Ptr) {
 }
 
 // Typed from 00474b70
-/// `BGSAmmoForm::CompareComponent` (Xbox PDB; `RET 4`, result in `AL`): true ("differs") when
-/// `other` is not a `BGSAmmoForm` or holds another ammo form, false when both hold the same one.
 pub fn bgs_ammo_form_compare_component(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let cast = cast_to_ammo_form(e, other);
     if cast == 0 {

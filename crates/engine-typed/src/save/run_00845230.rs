@@ -14,23 +14,12 @@ use engine_core::{args, typed_call, Engine};
 
 /// Placement allocation, returns the address.
 const PLACEMENT: u32 = 0x006e_6da0;
-/// Zeroes the two words of an 8-byte element.
-const ELEMENT_INITIALIZER: u32 = 0x0096_a2d0;
 /// The `BSSimpleArray<OffsetData,1024>` vtable stored by `00845430`.
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0107_ed50;
-/// `operator new` / `operator delete`.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// The destructor `00845230` runs.
 const SCRAP_ARRAY_DESTRUCTOR: u32 = 0x0084_4ff0;
 /// Runs `0096a2d0` on `this + 8`.
 const PAIR_INITIALIZER: u32 = 0x007f_6900;
-/// Whether the array is full.
-const IS_FULL: u32 = 0x0043_8b90;
-/// The grown capacity.
-const GROWN_CAPACITY: u32 = 0x009a_3910;
-/// `(array, capacity, count)`: resize.
-const RESIZE: u32 = 0x006a_2770;
 
 // Typed from 00845230
 /// The scalar deleting destructor of the `BSScrapArray<OffsetData,1024>` vtable: runs the
@@ -38,7 +27,11 @@ const RESIZE: u32 = 0x006a_2770;
 pub fn fn_00845230(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(SCRAP_ARRAY_DESTRUCTOR, &args![this]);
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -47,7 +40,12 @@ pub fn fn_00845230(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// Allocates a 0x10-byte object and constructs it with `008452e0`; 0 if the allocation
 /// failed.
 pub fn fn_00845260(e: &mut Engine, _this: Ptr) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x10u32)
+    )
+    .addr();
     if block == 0 {
         return Ptr::new(0);
     }
@@ -74,16 +72,34 @@ pub fn fn_00845430(e: &mut Engine, this: Ptr) -> Ptr {
 /// Reserves one more element of a `BSSimpleArray` and returns its index.
 pub fn fn_00845460(e: &mut Engine, this: Ptr<BSSimpleArray>) -> u32 {
     let t = this.addr();
-    if e.call(IS_FULL, &args![this]).u8() != 0 {
+    if u8::from(typed_call!(
+        crate::scene::FAMILY,
+        0x0043_8b90,
+        crate::scene::helpers::array_is_full(e, crate::word_as(this))
+    )) != 0
+    {
         if e.get(this, BSSimpleArray::iReservedSize) == 0 {
             let capacity = 4u32;
             let block = e.vcall(t, 4, &args![capacity]).u32();
             e.set(this, BSSimpleArray::pBuffer, block);
             e.set(this, BSSimpleArray::iReservedSize, capacity);
         } else {
-            let capacity = e.call(GROWN_CAPACITY, &args![this]).u32();
+            let capacity = typed_call!(
+                crate::scene::FAMILY,
+                0x009a_3910,
+                crate::scene::helpers::array_next_capacity(e, crate::word_as(this))
+            );
             let count = e.get(this, BSSimpleArray::iSize);
-            e.call(RESIZE, &args![this, capacity, count]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_2770,
+                crate::pathing::pov_search::reserve_moved(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(capacity),
+                    crate::word_as(count)
+                )
+            );
             e.set(this, BSSimpleArray::iReservedSize, capacity);
         }
     }
@@ -103,7 +119,11 @@ pub fn fn_00845300(e: &mut Engine, _this: Ptr, array: Ptr, count: u32) {
             )
             .u32();
         if element != 0 {
-            e.call(ELEMENT_INITIALIZER, &args![element]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a2d0,
+                crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(element))
+            );
         }
     }
 }

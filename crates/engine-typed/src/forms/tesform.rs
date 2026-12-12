@@ -70,9 +70,7 @@ const MAP_CLEAR: u32 = 0x0043_8af0;
 const DATA_HANDLER_REMOVE_ID: u32 = 0x0046_96f0;
 const SAVE_LOAD_REMOVE_CHANGES: u32 = 0x0085_6c70;
 const SAVE_LOAD_REMOVE_FORM: u32 = 0x0085_a410;
-const BGS_REMOVE_CHANGES: u32 = 0x0084_a7c0;
 const BGS_ADD_CHANGE: u32 = 0x0084_a690;
-const BGS_CHANGE_SIBLING: u32 = 0x0084_a780;
 const FILE_START_FORM: u32 = 0x0047_2e60;
 const FILE_ADD_FORM: u32 = 0x0047_2fe0;
 const FILE_AFTER_START: u32 = 0x0047_3090;
@@ -90,8 +88,6 @@ const SAVE_LOAD_SAVE_DATA: u32 = 0x0085_79b0;
 const SAVE_LOAD_LOAD_DATA: u32 = 0x0085_79e0;
 const SAVE_LOAD_SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const SAVE_LOAD_LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
-const LOAD_BUFFER_READ: u32 = 0x0086_4980;
 /// The form-type table's name pointer of an entry (+4): what `00440e30` answers for a form.
 const FORM_ENUM_NAME: u32 = 4;
 /// The form's name key (JohnnyGuitar NVSE may replace it).
@@ -394,7 +390,15 @@ pub fn destructor(e: &mut Engine, this: u32) {
     }
     let bgs = e.mem.u32(BGS_SAVE_LOAD_GAME);
     if !is_temporary(e, this) && bgs != 0 {
-        e.call(BGS_REMOVE_CHANGES, &args![bgs, this]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_a7c0,
+            crate::save::game::bgssaveloadgame_remove_changes(
+                e,
+                crate::word_as(bgs),
+                crate::word_as(this)
+            )
+        );
     }
     let count = e.mem.u32(FORM_COUNT).wrapping_sub(1);
     e.mem.set_u32(FORM_COUNT, count);
@@ -643,7 +647,15 @@ pub fn set_temporary(e: &mut Engine, this: u32) {
     }
     let bgs = e.mem.u32(BGS_SAVE_LOAD_GAME);
     if bgs != 0 {
-        e.call(BGS_REMOVE_CHANGES, &args![bgs, this]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_a7c0,
+            crate::save::game::bgssaveloadgame_remove_changes(
+                e,
+                crate::word_as(bgs),
+                crate::word_as(this)
+            )
+        );
     }
     set_form_flag(e, this, FLAG_TEMPORARY, true);
 }
@@ -825,7 +837,16 @@ pub fn force_change(e: &mut Engine, this: u32, changes: u32) {
 /// [`add_change`].
 pub fn change_sibling(e: &mut Engine, this: u32, changes: u32) {
     let bgs = e.mem.u32(BGS_SAVE_LOAD_GAME);
-    e.call(BGS_CHANGE_SIBLING, &args![bgs, this, changes]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_a780,
+        crate::save::game::fn_0084a780(
+            e,
+            crate::word_as(bgs),
+            crate::word_as(this),
+            crate::word_as(changes)
+        )
+    );
 }
 
 // Typed from 00484bf0
@@ -915,9 +936,16 @@ pub fn load_numeric_id(e: &mut Engine, _this: u32, first: u32, second: u32) {
 /// The form's flags word (+8, 4 bytes) written to `buffer` when bit 0 of its save kind is set.
 pub fn write_flags(e: &mut Engine, this: u32, buffer: u32) {
     if buffer_saves_flags(e, buffer) {
-        e.call(
-            SAVE_BUFFER_WRITE,
-            &args![buffer, this.wrapping_add(8), 4u32, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(this.wrapping_add(8)),
+                4u32,
+                0u32
+            )
         );
     }
 }
@@ -930,7 +958,16 @@ pub fn read_flags(e: &mut Engine, this: u32, buffer: u32) {
         return;
     }
     let saved = e.with_stack(4, |e, word| {
-        e.call(LOAD_BUFFER_READ, &args![buffer, word, 4u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(word),
+                4u32
+            )
+        );
         e.mem.u32(word.addr())
     });
     let at = this.wrapping_add(8);

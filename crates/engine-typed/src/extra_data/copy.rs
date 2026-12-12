@@ -33,8 +33,6 @@ const NAME_COMPARE_LIST_FOR_CONTAINER: u32 = 0x0101_455c;
 const NAME_COMPARE_LIST: u32 = 0x0101_4588;
 /// The thread's word at +0x294 of the TLS block whose bit 2 `RemoveNonPersistentCellData` tests.
 const THREAD_FLAGS: u32 = 0x294;
-/// `Script`'s compiled result (`thiscall(script)`).
-const SCRIPT_GET_RESULT: u32 = 0x005a_bf60;
 /// JIP LN NVSE's keyed data (`ExtraJIP`), whose arm JIP writes into the jump table.
 const JIP_KEYED_DATA_TYPE: u8 = 0x27;
 
@@ -720,7 +718,7 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
                 )
             });
             let read = read_word(e, word);
-            e.call(0x0053_7e90, &args![object, read]);
+            typed_call!(crate::save::FAMILY, 0x0053_7e90, crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(e, crate::word_as(object), crate::word_as(read)));
             typed_call!(
                 FAMILY,
                 0x0042_0fd0,
@@ -1119,7 +1117,12 @@ pub fn copy_list_for_reference(e: &mut Engine, this: u32, source: u32, moved: bo
                 };
                 super::list_add(e, this, created);
                 let script = typed_call!(FAMILY, 0x0041_8800, access::script(e, source));
-                let compiled = e.call(SCRIPT_GET_RESULT, &args![script]).u32();
+                let compiled = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_bf60,
+                    crate::scripts::tesscript::fn_005abf60(e, crate::word_as(script))
+                )
+                .addr();
                 typed_call!(
                     FAMILY,
                     0x0041_9f80,

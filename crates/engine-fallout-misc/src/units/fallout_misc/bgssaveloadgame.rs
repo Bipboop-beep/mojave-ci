@@ -869,7 +869,7 @@ pub fn bgssaveloadgame_create(e: &mut Engine) {
 pub fn fn_00847500(e: &mut Engine) {
     let game: Ptr = Ptr::new(e.global::<u32>(SAVE_LOAD_GAME));
     if !game.is_null() {
-        fn_00847540(e, game, 1);
+        e.call(0x0084_7540, &engine_core::args![game, 1u32]);
     }
     e.set_global(SAVE_LOAD_GAME, 0u32);
 }
@@ -878,7 +878,7 @@ pub fn fn_00847500(e: &mut Engine) {
 /// Scalar deleting destructor of `BGSSaveLoadGame`: runs `008471f0`, then
 /// deletes the block when `flags & 1`. Returns `this`.
 pub fn fn_00847540(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_008471f0(e, this.cast());
+    e.call(0x0084_71f0, &engine_core::args![this.cast::<()>()]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1019,14 +1019,14 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, fil
     let minor_slot = e.mem.alloc(4);
     e.mem.set_u8(minor_slot, minor_version);
     e.call(SAVE_DATA_TO_FILE, &args![file, minor_slot, 1u32]);
-    bgssaveloadgame_save_plugin_list(e, this, file);
+    e.call(0x0084_7590, &engine_core::args![this, file]);
     let header_position = e.call(FILE_GET_POSITION, &args![file]).u32();
     let header: Ptr<SaveBodyHeader> = Ptr::new(e.mem.alloc(0x6e));
-    fn_00847d50(e, header.cast());
+    e.call(0x0084_7d50, &engine_core::args![header.cast::<()>()]);
     e.call(FILE_WRITE, &args![file, header, 0x6eu32]);
     let forms_position = e.call(FILE_GET_POSITION, &args![file]).u32();
     e.set(header, SaveBodyHeader::iFormsPosition, forms_position);
-    let first_block = fn_00847d70(e, file);
+    let first_block = e.call(0x0084_7d70, &engine_core::args![file]).u32();
     e.set(header, SaveBodyHeader::iFirstBlockSize, first_block);
     let after_first_block = e.call(FILE_GET_POSITION, &args![file]).u32();
     e.set(
@@ -1091,11 +1091,13 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, fil
         let header_flags = e
             .call(FORM_BUFFER_HEADER_FLAGS, &args![buffer, word_slot])
             .u32();
-        fn_00847cd0(
-            e,
-            Ptr::new(header_flags),
-            Ptr::new(old_flags_slot),
-            value_flags,
+        e.call(
+            0x0084_7cd0,
+            &engine_core::args![
+                Ptr::<()>::new(header_flags),
+                Ptr::<()>::new(old_flags_slot),
+                value_flags
+            ],
         );
         if read_word(e, old_flags_slot) != 0 {
             let map = e.get(this, BGSSaveLoadGame::pChangesMap);
@@ -1107,7 +1109,14 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, fil
             .call(FORM_BUFFER_HEADER_FLAGS, &args![buffer, word_slot])
             .u32();
         let header_flags = read_word(e, header_flags);
-        fn_00847cd0(e, Ptr::new(value), Ptr::new(known_flags_slot), header_flags);
+        e.call(
+            0x0084_7cd0,
+            &engine_core::args![
+                Ptr::<()>::new(value),
+                Ptr::<()>::new(known_flags_slot),
+                header_flags
+            ],
+        );
         if read_word(e, known_flags_slot) != 0 {
             let map = e.get(this, BGSSaveLoadGame::pChangesMap);
             let flags = e.mem.u32(known_flags_slot);
@@ -1133,7 +1142,7 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, fil
         SaveBodyHeader::iBeforeSecondBlockPosition,
         before_second_block,
     );
-    let second_block = fn_00847d90(e, file);
+    let second_block = e.call(0x0084_7d90, &engine_core::args![file]).u32();
     e.set(header, SaveBodyHeader::iSecondBlockSize, second_block);
     let maps_position = e.call(FILE_GET_POSITION, &args![file]).u32();
     e.set(header, SaveBodyHeader::iFormIDMapsPosition, maps_position);
@@ -1298,20 +1307,20 @@ fn load_game_body(
         LOAD_DATA_FROM_FILE,
         &args![file, this.byte_add(0x248), 1u32],
     );
-    let plugins_found = bgssaveloadgame_load_plugin_list(e, this, file);
+    let plugins_found = e.call(0x0084_7660, &engine_core::args![this, file]).bool();
     if !plugins_found && !quiet {
         let history = e.get(this, BGSSaveLoadGame::pHistory);
         if !history.is_null() {
-            fn_00847450(e, history, 1);
+            e.call(0x0084_7450, &engine_core::args![history, 1u32]);
         }
         e.set(this, BGSSaveLoadGame::pHistory, previous_history);
         e.set(this, BGSSaveLoadGame::cCurrentMinorVersion, 0xff);
-        fn_00848e40(e, 1);
+        e.call(0x0084_8e40, &engine_core::args![1u8]);
         return false;
     }
 
     if !previous_history.is_null() {
-        fn_00847450(e, previous_history, 1);
+        e.call(0x0084_7450, &engine_core::args![previous_history, 1u32]);
     }
     let references_map = e.get(this, BGSSaveLoadGame::pReferencesMap);
     e.call(REFERENCES_MAP_RESET, &args![references_map]);
@@ -1321,9 +1330,9 @@ fn load_game_body(
     e.call(MANAGER_START_LOAD, &args![manager]);
     let io_manager = e.global::<u32>(IO_MANAGER);
     e.call(IO_MANAGER_PAUSE, &args![io_manager]);
-    fn_00848ca0(e, this, true);
-    fn_00848e10(e, Ptr::new(player));
-    fn_00847d50(e, header.cast());
+    e.call(0x0084_8ca0, &engine_core::args![this, true]);
+    e.call(0x0084_8e10, &engine_core::args![Ptr::<()>::new(player)]);
+    e.call(0x0084_7d50, &engine_core::args![header.cast::<()>()]);
     e.call(FILE_READ, &args![file, header, 0x6eu32]);
     let forms_position = e.call(FILE_GET_POSITION, &args![file]).u32();
     let maps_position = e.get(header, SaveBodyHeader::iFormIDMapsPosition);
@@ -1344,7 +1353,7 @@ fn load_game_body(
     let history = e.get(this, BGSSaveLoadGame::pHistory);
     e.call(HISTORY_ADD_HISTORY, &args![history, previous_history]);
     if !previous_history.is_null() {
-        fn_00847450(e, previous_history, 1);
+        e.call(0x0084_7450, &engine_core::args![previous_history, 1u32]);
     }
 
     e.call(FILE_SEEK_SET, &args![file, forms_position]);
@@ -1355,7 +1364,10 @@ fn load_game_body(
     let new_map = new_and_construct(e, 0x10, CHANGES_MAP_CONSTRUCT, &[]);
     e.set(this, BGSSaveLoadGame::pChangesMap, new_map);
     e.call(GLOBAL_DATA_RESET, &args![0u32]);
-    fn_00848df0(e, Ptr::new(data_handler), 1);
+    e.call(
+        0x0084_8df0,
+        &engine_core::args![Ptr::<()>::new(data_handler), 1u8],
+    );
     let first_block = e.get(header, SaveBodyHeader::iFirstBlockSize);
     e.call(LOAD_GLOBAL_BLOCK, &args![file, first_block]);
     let new_map = e.get(this, BGSSaveLoadGame::pChangesMap);
@@ -1446,7 +1458,7 @@ fn load_game_body(
                             saved_type,
                         );
                     }
-                    fn_00848d90(e, buffer.cast(), true);
+                    e.call(0x0084_8d90, &engine_core::args![buffer.cast::<()>(), true]);
                 }
             } else {
                 e.vcall(form, FORM_SLOT_REVERT, &args![buffer]);
@@ -1489,12 +1501,18 @@ fn load_game_body(
         index += 1;
     }
 
-    fn_00848e70(e, this, new_map, previous_form_id_map);
+    e.call(
+        0x0084_8e70,
+        &engine_core::args![this, new_map, previous_form_id_map],
+    );
     e.call(AFTER_LOAD_FINISH, &args![]);
     if !previous_form_id_map.is_null() {
-        fn_008473c0(e, previous_form_id_map, 1);
+        e.call(0x0084_73c0, &engine_core::args![previous_form_id_map, 1u32]);
     }
-    fn_00848df0(e, Ptr::new(data_handler), 0);
+    e.call(
+        0x0084_8df0,
+        &engine_core::args![Ptr::<()>::new(data_handler), 0u8],
+    );
     e.call(GAME_AFTER_LOAD_PASS, &args![this]);
     e.call(FILE_SEEK_SET, &args![file, before_forms_position]);
 
@@ -1503,7 +1521,9 @@ fn load_game_body(
     while index < e.get(header, SaveBodyHeader::iFormCount) {
         let element = e.call(ARRAY_ELEMENT_ADDRESS, &args![array, index]).u32();
         let buffer = Ptr::new(e.mem.u32(element));
-        if fn_00848dd0(e, buffer.cast()) {
+        if e.call(0x0084_8dd0, &engine_core::args![buffer.cast::<()>()])
+            .bool()
+        {
             let form_id = e.call(BUFFER_FORM_ID, &args![buffer]).u32();
             let map = e.get(this, BGSSaveLoadGame::pChangesMap);
             e.call(CHANGES_MAP_REMOVE, &args![map, form_id]);
@@ -1554,13 +1574,13 @@ fn load_game_body(
             let loaded = e
                 .call(LOAD_FORM_BUFFER_LOAD_DATA, &args![buffer, file])
                 .i32();
-            if loaded < 0 || fn_00848cf0(e, this) {
+            if loaded < 0 || e.call(0x0084_8cf0, &engine_core::args![this]).bool() {
                 e.call(LOAD_FORM_BUFFER_SKIP_DATA, &args![buffer, file, 0u32]);
                 drop_form_buffer(e, array, index, buffer, zero_slot);
                 e.call(ARRAY_CLEAR, &args![array, 1u32]);
                 e.vcall(player, PLAYER_SLOT_RESET, &args![0u32]);
                 e.call(GAME_SET_FLAG_ONE, &args![this, 1u32]);
-                fn_00848ca0(e, this, false);
+                e.call(0x0084_8ca0, &engine_core::args![this, false]);
                 return false;
             }
             let word_ptr = e
@@ -1569,21 +1589,21 @@ fn load_game_body(
             let header_flags = e.mem.u32(word_ptr);
             e.call(LOAD_INITIAL_DATA, &args![buffer, form, header_flags]);
             let loaded_form = e.vcall(buffer.addr(), BUFFER_SLOT_GET_FORM, &args![]).u32();
-            if loaded_form != 0 && !fn_00848cf0(e, this) {
+            if loaded_form != 0 && !e.call(0x0084_8cf0, &engine_core::args![this]).bool() {
                 e.call(FORM_MARK_LOADED, &args![form, 1u32]);
                 e.vcall(form, FORM_SLOT_LOAD, &args![buffer]);
             }
         }
-        bgsloadgamebuffer_delete_buffer(e, buffer.cast());
+        e.call(0x0084_8d50, &engine_core::args![buffer.cast::<()>()]);
         index += 1;
     }
 
     let trailer_offset = e.get(header, SaveBodyHeader::iTrailerOffset);
     e.call(FILE_SEEK_CURRENT, &args![file, trailer_offset]);
-    fn_00848d10(e);
+    e.call(0x0084_8d10, &[]);
     // By address: the half-loaded actor row (crates/host) wraps the second pass.
     e.call(0x0084_92b0, &args![this, 1u32]);
-    fn_00848d30(e);
+    e.call(0x0084_8d30, &[]);
     let second_block = e.get(header, SaveBodyHeader::iSecondBlockSize);
     e.call(LOAD_GLOBAL_BLOCK, &args![file, second_block]);
     e.set(this, BGSSaveLoadGame::cCurrentMinorVersion, 0xff);
@@ -1599,7 +1619,7 @@ fn load_game_body(
     );
     e.call(GAME_SET_FLAG_ONE, &args![this, 1u32]);
     fn_00867a20_calendar(e);
-    fn_00848ca0(e, this, false);
+    e.call(0x0084_8ca0, &engine_core::args![this, false]);
     true
 }
 
@@ -1769,7 +1789,10 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, changes_map: Ptr,
             e.call(LOAD_FORM_BUFFER_SET_FORM, &args![buffer, form]);
             let stored_flags = e.mem.u32(value);
             e.call(LOAD_FORM_BUFFER_SET_OLD_FLAGS, &args![buffer, stored_flags]);
-            fn_00849240(e, Ptr::new(buffer), true);
+            e.call(
+                0x0084_9240,
+                &engine_core::args![Ptr::<()>::new(buffer), true],
+            );
             e.vcall(form, FORM_SLOT_REVERT, &args![buffer]);
             let form_type = e.call(FORM_GET_TYPE, &args![form]).u32();
             let none = change_flags(e, 0);
@@ -1803,7 +1826,12 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, changes_map: Ptr,
             e.mem.set_u32(entry_word_slot, stored_buffer);
             if read_word(e, entry_word_slot) != 0 {
                 let stored_flags = e.mem.u32(value);
-                let inner = fn_00849220(e, Ptr::new(entry_word_slot));
+                let inner = e
+                    .call(
+                        0x0084_9220,
+                        &engine_core::args![Ptr::<()>::new(entry_word_slot)],
+                    )
+                    .u32();
                 let kind = e
                     .call(INITIAL_DATA_KIND, &args![key, inner, stored_flags])
                     .u32();
@@ -1812,7 +1840,10 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, changes_map: Ptr,
                     e.set(this, BGSSaveLoadGame::pFormIDMap, form_id_map);
                     let current = e.get(this, BGSSaveLoadGame::pChangesMap);
                     e.call(CHANGES_MAP_GET_ENTRY, &args![current, entry_out_slot, key]);
-                    fn_00849280(e, Ptr::new(initial_data));
+                    e.call(
+                        0x0084_9280,
+                        &engine_core::args![Ptr::<()>::new(initial_data)],
+                    );
                     let advanced = e
                         .call(UNLOADED_FORM_BUFFER_ADVANCED, &args![entry_out_slot])
                         .u32();
@@ -1901,11 +1932,11 @@ pub fn fn_00849280(e: &mut Engine, this: Ptr) -> Ptr {
 /// flushed.
 pub fn fn_008492b0(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, full: bool) {
     let array = this.byte_add(0x24);
-    fn_00849540(e, this, true);
+    e.call(0x0084_9540, &engine_core::args![this, true]);
     if full {
         // 008492cb: the I/O manager word is loaded here, after `00849540`.
         let io_manager = e.global::<u32>(IO_MANAGER);
-        fn_008495b0(e, Ptr::new(io_manager));
+        e.call(0x0084_95b0, &engine_core::args![Ptr::<()>::new(io_manager)]);
     }
     let mut index = 0u32;
     while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array)) {
@@ -1952,7 +1983,9 @@ pub fn fn_008492b0(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, full: bool) {
             let form = e.vcall(buffer, BUFFER_SLOT_GET_FORM, &args![]).u32();
             if form != 0 {
                 e.vcall(form, FORM_SLOT_FINISH_LOAD_GAME, &args![buffer]);
-                if fn_00849590(e, Ptr::new(buffer)) {
+                if e.call(0x0084_9590, &engine_core::args![Ptr::<()>::new(buffer)])
+                    .bool()
+                {
                     let reference = e.vcall(buffer, BUFFER_SLOT_GET_REFERENCE, &args![]).u32();
                     let flags = change_flags(e, 8);
                     e.call(GAME_ADD_CHANGE, &args![this, reference, flags, 1u32]);
@@ -1962,7 +1995,10 @@ pub fn fn_008492b0(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, full: bool) {
                     {
                         e.vcall(reference, REFERENCE_SLOT_RELEASE, &args![]);
                     }
-                    bgssaveloadgame_unload_form(e, this, Ptr::new(reference), true);
+                    e.call(
+                        0x0084_9730,
+                        &engine_core::args![this, Ptr::<()>::new(reference), true],
+                    );
                     let cell = e.call(REFERENCE_PARENT_CELL, &args![reference]).u32();
                     if cell != 0 {
                         e.call(CELL_REMOVE_REFERENCE, &args![cell, reference]);
@@ -1978,7 +2014,7 @@ pub fn fn_008492b0(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, full: bool) {
     e.call(ARRAY_CLEAR, &args![array, 1u32]);
     let changed_id_map = e.get(this, BGSSaveLoadGame::pChangedFormIDMap);
     e.call(CHANGED_FORM_ID_MAP_FLUSH, &args![changed_id_map]);
-    fn_00849540(e, this, false);
+    e.call(0x0084_9540, &engine_core::args![this, false]);
 }
 
 // Translated from 00849540 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2021,7 +2057,9 @@ pub fn bgssaveloadgame_load_form(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, for
     if entry == 0 || read_word(e, entry + 4) == 0 {
         return;
     }
-    let stored_type = fn_00849220(e, Ptr::new(entry + 4));
+    let stored_type = e
+        .call(0x0084_9220, &engine_core::args![Ptr::<()>::new(entry + 4)])
+        .u32();
     if e.call(FORM_GET_TYPE, &args![form]).u32() != stored_type {
         warn_type_mismatch(
             e,
@@ -2049,7 +2087,10 @@ pub fn bgssaveloadgame_load_form(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, for
     let header_flags = e.mem.u32(entry);
     e.call(LOAD_INITIAL_DATA, &args![load_buffer, form, header_flags]);
     e.vcall(form.addr(), FORM_SLOT_LOAD, &args![load_buffer]);
-    bgsloadgamebuffer_delete_buffer(e, Ptr::new(load_buffer));
+    e.call(
+        0x0084_8d50,
+        &engine_core::args![Ptr::<()>::new(load_buffer)],
+    );
     let slot = e.mem.alloc(4);
     e.mem.set_u32(slot, load_buffer);
     e.call(ARRAY_ADD, &args![this.byte_add(0x24), slot]);
@@ -2166,7 +2207,14 @@ fn unload_form_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, form: Ptr, force
         .call(FORM_BUFFER_HEADER_FLAGS, &args![buffer, word_slot])
         .u32();
     let header_flags = read_word(e, header_flags);
-    fn_00847cd0(e, Ptr::new(entry), Ptr::new(flags_slot), header_flags);
+    e.call(
+        0x0084_7cd0,
+        &engine_core::args![
+            Ptr::<()>::new(entry),
+            Ptr::<()>::new(flags_slot),
+            header_flags
+        ],
+    );
     if read_word(e, flags_slot) != 0 {
         let map = e.get(this, BGSSaveLoadGame::pChangesMap);
         let flags = e.mem.u32(flags_slot);
@@ -2192,9 +2240,12 @@ fn unload_form_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, form: Ptr, force
         let world_space = e.call(REFERENCE_WORLD_SPACE, &args![form]).u32();
         if cell != 0 && e.call(CELL_FLAG_ZERO_TEST, &args![cell]).bool() {
             let cell_word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, cell));
-            fn_00849a70(e, references_map, cell_word, form_id);
+            e.call(
+                0x0084_9a70,
+                &engine_core::args![references_map, cell_word, form_id],
+            );
             if kind == 6 {
-                fn_00849a50(e, references_map, form_id);
+                e.call(0x0084_9a50, &engine_core::args![references_map, form_id]);
             }
         } else if world_space != 0 {
             let place = e.vcall(form.addr(), REFERENCE_SLOT_PLACE, &args![]).u32();
@@ -2205,7 +2256,7 @@ fn unload_form_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, form: Ptr, force
                 &args![references_map, world_word, form_id, place],
             );
             if kind == 6 {
-                fn_00849a50(e, references_map, form_id);
+                e.call(0x0084_9a50, &engine_core::args![references_map, form_id]);
             }
         } else {
             let name = e.vcall(form.addr(), FORM_SLOT_NAME, &args![]).u32();
@@ -2269,7 +2320,7 @@ pub fn bgssaveloadgame_load_cell(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, cel
     if e.call(GAME_LOADING_FLAG_TEST, &args![this]).bool() {
         return;
     }
-    bgssaveloadgame_load_form(e, this, cell);
+    e.call(0x0084_95d0, &engine_core::args![this, cell]);
     e.with_stack(0x34, |e, pending| {
         e.call(RECONSTRUCT_FORMS_CONSTRUCT, &args![pending]);
         let references = e.get(this, BGSSaveLoadGame::pReferencesMap);
@@ -2277,13 +2328,18 @@ pub fn bgssaveloadgame_load_cell(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, cel
             REFERENCES_MAP_LOAD_FOR_CELL,
             &args![references, cell, pending],
         );
-        fn_00849c00(e, this, true); // 00849b7f: ECX = this
+        e.call(0x0084_9c00, &engine_core::args![this, true]); // 00849b7f: ECX = this
         e.call(RECONSTRUCT_FINISH_A, &args![pending]);
-        fn_00849c00(e, this, false); // 00849b91: ECX = this
-        let count = fn_00849c80(e, pending);
+        e.call(0x0084_9c00, &engine_core::args![this, false]); // 00849b91: ECX = this
+        let count = e.call(0x0084_9c80, &engine_core::args![pending]).u32();
         for index in 0..count {
-            let reference = fn_00849ca0(e, pending, index);
-            bgssaveloadgame_load_form(e, this, Ptr::new(reference));
+            let reference = e
+                .call(0x0084_9ca0, &engine_core::args![pending, index])
+                .u32();
+            e.call(
+                0x0084_95d0,
+                &engine_core::args![this, Ptr::<()>::new(reference)],
+            );
         }
         e.call(RECONSTRUCT_DESTRUCT, &args![pending]);
     });
@@ -2318,7 +2374,8 @@ pub fn fn_00849ca0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// `00849ce0` on the references map (`[+0x10]`).
 pub fn fn_00849cc0(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, id: u32) -> bool {
     let references = e.get(this, BGSSaveLoadGame::pReferencesMap);
-    fn_00849ce0(e, references, id)
+    e.call(0x0084_9ce0, &engine_core::args![references, id])
+        .bool()
 }
 
 // Translated from 00849ce0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2404,7 +2461,7 @@ fn check_initial_data_body(
         .call(INITIAL_DATA_KIND, &args![id, form_type, header_flags])
         .u32();
     if kind == 5 || kind == 6 {
-        fn_00849280(e, Ptr::new(init));
+        e.call(0x0084_9280, &engine_core::args![Ptr::<()>::new(init)]);
         result = e
             .call(LOAD_INITIAL_DATA_FROM_FILE, &args![file, kind, init])
             .u32();
@@ -2424,7 +2481,7 @@ fn check_initial_data_body(
                 }
             }
             if mismatch {
-                bgssaveloadgame_clear_form(e, this, Ptr::new(form));
+                e.call(0x0084_a880, &engine_core::args![this, Ptr::<()>::new(form)]);
                 e.call(LOAD_FORM_BUFFER_SET_FORM, &args![buffer, 0u32]);
                 let none = change_flags(e, 0);
                 e.call(LOAD_FORM_BUFFER_SET_OLD_FLAGS, &args![buffer, none]);
@@ -2450,7 +2507,7 @@ fn check_initial_data_body(
                         &args![combined, old_flags, header_flags, form_type, 1u32],
                     );
                     if read_word(e, combined) != 0 {
-                        bgssaveloadgame_delete_form(e, this, Ptr::new(form));
+                        e.call(0x0084_a9f0, &engine_core::args![this, Ptr::<()>::new(form)]);
                         form = 0;
                         let none = change_flags(e, 0);
                         e.call(LOAD_FORM_BUFFER_SET_OLD_FLAGS, &args![buffer, none]);
@@ -2460,7 +2517,10 @@ fn check_initial_data_body(
                 if form != 0 {
                     e.call(LOAD_FORM_BUFFER_SET_FORM, &args![buffer, form]);
                 } else {
-                    fn_00848d90(e, Ptr::new(buffer.addr()), true);
+                    e.call(
+                        0x0084_8d90,
+                        &engine_core::args![Ptr::<()>::new(buffer.addr()), true],
+                    );
                 }
             } else if kind == 6 && form == 0 {
                 // 00849f21: the slots are not cleared again, so `0084e6a0`
@@ -2483,7 +2543,10 @@ fn check_initial_data_body(
                     );
                 }
                 e.call(LOAD_FORM_BUFFER_SET_LOADED, &args![buffer, 1u32]);
-                fn_0084a360(e, Ptr::new(buffer.addr()), true);
+                e.call(
+                    0x0084_a360,
+                    &engine_core::args![Ptr::<()>::new(buffer.addr()), true],
+                );
             }
             return result;
         }
@@ -2495,9 +2558,9 @@ fn check_initial_data_body(
         let references = e.get(this, BGSSaveLoadGame::pReferencesMap);
         let first_word = e.mem.u32(init);
         if cell != 0 && e.call(CELL_FLAG_ZERO_TEST, &args![cell]).bool() {
-            fn_00849a70(e, references, first_word, id);
+            e.call(0x0084_9a70, &engine_core::args![references, first_word, id]);
             if kind == 6 {
-                fn_00849a50(e, references, id);
+                e.call(0x0084_9a50, &engine_core::args![references, id]);
             }
         } else if e.mem.u32(world_slot) != 0 {
             e.call(
@@ -2505,7 +2568,7 @@ fn check_initial_data_body(
                 &args![references, first_word, id, init + 0x14],
             );
             if kind == 6 {
-                fn_00849a50(e, references, id);
+                e.call(0x0084_9a50, &engine_core::args![references, id]);
             }
         } else {
             let name = if kind == 5 { TEXT_CREATED } else { TEXT_MOVED };
@@ -2513,7 +2576,10 @@ fn check_initial_data_body(
                 SAVE_GAME_WARNING,
                 &args![MISSING_PLACE_WARNING, first_word, name],
             );
-            fn_00848d90(e, Ptr::new(buffer.addr()), true);
+            e.call(
+                0x0084_8d90,
+                &engine_core::args![Ptr::<()>::new(buffer.addr()), true],
+            );
         }
         if owner != 0 {
             let parent = e.call(REFERENCE_PARENT_CELL, &args![owner]).u32();
@@ -2521,7 +2587,7 @@ fn check_initial_data_body(
                 let parent = e.call(REFERENCE_PARENT_CELL, &args![owner]).u32();
                 e.call(CELL_REMOVE_REFERENCE, &args![parent, owner]);
             }
-            bgssaveloadgame_delete_form(e, this, Ptr::new(form));
+            e.call(0x0084_a9f0, &engine_core::args![this, Ptr::<()>::new(form)]);
             e.call(LOAD_FORM_BUFFER_SET_FORM, &args![buffer, 0u32]);
         }
         return result;
@@ -2540,7 +2606,10 @@ fn check_initial_data_body(
             let second_init = frame + CHECK_SECOND_INITIAL_DATA;
             let saved_map = e.get(this, BGSSaveLoadGame::pFormIDMap);
             e.set(this, BGSSaveLoadGame::pFormIDMap, id_map);
-            fn_00849280(e, Ptr::new(second_init));
+            e.call(
+                0x0084_9280,
+                &engine_core::args![Ptr::<()>::new(second_init)],
+            );
             let advanced = e
                 .call(UNLOADED_FORM_BUFFER_ADVANCED, &args![entry_slot])
                 .u32();
@@ -2565,7 +2634,10 @@ fn check_initial_data_body(
                     &args![reconstruct, cell, id, 0u32],
                 );
                 e.call(LOAD_FORM_BUFFER_SET_LOADED, &args![buffer, 1u32]);
-                fn_0084a360(e, Ptr::new(buffer.addr()), true);
+                e.call(
+                    0x0084_a360,
+                    &engine_core::args![Ptr::<()>::new(buffer.addr()), true],
+                );
             }
             e.set(this, BGSSaveLoadGame::pFormIDMap, saved_map);
         }
@@ -2610,7 +2682,7 @@ fn check_initial_data_body(
             }
         }
         if remove {
-            bgssaveloadgame_delete_form(e, this, Ptr::new(form));
+            e.call(0x0084_a9f0, &engine_core::args![this, Ptr::<()>::new(form)]);
             e.call(LOAD_FORM_BUFFER_SET_FORM, &args![buffer, 0u32]);
             let none = change_flags(e, 0);
             e.call(LOAD_FORM_BUFFER_SET_OLD_FLAGS, &args![buffer, none]);
@@ -2663,7 +2735,7 @@ pub fn bgssaveloadgame_handle_unrevertible_changes(
                 if read_word(e, flag_slot.addr()) == 0
                     && e.vcall(form, FORM_SLOT_IS_ACTOR, &args![]).bool()
                 {
-                    bgssaveloadgame_queue_init_package_locations(e, this, Ptr::new(form));
+                    e.call(0x0084_a520, &engine_core::args![this, Ptr::<()>::new(form)]);
                 }
             } else if !delete_unpersistent || e.call(REFERENCE_IS_PERSISTENT, &args![form]).bool() {
                 let name = if e.call(FORM_NAME_LENGTH, &args![form]).u32() != 0 {
@@ -2680,7 +2752,7 @@ pub fn bgssaveloadgame_handle_unrevertible_changes(
                     &args![REVERT_LOCATION_WARNING, name, id, type_name, flags_now],
                 );
             } else {
-                bgssaveloadgame_delete_form(e, this, Ptr::new(form));
+                e.call(0x0084_a9f0, &engine_core::args![this, Ptr::<()>::new(form)]);
                 e.mem.set_u32(form_slot.addr(), 0);
             }
         }
@@ -2821,7 +2893,7 @@ pub fn fn_0084a740(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, form: Ptr) -> boo
 /// When changes to `form` are recorded (`0084a740`), clears `flags` from its
 /// entry in the changes map (`00845a80`).
 pub fn fn_0084a780(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, form: Ptr, flags: u32) {
-    if fn_0084a740(e, this, form) {
+    if e.call(0x0084_a740, &engine_core::args![this, form]).bool() {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
         let changes = e.get(this, BGSSaveLoadGame::pChangesMap);
         e.call(CHANGES_MAP_CLEAR_FLAGS, &args![changes, id, flags]);
@@ -2861,11 +2933,14 @@ pub fn bgssaveloadgame_queue_sub_buffer(
 /// the global data is reset (`0084c270(1)`), `00848e70(0, 0)` runs, the package
 /// locations are initialised (`0084a5b0`) and the load flag is cleared.
 pub fn fn_0084a840(e: &mut Engine, this: Ptr<BGSSaveLoadGame>) {
-    fn_00848ca0(e, this, true);
+    e.call(0x0084_8ca0, &engine_core::args![this, true]);
     e.call(GLOBAL_DATA_RESET, &args![1u32]);
-    fn_00848e70(e, this, Ptr::NULL, Ptr::NULL);
-    fn_0084a5b0(e, this);
-    fn_00848ca0(e, this, false);
+    e.call(
+        0x0084_8e70,
+        &engine_core::args![this, Ptr::<()>::NULL, Ptr::<()>::NULL],
+    );
+    e.call(0x0084_a5b0, &engine_core::args![this]);
+    e.call(0x0084_8ca0, &engine_core::args![this, false]);
 }
 
 // Translated from 0084a880 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2879,7 +2954,9 @@ pub fn bgssaveloadgame_clear_form(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, fo
     }
     let form_type = e.call(FORM_GET_TYPE, &args![form]).u32();
     match form_type {
-        0x3a..=0x40 | 0x49 | 0x69 => bgssaveloadgame_delete_form(e, this, form),
+        0x3a..=0x40 | 0x49 | 0x69 => {
+            e.call(0x0084_a9f0, &engine_core::args![this, form]);
+        }
         0x04 | 0x11 | 0x12 | 0x2a | 0x2b | 0x39 | 0x42 | 0x43 => renumber_form(e, form),
         _ => {
             let type_name = e.call(TYPE_NAME_FOR, &args![form_type & 0xff]).u32();
@@ -2907,7 +2984,7 @@ fn renumber_form(e: &mut Engine, form: Ptr) {
 /// id (null when there is none).
 pub fn bgssaveloadgame_clear_form_id(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, id: u32) {
     let form: Ptr = e.call(LOOKUP_FORM, &args![id]).ptr();
-    bgssaveloadgame_clear_form(e, this, form);
+    e.call(0x0084_a880, &engine_core::args![this, form]);
 }
 
 // Translated from 0084a9f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2997,7 +3074,10 @@ pub fn bgssaveloadgame_save_game_warning_function(
 pub fn bgssaveloadgame_cleanup_expired_data(e: &mut Engine, this: Ptr<BGSSaveLoadGame>) {
     let saved_flag = e.call(SET_THREAD_FLAG, &args![this, 0u32]).u8();
     e.with_stack(0x10, |e, queue| {
-        fn_0084b4e0(e, Ptr::new(queue.addr()), 0x25);
+        e.call(
+            0x0084_b4e0,
+            &engine_core::args![Ptr::<()>::new(queue.addr()), 0x25u32],
+        );
         e.with_stack(0xa0, |e, frame| {
             cleanup_expired_data_body(e, this, queue.addr(), frame.addr());
         });
@@ -3065,7 +3145,10 @@ fn cleanup_expired_data_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, queue: 
         let mut x = 0x7fff_ffffu32;
         let mut y = 0x7fff_ffffu32;
         if read_word(e, entry + 4) != 0 {
-            if fn_00849220(e, Ptr::new(entry + 4)) == 0x39 {
+            if e.call(0x0084_9220, &engine_core::args![Ptr::<()>::new(entry + 4)])
+                .u32()
+                == 0x39
+            {
                 let flags = e.mem.u32(entry);
                 let kind = e.call(INITIAL_DATA_KIND, &args![key, 0x39u32, flags]).u32();
                 if kind != 0 {
@@ -3127,7 +3210,9 @@ fn cleanup_expired_data_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, queue: 
         let mut reference = 0u32;
         let form_type;
         if read_word(e, entry + 4) != 0 {
-            form_type = fn_00849220(e, Ptr::new(entry + 4));
+            form_type = e
+                .call(0x0084_9220, &engine_core::args![Ptr::<()>::new(entry + 4)])
+                .u32();
         } else {
             let form = e.call(LOOKUP_FORM, &args![key]).u32();
             if form != 0 {
@@ -3151,7 +3236,7 @@ fn cleanup_expired_data_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, queue: 
                     .call(INITIAL_DATA_KIND, &args![key, form_type, flags])
                     .u32();
                 if kind != 0 {
-                    fn_00849280(e, Ptr::new(init));
+                    e.call(0x0084_9280, &engine_core::args![Ptr::<()>::new(init)]);
                     let advanced = e
                         .call(UNLOADED_FORM_BUFFER_ADVANCED, &args![entry + 4])
                         .u32();
@@ -3194,7 +3279,10 @@ fn cleanup_expired_data_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, queue: 
                     .call(INITIAL_DATA_KIND, &args![key, form_type, flags])
                     .u32();
                 let second_init = frame + CLEANUP_SECOND_INITIAL_DATA;
-                fn_00849280(e, Ptr::new(second_init));
+                e.call(
+                    0x0084_9280,
+                    &engine_core::args![Ptr::<()>::new(second_init)],
+                );
                 let references_map = e.get(this, BGSSaveLoadGame::pReferencesMap);
                 if read_word(e, entry + 4) != 0 && kind == 6 {
                     let advanced = e
@@ -3204,7 +3292,7 @@ fn cleanup_expired_data_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, queue: 
                         LOAD_INITIAL_DATA_STRUCT,
                         &args![advanced, kind, second_init],
                     );
-                    fn_0084b470(e, references_map, key);
+                    e.call(0x0084_b470, &engine_core::args![references_map, key]);
                     let cell_id = e.mem.u32(second_init);
                     let cell = e.call(LOOKUP_FORM, &args![cell_id]).u32();
                     if cell != 0 && e.call(FORM_GET_TYPE, &args![cell]).u32() == 0x41 {
@@ -3213,7 +3301,10 @@ fn cleanup_expired_data_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, queue: 
                             &args![references_map, cell_id, key, second_init + 0x14],
                         );
                     } else {
-                        fn_0084b490(e, references_map, cell_id, key);
+                        e.call(
+                            0x0084_b490,
+                            &engine_core::args![references_map, cell_id, key],
+                        );
                     }
                 }
                 if e.call(FLAGS_EQUAL, &args![entry, 4u32]).bool() {
@@ -3237,7 +3328,9 @@ fn cleanup_expired_data_body(e: &mut Engine, this: Ptr<BGSSaveLoadGame>, queue: 
                             .wrapping_add(value_size)
                             .wrapping_add(after_header);
                         let old_buffer = read_word(e, entry + 4);
-                        let flag = fn_0084b450(e, Ptr::new(entry + 4));
+                        let flag = e
+                            .call(0x0084_b450, &engine_core::args![Ptr::<()>::new(entry + 4)])
+                            .u8();
                         let total = e.call(UNLOADED_FORM_BUFFER_SIZE, &args![entry + 4]).u32();
                         let remaining = total
                             .wrapping_sub(header_size)
@@ -3300,7 +3393,7 @@ pub fn fn_0084b490(e: &mut Engine, this: Ptr, a: u32, b: u32) {
 /// (`this`, bucket count): the base constructor `0084b650`, then its own
 /// vtable.
 pub fn fn_0084b4b0(e: &mut Engine, this: Ptr<NiTPointerMap>, size: u32) -> Ptr<NiTPointerMap> {
-    fn_0084b650(e, this, size);
+    e.call(0x0084_b650, &engine_core::args![this, size]);
     e.mem.set_u32(this.addr(), PACKAGE_LOCATION_MAP_VTABLE);
     this
 }
@@ -3494,7 +3587,7 @@ pub fn fn_0084b990(e: &mut Engine, _this: Ptr, item: u32, key_low: u32, key_high
 pub fn fn_0084b9c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), EXPIRY_QUEUE_VTABLE);
     e.call(MAP_CLEAR_ITEMS, &args![this]);
-    fn_0084ba20(e, this);
+    e.call(0x0084_ba20, &engine_core::args![this]);
 }
 
 // Translated from 0084ba20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3511,7 +3604,8 @@ pub fn fn_0084ba20(e: &mut Engine, this: Ptr) {
 /// `NiTMap<__int64,int>::NewItem` (Xbox PDB): a new item from the allocator
 /// member at +0xc (`0084bb30`).
 pub fn fn_0084ba50(e: &mut Engine, this: Ptr) -> u32 {
-    fn_0084bb30(e, this.byte_add(0xc))
+    e.call(0x0084_bb30, &engine_core::args![this.byte_add(0xc)])
+        .u32()
 }
 
 // Translated from 0084ba70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3543,7 +3637,7 @@ pub fn fn_0084bad0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// destructor` (Xbox PDB): the base destructor body `0084ba20`, then the
 /// block is freed when bit 0 of `flags` is set.
 pub fn fn_0084bb00(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0084ba20(e, this);
+    e.call(0x0084_ba20, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

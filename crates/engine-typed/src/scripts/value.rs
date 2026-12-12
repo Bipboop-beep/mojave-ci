@@ -23,11 +23,8 @@ const TLS_LAST_REF_SCRIPT: u32 = 0x288;
 
 /// The script's referenced-object list (`Script`'s +0x44 list, by address).
 const SCRIPT_REF_OBJECT_LIST: u32 = 0x005d_43c0;
-const GET_NUMERIC_ID_FROM_DOUBLE: u32 = 0x005a_cc90;
-const PUT_NUMERIC_ID_IN_DOUBLE: u32 = 0x005a_cc70;
 const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
-const QUEST_SCRIPT_LOCALS: u32 = 0x0059_e300;
 const EXTRA_LIST_REFERENCE_POINTER: u32 = 0x0041_c8d0;
 const INVENTORY_ITEM_OF: u32 = 0x0057_6260;
 const ITEM_SCRIPT_LOCALS: u32 = 0x004b_dea0;
@@ -66,7 +63,7 @@ fn form_type(e: &mut Engine, form: u32) -> u32 {
 }
 
 #[inline]
-fn form_id_of(e: &mut Engine, form: u32) -> u32 {
+pub(super) fn form_id_of(e: &mut Engine, form: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
 }
 
@@ -180,9 +177,14 @@ pub fn referenced_object(e: &mut Engine, this: Ptr, index: u32, locals: u32) -> 
         let id = e.with_stack(12, |e, buffer| {
             e.mem.set_f64(buffer.addr(), value);
             e.mem.set_u32(buffer.addr() + 8, 0);
-            e.call(
-                GET_NUMERIC_ID_FROM_DOUBLE,
-                &args![buffer.addr() + 8, buffer],
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_cc90,
+                crate::scripts::tesscript::fn_005acc90(
+                    e,
+                    crate::word_as(buffer.addr() + 8),
+                    crate::word_as(buffer)
+                )
             );
             e.mem.u32(buffer.addr() + 8)
         });
@@ -267,7 +269,15 @@ pub fn read_operand(
                 let id = form_id_of(e, form);
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), id);
-                    e.call(PUT_NUMERIC_ID_IN_DOUBLE, &args![slot, out]);
+                    typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005a_cc70,
+                        crate::scripts::tesscript::script_put_numeric_id_in_double(
+                            e,
+                            crate::word_as(slot),
+                            crate::word_as(out)
+                        )
+                    );
                 });
                 return true;
             }
@@ -279,7 +289,11 @@ pub fn read_operand(
                     0
                 };
                 if quest != 0 {
-                    locals_to_use = e.call(QUEST_SCRIPT_LOCALS, &args![quest]).u32();
+                    locals_to_use = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x0059_e300,
+                        crate::scripts::conditions::fn_0059e300(e, crate::word_as(quest))
+                    );
                 } else {
                     let holder = if form != 0 && is_scripted_reference_type(form_type(e, form)) {
                         form

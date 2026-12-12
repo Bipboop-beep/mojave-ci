@@ -26,9 +26,6 @@ const FRAME_TIMER: u32 = 0x011f_6394;
 /// The game calendar and its getters: `GetHour` (`00867da0`), the year (`00867c60`), `GetMonth`
 /// (`00867d20`) by address, `GetDay` (`00867d60`) the AI family's.
 const CALENDAR: u32 = 0x011d_e7b8;
-const CALENDAR_HOUR: u32 = 0x0086_7da0;
-const CALENDAR_YEAR: u32 = 0x0086_7c60;
-const CALENDAR_MONTH: u32 = 0x0086_7d20;
 /// Where the update publishes them: the hour (a float), the year, the month and the day (a byte).
 const GAME_HOUR: u32 = 0x011e_0358;
 const GAME_YEAR: u32 = 0x011e_035c;
@@ -131,11 +128,25 @@ fn update_body(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     count_down(e, base.wrapping_add(ACTION_COMMENT_TIMER));
     count_down(e, base.wrapping_add(KNOCK_COMMENT_TIMER));
-    let hour = e.call(CALENDAR_HOUR, &args![CALENDAR]).f32();
+    let hour = typed_call!(
+        crate::save::FAMILY,
+        0x0086_7da0,
+        crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+    );
     e.mem.set_u32(GAME_HOUR, hour.to_bits());
-    let year = e.call(CALENDAR_YEAR, &args![CALENDAR]).u32();
+    let year = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::save::FAMILY,
+        0x0086_7c60,
+        crate::save::calendar::fn_00867c60(e, crate::word_as(CALENDAR))
+    ))
+    .u32();
     e.mem.set_u32(GAME_YEAR, year);
-    let month = e.call(CALENDAR_MONTH, &args![CALENDAR]).u32();
+    let month = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::save::FAMILY,
+        0x0086_7d20,
+        crate::save::calendar::calendar_get_month(e, crate::word_as(CALENDAR))
+    ))
+    .u32();
     e.mem.set_u32(GAME_MONTH, month);
     let day = typed_call!(
         ai::FAMILY,
@@ -149,7 +160,17 @@ fn update_body(e: &mut Engine, this: Ptr) {
     let player = Ptr::new(e.mem.u32(PLAYER));
     let first = first_action_object(e, player);
     let second = first_action_kind(e, player);
-    e.call(0x0097_7cb0, &args![base, second, first, 0u32]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0097_7cb0,
+        crate::ai::process_lists::fn_00977cb0(
+            e,
+            crate::word_as(base),
+            crate::word_as(second),
+            crate::word_as(first),
+            0u8
+        )
+    );
     run_queued_list(e);
     if e.mem.u32(SETTING + 4) == 1 {
         e.call(0x0047_72f0, &[]);

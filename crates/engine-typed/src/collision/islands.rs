@@ -21,9 +21,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// The body array's constructor and destructor (`thiscall(array)`), by address.
-const ARRAY_CONSTRUCT: u32 = 0x0062_99a0;
-const ARRAY_DESTRUCT: u32 = 0x0062_9b40;
 /// `bhkRagdollController::GetRBForBones` (`thiscall(controller, array)`) and
 /// `bhkUtilFunctions::GatherRigidBodies` (`cdecl(node, array)`), by address.
 const GET_RB_FOR_BONES: u32 = 0x00c7_be20;
@@ -76,7 +73,11 @@ pub fn consolidate_sim_islands(e: &mut Engine, reference: Ptr) {
         return;
     }
     e.with_stack(12, |e, bodies| {
-        e.call(ARRAY_CONSTRUCT, &args![bodies]);
+        typed_call!(
+            crate::env::FAMILY,
+            0x0062_99a0,
+            crate::env::loadedareabound::fn_006299a0(e, crate::word_as(bodies))
+        );
         let controller = e.mem.u32(reference.addr() + RAGDOLL_CONTROLLER);
         if controller != 0 {
             e.call(GET_RB_FOR_BONES, &args![controller, bodies]);
@@ -114,6 +115,10 @@ pub fn consolidate_sim_islands(e: &mut Engine, reference: Ptr) {
                 );
             }
         }
-        e.call(ARRAY_DESTRUCT, &args![bodies]);
+        typed_call!(
+            crate::env::FAMILY,
+            0x0062_9b40,
+            crate::env::loadedareabound::fn_00629b40(e, crate::word_as(bodies))
+        );
     });
 }

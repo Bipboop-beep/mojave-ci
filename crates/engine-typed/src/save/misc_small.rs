@@ -11,7 +11,7 @@
 //! pointer work only: every function is exact.
 
 use super::FAMILY;
-use super::{global_data, refs, savegame_buffer};
+use super::{refs, savegame_buffer};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
@@ -103,9 +103,11 @@ pub fn fn_008659a0(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0084e320
 /// The word at the address `006a7ad0` answers for `index`.
 pub fn fn_0084e320(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    /// `006a7ad0` (`thiscall`, one word): the address of an element.
-    const ELEMENT_ADDRESS: u32 = 0x006a_7ad0;
-    let address = e.call(ELEMENT_ADDRESS, &args![this, index]).u32();
+    let address = typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7ad0,
+        crate::pathing::search::element(e, crate::word_as(this), crate::word_as(index))
+    );
     e.mem.u32(address)
 }
 
@@ -115,13 +117,21 @@ pub fn fn_0084e320(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 pub fn fn_008467b0(e: &mut Engine, this: Ptr) -> u32 {
     /// The save/load manager pointer.
     const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
-    /// `00850760` (`thiscall`, `RET 0x10`).
-    const MANAGER_CALL: u32 = 0x0085_0760;
     let first = e.mem.u32(this.addr());
     let second = e.mem.u32(this.addr().wrapping_add(0x34));
     let manager = e.global::<u32>(SAVE_LOAD_MANAGER);
-    e.call(MANAGER_CALL, &args![manager, first, second, 0u32, 0u32])
-        .u32()
+    u32::from(typed_call!(
+        crate::save::FAMILY,
+        0x0085_0760,
+        crate::save::manager_ops::fn_00850760(
+            e,
+            crate::word_as(manager),
+            crate::word_as(first),
+            crate::word_as(second),
+            0u8,
+            0u8
+        )
+    ))
 }
 
 // Typed from 008661e0
@@ -134,28 +144,44 @@ pub fn checked_move_bytes(e: &mut Engine, destination: Ptr, capacity: u32, sourc
 /// Grows a save buffer by 0x10000 bytes; the mode callback's low byte suppresses the
 /// allocation and the copy.
 pub fn grow_save_buffer(e: &mut Engine, this: Ptr) {
-    /// The manager's mode query (`thiscall`, a bool in AL).
-    const SIMULATED: u32 = 0x0042_4940;
-    /// The game's `operator new` and `operator delete`.
-    const OPERATOR_NEW: u32 = 0x0040_1000;
-    const OPERATOR_DELETE: u32 = 0x0040_1030;
-    /// `memcpy` (destination, source, count).
-    const MEMCPY: u32 = 0x0040_1460;
     let base = this.addr();
     let old_buffer = e.mem.u32(base.wrapping_add(4));
     let old_size = e.mem.u32(base.wrapping_add(8));
     e.mem
         .set_u32(base.wrapping_add(8), old_size.wrapping_add(0x10000));
     let state = e.mem.u32(0x011d_e134);
-    if e.call(SIMULATED, &args![state]).u8() == 0 {
+    if typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_4940,
+        crate::extra_data::classes::byte_at_c(e, crate::word_as(state))
+    ) == 0
+    {
         let size = e.mem.u32(base.wrapping_add(8));
-        let buffer = e.call(OPERATOR_NEW, &args![size]).u32();
+        let buffer = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, crate::word_as(size))
+        )
+        .addr();
         e.mem.set_u32(base.wrapping_add(4), buffer);
         if old_buffer != 0 {
             let destination = e.mem.u32(base.wrapping_add(4));
-            e.call(MEMCPY, &args![destination, old_buffer, old_size]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(destination),
+                    crate::word_as(old_buffer),
+                    crate::word_as(old_size)
+                )
+            );
         }
-        e.call(OPERATOR_DELETE, &args![old_buffer]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(old_buffer))
+        );
     }
 }
 
@@ -164,33 +190,52 @@ pub fn grow_save_buffer(e: &mut Engine, this: Ptr) {
 /// `011f6118`, then `00aa2020` and vtable slot +4 of `BSSystemUtility::QInstance()` with
 /// three zero words.
 pub fn fn_00866690(e: &mut Engine, _unused_this: Ptr) {
-    /// `operator new(size)`.
-    const OPERATOR_NEW: u32 = 0x0040_1000;
-    /// The 4-byte object's constructor.
-    const INNER_CONSTRUCT: u32 = 0x00aa_2230;
-    /// The 8-byte holder's constructor.
-    const HOLDER_CONSTRUCT: u32 = 0x00aa_21d0;
     /// The global the holder is stored in.
     const HOLDER_GLOBAL: u32 = 0x011f_6118;
-    /// The next start-up step.
-    const NEXT_STEP: u32 = 0x00aa_2020;
-    /// `BSSystemUtility::QInstance`.
-    const SYSTEM_UTILITY_INSTANCE: u32 = 0x00af_2640;
-    let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 8u32)
+    )
+    .addr();
     let holder = if block == 0 {
         0
     } else {
-        let inner_block = e.call(OPERATOR_NEW, &args![4u32]).u32();
+        let inner_block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 4u32)
+        )
+        .addr();
         let inner = if inner_block == 0 {
             0
         } else {
-            e.call(INNER_CONSTRUCT, &args![inner_block]).u32()
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_2230,
+                crate::crt::ni_alloc::construct_allocator(e, crate::word_as(inner_block))
+            )
+            .addr()
         };
-        e.call(HOLDER_CONSTRUCT, &args![block, inner]).u32()
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_21d0,
+            crate::crt::ni_alloc::construct_holder(e, crate::word_as(block), crate::word_as(inner))
+        )
+        .addr()
     };
     e.set_global(HOLDER_GLOBAL, holder);
-    e.call(NEXT_STEP, &[]);
-    let utility = e.call(SYSTEM_UTILITY_INSTANCE, &[]).u32();
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_2020,
+        crate::crt::ni_alloc::initialize_allocator(e)
+    );
+    let utility = typed_call!(
+        crate::crt::FAMILY,
+        0x00af_2640,
+        crate::crt::platform::system_utility(e)
+    )
+    .addr();
     e.vcall(utility, 4, &args![0u32, 0u32, 0u32]);
 }
 
@@ -198,12 +243,19 @@ pub fn fn_00866690(e: &mut Engine, _unused_this: Ptr) {
 /// Constructs both form id maps, clears the current index and reserves the null form id's
 /// index. Answers `this`.
 pub fn construct_form_id_registry(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
-    /// The map's constructor (`thiscall`: map, buckets).
-    const MAP_CONSTRUCT: u32 = 0x006e_2080;
-    e.call(MAP_CONSTRUCT, &args![this, buckets]);
-    e.call(
-        MAP_CONSTRUCT,
-        &args![this.addr().wrapping_add(0x10), buckets],
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_2080,
+        crate::pathing::los_map::construct(e, crate::word_as(this), crate::word_as(buckets))
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_2080,
+        crate::pathing::los_map::construct(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x10)),
+            crate::word_as(buckets)
+        )
     );
     e.mem.set_u32(this.addr().wrapping_add(0x20), 0);
     typed_call!(FAMILY, 0x0084_6c90, refs::get_or_add_index(e, this, 0));
@@ -216,12 +268,18 @@ pub fn construct_form_id_registry(e: &mut Engine, this: Ptr, buckets: u32) -> Pt
 pub fn fn_00846be0(e: &mut Engine, this: Ptr) {
     /// `00438af0` (`thiscall`): empties a map.
     const EMPTY_MAP: u32 = 0x0043_8af0;
-    /// `006e2150` (`thiscall`): a map's destructor.
-    const MAP_DESTRUCTOR: u32 = 0x006e_2150;
     e.call(EMPTY_MAP, &args![this]);
     e.call(EMPTY_MAP, &args![this.addr().wrapping_add(0x10)]);
-    e.call(MAP_DESTRUCTOR, &args![this.addr().wrapping_add(0x10)]);
-    e.call(MAP_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_2150,
+        crate::pathing::los_map::ni_t_map_dtor(e, crate::word_as(this.addr().wrapping_add(0x10)))
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_2150,
+        crate::pathing::los_map::ni_t_map_dtor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0084bb50
@@ -229,8 +287,6 @@ pub fn fn_00846be0(e: &mut Engine, this: Ptr) {
 /// buffer, the index and the buffer go to the file and the buffer's position is reset.
 /// Answers how many blocks were saved.
 pub fn fn_0084bb50(e: &mut Engine, file: Ptr, first: u32, end: u32) -> u32 {
-    /// `SaveGameDataToFileFunction` (file, source, size).
-    const SAVE_DATA_TO_FILE: u32 = 0x0084_5d00;
     /// Size of a `BGSSaveGameBuffer`.
     const SAVE_GAME_BUFFER_SIZE: u32 = 0x14;
     e.with_stack(8 + SAVE_GAME_BUFFER_SIZE, |e, frame| {
@@ -245,9 +301,26 @@ pub fn fn_0084bb50(e: &mut Engine, file: Ptr, first: u32, end: u32) -> u32 {
         e.mem.set_u32(index, first);
         while e.mem.u32(index) < end {
             let current = e.mem.u32(index);
-            let saved_block = e.call(0x0084_bcd0, &args![current, buffer]).bool();
+            let saved_block = typed_call!(
+                crate::save::FAMILY,
+                0x0084_bcd0,
+                crate::save::global_data::bgs_save_load_global_data_save_global_data(
+                    e,
+                    crate::word_as(current),
+                    crate::word_as(buffer)
+                )
+            );
             if saved_block {
-                e.call(SAVE_DATA_TO_FILE, &args![file, index, 4u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_5d00,
+                    crate::save::defines::save_game_data_to_file_function(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(index),
+                        4u32
+                    )
+                );
                 typed_call!(
                     FAMILY,
                     0x0086_5c40,
@@ -274,32 +347,50 @@ pub fn fn_0084bb50(e: &mut Engine, file: Ptr, first: u32, end: u32) -> u32 {
 /// 0x47 bit 0x40000000. Stores it over `*this` and answers whether it is not 0 or the id was
 /// high.
 pub fn fn_00840f70(e: &mut Engine, this: Ptr, form: Ptr) -> bool {
-    /// The form's type byte.
-    const FORM_TYPE: u32 = 0x0040_1170;
     /// Clears a word, ORs bits into it.
     const WORD_CLEAR: u32 = 0x0044_dee0;
-    const WORD_SET_BITS: u32 = 0x0084_1100;
-    /// Whether any of the bits is set.
-    const ANY_BITS: u32 = 0x0042_80f0;
     /// The data handler and its form id test.
     const DATA_HANDLER: u32 = 0x011c_3f2c;
-    const IS_HIGH_FORM_ID: u32 = 0x0046_9860;
     /// Whether the form's cell is loaded.
     const REFERENCE_CELL_LOADED: u32 = 0x0057_b790;
-    let form_type = e.call(FORM_TYPE, &args![form]).u32();
+    let form_type = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ));
     e.with_stack(4, |e, word| {
         e.call(WORD_CLEAR, &args![word]);
         let mut high_id = false;
         let copy_bits = |e: &mut Engine, bits: u32| {
-            if e.call(ANY_BITS, &args![this, bits]).bool() {
-                e.call(WORD_SET_BITS, &args![word, bits]);
+            if typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_80f0,
+                crate::extra_data::classes::has_any(e, crate::word_as(this), crate::word_as(bits))
+            ) {
+                typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0084_1100,
+                    crate::game_update::changes::or_bits(
+                        e,
+                        crate::word_as(word),
+                        crate::word_as(bits)
+                    )
+                );
             }
         };
         match form_type.wrapping_sub(0x3a) {
             0..=6 | 0x2f => {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
                 let handler: u32 = e.global(DATA_HANDLER);
-                if e.call(IS_HIGH_FORM_ID, &args![handler, id]).bool() {
+                if typed_call!(
+                    crate::save::FAMILY,
+                    0x0046_9860,
+                    crate::save::refs::is_created_id(
+                        e,
+                        crate::word_as(handler),
+                        crate::word_as(id)
+                    )
+                ) {
                     high_id = true;
                 }
                 if e.call(REFERENCE_CELL_LOADED, &args![form]).bool() {

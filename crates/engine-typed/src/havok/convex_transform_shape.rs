@@ -16,17 +16,16 @@
 //! [`x87_quiet`] / [`x87_quiet_bits`]; the `MULPS` lane keeps the destination operand's NaN
 //! first, then the source's.
 
+use super::bhk_constraint::enter_scope;
+use super::bhk_constraint::leave_scope;
+use super::convex_list_shape::increment_count;
+use super::convex_shape::cinfo_of;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-/// `operator new` (`00aa13e0`, cdecl, size), the pooled allocator at `011f6238` and its
-/// allocate method `(size)` (`00aa3e40`), and the base constructor (`00c87c30`).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
@@ -50,15 +49,10 @@ const ENDIAN: u32 = 0x00c8_c020;
 /// Two unnamed cdecl helpers: `(out, matrix)` writes 36 bytes (nine floats) for the 4x4
 /// matrix (`00624b10`), and `(out, source)` writes 12 bytes (three floats, `00458620`).
 const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
-const COPY_POINT: u32 = 0x0045_8620;
 /// The Havok transform shape constructor `(child, transform, 1)` (`00d5d7a0`) and
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const HK_TRANSFORM_CONSTRUCT: u32 = 0x00d5_d7a0;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// The display node: constructor `(0)` (`00a5ecb0`, `this` is the 0xAC-byte block), the fixed
-/// string maker (`00a5b690`) and `SetName` (`00a5b950`, takes the address of the fixed
-/// string).
-const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const SET_NAME: u32 = 0x00a5_b950;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
@@ -92,21 +86,10 @@ const DEFAULT_RADIUS: u32 = 0x010c_72bc;
 const POSITION_NAME: u32 = 0x010c_6050;
 const ROTATION_NAME: u32 = 0x010c_604c;
 
-fn increment_count(e: &mut Engine, counter: u32) {
-    let value = e.global::<u32>(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
 /// Copies `len` bytes.
-fn copy_bytes(e: &mut Engine, to: u32, from: u32, len: u32) {
+pub(super) fn copy_bytes(e: &mut Engine, to: u32, from: u32, len: u32) {
     let data = e.mem.bytes(from, len);
     e.mem.write(to, &data);
-}
-
-/// The Cinfo of `this`: virtual slot `0xB4` fills a flag byte and answers it.
-fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
-    e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]))
-        .u32()
 }
 
 /// The wrapped child's Havok object: `this`, its Havok shape (`+8`), the child wrapper
@@ -142,7 +125,7 @@ fn transform_of(e: &Engine, this: Ptr) -> u32 {
 
 /// One lane of `MULPS dest, source`: a NaN in the destination operand wins (quieted), then a
 /// NaN in the source operand, otherwise the product.
-fn mulps_lane(dest: u32, source: u32) -> u32 {
+pub(super) fn mulps_lane(dest: u32, source: u32) -> u32 {
     let quiet_bit = 0x0040_0000;
     if f32::from_bits(dest).is_nan() {
         dest | quiet_bit
@@ -167,26 +150,15 @@ fn swap_transform(e: &mut Engine, cinfo: u32) {
 /// stores the size in the 16-bit word at block `+4`.
 #[allow(clippy::cast_possible_truncation)] // The exe stores the size's low 16 bits.
 fn allocate_havok(e: &mut Engine, size: u32) -> u32 {
-    const MEMORY_ROUTER: u32 = 0x00c8_5750;
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![size]).u32();
     e.mem.set_u16(block + 4, size as u16);
     block
-}
-
-/// Raises the per-thread allocation word to 0x10 and answers the old value.
-fn enter_scope(e: &mut Engine) -> u32 {
-    let word = e.tls() + SCOPE_WORD;
-    let old = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    old
-}
-
-/// Puts the per-thread allocation word back.
-fn leave_scope(e: &mut Engine, old: u32) {
-    let word = e.tls() + SCOPE_WORD;
-    e.mem.set_u32(word, old);
 }
 
 /// Appends `text` to the viewer-string list: grows it by its grow-by (`0096ad30`) when the
@@ -194,7 +166,6 @@ fn leave_scope(e: &mut Engine, old: u32) {
 /// (`0096ae90`).
 fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     const STRINGS_GROW: u32 = 0x0096_ad30;
-    const STRINGS_SET_AT: u32 = 0x0096_ae90;
     let index = u32::from(e.mem.u16(list + 0xa));
     let capacity = u32::from(e.mem.u16(list + 8));
     if index >= capacity {
@@ -203,7 +174,16 @@ fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     }
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), text);
-        e.call(STRINGS_SET_AT, &args![list, index, value]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(list),
+                crate::word_as(index),
+                crate::word_as(value)
+            )
+        );
     });
 }
 
@@ -281,7 +261,11 @@ pub fn bhk_convex_transform_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u
 /// Allocates a 0x14-byte block (`operator new`) and constructs a `bhkConvexTransformShape`
 /// in it with `00cce990`. Answers the object, or 0 when the allocation fails.
 pub fn fn_00ccea70(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -559,10 +543,27 @@ pub fn bhk_convex_transform_shape_build_display_geometry(
         let translation = matrix + 0x64;
         copy_bytes(e, matrix, source, 0x40);
         e.call(MATRIX_TO_ROTATION, &args![rotation, matrix]);
-        e.call(COPY_POINT, &args![translation, matrix + 0x30]);
-        let block = e.call(OPERATOR_NEW, &args![0xacu32]).u32();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(translation),
+                crate::word_as(matrix + 0x30)
+            )
+        );
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0xacu32)
+        );
         let node = if block != 0 {
-            e.call(NODE_CONSTRUCT, &args![block, 0u32]).u32()
+            typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_ecb0,
+                crate::scene::node::node_new(e, crate::word_as(block), 0u32)
+            )
+            .addr()
         } else {
             0
         };
@@ -608,7 +609,15 @@ pub fn bhk_convex_transform_shape_get_viewer_strings(e: &mut Engine, this: Ptr, 
         let rotation = local.addr();
         let translation = rotation + 0x24;
         e.call(MATRIX_TO_ROTATION, &args![rotation, source]);
-        e.call(COPY_POINT, &args![translation, source + 0x30]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(translation),
+                crate::word_as(source + 0x30)
+            )
+        );
         let text = e
             .call(POINT3_VIEWER_STRING, &args![translation, POSITION_NAME])
             .u32();
@@ -634,14 +643,17 @@ pub fn bhk_convex_transform_shape_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const SIZED_DELETE: u32 = 0x00aa_1460;
     typed_call!(
         FAMILY,
         0x00cc_e900,
         bhk_convex_transform_shape_destructor(e, this)
     );
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x14u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x14u32)
+        );
     }
     this
 }

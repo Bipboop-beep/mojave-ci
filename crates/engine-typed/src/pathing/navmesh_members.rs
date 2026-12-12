@@ -27,12 +27,9 @@ const TRIANGLE_INIT: u32 = 0x0064_4400;
 const EDGE_INFO_INIT: u32 = 0x0069_23f0;
 const DOOR_INIT: u32 = 0x0069_2520;
 const OBSTACLES_INIT: u32 = 0x0082_2860;
-/// The appends' grow and construct-element callees.
-const VERTEX_GROW: u32 = 0x0097_8bc0;
 const VERTEX_CONSTRUCT: u32 = 0x0069_b9d0;
 const TRIANGLE_GROW: u32 = 0x006f_31f0;
 const TRIANGLE_CONSTRUCT: u32 = 0x0064_4490;
-const EDGE_INFO_GROW: u32 = 0x0097_8bc0;
 const EDGE_INFO_CONSTRUCT: u32 = 0x0069_2320;
 const EDGE_INFO_COPY_CONSTRUCT: u32 = 0x0069_1c60;
 const AVOID_NODE_GROW: u32 = 0x0069_25b0;
@@ -180,7 +177,11 @@ pub fn vertex_array_drop(e: &mut Engine, this: Ptr<SimpleArray>) {
 /// Appends a copy of the 12-byte vertex at `value` (`thiscall(array, value) -> u32`): the next
 /// index (`00978bc0`), the element constructed (`0069b9d0`), then the three words copied.
 pub fn vertex_array_add(e: &mut Engine, this: Ptr<SimpleArray>, value: Ptr) -> u32 {
-    let index = e.call(VERTEX_GROW, &args![this]).u32();
+    let index = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_8bc0,
+        crate::ai::process_lists::fn_00978bc0(e, crate::word_as(this))
+    );
     let buffer = e.get(this, SimpleArray::data);
     let element = index.wrapping_mul(12).wrapping_add(buffer);
     e.call(VERTEX_CONSTRUCT, &args![this, element, 1u32]);
@@ -239,7 +240,11 @@ pub fn edge_info_array_drop(e: &mut Engine, this: Ptr<SimpleArray>) {
 /// next index (`00978bc0`), the element constructed (`00692320`), then copy-constructed from
 /// `value` (`00691c60`).
 pub fn edge_info_array_add(e: &mut Engine, this: Ptr<SimpleArray>, value: Ptr) -> u32 {
-    let index = e.call(EDGE_INFO_GROW, &args![this]).u32();
+    let index = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_8bc0,
+        crate::ai::process_lists::fn_00978bc0(e, crate::word_as(this))
+    );
     let buffer = e.get(this, SimpleArray::data);
     let element = index.wrapping_mul(12).wrapping_add(buffer);
     e.call(EDGE_INFO_CONSTRUCT, &args![this, element, 1u32]);

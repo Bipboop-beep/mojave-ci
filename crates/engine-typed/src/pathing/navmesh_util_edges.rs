@@ -24,8 +24,6 @@ const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const ELEMENT_16_CONSTRUCTOR: u32 = 0x006d_5320;
 /// The `TES` instance pointer (`TES::GetNavMeshInfoMap` is called on it).
 const TES_INSTANCE: u32 = 0x011d_ea10;
-/// `TES::GetNavMeshInfoMap`.
-const GET_NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 /// The heap.
 const HEAP_ALLOCATE: u32 = 0x0040_1000;
 /// The navmesh map's pause (`006986d0` calls it with the info and the mesh).
@@ -209,7 +207,12 @@ pub fn fn_006985c0(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_006986d0(e: &mut Engine, this: Ptr) -> bool {
     let allocator_state = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let tes = e.global::<Ptr>(TES_INSTANCE);
-    let map: Ptr = e.call(GET_NAV_MESH_INFO_MAP, &args![tes]).ptr();
+    let map: Ptr = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_af00,
+        crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+    ))
+    .ptr();
     let info: Ptr = Ptr::new(typed_call!(
         FAMILY,
         0x0069_3d70,
@@ -232,7 +235,12 @@ pub fn fn_006986d0(e: &mut Engine, this: Ptr) -> bool {
         e.call(INFO_TEARDOWN, &args![this, created]);
         e.call(CELL_REGISTER, &args![created, this]);
         let tes = e.global::<Ptr>(TES_INSTANCE);
-        let map: Ptr = e.call(GET_NAV_MESH_INFO_MAP, &args![tes]).ptr();
+        let map: Ptr = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_af00,
+            crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+        ))
+        .ptr();
         e.call(MAP_INSERT, &args![map, created]);
         true
     } else {

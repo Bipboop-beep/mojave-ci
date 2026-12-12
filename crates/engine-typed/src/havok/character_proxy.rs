@@ -14,18 +14,12 @@
 //! [`Threads::Both`] as the family. **Floats.** The up vector is moved word by word; no
 //! arithmetic is done here.
 
+use super::actions::enter_scope;
 use engine_core::ptr::Ptr;
 use engine_core::{args, layout, typed_call, Engine};
 
 use super::FAMILY;
 
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-/// `hkMemoryRouter` lookup (`00c85750`, a family member): its `+0x10` is the allocator whose
-/// slot `+4` allocates, `+8` frees `(pointer, size)` and `+0x10` frees `(pointer, bytes)`.
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-/// `hkpCharacterProxy`'s `m_shapePhantom` getter (`00cac980`, a family member).
-const GET_SHAPE_PHANTOM: u32 = 0x00ca_c980;
 /// `hkpCharacterProxy::getPosition` (`00cac910`) and `getLinearVelocity` (`00cac950`),
 /// both return a pointer to a vector.
 const GET_POSITION: u32 = 0x00ca_c910;
@@ -61,15 +55,8 @@ const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `NiGetViewerString` (`00a7d330`, cdecl) and `NiPoint3::GetViewerString` (`00a59af0`).
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
-/// Copies a vector into a `NiPoint3` (`00458620`, cdecl `(destination, source)`).
-const COPY_POINT: u32 = 0x0045_8620;
 /// The viewer-string array's grow (`0096ad30`) and set-at (`0096ae90`) methods.
 const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
-/// `bhkCharacterProxy`'s constructor (`00c6ce80`) and the construction-info constructor
-/// (`00c6cde0`), both family members.
-const CHARACTER_PROXY_CONSTRUCT: u32 = 0x00c6_ce80;
-const CINFO_CONSTRUCT: u32 = 0x00c6_cde0;
 /// The `NiRTTI` global whose viewer string heads the proxy's list, the three name
 /// strings and the default vector used when there is no Havok proxy.
 const PROXY_RTTI: u32 = 0x0126_8344;
@@ -92,8 +79,6 @@ const PROXY_SIZE: u32 = 0xd0;
 /// `bhkCharacterProxy`'s allocation size (`0x3e0`) and the cinfo's (`0x80`).
 const CHARACTER_PROXY_SIZE: u32 = 0x3e0;
 const CINFO_SIZE: u32 = 0x80;
-/// The game heap's allocator (`00aa13e0`, cdecl).
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 /// Float constants of the proxy's default up vector: `0.0` and `1.0`.
 const ZERO: u32 = 0x0101_1d78;
 const ONE: u32 = 0x0101_2068;
@@ -136,16 +121,8 @@ layout! {
     }
 }
 
-/// Sets the allocation-scope word to 0x10 and returns its address and old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
 /// The Havok allocator of the current memory router (`router + 0x10`).
-fn allocator(e: &mut Engine) -> u32 {
+pub(super) fn allocator(e: &mut Engine) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, super::agents::memory_router(e));
     e.mem.u32(router + 0x10)
 }
@@ -160,10 +137,6 @@ fn shape_phantom(e: &mut Engine, hk_object: u32) -> u32 {
 }
 
 // Typed from 00cabec0
-/// Constructor of `ahkpCharacterProxy` (Xbox PDB class, RTTI of vtable `010c83e8`
-/// confirmed; the function has no PDB name): runs the `hkpCharacterProxy` base
-/// constructor with the cinfo, installs the three vtables, clears the owner at `+0xC0`
-/// and sets `m_up` to `(0, 0, 1, 0)` from the exe's `0.0` and `1.0`. Returns `this`.
 pub fn ahkp_character_proxy_construct(
     e: &mut Engine,
     this: Ptr<AhkpCharacterProxy>,
@@ -268,9 +241,6 @@ pub fn bhk_character_proxy_save_binary(e: &mut Engine, this: Ptr<BhkCharacterPro
 }
 
 // Typed from 00cac120
-/// Scalar deleting destructor of `ahkpCharacterProxy` (first slot of its vtable): the
-/// `hkpCharacterProxy` destructor, then, when bit 0 of `flags` is set, frees the block with
-/// the size kept in `m_memSizeAndFlags` through the allocator's slot `8`. Returns `this`.
 pub fn ahkp_character_proxy_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<AhkpCharacterProxy>,
@@ -286,10 +256,6 @@ pub fn ahkp_character_proxy_scalar_deleting_destructor(
 }
 
 // Typed from 00cac150
-/// Detaches the `hkpCharacterProxy` `this` from everything it listens to: removes its entity
-/// listener (`this + 8`) from every body in `m_bodies` and its phantom listener
-/// (`this + 0xC`) from every phantom in `m_phantoms`, then empties both arrays. The
-/// allocation-scope word is 0x10 meanwhile.
 pub fn fn_00cac150(e: &mut Engine, this: Ptr<AhkpCharacterProxy>) {
     let (word, saved) = enter_scope(e);
     let mut index = 0;
@@ -324,7 +290,11 @@ pub fn bhk_character_proxy_create_clone(
     let (word, saved) = enter_scope(e);
     let mut clone = 0;
     e.call(SERIALIZABLE_CLONE_LOCK, &args![]);
-    let block = e.call(HEAP_ALLOCATE, &args![CHARACTER_PROXY_SIZE]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(CHARACTER_PROXY_SIZE))
+    );
     if block != 0 {
         clone = typed_call!(
             FAMILY,
@@ -375,9 +345,6 @@ pub fn bhk_character_proxy_init(e: &mut Engine, this: Ptr<BhkCharacterProxy>, ci
 }
 
 // Typed from 00cac410
-/// Drops one reference of the shape phantom's owner (`phantom + 0xC`) of the Havok proxy, if
-/// any: `InterlockedDecrement` on its count at `+4`, and its virtual slot `4` (the delete)
-/// when the count reached zero. (No PDB name.)
 pub fn fn_00cac410(e: &mut Engine, this: Ptr<BhkCharacterProxy>) {
     let (word, saved) = enter_scope(e);
     let hk_object = e.get(this, BhkCharacterProxy::phkObject).addr();
@@ -477,10 +444,6 @@ pub fn bhk_character_proxy_kill_cinfo(e: &mut Engine, this: Ptr<BhkCharacterProx
 }
 
 // Typed from 00cac680
-/// Teardown sequence of the proxy (no PDB name): virtual slot `0x98`, then `00cac150` on the
-/// Havok proxy (`+8`), slot `0x98` again, then a tail call to slot `8` of the sub-object at
-/// `this + 0x10` (the `m_ignoredCollisionStartCollector`, whose vtable is its own); returns
-/// that call's `EAX`.
 pub fn fn_00cac680(e: &mut Engine, this: Ptr<BhkCharacterProxy>) -> u32 {
     e.vcall(this.addr(), 0x98, &args![]);
     let hk_object = e.get(this, BhkCharacterProxy::phkObject);
@@ -496,7 +459,7 @@ pub fn fn_00cac680(e: &mut Engine, this: Ptr<BhkCharacterProxy>) -> u32 {
 /// Appends the viewer string `text` to the array `strings` (size and capacity are 16-bit
 /// fields at `+0xA` and `+8`; `+0xE` is the grow step): grows it when full, then sets the
 /// element at the old size.
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
+pub(super) fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     let size = u32::from(e.mem.u16(strings + 0xa));
     if size >= u32::from(e.mem.u16(strings + 8)) {
         let step = u32::from(e.mem.u16(strings + 0xe));
@@ -504,7 +467,16 @@ fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(size),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -533,7 +505,11 @@ pub fn bhk_character_proxy_get_viewer_strings(
             source = e.call(GET_POSITION, &args![hk_object]).u32();
             e.vcall(this.addr(), 0x94, &args![]);
         }
-        e.call(COPY_POINT, &args![point, source]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(point), crate::word_as(source))
+        );
         let text = e
             .call(NI_POINT3_GET_VIEWER_STRING, &args![point, POSITION_NAME])
             .u32();
@@ -542,7 +518,15 @@ pub fn bhk_character_proxy_get_viewer_strings(
         if hk_object != 0 {
             e.vcall(this.addr(), 0x94, &args![]);
             let velocity = e.call(GET_LINEAR_VELOCITY, &args![hk_object]).u32();
-            e.call(COPY_POINT, &args![point, velocity]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8620,
+                crate::cell_refs::tes_p2::fn_00458620(
+                    e,
+                    crate::word_as(point),
+                    crate::word_as(velocity)
+                )
+            );
             e.vcall(this.addr(), 0x94, &args![]);
         }
         let text = e

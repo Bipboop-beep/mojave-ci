@@ -84,7 +84,6 @@ const VALUE_OWNER: u32 = 0xa4;
 const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
 const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_SET_QUERY: u32 = 0x0059_ceb0;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
 const PICK_SET_FILTER: u32 = 0x004a_3f70;
@@ -92,17 +91,14 @@ const PICK_SET_ENTRIES: u32 = 0x0050_0a20;
 const PICK_BLOCKED: u32 = 0x0063_2ce0;
 const PICK_HIT_POINT: u32 = 0x005d_be60;
 const QUERY_CONSTRUCT: u32 = 0x0062_a190;
-const QUERY_DESTRUCT: u32 = 0x0059_cee0;
 const FILTER_SET_LAYER: u32 = 0x004a_39f0;
 const FILTER_GROUP: u32 = 0x004a_3a20;
-const FILTER_SET_GROUP: u32 = 0x0059_ce80;
 const VECTOR_COPY: u32 = 0x0055_3fc0;
 const BOX_START: u32 = 0x0062_8950;
 const VECTOR_FROM_FLOAT: u32 = 0x005d_bf20;
 const WORLD_LOCK: u32 = 0x0062_19c0;
 const COUNTED_WORD: u32 = 0x0062_86d0;
 const FREE_ENTRIES: u32 = 0x005e_0b60;
-const TES_PICK: u32 = 0x0045_8420;
 const Z_ANGLE: u32 = 0x004b_13c0;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 
@@ -290,7 +286,11 @@ fn ray_filter(e: &mut Engine, actor: u32, controller_word: u32, filter: u32) -> 
     );
     e.call(FILTER_SET_LAYER, &args![filter, RAY_LAYER]);
     let group = e.call(FILTER_GROUP, &args![controller_word]).u32();
-    e.call(FILTER_SET_GROUP, &args![filter, group]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0059_ce80,
+        crate::scripts::conditions::fn_0059ce80(e, crate::word_as(filter), crate::word_as(group))
+    );
     e.mem.u32(filter)
 }
 
@@ -463,7 +463,11 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
         0
     };
     e.call(QUERY_CONSTRUCT, &args![query, RAY_LAYER, ignored]);
-    e.call(PICK_SET_QUERY, &args![pick, query]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0059_ceb0,
+        crate::scripts::conditions::fn_0059ceb0(e, crate::word_as(pick), crate::word_as(query))
+    );
     let position = typed_call!(
         dispatch::FAMILY,
         0x0043_6aa0,
@@ -637,7 +641,11 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
             pathing::pathfind_request_fields::set_target_radius(e, Ptr::new(query), radius)
         );
         let tes = e.mem.u32(TES);
-        let hit = e.call(TES_PICK, &args![tes, pick]).u32();
+        let hit = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8420,
+            crate::cell_refs::tes_p2::tes_pick(e, crate::word_as(tes), crate::word_as(pick))
+        );
         let hit_reference = if hit != 0 {
             typed_call!(
                 scene::FAMILY,
@@ -658,7 +666,11 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
     if entries != 0 {
         e.call(FREE_ENTRIES, &args![entries]);
     }
-    e.call(QUERY_DESTRUCT, &args![query]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0059_cee0,
+        crate::scripts::conditions::fn_0059cee0(e, crate::word_as(query))
+    );
     seen
 }
 
@@ -703,13 +715,22 @@ pub fn point_in_sight(
         }
         e.call(PICK_CONSTRUCT, &args![pick]);
         e.call(QUERY_CONSTRUCT, &args![query, RAY_LAYER, actor]);
-        e.call(PICK_SET_QUERY, &args![pick, query]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_ceb0,
+            crate::scripts::conditions::fn_0059ceb0(e, crate::word_as(pick), crate::word_as(query))
+        );
         e.call(PICK_SET_START, &args![pick, start]);
         e.call(PICK_SET_END, &args![pick, point]);
         let filter = ray_filter(e, actor, under(0x184), under(0x188));
         e.call(PICK_SET_FILTER, &args![pick, filter]);
         let tes = e.mem.u32(TES);
-        let seen = if e.call(TES_PICK, &args![tes, pick]).u32() == 0 {
+        let seen = if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8420,
+            crate::cell_refs::tes_p2::tes_pick(e, crate::word_as(tes), crate::word_as(pick))
+        ) == 0
+        {
             true
         } else {
             let (hit_point, difference) = (under(0x19c), under(0x1a8));
@@ -733,7 +754,11 @@ pub fn point_in_sight(
             // `FCOMP` with 25.0, `TEST AH, 5`, `JP`: below it (not a NaN) is seen.
             f64::from(squared) < double_at(e, NEAR_SQUARED)
         };
-        e.call(QUERY_DESTRUCT, &args![query]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_cee0,
+            crate::scripts::conditions::fn_0059cee0(e, crate::word_as(query))
+        );
         seen
     })
 }

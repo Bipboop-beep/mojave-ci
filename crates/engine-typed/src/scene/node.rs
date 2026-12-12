@@ -58,7 +58,6 @@ const NET_CONSTRUCT: u32 = 0x00a5_c200;
 const NET_DESTRUCT: u32 = 0x00a5_c240;
 const LIST_REMOVE_ALL: u32 = 0x004a_4650;
 const CHILD_ARRAY_CONSTRUCT: u32 = 0x004a_ff00;
-const CHILD_ARRAY_FREE: u32 = 0x004b_0220;
 /// Slots: a controller's `IsTransformController` (+0x9c), an object's flags pass (+0xa0) and search
 /// by name (+0x9c), a node's detach by index with the hand-back (+0xec).
 const SLOT_IS_TRANSFORM_CONTROLLER: u32 = 0x9c;
@@ -452,7 +451,11 @@ pub fn node_drop(e: &mut Engine, this: Ptr) {
     }
     let block = e.mem.u32(t + CHILDREN_BASE);
     e.mem.set_u32(t + CHILDREN, CHILD_ARRAY_VTABLE_DOWN);
-    e.call(CHILD_ARRAY_FREE, &args![block]);
+    typed_call!(
+        crate::garbage::FAMILY,
+        0x004b_0220,
+        crate::garbage::collector::fn_004b0220(e, crate::word_as(block))
+    );
     typed_call!(FAMILY, 0x00a5_a390, object_drop(e, this));
 }
 

@@ -1039,7 +1039,6 @@ const PATHING_REQUEST_SIZE: u32 = 0xb4;
 
 /// More callees called by address (not typed yet).
 const CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
-const DIALOGUE_RUN_RESULT: u32 = 0x0083_c850;
 const SET_SAY_TO_TOPIC: u32 = 0x0057_ad20;
 const SET_SAY_TO_TOPIC_INFO: u32 = 0x0057_ace0;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
@@ -1048,7 +1047,6 @@ const COMBAT_UPDATE_PACKAGE_DATA: u32 = 0x0098_0ae0;
 const DELETE_EMPTY_DESTRUCTOR: u32 = 0x007b_3fa0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const EXTRA_PATROL_WAIT: u32 = 0x0041_fe90;
-const POINT_SUBTRACT: u32 = 0x0045_78c0;
 const PATROL_TRAVEL_TIME: u32 = 0x006e_25d0;
 const PACKAGE_COUNT_FOR: u32 = 0x0067_6280;
 const PATHING_REQUEST_CONSTRUCT: u32 = 0x006e_2420;
@@ -1222,7 +1220,11 @@ pub fn process_greet(
     if e.mem.u32(item) == 0 {
         return;
     }
-    e.call(DIALOGUE_RUN_RESULT, &args![item, 0u32]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c850,
+        crate::interface::dialogue_item::dialogue_item_run_result(e, crate::word_as(item), 0u32)
+    );
     if say_to == 0 {
         return;
     }
@@ -1522,7 +1524,15 @@ pub fn process_patrol_at_ref(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, t
                     e.mem.set_u32(point.wrapping_add(offset), word);
                 }
                 let other = e.vcall(reference, 0x1f4, &[]).u32();
-                e.call(POINT_SUBTRACT, &args![point, other]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_78c0,
+                    crate::cell_refs::tes::fn_004578c0(
+                        e,
+                        crate::word_as(point),
+                        crate::word_as(other)
+                    )
+                );
                 let squared = typed_call!(
                     pathing::FAMILY,
                     0x004a_7290,
@@ -2692,15 +2702,6 @@ const MODIFIER_LIST_REVERT: u32 = 0x0093_7b30;
 /// The save/load game's numeric id writer and reader (`SaveNumericID`, `LoadNumericID`).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-/// The save buffer's bytes (with a last 0), its variable-size count's start and its count; the
-/// load buffer's bytes, form id, form id into a word and variable-size count.
-const BUFFER_SAVE_DATA: u32 = 0x0086_5e50;
-const BUFFER_START_COUNT: u32 = 0x0086_5f20;
-const BUFFER_SAVE_COUNT: u32 = 0x0086_5ff0;
-const BUFFER_LOAD_DATA: u32 = 0x0086_4980;
-const BUFFER_LOAD_FORM_ID: u32 = 0x0086_48a0;
-const BUFFER_LOAD_FORM_ID_INTO: u32 = 0x0086_48e0;
-const BUFFER_LOAD_COUNT: u32 = 0x0086_4a60;
 /// `CombatTimer`'s save and load of a buffer.
 const COMBAT_TIMER_SAVE: u32 = 0x009a_5eb0;
 const COMBAT_TIMER_LOAD: u32 = 0x009a_5f20;
@@ -3149,7 +3150,17 @@ pub fn revert(e: &mut Engine, this: Ptr, flags: u32, form: u32) {
 
 /// The save buffer's `size` bytes from `from` (`00865e50`, its last word 0).
 fn save_data(e: &mut Engine, buffer: u32, from: u32, size: u32) {
-    e.call(BUFFER_SAVE_DATA, &args![buffer, from, size, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(from),
+            crate::word_as(size),
+            0u32
+        )
+    );
 }
 
 /// A form's id saved to the buffer (`BGSSaveGameBuffer::SaveFormID_ov2`, the save family's).
@@ -3210,7 +3221,11 @@ pub fn save_game_buffer(e: &mut Engine, this: Ptr, buffer: Ptr) {
         let form = e.mem.u32(process.wrapping_add(field));
         save_form_id(e, buffer, form);
     }
-    let mark = e.call(BUFFER_START_COUNT, &args![buffer]).u32();
+    let mark = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut count = 0u32;
     let mut node = process.wrapping_add(GENERIC_LOCATIONS_LIST);
     while node != 0 {
@@ -3221,7 +3236,16 @@ pub fn save_game_buffer(e: &mut Engine, this: Ptr, buffer: Ptr) {
         }
         node = e.mem.u32(node.wrapping_add(4));
     }
-    e.call(BUFFER_SAVE_COUNT, &args![buffer, count, mark]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(mark)
+        )
+    );
     if e.mem.u32(buffer.wrapping_add(0x17)) & MODIFIERS_CHANGED != 0 {
         let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
         e.call(MODIFIER_LIST_SAVE_GAME_BUFFER, &args![modifiers, buffer]);
@@ -3230,12 +3254,25 @@ pub fn save_game_buffer(e: &mut Engine, this: Ptr, buffer: Ptr) {
 
 /// The load buffer's `size` bytes into `to` (`00864980`).
 fn load_data(e: &mut Engine, buffer: u32, to: u32, size: u32) {
-    e.call(BUFFER_LOAD_DATA, &args![buffer, to, size]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(to),
+            crate::word_as(size)
+        )
+    );
 }
 
 /// A form id read from the buffer (`008648a0`), its form (`004839c0`) cast from `TESForm` to `to`.
 fn load_form_as(e: &mut Engine, buffer: u32, to: u32) -> u32 {
-    let id = e.call(BUFFER_LOAD_FORM_ID, &args![buffer]).u32();
+    let id = typed_call!(
+        crate::save::FAMILY,
+        0x0086_48a0,
+        crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+    );
     form_for_id_as(e, id, to)
 }
 
@@ -3279,22 +3316,44 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
             &args![process.wrapping_add(COMBAT_DELAY_TIMER), buffer],
         );
         for field in [TARGET, GENERIC_LOCATION, GENERIC_SECOND_LOCATION] {
-            e.call(
-                BUFFER_LOAD_FORM_ID_INTO,
-                &args![buffer, process.wrapping_add(field)],
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_48e0,
+                crate::save::load_game_buffer::load_form_id_into(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(process.wrapping_add(field))
+                )
             );
         }
         let list = load_form_as(e, buffer, TYPE_LIST_FORM);
         e.mem.set_u32(process.wrapping_add(TARGET_FORM_LIST), list);
-        e.call(
-            BUFFER_LOAD_FORM_ID_INTO,
-            &args![buffer, process.wrapping_add(PATROL_LOCATION)],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_48e0,
+            crate::save::load_game_buffer::load_form_id_into(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(process.wrapping_add(PATROL_LOCATION))
+            )
         );
-        let count = e.call(BUFFER_LOAD_COUNT, &args![buffer]).u32();
+        let count = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         let location = locals.addr().wrapping_add(8);
         for _ in 0..count {
             e.mem.set_u32(location, 0);
-            e.call(BUFFER_LOAD_FORM_ID_INTO, &args![buffer, location]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_48e0,
+                crate::save::load_game_buffer::load_form_id_into(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(location)
+                )
+            );
             e.call(
                 LIST_ADD_ITEM,
                 &args![process.wrapping_add(GENERIC_LOCATIONS_LIST), location],
@@ -4689,7 +4748,6 @@ const ACQUIRE_DANGEROUS: u16 = 0x200;
 /// and the deleting destructor `007b3fa0`.
 const FORM_VALUE: u32 = 0x0048_e8a0;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const PROCESS_LISTS_ACTOR_IN_HIGH: u32 = 0x0097_0a20;
 const AI_FORM_SELLS_BUYS_ITEM: u32 = 0x0047_f600;
 const AI_FORM: u32 = 0x90;
 const KEY_FORM: u32 = 0x011c_a268;
@@ -4754,11 +4812,16 @@ fn evaluate_acquire_entry(
             );
             let npc = base_process::runtime_cast(e, owner, TYPE_FORM, TYPE_NPC);
             if npc != 0 {
-                e.call(
-                    PROCESS_LISTS_ACTOR_IN_HIGH,
-                    &args![PROCESS_LISTS, npc, 0u32],
+                typed_call!(
+                    FAMILY,
+                    0x0097_0a20,
+                    super::process_lists::get_actor_ref_in_high(
+                        e,
+                        crate::word_as(PROCESS_LISTS),
+                        crate::word_as(npc),
+                        0u32
+                    )
                 )
-                .u32()
             } else {
                 0
             }
@@ -4934,7 +4997,6 @@ pub fn evaluate_order_acquire_list(e: &mut Engine, this: Ptr, actor: u32) {
 /// The new list's allocation (`00401000`, `cdecl`, one word: the size) and constructor
 /// (`0096a2d0`), and the list's deleting destructor (`004702f0`, one stack word: 1).
 const ALLOCATE: u32 = 0x0040_1000;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 /// `TESObjectREFR::RunScript` (`00565870`).
 const REFERENCE_RUN_SCRIPT: u32 = 0x0056_5870;
 /// The follower list's word in the followers extra (+0xc).
@@ -5040,7 +5102,12 @@ fn parent_cell(e: &Engine, reference: u32) -> u32 {
 pub(super) fn new_list(e: &mut Engine) -> u32 {
     let block = e.call(ALLOCATE, &args![8u32]).u32();
     if block != 0 {
-        e.call(LIST_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            FAMILY,
+            0x0096_a2d0,
+            super::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     }
@@ -5380,7 +5447,15 @@ pub fn patrol_travel_step(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, time
                     e.mem.set_u32(point.addr() + offset, word);
                 }
                 let other = e.vcall(actor_word, 0x1f4, &[]).u32();
-                e.call(POINT_SUBTRACT, &args![point, other]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_78c0,
+                    crate::cell_refs::tes::fn_004578c0(
+                        e,
+                        crate::word_as(point),
+                        crate::word_as(other)
+                    )
+                );
                 let length = typed_call!(
                     pathing::FAMILY,
                     0x0045_7990,

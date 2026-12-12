@@ -497,7 +497,16 @@ pub fn move_by(e: &mut Engine, this: Ptr, delta: f32, input: u32, flags: u32) ->
                     actor_p7::set_word_3f0(e, Ptr::new(controller), 0u32)
                 );
             } else {
-                e.call(0x00c7_0b60, &args![controller, at(0x348), 0u32]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c7_0b60,
+                    crate::havok::character_controller::bhk_character_controller_move_immobile(
+                        e,
+                        crate::word_as(controller),
+                        crate::word_as(at(0x348)),
+                        0u8
+                    )
+                );
             }
             heading_matrix(e, object, at(0x36c));
             turn(e, at(0x36c), at(0x378), input);
@@ -625,15 +634,34 @@ fn warp_to_navmesh(
         e.call(0x0092_8d00, &args![controller, at(0x1c0)]);
         let value = quiet(e.mem.f32(CONTROLLER_FLOAT));
         e.mem.set_f32(controller.wrapping_add(0x530), value);
-        e.call(0x00c6_e820, &args![controller]);
-        e.call(0x00c7_0060, &args![controller]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_e820,
+            crate::havok::character_controller::bhk_character_controller_init_front_back(
+                e,
+                crate::word_as(controller)
+            )
+        );
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_0060,
+            crate::havok::character_controller::fn_00c70060(e, crate::word_as(controller))
+        );
         let pitch = quiet(e.mem.f32(object.wrapping_add(0x2c)));
         e.call(0x0062_40d0, &args![at(0x1e0)]);
         e.call(
             0x00cb_2450,
             &args![at(0x1e0), controller.wrapping_add(0x4c0), -pitch],
         );
-        e.call(0x00c6_e420, &args![controller, at(0x1e0)]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_e420,
+            crate::havok::character_controller::bhk_character_controller_apply_pitch_and_roll(
+                e,
+                crate::word_as(controller),
+                crate::word_as(at(0x1e0))
+            )
+        );
         e.call(0x004f_f7e0, &args![at(0x1a8)]);
     }
     set_location(e, object, at(0x128));
@@ -693,7 +721,15 @@ fn controller_step(
         heading_matrix(e, object, at(0x248));
         turn(e, at(0x248), at(0x254), input);
         add_to(e, at(0x30), input);
-        e.call(0x0081_2b00, &args![controller, at(0x224)]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_2b00,
+            crate::magic::magic_bolt_projectile::bhk_character_controller_get_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(at(0x224))
+            )
+        );
         let change = subtract(e, at(0x30), at(0x260), at(0x224));
         copy3(e, input, change);
         let inverse = e.call(0x004b_45b0, &args![at(0x248), at(0x290)]).u32();
@@ -734,16 +770,34 @@ fn controller_step(
     if !immobile || (object != player && slot_38c(e, object)) {
         e.vcall(controller, 0xc8, &args![at(0x208)]);
     } else {
-        e.call(
+        typed_call!(
+            crate::havok::FAMILY,
             0x00c7_0b60,
-            &args![controller, at(0x208), u8::from(object == player)],
+            crate::havok::character_controller::bhk_character_controller_move_immobile(
+                e,
+                crate::word_as(controller),
+                crate::word_as(at(0x208)),
+                crate::word_as(u8::from(object == player))
+            )
         );
     }
     if controller_flags(e, controller, 0x20) {
         // `006815c0` at -0x2a0: made in place.
-        e.call(0x0081_2b00, &args![controller, at(0x2a0)]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_2b00,
+            crate::magic::magic_bolt_projectile::bhk_character_controller_get_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(at(0x2a0))
+            )
+        );
         let radius = e.call(0x00c6_e280, &args![controller]).f32();
-        let scaled = e.call(0x0045_87d0, &args![radius]).f64();
+        let scaled = f64::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_87d0,
+            crate::cell_refs::tes_p2::fn_004587d0(e, crate::word_as(radius))
+        ));
         // `FADD ST0,ST0` (`00930035`) stored, then `FADD dword` (`00930043`).
         #[allow(clippy::cast_possible_truncation)]
         let doubled = x87_add(scaled, scaled) as f32;
@@ -755,7 +809,15 @@ fn controller_step(
     }
     // The flag 0x800 read again (`00930069`): the step and the location set may change it.
     if !controller_flags(e, controller, 0x800) {
-        e.call(0x0081_2b00, &args![controller, at(0x30)]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_2b00,
+            crate::magic::magic_bolt_projectile::bhk_character_controller_get_position(
+                e,
+                crate::word_as(controller),
+                crate::word_as(at(0x30))
+            )
+        );
         if controller_flags(e, controller, 1) && !immobile {
             let angle = quiet(e.mem.f32(at(0x204) + 8));
             e.vcall(object, 0x2c4, &args![angle]);
@@ -772,7 +834,16 @@ fn controller_step(
         let tes = e.mem.u32(TES);
         // `005f36f0`: `TES`'s +0x34, in place.
         if e.mem.u32(tes.wrapping_add(0x34)) == 0 {
-            e.call(0x0045_72e0, &args![tes, at(0x30), at(0x2b4)]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_72e0,
+                crate::cell_refs::tes::fn_004572e0(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(at(0x30)),
+                    crate::word_as(at(0x2b4))
+                )
+            );
             let height = e.mem.f32(at(0x2b4));
             // `FSUB dword`, `FCOMP qword` (`0093015b`).
             if x87_sub(
@@ -1018,7 +1089,16 @@ pub(super) fn process_word(e: &mut Engine, object: u32) -> u32 {
 
 /// The reference taken out of the process lists' level `level` (`0096d470`).
 fn leave_level(e: &mut Engine, object: u32, level: u32) {
-    e.call(0x0096_d470, &args![PROCESS_LISTS, object, level]);
+    typed_call!(
+        FAMILY,
+        0x0096_d470,
+        super::process_lists::remove_reference(
+            e,
+            crate::word_as(PROCESS_LISTS),
+            crate::word_as(object),
+            crate::word_as(level)
+        )
+    );
 }
 
 /// A new process of `level`'s class (null when the allocation, `operator new`, fails).
@@ -1161,7 +1241,15 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
         0x0040_77c0,
         game_update::changes::form_temporary(e, object)
     ) {
-        e.call(0x0096_f400, &args![PROCESS_LISTS, object]);
+        typed_call!(
+            FAMILY,
+            0x0096_f400,
+            super::process_lists::remove_actor_from_temp_change_list(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(object)
+            )
+        );
         let handler = e.mem.u32(DATA_HANDLER);
         if typed_call!(
             extra_data::FAMILY,
@@ -1253,7 +1341,15 @@ pub fn clean_up_other_mobile_objects(e: &mut Engine, this: Ptr, notify: u8) {
                 }
                 clear_matching_target(e, other, object);
             } else if e.vcall(other, 0x224, &[]).bool() {
-                e.call(0x009c_4c80, &args![other, object]);
+                typed_call!(
+                    FAMILY,
+                    0x009c_4c80,
+                    super::projectile::fn_009c4c80(
+                        e,
+                        crate::word_as(other),
+                        crate::word_as(object)
+                    )
+                );
             } else if e.vcall(other, 0x220, &[]).bool() {
                 e.call(0x009b_28a0, &args![other, object]);
             } else if notify != 0 {
@@ -1408,7 +1504,15 @@ pub fn scale_controller(e: &mut Engine, this: Ptr) -> u32 {
                 value = (f64::from(value) * f64::from(e.mem.f32(setting))) as f32;
             }
         }
-        e.call(0x00c6_d4b0, &args![controller, value]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_d4b0,
+            crate::havok::character_controller::fn_00c6d4b0(
+                e,
+                crate::word_as(controller),
+                crate::word_as(value)
+            )
+        );
     }
     controller
 }
@@ -1467,8 +1571,23 @@ pub fn remove_controller_display(e: &mut Engine, this: Ptr) -> bool {
     if controller == 0 {
         return false;
     }
-    e.call(0x00c6_ffc0, &args![controller]);
-    e.call(0x00c7_0c90, &args![controller, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_ffc0,
+        crate::havok::character_controller::bhk_character_controller_kill_display_geometry(
+            e,
+            crate::word_as(controller)
+        )
+    );
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_0c90,
+        crate::havok::character_controller::bhk_character_controller_set_world(
+            e,
+            crate::word_as(controller),
+            0u32
+        )
+    );
     true
 }
 
@@ -1552,7 +1671,15 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             };
             e.call(0x0057_b1d0, &args![controller, height]);
             if !special {
-                e.call(0x00c7_0c90, &args![controller, world]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c7_0c90,
+                    crate::havok::character_controller::bhk_character_controller_set_world(
+                        e,
+                        crate::word_as(controller),
+                        crate::word_as(world)
+                    )
+                );
             }
             let position = typed_call!(
                 dispatch::FAMILY,
@@ -1575,10 +1702,22 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
                 e.call(0x008e_4e50, &args![process, object]);
             }
         }
-        let held = e.call(0x0081_0660, &args![controller]).u32();
+        let held = typed_call!(
+            crate::magic::FAMILY,
+            0x0081_0660,
+            crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(controller))
+        );
         let node = loaded_3d(e, object);
         if held != node {
-            e.call(0x00c6_d7a0, &args![controller, node]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_d7a0,
+                crate::havok::character_controller::bhk_character_controller_set_ni_object(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(node)
+                )
+            );
         }
         let changed = old_world != world;
         if changed && old_world != 0 {
@@ -1631,9 +1770,15 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
                 let amount = quiet(e.mem.f32(CHASE_AMOUNT));
                 e.vcall(object, 0x2e0, &args![amount]);
                 typed_call!(FAMILY, 0x0093_1fb0, set_chase_bip(e, this, 1));
-                e.call(
+                typed_call!(
+                    crate::env::FAMILY,
                     0x0062_9670,
-                    &args![at(controller, 0x410), 0x0800_0000u32, 1u32],
+                    crate::env::loadedareabound::fn_00629670(
+                        e,
+                        crate::word_as(at(controller, 0x410)),
+                        0x0800_0000u32,
+                        true
+                    )
                 );
             }
         }
@@ -1649,10 +1794,21 @@ pub fn show_controller(e: &mut Engine, this: Ptr, show: u8) {
         return;
     }
     if show == 0 {
-        e.call(0x00c6_ffc0, &args![controller]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_ffc0,
+            crate::havok::character_controller::bhk_character_controller_kill_display_geometry(
+                e,
+                crate::word_as(controller)
+            )
+        );
     } else {
         e.vcall(controller, 0xd0, &args![0u32]);
-        let node = e.call(0x0081_0660, &args![controller]).u32();
+        let node = typed_call!(
+            crate::magic::FAMILY,
+            0x0081_0660,
+            crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(controller))
+        );
         e.call(0x00b6_b910, &args![node, 1u32]);
     }
 }
@@ -1679,7 +1835,15 @@ pub fn controller_velocity(e: &mut Engine, this: Ptr, output: Ptr) {
 pub fn set_controller_size(e: &mut Engine, this: Ptr, size: f32) {
     let controller = typed_call!(FAMILY, 0x0093_06d0, char_controller(e, this));
     if controller != 0 {
-        e.call(0x00c7_08a0, &args![controller, quiet(size)]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_08a0,
+            crate::havok::character_controller::bhk_character_controller_set_size(
+                e,
+                crate::word_as(controller),
+                crate::word_as(quiet(size))
+            )
+        );
     }
 }
 
@@ -1689,9 +1853,15 @@ pub fn set_controller_size(e: &mut Engine, this: Ptr, size: f32) {
 pub fn set_chase_bip(e: &mut Engine, this: Ptr, enabled: u8) {
     let controller = typed_call!(FAMILY, 0x0093_06d0, char_controller(e, this));
     if controller != 0 {
-        e.call(
+        typed_call!(
+            crate::env::FAMILY,
             0x0062_9670,
-            &args![at(controller, 0x410), 0x800u32, u32::from(enabled)],
+            crate::env::loadedareabound::fn_00629670(
+                e,
+                crate::word_as(at(controller, 0x410)),
+                0x800u32,
+                crate::word_as(u32::from(enabled))
+            )
         );
     }
 }
@@ -1776,9 +1946,18 @@ pub fn replace_with_high_process(e: &mut Engine, this: Ptr) -> bool {
         e.vcall(old, 0, &args![1u32]);
     }
     e.mem.set_u32(at(object, PROCESS), replacement);
-    e.call(
+    typed_call!(
+        FAMILY,
         0x0096_d450,
-        &args![PROCESS_LISTS, object, 0u32, 0u32, 0u32, 0u32],
+        super::process_lists::add_reference(
+            e,
+            crate::word_as(PROCESS_LISTS),
+            crate::word_as(object),
+            0u32,
+            0u32,
+            0u32,
+            0u32
+        )
     );
     unlock_processes(e);
     e.vcall(object, 0x1fc, &args![0u32]);
@@ -1933,7 +2112,11 @@ fn saved_level(e: &mut Engine, object: u32) -> u8 {
 /// lists (`0096f400`).
 fn demote(e: &mut Engine, object: u32, slot: u32) {
     e.vcall(object, slot, &[]);
-    let hours = e.call(0x0086_7da0, &args![CALENDAR]).f64();
+    let hours = f64::from(typed_call!(
+        crate::save::FAMILY,
+        0x0086_7da0,
+        crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+    ));
     #[allow(clippy::cast_possible_truncation)]
     let elapsed = (hours - e.mem.f64(HALF)) as f32;
     let process = process_of(e, object);
@@ -1942,7 +2125,15 @@ fn demote(e: &mut Engine, object: u32, slot: u32) {
         0x0069_3d50,
         dispatch::refs::set_hour(e, Ptr::new(process), elapsed)
     );
-    e.call(0x0096_f400, &args![PROCESS_LISTS, object]);
+    typed_call!(
+        FAMILY,
+        0x0096_f400,
+        super::process_lists::remove_actor_from_temp_change_list(
+            e,
+            crate::word_as(PROCESS_LISTS),
+            crate::word_as(object)
+        )
+    );
 }
 
 /// Whether the high or middle-high level holds the process (its level read twice, as the exe).
@@ -2017,9 +2208,18 @@ pub fn load_game(e: &mut Engine, this: Ptr, input: Ptr, flags: Ptr) {
         if process == 0 {
             let process = new_process(e, level);
             e.mem.set_u32(at(object, PROCESS), process);
-            e.call(
+            typed_call!(
+                FAMILY,
                 0x0096_d450,
-                &args![PROCESS_LISTS, object, u32::from(byte), 0u32, 0u32, 0u32],
+                super::process_lists::add_reference(
+                    e,
+                    crate::word_as(PROCESS_LISTS),
+                    crate::word_as(object),
+                    u32::from(byte),
+                    0u32,
+                    0u32,
+                    0u32
+                )
             );
         } else if level_of(e, process) != u32::from(byte) {
             e.vcall(object, LEVEL_SLOTS[level], &[]);
@@ -2080,7 +2280,15 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, flags: u32, input: Ptr) 
         if controller != 0 && parent_cell(e, object) != 0 {
             let cell = parent_cell(e, object);
             let world = havok_world(e, cell);
-            e.call(0x00c7_0c90, &args![controller, world]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_0c90,
+                crate::havok::character_controller::bhk_character_controller_set_world(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(world)
+                )
+            );
         }
         if controller != 0 && !e.call(0x005c_0860, &args![controller]).bool() {
             let position = typed_call!(
@@ -2170,7 +2378,16 @@ pub fn reset_from_flags(e: &mut Engine, this: Ptr, flags: u32) {
     }
     lock_processes(e);
     let level = typed_call!(FAMILY, 0x0093_1850, current_process_type(e, this));
-    e.call(0x0096_d470, &args![PROCESS_LISTS, object, level]);
+    typed_call!(
+        FAMILY,
+        0x0096_d470,
+        super::process_lists::remove_reference(
+            e,
+            crate::word_as(PROCESS_LISTS),
+            crate::word_as(object),
+            crate::word_as(level)
+        )
+    );
     let process = process_of(e, object);
     if process != 0 {
         e.vcall(process, 0, &args![1u32]);
@@ -2190,7 +2407,17 @@ pub fn save_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let level = saved_level(e, object);
     e.with_stack(1, |e, byte| {
         e.mem.set_u8(byte.addr(), level);
-        e.call(0x0086_5e50, &args![buffer, byte, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(byte),
+                1u32,
+                0u32
+            )
+        );
     });
     e.call(0x0056_2230, &args![object, buffer]);
     for (offset, size) in [
@@ -2207,7 +2434,17 @@ pub fn save_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
         (0x81, 1),
         (0x83, 1),
     ] {
-        e.call(0x0086_5e50, &args![buffer, at(object, offset), size, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(object, offset)),
+                crate::word_as(size),
+                0u32
+            )
+        );
     }
     for offset in [0x6c, 0x70] {
         let form = Ptr::new(e.mem.u32(at(object, offset)));
@@ -2369,8 +2606,19 @@ pub fn play_sound_file(
             extra_data::access::sound_handle_init(e, handle.addr())
         );
         make_sound(e, handle, |e, audio, instance| {
-            e.call(0x00ad_7480, &args![audio, instance, filename, flags, 0u32])
-                .u32()
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7480,
+                crate::audio::bsaudio::bs_audio_get_sound_handle_by_filename(
+                    e,
+                    crate::word_as(audio),
+                    crate::word_as(instance),
+                    crate::word_as(filename),
+                    crate::word_as(flags),
+                    0u32
+                )
+            )
+            .addr()
         });
         if e.vcall(object, 0x1d0, &[]).u32() != 0 && flags & 2 != 0 {
             place_sound(e, object, handle);
@@ -2404,8 +2652,18 @@ pub fn play_sound_id(
             extra_data::access::sound_handle_init(e, handle.addr())
         );
         make_sound(e, handle, |e, audio, instance| {
-            e.call(0x00ad_73b0, &args![audio, instance, sound_id, flags])
-                .u32()
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_73b0,
+                crate::audio::bsaudio::bs_audio_get_sound_handle_by_numeric_id(
+                    e,
+                    crate::word_as(audio),
+                    crate::word_as(instance),
+                    crate::word_as(sound_id),
+                    crate::word_as(flags)
+                )
+            )
+            .addr()
         });
         if loaded_3d(e, object) != 0 && flags & 2 != 0 {
             place_sound(e, object, handle);
@@ -2446,8 +2704,18 @@ pub fn play_sound_by_editor_name(
             if sound != 0 {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
                 make_sound(e, handle, |e, audio, instance| {
-                    e.call(0x00ad_73b0, &args![audio, instance, id, flags])
-                        .u32()
+                    typed_call!(
+                        crate::audio::FAMILY,
+                        0x00ad_73b0,
+                        crate::audio::bsaudio::bs_audio_get_sound_handle_by_numeric_id(
+                            e,
+                            crate::word_as(audio),
+                            crate::word_as(instance),
+                            crate::word_as(id),
+                            crate::word_as(flags)
+                        )
+                    )
+                    .addr()
                 });
                 if flags & 2 != 0 {
                     place_sound(e, object, handle);
@@ -2591,9 +2859,21 @@ pub fn dialogue_changed(e: &mut Engine, this: Ptr, active: u8) {
             0x0096_11e0,
             actor_frame::word_at_18(e, Ptr::new(third))
         );
-        e.call(0x0049_02f0, &args![changed, 1u32]);
-        e.call(0x0049_02f0, &args![first, 1u32]);
-        e.call(0x0049_02f0, &args![second, 1u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_02f0,
+            crate::animation::anim_object::node_set_flag(e, crate::word_as(changed), 1u8)
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_02f0,
+            crate::animation::anim_object::node_set_flag(e, crate::word_as(first), 1u8)
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_02f0,
+            crate::animation::anim_object::node_set_flag(e, crate::word_as(second), 1u8)
+        );
     }
     if active != 0 {
         let process = process_of(e, object);

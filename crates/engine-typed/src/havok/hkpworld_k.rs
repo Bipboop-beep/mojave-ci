@@ -16,6 +16,7 @@
 //! **Threads and floats.** The family's rule applies ([`super`]): these run on both threads.
 //! These functions do no float arithmetic.
 
+use super::hkpworld_h::queue_operation;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
@@ -72,7 +73,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
 const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 const ARRAY_GROW: u32 = 0x00c9_0940;
-const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
 const REMOVE_PAIRS: u32 = 0x00cf_70f0;
@@ -199,21 +199,6 @@ fn profile_record_pair(e: &mut Engine, label: u32, second: u32) {
 /// `m_criticalOperationsLockCount != 0`: the request has to be queued.
 fn operations_locked(e: &Engine, this: Ptr) -> bool {
     e.mem.i32(this.addr().wrapping_add(WORLD_CRITICAL_LOCK)) != 0
-}
-
-/// Builds an operation record on a 0x20-byte stack frame and hands it to the pending queue.
-fn queue_operation(
-    e: &mut Engine,
-    this: Ptr,
-    kind: u8,
-    store_fields: impl FnOnce(&mut Engine, u32),
-) {
-    e.with_stack(0x20, |e, operation| {
-        let operation = operation.addr();
-        e.mem.set_u8(operation, kind);
-        store_fields(e, operation);
-        e.call(ENQUEUE_OPERATION, &args![this, operation]);
-    });
 }
 
 /// A count stored as the operation's 16-bit word (the exe's `MOV word ptr`).

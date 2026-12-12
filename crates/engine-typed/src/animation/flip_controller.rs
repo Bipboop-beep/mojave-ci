@@ -66,11 +66,6 @@ const NI_SPRINTF: u32 = 0x00a3_05b0;
 /// `005e0ba0` (`cdecl`: count): a pointer array of that many elements; `004b0220` (`cdecl`: the
 /// elements): deletes one.
 const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
-const POINTER_ARRAY_DELETE: u32 = 0x004b_0220;
-/// The texture array's `SetSize` (`0060bef0`; `thiscall` on the array: new size) and `SetAt`
-/// (`0060c120`; `thiscall` on the array: index, address of an `NiPointer`).
-const TEXTURE_ARRAY_SET_SIZE: u32 = 0x0060_bef0;
-const TEXTURE_ARRAY_SET_AT: u32 = 0x0060_c120;
 /// Base-class functions this class calls (`thiscall`): the constructor, the member copy
 /// (destination, cloning process), `IsEqual`, `RegisterStreamables`, `SaveBinary`, `LinkObject`
 /// and the base destructor.
@@ -447,7 +442,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     let base = e.mem.u32(object.wrapping_add(TEXTURES_BASE));
     e.mem
         .set_u32(object.wrapping_add(TEXTURES), TEXTURE_ARRAY_VTABLE);
-    e.call(POINTER_ARRAY_DELETE, &args![base]);
+    typed_call!(
+        crate::garbage::FAMILY,
+        0x004b_0220,
+        crate::garbage::collector::fn_004b0220(e, crate::word_as(base))
+    );
     let interpolator = e.mem.u32(object.wrapping_add(INTERPOLATOR));
     if interpolator != 0 {
         release(e, interpolator);
@@ -662,7 +661,15 @@ pub fn set_texture_at(e: &mut Engine, this: Ptr, texture: Ptr, index: u32) {
     let array = object.wrapping_add(TEXTURES);
     let size = u32::from(e.mem.u16(object.wrapping_add(TEXTURES_SIZE)));
     if size <= index {
-        e.call(TEXTURE_ARRAY_SET_SIZE, &args![array, index.wrapping_add(1)]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_bef0,
+            crate::scripts::quest::fn_0060bef0(
+                e,
+                crate::word_as(array),
+                crate::word_as(index.wrapping_add(1))
+            )
+        );
     }
     let texture = texture.addr();
     e.with_stack(4, |e, held| {
@@ -673,12 +680,26 @@ pub fn set_texture_at(e: &mut Engine, this: Ptr, texture: Ptr, index: u32) {
         let capacity = u32::from(e.mem.u16(object.wrapping_add(TEXTURES_MAX_SIZE)));
         if index >= capacity {
             let grow_by = u32::from(e.mem.u16(object.wrapping_add(TEXTURES_GROW_BY)));
-            e.call(
-                TEXTURE_ARRAY_SET_SIZE,
-                &args![array, grow_by.wrapping_add(index)],
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0060_bef0,
+                crate::scripts::quest::fn_0060bef0(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(grow_by.wrapping_add(index))
+                )
             );
         }
-        e.call(TEXTURE_ARRAY_SET_AT, &args![array, index, held]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_c120,
+            crate::scripts::quest::fn_0060c120(
+                e,
+                crate::word_as(array),
+                crate::word_as(index),
+                crate::word_as(held)
+            )
+        );
         if texture != 0 {
             release(e, texture);
         }
@@ -747,7 +768,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     }
     let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
     let array = object.wrapping_add(TEXTURES);
-    e.call(TEXTURE_ARRAY_SET_SIZE, &args![array, count]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0060_bef0,
+        crate::scripts::quest::fn_0060bef0(e, crate::word_as(array), crate::word_as(count))
+    );
     e.with_stack(4, |e, held| {
         for index in 0..count {
             let texture = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
@@ -755,7 +780,16 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
             if texture != 0 {
                 e.call(INTERLOCKED_INCREMENT, &args![texture.wrapping_add(4)]);
             }
-            e.call(TEXTURE_ARRAY_SET_AT, &args![array, index, held]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0060_c120,
+                crate::scripts::quest::fn_0060c120(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(index),
+                    crate::word_as(held)
+                )
+            );
             if texture != 0 {
                 release(e, texture);
             }

@@ -12,17 +12,6 @@
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// `004013e0` (`thiscall`): whether bit 3 (0x8) of the form's flag word at +8 is set.
-const FORM_FLAG_8_SET: u32 = 0x0040_13e0;
-/// `00484ab0` (`thiscall`, one byte): sets (non-zero) or clears bit 3 of the form's flag word at
-/// +8.
-const FORM_SET_FLAG_8: u32 = 0x0048_4ab0;
-/// `TESForm::GetFile` (`00484e60`, engine map; `thiscall`, one word).
-const FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (`00485d50`, engine map; `cdecl`: `&form_id`, file).
-const FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// The form lookup by form id (`004839c0`, `cdecl`).
-const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 /// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words).
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// RTTI type descriptor `.?AVTESForm@@`.
@@ -48,13 +37,12 @@ const SOUNDS: [(u32, u32, u32); 6] = [
 ];
 
 // Typed from 005899f0
-/// `BGSAcousticSpace::InitItem` (Xbox PDB), `thiscall`: unless the form's flag bit 0x8 is set,
-/// resolves the form ids of the dawn, noon, dusk and night sounds, the sound region and the walla
-/// sound (in that order): each non-zero id gets the form's file compile index, is looked up and
-/// cast (`TESSound`, `TESRegion` for the region); a missing one (null) is reported with the
-/// form's name and form id. Then the flag bit is set.
 pub fn bgs_acoustic_space_init_item(e: &mut Engine, this: Ptr) {
-    if e.call(FORM_FLAG_8_SET, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     e.with_stack(4, |e, form_id| {
@@ -65,10 +53,26 @@ pub fn bgs_acoustic_space_init_item(e: &mut Engine, this: Ptr) {
             if id == 0 {
                 continue;
             }
-            let file = e.call(FORM_GET_FILE, &args![this, -1i32]).u32();
-            e.call(FORM_ADD_COMPILE_INDEX, &args![form_id, file]);
+            let file = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_4e60,
+                crate::forms::tesform::get_file(e, crate::word_as(this), crate::word_as(-1i32))
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_5d50,
+                crate::forms::tesform::add_compile_index(
+                    e,
+                    crate::word_as(form_id),
+                    crate::word_as(file)
+                )
+            );
             let id = e.mem.u32(form_id.addr());
-            let form = e.call(LOOKUP_FORM_BY_ID, &args![id]).u32();
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, crate::word_as(id))
+            );
             let cast = e
                 .call(
                     RT_DYNAMIC_CAST,
@@ -83,7 +87,11 @@ pub fn bgs_acoustic_space_init_item(e: &mut Engine, this: Ptr) {
             }
         }
     });
-    e.call(FORM_SET_FLAG_8, &args![this, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
+    );
 }
 
 /// This unit's functions, by exe address.

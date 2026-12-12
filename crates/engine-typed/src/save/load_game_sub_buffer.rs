@@ -15,72 +15,34 @@ use engine_core::{args, typed_call, Engine};
 
 /// `00aa1070` (cdecl, byte count): the allocator the map tables come from.
 const ALLOCATE_TABLE: u32 = 0x00aa_1070;
-/// `00403d30` (`memset`, cdecl: destination, value, byte count).
-const MEMSET: u32 = 0x0040_3d30;
 /// `00438af0(this)`: the base teardown.
 const BASE_TEARDOWN: u32 = 0x0043_8af0;
 /// `00aa10f0(pointer)`: releases a block (cdecl, one argument).
 const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// `__ehvec_ctor` (`00ec782f`, CRT): constructs an array of elements.
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
-/// `004b9ba0` (thiscall): the map's first occupied bucket entry, or 0.
-const MAP_FIRST_ITEM: u32 = 0x004b_9ba0;
 /// `0044dee0` (thiscall): clears the sub-buffer's data pointer (its constructor).
 const SUB_BUFFER_CONSTRUCT: u32 = 0x0044_dee0;
 /// `00435b20` (thiscall): releases the sub-buffer's data and clears it.
 const SUB_BUFFER_FREE: u32 = 0x0043_5b20;
-/// `0043fcd0` (thiscall): non-zero when the reference's 3D is loaded.
-const REFERENCE_LOADED_3D: u32 = 0x0043_fcd0;
 /// `005d43c0` (thiscall): `this + 0x44` (the reference's extra data list).
 const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
-/// `00422940` `ExtraDataList::SetSavedAnimation` (thiscall, data).
-const SET_SAVED_ANIMATION: u32 = 0x0042_2940;
-/// `00422ac0` `ExtraDataList::SetSavedHavokData` (thiscall, data).
-const SET_SAVED_HAVOK_DATA: u32 = 0x0042_2ac0;
-/// `00401000` (cdecl, byte count): allocates a block.
-const ALLOCATE_BLOCK: u32 = 0x0040_1000;
-/// `00401030` (cdecl): the game's `operator delete`.
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `00401460` (cdecl: destination, source, byte count): copies bytes.
-const COPY_BYTES: u32 = 0x0040_1460;
-/// `0084da90` (thiscall, `RET 4`): the buffer's current read address.
-const BUFFER_CURRENT: u32 = 0x0084_da90;
-/// `0049bb50` (thiscall, `RET 4`): moves the buffer's position on.
-const BUFFER_SKIP: u32 = 0x0049_bb50;
-/// `00537e90` `BGSUnloadedFormBuffer::BGSUnloadedFormBuffer` (thiscall, `RET 4`: the data).
-const UNLOADED_FORM_BUFFER_CONSTRUCT: u32 = 0x0053_7e90;
 
 /// The save-load manager singleton pointer.
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
-/// `00851110` (thiscall): returns 0x1b.
-const MANAGER_VERSION: u32 = 0x0085_1110;
-/// `00401170` (thiscall): the byte at +4 (a form's type).
-const BYTE_AT_4: u32 = 0x0040_1170;
-/// `0050f9c0` (thiscall, form).
-const SAVE_FORM_BUFFER_SET_FORM: u32 = 0x0050_f9c0;
 /// `00563650` `TESObjectREFR::SaveAnimation` (thiscall, buffer).
 const REFERENCE_SAVE_ANIMATION: u32 = 0x0056_3650;
 /// `00562de0` `TESObjectREFR::SaveHavokData` (thiscall, buffer).
 const REFERENCE_SAVE_HAVOK_DATA: u32 = 0x0056_2de0;
-/// `00847dd0` (thiscall): the save-form buffer's teardown.
-const SAVE_FORM_BUFFER_DESTRUCT: u32 = 0x0084_7dd0;
 /// `"SAVELOAD: Form '%s' %08X passed to BGSLoadGameSubBuffer::SaveAnimation() is not a
 /// reference"` (both savers pass it).
 const NOT_A_REFERENCE_FORMAT: u32 = 0x0108_2228;
-/// The eh vector destructor iterator (`00ec5fce`, stdcall: array, element size, count, destructor).
-const VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
 /// The player pointer (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `PlayerCharacter::GetAnimation` (`00950a60`, thiscall, `RET 4`: a byte).
-const PLAYER_GET_ANIMATION: u32 = 0x0095_0a60;
-/// `0049b050` (thiscall, `RET 4`): loads an animation from the load-form buffer.
-const ANIMATION_LOAD: u32 = 0x0049_b050;
 /// `005636e0` (thiscall, `RET 4`): a reference's animation load from the buffer.
 const REFERENCE_LOAD_ANIMATION: u32 = 0x0056_36e0;
 /// `0081db60` (thiscall, `RET 4`): the load-form buffer's scalar deleting destructor.
 const LOAD_FORM_BUFFER_DELETE: u32 = 0x0081_db60;
-/// `009306d0` (`MobileObject::GetCharController`).
-const GET_CHAR_CONTROLLER: u32 = 0x0093_06d0;
 /// `00928a50` (`MiddleHighProcess::LoadCharController`, `RET 4`).
 const PROCESS_LOAD_CHAR_CONTROLLER: u32 = 0x0092_8a50;
 /// `00562ed0` `TESObjectREFR::LoadHavokData` (thiscall, `RET 4`).
@@ -91,16 +53,10 @@ const WARNING_NO_ANIMATION: u32 = 0x0108_20e0;
 const WARNING_NOT_A_REFERENCE_FOR_CONTROLLER: u32 = 0x0108_2130;
 const WARNING_NOT_AN_ACTOR: u32 = 0x0108_2178;
 const WARNING_NO_CHAR_CONTROLLER: u32 = 0x0108_21d0;
-/// `007037c0` (thiscall, `RET 4`): the load-form buffer's form setter.
-const LOAD_FORM_BUFFER_SET_FORM: u32 = 0x0070_37c0;
 /// `008a8150` (thiscall, `RET 4`): the load-form buffer's version setter.
 const LOAD_FORM_BUFFER_SET_VERSION: u32 = 0x008a_8150;
-/// `006b8310` (thiscall, `RET 4`): returns a map item to the allocator at +0xc.
-const MAP_FREE_ITEM: u32 = 0x006b_8310;
 
 // Typed from 00865570
-/// Folded append wrapper: reads position at +0xc and forwards the low byte of the last stack
-/// argument to the positioned save-buffer writer.
 pub fn append_bytes(e: &mut Engine, this: Ptr, source: Ptr, size: u32, no_separator: u8) {
     let position = e.mem.u32(this.addr().wrapping_add(0xc));
     typed_call!(
@@ -123,7 +79,16 @@ pub fn fn_008656c0(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
     e.mem.set_u32(t.wrapping_add(8), table);
     let bytes = e.mem.u32(t.wrapping_add(4)) << 2;
     let table = e.mem.u32(t.wrapping_add(8));
-    e.call(MEMSET, &args![table, 0u32, bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(table),
+            crate::word_as(0u32),
+            crate::word_as(bytes)
+        )
+    );
     this
 }
 
@@ -196,7 +161,11 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
         let position = locals.addr();
         let form_slot = position + 4;
         let sub_buffer = position + 8;
-        let first = e.call(MAP_FIRST_ITEM, &args![map]).u32();
+        let first = typed_call!(
+            crate::scene::FAMILY,
+            0x004b_9ba0,
+            crate::scene::maths::map_first(e, crate::word_as(map))
+        );
         e.mem.set_u32(position, first);
         while e.mem.u32(position) != 0 {
             e.mem.set_u32(form_slot, 0);
@@ -218,7 +187,13 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
             let form = e.mem.u32(form_slot);
             if e.vcall(form, 0xf0, &[]).bool() {
                 reference = e.mem.u32(form_slot);
-                load = e.call(REFERENCE_LOADED_3D, &args![reference]).u32() != 0;
+                load = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_fcd0,
+                    crate::dispatch::scene::reference_3d(e, crate::word_as(reference))
+                )
+                .addr()
+                    != 0;
                 if e.vcall(reference, 0x100, &[]).bool() {
                     frees = reference;
                 }
@@ -265,7 +240,15 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
                                 leaf::word_at_0(e, sub_buffer)
                             );
                             let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
-                            e.call(SET_SAVED_ANIMATION, &args![list, data]);
+                            typed_call!(
+                                crate::extra_data::FAMILY,
+                                0x0042_2940,
+                                crate::extra_data::followers::set_saved_animation(
+                                    e,
+                                    crate::word_as(list),
+                                    crate::word_as(data)
+                                )
+                            );
                         }
                     }
                     1 => {
@@ -279,7 +262,15 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
                                 leaf::word_at_0(e, sub_buffer)
                             );
                             let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
-                            e.call(SET_SAVED_HAVOK_DATA, &args![list, data]);
+                            typed_call!(
+                                crate::extra_data::FAMILY,
+                                0x0042_2ac0,
+                                crate::extra_data::followers::set_saved_havok_data(
+                                    e,
+                                    crate::word_as(list),
+                                    crate::word_as(data)
+                                )
+                            );
                         }
                     }
                     _ => {}
@@ -309,7 +300,12 @@ pub fn fn_00865120(e: &mut Engine, this: Ptr, buffer: Ptr) {
     }
     let size_length = typed_call!(FAMILY, 0x0084_5f70, defines::fn_00845f70(e, size));
     let total = size.wrapping_add(size_length).wrapping_add(1);
-    let block = e.call(ALLOCATE_BLOCK, &args![total]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(total))
+    )
+    .addr();
     e.mem.set_u32(this.addr(), block);
     let mut cursor = e.mem.u32(this.addr());
     let version_at = cursor;
@@ -327,7 +323,16 @@ pub fn fn_00865120(e: &mut Engine, this: Ptr, buffer: Ptr) {
     );
     cursor = cursor.wrapping_add(size_length);
     let source = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, buffer));
-    e.call(COPY_BYTES, &args![cursor, source, size]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(cursor),
+            crate::word_as(source),
+            crate::word_as(size)
+        )
+    );
 }
 
 // Typed from 00865510
@@ -367,8 +372,16 @@ fn save_reference_data(e: &mut Engine, this: Ptr, form: Ptr, save: u32) {
         e.with_stack(0x24, |e, buffer| {
             typed_call!(FAMILY, 0x0086_59c0, save_form_buffer::construct(e, buffer));
             let manager = e.global::<u32>(SAVE_LOAD_MANAGER);
-            let version = e.call(MANAGER_VERSION, &args![manager]).u32() as u8;
-            let form_type = e.call(BYTE_AT_4, &args![form]).u32();
+            let version = typed_call!(
+                crate::save::FAMILY,
+                0x0085_1110,
+                crate::save::manager::fn_00851110(e, crate::word_as(manager))
+            ) as u8;
+            let form_type = u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+            ));
             // The change flags are an object passed by value: built in its argument slot.
             let flags = e.with_stack(4, |e, slot| {
                 typed_call!(
@@ -384,10 +397,18 @@ fn save_reference_data(e: &mut Engine, this: Ptr, form: Ptr, save: u32) {
                 0x0086_5ad0,
                 save_form_buffer::fn_00865ad0(e, buffer, form_id, flags, form_type, version)
             );
-            e.call(SAVE_FORM_BUFFER_SET_FORM, &args![buffer, form]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_f9c0,
+                crate::forms::object::set_word_20(e, crate::word_as(buffer), crate::word_as(form))
+            );
             e.call(save, &args![reference, buffer]);
             typed_call!(FAMILY, 0x0086_5120, fn_00865120(e, this, buffer));
-            e.call(SAVE_FORM_BUFFER_DESTRUCT, &args![buffer]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_7dd0,
+                crate::save::manager_ops::fn_00847dd0(e, crate::word_as(buffer))
+            );
         });
     } else {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
@@ -421,7 +442,11 @@ pub fn fn_00865220(e: &mut Engine, this: Ptr) {
             let position = locals.addr();
             let form_slot = position + 4;
             let sub_buffer = position + 8;
-            let first = e.call(MAP_FIRST_ITEM, &args![map]).u32();
+            let first = typed_call!(
+                crate::scene::FAMILY,
+                0x004b_9ba0,
+                crate::scene::maths::map_first(e, crate::word_as(map))
+            );
             e.mem.set_u32(position, first);
             while e.mem.u32(position) != 0 {
                 e.mem.set_u32(form_slot, 0);
@@ -442,7 +467,17 @@ pub fn fn_00865220(e: &mut Engine, this: Ptr) {
         });
         e.call(BASE_TEARDOWN, &args![map]);
     }
-    e.call(VECTOR_DESTRUCT, &args![this, 0x10u32, 3u32, 0x0086_57e0u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(this),
+            0x10u32,
+            crate::word_as(3u32),
+            0x0086_57e0u32
+        )
+    );
 }
 
 /// `SaveGameWarning` with the form's name (vtable `+0x130`) and id.
@@ -481,13 +516,28 @@ pub fn bgs_load_game_sub_buffer_load_animation(e: &mut Engine, this: Ptr, form: 
         if e.vcall(form, 0x100, &args![]).bool() {
             let animation = if form == e.global::<u32>(PLAYER) {
                 let player = e.global::<u32>(PLAYER);
-                e.call(PLAYER_GET_ANIMATION, &args![player, is_player])
-                    .u32()
+                typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0095_0a60,
+                    crate::game_update::player_steps::animation(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(is_player)
+                    )
+                )
             } else {
                 e.vcall(form, 0x1e4, &args![]).u32()
             };
             if animation != 0 {
-                e.call(ANIMATION_LOAD, &args![animation, buffer]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_b050,
+                    crate::animation::buffers::fn_0049b050(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(buffer)
+                    )
+                );
             } else {
                 warn_with_form(e, WARNING_NO_ANIMATION, form);
             }
@@ -513,7 +563,12 @@ pub fn bgs_load_game_sub_buffer_load_char_controller(e: &mut Engine, this: Ptr, 
     );
     if e.vcall(form, 0xf0, &args![]).bool() {
         if e.vcall(form, 0xfc, &args![]).bool() {
-            if e.call(GET_CHAR_CONTROLLER, &args![form]).u32() != 0 {
+            if typed_call!(
+                crate::ai::FAMILY,
+                0x0093_06d0,
+                crate::ai::mobile_object::char_controller(e, crate::word_as(form))
+            ) != 0
+            {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, form));
                 e.call(PROCESS_LOAD_CHAR_CONTROLLER, &args![process, buffer]);
             } else {
@@ -554,7 +609,12 @@ pub fn bgs_load_game_sub_buffer_create_load_form_buffer(
     this: Ptr,
     form: u32,
 ) -> u32 {
-    let block = e.call(ALLOCATE_BLOCK, &args![0x30u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x30u32)
+    )
+    .addr();
     let buffer = if block == 0 {
         0
     } else {
@@ -566,7 +626,11 @@ pub fn bgs_load_game_sub_buffer_create_load_form_buffer(
         .addr()
     };
     let data = e.mem.u32(this.addr());
-    e.call(LOAD_FORM_BUFFER_SET_FORM, &args![buffer, form]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_37c0,
+        crate::dispatch::refs::set_date(e, crate::word_as(buffer), crate::word_as(form))
+    );
     let version = u32::from(e.mem.u8(data));
     e.call(LOAD_FORM_BUFFER_SET_VERSION, &args![buffer, version]);
     e.with_stack(4, |e, size| {
@@ -641,8 +705,21 @@ pub fn bgs_load_game_sub_buffer_load_game(e: &mut Engine, this: Ptr, buffer: u32
     }
     let length = typed_call!(FAMILY, 0x0084_5f70, defines::fn_00845f70(e, size));
     let total = size.wrapping_add(length).wrapping_add(1);
-    let block = e.call(ALLOCATE_BLOCK, &args![total]).u32();
-    e.call(UNLOADED_FORM_BUFFER_CONSTRUCT, &args![this, block]);
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(total))
+    )
+    .addr();
+    typed_call!(
+        crate::save::FAMILY,
+        0x0053_7e90,
+        crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+            e,
+            crate::word_as(this),
+            crate::word_as(block)
+        )
+    );
     let version = e.vcall(buffer, 0, &args![]).u8();
     e.mem.set_u8(block, version);
     let mut cursor = block.wrapping_add(1);
@@ -652,18 +729,33 @@ pub fn bgs_load_game_sub_buffer_load_game(e: &mut Engine, this: Ptr, buffer: u32
         defines::save_variable_sized_value_to_buffer(e, cursor, size)
     );
     cursor = cursor.wrapping_add(length);
-    let source = e.call(BUFFER_CURRENT, &args![buffer, size]).u32();
-    e.call(COPY_BYTES, &args![cursor, source, size]);
-    e.call(BUFFER_SKIP, &args![buffer, size]);
+    let source = typed_call!(crate::save::FAMILY, 0x0084_da90, crate::save::header::fn_0084da90(e, crate::word_as(buffer)); words buffer, size);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(cursor),
+            crate::word_as(source),
+            crate::word_as(size)
+        )
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_bb50,
+        crate::animation::bs_group::fn_0049bb50(e, crate::word_as(buffer), crate::word_as(size))
+    );
 }
 
 // Typed from 00865690
-/// Scalar deleting destructor (engine map: `NiTMap<TESForm*, BGSLoadGameSubBuffer>`; `RET 4`):
-/// `008657e0`, then `operator delete` on flag bit 0. Answers `this`.
 pub fn fn_00865690(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0086_57e0, fn_008657e0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -710,16 +802,26 @@ pub fn fn_00865890(e: &mut Engine, this: Ptr, item: u32) {
         e.mem.u32(local.addr())
     });
     e.mem.set_u32(item.wrapping_add(8), flags);
-    e.call(MAP_FREE_ITEM, &args![this.addr().wrapping_add(0xc), item]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_8310,
+        crate::pathing::search::free_item(
+            e,
+            crate::word_as(this.addr().wrapping_add(0xc)),
+            crate::word_as(item)
+        )
+    );
 }
 
 // Typed from 008658d0
-/// Scalar deleting destructor of the `NiTMapBase` under `00865690` (engine map name; `RET 4`):
-/// `00865840`, then `operator delete` on flag bit 0. Answers `this`.
 pub fn fn_008658d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0086_5840, fn_00865840(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -728,7 +830,12 @@ pub fn fn_008658d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// A new 0xc-byte map item (`00401000`, constructed by `00865980`), null when the allocation
 /// fails.
 pub fn fn_00865900(e: &mut Engine, _this: Ptr) -> u32 {
-    let block = e.call(ALLOCATE_BLOCK, &args![0xcu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xcu32)
+    )
+    .addr();
     if block == 0 {
         return 0;
     }

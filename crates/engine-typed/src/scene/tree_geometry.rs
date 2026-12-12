@@ -27,7 +27,6 @@ const POINT_CONSTRUCT: u32 = 0x0068_15c0;
 
 /// `NiTArray<u32>`: constructor (`this, size, growth`), `Add(&value)`, destructor.
 const WORDS_CONSTRUCT: u32 = 0x0047_4790;
-const WORDS_ADD: u32 = 0x0096_a610;
 const WORDS_DESTRUCT: u32 = 0x0047_3f00;
 
 /// `NiTriStripsData`'s, `NiTriShapeData`'s and `NiTriShape`'s constructors.
@@ -696,7 +695,15 @@ fn find_used_vertices(e: &mut Engine, indices: u32, length: u32, locals: BranchL
         let vertex_word = u32::from(vertex);
         if e.mem.u8(marks.addr().wrapping_add(vertex_word)) != 0 {
             e.mem.set_u32(locals.vertex, vertex_word);
-            e.call(WORDS_ADD, &args![used, locals.vertex]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a610,
+                crate::ai::playercharacter_p4::fn_0096a610(
+                    e,
+                    crate::word_as(used),
+                    crate::word_as(locals.vertex)
+                )
+            );
         }
         vertex += 1;
     }

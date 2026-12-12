@@ -1371,7 +1371,8 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
             let level = if (volume as f64) < e.global::<f64>(0x0103_2980) {
                 0xffff_d8f0u32
             } else {
-                let decibels = fn_0082ffd0(e, volume) as f64 * e.global::<f64>(0x0107_3490);
+                let decibels = e.call(0x0082_ffd0, &engine_core::args![volume]).f32() as f64
+                    * e.global::<f64>(0x0107_3490);
                 e.call(FTOL, &args![decibels]).u32()
             };
             e.vcall(audio, 0x1c, &args![level]);

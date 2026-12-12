@@ -42,7 +42,6 @@ const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 /// `DropIdle` (`004454d0`), and the KF model's add-ref (`0043be10`).
 const MODEL_LOADER_LOAD_KF: u32 = 0x0044_71c0;
 const MODEL_LOADER_LOAD_IDLE_KF: u32 = 0x0044_5200;
-const MODEL_LOADER_DROP_MODEL: u32 = 0x0045_a5e0;
 const MODEL_LOADER_DROP_IDLE: u32 = 0x0044_54d0;
 const KF_MODEL_ADD_REF: u32 = 0x0043_be10;
 /// The data handler (`011c3f2c`) and `TESIdleForm::GetAnimObject(index)` (`0046fd50`).
@@ -50,16 +49,8 @@ const DATA_HANDLER: u32 = 0x011c_3f2c;
 const IDLE_FORM_ANIM_OBJECT: u32 = 0x0046_fd50;
 /// `LoadAndAttachAddOn(anim object, its +0x18 node, -1, actor, 0)` (`004aeed0`).
 const LOAD_AND_ATTACH_ADD_ON: u32 = 0x004a_eed0;
-/// The controller manager's palette (`00537bd0`) and its add and remove (`00a6e870`,
-/// `00a6e8e0`).
-const MANAGER_PALETTE: u32 = 0x0053_7bd0;
 const PALETTE_ADD: u32 = 0x00a6_e870;
 const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
-/// The task queue test (`008c7aa0`), the queue itself (`004537b0`), its attach and detach
-/// (`0087ad00`, `0087ac60`), and the shadow scene's node (`00450b80`) and its remove
-/// (`00b5b1c0`).
-const TASK_QUEUE_ATTACH: u32 = 0x0087_ad00;
-const TASK_QUEUE_DETACH: u32 = 0x0087_ac60;
 /// An object's parent (`009611e0`).
 /// `NiRefObject`'s releasing helper for the idle's sequence (`004eecb0`).
 const SEQUENCE_RELEASE_HELPER: u32 = 0x004e_ecb0;
@@ -216,7 +207,11 @@ fn anim_idle_attach_add_ons(e: &mut Engine, this: Ptr<AnimIdle>, actor: Ptr) {
                 .vcall(actor.addr(), super::helpers::SLOT_ACTOR_ANIMATION, &args![])
                 .u32();
             let manager = typed_call!(FAMILY, 0x0049_6940, manager_of(e, Ptr::new(animation)));
-            let palette = e.call(MANAGER_PALETTE, &args![manager]).u32();
+            let palette = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_7bd0,
+                crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(manager))
+            );
             let held = pointer_get(e, a + AnimIdle::spAddOnObj.off + 4 * i);
             e.call(PALETTE_ADD, &args![held, palette]);
             typed_call!(
@@ -312,7 +307,16 @@ pub fn idle_detach(e: &mut Engine, idle: Ptr<AnimIdle>) {
                     0x0045_37b0,
                     crate::ai::actor_update::current_object(e)
                 );
-                e.call(TASK_QUEUE_ATTACH, &args![queue, add_on, 0u32]);
+                typed_call!(
+                    crate::task_queue::FAMILY,
+                    0x0087_ad00,
+                    crate::task_queue::interface::fn_0087ad00(
+                        e,
+                        crate::word_as(queue),
+                        crate::word_as(add_on),
+                        0u32
+                    )
+                );
             } else {
                 let add_on = pointer_get(e, slot);
                 let scene = typed_call!(
@@ -330,7 +334,11 @@ pub fn idle_detach(e: &mut Engine, idle: Ptr<AnimIdle>) {
                 .vcall(actor.addr(), super::helpers::SLOT_ACTOR_ANIMATION, &args![])
                 .u32();
             let manager = typed_call!(FAMILY, 0x0049_6940, manager_of(e, Ptr::new(animation)));
-            let palette = e.call(MANAGER_PALETTE, &args![manager]).u32();
+            let palette = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_7bd0,
+                crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(manager))
+            );
             let add_on = pointer_get(e, slot);
             e.call(PALETTE_REMOVE, &args![add_on, palette]);
             let animation = e
@@ -356,7 +364,15 @@ pub fn idle_detach(e: &mut Engine, idle: Ptr<AnimIdle>) {
                 0x0045_37b0,
                 crate::ai::actor_update::current_object(e)
             );
-            e.call(TASK_QUEUE_DETACH, &args![queue, add_on]);
+            typed_call!(
+                crate::task_queue::FAMILY,
+                0x0087_ac60,
+                crate::task_queue::interface::fn_0087ac60(
+                    e,
+                    crate::word_as(queue),
+                    crate::word_as(add_on)
+                )
+            );
         } else {
             let add_on = pointer_get(e, slot);
             let parent = typed_call!(
@@ -373,7 +389,11 @@ pub fn idle_detach(e: &mut Engine, idle: Ptr<AnimIdle>) {
             .vcall(object + 0x18, super::helpers::SLOT_MODEL_NAME, &args![])
             .u32();
         let loader = e.global::<u32>(0x011c_3b3c);
-        e.call(MODEL_LOADER_DROP_MODEL, &args![loader, name]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_a5e0,
+            crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(name))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,

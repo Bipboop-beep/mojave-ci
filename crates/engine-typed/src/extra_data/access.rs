@@ -91,8 +91,6 @@ const EXTRA_CREATURE_AWAKE_SOUND_INIT: u32 = 0x0043_61e0;
 const EXTRA_CREATURE_MOVEMENT_SOUND_INIT: u32 = 0x0043_6300;
 const EXTRA_WEAPON_IDLE_SOUND_INIT: u32 = 0x0043_6420;
 const EXTRA_WEAPON_ATTACK_SOUND_INIT: u32 = 0x0043_6540;
-/// The animation's destructor (`0048fb50`, `thiscall(this)`).
-const ANIM_DESTRUCT: u32 = 0x0048_fb50;
 /// `ExtraLight`'s constructor (`thiscall(block, light)`) and the store of an extra data's type
 /// (`004f15a0`, `thiscall(extra, type)`).
 const EXTRA_LIGHT_INIT: u32 = 0x0043_08f0;
@@ -665,7 +663,11 @@ pub fn set_anim_ptr(e: &mut Engine, this: u32, animation: u32) -> u32 {
 /// The animation's scalar deleting destructor: its destructor (`0048fb50`), then `operator delete`
 /// with bit 0 of `flags`. Answers `this`.
 pub fn anim_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(ANIM_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0048_fb50,
+        crate::animation::anim_object::animation_destruct(e, crate::word_as(this))
+    );
     free_when(e, this, flags)
 }
 

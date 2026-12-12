@@ -53,9 +53,6 @@ const TYPE_TES_TEXTURE: u32 = 0x0118_3218;
 /// A simple list's destructor and the removal of its head and of the item after a node.
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
-/// The save buffer's write (data, size, flag) and the load buffer's read (data, size).
-const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
-const LOAD_BUFFER_READ: u32 = 0x0086_4980;
 
 /// `BaseFormComponent`'s vtable, which its constructor (`00402d30`) stores.
 const MODEL_VTABLE: u32 = 0x0101_cf44;
@@ -625,9 +622,16 @@ pub fn value_form_destruct(e: &mut Engine, this: u32) {
 /// flag 2, the weight written.
 pub fn weight_form_save_game(e: &mut Engine, this: u32, buffer: u32) {
     if save_kind_has(e, buffer, CHANGE_WEIGHT) {
-        e.call(
-            SAVE_BUFFER_WRITE,
-            &args![buffer, at(this, WEIGHT), WEIGHT_SIZE, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(this, WEIGHT)),
+                crate::word_as(WEIGHT_SIZE),
+                0u32
+            )
         );
     }
 }
@@ -637,9 +641,15 @@ pub fn weight_form_save_game(e: &mut Engine, this: u32, buffer: u32) {
 /// flag 2, the weight read.
 pub fn weight_form_load_game(e: &mut Engine, this: u32, buffer: u32) {
     if save_kind_has(e, buffer, CHANGE_WEIGHT) {
-        e.call(
-            LOAD_BUFFER_READ,
-            &args![buffer, at(this, WEIGHT), WEIGHT_SIZE],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(this, WEIGHT)),
+                crate::word_as(WEIGHT_SIZE)
+            )
         );
     }
 }

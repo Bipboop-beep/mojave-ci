@@ -102,8 +102,6 @@ const NONE: u16 = 0xffff;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// `operator new`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
-/// The next free slot of a `BSSimpleArray` (grows it).
-const ARRAY_NEXT_SLOT: u32 = 0x0097_8bc0;
 /// `NiPoint3::Cross` (`this`, out, other).
 const POINT3_CROSS: u32 = 0x004b_3800;
 /// `NiTMapBase::SetAt` of the pair map (`this`, key, value).
@@ -342,7 +340,11 @@ fn vertex_map_next(e: &mut Engine, map: Ptr, position: Ptr, key: Ptr, value: Ptr
 
 /// `0069b310`: appends the 12-byte edge handle at `handle` to the array at `array`.
 fn append_edge(e: &mut Engine, array: Ptr, handle: Ptr) {
-    let index = e.call(ARRAY_NEXT_SLOT, &args![array]).u32();
+    let index = typed_call!(
+        crate::ai::FAMILY,
+        0x0097_8bc0,
+        crate::ai::process_lists::fn_00978bc0(e, crate::word_as(array))
+    );
     let element = word(e, array.addr() + 4).wrapping_add(index.wrapping_mul(12));
     typed_call!(
         pathing::FAMILY,

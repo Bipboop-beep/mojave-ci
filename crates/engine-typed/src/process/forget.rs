@@ -43,8 +43,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 const EXTRA_REMOVE_FOLLOWER: u32 = 0x0042_2690;
 /// The word the furniture marker's reset passes (`0098ddd0`'s argument).
 const FURNITURE_ARGUMENT: u32 = 0x011f_426c;
-/// The actors close to the player: their removal (`0096e6f0`).
-const REMOVE_CLOSE_TO_PLAYER: u32 = 0x0096_e6f0;
 
 /// An object's extra data list: `005d43c0`, the object plus 0x44.
 fn extra_list(object: u32) -> u32 {
@@ -814,7 +812,11 @@ fn clear_from_acquire_list(e: &mut Engine, process: u32, target: u32) {
 /// A non-actor of slot 0x224 (`009c4c80`) or 0x220 (`009b28a0`) told about `target`.
 fn tell_non_actor(e: &mut Engine, object: u32, target: u32) {
     if e.vcall(object, 0x224, &[]).bool() {
-        e.call(0x009c_4c80, &args![object, target]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009c_4c80,
+            crate::ai::projectile::fn_009c4c80(e, crate::word_as(object), crate::word_as(target))
+        );
     } else if e.vcall(object, 0x220, &[]).bool() {
         e.call(0x009b_28a0, &args![object, target]);
     }
@@ -849,7 +851,15 @@ pub fn reference_destructed(e: &mut Engine, this: Ptr, target: u32) {
             if is_actor(e, object) {
                 forget_destructed_in_actor(e, object, target, index, Some(array));
             } else if e.vcall(object, 0x224, &[]).bool() {
-                e.call(0x009c_4c80, &args![object, target]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x009c_4c80,
+                    crate::ai::projectile::fn_009c4c80(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(target)
+                    )
+                );
                 if typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, object))
                     && array_object(e, array, index) != object
                 {
@@ -877,5 +887,13 @@ pub fn reference_destructed(e: &mut Engine, this: Ptr, target: u32) {
         }
         node = node_next(e, node);
     }
-    e.call(REMOVE_CLOSE_TO_PLAYER, &args![this, target]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_e6f0,
+        crate::ai::process_lists::remove_actor_close_to_player(
+            e,
+            crate::word_as(this),
+            crate::word_as(target)
+        )
+    );
 }

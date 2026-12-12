@@ -27,14 +27,9 @@ use engine_core::{args, typed_call, Engine};
 
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// The load buffer's read (`00864980`, `ECX` = the buffer: destination, size).
-const LOAD_READ: u32 = 0x0086_4980;
 /// The loaded object's own load (`0067fbe0`, `ECX` = the object: the buffer).
 const LOADED_OBJECT_LOAD: u32 = 0x0067_fbe0;
 const LOADED_OBJECT_SIZE: u32 = 0xc;
-/// `Script`'s constructor (`005aa0f0`), its copy from another (`005aa420`) and its size.
-const SCRIPT_CONSTRUCT: u32 = 0x005a_a0f0;
-const SCRIPT_COPY: u32 = 0x005a_a420;
 const SCRIPT_SIZE: u32 = 0x54;
 /// A form's deleting destructor slot.
 const SLOT_DELETING_DESTRUCTOR: u32 = 0x10;
@@ -95,7 +90,16 @@ pub fn destruct(e: &mut Engine, this: u32) {
 fn load_object(e: &mut Engine, this: u32, buffer: u32) {
     let present = e.with_stack(4, |e, flag| {
         e.mem.set_u8(flag.addr(), 0);
-        e.call(LOAD_READ, &args![buffer, flag, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(flag),
+                1u32
+            )
+        );
         e.mem.u8(flag.addr())
     });
     if present == 0 {
@@ -175,7 +179,16 @@ pub fn follow_construct(e: &mut Engine, this: u32) -> u32 {
 /// `TESPatrolPackageData`'s save game load: the word at +8 (4 bytes from the buffer), then the
 /// optional object at +4.
 pub fn patrol_load_game(e: &mut Engine, this: u32, buffer: u32) {
-    e.call(LOAD_READ, &args![buffer, at(this, 8), 4u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(at(this, 8)),
+            4u32
+        )
+    );
     load_object(e, this, buffer);
 }
 
@@ -289,7 +302,12 @@ pub fn event_action_copy(e: &mut Engine, this: u32, other: u32) {
     if mine == 0 {
         let block = e.call(OPERATOR_NEW, &args![SCRIPT_SIZE]).u32();
         mine = if block != 0 {
-            e.call(SCRIPT_CONSTRUCT, &args![block]).u32()
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_a0f0,
+                crate::scripts::tesscript::script_script(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -297,7 +315,15 @@ pub fn event_action_copy(e: &mut Engine, this: u32, other: u32) {
         typed_call!(FAMILY, 0x0048_4490, tesform::set_temporary(e, mine));
     }
     let theirs = e.mem.u32(at(other, 4));
-    e.call(SCRIPT_COPY, &args![mine, theirs]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_a420,
+        crate::scripts::tesscript::script_copy_result_script(
+            e,
+            crate::word_as(mine),
+            crate::word_as(theirs)
+        )
+    );
 }
 
 // Typed from 0067eff0

@@ -72,10 +72,26 @@ pub fn set_location(e: &mut Engine, this: Ptr, location: u32) {
     if controller != 0 {
         e.call(0x0056_20e0, &args![controller, location]);
         let status = e.call(0x0045_8b20, &[]).u32();
-        e.call(0x0080_fb00, &args![controller, status]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_fb00,
+            crate::magic::magic_ball_projectile::fn_0080fb00(
+                e,
+                crate::word_as(controller),
+                crate::word_as(status)
+            )
+        );
         e.call(0x005d_10f0, &args![controller]);
-        e.call(0x0087_cee0, &args![controller]);
-        e.call(0x00c6_e030, &args![controller]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_cee0,
+            crate::task_queue::interface::fn_0087cee0(e, crate::word_as(controller))
+        );
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_e030,
+            crate::havok::character_controller::fn_00c6e030(e, crate::word_as(controller))
+        );
     }
     let loaded = e.mem.u32(this.addr().wrapping_add(LOADED_DATA));
     if loaded != 0 {
@@ -265,10 +281,23 @@ pub fn actor_move(e: &mut Engine, this: Ptr, delta: f32, movement: u32, flags: u
         0x0092_f260,
         mobile_object::move_by(e, this, quiet(delta), movement, flags)
     );
-    if moved == 0 || !e.call(0x0087_cee0, &args![moved]).bool() {
+    if moved == 0
+        || !typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_cee0,
+            crate::task_queue::interface::fn_0087cee0(e, crate::word_as(moved))
+        )
+    {
         return moved;
     }
-    let fall = e.call(0x00c7_0550, &args![moved]).f32();
+    let fall = typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_0550,
+        crate::havok::character_controller::bhk_character_controller_get_fall_distance(
+            e,
+            crate::word_as(moved)
+        )
+    );
     let threshold = e.mem.f32(setting(FALL_THRESHOLD));
     // `fall > threshold`: false when either is not a number.
     if fall.partial_cmp(&threshold) != Some(std::cmp::Ordering::Greater) {

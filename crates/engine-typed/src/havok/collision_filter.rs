@@ -12,23 +12,19 @@
 //! [`Threads::Both`] as the family. **Floats.** The debug color copies `float` words through
 //! the x87 stack ([`x87_quiet_bits`]); nothing else computes on floats.
 
+use super::breakable_constraint::store_text;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `bhkCollisionFilter::IsCollisionEnabled` (`00c84740`, a family member).
-const IS_COLLISION_ENABLED: u32 = 0x00c8_4740;
 /// `sprintf_s` (`00406d00`) and the `NiGetViewerString` overloads for a text (`00a7d5e0`), a
 /// bool word (`00a7d370`) and an integer (`00a7d510`).
 const FORMAT: u32 = 0x0040_6d00;
 const VIEWER_STRING_OF_TEXT: u32 = 0x00a7_d5e0;
 const VIEWER_STRING_OF_BOOL: u32 = 0x00a7_d370;
 const VIEWER_STRING_OF_INT: u32 = 0x00a7_d510;
-/// The string array's resize (`0096ad30`) and store (`0096ae90`).
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// The format strings and labels of the viewer strings.
 const FORMAT_FILTER: u32 = 0x010c_54b0;
 const FORMAT_GROUP: u32 = 0x010c_584c;
@@ -44,14 +40,7 @@ const LAYER_NAMES: u32 = 0x011b_0810;
 const PART_NAMES: u32 = 0x011b_08c0;
 /// The debug color (three words) of a layer outside the table (`011a9b7c`).
 const DEFAULT_DEBUG_COLOR: u32 = 0x011a_9b7c;
-/// `_memset` (`00ec61c0`, cdecl: destination, byte, size) and the CRT's 64-bit left shift
-/// (`00ec7810`, `(value as 64-bit, shift)`).
-const MEMSET: u32 = 0x00ec_61c0;
 const SHIFT_LEFT_64: u32 = 0x00ec_7810;
-/// `00c827f0` (the layer pair setter) and `bhkCollisionFilter::SetMultiLayerCollision`
-/// (`00c82870`).
-const LAYER_PAIR_COLLISION: u32 = 0x00c8_27f0;
-const SET_MULTI_LAYER_COLLISION: u32 = 0x00c8_2870;
 /// The layer table (`01267f20`, 0x158 bytes), the part table (`01268078`, 0x80 bytes) and the
 /// layer group table (`01267e70`, 0xac bytes).
 const LAYER_FLAGS: u32 = 0x0126_7f20;
@@ -59,9 +48,6 @@ const PART_FLAGS: u32 = 0x0126_8078;
 const LAYER_GROUPS: u32 = 0x0126_7e70;
 /// The size of the layer table in bytes (0x158, 43 layers of 8 bytes).
 const LAYER_FLAGS_SIZE: u32 = 0x158;
-/// The biped-part test (`00624070`, a family member).
-const FILTER_HAS_BIPED_PARTS: u32 = 0x0062_4070;
-
 /// One component of a layer's debug color: the x87 constant 0 or 1, or the `float` at an
 /// address (copied through `FLD`/`FSTP`).
 #[derive(Clone, Copy)]
@@ -169,21 +155,6 @@ fn debug_color_components(case: u8) -> Option<[Component; 3]> {
         17 => [One, Global(0x0103_0ff0), Zero],
         _ => return None,
     })
-}
-
-/// Stores the string pointer `text` in the string array: grows the array by its grow-by
-/// (`0096ad30`) when the size (`+0xa`) has reached the capacity (`+8`), then stores through
-/// `0096ae90` (array, index = the old size, address of the pointer).
-fn store_text(e: &mut Engine, array: u32, text: u32) {
-    let size = u32::from(e.mem.u16(array + 0xa));
-    if size >= u32::from(e.mem.u16(array + 8)) {
-        let grow_by = u32::from(e.mem.u16(array + 0xe));
-        e.call(STRING_ARRAY_SET_SIZE, &args![array, grow_by + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRING_ARRAY_SET_AT, &args![array, size, slot]);
-    });
 }
 
 /// The root of a collision body: its parent chain (`+0xc`) followed to the end.
@@ -624,11 +595,6 @@ const PAIRS_AFTER: [(u32, u32); 251] = [
 ];
 
 // Typed from 00c827f0
-/// `00c827f0` (unnamed in the engine map), cdecl `(layer, other layer, enable byte)`: for the
-/// layer pair, sets (enable byte nonzero) or clears the bit of the other layer in the mask of
-/// the layer and the bit of the layer in the mask of the other layer, in the layer table at
-/// `01267f20`. The bit of the other layer is made first (before the test of the byte), then
-/// the bit of the layer, each through `__allshl`.
 pub fn fn_00c827f0(e: &mut Engine, layer: u32, other_layer: u32, enable: u8) {
     let enable = enable != 0;
     let bit_of_other = layer_bit(e, other_layer);
@@ -680,9 +646,21 @@ pub fn bhk_collision_filter_set_multi_layer_collision(
 /// layer 0x22 the mask `0x1000_0004` through `SetMultiLayerCollision`; and stores 2, 3 and 4 in
 /// the group table's words 13, 9 and 11.
 pub fn bhk_collision_filter_init_flags(e: &mut Engine) {
-    e.call(MEMSET, &args![PART_FLAGS, 0u32, 0x80u32]);
-    e.call(MEMSET, &args![LAYER_FLAGS, 0xffu32, 0x158u32]);
-    e.call(MEMSET, &args![LAYER_GROUPS, 0u32, 0xacu32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(e, crate::word_as(PART_FLAGS), 0u32, 0x80u32)
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(e, crate::word_as(LAYER_FLAGS), 0xffu32, 0x158u32)
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(e, crate::word_as(LAYER_GROUPS), 0u32, 0xacu32)
+    );
     for (address, keep, set) in INIT_BITS {
         let word = e.mem.u32(address);
         e.mem.set_u32(address, (word & keep) | set);

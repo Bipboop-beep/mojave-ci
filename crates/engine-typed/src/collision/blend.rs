@@ -24,11 +24,8 @@ const SHARED_VECTOR: u32 = 0x0126_7e30;
 /// The Havok lock (`01267b80`: owner, count) and `bhkCollisionObject::SetMotionType` (`00c65f40`,
 /// `thiscall(this, type, object, 0)`).
 const LOCK_OBJECT: u32 = 0x0126_7b80;
-const SET_MOTION_TYPE: u32 = 0x00c6_5f40;
 /// `bhkCollisionObject::hktoNiTransform` (`00c65a80`): by address, a fix may replace it.
 const COLLISION_HK_TO_NI: u32 = 0x00c6_5a80;
-/// The motion notification (`00c81aa0`, `thiscall`).
-const MOTION_NOTIFICATION: u32 = 0x00c8_1aa0;
 /// The reciprocal's source (`011afe64`), the position scale (`01267e6c`) and the ones vector
 /// (`010ec7f0`).
 const RECIPROCAL_SOURCE: u32 = 0x011a_fe64;
@@ -44,7 +41,6 @@ const QUATERNION_SET_SLERP: u32 = 0x00cb_2850;
 const QUATERNION_STEP: u32 = 0x0056_11c0;
 const RECORD_FROM_QUATERNION: u32 = 0x00cb_2d90;
 const TRANSFORM_FROM_RECORD: u32 = 0x0062_4b10;
-const VECTOR_TO_FLOATS: u32 = 0x0045_8620;
 const UPDATE_FROM_BLEND: u32 = 0x00c8_de20;
 
 /// The node's world-data refresh (`00a68bf0`, the culling family's).
@@ -203,7 +199,17 @@ pub fn hk_to_ni(e: &mut Engine, this: Ptr) {
             0x0040_fbf0,
             dispatch::refs::lock(e, Ptr::new(LOCK_OBJECT), 0u32)
         );
-        e.call(SET_MOTION_TYPE, &args![this, target, hk, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_5f40,
+            crate::havok::collision_object::bhk_collision_object_set_motion_type(
+                e,
+                crate::word_as(this),
+                crate::word_as(target),
+                crate::word_as(hk),
+                false
+            )
+        );
         let count = e.global::<u32>(LOCK_OBJECT + 4).wrapping_sub(1);
         e.set_global(LOCK_OBJECT + 4, count);
         if count == 0 {
@@ -225,7 +231,11 @@ pub fn hk_to_ni(e: &mut Engine, this: Ptr) {
     if changed {
         let owner = e.mem.u32(me + 0x24);
         if owner != 0 && e.mem.u32(owner + 0x18) == 0 {
-            e.call(MOTION_NOTIFICATION, &args![this]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_1aa0,
+                crate::havok::blend::fn_00c81aa0(e, crate::word_as(this))
+            );
         }
     }
 }
@@ -320,7 +330,15 @@ fn blend_into_node(e: &mut Engine, this: u32, node: u32, hk: u32, flag: bool, so
         }
         e.call(RECORD_FROM_QUATERNION, &args![record, blended_quaternion]);
         e.call(TRANSFORM_FROM_RECORD, &args![transform, record]);
-        e.call(VECTOR_TO_FLOATS, &args![translation, record + 0x30]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(translation),
+                crate::word_as(record + 0x30)
+            )
+        );
         if e.mem.u32(state_word) == 0 {
             e.vcall(this, SLOT_NODE_TRANSFORM, &args![transform]);
         }

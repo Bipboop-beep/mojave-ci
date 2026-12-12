@@ -30,14 +30,11 @@ const KEY_EQUAL: u32 = 0x00c9_a620;
 const KEY_NOT_EQUAL: u32 = 0x00c9_a660;
 /// `BLENDKEY` constructor (`00c9a6c0`, sets `(-1, 0, 0)`).
 const KEY_CONSTRUCTOR: u32 = 0x00c9_a6c0;
-/// `` `vector constructor iterator' `` (`00401050`, stdcall).
-const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 /// `(1 - t) * a + t * b` (`00a42050`, cdecl: `t`, `a`, `b`; result in ST0).
 const LERP: u32 = 0x00a4_2050;
 /// The game heap: allocate (`00aa1070`), free (`00aa10f0`) and the new operator (`00aa13e0`).
 const HEAP_ALLOCATE: u32 = 0x00aa_1070;
 const HEAP_FREE: u32 = 0x00aa_10f0;
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 /// `NiTimeController` (`00a6d220` constructor, `00a6d290` destructor body, `00a6cc80`
 /// IsEqual, `00a6cfe0` member copy, `00a6d5e0` LoadBinary, `00a6d730` SaveBinary, `00a6d830`
 /// GetViewerStrings).
@@ -61,22 +58,10 @@ const FORCE_CONTROLLER_RTTI: u32 = 0x0126_83f4;
 const PHYSICS_OBJECT_RTTI: u32 = 0x0120_43f8;
 /// `NiNode::ms_RTTI`.
 const NODE_RTTI: u32 = 0x011f_4428;
-/// `bhkBlendCollisionObject::SynchronizeMotionType` (Xbox PDB).
-const SYNCHRONIZE_MOTION_TYPE: u32 = 0x00c8_1a50;
 /// Called with the motion type flags of the world object (`00626cb0`).
 const SET_MOTION_FLAGS: u32 = 0x0062_6cb0;
-/// Reads the flags word of a physics object into the stack argument and answers its address
-/// (`0043b4f0`).
-const READ_OBJECT_FLAGS: u32 = 0x0043_b4f0;
-/// `NiPoint3` scaled by a float (`0045bb20`), a 3-vector widened to 4 lanes (`004a3e00`), a
-/// force applied to a vector (`00cb94a0`) and `hkpRigidBody::applyForce` (`00631100`).
-const POINT_SCALE: u32 = 0x0045_bb20;
-const VECTOR_FROM_POINT: u32 = 0x004a_3e00;
 const APPLY_FORCE_VECTOR: u32 = 0x00cb_94a0;
 const RIGID_BODY_APPLY_FORCE: u32 = 0x0063_1100;
-/// Two methods on a physics object, each with the global at `01267e30` as argument.
-const PHYSICS_REFRESH_A: u32 = 0x0056_1690;
-const PHYSICS_REFRESH_B: u32 = 0x0056_17c0;
 const IDENTITY_TRANSFORM: u32 = 0x0126_7e30;
 /// Gain tables indexed by a five-bit class number (each entry two floats unless noted).
 const HIT_GAINS: u32 = 0x011b_0f90;
@@ -99,12 +84,10 @@ const KEY_FORMAT: u32 = 0x010c_6bc8;
 const SPRINTF: u32 = 0x0040_6d00;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const STRCPY_S: u32 = 0x00ec_65a6;
 /// `NiGetViewerString` and its integer overload; the string array's resize and store.
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_INT: u32 = 0x00a7_d510;
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 layout! {
     /// `bhkBlendController` (Xbox PDB), 0x5c bytes: an `NiTimeController` (0x34 bytes) followed
@@ -162,7 +145,7 @@ fn write_key(e: &mut Engine, slot: u32, key: [u32; 3]) {
 }
 
 /// `FLD dword` / `FSTP dword` copy of one float.
-fn copy_float(e: &mut Engine, destination: u32, source: u32) {
+pub(super) fn copy_float(e: &mut Engine, destination: u32, source: u32) {
     let bits = x87_quiet_bits(e.mem.u32(source));
     e.mem.set_u32(destination, bits);
 }
@@ -181,20 +164,18 @@ fn load_float(e: &Engine, address: u32) -> f32 {
 
 /// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old
 /// value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
+pub(super) fn enter_scope(e: &mut Engine) -> (u32, u32) {
     let thread = e.tls();
     let saved = e.mem.u32(thread + SCOPE_WORD);
     e.mem.set_u32(thread + SCOPE_WORD, 0x10);
     (thread, saved)
 }
 
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
+pub(super) fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
     e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
 }
 
 // Typed from 00c9a6e0
-/// `NiTLargeArray<BLENDKEY,NiTMallocInterface<BLENDKEY>>::RemoveAll` (Xbox PDB): sets every
-/// key up to the size to the empty key, then clears the size and the used count.
 pub fn blend_key_array_remove_all(e: &mut Engine, this: Ptr<NiTLargeArray>) {
     let size = e.get(this, NiTLargeArray::m_uiSize);
     if size != 0 {
@@ -260,8 +241,6 @@ fn set_at_in_frame(
 }
 
 // Typed from 00c9a820
-/// `bhkBlendController::ClearKeys` (Xbox PDB): empties the key array, sets both original
-/// gains to `-1.0` and the priority to 0.
 pub fn bhk_blend_controller_clear_keys(e: &mut Engine, this: Ptr<BhkBlendController>) {
     typed_call!(
         FAMILY,
@@ -412,11 +391,6 @@ pub fn fn_00c9a8c0(
 }
 
 // Typed from 00c9ab10
-/// Refreshes the low and high key times (`+0x14`, `+0x18`) from the keys (unconfirmed name):
-/// with no keys both become 0.0. Otherwise the low time becomes the first key's time when
-/// that is below it or the low time is `FLT_MAX`, and the high time becomes the last key's
-/// time when that is below it or the high time is `-FLT_MAX` (comparisons as the exe's `FCOM`
-/// flags, NaN included).
 pub fn fn_00c9ab10(e: &mut Engine, this: Ptr<BhkBlendController>) {
     let me = this.addr();
     let mut low = 0.0f32;
@@ -446,9 +420,6 @@ pub fn fn_00c9ab10(e: &mut Engine, this: Ptr<BhkBlendController>) {
 }
 
 // Typed from 00c9abc0
-/// `bhkBlendController::RestoreOriginalGains` (Xbox PDB): when bit 8 of the flags is set and
-/// the saved gain `+0x50` is not below zero (NaN counts as below), puts the two saved gains
-/// back into the collision object (`+0x18`, `+0x1c`) and marks them `-1.0`.
 pub fn bhk_blend_controller_restore_original_gains(
     e: &mut Engine,
     this: Ptr<BhkBlendController>,
@@ -479,12 +450,6 @@ pub fn bhk_blend_controller_restore_original_gains(
 }
 
 // Typed from 00c9ac00
-/// `NiTLargeArray<BLENDKEY,NiTMallocInterface<BLENDKEY>>::SetSize` (unconfirmed name): does
-/// nothing when `new_size` is the capacity. Shrinking first resets the keys from `new_size`
-/// to the old size that are not the empty key (counting them out of the used count) and cuts
-/// the size. Then the capacity becomes `new_size`; a new block (`00aa1070`) takes the
-/// surviving keys (through x87 copies) and the rest is filled with the empty key; zero
-/// leaves no block. The old block is freed (`00aa10f0`).
 pub fn blend_key_array_set_size(e: &mut Engine, this: Ptr<NiTLargeArray>, new_size: u32) {
     if new_size == e.get(this, NiTLargeArray::m_uiMaxSize) {
         return;
@@ -543,9 +508,6 @@ pub fn blend_key_array_set_size(e: &mut Engine, this: Ptr<NiTLargeArray>, new_si
 }
 
 // Typed from 00c9ad60
-/// `bhkBlendController` destructor body (RTTI of vtable `010c6b14`): sets the class vtable
-/// and the array's vtable (`010c6b04`), frees the key block (`00aa10f0`) and runs the
-/// `NiTimeController` destructor body (`00a6d290`).
 pub fn fn_00c9ad60(e: &mut Engine, this: Ptr<BhkBlendController>) {
     let me = this.addr();
     e.mem.set_u32(me, 0x010c_6b14);
@@ -556,16 +518,11 @@ pub fn fn_00c9ad60(e: &mut Engine, this: Ptr<BhkBlendController>) {
 }
 
 // Typed from 00c9add0
-/// `bhkBlendController::GetRTTI` (Xbox PDB): takes no arguments and returns the constant
-/// 0x0126_81f0.
 pub fn bhk_blend_controller_get_r_t_t_i(_e: &mut Engine) -> u32 {
     0x0126_81f0
 }
 
 // Typed from 00c9ade0
-/// `bhkBlendController::ClearForceController` (Xbox PDB): inside the `TLS + 0x2b4 = 0x10`
-/// scope, when bit 15 of the flags byte at `+8` is set and the target (`+0x2c`) has a
-/// controller of the force controller class, removes it (`00a5c480`) and answers true.
 pub fn bhk_blend_controller_clear_force_controller(
     e: &mut Engine,
     this: Ptr<BhkBlendController>,
@@ -587,9 +544,6 @@ pub fn bhk_blend_controller_clear_force_controller(
 }
 
 // Typed from 00c9aeb0
-/// `bhkBlendController::bhkBlendController` (Xbox PDB): the `NiTimeController` constructor
-/// (`00a6d220`), the class vtable `010c6b14`, the key array empty (vtable `010c6b0c`, grow-by
-/// 1) and both original gains `-1.0`. Answers `this`.
 pub fn bhk_blend_controller_construct(e: &mut Engine, this: Ptr<BhkBlendController>) -> Ptr {
     let me = this.addr();
     e.call(TIME_CONTROLLER_CONSTRUCT, &args![this]);
@@ -617,21 +571,18 @@ pub fn bhk_blend_controller_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const SIZED_DELETE: u32 = 0x00aa_1460;
     typed_call!(FAMILY, 0x00c9_ad60, fn_00c9ad60(e, this.cast()));
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x5cu32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x5cu32)
+        );
     }
     this
 }
 
 // Typed from 00c9af40
-/// `bhkBlendController::SaveBinary` (Xbox PDB): the base `NiTimeController::SaveBinary`
-/// (`00a6d730`), then through the stream's writer (`stream + 0x250` is the output object,
-/// whose function pointer at `+0xc` is called as `(output, buffer, size, &size, 1)` and whose
-/// position `+4` advances by the answer) the key count (4 bytes) and each key (12 bytes).
-/// When the byte at `stream + 0x1e4` is not 1 the three words of each key are byte-swapped;
-/// the count never is.
 pub fn bhk_blend_controller_save_binary(
     e: &mut Engine,
     this: Ptr<BhkBlendController>,
@@ -686,11 +637,12 @@ pub fn bhk_blend_controller_save_binary(
 }
 
 // Typed from 00c9b020
-/// Stream factory of the class (unconfirmed name): allocates 0x5c bytes (`00aa13e0`) and
-/// constructs a `bhkBlendController` in them; answers the object, or 0 when the allocation
-/// failed.
 pub fn fn_00c9b020(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x5cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x5cu32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -702,10 +654,6 @@ pub fn fn_00c9b020(e: &mut Engine) -> Ptr {
 }
 
 // Typed from 00c9b1a0
-/// Appends the key at `key` (unconfirmed name): inside the `TLS + 0x2b4 = 0x10` scope, grows
-/// the array by its grow-by (`+0x4c`) when the size has reached the capacity, stores the key
-/// at the old size (`00c9a730`), resets `iLastIndex` and refreshes the key times
-/// (`00c9ab10`).
 pub fn fn_00c9b1a0(e: &mut Engine, this: Ptr<BhkBlendController>, key: Ptr) {
     let scope = enter_scope(e);
     let array = this.at(BhkBlendController::pBlendKeyA);
@@ -770,12 +718,6 @@ fn collision_class_flags(e: &mut Engine, blend_object: u32) -> u32 {
 }
 
 // Typed from 00c9b250
-/// `bhkBlendController::DoHit` (Xbox PDB), cdecl `(object, pass_through, quad)`: for an
-/// object whose collision object is a `bhkBlendCollisionObject`, takes the gain pair of the
-/// object's class number (table `011b0f90`, or `011b1090` when the low byte of `quad` is not
-/// 0), each capped at the object's current gain, and, when the object has a blend controller
-/// of at most priority 1, replaces its keys by three (times 0, `01030ff4`, `01016248`) and
-/// starts it. Then recurses on the children (`IsNode`) with the other two arguments.
 pub fn bhk_blend_controller_do_hit(e: &mut Engine, object: Ptr, pass_through: f32, quad: u32) {
     if object.addr() == 0 {
         return;
@@ -824,9 +766,16 @@ pub fn bhk_blend_controller_do_hit(e: &mut Engine, object: Ptr, pass_through: f3
             e.set(controller, BhkBlendController::iPriority, 1);
             if e.mem.u32(controller.addr() + 0x48) == 0 {
                 e.with_stack(0x24, |e, keys| {
-                    e.call(
-                        VECTOR_CONSTRUCTOR_ITERATOR,
-                        &args![keys, KEY_SIZE, 3u32, KEY_CONSTRUCTOR],
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_1050,
+                        crate::dispatch::math::construct_array(
+                            e,
+                            crate::word_as(keys),
+                            crate::word_as(KEY_SIZE),
+                            crate::word_as(3u32),
+                            crate::word_as(KEY_CONSTRUCTOR)
+                        )
                     );
                     let key = |index: u32| keys.addr() + index * KEY_SIZE;
                     let zero = 0.0f32;
@@ -870,14 +819,6 @@ pub fn bhk_blend_controller_do_hit(e: &mut Engine, object: Ptr, pass_through: f3
 }
 
 // Typed from 00c9b470
-/// Get-up blend (unconfirmed name), cdecl `(object, key_time)`: for an object whose
-/// collision object is a `bhkBlendCollisionObject` (its world object's motion flags are
-/// first passed to `00626cb0` with bits masked by `0xffffff88 | 8`), a blend controller of
-/// the object gets keys `(0, 0, 0)` and `(table gain, table entry)` with the table
-/// `011b1190` giving the time (only when it is not below zero, NaN counts as below) and
-/// priority 2, then starts. Without such an object, a physics object (`012043f8`) whose
-/// flags say character-like (class 8 or 0x1d with 0x1f00 bits equal to 0x1400, or neither)
-/// gets its virtual `+0xe4` called with 4. Recurses on the children.
 pub fn fn_00c9b470(e: &mut Engine, object: Ptr, key_time: f32) {
     if object.addr() == 0 {
         return;
@@ -923,9 +864,16 @@ pub fn fn_00c9b470(e: &mut Engine, object: Ptr, key_time: f32) {
             e.set(controller, BhkBlendController::iPriority, 2);
             if e.mem.u32(controller.addr() + 0x48) == 0 {
                 e.with_stack(0x18, |e, keys| {
-                    e.call(
-                        VECTOR_CONSTRUCTOR_ITERATOR,
-                        &args![keys, KEY_SIZE, 2u32, KEY_CONSTRUCTOR],
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_1050,
+                        crate::dispatch::math::construct_array(
+                            e,
+                            crate::word_as(keys),
+                            crate::word_as(KEY_SIZE),
+                            crate::word_as(2u32),
+                            crate::word_as(KEY_CONSTRUCTOR)
+                        )
                     );
                     let key = |index: u32| keys.addr() + index * KEY_SIZE;
                     e.mem.set_f32(key(0) + 4, 0.0);
@@ -963,7 +911,16 @@ pub fn fn_00c9b470(e: &mut Engine, object: Ptr, key_time: f32) {
             let body = e.mem.u32(physics + 0x10);
             if body != 0 {
                 let flags = e.with_stack(4, |e, out| {
-                    let flags_address = e.call(READ_OBJECT_FLAGS, &args![body, out]).u32();
+                    let flags_address = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0043_b4f0,
+                        crate::dispatch::scene::loaded_3d(
+                            e,
+                            crate::word_as(body),
+                            crate::word_as(out)
+                        )
+                    )
+                    .addr();
                     e.mem.u32(flags_address)
                 });
                 let class = flags & 0x7f;
@@ -981,17 +938,6 @@ pub fn fn_00c9b470(e: &mut Engine, object: Ptr, key_time: f32) {
 }
 
 // Typed from 00c9b670
-/// `bhkBlendController::DoKnockDown` (Xbox PDB), cdecl
-/// `(object, position, pass_through, key_time, apply_only)`: for an object whose collision
-/// object is a `bhkBlendCollisionObject` (synchronized first, `00c81a50`), reads the
-/// knock-down gain of its class (table `011b1210`) and, when it is not below zero and the
-/// object has a blend controller: with a nonzero low byte of `apply_only`, calls the
-/// collision object's virtual `+0xb0` with `(1, 0, 0)`; else replaces the keys by two (times
-/// 0 and the gain, the gains 0.0 and the collision object's) and starts the controller, and,
-/// when the object has no force-class controller, pushes it by the force
-/// `position * 011b0f88` (up component `011b0f8c`, `00cb94a0`). Without a blend collision
-/// object, a physics object's virtual `+0xe4` is called with 1 and, unless `apply_only`,
-/// `hkpRigidBody::applyForce` with the same force. Recurses on the children.
 pub fn bhk_blend_controller_do_knock_down(
     e: &mut Engine,
     object: Ptr,
@@ -1015,7 +961,14 @@ pub fn bhk_blend_controller_do_knock_down(
             .u32();
     }
     if blend_object != 0 {
-        e.call(SYNCHRONIZE_MOTION_TYPE, &args![blend_object]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_1a50,
+            crate::havok::blend::bhk_blend_collision_object_synchronize_motion_type(
+                e,
+                crate::word_as(blend_object)
+            )
+        );
         let flags = collision_class_flags(e, blend_object);
         let gain = load_float(e, KNOCK_DOWN_GAINS + ((flags >> 8) & 0x1f) * 4);
         let controller = e
@@ -1036,9 +989,16 @@ pub fn bhk_blend_controller_do_knock_down(
                 e.set(controller, BhkBlendController::iPriority, 2);
                 if e.mem.u32(controller.addr() + 0x48) == 0 {
                     e.with_stack(0x18, |e, keys| {
-                        e.call(
-                            VECTOR_CONSTRUCTOR_ITERATOR,
-                            &args![keys, KEY_SIZE, 2u32, KEY_CONSTRUCTOR],
+                        typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0040_1050,
+                            crate::dispatch::math::construct_array(
+                                e,
+                                crate::word_as(keys),
+                                crate::word_as(KEY_SIZE),
+                                crate::word_as(2u32),
+                                crate::word_as(KEY_CONSTRUCTOR)
+                            )
                         );
                         let key = |index: u32| keys.addr() + index * KEY_SIZE;
                         e.mem.set_f32(key(0) + 4, heir);
@@ -1083,7 +1043,16 @@ pub fn bhk_blend_controller_do_knock_down(
             let body = e.mem.u32(physics + 0x10);
             if body != 0 {
                 let flags = e.with_stack(4, |e, out| {
-                    let flags_address = e.call(READ_OBJECT_FLAGS, &args![body, out]).u32();
+                    let flags_address = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0043_b4f0,
+                        crate::dispatch::scene::loaded_3d(
+                            e,
+                            crate::word_as(body),
+                            crate::word_as(out)
+                        )
+                    )
+                    .addr();
                     e.mem.u32(flags_address)
                 });
                 let class = flags & 0x7f;
@@ -1119,8 +1088,22 @@ fn push_by_position(e: &mut Engine, object: Ptr, position: Ptr, rigid_body: Opti
         let scaled = frame;
         let widened = frame.byte_add(0xc);
         let scale = load_float(e, PASS_OUT_FORCE_SCALE);
-        e.call(POINT_SCALE, &args![position, scaled, scale]);
-        let vector = e.call(VECTOR_FROM_POINT, &args![widened, scaled]).u32();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_bb20,
+            crate::dispatch::math::times(
+                e,
+                crate::word_as(position),
+                crate::word_as(scaled),
+                crate::word_as(scale)
+            )
+        );
+        let vector = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3e00,
+            crate::dispatch::math::havok_vector(e, crate::word_as(widened), crate::word_as(scaled))
+        )
+        .addr();
         match rigid_body {
             None => {
                 let up = load_float(e, PASS_OUT_FORCE_UP);
@@ -1136,10 +1119,6 @@ fn push_by_position(e: &mut Engine, object: Ptr, position: Ptr, rigid_body: Opti
 }
 
 // Typed from 00c9b970
-/// Copies this controller's members into the clone `destination` (unconfirmed name; clone
-/// creation calls it): inside the `TLS + 0x2b4 = 0x10` scope, `NiTimeController`'s copy
-/// (`00a6cfe0`, `destination`, `process`), `iLastIndex`, then the destination's key array is
-/// sized to the key count (`00c9ac00`) and every key is appended (`00c9b1a0`).
 pub fn fn_00c9b970(
     e: &mut Engine,
     this: Ptr<BhkBlendController>,
@@ -1178,12 +1157,6 @@ pub fn fn_00c9b970(
 }
 
 // Typed from 00c9ba40
-/// `bhkBlendController::LoadBinary` (Xbox PDB): inside the `TLS + 0x2b4 = 0x10` scope, the
-/// base `NiTimeController::LoadBinary` (`00a6d5e0`), then through the stream's reader
-/// (`stream + 0x24c`, function pointer at `+8`, called as `(input, buffer, size, &size, 1)`;
-/// the position `+4` advances by the answer) the key count; the array is sized to it and
-/// each key is read (12 bytes, `(input, buffer, 0xc, 0, 0)`, preset to the empty key),
-/// byte-swapped when the byte at `stream + 0x1e5` is not 1, and appended (`00c9b1a0`).
 pub fn bhk_blend_controller_load_binary(
     e: &mut Engine,
     this: Ptr<BhkBlendController>,
@@ -1276,16 +1249,19 @@ fn store_text(e: &mut Engine, array: u32, value_slot: u32) {
         let grow_by = u32::from(e.mem.u16(array + 0xe));
         e.call(STRING_ARRAY_SET_SIZE, &args![array, grow_by + size]);
     }
-    e.call(STRING_ARRAY_SET_AT, &args![array, size, value_slot]);
+    typed_call!(
+        crate::process::FAMILY,
+        0x0096_ae90,
+        crate::process::array::set_element(
+            e,
+            crate::word_as(array),
+            crate::word_as(size),
+            crate::word_as(value_slot)
+        )
+    );
 }
 
 // Typed from 00c9bbb0
-/// `bhkBlendController::GetViewerStrings` (Xbox PDB): inside the `TLS + 0x2b4 = 0x10`
-/// scope, the base strings (`00a6d830`), the class name (`NiGetViewerString` of the first
-/// word of the RTTI at `012681f0`) and `"iKeys"` with the key count are stored in the string
-/// array (`0096ae90`, after growing it by `0096ad30`), then one string per key,
-/// `"Key%d: %.4f, %.4f, %.4f"` printed (`00406d00`) into a 64-byte buffer, copied into a
-/// block of the memory manager and appended with the used-count bookkeeping.
 pub fn bhk_blend_controller_get_viewer_strings(
     e: &mut Engine,
     this: Ptr<BhkBlendController>,
@@ -1323,7 +1299,16 @@ pub fn bhk_blend_controller_get_viewer_strings(
                 }
                 let size = length + 1;
                 let copy = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
-                e.call(STRCPY_S, &args![copy, size, buffer]);
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_65a6,
+                    crate::crt::string_b::strcpy_s(
+                        e,
+                        crate::word_as(copy),
+                        crate::word_as(size),
+                        crate::word_as(buffer)
+                    )
+                );
                 append_text(e, strings.addr(), copy);
                 index += 1;
                 if index >= e.mem.u32(this.addr() + 0x48) {
@@ -1349,13 +1334,6 @@ fn is_node(e: &mut Engine, object: u32) -> bool {
 }
 
 // Typed from 00c9bdf0
-/// Get-up entry (unconfirmed name), cdecl `(object, key_time)`: when the object is a node
-/// (its RTTI chain, virtual `+8` and base links at `+4`, reaches `NiNode`) whose first child
-/// is also a node whose first child's collision object (`+0x1c`) is a physics object
-/// (`012043f8`) with a body (`+0x10`), calls the body's virtual `+0xe4` with 4 and both
-/// refresh methods (`00561690`, `005617c0`) with `01267e30`; in every case then runs
-/// `00c9b470(object, key_time)`.
-// The nested tests follow the exe's branch order.
 #[allow(clippy::collapsible_if)]
 pub fn fn_00c9bdf0(e: &mut Engine, object: Ptr, key_time: f32) {
     if object.addr() != 0 && is_node(e, object.addr()) {
@@ -1375,8 +1353,24 @@ pub fn fn_00c9bdf0(e: &mut Engine, object: Ptr, key_time: f32) {
                                 let body = e.mem.u32(physics + 0x10);
                                 if body != 0 {
                                     e.vcall(body, 0xe4, &args![4u32]);
-                                    e.call(PHYSICS_REFRESH_A, &args![body, IDENTITY_TRANSFORM]);
-                                    e.call(PHYSICS_REFRESH_B, &args![body, IDENTITY_TRANSFORM]);
+                                    typed_call!(
+                                        crate::havok::FAMILY,
+                                        0x0056_1690,
+                                        crate::havok::keyframe::object_set_linear_velocity(
+                                            e,
+                                            crate::word_as(body),
+                                            crate::word_as(IDENTITY_TRANSFORM)
+                                        )
+                                    );
+                                    typed_call!(
+                                        crate::havok::FAMILY,
+                                        0x0056_17c0,
+                                        crate::havok::keyframe::object_set_angular_velocity(
+                                            e,
+                                            crate::word_as(body),
+                                            crate::word_as(IDENTITY_TRANSFORM)
+                                        )
+                                    );
                                 }
                             }
                         }
@@ -1389,17 +1383,17 @@ pub fn fn_00c9bdf0(e: &mut Engine, object: Ptr, key_time: f32) {
 }
 
 // Typed from 00c9bef0
-/// `bhkBlendController::CreateClone` (Xbox PDB): inside the `TLS + 0x2b4 = 0x10` scope,
-/// allocates 0x5c bytes (`00aa13e0`), constructs a controller in them when the allocation
-/// worked, and copies this controller's members into it (`00c9b970`, `(clone, process)`,
-/// also when the clone is 0). Answers the clone.
 pub fn bhk_blend_controller_create_clone(
     e: &mut Engine,
     this: Ptr<BhkBlendController>,
     process: Ptr,
 ) -> Ptr {
     let scope = enter_scope(e);
-    let block = e.call(OPERATOR_NEW, &args![0x5cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x5cu32)
+    );
     let mut clone = Ptr::<BhkBlendController>::NULL;
     if block != 0 {
         clone = typed_call!(

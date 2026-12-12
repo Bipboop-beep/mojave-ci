@@ -41,11 +41,6 @@ const SET_FINISHED: u32 = 0x0061_3fb0;
 const WORD_ARRAY_SET_SIZE: u32 = 0x006f_2290;
 const POINT_ARRAY_SET_SIZE: u32 = 0x0069_cea0;
 const POINT_ARRAY_COPY_TO: u32 = 0x0069_cfe0;
-/// The save and load callees.
-const SAVE_DATA: u32 = 0x0086_5e50;
-const SAVE_VARIABLE: u32 = 0x0086_5f60;
-const LOAD_DATA: u32 = 0x0086_4980;
-const LOAD_VARIABLE: u32 = 0x0086_4a60;
 
 /// The member constructors both constructors run after the base: the vtable, the two points
 /// (`006815c0`) and the two arrays.
@@ -340,9 +335,16 @@ pub fn save_game_4fd0(e: &mut Engine, this: Ptr<PathingRequestCoveredMove>, buff
         (0xd4, 0xc),
         (0xe0, 1),
     ] {
-        e.call(
-            SAVE_DATA,
-            &args![buffer, t.wrapping_add(offset), size, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(t.wrapping_add(offset)),
+                crate::word_as(size),
+                0u32
+            )
         );
     }
     for (offset, element, size) in [(0xe4u32, 0x006a_7ad0, 4u32), (0xf4, 0x006a_7af0, 0xc)] {
@@ -352,11 +354,29 @@ pub fn save_game_4fd0(e: &mut Engine, this: Ptr<PathingRequestCoveredMove>, buff
         } else {
             typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
         };
-        e.call(SAVE_VARIABLE, &args![buffer, count]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5f60,
+            crate::save::savegame_buffer::save_variable_sized_value(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(count)
+            )
+        );
         let mut index = 0u32;
         while index < count {
             let item = array_element(e, array, element, index);
-            e.call(SAVE_DATA, &args![buffer, item, size, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(item),
+                    crate::word_as(size),
+                    0u32
+                )
+            );
             index += 1;
         }
     }
@@ -380,19 +400,41 @@ pub fn load_game_51a0(e: &mut Engine, this: Ptr<PathingRequestCoveredMove>, buff
         (0xd4, 0xc),
         (0xe0, 1),
     ] {
-        e.call(LOAD_DATA, &args![buffer, t.wrapping_add(offset), size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(t.wrapping_add(offset)),
+                crate::word_as(size)
+            )
+        );
     }
     for (offset, set_size, element, size) in [
         (0xe4u32, WORD_ARRAY_SET_SIZE, 0x006a_7ad0, 4u32),
         (0xf4, POINT_ARRAY_SET_SIZE, 0x006a_7af0, 0xc),
     ] {
         let array = t.wrapping_add(offset);
-        let count = e.call(LOAD_VARIABLE, &args![buffer]).u32();
+        let count = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         e.call(set_size, &args![array, count, 1u32]);
         let mut index = 0u32;
         while index < count {
             let item = array_element(e, array, element, index);
-            e.call(LOAD_DATA, &args![buffer, item, size]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(item),
+                    crate::word_as(size)
+                )
+            );
             index += 1;
         }
     }

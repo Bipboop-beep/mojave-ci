@@ -27,16 +27,10 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 const SL_POINT_VTABLE: u32 = 0x0106_b96c;
 /// `004ff7e0`: the `PathingLocation` destructor body.
 const LOCATION_DTOR: u32 = 0x004f_f7e0;
-/// `006a6b00` (navmeshsearch unit): the `NavMeshSearch` destructor body.
-const SEARCH_DTOR: u32 = 0x006a_6b00;
-/// `006a6b70` (navmeshsearch unit; `RET 0x18`): `NavMeshSearch`'s search run.
-const SEARCH_RUN: u32 = 0x006a_6b70;
 /// `006abde0`, `006abc50`: the link and node scrap arrays' destructor bodies.
 const LINK_SCRAP_DTOR: u32 = 0x006a_bde0;
 /// `009b0bd0`, `006d2c40`, `006d2c20`: three floats of the request (ST0).
 const REQUEST_BASE: u32 = 0x009b_0bd0;
-/// `004578c0` (`RET 4`): subtracts a 3D vector from `this`.
-const POINT3_SUBTRACT: u32 = 0x0045_78c0;
 /// `0053d1a0`: `NiPoint3::UnitCross` (`RET 8`: out, other).
 const UNIT_CROSS: u32 = 0x0053_d1a0;
 /// The vector (`011a9484`) the segment is crossed with.
@@ -48,8 +42,6 @@ const LOCATION_POSITION: u32 = 0x005c_3420;
 /// `0068f160` (`RET 0x10`: triangle, three outs): the addresses of a triangle's three vertex
 /// positions.
 const TRIANGLE_VERTICES: u32 = 0x0068_f160;
-/// `00457910`: `NiPoint3::UnitizeGetLength` (ST0).
-const UNITIZE_GET_LENGTH: u32 = 0x0045_7910;
 /// `004e4450` (cdecl, a float; ST0): rounds up.
 const ROUND_UP: u32 = 0x004e_4450;
 /// `004e7560`: a 2D vector's length (ST0).
@@ -159,7 +151,11 @@ fn holder_drop(e: &mut Engine, holder: u32) {
 pub fn sl_point_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SL_POINT_VTABLE);
     e.call(LOCATION_DTOR, &args![this.addr() + TARGET_LOCATION]);
-    e.call(SEARCH_DTOR, &args![this]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_6b00,
+        crate::pathing::navmesh_search::nav_search_dtor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006ac180
@@ -193,12 +189,20 @@ pub fn sl_point_run(e: &mut Engine, this: Ptr, request: u32, first: u32, second:
             0x006a_d250,
             super::navsearch::link_scrap_array_new(e, Ptr::new(links), 0x20, 0, 0)
         );
-        let found = e
-            .call(
-                SEARCH_RUN,
-                &args![this, request, first, second, nodes, links, 0u32],
+        let found = u8::from(typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_6b70,
+            crate::pathing::navmesh_search::run_search(
+                e,
+                crate::word_as(this),
+                crate::word_as(request),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(nodes),
+                crate::word_as(links),
+                engine_core::Ptr::new(0)
             )
-            .u8();
+        ));
         e.call(LINK_SCRAP_DTOR, &args![links]);
         typed_call!(
             FAMILY,
@@ -222,8 +226,20 @@ pub fn sl_point_run_word(
     d: u32,
 ) -> u32 {
     take_request(e, this.addr(), request);
-    e.call(SEARCH_RUN, &args![this, request, a, b, c, d, 0u32])
-        .u32()
+    u32::from(typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_6b70,
+        crate::pathing::navmesh_search::run_search(
+            e,
+            crate::word_as(this),
+            crate::word_as(request),
+            crate::word_as(a),
+            crate::word_as(b),
+            crate::word_as(c),
+            crate::word_as(d),
+            engine_core::Ptr::new(0)
+        )
+    ))
 }
 
 // Typed from 006ac8b0
@@ -254,7 +270,11 @@ pub fn sl_point_test(
         let to = to.addr();
         let segment = ebp - 0x44;
         copy_words(e, segment, from);
-        e.call(POINT3_SUBTRACT, &args![segment, to]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_78c0,
+            crate::cell_refs::tes::fn_004578c0(e, crate::word_as(segment), crate::word_as(to))
+        );
         let length = f64::from(typed_call!(
             FAMILY,
             0x0045_7990,
@@ -267,7 +287,11 @@ pub fn sl_point_test(
             let nudge: f64 = e.global(LENGTH_NUDGE);
             let x = x87_add(x87_load32(e.mem.u32(segment)), nudge);
             e.mem.set_u32(segment, x87_store32(x));
-            e.call(POINT3_SUBTRACT, &args![segment, to]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_78c0,
+                crate::cell_refs::tes::fn_004578c0(e, crate::word_as(segment), crate::word_as(to))
+            );
             let length = f64::from(typed_call!(
                 FAMILY,
                 0x0045_7990,
@@ -556,7 +580,15 @@ pub fn sl_point_test(
             if above > zero {
                 let rest = ebp - 0x180;
                 copy_words(e, rest, to);
-                e.call(POINT3_SUBTRACT, &args![rest, point]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_78c0,
+                    crate::cell_refs::tes::fn_004578c0(
+                        e,
+                        crate::word_as(rest),
+                        crate::word_as(point)
+                    )
+                );
                 let distance = f64::from(typed_call!(
                     FAMILY,
                     0x0045_7990,
@@ -705,7 +737,11 @@ pub fn sl_point_is_goal(e: &mut Engine, this: Ptr, node: Ptr) -> bool {
                 Ptr::new(near)
             )
         );
-        e.call(POINT3_SUBTRACT, &args![offset, near]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_78c0,
+            crate::cell_refs::tes::fn_004578c0(e, crate::word_as(offset), crate::word_as(near))
+        );
         let horizontal = f64::from(typed_call!(
             FAMILY,
             0x0059_5c80,
@@ -735,7 +771,11 @@ pub fn sl_point_is_goal(e: &mut Engine, this: Ptr, node: Ptr) -> bool {
         .addr();
         let corner = ebp - 0x14;
         copy_words(e, corner, position);
-        e.call(POINT3_SUBTRACT, &args![corner, near]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_78c0,
+            crate::cell_refs::tes::fn_004578c0(e, crate::word_as(corner), crate::word_as(near))
+        );
         let reach = f64::from(typed_call!(
             FAMILY,
             0x0045_7990,
@@ -816,7 +856,11 @@ pub fn sl_point_is_goal(e: &mut Engine, this: Ptr, node: Ptr) -> bool {
         );
         let relative = ebp - 0x94;
         copy_words(e, relative, e.mem.u32(vertices));
-        e.call(POINT3_SUBTRACT, &args![relative, target]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_78c0,
+            crate::cell_refs::tes::fn_004578c0(e, crate::word_as(relative), crate::word_as(target))
+        );
         let dot = f64::from(typed_call!(
             leaf::FAMILY,
             0x004b_6190,
@@ -829,7 +873,15 @@ pub fn sl_point_is_goal(e: &mut Engine, this: Ptr, node: Ptr) -> bool {
         while index < 3 {
             let vertex = e.mem.u32(vertices.wrapping_add((index as u32) * 4));
             copy_words(e, relative, vertex);
-            e.call(POINT3_SUBTRACT, &args![relative, target]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_78c0,
+                crate::cell_refs::tes::fn_004578c0(
+                    e,
+                    crate::word_as(relative),
+                    crate::word_as(target)
+                )
+            );
             let dot = f64::from(typed_call!(
                 leaf::FAMILY,
                 0x004b_6190,
@@ -893,8 +945,16 @@ pub fn sl_point_is_goal(e: &mut Engine, this: Ptr, node: Ptr) -> bool {
         );
         let span = ebp - 0xbc;
         copy_words(e, span, ebp - 0x74);
-        e.call(POINT3_SUBTRACT, &args![span, first]);
-        let length = e.call(UNITIZE_GET_LENGTH, &args![span]).f64();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_78c0,
+            crate::cell_refs::tes::fn_004578c0(e, crate::word_as(span), crate::word_as(first))
+        );
+        let length = f64::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7910,
+            crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(span))
+        ));
         e.mem.set_u32(ebp - 0xcc, x87_store32(length));
         let steps = x87_div(
             x87_load32(e.mem.u32(ebp - 0xcc)),

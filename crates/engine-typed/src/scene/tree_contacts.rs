@@ -48,12 +48,7 @@ const VECTOR_COPY: u32 = 0x004a_3f10;
 /// `hkSimdReal`'s constructor from a float, its float, and its value in all four lanes
 /// (`thiscall(this, out)`; answers `out`).
 const SIMD_REAL_CONSTRUCT: u32 = 0x005d_bf20;
-const SIMD_REAL_FLOAT: u32 = 0x0045_86d0;
 const SPLAT: u32 = 0x0056_1240;
-/// A vector and a length in the game's units (`cdecl(out, vector)`, which answers `out`, and
-/// `cdecl(length)`).
-const GAME_POINT: u32 = 0x0045_8620;
-const GAME_LENGTH: u32 = 0x0045_87d0;
 /// An `hkpShape`'s wrapper (`cdecl`), and that wrapper's material.
 const SHAPE_WRAPPER: u32 = 0x004a_3a40;
 const SHAPE_MATERIAL: u32 = 0x0062_05a0;
@@ -418,7 +413,11 @@ impl Contact {
             let material = self.material(e);
             e.mem.set_u8(sound + SOUND_MATERIALS + 1, material);
             let speed = x87_store32(measured(e, VECTOR_LENGTH, linear, self.frame + SPEED));
-            let speed = e.call(GAME_LENGTH, &args![speed]).f64();
+            let speed = f64::from(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_87d0,
+                crate::cell_refs::tes_p2::fn_004587d0(e, crate::word_as(speed))
+            ));
             e.mem.set_u32(sound + SOUND_STRENGTH, x87_store32(speed));
             let transform = e.call(BODY_TRANSFORM, &args![body]).u32();
             let position = translation(e, transform);
@@ -440,7 +439,12 @@ impl Contact {
 
 /// The record's position from a vector in Havok's units, through `point`.
 fn set_sound_position(e: &mut Engine, sound: u32, point: u32, vector: u32) {
-    let position = e.call(GAME_POINT, &args![point, vector]).u32();
+    let position = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8620,
+        crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(point), crate::word_as(vector))
+    )
+    .addr();
     for axis in [0, 4, 8] {
         let word = e.mem.u32(position.wrapping_add(axis));
         e.mem.set_u32(sound + axis, word);
@@ -450,7 +454,11 @@ fn set_sound_position(e: &mut Engine, sound: u32, point: u32, vector: u32) {
 /// What `measure` ([`VECTOR_LENGTH_SQUARED`] or [`VECTOR_LENGTH`]) makes of the vector, through `out`.
 fn measured(e: &mut Engine, measure: u32, vector: u32, out: u32) -> f64 {
     let real = e.call(measure, &args![vector, out]).u32();
-    e.call(SIMD_REAL_FLOAT, &args![real]).f64()
+    f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_86d0,
+        crate::cell_refs::tes_p2::fn_004586d0(e, crate::word_as(real))
+    ))
 }
 
 /// The vector's length when it is above 1 (an unordered one is not). Uses the first two vectors of
@@ -526,6 +534,10 @@ pub fn character_velocity(e: &mut Engine, this: Ptr, out: u32) {
     }
     e.call(PROXY_MARK_READ, &args![this]);
     let velocity = e.call(PROXY_VELOCITY, &args![proxy]).u32();
-    e.call(GAME_POINT, &args![out, velocity]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8620,
+        crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(out), crate::word_as(velocity))
+    );
     e.call(PROXY_MARK_READ, &args![this]);
 }

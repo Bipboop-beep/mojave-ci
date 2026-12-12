@@ -10,8 +10,6 @@ use crate::scene;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// The effect setting's archetype index (`00810fd0`, thiscall on the setting).
-const SETTING_ARCHETYPE: u32 = 0x0081_0fd0;
 /// The archetype table: 16-byte rows, each with its creation function (cdecl: caster, magic item,
 /// effect item) at +0.
 const ARCHETYPES: u32 = 0x0118_3324;
@@ -34,7 +32,11 @@ pub fn activate(e: &mut Engine, caster: u32, item: u32, effect: u32, source: u32
             scene::frame::word_at_14(e, Ptr::new(effect))
         )
     };
-    let archetype = e.call(SETTING_ARCHETYPE, &args![setting]).u32();
+    let archetype = typed_call!(
+        crate::magic::FAMILY,
+        0x0081_0fd0,
+        crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(setting))
+    );
     let create = e.mem.u32(ARCHETYPES.wrapping_add(archetype << ROW_SHIFT));
     let created = if create == 0 {
         0

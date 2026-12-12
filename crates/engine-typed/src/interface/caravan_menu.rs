@@ -53,9 +53,6 @@ const CONTROLS_OWNER: u32 = 0x011d_ea0c;
 /// The two formats `Print_WhatIsHeThinking` prints with (with and without the card's name).
 const THINKING_WITH_CARD_FORMAT: u32 = 0x0107_1040;
 const THINKING_FORMAT: u32 = 0x0107_1004;
-/// `operator new` (cdecl, size) and `operator delete` (cdecl, block).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `InterfaceManager::GetScreenWidth` (no arguments; result in ST0).
 const SCREEN_WIDTH: u32 = 0x0071_5d40;
 /// `double` 2.0 (`01011590`).
@@ -64,8 +61,6 @@ const TWO_DOUBLE: u32 = 0x0101_1590;
 const ARRAY_DESTROY_ELEMENTS: u32 = 0x0072_ba80;
 /// `Tile::GetMenuByClass` (cdecl, one word).
 const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-/// `00470470` (`this` only): run on the player's two card lists when the deck is saved.
-const CARD_LIST_CLEAR: u32 = 0x0047_0470;
 /// `005ae3d0` (`this`, address of a card slot): adds the card to a list.
 const CARD_LIST_ADD: u32 = 0x005a_e3d0;
 /// `Controls::ClearUserActions` (`this` only).
@@ -88,7 +83,6 @@ const FILL_BARTER_CONTAINER: u32 = 0x0046_f310;
 /// `InventoryChanges::GetGoldAmount` (`this` only).
 const GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// The byte at +4 of a form (its type; `00401170`).
-const FORM_TYPE: u32 = 0x0040_1170;
 /// `TESValueForm::GetFormValue` (cdecl, one word).
 const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 /// The smaller of two integers (cdecl).
@@ -122,19 +116,13 @@ const ALT_PLACE: u32 = 0x0107_1ac0;
 const ANTE: u32 = 0xae8;
 /// `IncrementPCMiscStat` (cdecl, one word).
 const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
-/// `BSAudioManager::GetSingleton`-like instance (`00453a70`, no arguments).
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 /// `BSAudio::GetSoundHandleByName` (`this`, handle slot, name, flags).
 const SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 /// `BSSoundHandle::Play` (`this`, one word): `00ad8830`.
 const SOUND_PLAY: u32 = 0x00ad_8830;
-/// `BSSoundHandle::Release` (`this` = handle slot): `00483710`.
-const SOUND_HANDLE_RELEASE: u32 = 0x0048_3710;
 /// The win and lose sounds.
 const WIN_SOUND: u32 = 0x0107_16a4;
 const LOSE_SOUND: u32 = 0x0107_1694;
-/// `Tile::GetChildByName` (cdecl: parent, name): `00a03da0`.
-const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
 /// `Tile::AddNeedsUpdate` (cdecl: tile, flags): `00a07530`.
 const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 /// The results info rectangle's setting, and the growth added to its height (`double` at
@@ -145,17 +133,11 @@ const INFO_RECT_GROWTH: u32 = 0x0106_c948;
 const GAMES_FORMAT: u32 = 0x0107_14ec;
 /// Sets an unsigned integer trait of a tile (cdecl: tile, trait, value).
 const SET_TRAIT_FROM_UNSIGNED: u32 = 0x0071_5c60;
-/// Sets a string trait of a tile (tile, trait, text, flag): `00a01350`.
-const SET_STRING_TRAIT: u32 = 0x00a0_1350;
 /// The settings of the result caption and of the four caption lines (`011d4b58` won,
 /// `011d1e6c` lost).
 const RESULT_WON_SETTING: u32 = 0x011d_4b58;
 const RESULT_LOST_SETTING: u32 = 0x011d_1e6c;
 const RESULTS_CAPTION_SETTINGS: [u32; 4] = [0x011d_309c, 0x011d_4f3c, 0x011d_2ab4, 0x011d_3360];
-/// `Setting::GetString`-like call (`this` = setting): `00403df0`.
-const SETTING_STRING: u32 = 0x0040_3df0;
-/// `LookupFormByID` (cdecl, one word).
-const FORM_BY_ID: u32 = 0x0048_39c0;
 /// The caps form's id.
 const CAPS_FORM_ID: u32 = 0xf;
 /// `ExtraDataList`-style container entry calls (`00481610` init, `004818e0` fill,
@@ -169,12 +151,6 @@ const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
 /// `RemoveItemBarterContainer` (`this` = data handler, item, count, owner).
 const REMOVE_BARTER_ITEM: u32 = 0x0046_f640;
-/// `Actor::GetGoldAmount` (`this` only).
-const ACTOR_GOLD: u32 = 0x0089_1d70;
-/// `Tile::Poke` (`this`, trait, value).
-const TILE_POKE: u32 = 0x00a0_1290;
-/// Sets an integer trait of a tile (`this`, trait, value).
-const SET_TRAIT_FROM_INT: u32 = 0x0070_0320;
 
 /// The destructor's model and scene calls: the model loader and its release (`0045a5e0`), the
 /// scene node by index (`004a9130`), its refresh (`00b5d180`), a root's release (`00572160`) and
@@ -187,7 +163,6 @@ const ROOT_RELEASE: u32 = 0x0057_2160;
 const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 const ARRAY_LAST_SLOT: u32 = 0x006f_2270;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-const LIST_DELETE: u32 = 0x0047_02f0;
 /// `TESDataHandler::ClearBarterContainer` (`this` = data handler).
 const CLEAR_BARTER_CONTAINER: u32 = 0x0046_faf0;
 /// `pCamera` (`011d91a8`): cleared by the destructor.
@@ -395,7 +370,7 @@ fn track_geometry(e: &Engine, menu: u32, track: u32, row: u32) -> u32 {
 }
 
 /// A float trait of a tile (`00a011b0`, result in ST0).
-fn float_trait(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
+pub(super) fn float_trait(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
     f64::from(typed_call!(
         dispatch::FAMILY,
         0x00a0_11b0,
@@ -437,19 +412,32 @@ fn update_object(e: &mut Engine, object: u32) {
 /// `BSSoundHandle::Play`, then the handle's release).
 fn play_sound(e: &mut Engine, name: u32) {
     e.with_stack(0xc, |e, handle| {
-        let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
+        let audio = engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
         let sound = e
             .call(SOUND_HANDLE_BY_NAME, &args![audio, handle, name, 0x121u32])
             .u32();
         e.call(SOUND_PLAY, &args![sound, 0u32]);
-        e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+        );
     });
 }
 
 /// Adds the growth to trait `0xfb1` of `parent`'s child `name` and marks it for update (flags
 /// 0x10), when the child is there.
 fn grow_info_rect(e: &mut Engine, parent: u32, name: u32) {
-    let child = e.call(TILE_GET_CHILD_BY_NAME, &args![parent, name]).u32();
+    let child = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3da0,
+        crate::dispatch::tile::child_by_name(e, crate::word_as(parent), crate::word_as(name))
+    )
+    .addr();
     if child == 0 {
         return;
     }
@@ -463,14 +451,37 @@ fn grow_info_rect(e: &mut Engine, parent: u32, name: u32) {
 fn poke_value(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32) {
     let value_trait = e.global::<u32>(UT_VALUE);
     let target = tile(e, this, index);
-    e.call(TILE_POKE, &args![target, value_trait, 1.0f32.to_bits()]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1290,
+        crate::dispatch::tile::poke(
+            e,
+            crate::word_as(target),
+            crate::word_as(value_trait),
+            crate::word_as(1.0f32.to_bits())
+        )
+    );
 }
 
 /// Sets string trait `0xfc4` of tile `index` to setting `setting`'s text.
 fn set_caption(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, setting: u32) {
-    let text = e.call(SETTING_STRING, &args![setting]).u32();
+    let text = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, crate::word_as(setting))
+    );
     let target = tile(e, this, index);
-    e.call(SET_STRING_TRAIT, &args![target, 0xfc4u32, text, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(target),
+            crate::word_as(0xfc4u32),
+            crate::word_as(text),
+            1u8
+        )
+    );
 }
 
 /// The money entries of an inventory-change list (form type 0x74, positive count): calls
@@ -492,7 +503,13 @@ fn pay_from_entries(
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(data);
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-        if form != 0 && e.call(FORM_TYPE, &args![form]).u32() == 0x74 {
+        if form != 0
+            && u32::from(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+            )) == 0x74
+        {
             let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let entry = e.mem.u32(data);
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry))
@@ -579,7 +596,11 @@ fn delete_animation_list(e: &mut Engine, menu: u32, offset: u32) {
     }
     let list = word_at(e, menu, offset);
     if list != 0 {
-        e.call(LIST_DELETE, &args![list, 1u32]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0047_02f0,
+            crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+        );
     }
     e.mem.set_u32(menu + offset, 0);
 }
@@ -596,8 +617,6 @@ fn release_if_filled(e: &mut Engine, array: u32) {
 }
 
 // Typed from 007530a0
-/// Destructor of the `BSSimpleArray` instance with RTTI name `.?AV?$BSSimpleArray@PAVNiAVObject@@$0EAA@@` (`thiscall`): stores the
-/// instance's vtable at `this`, then calls `008454f0(this, 1)`.
 pub fn fn_007530a0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_OBJECT_ARRAY_VTABLE);
     typed_call!(
@@ -608,8 +627,6 @@ pub fn fn_007530a0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 007530f0
-/// Destructor of the `BSSimpleArray` instance with RTTI name `.?AV?$BSSimpleArray@PAVTESCaravanCard@@$0EAA@@` (`thiscall`): stores the
-/// instance's vtable at `this`, then calls `008454f0(this, 1)`.
 pub fn fn_007530f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), CARAVAN_CARD_ARRAY_VTABLE);
     typed_call!(
@@ -620,8 +637,6 @@ pub fn fn_007530f0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00753210
-/// Destructor of the `BSSimpleArray` instance with RTTI name `.?AV?$BSSimpleArray@PAVCaravanAIPackage@@$0EAA@@` (`thiscall`): stores the
-/// instance's vtable at `this`, then calls `008454f0(this, 1)`.
 pub fn fn_00753210(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), AI_PACKAGE_ARRAY_VTABLE);
     typed_call!(
@@ -632,9 +647,6 @@ pub fn fn_00753210(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0073b730
-/// `CaravanAIPackage::Print_WhatIsHeThinking` (Xbox PDB): prints the package with `Error`
-/// (track, row, deck card, goal, calc result, priority); with a hand (`hand` non-zero) also
-/// the name of the hand's card `iDeckCard` (the card's slot +0x130).
 pub fn caravan_ai_package_print_what_is_he_thinking(e: &mut Engine, this: Ptr, hand: u32) {
     let package = this.addr();
     // CaravanAIPackage (Xbox PDB): iValueGoal +0, iCalcResults +4, iTrack +0xc, iRow
@@ -696,8 +708,6 @@ pub fn caravan_menu_get_class(_e: &mut Engine, _this: Ptr<CaravanMenu>) -> u32 {
 }
 
 // Typed from 0073bb40
-/// `CaravanMenu::AttachTileByID` (Xbox PDB): stores `tile` as `pTiles[id]` when
-/// `0 <= id < 0x33`.
 pub fn caravan_menu_attach_tile_by_id(e: &mut Engine, this: Ptr<CaravanMenu>, id: i32, tile: u32) {
     if (0..NUM_TILES).contains(&id) {
         e.mem
@@ -706,8 +716,6 @@ pub fn caravan_menu_attach_tile_by_id(e: &mut Engine, this: Ptr<CaravanMenu>, id
 }
 
 // Typed from 0073bb70
-/// `CaravanMenu::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor and, when
-/// bit 0 of `flags` is set, frees the object. Returns `this`.
 pub fn caravan_menu_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<CaravanMenu>,
@@ -715,17 +723,16 @@ pub fn caravan_menu_scalar_deleting_destructor(
 ) -> Ptr<CaravanMenu> {
     typed_call!(super::FAMILY, 0x0073_bba0, caravan_menu_destructor(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 0073ca50
-/// `CaravanMenu::Close` (Xbox PDB name from the call graph): with a menu open, sets
-/// `eGameState` to `CA_CLOSING_MENU`; when the menu of the class is up and the deck menu
-/// is active, empties the player's two card lists (`00470470`) and puts each card of
-/// `pDeckArray` back into the second list (cards whose byte +0x98 is set) or the first
-/// (`005ae3d0`, given the card's slot).
 pub fn caravan_menu_close(e: &mut Engine) {
     if me(e).addr() == 0 {
         return;
@@ -741,8 +748,16 @@ pub fn caravan_menu_close(e: &mut Engine) {
     let second = typed_call!(super::FAMILY, 0x0073_cbc0, fn_0073cbc0(e, Ptr::new(player)));
     let player = e.global::<u32>(PLAYER);
     let first = typed_call!(super::FAMILY, 0x0073_cba0, fn_0073cba0(e, Ptr::new(player)));
-    e.call(CARD_LIST_CLEAR, &args![second]);
-    e.call(CARD_LIST_CLEAR, &args![first]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(second))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(first))
+    );
     let mut index = 0u32;
     loop {
         let deck = me(e).addr() + DECK_ARRAY;
@@ -763,15 +778,11 @@ pub fn caravan_menu_close(e: &mut Engine) {
 }
 
 // Typed from 0073cba0
-/// No Xbox PDB name: returns the word at `this + 0x614` (called on the player,
-/// `011dea3c`: the first of its card lists).
 pub fn fn_0073cba0(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr() + 0x614)
 }
 
 // Typed from 0073cbc0
-/// No Xbox PDB name: returns the word at `this + 0x618` (called on the player: the second
-/// of its card lists).
 pub fn fn_0073cbc0(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr() + 0x618)
 }
@@ -789,8 +800,6 @@ pub fn fn_0073cb80(e: &mut Engine, this: Ptr) -> u8 {
 }
 
 // Typed from 007408d0
-/// No Xbox PDB name: when `value` is 2 or 0 stores it at `this + 0x24` and returns `true`;
-/// any other value is refused (`false`, nothing stored). `RET 4`.
 pub fn fn_007408d0(e: &mut Engine, this: Ptr, value: i32) -> bool {
     if value == 2 || value == 0 {
         e.mem.set_i32(this.addr() + 0x24, value);
@@ -873,8 +882,6 @@ pub fn caravan_menu_has_all_tiles(e: &mut Engine, this: Ptr<CaravanMenu>) -> boo
 }
 
 // Typed from 00747d00
-/// No Xbox PDB name: half the screen width (`InterfaceManager::GetScreenWidth` over the
-/// `double` 2.0 at `01011590`) plus the float at `this + 0x2c`, truncated (`_ftol2`).
 pub fn fn_00747d00(e: &mut Engine, this: Ptr) -> i32 {
     let width = e.call(SCREEN_WIDTH, &args![]).f64();
     let half = x87_div(width, e.global::<f64>(TWO_DOUBLE));
@@ -884,11 +891,6 @@ pub fn fn_00747d00(e: &mut Engine, this: Ptr) -> i32 {
 }
 
 // Typed from 007492f0
-/// `CaravanMenu::DoDownClick` (vtable slot +8, `Menu::DoDownClick` in the Xbox PDB):
-/// clears the byte at +0xe85; in the deck menu, idle, a press on id 15 (`TI_DECK_METER`)
-/// stores the meter tile's `_current_value` trait (truncated) as `iPrevValue`, sets the
-/// byte at +0xe85 and stores `00747d00(pim)` as `iPrevXLocation`. The tile word is not
-/// read.
 pub fn caravan_menu_do_down_click(e: &mut Engine, this: Ptr<CaravanMenu>, id: i32, _unused_2: u32) {
     e.mem.set_u8(this.addr() + BYTE_E85, 0);
     if e.get(this, CaravanMenu::eActiveMenu) != 1
@@ -917,13 +919,6 @@ pub fn caravan_menu_do_down_click(e: &mut Engine, this: Ptr<CaravanMenu>, id: i3
 }
 
 // Typed from 00749360
-/// `CaravanMenu::DoKey` (vtable slot +0x30, `Menu::DoKey` in the Xbox PDB): clears the
-/// word at +0xe80; unless `004b71d0()` blocks keys, in the results menu with the menu on
-/// top it closes the menu (handled); otherwise maps keys to gamepad buttons (`this` slot
-/// +0x38, value 0.0): `E`/`e` 0xe, `F`/`f` 0xc, `Q`/`q` 0xd, `R`/`r` button 0xa through
-/// slot +0x3c, `S`/`s` 0x10, `W`/`w` 9, `A` and `a` 0xb; keys `0x80000001` to `0x80000004`
-/// are kept at +0xe80 when the game state is idle. Answers the button handler's result
-/// (0 otherwise).
 pub fn caravan_menu_do_key(e: &mut Engine, this: Ptr<CaravanMenu>, key: i32) -> bool {
     e.mem.set_u32(this.addr() + PENDING_KEY, 0);
     if typed_call!(
@@ -969,9 +964,6 @@ pub fn caravan_menu_do_key(e: &mut Engine, this: Ptr<CaravanMenu>, key: i32) -> 
 }
 
 // Typed from 0074a000
-/// Sets trait `0xfa9` to `value` on each child of the singleton's tile `index` (the child
-/// list at the tile's +4, walked while the node and the head's data are set). `this` is
-/// not read.
 pub fn fn_0074a000(e: &mut Engine, _this: Ptr<CaravanMenu>, index: u32, value: u32) {
     let list = tile(e, me(e), index).wrapping_add(4);
     let mut node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
@@ -999,9 +991,6 @@ pub fn fn_0074a000(e: &mut Engine, _this: Ptr<CaravanMenu>, index: u32, value: u
 }
 
 // Typed from 0074a270
-/// `CaravanMenu::CancelConfirmFunc` (Xbox PDB name from the call graph, cdecl): when the
-/// message menu answered 0 marks the menu for closing (`CAF_MARKFORCLOSE`) and clears the
-/// user actions of the `Controls` instance; otherwise clears `CAF_DISABLE_ALLCONTROLS`.
 pub fn caravan_menu_cancel_confirm_func(e: &mut Engine) {
     if typed_call!(
         super::FAMILY,
@@ -1031,9 +1020,6 @@ pub fn caravan_menu_cancel_confirm_func(e: &mut Engine) {
 }
 
 // Typed from 0074ecb0
-/// `CaravanMenu::SelectWholeTrack` (Xbox PDB name from the call graph): raises each of
-/// the track's seven card objects to the height at `01017718` (local translation 0, 0, z)
-/// and updates it.
 pub fn caravan_menu_select_whole_track(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32) {
     for row in 0..7 {
         let object = track_geometry(e, this.addr(), track, row);
@@ -1045,8 +1031,6 @@ pub fn caravan_menu_select_whole_track(e: &mut Engine, this: Ptr<CaravanMenu>, t
 }
 
 // Typed from 0074ed40
-/// `CaravanMenu::DeselectWholeTrack` (Xbox PDB name from the call graph): moves each of
-/// the track's seven card objects back to 0, 0, 0 and updates it.
 pub fn caravan_menu_deselect_whole_track(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32) {
     for row in 0..7 {
         let object = track_geometry(e, this.addr(), track, row);
@@ -1057,9 +1041,6 @@ pub fn caravan_menu_deselect_whole_track(e: &mut Engine, this: Ptr<CaravanMenu>,
 }
 
 // Typed from 0074edd0
-/// `CaravanMenu::DeselectTrackCard` (Xbox PDB name from the call graph): moves the two
-/// cursors (`pCursors`, +0xe6c and +0xe70) to 0, 0 and the height at `01024100`, then
-/// updates both.
 pub fn caravan_menu_deselect_track_card(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let hidden = x87_quiet_bits(e.global::<u32>(CURSOR_HIDDEN_HEIGHT));
     let cursor = word_at(e, this.addr(), CURSORS);
@@ -1074,9 +1055,6 @@ pub fn caravan_menu_deselect_track_card(e: &mut Engine, this: Ptr<CaravanMenu>) 
 }
 
 // Typed from 0074f600
-/// The value of a track row: the word +0xb4 of its first card, doubled for each later card
-/// whose word +0xb4 is 0xe (`C_KING`, Xbox PDB enum); 0 for an empty row (the size
-/// compared signed).
 pub fn fn_0074f600(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, row: u32) -> i32 {
     let array = card_track(this.addr(), track, row);
     let size = array_size(e, array) as i32;
@@ -1097,8 +1075,6 @@ pub fn fn_0074f600(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, row: u32)
 }
 
 // Typed from 00752cb0
-/// Counts the rows of `track`, from the first while they have cards, whose first card's
-/// word +0xb4 equals `value`, and answers the count times `value`.
 pub fn fn_00752cb0(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, value: i32) -> i32 {
     let mut count = 0i32;
     let mut row = 0u32;
@@ -1117,8 +1093,6 @@ pub fn fn_00752cb0(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, value: i3
 }
 
 // Typed from 00752d40
-/// Sums the word +0xb4 of the first card of each row of `track` (from the first while
-/// they have cards) whose word +0xb8 equals `suit`.
 pub fn fn_00752d40(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, suit: u32) -> u32 {
     let mut sum = 0u32;
     let mut row = 0u32;
@@ -1144,8 +1118,6 @@ pub fn fn_00752d40(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, suit: u32
 }
 
 // Typed from 00752df0
-/// The side of a track total: -1 below 0x15 (21), 1 above 0x1a (26), 0 in between.
-/// `this` is not read.
 pub fn fn_00752df0(_e: &mut Engine, _this: Ptr<CaravanMenu>, value: i32) -> i32 {
     if value < 0x15 {
         -1
@@ -1157,9 +1129,6 @@ pub fn fn_00752df0(_e: &mut Engine, _this: Ptr<CaravanMenu>, value: i32) -> i32 
 }
 
 // Typed from 00753070
-/// Constructor of the `BSSimpleArray` instance whose destructor is `007530a0`
-/// (`NiAVObject` pointers): stores its vtable, then `006b3eb0(this, 0, 0)`. Returns
-/// `this`.
 pub fn fn_00753070(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), NI_OBJECT_ARRAY_VTABLE);
     typed_call!(
@@ -1171,9 +1140,6 @@ pub fn fn_00753070(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 007530c0
-/// Constructor of the `BSSimpleArray` instance whose destructor is `007530f0`
-/// (`TESCaravanCard` pointers): stores its vtable, then `006b3eb0(this, 0, 0)`. Returns
-/// `this`.
 pub fn fn_007530c0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), CARAVAN_CARD_ARRAY_VTABLE);
     typed_call!(
@@ -1185,9 +1151,6 @@ pub fn fn_007530c0(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00753110
-/// Constructor of the `BSSimpleArray` instance whose destructor is `00753210`
-/// (`CaravanAIPackage` pointers): stores its vtable, then `006b3eb0(this, 0, 0)`.
-/// Returns `this`.
 pub fn fn_00753110(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), AI_PACKAGE_ARRAY_VTABLE);
     typed_call!(
@@ -1199,9 +1162,6 @@ pub fn fn_00753110(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00753140
-/// Removes the last element of a pointer `BSSimpleArray`: when the size (+8) is not 0,
-/// runs the element destroy step on the last slot (`0072ba80(this, slot, 1)`) and lowers
-/// the size.
 pub fn fn_00753140(e: &mut Engine, this: Ptr) {
     let size = e.mem.u32(this.addr() + 8);
     if size == 0 {
@@ -1215,45 +1175,46 @@ pub fn fn_00753140(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00753180
-/// `BSSimpleArray<NiAVObject *,1024>::_scalar_deleting_destructor_` (Xbox PDB): the
-/// destructor `007530a0`, then `operator delete` when bit 0 of `flags` is set. Returns
-/// `this`.
 pub fn fn_00753180(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x0075_30a0, fn_007530a0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 007531b0
-/// `BSSimpleArray<TESCaravanCard *,1024>::_scalar_deleting_destructor_` (Xbox PDB): the
-/// destructor `007530f0`, then `operator delete` when bit 0 of `flags` is set. Returns
-/// `this`.
 pub fn fn_007531b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x0075_30f0, fn_007530f0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 007531e0
-/// `BSSimpleArray<CaravanAIPackage *,1024>::_scalar_deleting_destructor_` (Xbox PDB):
-/// the destructor `00753210`, then `operator delete` when bit 0 of `flags` is set.
-/// Returns `this`.
 pub fn fn_007531e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x0075_3210, fn_00753210(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 /// `005ae380` (`this` only): the number of entries of a card list.
 const CARD_LIST_COUNT: u32 = 0x005a_e380;
-/// Stores a byte at +0x98 of a card (`this`, byte): `006e2b50`.
-const CARD_SET_BYTE_98: u32 = 0x006e_2b50;
 /// `BSSimpleArray::AddUninitialized`-like append (`this`, address of the element): `007cb2e0`.
 /// Sorts a `BSSimpleArray` with `qsort` (`this`, compare function): `00729970`.
 const ARRAY_SORT: u32 = 0x0072_9970;
@@ -1341,11 +1302,6 @@ fn clamp_calls(e: &mut Engine, low: i32, value: i32, high: i32) -> i32 {
 const MAX_OF: u32 = 0x0064_7b70;
 
 // Typed from 0073ced0
-/// `CaravanMenu::PrepareCaravanData` (Xbox PDB name from the call graph): counts the player's
-/// two card lists (`iCardsInDeck` the second's count, `iTotalCards` both), appends every card
-/// of the first list (byte +0x98 cleared) and of the second (byte set) to `pDeckArray`, sorts
-/// it with `0059ae10` and sets `iJumpAmount` to a tenth of the total cards, at least 10.
-/// Answers 1.
 pub fn caravan_menu_prepare_caravan_data(e: &mut Engine, this: Ptr<CaravanMenu>) -> bool {
     let player = e.global::<u32>(PLAYER);
     let first = typed_call!(super::FAMILY, 0x0073_cba0, fn_0073cba0(e, Ptr::new(player)));
@@ -1371,7 +1327,15 @@ pub fn caravan_menu_prepare_caravan_data(e: &mut Engine, this: Ptr<CaravanMenu>)
             let card = e.mem.u32(data);
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), card);
-                e.call(CARD_SET_BYTE_98, &args![card, in_second_list]);
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006e_2b50,
+                    crate::pathing::requests::set_cant_open_doors(
+                        e,
+                        crate::word_as(card),
+                        crate::word_as(in_second_list)
+                    )
+                );
                 e.call(ARRAY_APPEND, &args![this.addr() + DECK_ARRAY, slot]);
             });
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -1407,7 +1371,13 @@ fn add_money(e: &mut Engine, this: Ptr<CaravanMenu>, actor: u32, total: u32) {
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(data);
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-        if form != 0 && e.call(FORM_TYPE, &args![form]).u32() == 0x74 {
+        if form != 0
+            && u32::from(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+            )) == 0x74
+        {
             let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let entry = e.mem.u32(data);
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry));
@@ -1432,11 +1402,6 @@ fn signed(value: u32) -> i32 {
 }
 
 // Typed from 0073d650
-/// `CaravanMenu::PrepareBettingCurrency` (Xbox PDB name from the call graph): `iTotalFunds`
-/// becomes the player's money and `iNPCTotalFunds` the challenger's: each actor's items are
-/// put into the data handler's barter container (`0046f310`), whose inventory changes
-/// (`00740960(handler)`) give the gold plus, for each entry of form type 0x74 with a
-/// positive count, the form's value times the count.
 pub fn caravan_menu_prepare_betting_currency(e: &mut Engine, this: Ptr<CaravanMenu>) {
     e.set(this, CaravanMenu::iTotalFunds, 0);
     let player = e.global::<u32>(PLAYER);
@@ -1447,14 +1412,6 @@ pub fn caravan_menu_prepare_betting_currency(e: &mut Engine, this: Ptr<CaravanMe
 }
 
 // Typed from 0074cc70
-/// The ante's payout after a game (no Xbox PDB name; `PrepareResultsMenu` runs it with the win
-/// flag). Won: the challenger's items go into the barter container and its money entries (form
-/// type 0x74) are moved from it until `iAnte` is paid (each through a stack container entry
-/// given the form, count and the player, then `RemoveItemBarterContainer`); the rest is paid in
-/// caps (form 0xf): all of it when the challenger has more caps, else its caps and the remainder
-/// through the challenger's slot +0x17c. Lost: the same from the player's items to the
-/// challenger, each payment through the player's slot +0x17c, the rest in caps (at most the
-/// player's gold).
 pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
     let menu = this.addr();
     let mut remaining = e.mem.i32(menu + ANTE);
@@ -1487,11 +1444,19 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                 let entry = frame.addr();
                 let change = frame.addr() + 0xc;
                 e.call(ENTRY_INIT, &args![entry]);
-                let caps = e.call(FORM_BY_ID, &args![CAPS_FORM_ID]).u32();
+                let caps = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_39c0,
+                    crate::forms::tesform::form_by_id(e, crate::word_as(CAPS_FORM_ID))
+                );
                 e.call(ENTRY_FILL, &args![entry, caps, remaining, 0u32]);
                 let player = e.global::<u32>(PLAYER);
                 e.call(ENTRY_SET_ACTOR, &args![entry, player, 0u32]);
-                let caps = e.call(FORM_BY_ID, &args![CAPS_FORM_ID]).u32();
+                let caps = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_39c0,
+                    crate::forms::tesform::form_by_id(e, crate::word_as(CAPS_FORM_ID))
+                );
                 e.call(ITEM_CHANGE_CONSTRUCT, &args![change, caps, 0u32]);
                 let gold = e.call(GET_GOLD_AMOUNT, &args![changes]).i32();
                 if gold > remaining {
@@ -1512,7 +1477,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     e.call(REMOVE_BARTER_ITEM, &args![handler, change, gold, owner]);
                     let gold = e.call(GET_GOLD_AMOUNT, &args![changes]).i32();
                     let rest = remaining.wrapping_sub(gold) as u32;
-                    let caps = e.call(FORM_BY_ID, &args![CAPS_FORM_ID]).u32();
+                    let caps = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_39c0,
+                        crate::forms::tesform::form_by_id(e, crate::word_as(CAPS_FORM_ID))
+                    );
                     let challenger = word_at(e, menu, CHALLENGER);
                     actor_remove_item(e, challenger, caps, rest);
                 }
@@ -1542,18 +1511,37 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
         if remaining != 0 {
             e.with_stack(0xc, |e, entry| {
                 e.call(ENTRY_INIT, &args![entry]);
-                let caps = e.call(FORM_BY_ID, &args![CAPS_FORM_ID]).u32();
+                let caps = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_39c0,
+                    crate::forms::tesform::form_by_id(e, crate::word_as(CAPS_FORM_ID))
+                );
                 e.call(ENTRY_FILL, &args![entry, caps, remaining, 0u32]);
                 let challenger = e.mem.u32(menu + CHALLENGER);
                 e.call(ENTRY_SET_ACTOR, &args![entry, challenger, 0u32]);
                 let player = e.global::<u32>(PLAYER);
-                let count = if e.call(ACTOR_GOLD, &args![player]).i32() > remaining {
+                let count = if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0089_1d70,
+                    crate::ai::actor_p3::actor_get_gold_amount(e, crate::word_as(player))
+                ))
+                .i32()
+                    > remaining
+                {
                     remaining as u32
                 } else {
                     let player = e.global::<u32>(PLAYER);
-                    e.call(ACTOR_GOLD, &args![player]).u32()
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0089_1d70,
+                        crate::ai::actor_p3::actor_get_gold_amount(e, crate::word_as(player))
+                    )
                 };
-                let caps = e.call(FORM_BY_ID, &args![CAPS_FORM_ID]).u32();
+                let caps = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_39c0,
+                    crate::forms::tesform::form_by_id(e, crate::word_as(CAPS_FORM_ID))
+                );
                 let player = e.global::<u32>(PLAYER);
                 actor_remove_item(e, player, caps, count);
                 e.call(ENTRY_DESTROY, &args![entry]);
@@ -1679,7 +1667,17 @@ pub fn caravan_menu_prepare_results_menu(e: &mut Engine, this: Ptr<CaravanMenu>)
         poke_value(e, this, 33);
         let value_trait = e.global::<u32>(UT_VALUE);
         let target = tile(e, this, 33);
-        e.call(SET_STRING_TRAIT, &args![target, value_trait, buffer, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(target),
+                crate::word_as(value_trait),
+                crate::word_as(buffer),
+                1u8
+            )
+        );
     });
     poke_value(e, this, 34);
     let biggest = typed_call!(
@@ -1705,7 +1703,16 @@ pub fn caravan_menu_prepare_results_menu(e: &mut Engine, this: Ptr<CaravanMenu>)
     set_caption(e, this, 35, status);
     for (index, visible) in [(0u32, 0u32), (1, 0), (2, 0), (3, 1)] {
         let target = tile(e, this, index);
-        e.call(SET_TRAIT_FROM_INT, &args![target, 0xfa3u32, visible]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(target),
+                crate::word_as(0xfa3u32),
+                crate::word_as(visible)
+            )
+        );
     }
     for (index, setting) in (47..).zip(RESULTS_CAPTION_SETTINGS) {
         set_caption(e, this, index, setting);
@@ -1723,23 +1730,6 @@ pub fn caravan_menu_prepare_results_menu(e: &mut Engine, this: Ptr<CaravanMenu>)
 }
 
 // Typed from 0073bba0
-/// `CaravanMenu::~CaravanMenu` (Xbox PDB): stores the vtable, clears the camera, releases the
-/// table model, detaches the money root from scene node 1 (slot +0xe8) and refreshes it
-/// (`00b5d180`), runs `00572160` on the root when `00453470` answers non-zero, clears the table,
-/// camera manager and sequences, the root, `pMe`, the challenger and deck parameter; releases the
-/// money models; empties the coin and bill arrays and deletes their animation lists; releases
-/// `intlistcoins` and `intlistbills`; clears the data handler's barter container. By the last
-/// active menu: the deck menu releases its two models and clears the deck objects, managers,
-/// sequences, `pDeckArray` and the 96 face shaders; the game and results menus clear the hand
-/// managers and the track managers and sequences, release the decks, hands and track rows that
-/// have cards, the eight game models, the cursors, the four folder models, the hand geometry and
-/// track grids, and each track row's player and opponent model (clearing `pTrackGeometry`). Then
-/// destroys the members in reverse order and runs the `Menu` destructor.
-///
-/// Two of the game-menu loops are kept as the exe has them: the `pTrackAnimations` loop steps its
-/// row counter where the column counter belongs (so only the first column of rows 0 to 3 is
-/// cleared), and the opponent rows are cleared 0xc bytes past each row's start (the last rows
-/// reach past `pTrackGeometry`). The exe's two empty loop nests (2 x 6 and 2 x 8) do nothing.
 pub fn caravan_menu_destructor(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     e.mem.set_u32(menu, CARAVAN_MENU_VTABLE);
@@ -1889,7 +1879,16 @@ pub fn caravan_menu_destructor(e: &mut Engine, this: Ptr<CaravanMenu>) {
             e.with_stack(0x104, |e, buffer| {
                 let buffer = buffer.addr();
                 for path in GAME_MENU_MODELS {
-                    e.call(COPY_BOUNDED, &args![buffer, 0x104u32, path]);
+                    engine_core::typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_6d30,
+                        crate::crt::game_wrappers::strcpy_s(
+                            e,
+                            crate::word_as(buffer),
+                            0x104u32,
+                            crate::word_as(path)
+                        )
+                    );
                     release_model(e, buffer);
                 }
                 e.mem.set_u32(menu + CURSORS, 0);
@@ -1926,9 +1925,16 @@ pub fn caravan_menu_destructor(e: &mut Engine, this: Ptr<CaravanMenu>) {
         }
         _ => {}
     }
-    e.call(
-        VECTOR_DESTRUCT,
-        &args![menu + CARD_TRACKS, 0x10u32, 0x2au32, 0x0075_30f0u32],
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(menu + CARD_TRACKS),
+            0x10u32,
+            crate::word_as(0x2au32),
+            0x0075_30f0u32
+        )
     );
     for deck in [NPC_HAND, PLAYER_HAND, NPC_DECK, PLAYER_DECK] {
         typed_call!(
@@ -1937,17 +1943,32 @@ pub fn caravan_menu_destructor(e: &mut Engine, this: Ptr<CaravanMenu>) {
             fn_007530f0(e, Ptr::new(menu + deck))
         );
     }
-    e.call(
-        VECTOR_DESTRUCT,
-        &args![menu + JOKER_LOCATIONS, 0x10u32, 6u32, INT_ARRAY_DESTRUCT],
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(menu + JOKER_LOCATIONS),
+            0x10u32,
+            crate::word_as(6u32),
+            crate::word_as(INT_ARRAY_DESTRUCT)
+        )
     );
     typed_call!(
         super::FAMILY,
         0x0075_30f0,
         fn_007530f0(e, Ptr::new(menu + DECK_ARRAY))
     );
-    e.call(INT_ARRAY_DESTRUCT, &args![menu + INT_LIST_COINS]);
-    e.call(INT_ARRAY_DESTRUCT, &args![menu + INT_LIST_BILLS]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_4e10,
+        crate::pathing::navmesh_loadsave::int_array_dtor(e, crate::word_as(menu + INT_LIST_COINS))
+    );
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_4e10,
+        crate::pathing::navmesh_loadsave::int_array_dtor(e, crate::word_as(menu + INT_LIST_BILLS))
+    );
     typed_call!(
         super::FAMILY,
         0x0075_30a0,
@@ -1962,11 +1983,6 @@ pub fn caravan_menu_destructor(e: &mut Engine, this: Ptr<CaravanMenu>) {
 }
 
 // Typed from 00749560
-/// `CaravanMenu::DoClick` (vtable slot +0xc, Xbox PDB): when idle and the controls are not
-/// all disabled (`CAF_DISABLE_ALLCONTROLS`), a click on a button tile acts as its gamepad
-/// button (`this` slot +0x38, value 0.0): ids 7 and 14 button 0xc, 10 0x10, 12, 19 and 37
-/// 9, 13 and 36 0xb, 20 0xd, 21 0xe; ids 22 and 38 go to slot +0x3c (gamepad up) with 0xa.
-/// The tile word is not read.
 pub fn caravan_menu_do_click(e: &mut Engine, this: Ptr<CaravanMenu>, id: i32, _unused_2: u32) {
     if e.get(this, CaravanMenu::eGameState) != 0
         || typed_call!(
@@ -2051,11 +2067,6 @@ fn load_new_money(
 }
 
 // Typed from 0074f9b0
-/// `CaravanMenu::LoadNewBill` (Xbox PDB name from the call graph): a new bill from
-/// `pBillGeometry[min(kind, 2)]`, placed with one of `Top_Place`, `Bottom_Place`,
-/// `Alt_Place` at random, added to `pListOfBills` and `pListOfBillAnimations` (see
-/// [`load_new_money`]).
-// Translation incomplete: 0074f9b0 - the C++ exception-unwinding frame (FS:[0]) that releases the name string is not translated
 pub fn caravan_menu_load_new_bill(e: &mut Engine, this: Ptr<CaravanMenu>, kind: i32) {
     load_new_money(
         e,
@@ -2069,10 +2080,6 @@ pub fn caravan_menu_load_new_bill(e: &mut Engine, this: Ptr<CaravanMenu>, kind: 
 }
 
 // Typed from 0074fc00
-/// The coin counterpart of `LoadNewBill`: a new coin from `pCoinGeometry[min(kind, 2)]`,
-/// placed with `Top_Place` or `Bottom_Place` at random, added to `pListOfCoins` and
-/// `pListOfCoinAnimations` (see [`load_new_money`]).
-// Translation incomplete: 0074fc00 - the C++ exception-unwinding frame (FS:[0]) that releases the name string is not translated
 pub fn fn_0074fc00(e: &mut Engine, this: Ptr<CaravanMenu>, kind: i32) {
     load_new_money(
         e,
@@ -2086,14 +2093,6 @@ pub fn fn_0074fc00(e: &mut Engine, this: Ptr<CaravanMenu>, kind: i32) {
 }
 
 // Typed from 0074ee70
-/// `CaravanMenu::UpdateTrackValue` (Xbox PDB name from the call graph): sums the track's
-/// rows (each row the value of its first card, doubled per later king, `0xe`) into
-/// `trackInfo[track].iValue` and sets the track's direction and suit from its rows: none
-/// (suit 5, direction 0); one (the first card's suit, or the last queen's, direction 0);
-/// more (rising (1) or falling (-1) between the last two rows, the last row's suit, each
-/// queen on it taking its suit and reversing the direction). Then shows the total on the
-/// track's tile (`TI_GAME_PLAYER_T1` + track): its value, trait `0xff4` (`0xff4` below 21,
-/// then 2 above 26, else 1) and alpha trait `0xfa9` (126.0 below 21, then 255.0).
 pub fn caravan_menu_update_track_value(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32) {
     let menu = this.addr();
     let mut total = 0u32;
@@ -2213,15 +2212,6 @@ pub fn caravan_menu_update_track_value(e: &mut Engine, this: Ptr<CaravanMenu>, t
 }
 
 // Typed from 0074f360
-/// `CaravanMenu::HandleTrackSelection` (Xbox PDB name from the call graph): moves the track
-/// selection by `track_step` (the player's tracks 0 to 2 count up, the opponent's 3 to 5
-/// down, each clamped to its side) and, when the row did not change otherwise, the row by
-/// `row_step` (the same way): above the top row (-1) it crosses to the facing track
-/// (5 - the old track) at row 0, past row 6 it stays at 6. Both steps 0 reset track, row
-/// and column. Then the column becomes the row's card count, the card is selected
-/// (`SelectTrackCard`), `CAF_DISABLE_A` is cleared when the selected hand card may be
-/// placed there (set otherwise) and the tile alphas are updated. The hand card's value is
-/// read (and compared with 10) but not used.
 #[allow(clippy::if_same_then_else)] // both sides of the exe's crossing test store 5 - track
 pub fn caravan_menu_handle_track_selection(
     e: &mut Engine,
@@ -2310,15 +2300,6 @@ pub fn caravan_menu_handle_track_selection(
 }
 
 // Typed from 0074f6c0
-/// `CaravanMenu::IsValidCardPlacement` (Xbox PDB name from the call graph): whether hand
-/// card `card` (the opponent's hand when `npc`) may go on row `row` of track `track`. Out
-/// of range (track 0..5, row 0..6, card non-negative and within the hand, compared
-/// unsigned): no. While setting up the tracks (`CAF_TRACK_SETUP`): only a number card
-/// (value 10 or less) on an empty row. A face card (above 10) goes on a row with 1 to 3
-/// cards, but a queen (`0xd`) not when the next row (below row 6) has cards. A number card
-/// goes on an empty row of the own side (the opponent's tracks 3 to 5); on row 0 always,
-/// else after a non-empty row whose first card has another value, and keeping the track's
-/// direction (rising: above the last; falling: below it) unless the suit is the track's.
 pub fn caravan_menu_is_valid_card_placement(
     e: &mut Engine,
     this: Ptr<CaravanMenu>,
@@ -2388,13 +2369,6 @@ pub fn caravan_menu_is_valid_card_placement(
 }
 
 // Typed from 00752e20
-/// `CaravanMenu::IsGameOver` (Xbox PDB name from the call graph): updates the six track
-/// values, then compares each player track (0 to 2) with the facing one (5 - track): a
-/// side sold (21 to 26) wins the pair when the other is not, or both sold and its total is
-/// higher. With all three pairs decided, more pairs won ends the game: the player's win
-/// sets `CAF_PLAYERWIN`, the opponent's clears it. Otherwise the game ends when a side has
-/// no cards left in deck and hand (the player out: lost, the opponent out: won). Answers
-/// whether the game is over.
 pub fn caravan_menu_is_game_over(e: &mut Engine, this: Ptr<CaravanMenu>) -> bool {
     let menu = this.addr();
     for track in 0..6 {
@@ -2491,12 +2465,6 @@ fn place_at_selected_height(
 }
 
 // Typed from 0074e480
-/// `CaravanMenu::SelectDeckCard` (Xbox PDB name from the call graph): puts a raised
-/// selected hand card (its translation's z above 0.0) and its shadow back to z 0 (y kept);
-/// then, unless `deselect_only`, selects hand card `iSelectedDeckCard`: its object and
-/// shadow by name in `pHandGeometry[0]` (`Player-Deck_0%i:%i` with the card's number and
-/// index, `Player-Deck_0%i_Shadow`), `pSelectedCard`, and both raised to z 1.0.
-// Translation incomplete: 0074e480 - the /GS stack cookie check (00ec408c) is not translated
 pub fn caravan_menu_select_deck_card(e: &mut Engine, this: Ptr<CaravanMenu>, deselect_only: u8) {
     let selected = word_at(e, this.addr(), SELECTED_OBJECT);
     if selected != 0 {
@@ -2599,15 +2567,6 @@ fn opponent_limit(e: &mut Engine) -> i32 {
 }
 
 // Typed from 0074a090
-/// `CaravanMenu::ItemSelectCallback` (Xbox PDB name from the call graph, cdecl): the
-/// quantity menu's answer `amount` is added to `iPlayerAnte` (shown on
-/// `TI_ANTE_PLAYER_BET`); the opponent's limit is its funds times `fBetPercentage` plus
-/// that times the challenger's actor value 0x20 over 100 (truncated), at most its funds;
-/// when the player's ante is above the opponent's, the opponent raises to the smaller of
-/// the limit and the player's ante (shown on `TI_ANTE_NPC_BET`). Then the flags and tile
-/// alphas are updated and the betting interface shown with the limit and the change
-/// (`amount` less the old ante, plus how far the smaller of the ante and the limit is
-/// above the opponent's ante, at least 0).
 pub fn caravan_menu_item_select_callback(e: &mut Engine, amount: i32) {
     let menu = me(e);
     let mut change = amount.wrapping_sub(e.get(menu, CaravanMenu::iPlayerAnte));
@@ -2680,17 +2639,6 @@ pub fn caravan_menu_item_select_callback(e: &mut Engine, amount: i32) {
 }
 
 // Typed from 00749740
-/// `CaravanMenu::UpdateCaravanFlags` (Xbox PDB name from the call graph): sets the disable
-/// flags of the active menu's buttons.
-/// - Ante menu: Y unless the player bet or the opponent did not; without funds A and X;
-///   with a bet A when it reaches the opponent's ante (or, below it, the funds) and X when
-///   it reaches the funds; without a bet neither.
-/// - Deck menu: the meter's card (`_current_value`) in the caravan deck (byte +0x98)
-///   disables A, else X; fewer than 30 cards disable Y and dim tile 8 (trait `0xfa9`); an
-///   empty deck disables X, 108 cards or more A; LB always.
-/// - Game menu: an empty player deck sets `iNextPlayerCard` to -1 and disables LT, an
-///   empty opponent deck sets `iNextNPCCard` to -1; RT is disabled unless the player's
-///   tracks have cards and the tracks are not being set up.
 pub fn caravan_menu_update_caravan_flags(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     match e.get(this, CaravanMenu::eActiveMenu) {
@@ -2863,13 +2811,6 @@ pub fn caravan_menu_update_caravan_flags(e: &mut Engine, this: Ptr<CaravanMenu>)
 }
 
 // Typed from 00749a40
-/// `CaravanMenu::UpdateTileAlpha` (Xbox PDB name from the call graph): dims (128.0) or
-/// shows (255.0) a tile's children through `0074a000`. `index` -1 means the active menu.
-/// Menus 0, 1 and 2 update their button tiles (7, 37, 36; 8, 9, 11, 10, 12, 13, 14; 20, 21,
-/// 19, 22). Each button is dimmed while its disable flag or `CAF_DISABLE_ALLCONTROLS` is
-/// set: 7 Y, 12 A, 13 X, 14 Y, 19 A, 20 LT, 21 RT, 22 B, 36 X, 37 A; tile 10 by RB alone;
-/// tiles 9 and 11 are always shown. Tile 8 is dimmed by Y; shown, its list head's tile also
-/// gets the alpha of the deck size (dim below 30 cards).
 pub fn caravan_menu_update_tile_alpha(e: &mut Engine, this: Ptr<CaravanMenu>, index: i32) {
     let index = if index == -1 {
         e.get(this, CaravanMenu::eActiveMenu)
@@ -3012,13 +2953,6 @@ fn clear_user_actions(e: &mut Engine) {
 }
 
 // Typed from 007490e0
-/// `CaravanMenu::DoGamepadUpEvent` (vtable slot +0x3c, Xbox PDB): only button 10 with the
-/// controls enabled is handled. The results menu closes when on top; the ante and deck
-/// menus close when on top and clear the user actions; in the game a track selection is
-/// cancelled (the whole track or the card deselected, `CAF_DESTROY_TRACK`,
-/// `CAF_SELECT_TRACK` and `CAF_DISABLE_A` cleared, X disabled, alphas updated), else, on
-/// top, the forfeit question is shown (`CancelConfirmFunc`, message type 0x17) and the
-/// controls disabled. Then menu button 10 is cleared; answers 1 (0 when not handled).
 pub fn caravan_menu_do_gamepad_up_event(
     e: &mut Engine,
     this: Ptr<CaravanMenu>,
@@ -3265,10 +3199,6 @@ fn swap_track_card_texture(
 }
 
 // Typed from 0074df90
-/// Shows the selected card (`pSelectedCard`) on the selected track slot
-/// (`iSelectedTrack`, `iSelectedRow`, `iSelectedColumn`): see
-/// [`swap_track_card_texture`].
-// Translation incomplete: 0074df90 - the C++ exception-unwinding frame (FS:[0]) and the /GS stack cookie check (00ec408c) are not translated
 pub fn fn_0074df90(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let track = e.get(this, CaravanMenu::iSelectedTrack) as u32;
     let row = e.get(this, CaravanMenu::iSelectedRow) as u32;
@@ -3279,9 +3209,6 @@ pub fn fn_0074df90(e: &mut Engine, this: Ptr<CaravanMenu>) {
 }
 
 // Typed from 0074e220
-/// Shows card `column` of row `row` of track `track` on its slot: see
-/// [`swap_track_card_texture`].
-// Translation incomplete: 0074e220 - the C++ exception-unwinding frame (FS:[0]) and the /GS stack cookie check (00ec408c) are not translated
 pub fn fn_0074e220(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, row: u32, column: u32) {
     swap_track_card_texture(e, this, track, row, column, |e| {
         array_element(e, card_track(this.addr(), track, row), column)
@@ -3335,13 +3262,6 @@ fn deck_face_texture(
 }
 
 // Typed from 0074af70
-/// Shows the deck meter's card (`_current_value`, truncated, as the index into `pDeckArray`)
-/// on deck slot `slot` (no Xbox PDB name): when the four face-shader groups
-/// (`deckFaceShaders`, 24 each at +0x8ec, +0x94c, +0x9ac, +0xa0c) have their entry 12, a
-/// caravan-deck card (byte +0x98) gives groups +0x8ec and +0xa0c its texture name at +0x9c
-/// and +0x94c and +0x9ac the one at +0xa8; another card (when its +0x9c address is not 0)
-/// gives +0x9ac and +0x94c the +0x9c name and +0xa0c and +0x8ec the +0xa8 one.
-// Translation incomplete: 0074af70 - the C++ exception-unwinding frame (FS:[0]) and the /GS stack cookie check (00ec408c) are not translated
 pub fn fn_0074af70(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
     let menu = this.addr();
     for group in [0x91c, 0x97c, 0x9dc, 0xa3c] {
@@ -3401,8 +3321,6 @@ const PLAYER_DECK_BACK_NAME: u32 = 0x0107_1914;
 const NPC_DECK_BACK_NAME: u32 = 0x0107_1790;
 /// The texture path format of the deck's back (`Textures\%s`).
 const TEXTURES_FORMAT: u32 = 0x0106_57f8;
-/// The bounded string copy (cdecl: dest, size, source): `00406d30`.
-const COPY_BOUNDED: u32 = 0x0040_6d30;
 
 /// Culls `node` (`00450f90(node, 1)`) and updates it with a zeroed stack update-data block
 /// (`0043d410`, then `00a59c60(node, block)`).
@@ -3427,14 +3345,6 @@ fn cull_and_update(e: &mut Engine, node: u32) {
 }
 
 // Typed from 0074d190
-/// Updates the textures of a side's hand and deck (no Xbox PDB name; the player's with
-/// `player` set, else the opponent's), under the side's hand geometry (`pHandGeometry[0]`
-/// or `[1]`): the object `Player-Deck_06:5` / `Opponent-Deck_06:5` gets the texture of
-/// hand card 4 when the hand has more than 4 cards (the player's card's name at +0x9c,
-/// the opponent's at +0xa8); the deck's back object gets the texture of the next deck
-/// card (`iNextPlayerCard` / `iNextNPCCard`, name at +0xa8, `Textures\%s`) when it has a
-/// texture property and the deck cards, else it is culled and updated.
-// Translation incomplete: 0074d190 - the C++ exception-unwinding frame (FS:[0]) and the /GS stack cookie check (00ec408c) are not translated
 pub fn fn_0074d190(e: &mut Engine, this: Ptr<CaravanMenu>, player: u8) {
     let menu = this.addr();
     let root = word_at(
@@ -3455,7 +3365,16 @@ pub fn fn_0074d190(e: &mut Engine, this: Ptr<CaravanMenu>, player: u8) {
         } else {
             NPC_SLOT_6_NAME
         };
-        e.call(COPY_BOUNDED, &args![name, 0x104u32, slot_name]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(name),
+                0x104u32,
+                crate::word_as(slot_name)
+            )
+        );
         let node = e.call(OBJECT_BY_NAME, &args![root, name]).u32();
         let property = texture_property(e, node);
         typed_call!(
@@ -3485,7 +3404,16 @@ pub fn fn_0074d190(e: &mut Engine, this: Ptr<CaravanMenu>, player: u8) {
         } else {
             NPC_DECK_BACK_NAME
         };
-        e.call(COPY_BOUNDED, &args![name, 0x104u32, back]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(name),
+                0x104u32,
+                crate::word_as(back)
+            )
+        );
         let node = e.call(OBJECT_BY_NAME, &args![root, name]).u32();
         let property = texture_property(e, node);
         typed_call!(
@@ -3529,30 +3457,18 @@ const INT_ARRAY_DESTRUCT: u32 = 0x0069_4e10;
 /// constructor, destructor) and `eh vector destructor iterator` (stdcall: array, element
 /// size, count, destructor).
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
-const VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
 /// `Tile::AddUserTrait` (cdecl: name, -1).
 const TILE_ADD_USER_TRAIT: u32 = 0x00a0_0940;
 /// The names of the three user traits (`_current_value`, `_Value`, `_x`).
 const CURRENT_VALUE_NAME: u32 = 0x0107_02d8;
 const VALUE_NAME: u32 = 0x0106_ed18;
 const X_NAME: u32 = 0x0106_ec90;
-/// Sets up an empty animation list (8 bytes; `this` only, answers `this`): `0096a2d0`.
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 /// The `intlistbills` and `intlistcoins` offsets, and the six `jokerLocations`.
 const INT_LIST_BILLS: u32 = 0x164;
 const JOKER_LOCATIONS: u32 = 0xa7c;
 const INT_LIST_COINS: u32 = 0x174;
 
 // Typed from 0073b7e0
-/// The `CaravanMenu` constructor: the `Menu` part, the vtable, the arrays (`pListOfCoins`,
-/// `pListOfBills`, `intlistbills`, `intlistcoins`, `pDeckArray`, six `jokerLocations`,
-/// the four decks and hands and the 42 `pCardTracks`), the three user traits
-/// (`_current_value`, `_Value`, `_x`), the starting values (`iTotalFunds` 100,
-/// `iCardsInDeck` 25, `iTotalCards` 100, the rest 0, the byte at +0xe86 1), the flags
-/// (cleared, then `CAF_DISABLE_ALLCONTROLS`) and two new animation lists
-/// (`pListOfBillAnimations`, `pListOfCoinAnimations`; 0 when the allocation fails). Returns
-/// `this`.
-// Translation incomplete: 0073b7e0 - the C++ exception-unwinding frame (FS:[0]) that destroys the built members is not translated
 pub fn caravan_menu_constructor(e: &mut Engine, this: Ptr<CaravanMenu>) -> Ptr<CaravanMenu> {
     let menu = this.addr();
     e.call(MENU_CONSTRUCTOR, &args![this]);
@@ -3567,8 +3483,16 @@ pub fn caravan_menu_constructor(e: &mut Engine, this: Ptr<CaravanMenu>) -> Ptr<C
         0x0075_3070,
         fn_00753070(e, Ptr::new(menu + LIST_OF_BILLS))
     );
-    e.call(INT_ARRAY_CONSTRUCT, &args![menu + INT_LIST_BILLS]);
-    e.call(INT_ARRAY_CONSTRUCT, &args![menu + INT_LIST_COINS]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_4de0,
+        crate::pathing::navmesh_loadsave::int_array_new(e, crate::word_as(menu + INT_LIST_BILLS))
+    );
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_4de0,
+        crate::pathing::navmesh_loadsave::int_array_new(e, crate::word_as(menu + INT_LIST_COINS))
+    );
     typed_call!(
         super::FAMILY,
         0x0075_30c0,
@@ -3636,9 +3560,19 @@ pub fn caravan_menu_constructor(e: &mut Engine, this: Ptr<CaravanMenu>) -> Ptr<C
         caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1)
     );
     for target in [LIST_OF_BILL_ANIMATIONS, LIST_OF_COIN_ANIMATIONS] {
-        let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
+        let block = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 8u32)
+        )
+        .addr();
         let list = if block != 0 {
-            e.call(LIST_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a2d0,
+                crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -3662,12 +3596,8 @@ const BILLS_GRID: u32 = 0x114;
 const COINS_GRID: u32 = 0x118;
 const COIN_INDEX_TO_ANIM: u32 = 0x148;
 const BILL_INDEX_TO_ANIM: u32 = 0x160;
-/// The radius of a bound (`0084d030`, `this`; ST0).
-const BOUND_RADIUS: u32 = 0x0084_d030;
 /// `double` 2.5 (`01018c00`).
 const LIGHT_RADIUS_SCALE: u32 = 0x0101_8c00;
-/// `ShadowSceneNode::AddAllLightsFromNode_Recurse` (`this`, node, radius).
-const ADD_ALL_LIGHTS: u32 = 0x00b5_ca70;
 
 /// One betting tier of [`caravan_menu_update_betting_ui`]: below which limit it applies,
 /// whether its money goes to `pMe` (else `this`), the lowest bill kind (`None`: always kind
@@ -3789,18 +3719,6 @@ fn place_money(
 }
 
 // Typed from 0074a2c0
-/// `CaravanMenu::UpdateBettingUI` (Xbox PDB name from the call graph): builds the pile of
-/// money for `amount` with the tier of `limit` (below 120, 400, 1000, 2000, or more):
-/// while money is left and fewer than 9 bills and 42 coins were made, a bill roll in
-/// `[0, 9 - bills)` and a coin roll in `[0, 42 - coins)` choose a bill (the coin roll below
-/// 1.5 times the bill roll; in the top tier the bill roll above the coin roll) of a random
-/// kind (the top tier: kind 2) worth 2, 8 or 40, or else a coin of the kind the roll in
-/// `[0, 100)` reaches (the lowest tier rolls the kind again in `[0, 2)`) worth 1, 4 or 100
-/// (`LoadNewBill`, `0074fc00`; the two lowest tiers on `pMe`). The bills from
-/// `iBillIndexToAnim` and coins from `iCoinIndexToAnim` on are placed on random free grid
-/// placements; with any made the game state becomes `CA_ANTE_MONEYIN_ANIM`. Then the money
-/// root is updated and its lights added (2.5 times its bound radius).
-// Translation incomplete: 0074a2c0 - the /GS stack cookie check (00ec408c) is not translated
 pub fn caravan_menu_update_betting_ui(
     e: &mut Engine,
     this: Ptr<CaravanMenu>,
@@ -3958,16 +3876,6 @@ const NPC_HAND_SHADOW_FORMAT: u32 = 0x0107_1a08;
 const CREATE_BYTE: u32 = 0x011d_9184;
 
 // Typed from 0074d730
-/// `CaravanMenu::UpdateGameHandTextures` (Xbox PDB): for the player's hand (`player`
-/// set) or the opponent's, each of the eight card objects (`Player-Deck_0%i:%i` /
-/// `Opponent-Deck_0%i:%i`) under the side's hand geometry: a card in the hand gives its
-/// texture (`Textures\%s`; the player's and, with the byte at `011d9184` set, the
-/// opponent's name at +0x9c, else the opponent's at +0xa8); past the hand, while setting
-/// up the tracks the object and its shadow are culled (except slot 5), and outside the
-/// set-up they are culled when the hand has fewer than 5 cards. Outside the set-up the
-/// slot-6 object then shows the next deck card's back (+0xa8) when the deck has cards. The
-/// second word is not read.
-// Translation incomplete: 0074d730 - the C++ exception-unwinding frame (FS:[0]) and the /GS stack cookie check (00ec408c) are not translated
 pub fn caravan_menu_update_game_hand_textures(
     e: &mut Engine,
     this: Ptr<CaravanMenu>,
@@ -4067,7 +3975,16 @@ pub fn caravan_menu_update_game_hand_textures(
         } else {
             NPC_SLOT_6_NAME
         };
-        e.call(COPY_BOUNDED, &args![name, 0x104u32, slot_name]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(
+                e,
+                crate::word_as(name),
+                0x104u32,
+                crate::word_as(slot_name)
+            )
+        );
         let node = e.call(OBJECT_BY_NAME, &args![root, name]).u32();
         let property = texture_property(e, node);
         typed_call!(
@@ -4186,16 +4103,6 @@ fn deck_slot_objects(slot: u32, hiding: bool) -> Vec<(u32, u32, bool, bool)> {
 }
 
 // Typed from 0074b700
-/// `CaravanMenu::SwapDeckBuildingTextures` (Xbox PDB): for each of the 24 deck slots whose
-/// four face shaders are set, the card `first - (11 - slot)` of `pDeckArray`: outside the
-/// deck (negative or not below `iTotalCards`) the slot's six objects (faces, backs, shadows
-/// in the active and inactive models) move to z 0 (`flag` set) or -50, else to z 0 with the
-/// card's textures on the four shaders (as `0074af70` orders them; a card whose +0x9c
-/// name address is 0 gives its +0xa8 texture to shaders +0x9ac and, made again from the
-/// same path, +0x8ec). On slots 11 and 12 the shadows keep their x and y. Both models are
-/// updated after each slot; a shown slot also reads its +0x8ec shader's float
-/// (`00526ae0`), which is dropped.
-// Translation incomplete: 0074b700 - the C++ exception-unwinding frame (FS:[0]) and the /GS stack cookie check (00ec408c) are not translated
 pub fn caravan_menu_swap_deck_building_textures(
     e: &mut Engine,
     this: Ptr<CaravanMenu>,
@@ -4356,7 +4263,6 @@ const RENDER_CLEAR: u32 = 0x0071_48c0;
 const CULLING_SCENE: u32 = 0x008d_80e0;
 const SCENE_BEGIN: u32 = 0x00c4_f270;
 const SCENE_RESET: u32 = 0x00c4_f2d0;
-const RENDER_TO_TEXTURE: u32 = 0x0070_9d50;
 const RENDER_FLOAT: u32 = 0x0103_0ff4;
 const RENDERED_MENU: u32 = 0x007f_d640;
 const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
@@ -4380,7 +4286,6 @@ const CURSOR_REMOVE_NAME: u32 = 0x0107_1a78;
 /// (`0044a670`), the child by name (`00a08b20`), the model load of a file (`00447080`), and the
 /// ante info rectangle and the challenger's bet value tile name.
 const FULL_NAME: u32 = 0x0055_d520;
-const STRING_LENGTH: u32 = 0x0044_a670;
 const TILE_CHILD_NAMED: u32 = 0x00a0_8b20;
 const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const ANTE_INFO_RECT: u32 = 0x0107_1338;
@@ -4436,17 +4341,10 @@ const TUTORIAL_MENU_CREATE: u32 = 0x007e_8890;
 /// `e7c` `iTutorialIndex` (Xbox PDB).
 const TUTORIAL_INDEX: u32 = 0xe7c;
 
-/// The shared 3D elements' calls: the node allocation and construction (`00aa13e0`,
-/// `00a5ecb0`), the camera object's name, the camera manager's three sequences
-/// (`0107132c`, `0107131c`, `01071310`), their deactivation (`0048fef0`) and the camera
-/// `007c2180` makes when the table has none.
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
-const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const CAMERA_OBJECT_NAME: u32 = 0x0107_1308;
 const BET_TO_DECK: u32 = 0x0107_132c;
 const DECK_TO_PLAY: u32 = 0x0107_131c;
 const PLAY_TO_BET: u32 = 0x0107_1310;
-const DEACTIVATE_ALL: u32 = 0x0048_fef0;
 const MAKE_CAMERA: u32 = 0x007c_2180;
 
 /// `0047a520(manager, name)` with the name as a stack `NiFixedString` (made with `00438170`,
@@ -4461,13 +4359,6 @@ fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
 }
 
 // Typed from 0073cbf0
-/// `CaravanMenu::PrepareShared3DElements` (Xbox PDB): loads the table model (`pTableGeometry`),
-/// makes a new `NiNode` (0xac bytes) the money root (`011d91e4`), attaches the table to it and
-/// updates it; with a controller manager on the table keeps it (`pCameraAnimManager`) with its
-/// `Bet_to_Deck`, `Deck_to_Play` and `Play_to_Bet` sequences, deactivates them and starts the
-/// animations; points `sp3DCamera` at the table's `object0` (or a new camera, `007c2180`, when
-/// there is none); attaches the root to scene node 1 and adds its lights within 2.5 times its
-/// bound radius.
 pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     let loader = e.global::<u32>(MODEL_LOADER);
@@ -4478,9 +4369,18 @@ pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<Caravan
         )
         .u32();
     e.mem.set_u32(menu + TABLE_GEOMETRY, table);
-    let block = e.call(NI_ALLOCATE, &args![0xacu32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xacu32)
+    );
     let node = if block != 0 {
-        e.call(NODE_CONSTRUCT, &args![block, 0u32]).u32()
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_ecb0,
+            crate::scene::node::node_new(e, crate::word_as(block), 0u32)
+        )
+        .addr()
     } else {
         0
     };
@@ -4524,7 +4424,15 @@ pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<Caravan
                 .set_u32(menu + CAMERA_ANIMATIONS + 4 * super::word(index), sequence);
         }
         let manager = word_at(e, menu, CAMERA_ANIM_MANAGER);
-        e.call(DEACTIVATE_ALL, &args![manager, 0u32]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x0048_fef0,
+            crate::animation::anim_object::deactivate_all(
+                e,
+                crate::word_as(manager),
+                crate::word_as(0u32)
+            )
+        );
         let table = word_at(e, menu, TABLE_GEOMETRY);
         e.call(START_ANIMATIONS, &args![table]);
     }
@@ -4559,7 +4467,11 @@ pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<Caravan
     e.vcall(scene, 0xdc, &args![root, 1u32]);
     let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, MONEY_ROOT));
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, root));
-    let radius = e.call(BOUND_RADIUS, &args![bound]).f64();
+    let radius = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x0084_d030,
+        crate::scripts::run::float_at_c(e, crate::word_as(bound))
+    );
     let radius = x87_store32(x87_mul(radius, e.global::<f64>(LIGHT_RADIUS_SCALE)));
     let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, MONEY_ROOT));
     let scene = typed_call!(
@@ -4567,23 +4479,19 @@ pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<Caravan
         0x0045_0b80,
         multibound::getters::shadow_scene_node(e, 1)
     );
-    e.call(ADD_ALL_LIGHTS, &args![scene, root, x87_quiet_bits(radius)]);
+    engine_core::typed_call!(
+        crate::scene_node::FAMILY,
+        0x00b5_ca70,
+        crate::scene_node::lists::add_all_lights_from_node(
+            e,
+            crate::word_as(scene),
+            crate::word_as(root),
+            crate::word_as(x87_quiet_bits(radius))
+        )
+    );
 }
 
 // Typed from 00741060
-/// `CaravanMenu::Create` (Xbox PDB, cdecl): opens the caravan menu against `challenger` with
-/// the deck parameter's list (`0059bb30`), the AI level and the bet percentage. The fifth word
-/// is overwritten with 0 before it is read (and that 0 is stored in the byte at `011d9184`).
-///
-/// With fewer than 30 cards in the player's two lists shows the too-few message (setting
-/// `011d47f8`), plays `UIPopUpMessageGeneral` and returns 0. Otherwise deletes the open caravan
-/// menu, reads `caravan_menu.xml`, takes its menu as `pMe` and, when it is a caravan menu:
-/// stores the arguments, attaches the tile, checks the 0x33 tiles (else prints a message,
-/// closes and returns 0), sets the depth for the two stacking types, prepares the cards, sets
-/// the deck meter (`0x1004` the total cards, `_current_value` 12.0, pokes `_SetInCode`),
-/// prepares the 3D table and the ante menu, enables the controls, prepares the menu for showing
-/// and shows the betting help (tutorial 0x1e) once. Returns the menu file's root tile. A menu of
-/// another class is deleted (when it has a tile) and the result is 0.
 pub fn caravan_menu_create(
     e: &mut Engine,
     challenger: u32,
@@ -4836,7 +4744,15 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
                 .set_u32(menu + first_sequence + 4 * super::word(index), sequence);
         }
         let manager = word_at(e, menu, manager_offset);
-        e.call(DEACTIVATE_ALL, &args![manager, 0u32]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x0048_fef0,
+            crate::animation::anim_object::deactivate_all(
+                e,
+                crate::word_as(manager),
+                crate::word_as(0u32)
+            )
+        );
         let object = word_at(e, menu, model);
         e.call(START_ANIMATIONS, &args![object]);
     }
@@ -4939,7 +4855,17 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
             &args![buffer, 0x104u32, TWO_STRINGS_FORMAT, subtitle, title],
         );
         let title_tile = tile(e, this, 10);
-        e.call(SET_STRING_TRAIT, &args![title_tile, 0xfc4u32, buffer, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1350,
+            crate::dispatch::tile::set_string(
+                e,
+                crate::word_as(title_tile),
+                crate::word_as(0xfc4u32),
+                crate::word_as(buffer),
+                1u8
+            )
+        );
     });
     for (index, adds_button_text) in [(10u32, true), (11, false)] {
         let target = tile(e, this, index);
@@ -4960,21 +4886,46 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
                 .call(TILE_TEXT_TO_TRAIT, &args![PC_BUTTON_TEXT_NAME])
                 .u32();
             let target = tile(e, this, index);
-            e.call(
-                SET_STRING_TRAIT,
-                &args![target, text_trait, PC_BUTTON_TEXT, 1u32],
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1350,
+                crate::dispatch::tile::set_string(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(text_trait),
+                    crate::word_as(PC_BUTTON_TEXT),
+                    1u8
+                )
             );
         }
     }
     for (index, visible) in [(0u32, 0u32), (1, 1), (2, 0), (3, 0)] {
         let target = tile(e, this, index);
-        e.call(SET_TRAIT_FROM_INT, &args![target, 0xfa3u32, visible]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(target),
+                crate::word_as(0xfa3u32),
+                crate::word_as(visible)
+            )
+        );
     }
     for (index, setting) in DECK_CAPTIONS {
         set_caption(e, this, index, setting);
     }
     let navigate = tile(e, this, 39);
-    e.call(SET_TRAIT_FROM_INT, &args![navigate, 0xfa3u32, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(navigate),
+            crate::word_as(0xfa3u32),
+            crate::word_as(0u32)
+        )
+    );
     let navigate = tile(e, this, 39);
     e.call(TILE_ADD_NEEDS_UPDATE, &args![navigate, 4u32]);
     typed_call!(
@@ -4988,7 +4939,16 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
 fn set_value(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, value: u32) {
     let value_trait = e.global::<u32>(UT_VALUE);
     let target = tile(e, this, index);
-    e.call(SET_TRAIT_FROM_INT, &args![target, value_trait, value]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_0320,
+        crate::dispatch::tile::set_int(
+            e,
+            crate::word_as(target),
+            crate::word_as(value_trait),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 0073d020
@@ -5050,7 +5010,16 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     e.mem.set_u32(menu + COIN_INDEX_TO_ANIM, 0);
     for (index, visible) in [(0u32, 1u32), (1, 0), (2, 0), (3, 0)] {
         let target = tile(e, this, index);
-        e.call(SET_TRAIT_FROM_INT, &args![target, 0xfa3u32, visible]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_0320,
+            crate::dispatch::tile::set_int(
+                e,
+                crate::word_as(target),
+                crate::word_as(0xfa3u32),
+                crate::word_as(visible)
+            )
+        );
     }
     for (index, setting) in ANTE_CAPTIONS {
         set_caption(e, this, index, setting);
@@ -5070,10 +5039,19 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     );
     let challenger = word_at(e, menu, CHALLENGER);
     let name = e.call(FULL_NAME, &args![challenger]).u32();
-    if e.call(STRING_LENGTH, &args![name]).u32() > 0x11 {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a670,
+        crate::forms::debug_string::text_length(e, crate::word_as(name))
+    ) > 0x11
+    {
         let challenger = word_at(e, menu, CHALLENGER);
         let name = e.call(FULL_NAME, &args![challenger]).u32();
-        let length = e.call(STRING_LENGTH, &args![name]).u32();
+        let length = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0044_a670,
+            crate::forms::debug_string::text_length(e, crate::word_as(name))
+        );
         let widen = length.wrapping_sub(0x11).wrapping_mul(0xf) as i32;
         let bet_tile = tile(e, this, 4);
         let value_tile = e
@@ -5088,7 +5066,17 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let challenger = word_at(e, menu, CHALLENGER);
     let name = e.call(FULL_NAME, &args![challenger]).u32();
     let bet_tile = tile(e, this, 4);
-    e.call(SET_STRING_TRAIT, &args![bet_tile, 0xfc4u32, name, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1350,
+        crate::dispatch::tile::set_string(
+            e,
+            crate::word_as(bet_tile),
+            crate::word_as(0xfc4u32),
+            crate::word_as(name),
+            1u8
+        )
+    );
     poke_value(e, this, 4);
     let npc_ante = e.get(this, CaravanMenu::iNPCAnte) as u32;
     set_value(e, this, 4, npc_ante);
@@ -5162,7 +5150,15 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
         leaf::word_at_0(e, CAMERA_POINTER)
     );
     let value = x87_quiet_bits(e.mem.u32(RENDER_FLOAT));
-    e.call(RENDER_TO_TEXTURE, &args![caravan_camera, value]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_9d50,
+        crate::interface::interface_cpp_p3::fn_00709d50(
+            e,
+            crate::word_as(caravan_camera),
+            crate::word_as(value)
+        )
+    );
     e.with_stack(4, |e, node| {
         let global = super::interface_cpp::in_place::manager(e);
         let rendered = e.call(RENDERED_MENU, &args![global]).u32();
@@ -5194,7 +5190,7 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
         e.call(ACCUMULATE_SCENE, &args![camera, graph, scene]);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, node.addr()));
         // The exe's call pushes a third word the callee never reads: kept, as the translation has it.
-        e.call(0x00b6_c0d0, &args![camera, held, 0u32]);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held, 0u32);
         typed_call!(
             scene::FAMILY,
             0x004a_0fd0,
@@ -5215,14 +5211,6 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
 }
 
 // Typed from 0074e6d0
-/// `CaravanMenu::SelectTrackCard` (Xbox PDB name from the call graph): finds the selection slot
-/// `Select%i_0%i:0` (row + 1, the row's card count at most 3, + 1) in the track's grid
-/// (`pTrackGrids[track]`); without one does nothing. When the selected hand card may be placed
-/// there it plays `GAMECaravanToggleTrack` and uses cursor 0 (cursor 1 moved away to z -50.0),
-/// else `GAMECaravanInvalidStackL` and cursor 1 (cursor 0 moved away). The cursor takes the
-/// slot's rotation times a quarter turn about z, the slot's world bound centre as its
-/// translation and is updated; its `Add:3` (valid) or `Remove:3` child then shows the selected
-/// card's texture ([`apply_card_texture`]).
 pub fn caravan_menu_select_track_card(
     e: &mut Engine,
     this: Ptr<CaravanMenu>,

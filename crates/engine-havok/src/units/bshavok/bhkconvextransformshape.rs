@@ -241,7 +241,7 @@ pub fn fn_00ccea70(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00cce990(e, Ptr::new(block))
+    e.call(0x00cc_e990, &engine_core::args![Ptr::<()>::new(block)]).ptr()
 }
 
 // Translated from 00cceae0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -374,7 +374,7 @@ pub fn bhk_convex_transform_shape_can_share(e: &mut Engine, this: Ptr, other: u3
 pub fn bhk_convex_transform_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let old = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let clone = fn_00ccea70(e);
+    let clone = e.call(0x00cc_ea70, &[]).ptr();
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
     e.call(CLONE_UNLOCK, &args![]);
     leave_scope(e, old);
@@ -415,7 +415,7 @@ pub fn bhk_convex_transform_shape_create_cinfo(e: &mut Engine, this: Ptr, create
         let has_shape = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_shape {
-            bhk_convex_transform_shape_copy_cinfo(e, this, cinfo);
+            e.call(0x00cc_ea00, &engine_core::args![this, cinfo]);
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);
@@ -482,7 +482,7 @@ pub fn bhk_convex_transform_shape_link(e: &mut Engine, this: Ptr, flag: u32) {
             e.call(INTERLOCKED_INCREMENT, &args![child + 4]);
         }
     } else {
-        fn_00ccf060(e, this);
+        e.call(0x00cc_f060, &engine_core::args![this]);
     }
     e.call(SHAPE_LINK, &args![this, flag]);
 }

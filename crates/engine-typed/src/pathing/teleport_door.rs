@@ -87,7 +87,6 @@ const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const HASH_SLOT: u32 = 0x0099_6840;
 const REALLOC: u32 = 0x009f_6540;
 const DESTROY_TAIL: u32 = 0x0072_ba80;
-const POINTS_SET_SIZE: u32 = 0x006a_8890;
 const TABLE_DTOR: u32 = 0x0048_3710;
 const POOL_DTOR: u32 = 0x0098_2610;
 const DOORS_CTOR: u32 = 0x005e_04c0;
@@ -473,7 +472,16 @@ pub fn write_node_path(e: &mut Engine, _this: Ptr, node: u32, points: Ptr, links
         count = count.wrapping_add(1);
         current = e.mem.u32(current + DoorNode::parent.off);
     }
-    e.call(POINTS_SET_SIZE, &args![points, count, 1u32]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_8890,
+        crate::pathing::navmesh_search::link_array_set_size(
+            e,
+            crate::word_as(points),
+            crate::word_as(count),
+            1u8
+        )
+    );
     typed_call!(
         FAMILY,
         0x006f_4480,

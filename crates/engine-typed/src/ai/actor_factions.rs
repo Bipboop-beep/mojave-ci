@@ -419,7 +419,12 @@ fn combine(e: &mut Engine, reaction: i32, faction: u32, other: u32) -> i32 {
 
 /// Whether `other` is the player and `005a2270` accepts the faction.
 fn friendly_to_player(e: &mut Engine, other: Ptr, faction: u32) -> bool {
-    other.addr() == e.mem.u32(PLAYER) && e.call(0x005a_2270, &args![faction]).bool()
+    other.addr() == e.mem.u32(PLAYER)
+        && typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_2270,
+            crate::scripts::conditions::fn_005a2270(e, crate::word_as(faction))
+        )
 }
 
 // Typed from 008b87a0

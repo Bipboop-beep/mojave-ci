@@ -13,14 +13,15 @@
 //! [`x87_quiet`] / [`x87_quiet_bits`]; the Cinfo scale multiplies each float in `f32` as the
 //! translation does.
 
+use super::actions::enter_scope;
+use super::bhk_constraint::allocate_havok as havok_allocate;
+use super::character_proxy::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
 /// `bhkRefObject` constructor (`00c87c30`), `bhkSerializable::Kill` (`00c876a0`) and the
 /// clone lock and unlock (`00c876f0`, `00c87700`).
 const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
@@ -38,14 +39,8 @@ const GET_CYLINDER_RADIUS: u32 = 0x00d5_71a0;
 /// the constructor `BuildDisplayGeometry` uses (`00d58510`, RET 0x14).
 const HKP_CYLINDER_CONSTRUCT: u32 = 0x00d5_7aa0;
 const DISPLAY_SHAPE_CONSTRUCT: u32 = 0x00d5_8510;
-/// The game heap's allocator (`00aa13e0`, cdecl size), the memory router (`00c85750`), the
-/// memory manager (`011f6238`) and its allocate (`00aa3e40`), and the sized delete
-/// (`00aa1460`).
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-const SIZED_DELETE: u32 = 0x00aa_1460;
 /// Reference count decrement of a Havok object (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` for a text (`00a7d330`) and a float (`00a7d550`), `NiPoint3`'s
@@ -56,8 +51,6 @@ const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 const VECTOR_TO_POINT: u32 = 0x004a_3970;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// Counters of live objects the constructor raises (one per base class and the class itself)
 /// and the vtables it installs, in order; the destructor installs the last one.
 const COUNTERS: [u32; 4] = [0x0126_80f8, 0x0126_8274, 0x0126_8250, 0x0126_868c];
@@ -77,25 +70,6 @@ const FIRST_POINT_NAME: u32 = 0x010c_a918;
 const SECOND_POINT_NAME: u32 = 0x010c_a914;
 const CLASS_NAME_STRING: u32 = 0x010c_4048;
 
-/// Raises the per-thread allocation word to 0x10 and answers its address and old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-/// Allocates `size` bytes from the current Havok allocator (router `+0x10`, slot `+4`) and
-/// stores the size in the 16-bit word at block `+4`.
-#[allow(clippy::cast_possible_truncation)] // The exe stores the size's low 16 bits.
-fn havok_allocate(e: &mut Engine, size: u32) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![size]).u32();
-    e.mem.set_u16(block + 4, size as u16);
-    block
-}
-
 /// 16-byte aligned allocation from the memory manager: the block is moved up by
 /// `0x10 - (address & 0xf)` bytes and that distance is kept in the byte before it.
 #[allow(clippy::cast_possible_truncation)] // The distance is at most 0x10.
@@ -107,21 +81,6 @@ fn aligned_allocate(e: &mut Engine, size: u32) -> u32 {
     let aligned = block.wrapping_add(distance);
     e.mem.set_u8(aligned.wrapping_sub(1), distance as u8);
     aligned
-}
-
-/// Appends the viewer string `text` to the array `strings`: when the 16-bit size (`+0xA`) has
-/// reached the capacity (`+0x8`) the array grows by the step (`+0xE`) plus the size first,
-/// then the string is stored at the old size.
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }
 
 /// Fills a fresh cylinder Cinfo: `+0` and `+0x10..=+0x1c` and `+0x30` zero, `+4` the `0.1f`
@@ -252,7 +211,11 @@ pub fn bhk_cylinder_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
 /// `bhkCylinderShape` factory: allocates 0x14 bytes from the game heap and, when that worked,
 /// constructs a cylinder in them. Answers the object or 0 (takes no arguments).
 pub fn fn_00ccd250(e: &mut Engine) -> u32 {
-    let block = e.call(HEAP_ALLOCATE, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block != 0 {
         typed_call!(FAMILY, 0x00cc_d100, fn_00ccd100(e, Ptr::new(block))).addr()
     } else {
@@ -297,7 +260,11 @@ pub fn fn_00ccd3a0(e: &mut Engine, this: Ptr, stream: u32) {
 pub fn bhk_cylinder_shape_create_clone(e: &mut Engine, this: Ptr, context: u32) -> u32 {
     let (word, saved) = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let block = e.call(HEAP_ALLOCATE, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     let clone = if block != 0 {
         typed_call!(FAMILY, 0x00cc_d100, fn_00ccd100(e, Ptr::new(block))).addr()
     } else {
@@ -488,7 +455,11 @@ pub fn bhk_cylinder_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings:
 pub fn bhk_cylinder_shape_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x00cc_d080, bhk_cylinder_shape_destruct(e, this));
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x14u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x14u32)
+        );
     }
     this
 }

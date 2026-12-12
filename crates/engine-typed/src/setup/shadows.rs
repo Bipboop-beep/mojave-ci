@@ -50,8 +50,6 @@ const SETTING_LIMIT_EXTERIOR: u32 = 0x011c_72e4;
 /// The world (`011dea10`, its word +0x34 by `005f36f0`) and the player (`011dea3c`).
 const WORLD: u32 = 0x011d_ea10;
 const PLAYER: u32 = 0x011d_ea3c;
-/// `Main::UpdateOffscreenInterface` (`00871a50`).
-const UPDATE_OFFSCREEN_INTERFACE: u32 = 0x0087_1a50;
 /// The casters: the player's tests (its byte +0x64a, the vanity byte `011e07b8`, `Actor::IsRefractive`
 /// `008c51c0`), its 3D (`00950bb0`), the high process list (`011e0e80`: its array at +0x88, its
 /// count at +0x150) under the lock `011f1180` (`0040fbf0`, `0040fba0`), the actor's test
@@ -201,7 +199,11 @@ pub fn prepare(e: &mut Engine, this: Ptr) {
             super::stage_wait(e, 1, stage);
         }
     }
-    e.call(UPDATE_OFFSCREEN_INTERFACE, &args![this]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0087_1a50,
+        crate::main_unit::main_p2::main_update_offscreen_interface(e, crate::word_as(this))
+    );
 }
 
 /// The casters (the player's 3D unless it is hidden from shadows, then the actors in range, up to

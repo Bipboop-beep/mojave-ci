@@ -50,7 +50,6 @@ const REFERENCE_ARRAY_DTOR: u32 = 0x005e_04f0;
 const GET_WORD_AT_8: u32 = 0x0062_0b80;
 const HAVOK_POSITION: u32 = 0x004b_4ec0;
 const HK_VECTOR_COPY: u32 = 0x004a_3c90;
-const HK_VECTOR_TO_POINT3: u32 = 0x0045_8620;
 const CLOCK_OBJECT: u32 = 0x011f_6394;
 const CLOCK_MILLISECONDS: u32 = 0x0082_5c00;
 const CRITICAL_SECTION_CTOR: u32 = 0x0044_fae0;
@@ -61,7 +60,6 @@ const TASK_MAP_CTOR: u32 = 0x006c_60a0;
 const TASK_MAP_DTOR: u32 = 0x006c_6b80;
 const RIGID_BODY_MAP_CTOR: u32 = 0x006c_6070;
 const RIGID_BODY_MAP_DTOR: u32 = 0x006c_6a80;
-const REFS_LIST_CTOR: u32 = 0x0096_a2d0;
 const UPDATE_LIST_CTOR: u32 = 0x004e_e810;
 const UPDATE_LIST_DTOR: u32 = 0x004e_e840;
 const QUEUE_CTOR: u32 = 0x006c_6450;
@@ -522,8 +520,16 @@ pub fn manager_new(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.call(CRITICAL_SECTION_CTOR, &args![this]);
     e.call(MAP_CTOR, &args![base + FORM_ID_MAP, 0x25u32]);
-    e.call(REFS_LIST_CTOR, &args![base + QUEUED_REFS_TO_ADD]);
-    e.call(REFS_LIST_CTOR, &args![base + QUEUED_REFS_TO_REMOVE]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + QUEUED_REFS_TO_ADD))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + QUEUED_REFS_TO_REMOVE))
+    );
     e.call(UPDATE_LIST_CTOR, &args![base + OBSTACLES_UPDATE_LIST]);
     e.call(QUEUE_CTOR, &args![base + QUEUE_ADD, 7u32, 8u32]);
     e.call(QUEUE_CTOR, &args![base + QUEUE_REMOVE, 7u32, 8u32]);
@@ -531,17 +537,46 @@ pub fn manager_new(e: &mut Engine, this: Ptr) -> Ptr {
         RIGID_BODY_MAP_CTOR,
         &args![base + RIGID_BODY_TO_OBSTACLE_MAP, 0x25u32],
     );
-    e.call(REFS_LIST_CTOR, &args![base + QUEUED_DOORS_TO_ADD]);
-    e.call(REFS_LIST_CTOR, &args![base + QUEUED_DOORS_TO_REMOVE]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + QUEUED_DOORS_TO_ADD))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(base + QUEUED_DOORS_TO_REMOVE)
+        )
+    );
     e.call(MAP_CTOR, &args![base + OPEN_DOOR_MAP, 0x25u32]);
     e.call(MAP_CTOR, &args![base + CLOSED_DOOR_MAP, 0x25u32]);
     e.call(TASKLET_GROUP_CTOR, &args![base + TASKLET_GROUP]);
     e.call(TASK_MAP_CTOR, &args![base + TASK_MAP, 0x25u32]);
     e.call(TASK_ARRAY_CTOR, &args![base + BACKGROUND_TASKS]);
     e.call(TASK_ARRAY_CTOR, &args![base + PROCESSED_TASKS]);
-    e.call(REFS_LIST_CTOR, &args![base + PROCESSED_TASK_LOCK]);
-    e.call(REFS_LIST_CTOR, &args![base + QUEUED_NAVMESHES_TO_ENABLE]);
-    e.call(REFS_LIST_CTOR, &args![base + QUEUED_NAVMESHES_TO_DISABLE]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + PROCESSED_TASK_LOCK))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(base + QUEUED_NAVMESHES_TO_ENABLE)
+        )
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(base + QUEUED_NAVMESHES_TO_DISABLE)
+        )
+    );
     e.call(NI_POINTER_INIT, &args![base + SP_OBSTACLE_ROOT_NODE, 0u32]);
     e.call(
         PERFORMANCE_TIMER_REGISTER,
@@ -1083,7 +1118,15 @@ pub fn drain_remove_queue(e: &mut Engine, this: Ptr) {
                 let source = e.call(HAVOK_POSITION, &args![havok_object]).u32();
                 e.call(HK_VECTOR_COPY, &args![position, source]);
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point_slot));
-                e.call(HK_VECTOR_TO_POINT3, &args![point_slot, position]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_8620,
+                    crate::cell_refs::tes_p2::fn_00458620(
+                        e,
+                        crate::word_as(point_slot),
+                        crate::word_as(position)
+                    )
+                );
                 let data = pointer_get(e, obstacle);
                 let center = data + CENTER;
                 typed_call!(
@@ -1196,7 +1239,15 @@ pub fn reregister_moved(e: &mut Engine, this: Ptr) {
             let source = e.call(HAVOK_POSITION, &args![havok_object]).u32();
             e.call(HK_VECTOR_COPY, &args![position, source]);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point_slot));
-            e.call(HK_VECTOR_TO_POINT3, &args![point_slot, position]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8620,
+                crate::cell_refs::tes_p2::fn_00458620(
+                    e,
+                    crate::word_as(point_slot),
+                    crate::word_as(position)
+                )
+            );
             let data = pointer_get(e, obstacle);
             let center = data + CENTER;
             typed_call!(

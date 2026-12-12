@@ -71,24 +71,13 @@ image! {
 /// `PersistentSound` (Xbox PDB): the effect's `BSSoundHandle` at +0x30.
 const PERSISTENT_SOUND: u32 = 0x30;
 
-/// `operator new` (`00401000`, cdecl: size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `005ae3d0` (thiscall on the list, one word: the address of the item): the list's insert in
 /// front of the head node.
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
-/// `00470440` (thiscall on a new 8-byte node, one word: the address of the item): the node
-/// constructor.
-const LIST_NODE_INIT: u32 = 0x0047_0440;
-/// `007df210` (thiscall, returns `AL`).
-const EFFECT_TEST: u32 = 0x007d_f210;
-/// `008041a0` (thiscall, returns a word).
-const EFFECT_VALUE: u32 = 0x0080_41a0;
 /// `00803e80` (thiscall, one flag word).
 const EFFECT_FLAG: u32 = 0x0080_3e80;
 /// `0059bb30` (thiscall, returns a pointer): the effect's magic target object.
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `00833c20` (thiscall on an item, returns `AL`).
-const ITEM_TEST: u32 = 0x0083_3c20;
 /// `__RTDynamicCast` (cdecl: object, vfDelta, source type, target type, isReference).
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `MagicItem`'s RTTI type descriptor (`.?AVMagicItem@@`).
@@ -97,48 +86,18 @@ const MAGIC_ITEM_TYPE: u32 = 0x0118_3140;
 const SPELL_ITEM_TYPE: u32 = 0x0118_3060;
 /// `AlchemyItem`'s RTTI type descriptor (`.?AVAlchemyItem@@`).
 const ALCHEMY_ITEM_TYPE: u32 = 0x0118_30cc;
-/// `004030b0` (thiscall on the `AlchemyItem`, returns a word).
-const ALCHEMY_VALUE: u32 = 0x0040_30b0;
-/// `00403e20` (thiscall, returns the address of a `float`).
-const SCALE_ADDRESS: u32 = 0x0040_3e20;
 /// The object `fn_008043f0` asks `00403e20` for its `float`.
 const SCALE_OWNER: u32 = 0x011d_17dc;
-/// `006b9130` (thiscall, returns a `float` in `ST0`).
-const EFFECT_ELAPSED: u32 = 0x006b_9130;
-/// `00406cc0` (cdecl, one `float`, returns `ST0`).
-const FLOOR: u32 = 0x0040_6cc0;
-/// `00409140` (thiscall, returns a pointer).
-const CONDITION_GETTER: u32 = 0x0040_9140;
 /// `TESCondition::IsTrue` (`00680c30`, thiscall: two words).
 const TES_CONDITION_IS_TRUE: u32 = 0x0068_0c30;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `Interface::IsInMenuMode` (`00702360`, no arguments).
-const INTERFACE_IS_IN_MENU_MODE: u32 = 0x0070_2360;
-/// `007df1d0` (thiscall, returns a pointer).
-const EFFECT_SETTING: u32 = 0x007d_f1d0;
 /// `00403e60` (thiscall, one flag word, returns `AL`).
 const SETTING_FLAG: u32 = 0x0040_3e60;
 /// `0040df90` (cdecl, one word).
 const SETTING_WORD: u32 = 0x0040_df90;
-/// `00495460` (thiscall, returns a `float` in `ST0`).
-const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
-/// `00470470` (thiscall on the hit-effect list).
-const HIT_LIST_CLEAR: u32 = 0x0047_0470;
-/// `004702f0` (thiscall on the hit-effect list, one word).
-const HIT_LIST_FREE: u32 = 0x0047_02f0;
-/// `008c7aa0` (no arguments, returns `AL`).
-const HAS_TASK_QUEUE: u32 = 0x008c_7aa0;
-/// `004537b0` (no arguments, returns a pointer).
-const TASK_QUEUE: u32 = 0x0045_37b0;
-/// `0087aec0` (thiscall, one word).
-const QUEUE_TASK: u32 = 0x0087_aec0;
 /// `MagicHitEffect::InstantiateHitEffects` (`0081b8e0`, cdecl: the effect).
 const MAGIC_HIT_EFFECT_INSTANTIATE: u32 = 0x0081_b8e0;
-/// `007df1f0` (thiscall, returns a `float` in `ST0`).
-const EFFECT_DURATION: u32 = 0x007d_f1f0;
-/// `00825c00` (thiscall, returns a pointer).
-const WORD_AT_14: u32 = 0x0082_5c00;
 /// `BSSoundHandle::IsValid` (`00ad8ce0`).
 const BS_SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 /// `BSSoundHandle::Stop` (`00ad88f0`).
@@ -149,54 +108,18 @@ const BS_SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const BS_SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 /// `BSSoundHandle::Play` (`00ad8830`, one word).
 const BS_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-/// `BSAudio::QInstance` (`00453a70`).
-const BS_AUDIO_Q_INSTANCE: u32 = 0x0045_3a70;
-/// `BSAudio::GetSoundHandleByNumericID` (`00ad73b0`, thiscall: handle, id, flags).
-const BS_AUDIO_GET_SOUND_HANDLE_BY_NUMERIC_ID: u32 = 0x00ad_73b0;
-/// `00408680` (thiscall, one flag word, returns `AL`).
-const SETTING_FLAGS: u32 = 0x0040_8680;
 /// `00404040` (cdecl, one `float`, returns `ST0`).
 const ROUND: u32 = 0x0040_4040;
-/// `00693d50` (thiscall, one `float`).
-const SET_DURATION: u32 = 0x0069_3d50;
-/// `004fd3e0` (thiscall, returns a pointer).
-const HIT_SOUND: u32 = 0x004f_d3e0;
-/// `0041a250` (thiscall: constructs a sound handle).
-const SOUND_HANDLE_INIT: u32 = 0x0041_a250;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`).
-const MAGIC_TARGET_GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
 /// `004e75d0` (thiscall, one word: a 0x24-byte buffer; returns a pointer).
 const FILL_BUFFER: u32 = 0x004e_75d0;
 /// `005e39b0` (cdecl, one word).
 const SOUND_NAME_WORD: u32 = 0x005e_39b0;
 /// `00933150` (thiscall on the actor, five words).
 const ACTOR_SOUND: u32 = 0x0093_3150;
-/// `00418900` (thiscall, one word: assigns a sound handle).
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
-/// `00483710` (thiscall: the sound handle's destructor here).
-const SOUND_HANDLE_DESTROY: u32 = 0x0048_3710;
-/// `00865e50` (thiscall on the save buffer: data, size, word).
-const SAVE_DATA: u32 = 0x0086_5e50;
-/// `BGSSaveGameBuffer::SaveFormID` (`00865db0`: id, word).
-const SAVE_FORM_ID: u32 = 0x0086_5db0;
-/// `BGSSaveGameBuffer::SaveFormID_ov2` (`00865df0`: form, word).
-const SAVE_FORM_ID_OV2: u32 = 0x0086_5df0;
-/// `BGSSaveGameBuffer::StartVariableSizedValue` (`00865f20`).
-const START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
-/// `BGSSaveGameBuffer::SaveVariableSizedValue` (`00865f60`: value).
-const SAVE_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f60;
-/// `BGSSaveGameBuffer::SaveVariableSizedValue_ov2` (`00865ff0`: value, handle).
-const SAVE_VARIABLE_SIZED_VALUE_OV2: u32 = 0x0086_5ff0;
-/// `MagicCaster::GetMagicCasterFormID` (`00818be0`).
-const MAGIC_CASTER_GET_FORM_ID: u32 = 0x0081_8be0;
-/// `MagicTarget::GetMagicTargetFormID` (`008254c0`).
-const MAGIC_TARGET_GET_FORM_ID: u32 = 0x0082_54c0;
 /// `MagicItem::GetMagicItemFormID` (`0040a1e0`).
 const MAGIC_ITEM_GET_FORM_ID: u32 = 0x0040_a1e0;
 /// `EffectItemList::GetEffectItemIndex` (`00406e70`, thiscall: the effect item).
 const EFFECT_ITEM_LIST_GET_INDEX: u32 = 0x0040_6e70;
-/// `00810fd0` (thiscall, returns a word).
-const SETTING_ARCHETYPE: u32 = 0x0081_0fd0;
 /// `0.0` (`double`).
 const ZERO: u32 = 0x0101_2060;
 /// `1.0` (`double`).
@@ -226,8 +149,6 @@ const LOADING_RECORD: u32 = 0x004f_d3c0;
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
 /// The setting whose value byte enables the size reports.
 const SAVE_LOG_SETTING: u32 = 0x011d_e4e8;
-/// `004839c0` (cdecl, one word: a form id; returns the form).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
 /// `005b5e40` (cdecl, variable arguments, a format first).
 const WARNING: u32 = 0x005b_5e40;
 /// `SaveGameWarning` (`00845cc0`, cdecl, variable arguments).
@@ -237,10 +158,6 @@ const BLOCK_MARKER: u32 = 0x424c_4f4b;
 /// `00803d30` (thiscall on a new 0x48-byte block: caster, spell, effect item): an
 /// `ActiveEffect` constructor (stores the vtable `0107935c`).
 const ACTIVE_EFFECT_CONSTRUCTOR: u32 = 0x0080_3d30;
-/// `MagicCaster::GetMagicCasterByNumericID` (`00818c60`, cdecl: id).
-const MAGIC_CASTER_BY_NUMERIC_ID: u32 = 0x0081_8c60;
-/// `MagicTarget::GetMagicTargetByNumericID` (`00825550`, cdecl: id).
-const MAGIC_TARGET_BY_NUMERIC_ID: u32 = 0x0082_5550;
 /// `MagicItem::GetMagicItemByNumericID` (`0040a250`, cdecl: id).
 const MAGIC_ITEM_BY_NUMERIC_ID: u32 = 0x0040_a250;
 /// `EffectItemList::GetEffectItemByIndex` (`00406ee0`, thiscall: index).
@@ -248,8 +165,6 @@ const EFFECT_ITEM_BY_INDEX: u32 = 0x0040_6ee0;
 /// `EffectArchetypes::Activate` (`00403ab0`, cdecl: four words): makes the active effect of an
 /// effect item.
 const EFFECT_ARCHETYPES_ACTIVATE: u32 = 0x0040_3ab0;
-/// `ProcessLists::AddTempEffect` (`00973fd0`, thiscall: the effect).
-const PROCESS_LISTS_ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
 /// The `ProcessLists` object `00973fd0` is called on.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// `TESBoundObject`'s RTTI type descriptor (`.?AVTESBoundObject@@`).
@@ -262,22 +177,10 @@ const ACTIVE_EFFECT_TYPE: u32 = 0x011a_0d1c;
 const VAMPIRISM_EFFECT_TYPE: u32 = 0x011a_0d3c;
 /// The compare function the loads insert effects with (`00825270`).
 const EFFECT_COMPARE: u32 = 0x0082_5270;
-/// The allocator `00aa13e0` (cdecl: size).
-const ALLOCATE: u32 = 0x00aa_13e0;
 /// `0081c530` (thiscall on a 0x3c-byte block): the hit effect of kind 5.
 const HIT_EFFECT_KIND_5_CONSTRUCTOR: u32 = 0x0081_c530;
 /// `0081f220` (thiscall on a 0x6c-byte block): the hit effect of kind 6.
 const HIT_EFFECT_KIND_6_CONSTRUCTOR: u32 = 0x0081_f220;
-/// `BGSLoadGameBuffer::LoadFormID` (`008648a0`, thiscall, no stack words).
-const LOAD_FORM_ID: u32 = 0x0086_48a0;
-/// `BGSLoadGameBuffer::LoadFormID_ov2` (`008648e0`, thiscall: address).
-const LOAD_FORM_ID_OV2: u32 = 0x0086_48e0;
-/// `00864980` (thiscall on the load buffer: address, size): reads bytes.
-const LOAD_DATA: u32 = 0x0086_4980;
-/// `BGSLoadGameBuffer::LoadVariableSizedValue` (`00864a60`).
-const LOAD_VARIABLE_SIZED_VALUE: u32 = 0x0086_4a60;
-/// `0049bb50` (thiscall on the load buffer, one word).
-const SKIP_VALUE: u32 = 0x0049_bb50;
 /// `00984f60` (thiscall on a hit effect: the active effect).
 const HIT_EFFECT_SET_EFFECT: u32 = 0x0098_4f60;
 
@@ -307,7 +210,11 @@ pub(super) fn load_bytes(e: &mut Engine, address: u32, size: u32) {
 /// `00825c00` on the save-load game (its word at +0x14).
 pub(super) fn save_position(e: &mut Engine) -> u32 {
     let game = save_load_game(e);
-    e.call(WORD_AT_14, &args![game]).u32()
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(game))
+    )
 }
 
 /// `UseSaveGameBlocks` on the save-load game.
@@ -352,11 +259,25 @@ fn for_each_item(e: &mut Engine, mut node: u32, mut body: impl FnMut(&mut Engine
 /// (`005ae3d0`) otherwise.
 fn add_hit_effect(e: &mut Engine, this: Ptr<ActiveEffect>, item_slot: u32) {
     if e.get(this, ActiveEffect::pHitEffects) == 0 {
-        let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 8u32)
+        )
+        .addr();
         let node = if block == 0 {
             0
         } else {
-            e.call(LIST_NODE_INIT, &args![block, item_slot]).u32()
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0047_0440,
+                crate::scene::containers::node_new(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(item_slot)
+                )
+            )
+            .addr()
         };
         e.set(this, ActiveEffect::pHitEffects, node);
     } else {
@@ -371,7 +292,11 @@ fn add_hit_effect(e: &mut Engine, this: Ptr<ActiveEffect>, item_slot: u32) {
 fn new_hit_effect(e: &mut Engine, kind: u8, format: u32) -> u32 {
     match kind {
         5 => {
-            let block = e.call(ALLOCATE, &args![0x3cu32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, 0x3cu32)
+            );
             if block == 0 {
                 0
             } else {
@@ -379,7 +304,11 @@ fn new_hit_effect(e: &mut Engine, kind: u8, format: u32) -> u32 {
             }
         }
         6 => {
-            let block = e.call(ALLOCATE, &args![0x6cu32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_13e0,
+                crate::crt::ni_file::allocate(e, 0x6cu32)
+            );
             if block == 0 {
                 0
             } else {
@@ -406,10 +335,18 @@ pub(super) const WRITTEN_SIZE_FORMATS: [u32; 2] = [0x0101_53a0, 0x0101_536c];
 /// at +5 too; `file` and `line` name the caller's source.
 pub(super) fn report_save_size(e: &mut Engine, formats: [u32; 2], size: u32, file: u32, line: u32) {
     let game = save_load_game(e);
-    let record = e.call(HIT_SOUND, &args![game]).u32();
+    let record = typed_call!(
+        crate::multibound::FAMILY,
+        0x004f_d3e0,
+        crate::multibound::getters::world_space(e, crate::word_as(game))
+    );
     if record != 0 {
         let id = e.mem.u32(record);
-        let form = e.call(LOOKUP_FORM, &args![id]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let word = e.mem.u32(record + 5);
         let name = e.vcall(form, 0x130, &[]).u32();
         let id = e.mem.u32(record);
@@ -458,7 +395,11 @@ pub(super) fn load_block_start(
         let record = e.call(LOADING_RECORD, &args![game]).u32();
         if record != 0 {
             let id = e.mem.u32(record);
-            let form = e.call(LOOKUP_FORM, &args![id]).u32();
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, crate::word_as(id))
+            );
             let word = e.mem.u32(record + 5);
             let byte = u32::from(e.mem.u8(record + 9));
             let name = e.vcall(form, 0x130, &[]).u32();
@@ -488,7 +429,11 @@ pub(super) fn load_block_check(e: &mut Engine, start: u32, size_slot: u32, file:
     let expected = |e: &Engine| u32::from(e.mem.u16(size_slot)).wrapping_add(start);
     if record != 0 {
         let id = e.mem.u32(record);
-        let form = e.call(LOOKUP_FORM, &args![id]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let report = |e: &mut Engine, format: u32, difference: u32| {
             let word = e.mem.u32(record + 5);
             let byte = u32::from(e.mem.u8(record + 9));
@@ -524,12 +469,6 @@ pub(super) fn load_block_check(e: &mut Engine, start: u32, size_slot: u32, file:
 }
 
 // Typed from 007a7eb0
-/// `BSSimpleList<ActiveEffect *>::Insert` (Xbox PDB): inserts `item` (nothing when null) into
-/// the list whose head node is `this`, before the first node whose item `compare` (cdecl: new
-/// item, node item) does not put it after (result `<= 0`), or at the end. An empty head node
-/// takes the item itself. A new node is 8 bytes (`operator new`, then `00470440` with the
-/// address of the item); a null allocation links a null node. Insertion before the head goes
-/// through `005ae3d0`.
 pub fn bs_simple_list_active_effect_insert(e: &mut Engine, this: Ptr, item: u32, compare: u32) {
     if item == 0 {
         return;
@@ -550,22 +489,50 @@ pub fn bs_simple_list_active_effect_insert(e: &mut Engine, this: Ptr, item: u32,
                     if previous == 0 {
                         e.call(LIST_INSERT_FRONT, &args![list, item_slot]);
                     } else {
-                        let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
+                        let block = typed_call!(
+                            crate::crt::FAMILY,
+                            0x0040_1000,
+                            crate::crt::crt_a::operator_new(e, 8u32)
+                        )
+                        .addr();
                         let new_node = if block == 0 {
                             0
                         } else {
-                            e.call(LIST_NODE_INIT, &args![block, item_slot]).u32()
+                            typed_call!(
+                                crate::scene::FAMILY,
+                                0x0047_0440,
+                                crate::scene::containers::node_new(
+                                    e,
+                                    crate::word_as(block),
+                                    crate::word_as(item_slot)
+                                )
+                            )
+                            .addr()
                         };
                         e.mem.set_u32(previous + 4, new_node);
                         e.mem.set_u32(new_node.wrapping_add(4), node);
                     }
                     done = true;
                 } else if e.mem.u32(node + 4) == 0 {
-                    let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
+                    let block = typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_1000,
+                        crate::crt::crt_a::operator_new(e, 8u32)
+                    )
+                    .addr();
                     let new_node = if block == 0 {
                         0
                     } else {
-                        e.call(LIST_NODE_INIT, &args![block, item_slot]).u32()
+                        typed_call!(
+                            crate::scene::FAMILY,
+                            0x0047_0440,
+                            crate::scene::containers::node_new(
+                                e,
+                                crate::word_as(block),
+                                crate::word_as(item_slot)
+                            )
+                        )
+                        .addr()
                     };
                     e.mem.set_u32(node + 4, new_node);
                     done = true;
@@ -578,11 +545,13 @@ pub fn bs_simple_list_active_effect_insert(e: &mut Engine, this: Ptr, item: u32,
 }
 
 // Typed from 00803fe0
-/// `ActiveEffect::Copy` (Xbox PDB): a new 0x48-byte `ActiveEffect` (`operator new`, then
-/// `00803d30` with the caster, spell and effect item; null when the allocation fails), given
-/// this effect's data through `CopyData` (slot +0x44); returns it.
 pub fn active_effect_copy(e: &mut Engine, this: Ptr<ActiveEffect>) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x48u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x48u32)
+    )
+    .addr();
     let copy = if block == 0 {
         0
     } else {
@@ -600,10 +569,6 @@ pub fn active_effect_copy(e: &mut Engine, this: Ptr<ActiveEffect>) -> u32 {
 }
 
 // Typed from 00804090
-/// `ActiveEffect::CopyData` (Xbox PDB): copies the effect's state into `target`: the elapsed
-/// seconds, spell, effect item, the five state bytes, magnitude, duration, target, caster,
-/// spell type, source, flags and displacement spell. The three floats go through `FLD`/`FSTP`
-/// (a signalling NaN arrives quiet).
 pub fn active_effect_copy_data(e: &mut Engine, this: Ptr<ActiveEffect>, target: Ptr<ActiveEffect>) {
     let from = this.addr();
     let to = target.addr();
@@ -639,7 +604,18 @@ pub fn active_effect_copy_data(e: &mut Engine, this: Ptr<ActiveEffect>, target: 
 /// `ActiveEffect::Finalize` (Xbox PDB): when `007df210` is true or `008041a0` is non-zero,
 /// re-evaluates the effect's conditions at once (`008043f0` with 0 seconds and `force` set).
 pub fn active_effect_finalize(e: &mut Engine, this: Ptr<ActiveEffect>) {
-    if e.call(EFFECT_TEST, &args![this]).bool() || e.call(EFFECT_VALUE, &args![this]).u32() != 0 {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f210,
+        crate::interface::stats_menu::fn_007df210(e, crate::word_as(this))
+    ))
+    .bool()
+        || typed_call!(
+            crate::ai::FAMILY,
+            0x0080_41a0,
+            crate::ai::actor_frame::generic_location(e, crate::word_as(this))
+        ) != 0
+    {
         typed_call!(FAMILY, 0x0080_43f0, fn_008043f0(e, this, 0.0, true));
     }
 }
@@ -691,7 +667,14 @@ pub fn fn_00804250(e: &mut Engine, this: Ptr<ActiveEffect>) -> bool {
         while node != 0 && !found {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let item = e.mem.u32(slot);
-            if item != 0 && e.call(ITEM_TEST, &args![item]).bool() {
+            if item != 0
+                && engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::audio::FAMILY,
+                    0x0083_3c20,
+                    crate::audio::radio::fn_00833c20(e, crate::word_as(item))
+                ))
+                .bool()
+            {
                 let item_spell = e.mem.u32(item + 8);
                 if item_spell == e.get(this, ActiveEffect::pDisplacementSpell) {
                     found = true;
@@ -702,7 +685,13 @@ pub fn fn_00804250(e: &mut Engine, this: Ptr<ActiveEffect>) -> bool {
                             &args![item_spell, 0u32, MAGIC_ITEM_TYPE, ALCHEMY_ITEM_TYPE, 0u32],
                         )
                         .u32();
-                    if alchemy != 0 && e.call(ALCHEMY_VALUE, &args![alchemy]).u32() == as_spell {
+                    if alchemy != 0
+                        && typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_30b0,
+                            crate::magic::alchemy_item::addiction_item(e, crate::word_as(alchemy))
+                        ) == as_spell
+                    {
                         found = true;
                     }
                 }
@@ -726,7 +715,17 @@ pub fn fn_00804250(e: &mut Engine, this: Ptr<ActiveEffect>) -> bool {
 /// `00804250` does not block it; an effect that becomes active again after it finished (and is
 /// not done) clears `bStarted` and `bFinished`.
 pub fn fn_008043f0(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32, force: bool) {
-    if !(e.call(EFFECT_TEST, &args![this]).bool() || e.call(EFFECT_VALUE, &args![this]).u32() != 0)
+    if !(engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f210,
+        crate::interface::stats_menu::fn_007df210(e, crate::word_as(this))
+    ))
+    .bool()
+        || typed_call!(
+            crate::ai::FAMILY,
+            0x0080_41a0,
+            crate::ai::actor_frame::generic_location(e, crate::word_as(this))
+        ) != 0)
     {
         return;
     }
@@ -734,18 +733,44 @@ pub fn fn_008043f0(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32, force:
     if target_object == 0 || e.vcall(target_object, 4, &[]).u32() == 0 {
         return;
     }
-    let scale_address = e.call(SCALE_ADDRESS, &args![SCALE_OWNER]).u32();
+    let scale_address = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SCALE_OWNER))
+    );
     let scale = x87_quiet_bits(e.mem.u32(scale_address));
     let changed = if force {
         true
     } else {
-        let now = e.call(EFFECT_ELAPSED, &args![this]).f64();
+        let now = typed_call!(
+            crate::pathing::FAMILY,
+            0x006b_9130,
+            crate::pathing::search::second_float(e, crate::word_as(this))
+        );
         let quotient = x87_store32(x87_div(now, x87_m32(scale)));
-        let first = e.call(FLOOR, &args![x87_quiet_bits(quotient)]).f64();
-        let now = e.call(EFFECT_ELAPSED, &args![this]).f64();
+        let first = f64::from(typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6cc0,
+            crate::crt::game_wrappers::floor_float_copy(
+                e,
+                crate::word_as(x87_quiet_bits(quotient))
+            )
+        ));
+        let now = typed_call!(
+            crate::pathing::FAMILY,
+            0x006b_9130,
+            crate::pathing::search::second_float(e, crate::word_as(this))
+        );
         let later = x87_add(now, x87_m32(seconds.to_bits()));
         let quotient = x87_store32(x87_div(later, x87_m32(scale)));
-        let second = e.call(FLOOR, &args![x87_quiet_bits(quotient)]).f64();
+        let second = f64::from(typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6cc0,
+            crate::crt::game_wrappers::floor_float_copy(
+                e,
+                crate::word_as(x87_quiet_bits(quotient))
+            )
+        ));
         // FSTP/FLD double, then FUCOMPP: equal only when ordered and equal.
         let first = x87_load64(first.to_bits());
         !(first == second)
@@ -755,7 +780,11 @@ pub fn fn_008043f0(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32, force:
     }
     let value = e.vcall(target_object, 4, &[]).u32();
     let owner = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-    let condition = e.call(CONDITION_GETTER, &args![owner]).u32();
+    let condition = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_9140,
+        crate::magic::enchantment_item::plus_1c(e, crate::word_as(owner))
+    );
     let holds = e
         .call(TES_CONDITION_IS_TRUE, &args![condition, value, 0u32])
         .u8();
@@ -777,10 +806,18 @@ pub fn fn_008043f0(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32, force:
 fn release_hit_effects(e: &mut Engine, this: Ptr<ActiveEffect>) {
     let list = e.get(this, ActiveEffect::pHitEffects);
     if list != 0 {
-        e.call(HIT_LIST_CLEAR, &args![list]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(list))
+        );
         let list = e.get(this, ActiveEffect::pHitEffects);
         if list != 0 {
-            e.call(HIT_LIST_FREE, &args![list, 1u32]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0047_02f0,
+                crate::scene::containers::list_delete(e, crate::word_as(list), 1u32)
+            );
         }
         e.set(this, ActiveEffect::pHitEffects, 0);
     }
@@ -790,7 +827,11 @@ fn release_hit_effects(e: &mut Engine, this: Ptr<ActiveEffect>) {
 /// `fn_00804560` tests it.
 fn player_in_menu_mode(e: &mut Engine, target_reference: u32) -> bool {
     target_reference == e.global::<u32>(PLAYER_POINTER)
-        && e.call(INTERFACE_IS_IN_MENU_MODE, &[]).bool()
+        && typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2360,
+            crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+        )
 }
 
 // Typed from 00804560
@@ -811,7 +852,18 @@ fn player_in_menu_mode(e: &mut Engine, target_reference: u32) -> bool {
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN-aware as the exe.
 pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
     let base = this.addr();
-    if e.call(EFFECT_TEST, &args![this]).bool() || e.call(EFFECT_VALUE, &args![this]).u32() != 0 {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f210,
+        crate::interface::stats_menu::fn_007df210(e, crate::word_as(this))
+    ))
+    .bool()
+        || typed_call!(
+            crate::ai::FAMILY,
+            0x0080_41a0,
+            crate::ai::actor_frame::generic_location(e, crate::word_as(this))
+        ) != 0
+    {
         typed_call!(FAMILY, 0x0080_43f0, fn_008043f0(e, this, seconds, false));
     }
     'update: {
@@ -840,16 +892,28 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                     if typed_call!(FAMILY, 0x0080_4b80, fn_00804b80(e, this, 1)) {
                         break 'start;
                     }
-                    let setting = e.call(EFFECT_SETTING, &args![this]).u32();
+                    let setting = typed_call!(
+                        crate::interface::FAMILY,
+                        0x007d_f1d0,
+                        crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+                    );
                     if e.call(SETTING_FLAG, &args![setting, 0x0800_0000u32]).bool() {
                         break 'start;
                     }
                     if e.get(this, ActiveEffect::eSpellType) == 4 {
-                        let setting = e.call(EFFECT_SETTING, &args![this]).u32();
+                        let setting = typed_call!(
+                            crate::interface::FAMILY,
+                            0x007d_f1d0,
+                            crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+                        );
                         if e.call(SETTING_WORD, &args![setting]).u32() == 0 {
                             break 'start;
                         }
-                        let value = e.call(EFFECT_MAGNITUDE, &args![this]).f64();
+                        let value = f64::from(typed_call!(
+                            crate::animation::FAMILY,
+                            0x0049_5460,
+                            crate::animation::transform::scale_of(e, crate::word_as(this))
+                        ));
                         let hundred: f64 = e.global(HUNDRED);
                         // FCOMP; TEST AH,5; JP: skipped unless below.
                         if !(value < hundred) {
@@ -892,9 +956,25 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                         break 'start;
                     }
                     release_hit_effects(e, this);
-                    if e.call(HAS_TASK_QUEUE, &[]).bool() {
-                        let queue = e.call(TASK_QUEUE, &[]).u32();
-                        e.call(QUEUE_TASK, &args![queue, this]);
+                    if typed_call!(
+                        crate::ai::FAMILY,
+                        0x008c_7aa0,
+                        crate::ai::actor_update::thread_is_special(e)
+                    ) {
+                        let queue = typed_call!(
+                            crate::ai::FAMILY,
+                            0x0045_37b0,
+                            crate::ai::actor_update::current_object(e)
+                        );
+                        typed_call!(
+                            crate::task_queue::FAMILY,
+                            0x0087_aec0,
+                            crate::task_queue::interface::fn_0087aec0(
+                                e,
+                                crate::word_as(queue),
+                                crate::word_as(this)
+                            )
+                        );
                     } else {
                         let hit_effects = e.call(MAGIC_HIT_EFFECT_INSTANTIATE, &args![this]).u32();
                         e.set(this, ActiveEffect::pHitEffects, hit_effects);
@@ -909,15 +989,35 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
         let mut step = x87_quiet_bits(seconds.to_bits());
         let mut clamped = false;
         if !no_duration && !typed_call!(FAMILY, 0x0080_4b60, fn_00804b60(e, this)) {
-            let now = e.call(EFFECT_ELAPSED, &args![this]).f64();
+            let now = typed_call!(
+                crate::pathing::FAMILY,
+                0x006b_9130,
+                crate::pathing::search::second_float(e, crate::word_as(this))
+            );
             let later = x87_add(now, x87_m32(step));
-            let duration = e.call(EFFECT_DURATION, &args![this]).f64();
+            let duration = f64::from(typed_call!(
+                crate::process::FAMILY,
+                0x007d_f1f0,
+                crate::process::levels::hour_last_processed(e, crate::word_as(this))
+            ));
             // FCOMP; TEST AH,5; JP: clamped only when the duration is below.
             if duration < later {
-                let duration = e.call(EFFECT_DURATION, &args![this]).f64();
-                let now = e.call(EFFECT_ELAPSED, &args![this]).f64();
+                let duration = f64::from(typed_call!(
+                    crate::process::FAMILY,
+                    0x007d_f1f0,
+                    crate::process::levels::hour_last_processed(e, crate::word_as(this))
+                ));
+                let now = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_9130,
+                    crate::pathing::search::second_float(e, crate::word_as(this))
+                );
                 step = x87_store32(x87_sub(duration, now));
-                let duration = e.call(EFFECT_DURATION, &args![this]).f64();
+                let duration = f64::from(typed_call!(
+                    crate::process::FAMILY,
+                    0x007d_f1f0,
+                    crate::process::levels::hour_last_processed(e, crate::word_as(this))
+                ));
                 e.mem.set_u32(base + 4, x87_store32(duration));
                 clamped = true;
             }
@@ -932,7 +1032,11 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
             let sound_due = typed_call!(FAMILY, 0x0080_4b80, fn_00804b80(e, this, 0x20));
             if (hit_effects_due || sound_due)
                 && target_reference == e.global::<u32>(PLAYER_POINTER)
-                && !e.call(INTERFACE_IS_IN_MENU_MODE, &[]).bool()
+                && !typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_2360,
+                    crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+                )
             {
                 if hit_effects_due {
                     release_hit_effects(e, this);
@@ -949,11 +1053,19 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
         }
         if !no_duration && !typed_call!(FAMILY, 0x0080_4b60, fn_00804b60(e, this)) {
             let effect = e.get(this, ActiveEffect::pEffect);
-            let setting = e.call(WORD_AT_14, &args![effect]).u32();
+            let setting = typed_call!(
+                crate::scene::FAMILY,
+                0x0082_5c00,
+                crate::scene::frame::word_at_14(e, crate::word_as(effect))
+            );
             if e.call(SETTING_FLAG, &args![setting, 0x80u32]).bool() {
                 e.set(this, ActiveEffect::bDone, 1);
             } else {
-                let duration = e.call(EFFECT_DURATION, &args![this]).f64();
+                let duration = f64::from(typed_call!(
+                    crate::process::FAMILY,
+                    0x007d_f1f0,
+                    crate::process::levels::hour_last_processed(e, crate::word_as(this))
+                ));
                 let elapsed = x87_load32(e.mem.u32(base + 4));
                 // FCOMPP; TEST AH,1: done unless below or unordered.
                 if !(elapsed < duration || elapsed.is_nan() || duration.is_nan()) {
@@ -970,7 +1082,11 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                 target.wrapping_sub(0x94)
             };
             if actor != 0 && e.vcall(actor, 0x22c, &args![1u32]).bool() {
-                let setting = e.call(EFFECT_SETTING, &args![this]).u32();
+                let setting = typed_call!(
+                    crate::interface::FAMILY,
+                    0x007d_f1d0,
+                    crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+                );
                 if !e.call(SETTING_FLAG, &args![setting, 0x1000_0000u32]).bool() {
                     e.set(this, ActiveEffect::bDone, 1);
                 }
@@ -1023,8 +1139,16 @@ pub fn fn_00804ba0(e: &mut Engine, this: Ptr<ActiveEffect>, mask: u32) {
 /// `00693d50`; otherwise the magnitude becomes `00404040(00495460 * factor)`, at least 1.
 pub fn active_effect_adjust_effectiveness(e: &mut Engine, this: Ptr<ActiveEffect>, factor: f32) {
     let owner = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-    let setting = e.call(WORD_AT_14, &args![owner]).u32();
-    if e.call(SETTING_FLAGS, &args![setting, 0x180u32]).bool() {
+    let setting = typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(owner))
+    );
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_8680,
+        crate::magic::effect_setting::has_flags(e, crate::word_as(setting), 0x180u32)
+    ) {
         return;
     }
     let one: f64 = e.global(ONE);
@@ -1033,21 +1157,45 @@ pub fn active_effect_adjust_effectiveness(e: &mut Engine, this: Ptr<ActiveEffect
         return;
     }
     let owner = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-    let setting = e.call(WORD_AT_14, &args![owner]).u32();
+    let setting = typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(owner))
+    );
     if e.call(SETTING_FLAG, &args![setting, 0x100u32]).bool() {
-        let value = e.call(EFFECT_DURATION, &args![this]).f64();
+        let value = f64::from(typed_call!(
+            crate::process::FAMILY,
+            0x007d_f1f0,
+            crate::process::levels::hour_last_processed(e, crate::word_as(this))
+        ));
         let scaled = x87_store32(x87_mul(value, x87_m32(factor.to_bits())));
-        e.call(SET_DURATION, &args![this, x87_quiet_bits(scaled)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0069_3d50,
+            crate::dispatch::refs::set_hour(
+                e,
+                crate::word_as(this),
+                crate::word_as(x87_quiet_bits(scaled))
+            )
+        );
         return;
     }
-    let value = e.call(EFFECT_MAGNITUDE, &args![this]).f64();
+    let value = f64::from(typed_call!(
+        crate::animation::FAMILY,
+        0x0049_5460,
+        crate::animation::transform::scale_of(e, crate::word_as(this))
+    ));
     let scaled = x87_store32(x87_mul(value, x87_m32(factor.to_bits())));
     let result = e.call(ROUND, &args![x87_quiet_bits(scaled)]).f64();
     // FCOMP; TEST AH,5; JP: 1.0 only when below.
     let magnitude = if result < one {
         x87_store32(1.0)
     } else {
-        let value = e.call(EFFECT_MAGNITUDE, &args![this]).f64();
+        let value = f64::from(typed_call!(
+            crate::animation::FAMILY,
+            0x0049_5460,
+            crate::animation::transform::scale_of(e, crate::word_as(this))
+        ));
         let scaled = x87_store32(x87_mul(value, x87_m32(factor.to_bits())));
         let result = e.call(ROUND, &args![x87_quiet_bits(scaled)]).f64();
         x87_store32(result)
@@ -1079,12 +1227,29 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
     // The frame below `EBP` (0x80 bytes): `local(n)` is `EBP - n`.
     e.with_stack(0x80, |e, frame| {
         let local = |offset: u32| frame.addr() + 0x80 - offset;
-        let pointer = e.call(EFFECT_SETTING, &args![this]).u32();
-        let sound_id = if e.call(HIT_SOUND, &args![pointer]).u32() == 0 {
+        let pointer = typed_call!(
+            crate::interface::FAMILY,
+            0x007d_f1d0,
+            crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+        );
+        let sound_id = if typed_call!(
+            crate::multibound::FAMILY,
+            0x004f_d3e0,
+            crate::multibound::getters::world_space(e, crate::word_as(pointer))
+        ) == 0
+        {
             0
         } else {
-            let pointer = e.call(EFFECT_SETTING, &args![this]).u32();
-            let object = e.call(HIT_SOUND, &args![pointer]).u32();
+            let pointer = typed_call!(
+                crate::interface::FAMILY,
+                0x007d_f1d0,
+                crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+            );
+            let object = typed_call!(
+                crate::multibound::FAMILY,
+                0x004f_d3e0,
+                crate::multibound::getters::world_space(e, crate::word_as(pointer))
+            );
             typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, object))
         };
         if sound_id == 0 || e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
@@ -1095,21 +1260,49 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
             return;
         }
         let sound = local(0x24);
-        e.call(SOUND_HANDLE_INIT, &args![sound]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_a250,
+            crate::extra_data::access::sound_handle_init(e, crate::word_as(sound))
+        );
         let actor = if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
             0
         } else {
             let target_object = e.call(EFFECT_TARGET, &args![this]).u32();
-            e.call(MAGIC_TARGET_GET_TARGET_AS_ACTOR, &args![target_object])
-                .u32()
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0082_2b40,
+                crate::magic::magic_target::target_as_actor(e, crate::word_as(target_object))
+            )
         };
-        let setting = e.call(EFFECT_SETTING, &args![this]).u32();
+        let setting = typed_call!(
+            crate::interface::FAMILY,
+            0x007d_f1d0,
+            crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+        );
         let mut looping = e.call(SETTING_FLAG, &args![setting, 0x400u32]).u8();
-        let pointer = e.call(EFFECT_SETTING, &args![this]).u32();
-        if e.call(HIT_SOUND, &args![pointer]).u32() != 0 {
+        let pointer = typed_call!(
+            crate::interface::FAMILY,
+            0x007d_f1d0,
+            crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+        );
+        if typed_call!(
+            crate::multibound::FAMILY,
+            0x004f_d3e0,
+            crate::multibound::getters::world_space(e, crate::word_as(pointer))
+        ) != 0
+        {
             let buffer = local(0x68);
-            let pointer = e.call(EFFECT_SETTING, &args![this]).u32();
-            let object = e.call(HIT_SOUND, &args![pointer]).u32();
+            let pointer = typed_call!(
+                crate::interface::FAMILY,
+                0x007d_f1d0,
+                crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+            );
+            let object = typed_call!(
+                crate::multibound::FAMILY,
+                0x004f_d3e0,
+                crate::multibound::getters::world_space(e, crate::word_as(pointer))
+            );
             let result = e.call(FILL_BUFFER, &args![object, buffer]).u32();
             let word = e.mem.u32(result + 4);
             looping = u8::from(e.call(SOUND_NAME_WORD, &args![word]).u32() != 0);
@@ -1123,17 +1316,40 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
                     &args![actor, handle, sound_id, u32::from(looping), flags, 0u32],
                 )
                 .u32();
-            e.call(SOUND_HANDLE_ASSIGN, &args![sound, result]);
-            e.call(SOUND_HANDLE_DESTROY, &args![handle]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_8900,
+                crate::extra_data::access::sound_handle_copy(
+                    e,
+                    crate::word_as(sound),
+                    crate::word_as(result)
+                )
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+            );
         } else {
             let target_object = e.call(EFFECT_TARGET, &args![this]).u32();
             let reference = e.vcall(target_object, 4, &[]).u32();
             if reference != 0 {
                 let handle = local(0x44);
-                let audio = e.call(BS_AUDIO_Q_INSTANCE, &[]).u32();
-                e.call(
-                    BS_AUDIO_GET_SOUND_HANDLE_BY_NUMERIC_ID,
-                    &args![audio, handle, sound_id, 0x102u32],
+                let audio = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0045_3a70,
+                    crate::game_update::readers::audio(e)
+                );
+                typed_call!(
+                    crate::audio::FAMILY,
+                    0x00ad_73b0,
+                    crate::audio::bsaudio::bs_audio_get_sound_handle_by_numeric_id(
+                        e,
+                        crate::word_as(audio),
+                        crate::word_as(handle),
+                        crate::word_as(sound_id),
+                        0x102u32
+                    )
                 );
                 let position = e.vcall(reference, 0x1f4, &[]).u32();
                 let x = e.mem.u32(position);
@@ -1149,7 +1365,11 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
                     ],
                 );
                 e.call(BS_SOUND_HANDLE_PLAY, &args![handle, u32::from(looping)]);
-                e.call(SOUND_HANDLE_DESTROY, &args![handle]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0048_3710,
+                    crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+                );
             }
         }
         if looping != 0 {
@@ -1158,17 +1378,25 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
                 e.call(BS_SOUND_HANDLE_STOP, &args![persistent]);
                 e.call(BS_SOUND_HANDLE_RELEASE, &args![persistent]);
             }
-            e.call(SOUND_HANDLE_ASSIGN, &args![persistent, sound]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_8900,
+                crate::extra_data::access::sound_handle_copy(
+                    e,
+                    crate::word_as(persistent),
+                    crate::word_as(sound)
+                )
+            );
         }
-        e.call(SOUND_HANDLE_DESTROY, &args![sound]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(sound))
+        );
     });
 }
 
 // Typed from 00804f80
-/// `ActiveEffect::GetSaveSize` (Xbox PDB): 0x1c bytes, plus (save version 0x2a or later) one
-/// count byte and, per hit effect until an empty node, one type byte and its own size (slot
-/// +0xd0 with `this` and `argument`), plus 4 (version 0x48 or later) or 1 (0x41 or later).
-/// Returns `AX` (16-bit sums).
 pub fn active_effect_get_save_size(e: &mut Engine, this: Ptr<ActiveEffect>, argument: u32) -> u16 {
     let mut size: u16 = 4 + 1 + 1 + 1 + 1 + 4 + 4 + 4 + 4 + 4;
     if save_version(e) >= 0x2a {
@@ -1189,12 +1417,6 @@ pub fn active_effect_get_save_size(e: &mut Engine, this: Ptr<ActiveEffect>, argu
 }
 
 // Typed from 008050d0
-/// `ActiveEffect::SaveGame` (Xbox PDB): writes the elapsed seconds, the five state bytes,
-/// magnitude and duration (`008579b0`), the caster's and target's form ids and the source's
-/// `0084e3a0` word (0 when unset; `SaveNumericID`); from save version 0x2a a count byte
-/// (stored afterwards where `00825c00` pointed before it was written) and per hit effect
-/// until an empty node its type (slot +0x9c) and its own save (slot +0xd4 with `this` and
-/// `argument`); then the flags (version 0x48 or later) or flag 1 as a byte (0x41 or later).
 pub fn active_effect_save_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument: u32) {
     let base = this.addr();
     e.with_stack(0x24, |e, frame| {
@@ -1215,7 +1437,14 @@ pub fn active_effect_save_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument
         let id = if caster == 0 {
             0
         } else {
-            e.call(MAGIC_CASTER_GET_FORM_ID, &args![caster]).u32()
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_8be0,
+                crate::magic::magic_caster::magic_caster_get_magic_caster_form_id(
+                    e,
+                    crate::word_as(caster)
+                )
+            )
         };
         e.mem.set_u32(local(8), id);
         let game = save_load_game(e);
@@ -1224,7 +1453,11 @@ pub fn active_effect_save_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument
         let id = if target == 0 {
             0
         } else {
-            e.call(MAGIC_TARGET_GET_FORM_ID, &args![target]).u32()
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0082_54c0,
+                crate::magic::magic_target::target_form_id(e, crate::word_as(target))
+            )
         };
         e.mem.set_u32(local(4), id);
         let game = save_load_game(e);
@@ -1326,25 +1559,35 @@ pub fn fn_00805650(e: &mut Engine, this: Ptr<ActiveEffect>) {
 }
 
 // Typed from 00805670
-/// `ActiveEffect::InitLoadGame` (Xbox PDB): turns the loaded ids into objects: the caster
-/// (`GetMagicCasterByNumericID`) and target (`GetMagicTargetByNumericID`) when set; the
-/// source, only when the target id was set, becomes the form of its id (`004839c0`) cast
-/// through `__RTDynamicCast` (`01183028` to `01183108`). From save version 0x2a each hit
-/// effect until an empty node runs its slot +0xdc with `this` and `argument`.
 pub fn active_effect_init_load_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument: u32) {
     let caster = e.get(this, ActiveEffect::pCaster);
     if caster != 0 {
-        let object = e.call(MAGIC_CASTER_BY_NUMERIC_ID, &args![caster]).u32();
+        let object = typed_call!(
+            crate::magic::FAMILY,
+            0x0081_8c60,
+            crate::magic::magic_caster::magic_caster_get_magic_caster_by_numeric_id(
+                e,
+                crate::word_as(caster)
+            )
+        );
         e.set(this, ActiveEffect::pCaster, object);
     }
     let target = e.get(this, ActiveEffect::pTarget);
     if target != 0 {
-        let object = e.call(MAGIC_TARGET_BY_NUMERIC_ID, &args![target]).u32();
+        let object = typed_call!(
+            crate::magic::FAMILY,
+            0x0082_5550,
+            crate::magic::magic_target::target_by_form_id(e, crate::word_as(target))
+        );
         e.set(this, ActiveEffect::pTarget, object);
     }
     let source = e.get(this, ActiveEffect::pSource);
     if target != 0 {
-        let form = e.call(LOOKUP_FORM, &args![source]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(source))
+        );
         let cast = e
             .call(
                 RT_DYNAMIC_CAST,
@@ -1371,10 +1614,22 @@ pub fn active_effect_finish_init_load_game(e: &mut Engine, this: Ptr<ActiveEffec
         let list = e.get(this, ActiveEffect::pHitEffects);
         for_each_until_empty(e, list, |e, item| {
             e.vcall(item, 0xe0, &args![this, argument, 0u32]);
-            e.call(PROCESS_LISTS_ADD_TEMP_EFFECT, &args![PROCESS_LISTS, item]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0097_3fd0,
+                crate::ai::process_lists::add_temp_effect(
+                    e,
+                    crate::word_as(PROCESS_LISTS),
+                    crate::word_as(item)
+                )
+            );
         });
     }
-    let setting = e.call(EFFECT_SETTING, &args![this]).u32();
+    let setting = typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f1d0,
+        crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+    );
     if e.call(SETTING_FLAG, &args![setting, 0x400u32]).bool() {
         typed_call!(FAMILY, 0x0080_4cd0, fn_00804cd0(e, this));
     }
@@ -1395,9 +1650,6 @@ pub fn fn_00805810(e: &mut Engine, effect: Ptr<ActiveEffect>, argument: u32) -> 
 }
 
 // Typed from 00805880
-/// `ActiveEffect::SaveActiveEffect` (Xbox PDB, cdecl: effect, argument): from save version
-/// 0x2a its size (slot +0x10) as 2 bytes; its spell's form id (`SaveNumericID`); the effect
-/// item's index in the spell's list as a byte; then its own save (slot +0x18).
 pub fn active_effect_save_active_effect(e: &mut Engine, effect: Ptr<ActiveEffect>, argument: u32) {
     e.with_stack(0xc, |e, frame| {
         let local = |offset: u32| frame.addr() + 0xc - offset;
@@ -1426,12 +1678,6 @@ pub fn active_effect_save_active_effect(e: &mut Engine, effect: Ptr<ActiveEffect
 }
 
 // Typed from 00805920
-/// `ActiveEffect::LoadActiveEffect` (Xbox PDB, cdecl: argument): reads what
-/// `SaveActiveEffect` wrote (the size, 0x1c before save version 0x2a; the spell id; the
-/// effect item's index). With the spell (`GetMagicItemByNumericID`) and its effect item
-/// (`GetEffectItemByIndex`) it makes the effect (`00403ab0` with 0, spell, item, 0), loads it
-/// (slot +0x20) and returns it; otherwise it passes the size to `00857bd0`, reports the id
-/// and index through `005b5e40` and returns null.
 pub fn active_effect_load_active_effect(e: &mut Engine, argument: u32) -> u32 {
     e.with_stack(0x18, |e, frame| {
         let local = |offset: u32| frame.addr() + 0x18 - offset;
@@ -1562,13 +1808,21 @@ pub fn fn_00805d40(e: &mut Engine, list: u32, argument: u32) {
                 .u32();
             if cast != 0 {
                 // The result goes to a local nothing reads (FSTP).
-                e.call(EFFECT_MAGNITUDE, &args![item]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_5460,
+                    crate::animation::transform::scale_of(e, crate::word_as(item))
+                );
             }
             if item != 0 {
                 e.vcall(item, 0, &args![1u32]);
             }
         });
-        e.call(HIT_LIST_CLEAR, &args![list]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(list))
+        );
         load_bytes(e, local(0x14), 2);
         let mut index = 0i32;
         while index < i32::from(e.mem.u16(local(0x14))) {
@@ -1637,8 +1891,6 @@ pub fn fn_008061b0(e: &mut Engine, list: u32, argument: u32) {
 }
 
 // Typed from 00806200
-/// `ActiveEffect::CheckDeletedCaster` (Xbox PDB): when `caster` is the effect's caster,
-/// clears it and returns `true`.
 pub fn active_effect_check_deleted_caster(
     e: &mut Engine,
     this: Ptr<ActiveEffect>,
@@ -1653,11 +1905,6 @@ pub fn active_effect_check_deleted_caster(
 }
 
 // Typed from 00806230
-/// `ActiveEffect::SaveGame_ov2` (Xbox PDB): writes the effect to the save buffer: the elapsed
-/// seconds, the five state bytes, magnitude, duration and flags (`00865e50`), the caster's,
-/// target's and displacement spell's form ids (0 when unset), the source form, and the hit
-/// effects as a variable-sized value: for each, its type byte (slot +0x9c) and its own save
-/// (slot +0xa8 with the buffer); the count closes the value.
 pub fn active_effect_save_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buffer: u32) {
     let base = this.addr();
     for (offset, size) in [
@@ -1671,33 +1918,89 @@ pub fn active_effect_save_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buff
         (0x20, 4),
         (0x18, 4),
     ] {
-        e.call(SAVE_DATA, &args![buffer, base + offset, size, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(base + offset),
+                crate::word_as(size),
+                0u32
+            )
+        );
     }
     let caster = e.get(this, ActiveEffect::pCaster);
     let id = if caster == 0 {
         0
     } else {
-        e.call(MAGIC_CASTER_GET_FORM_ID, &args![caster]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_8be0,
+            crate::magic::magic_caster::magic_caster_get_magic_caster_form_id(
+                e,
+                crate::word_as(caster)
+            )
+        )
     };
-    e.call(SAVE_FORM_ID, &args![buffer, id, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5db0,
+        crate::save::refs::save_numeric_form_id(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(id),
+            0u32
+        )
+    );
     let target = e.get(this, ActiveEffect::pTarget);
     let id = if target == 0 {
         0
     } else {
-        e.call(MAGIC_TARGET_GET_FORM_ID, &args![target]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_54c0,
+            crate::magic::magic_target::target_form_id(e, crate::word_as(target))
+        )
     };
-    e.call(SAVE_FORM_ID, &args![buffer, id, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5db0,
+        crate::save::refs::save_numeric_form_id(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(id),
+            0u32
+        )
+    );
     let displacement = e.get(this, ActiveEffect::pDisplacementSpell);
     let id = if displacement == 0 {
         0
     } else {
         e.call(MAGIC_ITEM_GET_FORM_ID, &args![displacement]).u32()
     };
-    e.call(SAVE_FORM_ID, &args![buffer, id, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5db0,
+        crate::save::refs::save_numeric_form_id(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(id),
+            0u32
+        )
+    );
     let source = e.get(this, ActiveEffect::pSource);
-    e.call(SAVE_FORM_ID_OV2, &args![buffer, source, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5df0,
+        crate::save::refs::save_form_id(e, crate::word_as(buffer), crate::word_as(source), 0u32)
+    );
     let mut count = 0u32;
-    let handle = e.call(START_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let handle = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut node = e.get(this, ActiveEffect::pHitEffects);
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -1706,24 +2009,36 @@ pub fn active_effect_save_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buff
             let kind = e.vcall(hit_effect, 0x9c, &[]).u8();
             e.with_stack(4, |e, byte| {
                 e.mem.set_u8(byte.addr(), kind);
-                e.call(SAVE_DATA, &args![buffer, byte, 1u32, 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5e50,
+                    crate::save::savegame_buffer::save_bytes(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(byte),
+                        1u32,
+                        0u32
+                    )
+                );
             });
             e.vcall(hit_effect, 0xa8, &args![buffer]);
             count = count.wrapping_add(1);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    e.call(SAVE_VARIABLE_SIZED_VALUE_OV2, &args![buffer, count, handle]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(handle)
+        )
+    );
 }
 
 // Typed from 00806420
-/// `ActiveEffect::LoadGame_ov2` (Xbox PDB): reads what `SaveGame_ov2` wrote from the load
-/// buffer: the elapsed seconds, state bytes, magnitude, duration and flags (`00864980`),
-/// the caster, target and displacement spell ids (`LoadFormID_ov2`), the source (the form of
-/// `LoadFormID`'s id cast from `TESForm` to `TESBoundObject`), then the hit effects (a
-/// variable-sized count; each a type byte, 5 or 6 making one, another reported through
-/// `005b5e40` and leaving null; then `00984f60` with `this`, its load (slot +0xb0) and the
-/// list).
 pub fn active_effect_load_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buffer: u32) {
     let base = this.addr();
     e.with_stack(0x4c, |e, frame| {
@@ -1739,13 +2054,38 @@ pub fn active_effect_load_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buff
             (0x20, 4),
             (0x18, 4),
         ] {
-            e.call(LOAD_DATA, &args![buffer, base + offset, size]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(base + offset),
+                    crate::word_as(size)
+                )
+            );
         }
         for offset in [0x28u32, 0x24, 0x44] {
-            e.call(LOAD_FORM_ID_OV2, &args![buffer, base + offset]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_48e0,
+                crate::save::load_game_buffer::load_form_id_into(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(base + offset)
+                )
+            );
         }
-        let id = e.call(LOAD_FORM_ID, &args![buffer]).u32();
-        let form = e.call(LOOKUP_FORM, &args![id]).u32();
+        let id = typed_call!(
+            crate::save::FAMILY,
+            0x0086_48a0,
+            crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+        );
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let source = e
             .call(
                 RT_DYNAMIC_CAST,
@@ -1753,10 +2093,23 @@ pub fn active_effect_load_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buff
             )
             .u32();
         e.set(this, ActiveEffect::pSource, source);
-        let count = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+        let count = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         for _ in 0..count {
             e.mem.set_u8(local(0x19), 0);
-            e.call(LOAD_DATA, &args![buffer, local(0x19), 1u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(local(0x19)),
+                    1u32
+                )
+            );
             let kind = e.mem.u8(local(0x19));
             let hit_effect = new_hit_effect(e, kind, 0x0107_947c);
             e.mem.set_u32(local(0x18), hit_effect);
@@ -1768,23 +2121,30 @@ pub fn active_effect_load_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buff
 }
 
 // Typed from 008066d0
-/// `ActiveEffect::InitLoadGame_ov2` (Xbox PDB): the caster, target and displacement spell
-/// ids become their objects (`GetMagicCasterByNumericID`, `GetMagicTargetByNumericID`,
-/// `GetMagicItemByNumericID`; 0 stays 0), and each hit effect runs its slot +0xb8 with
-/// `argument`.
 pub fn active_effect_init_load_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, argument: u32) {
     let caster = e.get(this, ActiveEffect::pCaster);
     let caster = if caster == 0 {
         0
     } else {
-        e.call(MAGIC_CASTER_BY_NUMERIC_ID, &args![caster]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_8c60,
+            crate::magic::magic_caster::magic_caster_get_magic_caster_by_numeric_id(
+                e,
+                crate::word_as(caster)
+            )
+        )
     };
     e.set(this, ActiveEffect::pCaster, caster);
     let target = e.get(this, ActiveEffect::pTarget);
     let target = if target == 0 {
         0
     } else {
-        e.call(MAGIC_TARGET_BY_NUMERIC_ID, &args![target]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_5550,
+            crate::magic::magic_target::target_by_form_id(e, crate::word_as(target))
+        )
     };
     e.set(this, ActiveEffect::pTarget, target);
     let spell = e.get(this, ActiveEffect::pDisplacementSpell);
@@ -1805,16 +2165,25 @@ pub fn active_effect_init_load_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>,
 /// effect setting has flag 0x400; each hit effect runs its slot +0xbc with `argument` and is
 /// handed to `ProcessLists::AddTempEffect`.
 pub fn active_effect_finish_load_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument: u32) {
-    let setting = e.call(EFFECT_SETTING, &args![this]).u32();
+    let setting = typed_call!(
+        crate::interface::FAMILY,
+        0x007d_f1d0,
+        crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
+    );
     if e.call(SETTING_FLAG, &args![setting, 0x400u32]).bool() {
         typed_call!(FAMILY, 0x0080_4cd0, fn_00804cd0(e, this));
     }
     let list = e.get(this, ActiveEffect::pHitEffects);
     for_each_item(e, list, |e, hit_effect| {
         e.vcall(hit_effect, 0xbc, &args![argument]);
-        e.call(
-            PROCESS_LISTS_ADD_TEMP_EFFECT,
-            &args![PROCESS_LISTS, hit_effect],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0097_3fd0,
+            crate::ai::process_lists::add_temp_effect(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(hit_effect)
+            )
         );
     });
 }
@@ -1831,7 +2200,16 @@ pub fn fn_00806840(e: &mut Engine, buffer: u32, effect: Ptr<ActiveEffect>) {
     } else {
         e.call(MAGIC_ITEM_GET_FORM_ID, &args![spell]).u32()
     };
-    e.call(SAVE_FORM_ID, &args![buffer, id, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5db0,
+        crate::save::refs::save_numeric_form_id(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(id),
+            0u32
+        )
+    );
     let item = e.get(effect, ActiveEffect::pEffect);
     let spell = e.get(effect, ActiveEffect::pSpell);
     let index = e
@@ -1842,19 +2220,55 @@ pub fn fn_00806840(e: &mut Engine, buffer: u32, effect: Ptr<ActiveEffect>) {
         .u8();
     e.with_stack(4, |e, byte| {
         e.mem.set_u8(byte.addr(), index);
-        e.call(SAVE_DATA, &args![buffer, byte, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(byte),
+                1u32,
+                0u32
+            )
+        );
     });
     let item = e.get(effect, ActiveEffect::pEffect);
-    let setting = e.call(WORD_AT_14, &args![item]).u32();
-    let value = e.call(SETTING_ARCHETYPE, &args![setting]).u32();
-    e.call(SAVE_VARIABLE_SIZED_VALUE, &args![buffer, value]);
-    let handle = e.call(START_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let setting = typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(item))
+    );
+    let value = typed_call!(
+        crate::magic::FAMILY,
+        0x0081_0fd0,
+        crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(setting))
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f60,
+        crate::save::savegame_buffer::save_variable_sized_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(value)
+        )
+    );
+    let handle = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let start = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, buffer));
     e.vcall(effect.addr(), 0x14, &args![buffer]);
     let end = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, buffer));
-    e.call(
-        SAVE_VARIABLE_SIZED_VALUE_OV2,
-        &args![buffer, end.wrapping_sub(start), handle],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(end.wrapping_sub(start)),
+            crate::word_as(handle)
+        )
     );
 }
 
@@ -1869,7 +2283,15 @@ pub fn active_effect_load_active_effect_ov2(e: &mut Engine, buffer: u32) -> u32 
     e.with_stack(0x1c, |e, frame| {
         let local = |offset: u32| frame.addr() + 0x1c - offset;
         e.mem.set_u32(local(0xc), 0);
-        e.call(LOAD_FORM_ID_OV2, &args![buffer, local(0xc)]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_48e0,
+            crate::save::load_game_buffer::load_form_id_into(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(local(0xc))
+            )
+        );
         let id = e.mem.u32(local(0xc));
         let spell = if id == 0 {
             0
@@ -1877,17 +2299,43 @@ pub fn active_effect_load_active_effect_ov2(e: &mut Engine, buffer: u32) -> u32 
             e.call(MAGIC_ITEM_BY_NUMERIC_ID, &args![id]).u32()
         };
         e.mem.set_u8(local(5), 0);
-        e.call(LOAD_DATA, &args![buffer, local(5), 1u32]);
-        let value = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(local(5)),
+                1u32
+            )
+        );
+        let value = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         let index = u32::from(e.mem.u8(local(5)));
         if spell != 0 {
             let item = e
                 .call(EFFECT_ITEM_BY_INDEX, &args![spell.wrapping_add(0xc), index])
                 .u32();
             if item != 0 {
-                let setting = e.call(WORD_AT_14, &args![item]).u32();
-                if e.call(SETTING_ARCHETYPE, &args![setting]).u32() == value {
-                    e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]);
+                let setting = typed_call!(
+                    crate::scene::FAMILY,
+                    0x0082_5c00,
+                    crate::scene::frame::word_at_14(e, crate::word_as(item))
+                );
+                if typed_call!(
+                    crate::magic::FAMILY,
+                    0x0081_0fd0,
+                    crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(setting))
+                ) == value
+                {
+                    typed_call!(
+                        crate::save::FAMILY,
+                        0x0086_4a60,
+                        crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+                    );
                     let effect = e
                         .call(EFFECT_ARCHETYPES_ACTIVATE, &args![0u32, spell, item, 0u32])
                         .u32();
@@ -1896,8 +2344,20 @@ pub fn active_effect_load_active_effect_ov2(e: &mut Engine, buffer: u32) -> u32 
                 }
             }
         }
-        let size = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
-        e.call(SKIP_VALUE, &args![buffer, size]);
+        let size = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_bb50,
+            crate::animation::bs_group::fn_0049bb50(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         e.call(SAVE_GAME_WARNING, &args![0x0107_94a8u32, id, index, value]);
         0
     })
@@ -1908,7 +2368,11 @@ pub fn active_effect_load_active_effect_ov2(e: &mut Engine, buffer: u32) -> u32 
 /// effect of the list with `00806840` as one variable-sized value closed with their count.
 pub fn active_effect_save_active_effect_list(e: &mut Engine, buffer: u32, list: u32) {
     let mut count = 0u32;
-    let handle = e.call(START_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let handle = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut node = list;
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -1923,20 +2387,30 @@ pub fn active_effect_save_active_effect_list(e: &mut Engine, buffer: u32, list: 
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    e.call(SAVE_VARIABLE_SIZED_VALUE_OV2, &args![buffer, count, handle]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(handle)
+        )
+    );
 }
 
 // Typed from 00806a90
-/// `ActiveEffect::LoadActiveEffectList` (Xbox PDB, cdecl: load buffer, list): reverts the
-/// list (`RevertActiveEffectList`), then inserts each of the count effects
-/// (`LoadActiveEffect_ov2`, nulls skipped) with `00825270`.
 pub fn active_effect_load_active_effect_list(e: &mut Engine, buffer: u32, list: u32) {
     typed_call!(
         FAMILY,
         0x0080_6ba0,
         active_effect_revert_active_effect_list(e, buffer, list)
     );
-    let count = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let count = typed_call!(
+        crate::save::FAMILY,
+        0x0086_4a60,
+        crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+    );
     for _ in 0..count {
         let effect = typed_call!(
             FAMILY,
@@ -1962,8 +2436,6 @@ pub fn fn_00806b00(e: &mut Engine, argument: u32, list: u32) {
 }
 
 // Typed from 00806b50
-/// `ActiveEffect::FinishLoadActiveEffectList` (Xbox PDB, cdecl: argument, list): each effect
-/// of the list runs its slot +0x40 with `argument`.
 pub fn active_effect_finish_load_active_effect_list(e: &mut Engine, argument: u32, list: u32) {
     for_each_item(e, list, |e, effect| {
         e.vcall(effect, 0x40, &args![argument]);
@@ -1971,15 +2443,16 @@ pub fn active_effect_finish_load_active_effect_list(e: &mut Engine, argument: u3
 }
 
 // Typed from 00806ba0
-/// `ActiveEffect::RevertActiveEffectList` (Xbox PDB, cdecl: argument, list): each effect of
-/// the list runs its slot +0x30 with `argument` and is destroyed (slot 0 with 1); then the
-/// list is cleared (`00470470`).
 pub fn active_effect_revert_active_effect_list(e: &mut Engine, argument: u32, list: u32) {
     for_each_item(e, list, |e, effect| {
         e.vcall(effect, 0x30, &args![argument]);
         e.vcall(effect, 0, &args![1u32]);
     });
-    e.call(HIT_LIST_CLEAR, &args![list]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(list))
+    );
 }
 
 /// This unit's functions, by exe address.

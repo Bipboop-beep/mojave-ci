@@ -14,6 +14,12 @@
 //! thread (the family says `Threads::Both`): the doubles are computed as the translation does and
 //! rounded where it stores a float. Logic, comparisons and integers are exact.
 
+use super::conditions::actor_of;
+use super::conditions::set_result;
+use super::conditions::trace_enabled;
+use super::conditions::trace_result;
+use super::conditions_p2::set_minus_one;
+use super::conditions_p2::trace_choice;
 use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -21,8 +27,6 @@ use engine_core::{args, typed_call, Engine};
 
 // ---- Exe data, globals and virtual slots ------------------------------------------------
 
-/// Offset in the TLS block of the byte that turns on the condition functions' debug lines.
-const TLS_TRACE_FLAG: u32 = 0x268;
 /// The debug print (varargs).
 const DEBUG_PRINT: u32 = 0x0070_3c00;
 /// `PlayerCharacter*` global.
@@ -63,46 +67,28 @@ const VSLOT_PLAYER_PART_08: u32 = 0x08;
 
 /// The callees of this file, by address.
 const IDLE_MANAGER_GET_USED_ITEM: u32 = 0x0060_08f0;
-const ACTOR_GET_FACTION_FIGHT_REACTION: u32 = 0x008b_87a0;
-const MIDDLE_HIGH_GET_FORCE_NEXT_UPDATE: u32 = 0x0056_6950;
-/// The CRT's float-to-long (the debug lines' `%d` of a double).
-const FTOL: u32 = 0x00ec_62c0;
-const EXTRA_LIST_GET_PLAYER_CRIME_LIST: u32 = 0x0041_cf00;
-const ACTOR_GET_MINOR_CRIME_COUNT: u32 = 0x008b_7e20;
-const ACTOR_GET_MAJOR_CRIME_COUNT: u32 = 0x008b_7f00;
-const PLAYER_GET_VALUE_89F4E0: u32 = 0x0089_f4e0;
 const GET_DESTRUCTION_STAGE: u32 = 0x0047_7430;
 const ACTOR_CALCULATE_COMBAT_STRENGTH: u32 = 0x008a_cbe0;
-const GET_ALIGNMENT_FOR_KARMA: u32 = 0x0047_e040;
 const GET_EQUIP_TYPE: u32 = 0x0047_9430;
-const AGGRO_GET_STATE: u32 = 0x0041_ca90;
 const REF_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 const MAP_MARKER_GET_VISIBLE: u32 = 0x0043_8ed0;
 const MAP_MARKER_GET_TRAVEL_LOC: u32 = 0x0043_8ef0;
 const ITEM_CHANGE_GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
 const REF_GET_PARENT_WORLD_SIMPLE: u32 = 0x004f_d380;
-const ACTOR_IS_IN_COMBAT_WITH_ACTOR: u32 = 0x008b_c700;
 const ACTOR_GET_VATS_AREA_FREE: u32 = 0x008b_d830;
 const ACTOR_GET_VATS_TARGET_VISIBLE: u32 = 0x008b_dbd0;
-const PLAYER_GET_LEVEL: u32 = 0x0087_f9f0;
 const SETTING_GET_INT_ADDRESS: u32 = 0x0043_d4d0;
 const GET_REQUIRED_EXPERIENCE_POINTS: u32 = 0x0064_8b50;
-const GORE_GET_BYTE_PTR: u32 = 0x0040_8d60;
 const FORM_PART_GET_NAME: u32 = 0x0040_8da0;
 const FORM_QUERY_6155C0: u32 = 0x0061_55c0;
 const FORM_QUERY_616A60: u32 = 0x0061_6a60;
 const FORM_QUERY_616A90: u32 = 0x0061_6a90;
-const QUEST_GET_OBJECTIVE: u32 = 0x0060_c8e0;
-const TAG_SKILL_TEST: u32 = 0x0047_f060;
-const PLAYER_GET_CLASS: u32 = 0x0088_4350;
-const PLAYER_IS_HARDCORE: u32 = 0x004d_1360;
 const CHALLENGE_GET_COMPLETED: u32 = 0x005a_6150;
 const REF_GET_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const REF_GET_NAME: u32 = 0x0055_d520;
 
 /// Globals, exe data and the other constants this file reads.
 const DOUBLE_TWO: u32 = 0x0101_1590;
-const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 const BYTE_GLOBAL_5A50E0: u32 = 0x011d_be50;
 const COMBAT_STRENGTH_ARGUMENT: u32 = 0x0101_2054;
 const ALIGNMENT_NAMES: u32 = 0x0118_6cf4;
@@ -111,7 +97,6 @@ const VATS_ANGLE_RIGHT: u32 = 0x0101_ff38;
 const VATS_ANGLE_LEFT: u32 = 0x0101_ff34;
 const VATS_ANGLE_BACK: u32 = 0x0102_b3c8;
 const DOUBLE_ONE_HUNDRED: u32 = 0x0101_7a40;
-const ACTOR_PART_TEST_822CF0: u32 = 0x0082_2cf0;
 const WEAPON_COMPARE_GLOBAL: u32 = 0x011c_a278;
 const GAME_SETTING_MAX_LEVEL: u32 = 0x011d_0c60;
 const GORE_OBJECT: u32 = 0x011d_f7f8;
@@ -126,44 +111,15 @@ const TEXT_TRUE: u32 = 0x0102_fd2c;
 
 // ---- Shared helpers --------------------------------------------------------------------
 
-/// The byte at `TLS + 0x268`: whether the debug lines print.
-fn trace_enabled(e: &mut Engine) -> bool {
-    let tls = e.tls();
-    e.mem.u8(tls + TLS_TRACE_FLAG) != 0
-}
-
-fn set_result(e: &mut Engine, result: Ptr, value: f64) {
-    e.mem.set_f64(result.addr(), value);
-}
-
-fn set_minus_one(e: &mut Engine, result: Ptr) {
-    let minus_one: f64 = e.global(DOUBLE_MINUS_ONE);
-    set_result(e, result, minus_one);
-}
-
-/// With the debug lines on, the format the result selects (`zero` for a result equal to 0.0,
-/// else `nonzero`); `None` with them off.
-fn trace_choice(e: &mut Engine, result: Ptr, zero: u32, nonzero: u32) -> Option<u32> {
-    if !trace_enabled(e) {
-        return None;
-    }
-    Some(if e.mem.f64(result.addr()) == 0.0 {
-        zero
-    } else {
-        nonzero
-    })
-}
-
-/// The debug line `format(*result)`.
-fn trace_result(e: &mut Engine, format: u32, result: Ptr) {
-    let value = e.mem.f64(result.addr());
-    e.call(DEBUG_PRINT, &args![format, value]);
-}
-
 /// The debug line `format(ftol(*result))`.
 fn trace_result_as_int(e: &mut Engine, format: u32, result: Ptr) {
     let value = e.mem.f64(result.addr());
-    let rounded = e.call(FTOL, &args![value]).u32();
+    let rounded = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, value)
+    ))
+    .u32();
     e.call(DEBUG_PRINT, &args![format, rounded]);
 }
 
@@ -184,15 +140,6 @@ fn trace_form_value(e: &mut Engine, form: Ptr, result: Ptr) {
         let name = e.call(FORM_PART_GET_NAME, &args![form.addr() + 0x18]).u32();
         // "GetReputation: %s >> %0.2f"
         e.call(DEBUG_PRINT, &args![0x0103_643cu32, name, value]);
-    }
-}
-
-/// `ref` when it is non-null and virtual `IsActor` says so, else null.
-fn actor_of(e: &mut Engine, reference: Ptr) -> Ptr {
-    if !reference.is_null() && e.vcall(reference.addr(), VSLOT_IS_ACTOR, &args![]).bool() {
-        reference
-    } else {
-        Ptr::NULL
     }
 }
 
@@ -317,8 +264,16 @@ pub fn script_get_faction_relation_condition_function(
     if !actor.is_null() {
         let reaction = e.with_stack(1, |e, out| {
             e.mem.set_u8(out.addr(), 0);
-            e.call(ACTOR_GET_FACTION_FIGHT_REACTION, &args![actor, param1, out])
-                .i32()
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_87a0,
+                crate::ai::actor_factions::faction_fight_reaction(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(param1),
+                    crate::word_as(out)
+                )
+            )
         });
         set_result(e, result, reaction as f64);
         if trace_enabled(e) {
@@ -372,8 +327,11 @@ pub fn script_get_player_teammate_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        if e.call(MIDDLE_HIGH_GET_FORCE_NEXT_UPDATE, &args![actor])
-            .bool()
+        if (typed_call!(
+            crate::ai::FAMILY,
+            0x0056_6950,
+            crate::ai::movement::force_next_update(e, crate::word_as(actor))
+        ) != 0)
         {
             set_result(e, result, 1.0);
         }
@@ -426,9 +384,18 @@ pub fn script_get_actor_crime_player_enemy_condition_function(
     let actor = actor_of(e, reference);
     if !actor.is_null() {
         let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).u32();
-        if e.call(EXTRA_LIST_GET_PLAYER_CRIME_LIST, &args![list]).u32() != 0 {
+        if typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_cf00,
+            crate::extra_data::packages::player_crime_list(e, crate::word_as(list))
+        ) != 0
+        {
             let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).u32();
-            let crimes = e.call(EXTRA_LIST_GET_PLAYER_CRIME_LIST, &args![list]).u32();
+            let crimes = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_cf00,
+                crate::extra_data::packages::player_crime_list(e, crate::word_as(list))
+            );
             if !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, crimes)) {
                 set_result(e, result, 1.0);
             }
@@ -458,7 +425,16 @@ pub fn script_get_actor_faction_player_enemy_condition_function(
         let player = e.global::<u32>(PLAYER);
         let enemy = e.with_stack(1, |e, out| {
             e.mem.set_u8(out.addr(), 0);
-            e.call(ACTOR_GET_FACTION_FIGHT_REACTION, &args![actor, player, out]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_87a0,
+                crate::ai::actor_factions::faction_fight_reaction(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(player),
+                    crate::word_as(out)
+                )
+            );
             e.mem.u8(out.addr())
         });
         if enemy != 0 {
@@ -489,7 +465,11 @@ pub fn script_get_minor_crime_count_condition_function(
         let count = if actor.addr() == e.global::<u32>(PLAYER) {
             typed_call!(super::FAMILY, 0x005a_4b40, fn_005a4b40(e, actor))
         } else {
-            e.call(ACTOR_GET_MINOR_CRIME_COUNT, &args![actor]).i32()
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_7e20,
+                crate::ai::actor_factions::faction_sum_48(e, crate::word_as(actor))
+            )
         };
         set_result(e, result, count as f64);
         if trace_enabled(e) {
@@ -522,7 +502,11 @@ pub fn script_get_major_crime_count_condition_function(
         let count = if actor.addr() == e.global::<u32>(PLAYER) {
             typed_call!(super::FAMILY, 0x005a_4c00, fn_005a4c00(e, actor)) as i32
         } else {
-            e.call(ACTOR_GET_MAJOR_CRIME_COUNT, &args![actor]).i32()
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_7f00,
+                crate::ai::actor_factions::faction_sum_44(e, crate::word_as(actor))
+            )
         };
         set_result(e, result, count as f64);
         if trace_enabled(e) {
@@ -534,14 +518,11 @@ pub fn script_get_major_crime_count_condition_function(
 }
 
 // Typed from 005a4c00
-/// The word at `+0x140` of the player without its top two bits (its major crime count).
 pub fn fn_005a4c00(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr() + 0x140) & 0x3fff_ffff
 }
 
 // Typed from 005a4c20
-/// Condition function without Xbox PDB name: 1.0 when `param1` is non-null and is what the player
-/// getter `0089f4e0` returns.
 pub fn fn_005a4c20(
     e: &mut Engine,
     _reference: u32,
@@ -552,7 +533,12 @@ pub fn fn_005a4c20(
     set_result(e, result, 0.0);
     if param1 != 0 {
         let player = e.global::<u32>(PLAYER);
-        if e.call(PLAYER_GET_VALUE_89F4E0, &args![player]).u32() == param1 {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x0089_f4e0,
+            crate::ai::actor_p3::fn_0089f4e0(e, crate::word_as(player))
+        ) == param1
+        {
             set_result(e, result, 1.0);
         }
     }
@@ -648,7 +634,12 @@ pub fn script_get_is_alignment_condition_function(
                 &args![ACTOR_VALUE_KARMA],
             )
             .f32();
-        let alignment = e.call(GET_ALIGNMENT_FOR_KARMA, &args![karma]).u32();
+        let alignment = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x0047_e040,
+            crate::forms::actor_base_data::alignment_for_karma(e, crate::word_as(karma))
+        ))
+        .u32();
         if alignment == param1 {
             set_result(e, result, 1.0);
         }
@@ -708,7 +699,14 @@ pub fn script_get_aggro_radius_violated_condition_function(
             if e.vcall(process, VSLOT_PROCESS_AGGRO_OBJECT, &args![]).u32() != 0 {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                 let object = e.vcall(process, VSLOT_PROCESS_AGGRO_OBJECT, &args![]).u32();
-                if e.call(AGGRO_GET_STATE, &args![object]).u32() == AGGRO_STATE_VIOLATED {
+                if engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::ai_queries::FAMILY,
+                    0x0041_ca90,
+                    crate::ai_queries::queries::package_type(e, crate::word_as(object))
+                ))
+                .u32()
+                    == AGGRO_STATE_VIOLATED
+                {
                     set_result(e, result, 1.0);
                 }
             }
@@ -741,12 +739,16 @@ pub fn script_get_concussed_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null() && typed_call!(super::FAMILY, 0x005a_50e0, fn_005a50e0(e)) != 0 {
-        if e.call(
-            ACTOR_PART_TEST_822CF0,
-            &args![actor.addr() + 0x94, 0x21u32, 0u32],
-        )
-        .bool()
-        {
+        if typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2cf0,
+            crate::magic::magic_target::has_archetype(
+                e,
+                crate::word_as(actor.addr() + 0x94),
+                0x21u32,
+                false
+            )
+        ) {
             set_result(e, result, 1.0);
         }
         // 005a50a1: above zero prints "%s is concussed" (010361d8), else "%s is not concussed "
@@ -919,8 +921,15 @@ pub fn script_is_combat_target_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null()
-        && e.call(ACTOR_IS_IN_COMBAT_WITH_ACTOR, &args![actor, param1])
-            .bool()
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x008b_c700,
+            crate::ai::actor_p6b::in_combat_with_actor(
+                e,
+                crate::word_as(actor),
+                crate::word_as(param1)
+            )
+        )
     {
         set_result(e, result, 1.0);
     }
@@ -1057,7 +1066,12 @@ pub fn script_get_xp_for_next_level_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let player = e.global::<u32>(PLAYER);
-    let level = e.call(PLAYER_GET_LEVEL, &args![player]).u16() as i32;
+    let level = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0087_f9f0,
+        crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+    ))
+    .u16() as i32;
     let max_ptr = e
         .call(SETTING_GET_INT_ADDRESS, &args![GAME_SETTING_MAX_LEVEL])
         .u32();
@@ -1123,7 +1137,11 @@ pub fn script_is_gore_disabled_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    let byte_ptr = e.call(GORE_GET_BYTE_PTR, &args![GORE_OBJECT]).u32();
+    let byte_ptr = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_8d60,
+        crate::game_update::readers::setting_byte(e, crate::word_as(GORE_OBJECT))
+    );
     if e.mem.u8(byte_ptr) == 1 {
         set_result(e, result, 1.0);
     }
@@ -1195,9 +1213,6 @@ pub fn fn_005a5bb0(e: &mut Engine, this: Ptr) -> u8 {
 }
 
 // Typed from 005a5bd0
-/// Condition function without Xbox PDB name (debug line "GetReputation"): for a non-null form
-/// `param1`, the ST0 value of `006155c0(param1, param2)`. Leaves the result alone for a null
-/// `param1`.
 pub fn fn_005a5bd0(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, result: Ptr) -> bool {
     if !form.is_null() {
         let value = e.call(FORM_QUERY_6155C0, &args![form, param2]).f64();
@@ -1208,8 +1223,6 @@ pub fn fn_005a5bd0(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, resu
 }
 
 // Typed from 005a5c40
-/// Condition function without Xbox PDB name (debug line "GetReputation"): like `fn_005a5bd0`
-/// with `00616a60`.
 pub fn fn_005a5c40(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, result: Ptr) -> bool {
     if !form.is_null() {
         let value = e.call(FORM_QUERY_616A60, &args![form, param2]).f64();
@@ -1220,8 +1233,6 @@ pub fn fn_005a5c40(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, resu
 }
 
 // Typed from 005a5cb0
-/// Condition function without Xbox PDB name (debug line "GetReputation"): for a non-null form
-/// `param1`, the signed byte `00616a90(param1, low byte of param2)` returns.
 pub fn fn_005a5cb0(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, result: Ptr) -> bool {
     if !form.is_null() {
         let value = e.call(FORM_QUERY_616A90, &args![form, param2 & 0xff]).u8() as i8;
@@ -1232,12 +1243,13 @@ pub fn fn_005a5cb0(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, resu
 }
 
 // Typed from 005a5d30
-/// Condition function without Xbox PDB name (debug line "GetObjectiveCompleted"): 1.0 when the
-/// objective `param2` of the quest `param1` exists and `fn_005a5dc0` says so, else 0.0. Leaves
-/// the result alone when there is no quest or objective.
 pub fn fn_005a5d30(e: &mut Engine, _reference: u32, quest: Ptr, param2: u32, result: Ptr) -> bool {
     if !quest.is_null() {
-        let objective = e.call(QUEST_GET_OBJECTIVE, &args![quest, param2]).u32();
+        let objective = typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_c8e0,
+            crate::scripts::quest::fn_0060c8e0(e, crate::word_as(quest), crate::word_as(param2))
+        );
         if objective != 0 {
             let done = typed_call!(
                 super::FAMILY,
@@ -1255,17 +1267,18 @@ pub fn fn_005a5d30(e: &mut Engine, _reference: u32, quest: Ptr, param2: u32, res
 }
 
 // Typed from 005a5dc0
-/// Objective test without Xbox PDB name: the `int` at `this + 0x20` is greater than 1.
 pub fn fn_005a5dc0(e: &mut Engine, this: Ptr) -> bool {
     (e.mem.u32(this.addr() + 0x20) as i32) > 1
 }
 
 // Typed from 005a5de0
-/// Condition function without Xbox PDB name (debug line "GetObjectiveDisplayed"): like
-/// `fn_005a5d30` with `fn_005a5e70`.
 pub fn fn_005a5de0(e: &mut Engine, _reference: u32, quest: Ptr, param2: u32, result: Ptr) -> bool {
     if !quest.is_null() {
-        let objective = e.call(QUEST_GET_OBJECTIVE, &args![quest, param2]).u32();
+        let objective = typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_c8e0,
+            crate::scripts::quest::fn_0060c8e0(e, crate::word_as(quest), crate::word_as(param2))
+        );
         if objective != 0 {
             let shown = e.call(0x005a_5e70, &args![objective]).u8() != 0;
             set_result(e, result, if shown { 1.0 } else { 0.0 });
@@ -1285,15 +1298,22 @@ pub fn fn_005a5e70(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 005a5e90
-/// Condition function without Xbox PDB name (debug line "IsPlayerTagSkill"): for an actor, 1.0
-/// when `param1` passes the test at `0047f060` and equals one of the four words at
-/// `+0x44..+0x50` of the record `00884350` returns for the player (`fn_005a5f40`).
 pub fn fn_005a5e90(e: &mut Engine, reference: Ptr, param1: u32, _param2: u32, result: Ptr) -> bool {
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
-    if !actor.is_null() && e.call(TAG_SKILL_TEST, &args![param1]).bool() {
+    if !actor.is_null()
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0047_f060,
+            crate::forms::ai_form::is_skill(e, crate::word_as(param1))
+        )
+    {
         let player = e.global::<u32>(PLAYER);
-        let class = e.call(PLAYER_GET_CLASS, &args![player]).u32();
+        let class = typed_call!(
+            crate::ai::FAMILY,
+            0x0088_4350,
+            crate::ai::actor_core_packages::class(e, crate::word_as(player))
+        );
         if typed_call!(
             super::FAMILY,
             0x005a_5f40,
@@ -1310,8 +1330,6 @@ pub fn fn_005a5e90(e: &mut Engine, reference: Ptr, param1: u32, _param2: u32, re
 }
 
 // Typed from 005a5f40
-/// Test without Xbox PDB name (`this` a record, one word): whether the word equals one of the
-/// four at `this + 0x44`, `0x48`, `0x4c` and `0x50`.
 pub fn fn_005a5f40(e: &mut Engine, this: Ptr, value: u32) -> bool {
     [0x44u32, 0x48, 0x4c, 0x50]
         .iter()
@@ -1330,7 +1348,11 @@ pub fn script_is_hardcore_conditional_function(
 ) -> bool {
     let player = e.global::<u32>(PLAYER);
     if player != 0 {
-        let value = e.call(PLAYER_IS_HARDCORE, &args![player]).u8();
+        let value = u8::from(typed_call!(
+            crate::game_update::FAMILY,
+            0x004d_1360,
+            crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
+        ));
         set_result(e, result, value as f64);
     }
     if trace_enabled(e) {

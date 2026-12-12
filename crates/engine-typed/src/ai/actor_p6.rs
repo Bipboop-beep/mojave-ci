@@ -55,9 +55,6 @@ const VALUE_OWNER: u32 = 0xa4;
 const MOVER: u32 = 0x190;
 /// `CombatFormulas::GetBodyPartCondition` (`cdecl`: owner, actor value, flag; float in ST0).
 const BODY_PART_CONDITION: u32 = 0x0064_6800;
-/// The animation's slot entry (`ECX` = animation, the slot) and its step object.
-const ANIMATION_SLOT: u32 = 0x0049_1040;
-const ANIMATION_STEP: u32 = 0x0048_f7f0;
 /// The animation kinds' table (entries of 0x24 bytes).
 const ANIMATION_KIND_TABLE: u32 = 0x0119_77e4;
 /// The HUD's mode object (`0044ddc0` reads its word +8).
@@ -452,7 +449,15 @@ fn limb_message(e: &mut Engine, actor: u32, index: i32) {
             let parts = e.vcall(base, 0x180, &[]).u32();
             let mut name = 0;
             if parts != 0 {
-                let part = e.call(0x005e_5130, &args![parts, index]).u32();
+                let part = typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_5130,
+                    crate::forms::bgsbodypartdata::bgs_body_part_data_get_body_part_ov2(
+                        e,
+                        crate::word_as(parts),
+                        crate::word_as(index)
+                    )
+                );
                 if part != 0 {
                     name = typed_call!(
                         dispatch::FAMILY,
@@ -1166,7 +1171,12 @@ pub fn iron_sights(e: &mut Engine, this: Ptr) -> u8 {
 
 /// The kind of the animation step `step` (`0048f7f0`, `005f2420`).
 fn step_kind(e: &mut Engine, step: u32) -> u32 {
-    let object = e.call(ANIMATION_STEP, &args![step]).u32();
+    let object = typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f7f0,
+        crate::animation::anim_object::sequence_group(e, crate::word_as(step))
+    )
+    .addr();
     typed_call!(
         animation::FAMILY,
         0x005f_2420,
@@ -1241,7 +1251,16 @@ pub fn set_iron_sights(e: &mut Engine, this: Ptr, sights: u8, force: u8, skip_if
     }
     let animation = typed_call!(FAMILY, 0x008b_70d0, actor_frame::actor_animation(e, this));
     let step = if animation != 0 {
-        e.call(ANIMATION_SLOT, &args![animation, 4u32]).u32()
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(
+                e,
+                crate::word_as(animation),
+                4u32
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -1304,7 +1323,16 @@ pub fn set_iron_sights(e: &mut Engine, this: Ptr, sights: u8, force: u8, skip_if
         game_update::player_steps::animation(e, player, 1)
     );
     let step = if animation != 0 {
-        e.call(ANIMATION_SLOT, &args![animation, 4u32]).u32()
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(
+                e,
+                crate::word_as(animation),
+                4u32
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -1371,7 +1399,12 @@ fn repick_group(e: &mut Engine, actor: u32, group: u32, animation: u32, step: u3
     if group_type != group {
         return;
     }
-    let object = e.call(ANIMATION_STEP, &args![step]).u32();
+    let object = typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f7f0,
+        crate::animation::anim_object::sequence_group(e, crate::word_as(step))
+    )
+    .addr();
     let current = typed_call!(
         forms::FAMILY,
         0x0047_d3b0,

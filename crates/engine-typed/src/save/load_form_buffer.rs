@@ -17,7 +17,6 @@ const FORM: u32 = 0x24;
 const FLAGS: u32 = 0x28;
 
 // Typed from 008643b0
-/// Constructs the base, derived header and flags, retaining header padding.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0086_46b0, load_game_buffer::construct(e, this));
     e.mem.set_u32(this.addr(), 0x0108_2028);
@@ -35,8 +34,6 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00864450
-/// Constructs `BGSSaveLoadFormHeader` (Xbox PDB), a nine-byte packed header: three-byte
-/// FormIDIndex, iChangeFlags at +3, FormInfo at +7, cVersion at +8.
 pub fn construct_header(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0084_eaf0, refs::index_new(e, this));
     e.call(0x0044_dee0, &args![this.addr().wrapping_add(3)]);
@@ -130,14 +127,17 @@ pub fn bgs_load_form_buffer_skip_data(e: &mut Engine, this: Ptr, file: u32, read
 }
 
 // Typed from 008645b0
-/// `BGSLoadFormBuffer::GetForm` (Xbox PDB): lazily resolves the form ID when flag mask 2
-/// allows lookup, then returns the current cached form.
 pub fn get_form(e: &mut Engine, this: Ptr) -> Ptr {
     if e.mem.u32(this.addr().wrapping_add(FORM)) == 0
         && typed_call!(FAMILY, 0x0086_45f0, allows_lookup(e, this)) != 0
     {
         let id = e.mem.u32(this.addr().wrapping_add(FORM_ID));
-        let form = e.call(0x0048_39c0, &args![id]).ptr::<()>();
+        let form = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        ))
+        .ptr::<()>();
         e.mem.set_u32(this.addr().wrapping_add(FORM), form.addr());
     }
     Ptr::new(e.mem.u32(this.addr().wrapping_add(FORM)))

@@ -21,10 +21,6 @@ const QSORT: u32 = 0x00ec_6f20;
 const DESTROY_DWORDS: u32 = 0x0082_2820;
 /// `0069ba70(this, capacity, size)`: the `BSSimpleArray` set-up the edge arrays take.
 const ARRAY_INIT: u32 = 0x0069_ba70;
-/// `00845460(this)`: the next free slot of a 6-byte-element array.
-const NEXT_HANDLE_SLOT: u32 = 0x0084_5460;
-/// `00978bc0(this)`: the next free slot of a 12-byte-element array.
-const NEXT_EDGE_SLOT: u32 = 0x0097_8bc0;
 /// `0069b9d0(this, element, count)`: constructs `count` 12-byte elements at `element`.
 const CONSTRUCT_EDGES: u32 = 0x0069_b9d0;
 
@@ -116,7 +112,11 @@ pub fn edge_handle_array_drop(e: &mut Engine, this: Ptr) {
 /// the next slot (`00845460`), constructed (`006927d0`), then copied (`0069a690`, re-reading the
 /// buffer the constructor may have moved).
 pub fn append_edge_handle(e: &mut Engine, this: Ptr, value: Ptr) -> u32 {
-    let index = e.call(NEXT_HANDLE_SLOT, &args![this]).u32();
+    let index = typed_call!(
+        crate::save::FAMILY,
+        0x0084_5460,
+        crate::save::run_00845230::fn_00845460(e, crate::word_as(this))
+    );
     let target = e.mem.u32(this.addr() + 4) + index * 8;
     typed_call!(
         FAMILY,
@@ -234,7 +234,11 @@ pub fn word_equals_dword(e: &mut Engine, first: Ptr, second: Ptr) -> bool {
 /// Appends a 12-byte fast edge handle to the array (`thiscall(this, value) -> old size`): the next
 /// slot (`00978bc0`), constructed (`0069b9d0`), then copied (`006bc870`).
 pub fn append_fast_edge(e: &mut Engine, this: Ptr, value: Ptr) -> u32 {
-    let index = e.call(NEXT_EDGE_SLOT, &args![this]).u32();
+    let index = typed_call!(
+        crate::ai::FAMILY,
+        0x0097_8bc0,
+        crate::ai::process_lists::fn_00978bc0(e, crate::word_as(this))
+    );
     let element = e.mem.u32(this.addr() + 4) + index * 12;
     e.call(CONSTRUCT_EDGES, &args![this, Ptr::<()>::new(element), 1u32]);
     typed_call!(

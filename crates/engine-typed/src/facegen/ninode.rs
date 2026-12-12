@@ -86,8 +86,6 @@ const SETTING_NEAR: u32 = 0x011d_5b34;
 const CAMERA_HOLDER: u32 = 0x011d_59ec;
 const WORLD_TRANSLATE: u32 = 0x0045_bb80;
 const DEFAULT_POSITION: u32 = 0x011f_426c;
-/// The morph context's cursor constructor (`00534550`).
-const CURSOR_CONSTRUCT: u32 = 0x0053_4550;
 /// A bool setting's address (`00408d60`), a float setting's (`00403e20`); the settings read here.
 const SETTING_BYTE: u32 = 0x0040_8d60;
 const SETTING_FLOAT: u32 = 0x0040_3e20;
@@ -117,7 +115,6 @@ const NODE_TEST_9D7C60: u32 = 0x009d_7c60;
 const NODE_TEST_4F0140: u32 = 0x004f_0140;
 const PARENT: u32 = 0x0096_11e0;
 const EYE_TRACKING: u32 = 0x0064_be40;
-const PROCESS_LISTS_TEST: u32 = 0x0096_e7d0;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const PLAYER: u32 = 0x011d_ea3c;
 const CURRENT_PROCESS_TYPE: u32 = 0x0093_1850;
@@ -161,7 +158,6 @@ const POINTER_ASSIGN: u32 = 0x006e_5cc0;
 const NI_NODE_GET_VIEWER_STRINGS: u32 = 0x00a5_ea70;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
-const STRINGS_ADD: u32 = 0x0096_a610;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const PRINT: u32 = 0x0040_6d00;
 /// `"true"`, `"false"`, the flags' formats with their offsets, and the other lines' formats
@@ -380,7 +376,11 @@ pub fn camera_position(e: &mut Engine) -> u32 {
 // Typed from 00663430
 /// The morph context's constructor (`thiscall`): its cursor at +4 (`00534550`). Answers `this`.
 pub fn construct_context(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(CURSOR_CONSTRUCT, &args![at(this, 4)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_4550,
+        crate::cell_refs::tesland::fn_00534550(e, crate::word_as(at(this, 4)))
+    );
     this
 }
 
@@ -491,11 +491,16 @@ fn in_view(e: &mut Engine, this: Ptr) -> bool {
     let mut seen = false;
     let data = animation_data(e, this.addr());
     if e.vcall(data, SLOT_DATA_D4, &[]).bool()
-        || e.call(
-            PROCESS_LISTS_TEST,
-            &args![PROCESS_LISTS, e.mem.u32(at(this, ACTOR)), 10u32],
+        || typed_call!(
+            crate::ai::FAMILY,
+            0x0096_e7d0,
+            crate::ai::process_lists::is_actor_close_to_player(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(e.mem.u32(at(this, ACTOR))),
+                crate::word_as(10u32)
+            )
         )
-        .bool()
         || e.mem.u32(at(this, ACTOR)) == e.mem.u32(PLAYER)
         || e.call(IS_IN_MENU_MODE, &[]).bool()
     {
@@ -736,7 +741,15 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, cloning: u32) {
 fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_ADD, &args![strings, slot]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a610,
+            crate::ai::playercharacter_p4::fn_0096a610(
+                e,
+                crate::word_as(strings),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 

@@ -15,47 +15,27 @@
 //! Threads: [`Threads::Both`](engine_core::typed::Threads): the loading threads run these too;
 //! no float is computed here.
 
+use super::actor_base::cast_form as cast;
 use super::FAMILY;
 use engine_core::abi::RetVal;
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// `00401000` (`cdecl`, one word): allocates a block.
-const ALLOCATE: u32 = 0x0040_1000;
-/// `00500940` (`thiscall`): the path's `TESCondition` (+0x18).
-const CONDITIONS_OF: u32 = 0x0050_0940;
 /// The root camera path array (`011ca700`).
 const ROOT_PATHS: u32 = 0x011c_a700;
 /// `NiFormArray::GetIndexForForm` (engine map), `004d6100` (`RET 4`).
 const ARRAY_INDEX_OF: u32 = 0x004d_6100;
 /// `NiFormArray::GetFormAt` (engine map), `004d6170` (`RET 4`).
 const ARRAY_FORM_AT: u32 = 0x004d_6170;
-/// `00486b80` (`thiscall`, `RET 4`): removes the entry at an index.
-const ARRAY_REMOVE_AT: u32 = 0x0048_6b80;
 /// `0061bdc0` (`thiscall`): compacts a form array.
 const ARRAY_COMPACT: u32 = 0x0061_bdc0;
 /// `0061bc10` (`thiscall`, `RET 8`): inserts a form at an index.
 const ARRAY_INSERT: u32 = 0x0061_bc10;
 /// `0061bd20` (`thiscall`, `RET 8`): removes the entry at an index into an out word.
 const ARRAY_TAKE: u32 = 0x0061_bd20;
-/// `005f36f0` (`thiscall`; the engine map's `ActorMover::GetPreferredMoveMode` is folded code):
-/// `pPrevPath` (+0x34).
-const PREVIOUS_PATH_OF: u32 = 0x005f_36f0;
 /// `008d7dc0` (`thiscall`, `RET 4`; folded code named `LowProcess::SetItemBeingUsed`): stores
 /// `pPrevPath` (+0x34).
 const SET_PREVIOUS_PATH: u32 = 0x008d_7dc0;
-/// `005f4bb0` (`thiscall`, `RET 4`): stores `pParentPath` (+0x30).
-const SET_PARENT_PATH: u32 = 0x005f_4bb0;
-/// `TESForm::GetFile` (engine map), `00484e60` (`RET 4`).
-const FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (engine map), `00485d50` (`cdecl`: `&id`, file).
-const FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// `004839c0` (`cdecl`): the form with a form ID.
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (engine map), `00ec43fb`.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
-/// RTTI type descriptors: `TESForm`, `BGSCameraPath`, `BGSCameraShot`.
-const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_CAMERA_PATH: u32 = 0x0118_c268;
 const TYPE_CAMERA_SHOT: u32 = 0x0118_6334;
 /// `005b5e40` (`cdecl`, variadic): writes a warning.
@@ -66,7 +46,6 @@ const STRING_DESTROY: u32 = 0x0040_37d0;
 /// The `TESFile` reading functions: form type, `TESForm::LoadForm`, chunk type, chunk size,
 /// chunk data (`RET 8`), chunk data (`RET 4`), next chunk, byte order.
 const FILE_FORM_TYPE: u32 = 0x0047_2660;
-const FORM_LOAD_FORM: u32 = 0x0048_5110;
 const FILE_CHUNK: u32 = 0x0047_26b0;
 const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
@@ -81,53 +60,24 @@ const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_ANAM: u32 = 0x4d41_4e41;
 const CHUNK_SNAM: u32 = 0x4d41_4e53;
 
-/// `TESForm::CopyAllComponents` (decompiler name of `004851b0`; `RET 4`, the other form).
-const FORM_COPY_ALL_COMPONENTS: u32 = 0x0048_51b0;
-/// `TESForm::CompareAllComponents` (decompiler name of `00485270`; `RET 4`, `AL` true when
-/// different).
-const FORM_COMPARE_ALL_COMPONENTS: u32 = 0x0048_5270;
 /// `00680a70` (`ECX` = conditions, `RET 8`: the other conditions, 0): copies conditions.
 const CONDITIONS_COPY: u32 = 0x0068_0a70;
 /// `00680b70` (`ECX` = conditions, `RET 4`, `AL` true when different): compares conditions.
 const CONDITIONS_COMPARE: u32 = 0x0068_0b70;
 /// `TESCondition::Save` (decompiler name of `00680910`, `ECX` = conditions).
 const CONDITIONS_SAVE: u32 = 0x0068_0910;
-/// `00401460` (`cdecl`: destination, source, size): copies memory.
-const MEMCPY: u32 = 0x0040_1460;
-/// `memcmp` (`00ec4835`, `cdecl`: first, second, size).
-const MEMCMP: u32 = 0x00ec_4835;
-/// `00891170` (`ECX` = path): the address of its shot list (+0x20).
-const SHOT_LIST_OF: u32 = 0x0089_1170;
-/// `00470470` (`ECX` = list): removes every item.
-const LIST_REMOVE_ALL: u32 = 0x0047_0470;
 /// `00905820` (`ECX` = list, `RET 4`): appends the item a pointer points at.
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 /// `004867a0` (`ECX` = form, `RET 8`: a byte, the references map): the form's duplicate.
 const FORM_DUPLICATE: u32 = 0x0048_67a0;
-/// `00853130` (`ECX` = references map, `RET 8`: a form, the address of the answer; `AL`): looks
-/// a form up in the map.
-const MAP_GET_AT: u32 = 0x0085_3130;
 /// `00864280` (`ECX` = form array, `RET 4`): sizes the array to a count.
 const ARRAY_SET_SIZE: u32 = 0x0086_4280;
 /// The child's virtual slot that duplicates it (`RET 8`: the byte and the map).
 const SLOT_DUPLICATE: u32 = 0x40;
-/// `00403d30` (`cdecl`: address, byte, count): fills memory.
-const FILL_MEMORY: u32 = 0x0040_3d30;
 /// `00401500` (`cdecl`, no arguments, `AL`): whether saved data is byte-swapped.
 const SWAP_ON_SAVE: u32 = 0x0040_1500;
 /// `00462230` (`ECX` = the two `ANAM` words): swaps their byte order.
 const SWAP_ANAM: u32 = 0x0046_2230;
-/// `00483710` (`ECX` = the data byte): the byte's swap, which does nothing.
-const SWAP_DATA_BYTE: u32 = 0x0048_3710;
-/// `TESForm::__AddChunkData` (`00485990`, `cdecl`: chunk signature, address, size).
-const ADD_CHUNK_DATA: u32 = 0x0048_5990;
-/// `TESForm::__SaveData` (`00485e20`, `RET 8`: address, size).
-const FORM_SAVE_DATA: u32 = 0x0048_5e20;
-/// `00485910` (`cdecl`: chunk signature, word): saves a chunk holding one word.
-const ADD_CHUNK_WORD: u32 = 0x0048_5910;
-/// `TESForm::StartForm` and `TESForm::CloseForm` (`004855a0`, `00485680`, `thiscall`).
-const FORM_START_FORM: u32 = 0x0048_55a0;
-const FORM_CLOSE_FORM: u32 = 0x0048_5680;
 /// `0058b680` (`ECX` = path, `RET 4`): the index of a child in the child array.
 const CHILD_INDEX_OF: u32 = 0x0058_b680;
 /// `0058b6c0` (`ECX` = path, `RET 4`): removes the child at an index.
@@ -141,25 +91,32 @@ const PREVIOUS_OFFSET: u32 = 0x34;
 /// The path's vtable.
 const PATH_VTABLE: u32 = 0x0103_245c;
 
-/// `__RTDynamicCast(form, 0, TESForm, target, 0)`.
-fn cast(e: &mut Engine, form: u32, target: u32) -> u32 {
-    e.call(
-        DYNAMIC_CAST,
-        &args![form, 0u32, TYPE_TES_FORM, target, 0u32],
-    )
-    .u32()
-}
-
 /// The form a stored form ID names, as the path's file sees it:
 /// `TESForm::AddCompileIndex(&id, GetFile(-1))` on a local, then the form (`004839c0`) cast to
 /// `target`. Answers the cast and the adjusted ID.
 fn resolve(e: &mut Engine, this: Ptr, id: u32, target: u32) -> (u32, u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), id);
-        let file = e.call(FORM_GET_FILE, &args![this, 0xffff_ffffu32]).u32();
-        e.call(FORM_ADD_COMPILE_INDEX, &args![slot, file]);
+        let file = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_4e60,
+            crate::forms::tesform::get_file(
+                e,
+                crate::word_as(this),
+                crate::word_as(0xffff_ffffu32)
+            )
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5d50,
+            crate::forms::tesform::add_compile_index(e, crate::word_as(slot), crate::word_as(file))
+        );
         let id = e.mem.u32(slot.addr());
-        let form = e.call(LOOKUP_FORM, &args![id]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         (cast(e, form, target), id)
     })
 }
@@ -190,10 +147,22 @@ fn warn_with_name(e: &mut Engine, this: Ptr, format: u32, id: Option<u32>) {
 /// translated.
 pub fn fn_0058a380(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x0048_3370, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3370,
+        crate::forms::tesform::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, PATH_VTABLE);
-    e.call(0x0068_0890, &args![base + 0x18]);
-    e.call(0x0096_a2d0, &args![base + 0x20]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_0890,
+        crate::forms::conditions::construct(e, crate::word_as(base + 0x18))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + 0x20))
+    );
     e.call(0x004f_15a0, &args![this, 0x5cu32]);
     e.mem.set_u32(base + 0x2c, 0x0);
     typed_call!(FAMILY, 0x0058_a620, fn_0058a620(e, this));
@@ -201,13 +170,18 @@ pub fn fn_0058a380(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 0058a420
-/// Scalar deleting destructor shape (the engine map gives it no name; the class is unconfirmed):
-/// runs the destructor body `0058a450` on `this`, then frees `this` with `00401030` when bit 0 of
-/// `flags` is set. Returns `this`.
 pub fn fn_0058a420(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0058_a450, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0058_a450,
+        crate::forms::bgscamerapath::fn_0058a450(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -227,10 +201,23 @@ pub fn fn_0058a450(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, PATH_VTABLE);
     typed_call!(FAMILY, 0x0058_a650, fn_0058a650(e, this));
     let guard = e.mem.u32(0x011c_3f2c);
-    if !e.call(0x0042_26e0, &args![guard]).bool() {
+    if !(typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_26e0,
+        crate::extra_data::followers::clearing_data(e, crate::word_as(guard))
+    ) != 0)
+    {
         if typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, this)) != 0 {
             let parent = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, this));
-            e.call(0x0058_b730, &args![parent, this]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0058_b730,
+                crate::forms::bgscamerapath::fn_0058b730(
+                    e,
+                    crate::word_as(parent),
+                    crate::word_as(this)
+                )
+            );
         } else {
             let roots = e.mem.u32(ROOT_PATHS);
             let roots = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, roots));
@@ -241,10 +228,22 @@ pub fn fn_0058a450(e: &mut Engine, this: Ptr) {
                         .call(ARRAY_FORM_AT, &args![roots, index.wrapping_add(1)])
                         .u32();
                     if next != 0 {
-                        let previous = e.call(PREVIOUS_PATH_OF, &args![this]).u32();
+                        let previous = typed_call!(
+                            crate::ai::FAMILY,
+                            0x005f_36f0,
+                            crate::ai::movement::word_at_34(e, crate::word_as(this))
+                        );
                         e.call(SET_PREVIOUS_PATH, &args![next, previous]);
                     }
-                    e.call(ARRAY_REMOVE_AT, &args![roots, index]);
+                    typed_call!(
+                        crate::scene::FAMILY,
+                        0x0048_6b80,
+                        crate::scene::containers::words_remove_at(
+                            e,
+                            crate::word_as(roots),
+                            crate::word_as(index)
+                        )
+                    );
                     e.call(ARRAY_COMPACT, &args![roots]);
                 }
             }
@@ -256,7 +255,11 @@ pub fn fn_0058a450(e: &mut Engine, this: Ptr) {
             let mut i = 0u32;
             while i < count {
                 let child = e.call(0x0058_b630, &args![this, i]).u32();
-                e.call(SET_PARENT_PATH, &args![child, 0u32]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_4bb0,
+                    crate::animation::anim_group::set_parent_name(e, crate::word_as(child), 0u32)
+                );
                 if child != 0 {
                     e.vcall(child, 0x10, &args![1u32]);
                 }
@@ -268,14 +271,24 @@ pub fn fn_0058a450(e: &mut Engine, this: Ptr) {
             e.vcall(children, 0, &args![1u32]);
         }
     }
-    e.call(0x0046_ffb0, &args![base + 0x20]);
-    e.call(0x0068_08b0, &args![base + 0x18]);
-    e.call(0x0048_3630, &args![this]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(base + 0x20))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_08b0,
+        crate::forms::conditions::destruct(e, crate::word_as(base + 0x18))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3630,
+        crate::forms::tesform::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0058a620
-/// Start values of a camera path (no Xbox PDB name): `data` (+0x28) byte 0, `pParentPath` (+0x30)
-/// and `pPrevPath` (+0x34) null.
 pub fn fn_0058a620(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(this.addr() + DATA_OFFSET, 0);
     e.mem.set_u32(this.addr() + PARENT_OFFSET, 0);
@@ -283,12 +296,22 @@ pub fn fn_0058a620(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0058a650
-/// Clears a camera path (no Xbox PDB name): its conditions (`00680fe0` on what `00500940`
-/// answers) and its shot list (+0x20, `00470470`).
 pub fn fn_0058a650(e: &mut Engine, this: Ptr) {
-    let conditions = e.call(CONDITIONS_OF, &args![this]).u32();
-    e.call(0x0068_0fe0, &args![conditions]);
-    e.call(0x0047_0470, &args![this.addr() + 0x20]);
+    let conditions = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_0fe0,
+        crate::forms::conditions::clear(e, crate::word_as(conditions))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(this.addr() + 0x20))
+    );
 }
 
 // Typed from 0058a9e0
@@ -307,16 +330,34 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if e.call(FILE_FORM_TYPE, &args![file]).u32() != 0x5c {
         return false;
     }
-    if base == e.call(0x0058_b960, &args![]).u32() {
+    if base
+        == typed_call!(
+            crate::forms::FAMILY,
+            0x0058_b960,
+            crate::forms::bgscamerapathmanager::fn_0058b960(e)
+        )
+    {
         let roots = e.mem.u32(ROOT_PATHS);
         let roots = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, roots));
         let index = e.call(ARRAY_INDEX_OF, &args![roots, this]).u32();
         if index != 0xffff_ffff {
-            e.call(ARRAY_REMOVE_AT, &args![roots, index]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0048_6b80,
+                crate::scene::containers::words_remove_at(
+                    e,
+                    crate::word_as(roots),
+                    crate::word_as(index)
+                )
+            );
             e.call(ARRAY_COMPACT, &args![roots]);
         }
     }
-    e.call(FORM_LOAD_FORM, &args![this, file]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
     loop {
         let chunk = e.call(FILE_CHUNK, &args![file]).u32();
         if chunk == 0 {
@@ -327,11 +368,25 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.vcall(base, 0xe0, &args![file]);
             }
             CHUNK_CTDA => {
-                let conditions = e.call(CONDITIONS_OF, &args![this]).u32();
+                let conditions = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x0050_0940,
+                    crate::scripts::run::plus_18(e, crate::word_as(this))
+                );
                 e.call(0x0068_0960, &args![conditions, file]);
             }
             CHUNK_DATA => {
-                e.call(0x0048_61f0, &args![this, file, base + DATA_OFFSET, 1u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_61f0,
+                    crate::forms::tesform::load_data(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(file),
+                        crate::word_as(base + DATA_OFFSET),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             CHUNK_EDID => {
                 let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
@@ -343,7 +398,16 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_ANAM => {
                 e.with_stack(8, |e, ids| {
-                    e.call(0x0040_3d30, &args![ids, 0u32, 8u32]);
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_3d30,
+                        crate::crt::mem::memset_wrapper(
+                            e,
+                            crate::word_as(ids),
+                            crate::word_as(0u32),
+                            8u32
+                        )
+                    );
                     e.call(FILE_CHUNK_DATA, &args![file, ids, 8u32]);
                     if e.call(FILE_BIG_ENDIAN, &args![file]).bool() {
                         e.call(0x0046_2230, &args![ids]);
@@ -375,20 +439,25 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 }
 
 // Typed from 0058ad90
-/// `BGSCameraPath::InitItem` (Xbox PDB, matched by the engine map): unless `004013e0` says so,
-/// initializes the conditions (`TESCondition::InitItem`) and resolves each shot ID of the shot
-/// list (from `00891170`, until `008256d0` says the list is empty) to a `BGSCameraShot`; a node
-/// whose shot is not found is removed (the head by `0063f7b0`, a later one by `00905330` on the
-/// node before it) with a `MASTERFILE` warning naming the path by editor ID (slot 0x130, when
-/// `00474cb0` has one) or form ID (`0084e3a0`); found shots are stored in their node
-/// (`00726c60`). Then `00484ab0(1)`.
 pub fn bgs_camera_path_init_item(e: &mut Engine, this: Ptr) {
-    if e.call(0x0040_13e0, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
-    let conditions = e.call(CONDITIONS_OF, &args![this]).u32();
+    let conditions = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(this))
+    );
     e.call(0x0068_0a20, &args![conditions, this]);
-    let mut node = e.call(0x0089_1170, &args![this]).u32();
+    let mut node = typed_call!(
+        crate::scene::FAMILY,
+        0x0089_1170,
+        crate::scene::frame::member_at_20(e, crate::word_as(this))
+    );
     let mut previous = 0u32;
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -412,13 +481,25 @@ pub fn bgs_camera_path_init_item(e: &mut Engine, this: Ptr) {
         } else {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), shot);
-                e.call(0x0072_6c60, &args![node, slot]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6c60,
+                    crate::interface::small_units::fn_00726c60(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(slot)
+                    )
+                );
             });
             previous = node;
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
     }
-    e.call(0x0048_4ab0, &args![this, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
+    );
 }
 
 // Typed from 0058aef0
@@ -441,7 +522,15 @@ pub fn bgs_camera_path_init_parents(e: &mut Engine, this: Ptr) -> bool {
             warn_with_name(e, this, 0x0103_269c, Some(id));
             ok = false;
         }
-        e.call(SET_PARENT_PATH, &args![this, parent]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x005f_4bb0,
+            crate::animation::anim_group::set_parent_name(
+                e,
+                crate::word_as(this),
+                crate::word_as(parent)
+            )
+        );
     }
     let mut previous = 0u32;
     let id = e.mem.u32(this.addr() + PREVIOUS_OFFSET);
@@ -510,7 +599,12 @@ pub fn bgs_camera_path_fix_next_paths(e: &mut Engine, this: Ptr, array: u32) {
             skipped = skipped.wrapping_add(1);
         } else if path == this.addr() {
             self_index = i;
-        } else if e.call(PREVIOUS_PATH_OF, &args![path]).u32() == this.addr() {
+        } else if typed_call!(
+            crate::ai::FAMILY,
+            0x005f_36f0,
+            crate::ai::movement::word_at_34(e, crate::word_as(path))
+        ) == this.addr()
+        {
             if next == 0 {
                 next = path;
                 next_index = i;
@@ -556,7 +650,12 @@ pub fn fn_0058b350(e: &mut Engine, this: Ptr) -> u32 {
     if e.mem.u32(this.addr() + CHILDREN_OFFSET) != 0 {
         return e.mem.u32(this.addr() + CHILDREN_OFFSET);
     }
-    let block = e.call(ALLOCATE, &args![0x18u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x18u32)
+    )
+    .addr();
     let array = if block == 0 {
         0
     } else {
@@ -567,30 +666,51 @@ pub fn fn_0058b350(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0058a680
-/// Copies another camera path into this one (`thiscall`, `RET 4`; unnamed in the engine map).
-/// When `other` casts from `TESForm` to `BGSCameraPath`: every component (`004851b0`), the
-/// conditions (`00680a70` with 0), the data byte (+0x28), and the shot list: this list is
-/// emptied (`00470470`) and every item of the other's list is appended (`00905820`) until a null
-/// or empty node.
 pub fn fn_0058a680(e: &mut Engine, this: Ptr, other: Ptr) {
     let source = cast(e, other.addr(), TYPE_CAMERA_PATH);
     if source == 0 {
         return;
     }
-    e.call(FORM_COPY_ALL_COMPONENTS, &args![this, source]);
-    let their_conditions = e.call(CONDITIONS_OF, &args![source]).u32();
-    let our_conditions = e.call(CONDITIONS_OF, &args![this]).u32();
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_51b0,
+        crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(source))
+    );
+    let their_conditions = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(source))
+    );
+    let our_conditions = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(this))
+    );
     e.call(
         CONDITIONS_COPY,
         &args![our_conditions, their_conditions, 0u32],
     );
-    e.call(
-        MEMCPY,
-        &args![this.addr() + DATA_OFFSET, source + DATA_OFFSET, 1u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(this.addr() + DATA_OFFSET),
+            crate::word_as(source + DATA_OFFSET),
+            1u32
+        )
     );
     let shots = this.addr() + 0x20;
-    e.call(LIST_REMOVE_ALL, &args![shots]);
-    let mut node = e.call(SHOT_LIST_OF, &args![source]).u32();
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(shots))
+    );
+    let mut node = typed_call!(
+        crate::scene::FAMILY,
+        0x0089_1170,
+        crate::scene::frame::member_at_20(e, crate::word_as(source))
+    );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
@@ -603,41 +723,64 @@ pub fn fn_0058a680(e: &mut Engine, this: Ptr, other: Ptr) {
 }
 
 // Typed from 0058a750
-/// Compares another camera path with this one (`thiscall`, `RET 4`, `AL`; unnamed in the engine
-/// map): true ("differs") when `other` is not a `BGSCameraPath`, the components (`00485270`) or
-/// the conditions (`00680b70`) differ, the data byte differs (`memcmp`), or the shot lists differ
-/// item by item (walking the other's list while its node is set and not empty; this list ending
-/// first differs, and this list having a non-empty node left afterwards differs).
 pub fn fn_0058a750(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let source = cast(e, other.addr(), TYPE_CAMERA_PATH);
     if source == 0 {
         return true;
     }
-    if e.call(FORM_COMPARE_ALL_COMPONENTS, &args![this, source])
-        .u8()
-        != 0
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5270,
+        crate::forms::tesform::compare_all_components(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    ) != 0
     {
         return true;
     }
-    let their_conditions = e.call(CONDITIONS_OF, &args![source]).u32();
-    let our_conditions = e.call(CONDITIONS_OF, &args![this]).u32();
+    let their_conditions = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(source))
+    );
+    let our_conditions = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(this))
+    );
     if e.call(CONDITIONS_COMPARE, &args![our_conditions, their_conditions])
         .u8()
         != 0
     {
         return true;
     }
-    if e.call(
-        MEMCMP,
-        &args![this.addr() + DATA_OFFSET, source + DATA_OFFSET, 1u32],
-    )
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_4835,
+        crate::crt::mem::memcmp(
+            e,
+            crate::word_as(this.addr() + DATA_OFFSET),
+            crate::word_as(source + DATA_OFFSET),
+            1u32
+        )
+    ))
     .u32()
         != 0
     {
         return true;
     }
-    let mut ours = e.call(SHOT_LIST_OF, &args![this]).u32();
-    let mut theirs = e.call(SHOT_LIST_OF, &args![source]).u32();
+    let mut ours = typed_call!(
+        crate::scene::FAMILY,
+        0x0089_1170,
+        crate::scene::frame::member_at_20(e, crate::word_as(this))
+    );
+    let mut theirs = typed_call!(
+        crate::scene::FAMILY,
+        0x0089_1170,
+        crate::scene::frame::member_at_20(e, crate::word_as(source))
+    );
     while theirs != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, theirs)) {
         if ours == 0 {
             return true;
@@ -658,7 +801,16 @@ pub fn fn_0058a750(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 fn mapped_form(e: &mut Engine, map: u32, form: u32) -> u32 {
     e.with_stack(4, |e, answer| {
         e.mem.set_u32(answer.addr(), 0);
-        let found = e.call(MAP_GET_AT, &args![map, form, answer]).u8() != 0;
+        let found = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0085_3130,
+            crate::dispatch::refs::map_lookup(
+                e,
+                crate::word_as(map),
+                crate::word_as(form),
+                crate::word_as(answer)
+            )
+        ) != 0;
         let mapped = e.mem.u32(answer.addr());
         if !found || mapped == 0 {
             form
@@ -669,12 +821,6 @@ fn mapped_form(e: &mut Engine, map: u32, form: u32) -> u32 {
 }
 
 // Typed from 0058a870
-/// Duplicates the camera path (`thiscall`, `RET 8`: a byte and a references map; unnamed in the
-/// engine map): the form's duplicate (`004867a0`) cast to `BGSCameraPath`; its parent and
-/// previous paths are this one's, mapped through `map` (`00853130`) when the map has them; with
-/// a child array, it is compacted, the duplicate's array (`0058b350`) sized to the count
-/// (`00864280`) and each child's duplicate (virtual slot `0x40`, same byte and map) stored at its
-/// index (`0061bd20`). Answers the duplicate.
 pub fn fn_0058a870(e: &mut Engine, this: Ptr, flag: u8, map: u32) -> u32 {
     let form = e
         .call(FORM_DUPLICATE, &args![this, u32::from(flag), map])
@@ -682,7 +828,15 @@ pub fn fn_0058a870(e: &mut Engine, this: Ptr, flag: u8, map: u32) -> u32 {
     let duplicate = cast(e, form, TYPE_CAMERA_PATH);
     let parent = e.mem.u32(this.addr() + PARENT_OFFSET);
     let parent = mapped_form(e, map, parent);
-    e.call(SET_PARENT_PATH, &args![duplicate, parent]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x005f_4bb0,
+        crate::animation::anim_group::set_parent_name(
+            e,
+            crate::word_as(duplicate),
+            crate::word_as(parent)
+        )
+    );
     let previous = e.mem.u32(this.addr() + PREVIOUS_OFFSET);
     let previous = mapped_form(e, map, previous);
     e.call(SET_PREVIOUS_PATH, &args![duplicate, previous]);
@@ -716,19 +870,24 @@ pub fn fn_0058a870(e: &mut Engine, this: Ptr, flag: u8, map: u32) -> u32 {
 }
 
 // Typed from 0058ac10
-/// Saves the camera path (`thiscall`, no stack word; unnamed in the engine map): starts the form
-/// record, saves the conditions (`00680910`), then an `ANAM` chunk of two words (cleared by
-/// `00403d30`): the parent's form id (when there is a parent, `00671d10`) and the form id of the
-/// first previous path (`005f36f0`, walking past those with form flag 0x20) unless this path has
-/// flag 0x20 itself, byte swapped (`00462230`) around the save when `00401500` says so; then the
-/// data byte (+0x28, `TESForm::__SaveData`, its no-op swap `00483710` around it), one `SNAM`
-/// chunk per shot's form id, and closes the record.
 pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
-    e.call(FORM_START_FORM, &args![this]);
-    let conditions = e.call(CONDITIONS_OF, &args![this]).u32();
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_55a0,
+        crate::forms::tesform::start_form(e, crate::word_as(this))
+    );
+    let conditions = typed_call!(
+        crate::scripts::FAMILY,
+        0x0050_0940,
+        crate::scripts::run::plus_18(e, crate::word_as(this))
+    );
     e.call(CONDITIONS_SAVE, &args![conditions]);
     e.with_stack(8, |e, ids| {
-        e.call(FILL_MEMORY, &args![ids, 0u32, 8u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(e, crate::word_as(ids), crate::word_as(0u32), 8u32)
+        );
         if typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, this)) != 0 {
             let parent = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, this));
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, parent));
@@ -739,14 +898,22 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
             .u8()
             == 0
         {
-            let mut previous = e.call(PREVIOUS_PATH_OF, &args![this]).u32();
+            let mut previous = typed_call!(
+                crate::ai::FAMILY,
+                0x005f_36f0,
+                crate::ai::movement::word_at_34(e, crate::word_as(this))
+            );
             while previous != 0
                 && typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, previous))
                     .into_ret()
                     .u8()
                     != 0
             {
-                previous = e.call(PREVIOUS_PATH_OF, &args![previous]).u32();
+                previous = typed_call!(
+                    crate::ai::FAMILY,
+                    0x005f_36f0,
+                    crate::ai::movement::word_at_34(e, crate::word_as(previous))
+                );
             }
             if previous != 0 {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, previous));
@@ -756,34 +923,68 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
         if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
             e.call(SWAP_ANAM, &args![ids]);
         }
-        e.call(ADD_CHUNK_DATA, &args![CHUNK_ANAM, ids, 8u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5990,
+            crate::forms::tesform::add_chunk_data(
+                e,
+                crate::word_as(CHUNK_ANAM),
+                crate::word_as(ids),
+                8u32
+            )
+        );
         if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
             e.call(SWAP_ANAM, &args![ids]);
         }
     });
     let data = this.addr() + DATA_OFFSET;
     if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
-        e.call(SWAP_DATA_BYTE, &args![data]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(data))
+        );
     }
-    e.call(FORM_SAVE_DATA, &args![this, data, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5e20,
+        crate::forms::tesform::save_data_chunk(e, crate::word_as(this), crate::word_as(data), 1u32)
+    );
     if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
-        e.call(SWAP_DATA_BYTE, &args![data]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(data))
+        );
     }
-    let mut node = e.call(SHOT_LIST_OF, &args![this]).u32();
+    let mut node = typed_call!(
+        crate::scene::FAMILY,
+        0x0089_1170,
+        crate::scene::frame::member_at_20(e, crate::word_as(this))
+    );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let shot = e.mem.u32(slot);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, shot));
-        e.call(ADD_CHUNK_WORD, &args![CHUNK_SNAM, id]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5910,
+            crate::forms::tesform::add_chunk_word(
+                e,
+                crate::word_as(CHUNK_SNAM),
+                crate::word_as(id)
+            )
+        );
     }
-    e.call(FORM_CLOSE_FORM, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5680,
+        crate::forms::tesform::close_form(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0058b730
-/// Removes `child` from the path's children (`thiscall`, `RET 4`; unnamed in the engine map):
-/// when `child` is set and there is a child array, removes the entry at the child's index
-/// (`0058b680`, then `0058b6c0`).
 pub fn fn_0058b730(e: &mut Engine, this: Ptr, child: u32) {
     if child == 0 || e.mem.u32(this.addr() + CHILDREN_OFFSET) == 0 {
         return;

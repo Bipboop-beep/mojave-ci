@@ -61,7 +61,6 @@ const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// constructor and destructor body the part 5 file's, [`super::arrays`]): `GetAt(key, &value)` and
 /// `SetAt(key, value)`.
 const VISITED_FIND: u32 = 0x0057_c850;
-const VISITED_INSERT: u32 = 0x0084_d310;
 
 /// A reference's extra data list (`005d43c0`, in place), a room data's lists and master flag, a
 /// portal's two rooms (`009707f0` and `00420ba0`, in place).
@@ -936,7 +935,16 @@ pub fn find_master_room(e: &mut Engine, this: u32, visited: u32) -> u32 {
             }
             if !e.call(VISITED_FIND, &args![visited, room, seen]).bool() {
                 let seen_value = u32::from(e.mem.u8(seen.addr()));
-                e.call(VISITED_INSERT, &args![visited, room, seen_value]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_d310,
+                    crate::save::global_data::fn_0084d310(
+                        e,
+                        crate::word_as(visited),
+                        crate::word_as(room),
+                        crate::word_as(seen_value)
+                    )
+                );
                 let list = room.wrapping_add(REFERENCE_EXTRA_LIST);
                 let found = typed_call!(FAMILY, 0x0042_0950, find_master_room(e, list, visited));
                 if found != 0 {

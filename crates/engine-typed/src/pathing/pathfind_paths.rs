@@ -104,13 +104,9 @@ const REQUEST_ORIGIN: u32 = 0x0048_d150;
 const NAVMESH_LIST_FILL: u32 = 0x006d_91d0;
 /// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB).
 const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
-/// `ECX` = the holder: the navmesh pointer it holds.
-const NAV_HOLDER_GET: u32 = 0x0045_8b50;
 /// `ECX` = that search, stack (request copy, start node, goal node, path array, node array,
 /// info array): runs it, returns whether it found a path.
 const NAVMESH_SEARCH_RUN: u32 = 0x006a_6b70;
-/// `ECX` = that search: destructor.
-const NAVMESH_SEARCH_DESTRUCT: u32 = 0x006a_6b00;
 /// `ECX` = array: default constructor of the first kind of node array.
 const NODE_ARRAY_A_DEFAULT_CONSTRUCT: u32 = 0x006a_bbb0;
 /// `ECX` = array, stack (0x20, 0, 0): constructs the second kind.
@@ -773,7 +769,11 @@ pub fn fn_006d5490(
             return false;
         }
         let from_node = at(-0x21b4);
-        let navmesh = e.call(NAV_HOLDER_GET, &args![from_holder]).u32();
+        let navmesh = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(from_holder))
+        );
         e.mem.set_u32(from_node, navmesh);
         let triangle = e.mem.u16(from_triangle);
         e.mem.set_u16(from_node + 4, triangle);
@@ -814,7 +814,11 @@ pub fn fn_006d5490(
             return false;
         }
         let to_node = at(-0x2204);
-        let navmesh = e.call(NAV_HOLDER_GET, &args![to_holder]).u32();
+        let navmesh = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(to_holder))
+        );
         e.mem.set_u32(to_node, navmesh);
         let triangle = e.mem.u16(to_triangle);
         e.mem.set_u16(to_node + 4, triangle);
@@ -859,7 +863,11 @@ pub fn fn_006d5490(
                 0x006a_bc50,
                 super::max_cost::scrap_array_dtor(e, Ptr::new(local_path))
             );
-            e.call(NAVMESH_SEARCH_DESTRUCT, &args![search]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_6b00,
+                crate::pathing::navmesh_search::nav_search_dtor(e, crate::word_as(search))
+            );
             typed_call!(
                 extra_data::FAMILY,
                 0x0042_fa40,

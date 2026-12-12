@@ -20,7 +20,6 @@ const EDGE_TRIANGLE: u32 = 0x4;
 const LOCATION_ARRAY_CTOR: u32 = 0x006c_f180;
 const LOCATION_ELEMENT: u32 = 0x0069_1750;
 const POINT: u32 = 0x011f_426c;
-const REQUEST_BYTE_A2: u32 = 0x006a_7980;
 const SOLUTION_LAST_CURRENT_NODE: u32 = 0x006b_05a0;
 const VIRTUAL_NODE_DOOR: u32 = 0x0055_b980;
 const REQUEST_BYTE_99: u32 = 0x0050_5c00;
@@ -106,7 +105,12 @@ fn link_segment_end(e: &mut Engine, solution: u32, last: u32) {
     {
         return;
     }
-    if e.call(0x005a_4320, &args![solution]).u32() <= last.wrapping_add(1) {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_4320,
+        crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(solution))
+    ) <= last.wrapping_add(1)
+    {
         return;
     }
     let next = virtual_node(e, solution, last.wrapping_add(1));
@@ -583,7 +587,13 @@ fn collect_path_meshes(e: &mut Engine, this: Ptr<PathBuilder>, solution: u32, f:
     let infos = this.addr() + DETAILED_INFOS;
     let meshes = this.addr() + DETAILED_MESHES;
     let mut index = 0u32;
-    while index < e.call(0x005a_4320, &args![solution]).u32() {
+    while index
+        < typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_4320,
+            crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(solution))
+        )
+    {
         let holder = f.at(-0x2c);
         e.call(NAV_HOLDER_CONSTRUCT, &args![holder]);
         let node = virtual_node(e, solution, index);
@@ -701,7 +711,11 @@ pub fn build_navmesh_part(
                 super::search::first_word_at_94(e, Ptr::new(req))
             ) == 0
             && !e.call(REQUEST_BYTE_99, &args![req]).bool()
-            && !e.call(REQUEST_BYTE_A2, &args![req]).bool()
+            && !(typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_7980,
+                crate::pathing::navmesh_search::try_curved_path(e, crate::word_as(req))
+            ) != 0)
             && typed_call!(
                 FAMILY,
                 0x006c_d1f0,

@@ -19,26 +19,12 @@ const PLAY_TIME_MARK: u32 = 0x78c;
 /// The accumulated play time.
 const PLAY_TIME_ACCUMULATED: u32 = 0x790;
 
-/// The tick count (`00457fe0`).
-const TICK_COUNT: u32 = 0x0045_7fe0;
-/// `BGSSaveLoadFileEntry::LoadData` (`00846900`).
-const FILE_ENTRY_LOAD_DATA: u32 = 0x0084_6900;
-/// The game-data utility `00af2e50` creates on first use.
-const GAME_DATA_UTILITY: u32 = 0x00af_2e50;
-/// `strcpy_s(dest, size, src)`.
-const STRING_COPY: u32 = 0x0040_6d30;
-/// `strlen` (`0044a670`).
-const STRING_LENGTH: u32 = 0x0044_a670;
-/// Compares the first `n` characters (`004564f0`).
-const STRING_COMPARE_PREFIX: u32 = 0x0045_64f0;
 /// The open list-box menu pointer (its list is at +0x40).
 const LIST_MENU: u32 = 0x011d_a4f0;
 /// `ListBox<int>::NumUnfiltered` (`00765340`).
 const LIST_MENU_COUNT: u32 = 0x0076_5340;
 /// The I/O manager the save routines pause and resume.
 const IO_MANAGER: u32 = 0x0120_2d98;
-/// The path manager getter (`0047d0b0`).
-const PATH_MANAGER: u32 = 0x0047_d0b0;
 /// `"autosave"`.
 const AUTOSAVE_NAME: u32 = 0x0107_fae0;
 /// `"quicksave"`.
@@ -50,16 +36,33 @@ const SAVE_MINOR_VERSION: u32 = 0x1b;
 /// `pMostRecentSaveGame`.
 const MOST_RECENT_SAVE: u32 = 0x14;
 
-fn copy_string(e: &mut Engine, destination: u32, size: u32, source: u32) {
-    e.call(STRING_COPY, &args![destination, size, source]);
+pub(super) fn copy_string(e: &mut Engine, destination: u32, size: u32, source: u32) {
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(destination),
+            crate::word_as(size),
+            crate::word_as(source)
+        )
+    );
 }
 
 // Typed from 00850bf0
 pub fn fn_00850bf0(e: &mut Engine, _unused_this: Ptr) {
     let io_manager = e.global::<u32>(IO_MANAGER);
     e.call(0x00c3_e340, &args![io_manager]);
-    let path_manager = e.call(PATH_MANAGER, &args![]).u32();
-    e.call(0x006e_bcd0, &args![path_manager]);
+    let path_manager = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_d0b0,
+        crate::forms::actor_base_data::path_manager_instance(e)
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bcd0,
+        crate::pathing::pause_control::resume(e, crate::word_as(path_manager))
+    );
 }
 
 // Typed from 008510e0
@@ -85,9 +88,22 @@ fn name_starts_with(e: &mut Engine, name: Ptr, constant: u32) -> bool {
     if name.is_null() {
         return false;
     }
-    let length = e.call(STRING_LENGTH, &args![constant]).u32();
-    e.call(STRING_COMPARE_PREFIX, &args![name, constant, length])
-        .u32()
+    let length = typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a670,
+        crate::forms::debug_string::text_length(e, crate::word_as(constant))
+    );
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_64f0,
+        crate::game_update::tes_helpers::strnicmp(
+            e,
+            crate::word_as(name),
+            crate::word_as(constant),
+            crate::word_as(length)
+        )
+    ))
+    .u32()
         == 0
 }
 
@@ -114,7 +130,11 @@ pub fn fn_00851cb0(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00851cd0
 pub fn fn_00851cd0(e: &mut Engine, this: Ptr) {
-    let now = e.call(TICK_COUNT, &args![]).u32();
+    let now = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_7fe0,
+        crate::game_update::readers::ticks(e)
+    );
     let since = now.wrapping_sub(e.mem.u32(this.addr() + PLAY_TIME_MARK));
     let total = since.wrapping_add(e.mem.u32(this.addr() + PLAY_TIME_ACCUMULATED));
     e.mem.set_u32(this.addr() + PLAY_TIME_ACCUMULATED, total);
@@ -123,7 +143,11 @@ pub fn fn_00851cd0(e: &mut Engine, this: Ptr) {
 
 // Typed from 00851d10
 pub fn fn_00851d10(e: &mut Engine, this: Ptr) {
-    let now = e.call(TICK_COUNT, &args![]).u32();
+    let now = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_7fe0,
+        crate::game_update::readers::ticks(e)
+    );
     e.mem.set_u32(this.addr() + PLAY_TIME_MARK, now);
 }
 
@@ -144,25 +168,42 @@ pub fn fn_00851d70(e: &mut Engine, this: Ptr) {
 
 // Typed from 00851ef0
 pub fn fn_00851ef0(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(FILE_ENTRY_LOAD_DATA, &args![this]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_6900,
+        crate::save::save_file::load_data(e, crate::word_as(this))
+    );
     e.mem.u32(this.addr() + 0x20)
 }
 
 // Typed from 00851f10
 pub fn fn_00851f10(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(FILE_ENTRY_LOAD_DATA, &args![this]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_6900,
+        crate::save::save_file::load_data(e, crate::word_as(this))
+    );
     e.mem.u32(this.addr() + 0x24)
 }
 
 // Typed from 00851f30
 pub fn fn_00851f30(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(FILE_ENTRY_LOAD_DATA, &args![this]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_6900,
+        crate::save::save_file::load_data(e, crate::word_as(this))
+    );
     e.mem.u32(this.addr() + 0x28)
 }
 
 // Typed from 00851f50
 pub fn fn_00851f50(e: &mut Engine, _unused_this: u32) -> u32 {
-    e.call(GAME_DATA_UTILITY, &args![]).u32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00af_2e50,
+        crate::crt::platform::save_data_utility(e)
+    )
+    .addr()
 }
 
 // Typed from 00851f60

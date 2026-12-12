@@ -14,6 +14,7 @@
 //! [`Real`](crate::native::Real) (see the family's module doc); one operation on two floats is
 //! plain `f32`.
 
+use super::lock_free_queue::pointer_get as deref;
 use super::FAMILY;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
@@ -93,24 +94,10 @@ const THREE_QUARTERS: u32 = 0x0101_6264;
 const BOX_HEIGHT_STEP: u32 = 0x0106_b4b8;
 
 // Callees outside this unit.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `vector_constructor_iterator(p, size, count, ctor)` (stdcall).
-const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 /// `eh_vector_constructor_iterator` and `eh_vector_destructor_iterator`.
 const EH_VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
-const EH_VECTOR_DESTRUCTOR_ITERATOR: u32 = 0x00ec_5fce;
-/// `NiAlloc(size)` and the raw array version.
-const NI_ALLOC: u32 = 0x00aa_13e0;
 const NI_ALLOC_ARRAY: u32 = 0x00aa_1070;
-/// `memcpy(dst, src, n)` and `memset(p, value, n)`.
-const MEMCPY: u32 = 0x0040_1460;
-const MEMSET: u32 = 0x0040_3d30;
-/// `NiPointer<T>`: constructor from a pointer, assignment, destructor and copy constructor.
-const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
-const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const NI_POINTER_DESTROY: u32 = 0x0045_cec0;
-const NI_POINTER_COPY: u32 = 0x0055_9a40;
 /// The default constructors the vector helpers run: `NiPointer<T>` (stores null), `NiPoint3`
 /// (does nothing) and `NiColorA` (zeroes all four).
 const NI_POINTER_DEFAULT_CONSTRUCT: u32 = 0x0066_94e0;
@@ -118,17 +105,6 @@ const NI_POINT3_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_COLOR_A_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 /// `NiColorA(r, g, b, a)`.
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
-/// `NiPoint3` arithmetic: `this * factor`, `this + other`, `this - other`, normalise in place and
-/// scale in place.
-const NI_POINT3_SCALE: u32 = 0x0045_bb20;
-const NI_POINT3_ADD: u32 = 0x0043_9e90;
-const NI_POINT3_NORMALISE: u32 = 0x004a_0c10;
-/// `BSSimpleArray<NiPoint3>::operator[]` (12-byte elements) and
-/// `BSSimpleArray<NiColorA>::operator[]` (16-byte elements).
-const POINT_ARRAY_AT: u32 = 0x006a_1440;
-const COLOUR_ARRAY_AT: u32 = 0x0055_8dd0;
-/// Scene graph and property calls.
-const NI_NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const NI_ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
 const NI_ALPHA_PROPERTY_SET_BLENDING: u32 = 0x0049_ed90;
 const NI_MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
@@ -138,12 +114,8 @@ const BS_SHADER_NO_LIGHTING_CONSTRUCT: u32 = 0x00b6_fc90;
 const BS_SHADER_PROPERTY_SET_FLAG: u32 = 0x0044_1130;
 const NI_AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NI_AV_OBJECT_REMOVE_PROPERTY: u32 = 0x00a5_b230;
-const NI_AV_OBJECT_SET_TRANSLATE: u32 = 0x0044_0460;
 const NI_AV_OBJECT_SET_NAME: u32 = 0x00a5_b950;
-const NI_AV_OBJECT_UPDATE: u32 = 0x00a5_9c60;
-const NI_AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
-const NI_UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 const NI_FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const NI_FIXED_STRING_DESTROY: u32 = 0x0043_81b0;
 const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
@@ -157,23 +129,13 @@ const TEST_OBJECTS_CREATE_SPHERE: u32 = 0x00c5_6680;
 /// The slot of `NiNode::AttachChild(child, firstAvailable)` and of `DetachChild(child)`.
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
 const SLOT_DETACH_CHILD: u32 = 0xe8;
-/// `NiAVObject`'s parent accessor.
-const NODE_PARENT: u32 = 0x0096_11e0;
-/// `NiTMap` operations: `GetAt(key, &out)`, `SetAt(key, value)`, `RemoveAt(key)`, `RemoveAll`.
-const NI_T_MAP_GET_AT: u32 = 0x006c_62d0;
-const NI_T_MAP_SET_AT: u32 = 0x006c_6920;
-const NI_T_MAP_REMOVE_AT: u32 = 0x0040_5430;
 const NI_T_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// `BSSimpleArray` helpers: the point array constructor body, the destructor body shared by all
 /// instances, the reallocation, the element construction/destruction of `BSSimpleArray<NiColorA>`
 /// and the point array's destructor.
 const POINT_ARRAY_CONSTRUCT_BODY: u32 = 0x0049_f990;
-const POINT_ARRAY_SET_SIZE: u32 = 0x0069_cea0;
-const SIMPLE_ARRAY_DESTROY_BODY: u32 = 0x0084_54f0;
 const SIMPLE_ARRAY_REALLOCATE: u32 = 0x009f_6540;
-const COLOUR_ARRAY_CONSTRUCT_ELEMENTS: u32 = 0x006a_68f0;
 const COLOUR_ARRAY_DESTROY_ELEMENTS: u32 = 0x0072_ba80;
-const POINT_ARRAY_DESTRUCTOR: u32 = 0x0049_f1f0;
 /// The vtables of the classes built here.
 const VTABLE_NAV_MESH_NODE_MAP: u32 = 0x0106_b52c;
 const VTABLE_NAV_MESH_CELL_MAP: u32 = 0x0106_b54c;
@@ -187,15 +149,7 @@ const TRI_SHAPE_NAME: u32 = 0x0106_b510;
 /// Hash size of the two maps.
 const MAP_HASH_SIZE: u32 = 0x25;
 
-/// The cell's navmesh array (+0x64 of the cell), its length and its element accessor.
-const CELL_NAV_MESH_ARRAY: u32 = 0x0070_ec90;
-const NAV_MESH_ARRAY_COUNT: u32 = 0x0062_0b80;
 const NAV_MESH_ARRAY_GET: u32 = 0x0046_4f60;
-/// `NiPointer<NavMesh>` helpers: default construct, copy construct, assign, destroy, equal.
-const NAV_MESH_POINTER_CONSTRUCT: u32 = 0x0042_fb00;
-const NAV_MESH_POINTER_COPY: u32 = 0x0042_fa20;
-const NAV_MESH_POINTER_ASSIGN: u32 = 0x0042_f4c0;
-const NAV_MESH_POINTER_DESTROY: u32 = 0x0042_fa40;
 const NAV_MESH_POINTER_EQUAL: u32 = 0x0042_ff30;
 /// `NavMesh` queries: vertex count, triangle count, triangle by index, the extra info of an edge,
 /// sphere count and sphere by index.
@@ -206,45 +160,40 @@ const NAV_MESH_VERTICES: u32 = 0x28;
 const TRIANGLE_TEST_FLAGS: u32 = 0x0069_1140;
 /// Edge extra info queries: "has a loaded navmesh" and "get the navmesh"; the radius of a sphere.
 const SPHERE_RADIUS: u32 = 0x004a_7bd0;
-/// The current cell of the `TES` singleton, the cell's "interior" test, its world space, its grid
-/// coordinates, the world space's cell by grid coordinates, and the getter of the singleton.
-const TES_GET_CURRENT_CELL: u32 = 0x0045_7070;
-const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
-const CELL_WORLD_SPACE: u32 = 0x0054_ddd0;
-const CELL_GRID_X: u32 = 0x0054_4c30;
-const CELL_GRID_Y: u32 = 0x0054_4c60;
 const WORLD_SPACE_CELL_BY_GRID: u32 = 0x0058_75a0;
 const THE_RENDER_GETTER: u32 = 0x0055_2ba0;
 /// `INI` setting lookup helper.
 const INI_SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
-/// Triangle/edge classification helpers of the style picker.
-const TRIANGLE_FLAGS_SPECIAL_KIND: u32 = 0x0069_9790;
-const TRIANGLE_HAS_FLAG_0X40: u32 = 0x0069_3b70;
-const TRIANGLE_HAS_FLAG_0X10: u32 = 0x0069_3b90;
-const TRIANGLE_HAS_FLAG_0X400: u32 = 0x0069_0e70;
 
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
 
-/// `NiPointer<T>::operator*` of the slot at `slot`.
-fn deref(e: &mut Engine, slot: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-}
-
 /// `NiPointer(T *)` constructed at `slot` from `value`.
 fn pointer_construct(e: &mut Engine, slot: u32, value: u32) {
-    e.call(NI_POINTER_CONSTRUCT, &args![slot, value]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, crate::word_as(slot), crate::word_as(value))
+    );
 }
 
 /// `NiPointer::operator=(T *)` on the slot at `slot`.
 fn pointer_assign(e: &mut Engine, slot: u32, value: u32) {
-    e.call(NI_POINTER_ASSIGN, &args![slot, value]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, crate::word_as(slot), crate::word_as(value))
+    );
 }
 
 /// `~NiPointer` on the slot at `slot`.
 fn pointer_destroy(e: &mut Engine, slot: u32) {
-    e.call(NI_POINTER_DESTROY, &args![slot]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, crate::word_as(slot))
+    );
 }
 
 /// Copies `words` words from `src` to `dst`.
@@ -267,22 +216,46 @@ fn copy_colour(e: &mut Engine, dst: u32, src: u32) {
 
 /// `array[index]` of a `BSSimpleArray<NiPoint3>`.
 fn point_at(e: &mut Engine, array: u32, index: u32) -> u32 {
-    e.call(POINT_ARRAY_AT, &args![array, index]).u32()
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_1440,
+        crate::pathing::navmesh::entry_12(e, crate::word_as(array), crate::word_as(index))
+    )
 }
 
 /// `array[index]` of a `BSSimpleArray<NiColorA>`.
 fn colour_at(e: &mut Engine, array: u32, index: u32) -> u32 {
-    e.call(COLOUR_ARRAY_AT, &args![array, index]).u32()
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0055_8dd0,
+        crate::pathing::navmesh::triangle_at(e, crate::word_as(array), crate::word_as(index))
+    )
+    .addr()
 }
 
 /// `out = point * factor`.
 fn scale_point(e: &mut Engine, point: u32, out: u32, factor: f32) -> u32 {
-    e.call(NI_POINT3_SCALE, &args![point, out, factor]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_bb20,
+        crate::dispatch::math::times(
+            e,
+            crate::word_as(point),
+            crate::word_as(out),
+            crate::word_as(factor)
+        )
+    )
+    .addr()
 }
 
 /// `out = a + b`.
 fn add_points(e: &mut Engine, a: u32, out: u32, b: u32) -> u32 {
-    e.call(NI_POINT3_ADD, &args![a, out, b]).u32()
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0043_9e90,
+        crate::pathing::point::add(e, crate::word_as(a), crate::word_as(out), crate::word_as(b))
+    )
+    .addr()
 }
 
 /// `out = a - b`.
@@ -291,13 +264,25 @@ fn add_points(e: &mut Engine, a: u32, out: u32, b: u32) -> u32 {
 /// allocation failed, else the elements are constructed by `ctor`.
 fn new_array_with_constructor(e: &mut Engine, count: u32, element: u32, ctor: u32) -> u32 {
     let size = count.saturating_mul(element);
-    let memory = e.call(OPERATOR_NEW, &args![size]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .addr();
     if memory == 0 {
         return 0;
     }
-    e.call(
-        VECTOR_CONSTRUCTOR_ITERATOR,
-        &args![memory, element, count, ctor],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1050,
+        crate::dispatch::math::construct_array(
+            e,
+            crate::word_as(memory),
+            crate::word_as(element),
+            crate::word_as(count),
+            crate::word_as(ctor)
+        )
     );
     memory
 }
@@ -388,7 +373,11 @@ const TRIANGLE_ALPHA_SOURCES: [Option<u32>; 17] = [
 
 /// A new `NiMaterialProperty`; null when the allocation failed.
 fn new_material(e: &mut Engine) -> u32 {
-    let memory = e.call(NI_ALLOC, &args![0x4cu32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x4cu32)
+    );
     if memory == 0 {
         return 0;
     }
@@ -408,7 +397,11 @@ fn set_up_material(e: &mut Engine, slot: u32, alpha: f32) {
 
 /// A new `BSShaderNoLightingProperty`; null when the allocation failed.
 fn new_no_lighting_property(e: &mut Engine) -> u32 {
-    let memory = e.call(NI_ALLOC, &args![0x80u32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x80u32)
+    );
     if memory == 0 {
         return 0;
     }
@@ -417,12 +410,6 @@ fn new_no_lighting_property(e: &mut Engine) -> u32 {
 }
 
 // Typed from 006a2a20
-/// `NavMeshRender::NavMeshRender` (Xbox PDB): sets up the empty node and geometry slots, the two
-/// maps (hash size 0x25), the 17 style colours and the 17 vertex shapes with their materials, the
-/// alpha property and the local-map material.
-///
-/// The triangle-material alpha of style slot 5 is never written by the game (its local table has
-/// a hole there); it is read from the zeroed stack block as it stands.
 pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavMeshRender> {
     let this = this.addr();
     // Local tables: 17 edge alphas, 17 triangle alphas, a colour scratch block, a `NiPointer` slot.
@@ -448,14 +435,16 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
                 ],
             );
         }
-        e.call(
-            VECTOR_CONSTRUCTOR_ITERATOR,
-            &args![
-                this + COLOUR_VALUES,
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1050,
+            crate::dispatch::math::construct_array(
+                e,
+                crate::word_as(this + COLOUR_VALUES),
                 0x10u32,
-                STYLE_COUNT,
-                NI_COLOR_A_DEFAULT_CONSTRUCT
-            ],
+                crate::word_as(STYLE_COUNT),
+                crate::word_as(NI_COLOR_A_DEFAULT_CONSTRUCT)
+            )
         );
         pointer_construct(e, this + 0x1e8, 0);
         pointer_construct(e, this + 0x1ec, 0);
@@ -502,7 +491,11 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
         }
 
         // The alpha property.
-        let memory = e.call(NI_ALLOC, &args![0x1cu32]).u32();
+        let memory = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x1cu32)
+        );
         let alpha_property = if memory == 0 {
             0
         } else {
@@ -554,7 +547,12 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
 // Typed from 006a2920
 /// `NavMeshRender::InitSDM` (Xbox PDB): creates the singleton (`TheRender`).
 pub fn init_sdm(e: &mut Engine) {
-    let memory = e.call(OPERATOR_NEW, &args![0x214u32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x214u32)
+    )
+    .addr();
     let render = if memory == 0 {
         0
     } else {
@@ -569,8 +567,6 @@ pub fn init_sdm(e: &mut Engine) {
 }
 
 // Typed from 006a29a0
-/// Shuts the singleton down (unnamed in the map; the counterpart of `InitSDM`): runs the scalar
-/// deleting destructor on it and clears the global.
 pub fn shutdown(e: &mut Engine) {
     let render: u32 = e.global(THE_RENDER);
     if render != 0 {
@@ -584,8 +580,6 @@ pub fn shutdown(e: &mut Engine) {
 }
 
 // Typed from 006a29f0
-/// The scalar deleting destructor of `NavMeshRender` (unnamed in the map): the destructor body,
-/// then `operator delete` when bit 0 of `flags` is set.
 pub fn render_scalar_deleting_dtor(
     e: &mut Engine,
     this: Ptr<NavMeshRender>,
@@ -593,14 +587,16 @@ pub fn render_scalar_deleting_dtor(
 ) -> Ptr<NavMeshRender> {
     typed_call!(FAMILY, 0x006a_3580, render_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 006a3580
-/// The destructor body of `NavMeshRender` (unnamed in the map): releases the vertex shapes and
-/// both material arrays, destroys the two maps and releases the remaining pointers.
 pub fn render_dtor(e: &mut Engine, this: Ptr<NavMeshRender>) {
     let this = this.addr();
     for index in 0..STYLE_COUNT {
@@ -621,9 +617,16 @@ pub fn render_dtor(e: &mut Engine, this: Ptr<NavMeshRender>) {
     pointer_destroy(e, this + 0x1ec);
     pointer_destroy(e, this + 0x1e8);
     for base in [TRIANGLE_MATERIALS, EDGE_AND_VERTEX_MATERIALS, VERT_POINTS] {
-        e.call(
-            EH_VECTOR_DESTRUCTOR_ITERATOR,
-            &args![this + base, 4u32, STYLE_COUNT, NI_POINTER_DESTROY],
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_5fce,
+            crate::crt::runtime::eh_vector_destructor_iterator(
+                e,
+                crate::word_as(this + base),
+                4u32,
+                crate::word_as(STYLE_COUNT),
+                crate::word_as(NI_POINTER_DESTROY)
+            )
         );
     }
     pointer_destroy(e, this + 8);
@@ -638,12 +641,23 @@ pub fn render_dtor(e: &mut Engine, this: Ptr<NavMeshRender>) {
 /// Updates `spRootDrawNode` after a change: `NiUpdateData(0, 0, 0)` built in `update_data`, then
 /// the node's update through it.
 fn update_root(e: &mut Engine, update_data: u32) {
-    e.call(
-        NI_UPDATE_DATA_CONSTRUCT,
-        &args![update_data, 0.0f32, 0u32, 0u32],
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0043_d410,
+        crate::game_update::frame::update_data_new(
+            e,
+            crate::word_as(update_data),
+            0.0f32,
+            0u8,
+            0u8
+        )
     );
     let root = deref(e, ROOT_DRAW_NODE);
-    e.call(NI_AV_OBJECT_UPDATE, &args![root, update_data]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_9c60,
+        crate::scene::walk::update(e, crate::word_as(root), crate::word_as(update_data))
+    );
 }
 
 // Typed from 006a36e0
@@ -655,13 +669,21 @@ pub fn set_draw(e: &mut Engine, this: Ptr<NavMeshRender>, draw: u8) {
         let update_data = update_data.addr();
         if draw != 0 {
             let root = deref(e, ROOT_DRAW_NODE);
-            e.call(NI_AV_OBJECT_UPDATE_PROPERTIES, &args![root]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_a040,
+                crate::scene::properties::update_properties(e, crate::word_as(root))
+            );
             update_root(e, update_data);
         } else {
             let root = deref(e, ROOT_DRAW_NODE);
             e.call(NI_NODE_CLEAR_CHILDREN, &args![root]);
             let root = deref(e, ROOT_DRAW_NODE);
-            e.call(NI_AV_OBJECT_UPDATE_PROPERTIES, &args![root]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_a040,
+                crate::scene::properties::update_properties(e, crate::word_as(root))
+            );
             update_root(e, update_data);
             e.call(NI_T_MAP_REMOVE_ALL, &args![this.addr() + NAV_MESH_CELL_MAP]);
         }
@@ -710,33 +732,59 @@ pub fn remove_draw_only_nav_meshes(e: &mut Engine, this: Ptr<NavMeshRender>, cel
         let node_slot = slots.addr();
         let update_data = slots.addr() + 0x10;
         pointer_construct(e, node_slot, 0);
-        let found = e
-            .call(NI_T_MAP_GET_AT, &args![cell_map, cell, node_slot])
-            .bool();
+        let found = typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_62d0,
+            crate::pathing::ni_pointer_map::map_get(
+                e,
+                crate::word_as(cell_map),
+                crate::word_as(cell),
+                crate::word_as(node_slot)
+            )
+        );
         if found {
             let root = deref(e, ROOT_DRAW_NODE);
             let node = deref(e, node_slot);
             e.vcall(root, SLOT_DETACH_CHILD, &args![node]);
             update_root(e, update_data);
             let root = deref(e, ROOT_DRAW_NODE);
-            e.call(NI_AV_OBJECT_UPDATE_PROPERTIES, &args![root]);
-            e.call(NI_T_MAP_REMOVE_AT, &args![cell_map, cell]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x00a5_a040,
+                crate::scene::properties::update_properties(e, crate::word_as(root))
+            );
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0040_5430,
+                crate::ai::combat_threat_map::remove_at(
+                    e,
+                    crate::word_as(cell_map),
+                    crate::word_as(cell)
+                )
+            );
         }
         pointer_destroy(e, node_slot);
     });
 }
 
 // Typed from 006a61b0
-/// Detaches the selected-path and line-of-sight geometry (+0x04 and +0x08, unnamed in the map) from
-/// their parents, then releases both.
 pub fn detach_geometry(e: &mut Engine, this: Ptr<NavMeshRender>) {
     let this = this.addr();
     for slot in [this + 4, this + 8] {
         if deref(e, slot) != 0 {
             let geometry = deref(e, slot);
-            if e.call(NODE_PARENT, &args![geometry]).u32() != 0 {
+            if typed_call!(
+                crate::ai::FAMILY,
+                0x0096_11e0,
+                crate::ai::actor_frame::word_at_18(e, crate::word_as(geometry))
+            ) != 0
+            {
                 let geometry = deref(e, slot);
-                let parent = e.call(NODE_PARENT, &args![geometry]).u32();
+                let parent = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_11e0,
+                    crate::ai::actor_frame::word_at_18(e, crate::word_as(geometry))
+                );
                 let geometry = deref(e, slot);
                 e.vcall(parent, SLOT_DETACH_CHILD, &args![geometry]);
             }
@@ -747,26 +795,58 @@ pub fn detach_geometry(e: &mut Engine, this: Ptr<NavMeshRender>) {
 }
 
 // Typed from 006a5ca0
-/// Redraws the navmeshes around the player (unnamed in the map): switches the drawing off, then in
-/// the current cell draws, for an interior cell, that cell, and for an exterior one every cell of
-/// the loaded grid (the `(grid - 1) / 2` cells around it, through the world space), and switches
-/// the drawing on again.
 pub fn redraw(e: &mut Engine, this: Ptr<NavMeshRender>) {
     typed_call!(FAMILY, 0x006a_36e0, set_draw(e, this, 0));
     let tes: u32 = e.global(TES_SINGLETON);
-    let cell = e.call(TES_GET_CURRENT_CELL, &args![tes]).u32();
+    let cell = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_7070,
+        crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
+    );
     if cell != 0 {
-        if !e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
+        if !typed_call!(
+            crate::game_update::FAMILY,
+            0x0042_5fd0,
+            crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
+        ) {
             let setting = e
                 .call(INI_SETTING_VALUE_ADDRESS, &args![GRID_SETTING])
                 .u32();
             let grid = e.mem.i32(setting);
             let radius = grid.wrapping_sub(1) / 2;
-            let mut x = e.call(CELL_GRID_X, &args![cell]).i32().wrapping_sub(radius);
-            while x <= e.call(CELL_GRID_X, &args![cell]).i32().wrapping_add(radius) {
-                let mut y = e.call(CELL_GRID_Y, &args![cell]).i32().wrapping_sub(radius);
-                while y <= e.call(CELL_GRID_Y, &args![cell]).i32().wrapping_add(radius) {
-                    let world_space = e.call(CELL_WORLD_SPACE, &args![cell]).u32();
+            let mut x = typed_call!(
+                crate::game_update::FAMILY,
+                0x0054_4c30,
+                crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
+            )
+            .wrapping_sub(radius);
+            while x
+                <= typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0054_4c30,
+                    crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
+                )
+                .wrapping_add(radius)
+            {
+                let mut y = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0054_4c60,
+                    crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))
+                )
+                .wrapping_sub(radius);
+                while y
+                    <= typed_call!(
+                        crate::game_update::FAMILY,
+                        0x0054_4c60,
+                        crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))
+                    )
+                    .wrapping_add(radius)
+                {
+                    let world_space = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0054_ddd0,
+                        crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
+                    );
                     let grid_cell = e
                         .call(WORLD_SPACE_CELL_BY_GRID, &args![world_space, x, y])
                         .u32();
@@ -835,7 +915,12 @@ pub fn triangle_links(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr, third:
 /// 0x400 (4), flag 0x1000 (9) and flag 0x80000000 (16) that is set decides.
 pub fn triangle_style(e: &mut Engine, _this: Ptr<NavMeshRender>, triangle: Ptr) -> u32 {
     let mut style = 0;
-    let kind = e.call(TRIANGLE_FLAGS_SPECIAL_KIND, &args![triangle]).u16();
+    let kind = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_9790,
+        crate::pathing::mesh_util::triangle_type(e, crate::word_as(triangle))
+    ))
+    .u16();
     if kind != 0 {
         style = if e
             .call(TRIANGLE_TEST_FLAGS, &args![triangle, 0x100u32])
@@ -845,8 +930,16 @@ pub fn triangle_style(e: &mut Engine, _this: Ptr<NavMeshRender>, triangle: Ptr) 
         } else {
             11
         };
-    } else if e.call(TRIANGLE_HAS_FLAG_0X40, &args![triangle]).bool() {
-        style = if e.call(TRIANGLE_HAS_FLAG_0X400, &args![triangle]).bool() {
+    } else if typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_3b70,
+        crate::pathing::navmesh::flag_40(e, crate::word_as(triangle))
+    ) {
+        style = if typed_call!(
+            crate::pathing::FAMILY,
+            0x0069_0e70,
+            crate::pathing::triangle::flag_0x400(e, crate::word_as(triangle))
+        ) {
             5
         } else if typed_call!(
             FAMILY,
@@ -863,9 +956,17 @@ pub fn triangle_style(e: &mut Engine, _this: Ptr<NavMeshRender>, triangle: Ptr) 
         super::navmesh::flag_200(e, triangle.cast())
     ) {
         style = 7;
-    } else if e.call(TRIANGLE_HAS_FLAG_0X10, &args![triangle]).bool() {
+    } else if typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_3b90,
+        crate::pathing::navmesh::flag_10(e, crate::word_as(triangle))
+    ) {
         style = 14;
-    } else if e.call(TRIANGLE_HAS_FLAG_0X400, &args![triangle]).bool() {
+    } else if typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_0e70,
+        crate::pathing::triangle::flag_0x400(e, crate::word_as(triangle))
+    ) {
         style = 4;
     } else if e
         .call(TRIANGLE_TEST_FLAGS, &args![triangle, 0x1000u32])
@@ -886,8 +987,6 @@ pub fn triangle_style(e: &mut Engine, _this: Ptr<NavMeshRender>, triangle: Ptr) 
 // ---------------------------------------------------------------------------
 
 // Typed from 006a6370
-/// The `NiTMapBase<NavMesh *, NiPointer<NiNode>>` constructor (unnamed in the map): vtable, hash
-/// size, no items, and a zeroed bucket array of `hash_size` words.
 pub fn nav_mesh_map_base_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     let this_address = this.addr();
     e.mem.set_u32(this_address, VTABLE_NAV_MESH_NODE_MAP_BASE);
@@ -896,7 +995,16 @@ pub fn nav_mesh_map_base_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     let bytes = hash_size.wrapping_shl(2);
     let buckets = e.call(NI_ALLOC_ARRAY, &args![bytes]).u32();
     e.mem.set_u32(this_address + 8, buckets);
-    e.call(MEMSET, &args![buckets, 0u32, bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(buckets),
+            crate::word_as(0u32),
+            crate::word_as(bytes)
+        )
+    );
     this
 }
 
@@ -911,13 +1019,20 @@ pub fn cell_map_base_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     let bytes = hash_size.wrapping_shl(2);
     let buckets = e.call(NI_ALLOC_ARRAY, &args![bytes]).u32();
     e.mem.set_u32(this_address + 8, buckets);
-    e.call(MEMSET, &args![buckets, 0u32, bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(buckets),
+            crate::word_as(0u32),
+            crate::word_as(bytes)
+        )
+    );
     this
 }
 
 // Typed from 006a6290
-/// The `NiTMap<NavMesh *, NiPointer<NiNode>>` constructor (unnamed in the map): the base
-/// constructor, then the `NiTMap` vtable.
 pub fn nav_mesh_map_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     typed_call!(
         FAMILY,
@@ -929,7 +1044,6 @@ pub fn nav_mesh_map_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 }
 
 // Typed from 006a62c0
-/// The `NiTMap<TESObjectCELL *, NiPointer<NiNode>>` constructor (unnamed in the map).
 pub fn cell_map_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     typed_call!(FAMILY, 0x006a_64e0, cell_map_base_new(e, this, hash_size));
     e.mem.set_u32(this.addr(), VTABLE_NAV_MESH_CELL_MAP);
@@ -937,8 +1051,6 @@ pub fn cell_map_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 }
 
 // Typed from 006a6450
-/// `NiTMap<NavMesh *, NiPointer<NiNode>>`'s destructor body (unnamed in the map): vtable,
-/// `RemoveAll`, then the `NiTMapBase` destructor.
 pub fn nav_mesh_map_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_NAV_MESH_NODE_MAP);
     e.call(NI_T_MAP_REMOVE_ALL, &args![this]);
@@ -950,7 +1062,6 @@ pub fn nav_mesh_map_dtor(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 006a6550
-/// `NiTMap<TESObjectCELL *, NiPointer<NiNode>>`'s destructor body (unnamed in the map).
 pub fn cell_map_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_NAV_MESH_CELL_MAP);
     e.call(NI_T_MAP_REMOVE_ALL, &args![this]);
@@ -962,22 +1073,27 @@ pub fn cell_map_dtor(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 006a6310
-/// `NiTMap<NavMesh *, NiPointer<NiNode>>::scalar deleting destructor` (Xbox PDB): the destructor
-/// body, then `operator delete` when bit 0 of `flags` is set.
 pub fn nav_mesh_map_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x006a_6450, nav_mesh_map_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 006a6340
-/// `NiTMap<TESObjectCELL *, NiPointer<NiNode>>::scalar deleting destructor` (Xbox PDB).
 pub fn cell_map_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x006a_6550, cell_map_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -992,13 +1108,16 @@ pub fn nav_mesh_map_base_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: 
         super::search::mesh_node_map_drop(e, this.cast())
     );
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 006a6820
-/// `NiTMapBase<..TESObjectCELL *, NiPointer<NiNode>..>::scalar deleting destructor` (Xbox PDB).
 pub fn cell_map_base_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(
         FAMILY,
@@ -1006,21 +1125,21 @@ pub fn cell_map_base_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32)
         super::search::cell_node_map_drop(e, this.cast())
     );
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 006a62f0
-/// Address of element `index` of a `BSSimpleArray<unsigned char>` (unnamed in the map): the buffer
-/// pointer at +4 plus the index.
 pub fn byte_array_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     e.mem.u32(this.addr() + 4).wrapping_add(index)
 }
 
 // Typed from 006a65e0
-/// `BSSimpleArray<NiPoint3,1024>::BSSimpleArray<NiPoint3,1024>` (Xbox PDB): vtable, then the
-/// shared constructor body with size and capacity `count`.
 pub fn point_array_new(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_POINT_ARRAY);
     e.call(POINT_ARRAY_CONSTRUCT_BODY, &args![this, count, count]);
@@ -1028,9 +1147,6 @@ pub fn point_array_new(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
 }
 
 // Typed from 006a69b0
-/// The constructor body of `BSSimpleArray<NiColorA,1024>` (unnamed in the map): empty buffer, then
-/// room for `max(capacity, size)` elements (the allocation is the vtable's slot 1) of which `size`
-/// are constructed.
 pub fn colour_array_base_new(e: &mut Engine, this: Ptr, capacity: u32, size: u32) {
     let this_address = this.addr();
     e.mem.set_u32(this_address + 4, 0);
@@ -1044,7 +1160,16 @@ pub fn colour_array_base_new(e: &mut Engine, this: Ptr, capacity: u32, size: u32
     }
     if size > 0 {
         let buffer = e.mem.u32(this_address + 4);
-        e.call(COLOUR_ARRAY_CONSTRUCT_ELEMENTS, &args![this, buffer, size]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_68f0,
+            crate::pathing::search::construct_zeroed_fours(
+                e,
+                crate::word_as(this),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         e.mem.set_u32(this_address + 8, size);
     }
 }
@@ -1063,8 +1188,6 @@ pub fn colour_array_new(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
 }
 
 // Typed from 006a67a0
-/// The `BSSimpleArray<unsigned char,1024>` constructor (unnamed in the map): vtable, then the
-/// shared constructor body with size and capacity `count`.
 pub fn byte_array_new(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_BYTE_ARRAY);
     typed_call!(
@@ -1076,18 +1199,23 @@ pub fn byte_array_new(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
 }
 
 // Typed from 006a6640
-/// The destructor body of `BSSimpleArray<NiColorA,1024>` (unnamed in the map): vtable, then the
-/// shared destructor body (frees the buffer).
 pub fn colour_array_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_COLOUR_ARRAY);
-    e.call(SIMPLE_ARRAY_DESTROY_BODY, &args![this, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 006a67d0
-/// The destructor body of `BSSimpleArray<unsigned char,1024>` (unnamed in the map).
 pub fn byte_array_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_BYTE_ARRAY);
-    e.call(SIMPLE_ARRAY_DESTROY_BODY, &args![this, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 006a6850
@@ -1095,17 +1223,24 @@ pub fn byte_array_dtor(e: &mut Engine, this: Ptr) {
 pub fn colour_array_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x006a_6640, colour_array_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 006a6880
-/// `BSSimpleArray<unsigned char,1024>::scalar deleting destructor` (Xbox PDB).
 pub fn byte_array_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x006a_67d0, byte_array_dtor(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1119,7 +1254,11 @@ pub fn byte_array_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) ->
 pub fn colour_array_set_size(e: &mut Engine, this: Ptr, new_size: u32, shrink: bool) {
     let this_address = this.addr();
     if new_size == 0 {
-        e.call(SIMPLE_ARRAY_DESTROY_BODY, &args![this, shrink]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_54f0,
+            crate::dispatch::refs::array_clear(e, crate::word_as(this), crate::word_as(shrink))
+        );
         return;
     }
     let capacity = e.mem.u32(this_address + 0xc);
@@ -1135,13 +1274,15 @@ pub fn colour_array_set_size(e: &mut Engine, this: Ptr, new_size: u32, shrink: b
         }
         let buffer = e.mem.u32(this_address + 4);
         let size = e.mem.u32(this_address + 8);
-        e.call(
-            COLOUR_ARRAY_CONSTRUCT_ELEMENTS,
-            &args![
-                this,
-                size.wrapping_shl(4).wrapping_add(buffer),
-                new_size.wrapping_sub(size)
-            ],
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_68f0,
+            crate::pathing::search::construct_zeroed_fours(
+                e,
+                crate::word_as(this),
+                crate::word_as(size.wrapping_shl(4).wrapping_add(buffer)),
+                crate::word_as(new_size.wrapping_sub(size))
+            )
         );
         e.mem.set_u32(this_address + 8, new_size);
     } else if new_size < size {
@@ -1161,13 +1302,15 @@ pub fn colour_array_set_size(e: &mut Engine, this: Ptr, new_size: u32, shrink: b
         }
     } else {
         let buffer = e.mem.u32(this_address + 4);
-        e.call(
-            COLOUR_ARRAY_CONSTRUCT_ELEMENTS,
-            &args![
-                this,
-                size.wrapping_shl(4).wrapping_add(buffer),
-                new_size - size
-            ],
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_68f0,
+            crate::pathing::search::construct_zeroed_fours(
+                e,
+                crate::word_as(this),
+                crate::word_as(size.wrapping_shl(4).wrapping_add(buffer)),
+                crate::word_as(new_size - size)
+            )
         );
         e.mem.set_u32(this_address + 8, new_size);
     }
@@ -1286,7 +1429,15 @@ fn set_translation(e: &mut Engine, frame: u32, target_slot: u32, x: f32, y: f32,
         leaf::point3_new(e, Ptr::<()>::new(frame + F_TRANSLATE), x, y, z)
     );
     let target = deref(e, target_slot);
-    e.call(NI_AV_OBJECT_SET_TRANSLATE, &args![target, translation]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0044_0460,
+        crate::animation::bone::set_translate(
+            e,
+            crate::word_as(target),
+            crate::word_as(translation)
+        )
+    );
 }
 
 /// A new line-set object over copies of the points, colours and flags of three parallel arrays
@@ -1301,18 +1452,54 @@ fn new_lines(
 ) -> u32 {
     let points = new_array_with_constructor(e, count, 12, NI_POINT3_CONSTRUCT);
     let colours = new_array_with_constructor(e, count, 16, NI_COLOR_A_DEFAULT_CONSTRUCT);
-    let flags = e.call(OPERATOR_NEW, &args![count]).u32();
+    let flags = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(count))
+    )
+    .addr();
     let source = point_at(e, points_array, 0);
-    e.call(MEMCPY, &args![points, source, count.wrapping_mul(12)]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(points),
+            crate::word_as(source),
+            crate::word_as(count.wrapping_mul(12))
+        )
+    );
     let source = colour_at(e, colours_array, 0);
-    e.call(MEMCPY, &args![colours, source, count.wrapping_shl(4)]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(colours),
+            crate::word_as(source),
+            crate::word_as(count.wrapping_shl(4))
+        )
+    );
     let source = typed_call!(
         FAMILY,
         0x006a_62f0,
         byte_array_at(e, Ptr::new(flags_array), 0)
     );
-    e.call(MEMCPY, &args![flags, source, count]);
-    let memory = e.call(NI_ALLOC, &args![0xc4u32]).u32();
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(flags),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
+    );
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xc4u32)
+    );
     if memory == 0 {
         return 0;
     }
@@ -1364,38 +1551,83 @@ pub fn add_draw_only_nav_meshes(e: &mut Engine, this: Ptr<NavMeshRender>, cell: 
 
 /// The body of `AddDrawOnlyNavMeshes` after the null check, on the locals block `frame`.
 fn add_cell_nodes(e: &mut Engine, this: u32, cell: u32, update: bool, frame: u32) {
-    let nav_meshes = e.call(CELL_NAV_MESH_ARRAY, &args![cell]).u32();
+    let nav_meshes = typed_call!(
+        crate::multibound::FAMILY,
+        0x0070_ec90,
+        crate::multibound::getters::word_at_64(e, crate::word_as(cell))
+    );
     if nav_meshes == 0 {
         return;
     }
-    let mesh_count = e.call(NAV_MESH_ARRAY_COUNT, &args![nav_meshes]).u32();
+    let mesh_count = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0062_0b80,
+        crate::dispatch::scene::word_8(e, crate::word_as(nav_meshes))
+    );
     pointer_construct(e, frame + F_NODE, 0);
     let cell_map = this + NAV_MESH_CELL_MAP;
-    if e.call(NI_T_MAP_GET_AT, &args![cell_map, cell, frame + F_NODE])
-        .bool()
-    {
+    if typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_62d0,
+        crate::pathing::ni_pointer_map::map_get(
+            e,
+            crate::word_as(cell_map),
+            crate::word_as(cell),
+            crate::word_as(frame + F_NODE)
+        )
+    ) {
         pointer_destroy(e, frame + F_NODE);
         return;
     }
-    let memory = e.call(NI_ALLOC, &args![0xacu32]).u32();
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xacu32)
+    );
     let node = if memory == 0 {
         0
     } else {
-        e.call(
-            NI_NODE_CONSTRUCT,
-            &args![memory, mesh_count.wrapping_shl(1)],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_ecb0,
+            crate::scene::node::node_new(
+                e,
+                crate::word_as(memory),
+                crate::word_as(mesh_count.wrapping_shl(1))
+            )
         )
-        .u32()
+        .addr()
     };
     pointer_assign(e, frame + F_NODE, node);
     let root = deref(e, ROOT_DRAW_NODE);
     let new_node = deref(e, frame + F_NODE);
     e.vcall(root, SLOT_ATTACH_CHILD, &args![new_node, 1u32]);
-    e.call(NI_POINTER_COPY, &args![frame + F_NODE_COPY, frame + F_NODE]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0055_9a40,
+        crate::scene::helpers::pointer_copy(
+            e,
+            crate::word_as(frame + F_NODE_COPY),
+            crate::word_as(frame + F_NODE)
+        )
+    );
     let copy = e.mem.u32(frame + F_NODE_COPY);
-    e.call(NI_T_MAP_SET_AT, &args![cell_map, cell, copy]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_6920,
+        crate::pathing::obstacle_maps::reference_map_set_at(
+            e,
+            crate::word_as(cell_map),
+            crate::word_as(cell),
+            crate::word_as(copy)
+        )
+    );
 
-    e.call(NAV_MESH_POINTER_CONSTRUCT, &args![frame + F_MESH]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_fb00,
+        crate::extra_data::arrays::navmesh_ptr_null(e, crate::word_as(frame + F_MESH))
+    );
     for index in 0..mesh_count {
         let made = e
             .call(
@@ -1403,16 +1635,36 @@ fn add_cell_nodes(e: &mut Engine, this: u32, cell: u32, update: bool, frame: u32
                 &args![nav_meshes, frame + F_MESH_TEMP, index],
             )
             .u32();
-        e.call(NAV_MESH_POINTER_ASSIGN, &args![frame + F_MESH, made]);
-        e.call(NAV_MESH_POINTER_DESTROY, &args![frame + F_MESH_TEMP]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_f4c0,
+            crate::extra_data::arrays::element_assign(
+                e,
+                crate::word_as(frame + F_MESH),
+                crate::word_as(made)
+            )
+        );
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_fa40,
+            crate::extra_data::arrays::navmesh_ptr_drop(e, crate::word_as(frame + F_MESH_TEMP))
+        );
         draw_nav_mesh(e, this, frame);
     }
     if update {
         update_root(e, frame + F_UPDATE);
         let root = deref(e, ROOT_DRAW_NODE);
-        e.call(NI_AV_OBJECT_UPDATE_PROPERTIES, &args![root]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_a040,
+            crate::scene::properties::update_properties(e, crate::word_as(root))
+        );
     }
-    e.call(NAV_MESH_POINTER_DESTROY, &args![frame + F_MESH]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_fa40,
+        crate::extra_data::arrays::navmesh_ptr_drop(e, crate::word_as(frame + F_MESH))
+    );
     pointer_destroy(e, frame + F_NODE);
 }
 
@@ -1575,9 +1827,15 @@ fn draw_triangle(
         );
         if style != 0 {
             let new_size = build.a_count + 3;
-            e.call(
-                POINT_ARRAY_SET_SIZE,
-                &args![frame + F_POINTS_A, new_size, 1u32],
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0069_cea0,
+                crate::pathing::navmesh_bounds::vertex_array_set_size(
+                    e,
+                    crate::word_as(frame + F_POINTS_A),
+                    crate::word_as(new_size),
+                    1u8
+                )
             );
             typed_call!(
                 FAMILY,
@@ -1683,7 +1941,15 @@ fn add_connection_line(
     let (this, frame) = (build.this, build.frame);
     let mesh_slot = frame + F_MESH;
     let other_mesh_slot = frame + F_OTHER_MESH;
-    e.call(NAV_MESH_POINTER_COPY, &args![other_mesh_slot, mesh_slot]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_fa20,
+        crate::extra_data::arrays::navmesh_ptr_copy_new(
+            e,
+            crate::word_as(other_mesh_slot),
+            crate::word_as(mesh_slot)
+        )
+    );
     let mut other_triangle = 0u32;
     let mut back_edge: Option<u32> = None;
     if edge_flag {
@@ -1748,7 +2014,14 @@ fn add_connection_line(
                         )
                     );
                     if back_info != 0 {
-                        e.call(NAV_MESH_POINTER_CONSTRUCT, &args![frame + F_BACK_EDGE_MESH]);
+                        typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0042_fb00,
+                            crate::extra_data::arrays::navmesh_ptr_null(
+                                e,
+                                crate::word_as(frame + F_BACK_EDGE_MESH)
+                            )
+                        );
                         let back_target = e.mem.u32(back_info + 4);
                         typed_call!(
                             FAMILY,
@@ -1769,7 +2042,14 @@ fn add_connection_line(
                         if same && u32::from(e.mem.u16(back_info + 8)) == triangle_index {
                             back_edge = Some(other_edge);
                         }
-                        e.call(NAV_MESH_POINTER_DESTROY, &args![frame + F_BACK_EDGE_MESH]);
+                        typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0042_fa40,
+                            crate::extra_data::arrays::navmesh_ptr_drop(
+                                e,
+                                crate::word_as(frame + F_BACK_EDGE_MESH)
+                            )
+                        );
                     }
                 }
             }
@@ -1879,7 +2159,11 @@ fn add_connection_line(
         copy_colour(e, target, style_colour(this, STYLE_CONNECTION_END));
         build.c_count += 2;
     }
-    e.call(NAV_MESH_POINTER_DESTROY, &args![other_mesh_slot]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_fa40,
+        crate::extra_data::arrays::navmesh_ptr_drop(e, crate::word_as(other_mesh_slot))
+    );
 }
 
 /// The border edge of a triangle (no neighbour): both ends of the line get the colour of the
@@ -1958,7 +2242,11 @@ fn add_cover_boxes(e: &mut Engine, build: &mut Build, next_b: u32, kind: u32) {
             Ptr::new(end)
         )
     );
-    e.call(NI_POINT3_NORMALISE, &args![frame + F_DIRECTION]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_0c10,
+        crate::dispatch::math::normalize(e, crate::word_as(frame + F_DIRECTION))
+    );
     let step = e.global::<f32>(COVER_STEP);
     typed_call!(
         FAMILY,
@@ -2101,10 +2389,32 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
     let points = new_array_with_constructor(e, a_count, 12, NI_POINT3_CONSTRUCT);
     let colours = new_array_with_constructor(e, a_count, 16, NI_COLOR_A_DEFAULT_CONSTRUCT);
     let source = point_at(e, frame + F_POINTS_A, 0);
-    e.call(MEMCPY, &args![points, source, a_count.wrapping_mul(12)]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(points),
+            crate::word_as(source),
+            crate::word_as(a_count.wrapping_mul(12))
+        )
+    );
     let source = colour_at(e, frame + F_COLOURS_A, 0);
-    e.call(MEMCPY, &args![colours, source, a_count.wrapping_shl(4)]);
-    let memory = e.call(NI_ALLOC, &args![0xc4u32]).u32();
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(colours),
+            crate::word_as(source),
+            crate::word_as(a_count.wrapping_shl(4))
+        )
+    );
+    let memory = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xc4u32)
+    );
     let shape = if memory == 0 {
         0
     } else {
@@ -2177,7 +2487,11 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
             )
             .u32();
         pointer_construct(e, frame + F_SPHERE, made);
-        let memory = e.call(NI_ALLOC, &args![0x1cu32]).u32();
+        let memory = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x1cu32)
+        );
         let alpha_property = if memory == 0 {
             0
         } else {
@@ -2194,7 +2508,15 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
             leaf::same_word(e, Ptr::<()>::new(sphere))
         );
         let target = deref(e, frame + F_SPHERE);
-        e.call(NI_AV_OBJECT_SET_TRANSLATE, &args![target, position]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0044_0460,
+            crate::animation::bone::set_translate(
+                e,
+                crate::word_as(target),
+                crate::word_as(position)
+            )
+        );
         let node = deref(e, node_slot);
         let child = deref(e, frame + F_SPHERE);
         attach_child(e, node, child);
@@ -2234,7 +2556,11 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
         0x006a_67d0,
         byte_array_dtor(e, Ptr::new(frame + F_FLAGS_C))
     );
-    e.call(POINT_ARRAY_DESTRUCTOR, &args![frame + F_POINTS_C]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0049_f1f0,
+        crate::scene::containers::point_array_destruct(e, crate::word_as(frame + F_POINTS_C))
+    );
     typed_call!(
         FAMILY,
         0x006a_6640,
@@ -2245,13 +2571,21 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
         0x006a_67d0,
         byte_array_dtor(e, Ptr::new(frame + F_FLAGS_B))
     );
-    e.call(POINT_ARRAY_DESTRUCTOR, &args![frame + F_POINTS_B]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0049_f1f0,
+        crate::scene::containers::point_array_destruct(e, crate::word_as(frame + F_POINTS_B))
+    );
     typed_call!(
         FAMILY,
         0x006a_6640,
         colour_array_dtor(e, Ptr::new(frame + F_COLOURS_A))
     );
-    e.call(POINT_ARRAY_DESTRUCTOR, &args![frame + F_POINTS_A]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0049_f1f0,
+        crate::scene::containers::point_array_destruct(e, crate::word_as(frame + F_POINTS_A))
+    );
 }
 
 /// This unit's typed functions, by exe address.

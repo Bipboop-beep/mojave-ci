@@ -175,8 +175,16 @@ pub fn construct(e: &mut Engine, this: Ptr, add_to_lists: u8) -> Ptr {
     set_vtables(e, actor);
     e.call(0x0093_7000, &args![actor.wrapping_add(0xd0)]);
     e.call(0x0093_7000, &args![actor.wrapping_add(0xe0)]);
-    e.call(0x0096_a2d0, &args![actor.wrapping_add(0xf4)]);
-    e.call(0x0096_a2d0, &args![actor.wrapping_add(0xfc)]);
+    typed_call!(
+        FAMILY,
+        0x0096_a2d0,
+        super::playercharacter_p4::fn_0096a2d0(e, crate::word_as(actor.wrapping_add(0xf4)))
+    );
+    typed_call!(
+        FAMILY,
+        0x0096_a2d0,
+        super::playercharacter_p4::fn_0096a2d0(e, crate::word_as(actor.wrapping_add(0xfc)))
+    );
     typed_call!(
         leaf::FAMILY,
         0x0068_15c0,
@@ -222,9 +230,18 @@ pub fn init_fields(e: &mut Engine, this: Ptr, add_to_lists: u8) {
                 process_lists::add_to_temp_change_list(e, Ptr::new(PROCESS_LISTS), actor)
             );
         } else {
-            e.call(
+            typed_call!(
+                FAMILY,
                 0x0096_d450,
-                &args![PROCESS_LISTS, actor, 3u32, 0u32, 0u32, 0u32],
+                super::process_lists::add_reference(
+                    e,
+                    crate::word_as(PROCESS_LISTS),
+                    crate::word_as(actor),
+                    3u32,
+                    0u32,
+                    0u32,
+                    0u32
+                )
             );
         }
     }
@@ -366,7 +383,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     if e.call(0x00ad_8ce0, &args![handle]).u8() != 0 {
         e.call(0x00ad_8d10, &args![handle]);
     }
-    e.call(0x0083_5980, &args![actor]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x0083_5980,
+        crate::audio::radio::fallout_radio_disable_npc_radio(e, crate::word_as(actor))
+    );
     delete_at(e, actor.wrapping_add(TARGET_ARRAY));
     delete_at(e, actor.wrapping_add(MEMBER_ARRAY));
     let jip_answer = if e.jip_patches() & jip_patches::NPC_PERKS != 0 {
@@ -386,15 +407,39 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         let player = e.mem.u32(PLAYER);
         e.call(0x0093_a660, &args![player, actor]);
         let player = e.mem.u32(PLAYER);
-        e.call(0x0096_7350, &args![player, actor]);
-        e.call(0x0096_e6f0, &args![PROCESS_LISTS, actor]);
+        typed_call!(
+            FAMILY,
+            0x0096_7350,
+            super::playercharacter_p3::player_character_remove_perceived_actor(
+                e,
+                crate::word_as(player),
+                crate::word_as(actor)
+            )
+        );
+        typed_call!(
+            FAMILY,
+            0x0096_e6f0,
+            super::process_lists::remove_actor_close_to_player(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(actor)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0087_fd20,
             actor_core_values::clear_disposition_modifiers(e, Ptr::new(actor))
         );
         e.call(0x0090_6050, &args![LIP_SYNC_MANAGER, actor]);
-        e.call(0x0097_8660, &args![PROCESS_LISTS, actor]);
+        typed_call!(
+            FAMILY,
+            0x0097_8660,
+            super::process_lists::fn_00978660(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(actor)
+            )
+        );
         let object = e.mem.u32(SHUTDOWN_OBJECT);
         if typed_call!(
             extra_data::FAMILY,
@@ -404,7 +449,15 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         {
             forget(e, this);
         }
-        e.call(0x0096_f400, &args![PROCESS_LISTS, actor]);
+        typed_call!(
+            FAMILY,
+            0x0096_f400,
+            super::process_lists::remove_actor_from_temp_change_list(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(actor)
+            )
+        );
         if e.mem.u8(actor.wrapping_add(IN_COMBAT)) != 0 {
             e.call(0x008a_06c0, &args![actor, 0u32]);
         }
@@ -441,7 +494,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     e.call(0x0093_7030, &args![actor.wrapping_add(0xe0)]);
     e.call(0x0093_7030, &args![actor.wrapping_add(0xd0)]);
     e.call(0x0082_2a80, &args![actor.wrapping_add(0x94)]);
-    e.call(0x0081_53b0, &args![actor.wrapping_add(0x88)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_53b0,
+        crate::magic::magic_caster::fn_008153b0(e, crate::word_as(actor.wrapping_add(0x88)))
+    );
     typed_call!(
         FAMILY,
         0x0092_ec40,
@@ -458,7 +515,11 @@ fn forget(e: &mut Engine, this: Ptr) {
         0x0082_4970,
         magic::magic_target::dispel_all(e, Ptr::new(actor.wrapping_add(0x94)))
     );
-    e.call(0x0066_e100, &args![actor]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0066_e100,
+        crate::forms::actorcause::actor_cause_clear_actor(e, crate::word_as(actor))
+    );
     typed_call!(
         FAMILY,
         0x0092_ed60,
@@ -479,7 +540,11 @@ fn forget(e: &mut Engine, this: Ptr) {
         0x0096_f600,
         process::forget::null_out_target_ref(e, Ptr::new(PROCESS_LISTS), actor, 1)
     );
-    e.call(0x0097_5320, &args![PROCESS_LISTS, actor]);
+    typed_call!(
+        FAMILY,
+        0x0097_5320,
+        super::process_lists::fn_00975320(e, crate::word_as(PROCESS_LISTS), crate::word_as(actor))
+    );
     if process_of(e, actor) == 0 {
         return;
     }
@@ -640,7 +705,11 @@ pub fn create_ragdoll_instance(
         forms::object::model_path(e, form, actor)
     );
     let form = form_at_20(e, actor);
-    let lod = e.call(0x0045_c6b0, &args![form]).u32();
+    let lod = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_c6b0,
+        crate::cell_refs::tes_p2::fn_0045c6b0(e, crate::word_as(form))
+    );
     let loader = e.mem.u32(MODEL_LOADER);
     let loaded = e
         .call(
@@ -758,8 +827,20 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     let bit_set = frame.wrapping_add(BIT_SET);
     let array = frame.wrapping_add(FOOT_ARRAY);
     let array_word = frame.wrapping_add(ARRAY_WORD);
-    e.call(0x0096_a2d0, &args![bit_set]);
-    e.call(0x005e_5320, &args![node, bit_set]);
+    typed_call!(
+        FAMILY,
+        0x0096_a2d0,
+        super::playercharacter_p4::fn_0096a2d0(e, crate::word_as(bit_set))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_5320,
+        crate::forms::bgsbodypartdata::fn_005e5320(
+            e,
+            crate::word_as(node),
+            crate::word_as(bit_set)
+        )
+    );
     e.call(0x005e_ede0, &args![array]);
     let mut look_done = false;
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, bit_set)) {
@@ -780,7 +861,11 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             let part = e.call(0x0063_d040, &args![current]).u32();
             let controller = ragdoll(e, actor);
             e.call(0x00c7_de60, &args![controller, part]);
-            let degrees = e.call(0x0051_b860, &args![current]).f64();
+            let degrees = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0051_b860,
+                crate::forms::fallout_shared::float_70(e, crate::word_as(current))
+            ));
             let factor = f64::from_bits(e.mem.u64(DEGREES_TO_RADIANS));
             let radians = x87_store32(x87_mul(degrees, factor));
             let controller = ragdoll(e, actor);
@@ -1280,7 +1365,12 @@ fn add_default_entry(e: &mut Engine, actor: u32, node: u32, entry: u32) {
                     0x0041_8800,
                     extra_data::access::script(e, extra)
                 );
-                let locals = e.call(0x005a_bf60, &args![attached]).u32();
+                let locals = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_bf60,
+                    crate::scripts::tesscript::fn_005abf60(e, crate::word_as(attached))
+                )
+                .addr();
                 typed_call!(
                     extra_data::FAMILY,
                     0x0041_9f80,

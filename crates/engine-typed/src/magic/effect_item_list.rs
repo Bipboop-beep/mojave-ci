@@ -76,9 +76,6 @@ const EFFECT_ITEM_SIZE: u32 = 0x24;
 /// The size of `BuildMenuString`'s line buffer as its formatting calls give it.
 const LINE_SIZE: u32 = 0x80;
 
-/// The list's constructor (`BSSimpleList`, thiscall), its append (thiscall, the address of the
-/// item) and the removal of its first node (thiscall).
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_REMOVE_FIRST: u32 = 0x0063_f7b0;
 /// Thiscall on a list: the number of its nodes holding an item.
@@ -144,8 +141,6 @@ const EFFECT_ITEM_SAVE: u32 = 0x0040_40b0;
 const PLAYER_RADIATION_RESISTANCE_MULT: u32 = 0x008c_4330;
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl: entry point, actor, address of the float).
 pub(super) const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-/// `ActorValue::GetActorValueAbbreviation` (cdecl).
-const ACTOR_VALUE_ABBREVIATION: u32 = 0x0066_eb00;
 /// The player, and the effect item `Load` made last (its conditions follow it).
 pub(super) const PLAYER: u32 = 0x011d_ea3c;
 const CURRENT_EFFECT_ITEM: u32 = 0x011c_33d4;
@@ -267,7 +262,14 @@ pub fn magic_item_new(e: &mut Engine, this: Ptr) -> Ptr {
 /// The `EffectItemList` constructor: the list (`+4`, `0096a2d0`), the vtable, a hostile count of 0.
 /// Answers `this`.
 pub fn new(e: &mut Engine, this: Ptr<EffectItemList>) -> Ptr<EffectItemList> {
-    e.call(LIST_CONSTRUCT, &args![this.at(EffectItemList::effects)]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(this.at(EffectItemList::effects))
+        )
+    );
     e.set(this, EffectItemList::vtable, EFFECT_ITEM_LIST_VTABLE);
     e.set(this, EffectItemList::hostile_count, 0);
     this
@@ -455,7 +457,11 @@ pub fn effect_score(
         let item = cursor_item(e, cursor);
         if item != 0 {
             let setting = item_setting(e, item);
-            if e.call(SETTING_ARCHETYPE, &args![setting]).u32() == archetype
+            if engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0081_0fd0,
+                crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(setting))
+            ) == archetype
                 && (actor_value == ANY_ACTOR_VALUE
                     || !e.call(SETTING_HAS_ACTOR_VALUE, &args![setting]).bool()
                     || e.call(SETTING_ACTOR_VALUE, &args![setting]).u32() == actor_value)
@@ -709,7 +715,11 @@ pub fn cost(e: &mut Engine, this: Ptr<EffectItemList>, actor: u32) -> f32 {
 // Typed from 004064b0
 /// Whether an effect setting's archetype (`00810fd0`) has a flag of `0x7c` in the `00403c80` table.
 pub fn archetype_flagged(e: &mut Engine, this: Ptr) -> bool {
-    let archetype = e.call(SETTING_ARCHETYPE, &args![this]).u32();
+    let archetype = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_0fd0,
+        crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(this))
+    );
     e.call(ARCHETYPE_HAS_FLAG, &args![archetype, ARCHETYPE_FLAGS])
         .bool()
 }
@@ -1075,7 +1085,14 @@ fn write_effect_line(
         );
     }
     if entry_word(e, node, EffectItemData::duration.off) == 0 {
-        let abbreviation = e.call(ACTOR_VALUE_ABBREVIATION, &args![actor_value]).u32();
+        let abbreviation = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0066_eb00,
+            crate::forms::actorvalue::actor_value_get_actor_value_abbreviation(
+                e,
+                crate::word_as(actor_value)
+            )
+        );
         e.call(
             BUFFER_FORMAT,
             &args![line, LINE_SIZE, VALUE_FORMAT, abbreviation, magnitude],
@@ -1098,7 +1115,14 @@ fn write_effect_line(
                     f32::from_bits(x87_quiet_bits(duration))
                 )
             ) as u32;
-            let abbreviation = e.call(ACTOR_VALUE_ABBREVIATION, &args![actor_value]).u32();
+            let abbreviation = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0066_eb00,
+                crate::forms::actorvalue::actor_value_get_actor_value_abbreviation(
+                    e,
+                    crate::word_as(actor_value)
+                )
+            );
             e.call(
                 BUFFER_FORMAT,
                 &args![
@@ -1112,7 +1136,14 @@ fn write_effect_line(
                 ],
             );
         } else {
-            let abbreviation = e.call(ACTOR_VALUE_ABBREVIATION, &args![actor_value]).u32();
+            let abbreviation = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0066_eb00,
+                crate::forms::actorvalue::actor_value_get_actor_value_abbreviation(
+                    e,
+                    crate::word_as(actor_value)
+                )
+            );
             e.call(
                 BUFFER_FORMAT,
                 &args![

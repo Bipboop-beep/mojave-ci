@@ -26,16 +26,12 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 const BODY_PART_VTABLE: u32 = 0x0104_5404;
 /// Calls slot 4 of the two models (+0x2C, +0x44) (`(part)`).
 const CLEAR_MODELS: u32 = 0x005e_3d50;
-/// `TESModelPSA`'s destructor (`(model)`).
-const MODEL_PSA_DESTRUCT: u32 = 0x0051_b950;
 /// `TESModel`'s destructor (`(model)`).
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
 /// `BSStringT<char>`'s destructor (`(string)`).
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 /// `BSStringT<char>`'s setter `(string, text, 0)`.
 const STRING_SET: u32 = 0x0040_37f0;
-/// Byte-swaps the word at a pointer (cdecl `(pointer, flag)`; the flag byte is not read).
-const BYTE_SWAP: u32 = 0x0040_1080;
 
 /// `TESFile::GetTESChunk` (Xbox PDB): the current chunk's tag.
 const CHUNK_TAG: u32 = 0x0047_26b0;
@@ -47,8 +43,6 @@ const CHUNK_DATA: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// Whether the file's byte order is swapped (the byte at +0x299).
 const IS_BYTE_SWAPPED: u32 = 0x0040_1680;
-/// The file's form version (the 16-bit word at +0x254).
-const FORM_VERSION: u32 = 0x0040_3570;
 /// `TESModel::LoadModelChunk` (Xbox PDB, cdecl `(model, file)`).
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModel::LoadModelTextureChunk` (Xbox PDB, cdecl `(model, file)`).
@@ -62,17 +56,11 @@ const ZERO: u32 = 0x0101_2060;
 /// The `float` a zero debris scale is replaced with.
 const DEFAULT_DEBRIS_SCALE: u32 = 0x0101_e2bc;
 
-/// The model's path (`0048cee0` on a `TESModel`).
-const MODEL_PATH: u32 = 0x0048_cee0;
 /// The model loader (the pointer at `011c3b3c`) and its queueing call
 /// `(loader, model, a, b, 1, 1, 0, 0)`.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const QUEUE_MODEL: u32 = 0x0044_3d30;
 
-/// The node's child count (`(node)`).
-const CHILD_COUNT: u32 = 0x0043_b480;
-/// The node's child `index` (`(node, index)`).
-const CHILD_AT: u32 = 0x0043_b4a0;
 /// The first word of a geometry (its skin instance).
 const SKIN_INSTANCE: u32 = 0x0043_fad0;
 /// Cast to `BSDismemberSkinInstance` (cdecl `(rtti, object)`, null for a null object).
@@ -139,7 +127,11 @@ pub fn fn_005e3c60(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, BODY_PART_VTABLE);
     e.call(CLEAR_MODELS, &args![this]);
-    e.call(MODEL_PSA_DESTRUCT, &args![base + 0x44]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0051_b950,
+        crate::forms::fallout_shared::destroy_member_30(e, crate::word_as(base + 0x44))
+    );
     e.call(MODEL_DESTRUCT, &args![base + 0x2c]);
     for offset in [0x24, 0x1c, 0x14, 0xc, 4] {
         e.call(STRING_DESTRUCT, &args![base + offset]);
@@ -147,13 +139,17 @@ pub fn fn_005e3c60(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 005e3fe0
-/// Byte-swaps the `PART_DATA` floats (`00401080` on each, with a zero byte): `fDamageMult`,
-/// `fTrackingMaxAngle`, `fExplosionGenericDebrisScale`, `fDismemberGenericDebrisScale`, the six
-/// floats of `kGoreTranslate` and `kGoreRotate` (+0x2C to +0x40) and
-/// `fExplosionSpecialDebrisScale`.
 pub fn fn_005e3fe0(e: &mut Engine, this: Ptr) {
     for offset in PART_DATA_SWAPPED {
-        e.call(BYTE_SWAP, &args![this.addr() + offset, 0u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1080,
+            crate::crt::game_wrappers::swap_word_in_place(
+                e,
+                crate::word_as(this.addr() + offset),
+                0u32
+            )
+        );
     }
 }
 
@@ -182,7 +178,11 @@ fn chunk_tag(e: &mut Engine, file: Ptr) -> u32 {
 }
 
 fn form_version(e: &mut Engine, file: Ptr) -> u32 {
-    e.call(FORM_VERSION, &args![file]).u32() & 0xffff
+    u32::from(typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3570,
+        crate::magic::alchemy_item::form_version(e, crate::word_as(file))
+    )) & 0xffff
 }
 
 // Typed from 005e4100
@@ -313,15 +313,16 @@ fn load_chunks(e: &mut Engine, base: u32, file: Ptr, buffers: &mut Vec<u32>) -> 
 }
 
 // Typed from 005e45e0
-/// `BGSBodyPart::QueueFiles` (Xbox PDB): queues the `ExplosionSpecialDebris` model with the model
-/// loader (`00443d30` on the loader at `011c3b3c`, `(model, a, b, 1, 1, 0, 0)`) when it has a
-/// path, then passes `(a, b)` to slot 0x10 of the embedded object at +0x18 of the generic debris
-/// forms and impact data sets and at +0x64 of the explosions of `Data`, each when set.
 pub fn bgs_body_part_queue_files(e: &mut Engine, this: Ptr, a: u32, b: u32) {
     let base = this.addr();
-    if e.call(MODEL_PATH, &args![base + EXPLOSION_SPECIAL_DEBRIS])
-        .u32()
-        != 0
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cee0,
+        crate::forms::component_parts::string_part_length(
+            e,
+            crate::word_as(base + EXPLOSION_SPECIAL_DEBRIS)
+        )
+    ) != 0
     {
         let loader: u32 = e.global(MODEL_LOADER);
         e.call(
@@ -357,8 +358,19 @@ fn set_limb(e: &mut Engine, part: u32, object: Ptr, part_enabled: u8, cap_enable
     if e.vcall(object.addr(), 0xc, &args![]).u32() != 0 {
         let node = e.vcall(object.addr(), 0xc, &args![]).u32();
         let mut index = 0u32;
-        while index < e.call(CHILD_COUNT, &args![node]).u32() {
-            let child = e.call(CHILD_AT, &args![node, index]).u32();
+        while index
+            < u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b480,
+                crate::dispatch::scene::child_count(e, crate::word_as(node))
+            ))
+        {
+            let child = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b4a0,
+                crate::dispatch::scene::child(e, crate::word_as(node), crate::word_as(index))
+            )
+            .addr();
             set_limb(e, part, Ptr::new(child), part_enabled, cap_enabled);
             index += 1;
         }
@@ -391,17 +403,11 @@ fn set_limb(e: &mut Engine, part: u32, object: Ptr, part_enabled: u8, cap_enable
 }
 
 // Typed from 005e4730
-/// `BGSBodyPart::HideLimb` (Xbox PDB, cdecl `(part, object)`): through `object` and its
-/// descendants, disables partition `part` and enables its cap `part + 200` on every dismember
-/// skin instance.
 pub fn bgs_body_part_hide_limb(e: &mut Engine, part: u32, object: Ptr) {
     set_limb(e, part, object, 0, 1);
 }
 
 // Typed from 005e4890
-/// `BGSBodyPart::UnhideLimb` (Xbox PDB, cdecl `(part, object)`): through `object` and its
-/// descendants, enables partition `part` and disables its cap `part + 200` on every dismember
-/// skin instance.
 pub fn bgs_body_part_unhide_limb(e: &mut Engine, part: u32, object: Ptr) {
     set_limb(e, part, object, 1, 0);
 }
@@ -412,7 +418,11 @@ pub fn bgs_body_part_unhide_limb(e: &mut Engine, part: u32, object: Ptr) {
 pub fn bgs_body_part_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x005e_3c60, fn_005e3c60(e, this));
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

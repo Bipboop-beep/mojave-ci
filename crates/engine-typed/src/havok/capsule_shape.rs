@@ -14,6 +14,9 @@
 //! where the exe stores to memory; the SSE code runs in `f32`; `RSQRTSS` is the host CPU's
 //! estimate ([`engine_core::x87::rsqrt_estimate`]).
 
+use super::blend_controller::enter_scope;
+use super::blend_controller::leave_scope;
+use super::breakable_constraint::store_text;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{rsqrt_estimate, x87_quiet, x87_quiet_bits};
 use engine_core::{args, layout, typed_call, Engine};
@@ -24,24 +27,14 @@ use super::FAMILY;
 /// 0x10-byte serializable part (`00c87c30`).
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
-/// `bhkConvexShape` base functions (engine map names): destructor (`00c9fb00`), `CopyCinfo`
-/// (`00c9fb70`), `LoadBinary` (`00c9fbc0`) and `GetViewerStrings` (`00c9fc50`).
-const CONVEX_DESTRUCT: u32 = 0x00c9_fb00;
-const CONVEX_COPY_CINFO: u32 = 0x00c9_fb70;
-const CONVEX_LOAD_BINARY: u32 = 0x00c9_fbc0;
-const CONVEX_GET_VIEWER_STRINGS: u32 = 0x00c9_fc50;
 /// `bhkShape::CopyMembers` (engine map name, `00c84df0`).
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// `bhkSerializable::CloneCritLock` / `CloneCritUnlock` (engine map names).
 const CLONE_LOCK: u32 = 0x00c8_76f0;
 const CLONE_UNLOCK: u32 = 0x00c8_7700;
-/// `operator new` (`00aa13e0`, cdecl size).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 /// The memory manager (`011f6238`), allocating through `00aa3e40` (thiscall, size).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-/// The memory router (`00c85750`): its field `+0x10` is the allocator (virtual slot 4 allocates).
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
 /// Constructor of the Havok capsule (`00d22590`, thiscall on the new block, three stack words:
 /// the two end points and the radius).
 const HAVOK_CAPSULE_CONSTRUCT: u32 = 0x00d2_2590;
@@ -58,13 +51,9 @@ const ZERO_VECTOR: u32 = 0x0126_7e30;
 /// The Havok closest point on a line segment (`00d230e0`, cdecl: the point, the two end
 /// points, the result vector).
 const CLOSEST_POINT_ON_SEGMENT: u32 = 0x00d2_30e0;
-/// The CRT square root (`00ec6040`, argument in ST0).
-const X87_SQRT: u32 = 0x00ec_6040;
 /// `NiGetViewerString` (`00a7d330`, cdecl: name) and the string array's resize (`0096ad30`)
 /// and store (`0096ae90`).
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// Vtables of the chain of base classes the constructor steps through, ending in
 /// `bhkCapsuleShape`'s, and the object counters it raises.
 const BASE_VTABLE_A: u32 = 0x0103_0bf4;
@@ -87,9 +76,6 @@ const THREE: u32 = 0x0101_7718;
 const HALF: u32 = 0x0101_6248;
 /// The name the display geometry is built under (`"bhkCapsuleShape"`).
 const DISPLAY_NAME: u32 = 0x010c_3f3c;
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-
 // `hkpCapsuleShape` (Xbox PDB) offsets used here: `m_radius`, `m_vertexA`, `m_vertexB`.
 const HAVOK_RADIUS: u32 = 0x10;
 const HAVOK_VERTEX_A: u32 = 0x20;
@@ -172,33 +158,6 @@ fn normalized(e: &Engine, vector: Vec4) -> Vec4 {
     vector.map(|lane| inverse * lane)
 }
 
-/// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
-/// Stores the string pointer `text` in the string array: grows the array by its grow-by
-/// (`0096ad30`) when the size (`+0xa`) has reached the capacity (`+8`), then stores through
-/// `0096ae90` (array, index = the old size, address of the pointer).
-fn store_text(e: &mut Engine, array: u32, text: u32) {
-    let size = u32::from(e.mem.u16(array + 0xa));
-    if size >= u32::from(e.mem.u16(array + 8)) {
-        let grow_by = u32::from(e.mem.u16(array + 0xe));
-        e.call(STRING_ARRAY_SET_SIZE, &args![array, grow_by + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRING_ARRAY_SET_AT, &args![array, size, slot]);
-    });
-}
-
 /// Calls `CreateCinfo` (virtual `+0xb4`, with the address of a scratch bool) and answers the
 /// Cinfo.
 fn create_cinfo(e: &mut Engine, this: u32) -> u32 {
@@ -245,34 +204,39 @@ pub fn bhk_capsule_shape_destructor(e: &mut Engine, this: Ptr<BhkCapsuleShape>) 
     e.call(SERIALIZABLE_KILL, &args![this]);
     let count = e.mem.u32(CAPSULE_SHAPE_COUNT);
     e.mem.set_u32(CAPSULE_SHAPE_COUNT, count.wrapping_sub(1));
-    e.call(CONVEX_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_fb00,
+        crate::havok::convex_shape::bhk_convex_shape_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00caad60
-/// Stores the first three lanes of the vector at `vector` into the vector at `this + 0x10`
-/// (unconfirmed name; the fourth lane stays).
 pub fn fn_00caad60(e: &mut Engine, this: Ptr, vector: Ptr) {
     copy_words(e, vector.addr(), this.addr() + 0x10, 3);
 }
 
 // Typed from 00caad90
-/// `bhkCapsuleShape::bhkCapsuleShape()` (Xbox PDB): constructs the shape in place through its
-/// base classes. Answers `this`.
 pub fn bhk_capsule_shape_constructor(e: &mut Engine, this: Ptr<BhkCapsuleShape>) -> Ptr {
     construct(e, this.addr());
     this.cast()
 }
 
 // Typed from 00caade0
-/// `bhkCapsuleShape::CopyCinfo` (Xbox PDB), `(cinfo)`: the `bhkConvexShape` copy (`00c9fb70`),
-/// then the capsule's end points into the Cinfo's `m_vertexA` and `m_vertexB` (`004b4db0`; the
-/// shared zero vector `01267e30` when there is no Havok capsule).
 pub fn bhk_capsule_shape_copy_cinfo(
     e: &mut Engine,
     this: Ptr<BhkCapsuleShape>,
     cinfo: Ptr<HkCapsuleShapeCinfo>,
 ) {
-    e.call(CONVEX_COPY_CINFO, &args![this, cinfo]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_fb70,
+        crate::havok::convex_shape::bhk_convex_shape_copy_cinfo(
+            e,
+            crate::word_as(this),
+            crate::word_as(cinfo)
+        )
+    );
     let source = end_point_source(e, this.addr(), HAVOK_VERTEX_A);
     e.call(COPY_VECTOR, &args![cinfo.addr() + CINFO_VERTEX_A, source]);
     let source = end_point_source(e, this.addr(), HAVOK_VERTEX_B);
@@ -284,7 +248,11 @@ pub fn bhk_capsule_shape_copy_cinfo(
 /// constructs a `bhkCapsuleShape`. Answers the object, or 0 when the allocation failed. The
 /// exe's `FS:[0]` exception-unwinding frame is not modeled.
 pub fn bhk_capsule_shape_create_object(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block == 0 {
         return Ptr::new(0);
     }
@@ -293,10 +261,6 @@ pub fn bhk_capsule_shape_create_object(e: &mut Engine) -> Ptr {
 }
 
 // Typed from 00caaea0
-/// `bhkCapsuleShape::CopyMembers` (Xbox PDB), `(clone, process)`: takes the shape's Cinfo
-/// (`CreateCinfo`, virtual `+0xb4`) and, when the float at `process + 0x10` is not 1.0 (NaN
-/// included), multiplies the Cinfo's end points (`+0x10` .. `+0x2c`) and then its radius
-/// (`+4`) by it in place; then runs `bhkShape::CopyMembers` (`00c84df0`).
 pub fn bhk_capsule_shape_copy_members(
     e: &mut Engine,
     this: Ptr<BhkCapsuleShape>,
@@ -391,7 +355,11 @@ pub fn bhk_capsule_shape_init(
     radius: f32,
 ) {
     let scope = enter_scope(e);
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![0x40u32]).u32();
     e.mem.set_u16(block + 4, 0x40);
@@ -431,12 +399,24 @@ pub fn bhk_capsule_shape_build_display_geometry(
         e.mem.set_f32(base + 4, radius);
         store_vec(e, base + CINFO_VERTEX_A, [0.0; 4]);
         store_vec(e, base + CINFO_VERTEX_B, [1.0, 0.0, 0.0, 0.0]);
-        e.call(CONVEX_COPY_CINFO, &args![this, cinfo]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_fb70,
+            crate::havok::convex_shape::bhk_convex_shape_copy_cinfo(
+                e,
+                crate::word_as(this),
+                crate::word_as(cinfo)
+            )
+        );
         let source = end_point_source(e, this.addr(), HAVOK_VERTEX_A);
         e.call(COPY_VECTOR, &args![base + CINFO_VERTEX_A, source]);
         let source = end_point_source(e, this.addr(), HAVOK_VERTEX_B);
         e.call(COPY_VECTOR, &args![base + CINFO_VERTEX_B, source]);
-        let router = e.call(MEMORY_ROUTER, &args![]).u32();
+        let router = typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5750,
+            crate::havok::agents::memory_router(e)
+        );
         let allocator = e.mem.u32(router + 0x10);
         let block = e.vcall(allocator, 4, &args![0x90u32]).u32();
         e.mem.set_u16(block + 4, 0x90);
@@ -521,7 +501,11 @@ pub fn bhk_capsule_shape_get_closest_points(
         return false;
     }
     let (normal, distance) = if distance_squared > 0.0 {
-        let root = e.call(X87_SQRT, &args![f64::from(distance_squared)]).f64() as f32;
+        let root = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6040,
+            crate::crt::math::ci_sqrt(e, f64::from(distance_squared))
+        ) as f32;
         (normalized(e, difference), root)
     } else {
         // The centre is on the segment: the normal is perpendicular to the segment, built
@@ -646,7 +630,15 @@ pub fn bhk_capsule_shape_get_viewer_strings(
     strings: Ptr,
 ) {
     let scope = enter_scope(e);
-    e.call(CONVEX_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_fc50,
+        crate::havok::convex_shape::bhk_convex_shape_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let name = e.mem.u32(CAPSULE_SHAPE_RTTI);
     let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
     store_text(e, strings.addr(), text);
@@ -654,11 +646,16 @@ pub fn bhk_capsule_shape_get_viewer_strings(
 }
 
 // Typed from 00ccd330
-/// `bhkCapsuleShape::LoadBinary` (Xbox PDB), `(stream)`: the `bhkConvexShape` load
-/// (`00c9fbc0`), then, unless the byte at `stream + 0x1e5` is 1, byte-swaps the eight words of
-/// the Cinfo's end points (`+0x10` .. `+0x2c`).
 pub fn bhk_capsule_shape_load_binary(e: &mut Engine, this: Ptr<BhkCapsuleShape>, stream: Ptr) {
-    e.call(CONVEX_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_fbc0,
+        crate::havok::convex_shape::bhk_convex_shape_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     if e.mem.u8(stream.addr() + 0x1e5) != 1 {
         let cinfo = create_cinfo(e, this.addr());
         for offset in (0x10..=0x2c).step_by(4) {

@@ -86,40 +86,12 @@ const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_BGS_RAGDOLL: u32 = 0x0118_614c;
 const TYPE_BGS_BODY_PART_DATA: u32 = 0x0118_61bc;
 
-/// `operator new` (`cdecl`, size; `00401000`) and the release the deleting destructors call
-/// (`cdecl`, pointer; `00401030`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `memset` (`cdecl`: destination, value, count; `00403d30`).
-const MEMSET: u32 = 0x0040_3d30;
 /// `TESModel` destructor body (`thiscall`, `00489070`).
 const MODEL_DESTRUCTOR: u32 = 0x0048_9070;
-/// `TESForm::~TESForm` (Xbox PDB), `thiscall`.
-const FORM_DESTRUCTOR: u32 = 0x0048_3630;
-/// The `BGSBodyPart` scalar deleting destructor (`BGSBodyPart::~BGSBodyPart` in the engine map),
-/// `thiscall` (part, flags).
-const BODY_PART_DELETE: u32 = 0x005e_50c0;
 /// `BGSBodyPart` constructor (`thiscall`, `005e3af0`).
 const BODY_PART_CONSTRUCTOR: u32 = 0x005e_3af0;
-/// `BGSBodyPart::Load` (Xbox PDB), `thiscall` (part, file), `AL`.
-const BODY_PART_LOAD: u32 = 0x005e_4100;
 /// The body part's `InitItem` (`thiscall` (part, body part data); no name in the engine map).
 const BODY_PART_INIT_ITEM: u32 = 0x005e_3d80;
-/// `thiscall` on a body part: the address of a string the warning message prints as the part's
-/// name (`006838b0`).
-const BODY_PART_NAME: u32 = 0x0068_38b0;
-/// `thiscall` on a body part: the node name the limb functions look up (`007fa950`).
-const BODY_PART_NODE_NAME: u32 = 0x007f_a950;
-/// Bit 3 of the form flags (`AL`), `thiscall` (`004013e0`), and its setter (`thiscall` (form,
-/// value), `00484ab0`).
-const FORM_FLAG_8_TEST: u32 = 0x0040_13e0;
-const FORM_SET_FLAG_8: u32 = 0x0048_4ab0;
-/// `TESForm::GetFile` (Xbox PDB), `thiscall` (form, `-1`).
-const FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESForm::AddCompileIndex` (Xbox PDB), `cdecl` (pointer to the id, file).
-const FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// Form lookup by id (`cdecl`, one word; `004839c0`).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
 /// `__RTDynamicCast(object, 0, source type, target type, 0)`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The message function the loaders call (`cdecl`, format and words; its body returns 0 in this
@@ -134,8 +106,6 @@ const FORM_SET_EDITOR_ID_SLOT: u32 = 0x134;
 const FORM_LOAD_OBJECT_BOUND_SLOT: u32 = 0xe0;
 const FORM_SLOT_128: u32 = 0x128;
 const FORM_SET_ALTERED_SLOT: u32 = 0xc8;
-/// `TESForm::LoadForm` (Xbox PDB), `thiscall` (form, file).
-const FORM_LOAD_FORM: u32 = 0x0048_5110;
 /// `TESFile::GetTESForm` (Xbox PDB): the form type of the record being read.
 const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
 /// `TESFile::GetTESChunk` (Xbox PDB): the current chunk's code, 0 at the end.
@@ -159,17 +129,12 @@ const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// Finds a node by name under a root (`cdecl` (root, name), `004aae30`).
 const FIND_NODE: u32 = 0x004a_ae30;
-/// The parent of a node (`thiscall`, the word at `+0x18`; `009611e0`).
-const NODE_PARENT: u32 = 0x0096_11e0;
-/// `NiRTTI` cast (`cdecl` (rtti, object), null for a null object; `00653270`).
-const RTTI_CAST: u32 = 0x0065_3270;
 /// `thiscall` on an object: a pointer derived from it (`0043fad0`).
 const OBJECT_DERIVED_POINTER: u32 = 0x0043_fad0;
 /// The `index`-th child getters of the limb functions (`thiscall` (container, index), `0043b4a0`
 /// for hiding, `0045bc00` for showing) and the child count (`thiscall`, `0043b480`).
 const CHILD_AT_FOR_HIDE: u32 = 0x0043_b4a0;
 const CHILD_AT_FOR_SHOW: u32 = 0x0045_bc00;
-const CHILD_COUNT: u32 = 0x0043_b480;
 /// `BSDismemberSkinInstance::SetBodyPartEnabled` (Xbox PDB), `thiscall` (instance, part index as
 /// a 16-bit value, enabled byte); overridable, so called by address.
 const SET_BODY_PART_ENABLED: u32 = 0x005e_4810;
@@ -208,13 +173,25 @@ fn name_and_id(e: &mut Engine, this: Ptr) -> (u32, u32) {
 /// form's file first), look it up and cast it to `target`. Returns the moved id and the cast
 /// form.
 fn resolve_form(e: &mut Engine, this: Ptr, id: u32, target: u32) -> (u32, u32) {
-    let file = e.call(FORM_GET_FILE, &args![this, 0xffff_ffffu32]).u32();
+    let file = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4e60,
+        crate::forms::tesform::get_file(e, crate::word_as(this), crate::word_as(0xffff_ffffu32))
+    );
     let id = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), id);
-        e.call(FORM_ADD_COMPILE_INDEX, &args![slot, file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5d50,
+            crate::forms::tesform::add_compile_index(e, crate::word_as(slot), crate::word_as(file))
+        );
         e.mem.u32(slot.addr())
     });
-    let form = e.call(LOOKUP_FORM, &args![id]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(id))
+    );
     let cast = e
         .call(
             RT_DYNAMIC_CAST,
@@ -235,8 +212,16 @@ fn resolve_form(e: &mut Engine, this: Ptr, id: u32, target: u32) -> (u32, u32) {
 /// translated.
 pub fn fn_005e4af0(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x0048_3370, &args![this]);
-    e.call(0x0048_8f50, &args![base + MODEL]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3370,
+        crate::forms::tesform::construct(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8f50,
+        crate::forms::component_parts::model_construct(e, crate::word_as(base + MODEL))
+    );
     e.call(0x004f_9d90, &args![base + 0x30]);
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + MODEL, MODEL_VTABLE);
@@ -247,12 +232,14 @@ pub fn fn_005e4af0(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 005e4b90
-/// Scalar deleting destructor (vtable slot `0x10`): runs the destructor body (`005e4bc0`) and,
-/// when bit 0 of `flags` is set, frees the object. Returns `this`.
 pub fn fn_005e4b90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x005e_4bc0, fn_005e4bc0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -270,30 +257,40 @@ pub fn fn_005e4bc0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(object + 0x30, PRELOADABLE_VTABLE);
     typed_call!(FAMILY, 0x005e_4c70, fn_005e4c70(e, this));
     e.call(MODEL_DESTRUCTOR, &args![object + MODEL]);
-    e.call(FORM_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3630,
+        crate::forms::tesform::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005e4c40
-/// Vtable slot `0x14` (`InitializeData` in the Xbox PDB): zeroes the 15 body part pointers
-/// (`memset` of 0x3C bytes) and the ragdoll.
 pub fn fn_005e4c40(e: &mut Engine, this: Ptr) {
-    e.call(MEMSET, &args![this.addr() + PARTS, 0u32, 0x3cu32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(this.addr() + PARTS),
+            crate::word_as(0u32),
+            0x3cu32
+        )
+    );
     e.mem.set_u32(at(this.addr(), RAGDOLL), 0);
 }
 
 // Typed from 005e4c70
-/// Vtable slot `0x18` (`ClearData` in the Xbox PDB): deletes the body parts (`005e51b0`).
 pub fn fn_005e4c70(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x005e_51b0, fn_005e51b0(e, this));
 }
 
 // Typed from 005e4c90
-/// `BGSBodyPartData::InitItem` (Xbox PDB), vtable slot `0x88`: unless bit 3 of the form flags is
-/// set, runs each body part's `InitItem` (`005e3d80`, with this form), turns the ragdoll's form
-/// id into the form (cast to `BGSRagdoll`; a miss leaves null and logs the id) and marks the form
-/// initialized.
 pub fn bgs_body_part_data_init_item(e: &mut Engine, this: Ptr) {
-    if e.call(FORM_FLAG_8_TEST, &args![this]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     for index in 0..PART_COUNT {
@@ -311,7 +308,11 @@ pub fn bgs_body_part_data_init_item(e: &mut Engine, this: Ptr) {
             e.call(PRINT_MESSAGE, &args![MESSAGE_NO_RAGDOLL, id, name, form_id]);
         }
     }
-    e.call(FORM_SET_FLAG_8, &args![this, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_4ab0,
+        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
+    );
 }
 
 // Typed from 005e4d80
@@ -334,7 +335,11 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if e.call(FILE_GET_FORM_TYPE, &args![file]).u32() != FORM_TYPE_BODY_PART_DATA {
         return false;
     }
-    e.call(FORM_LOAD_FORM, &args![this, file]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_5110,
+        crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
+    );
     loop {
         let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
         if chunk == 0 {
@@ -343,18 +348,39 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         let mut recovering = false;
         match chunk {
             CHUNK_PNAM | CHUNK_BPNN | CHUNK_BPTN => {
-                let memory = e.call(OPERATOR_NEW, &args![0xb0u32]).u32();
+                let memory = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0xb0u32)
+                )
+                .addr();
                 let part = if memory != 0 {
                     e.call(BODY_PART_CONSTRUCTOR, &args![memory]).u32()
                 } else {
                     0
                 };
                 let warnings = e.call(THREAD_WARNING_COUNT, &[]).u32();
-                if !e.call(BODY_PART_LOAD, &args![part, file]).bool() {
+                if !typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_4100,
+                    crate::forms::bgsbodypart::bgs_body_part_load(
+                        e,
+                        crate::word_as(part),
+                        crate::word_as(file)
+                    )
+                ) {
                     let (name, id) = name_and_id(e, this);
                     e.call(PRINT_MESSAGE, &args![MESSAGE_LOAD_FAILED, name, id]);
                     if part != 0 {
-                        e.call(BODY_PART_DELETE, &args![part, 1u32]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_50c0,
+                            crate::forms::bgsbodypart::bgs_body_part_scalar_deleting_destructor(
+                                e,
+                                crate::word_as(part),
+                                1u32
+                            )
+                        );
                     }
                     return false;
                 }
@@ -366,7 +392,11 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 }
                 if e.call(THREAD_WARNING_COUNT, &[]).u32() != warnings {
                     let (name, id) = name_and_id(e, this);
-                    let part_name = e.call(BODY_PART_NAME, &args![part]).u32();
+                    let part_name = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0068_38b0,
+                        crate::dispatch::scene::collision_word(e, crate::word_as(part))
+                    );
                     e.call(
                         PRINT_MESSAGE,
                         &args![MESSAGE_PART_WARNINGS, part_name, name, id],
@@ -411,8 +441,6 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 }
 
 // Typed from 005e50f0
-/// `BGSBodyPartData::GetBodyPart` (Xbox PDB): the body part in slot `index` (0 to 14), null for
-/// any other index.
 pub fn bgs_body_part_data_get_body_part(e: &mut Engine, this: Ptr, index: i32) -> u32 {
     if index > -1 && index < PART_COUNT as i32 {
         e.mem.u32(part_slot(this, index as u32))
@@ -422,8 +450,6 @@ pub fn bgs_body_part_data_get_body_part(e: &mut Engine, this: Ptr, index: i32) -
 }
 
 // Typed from 005e5130
-/// `BGSBodyPartData::GetBodyPart_ov2` (Xbox PDB): the first body part whose signed byte at
-/// `+0x63` (`PART_DATA::cActorValue` in the Xbox PDB) equals `actor_value`, or null.
 pub fn bgs_body_part_data_get_body_part_ov2(e: &mut Engine, this: Ptr, actor_value: i32) -> u32 {
     for index in 0..PART_COUNT {
         let part = e.mem.u32(part_slot(this, index));
@@ -438,29 +464,30 @@ pub fn bgs_body_part_data_get_body_part_ov2(e: &mut Engine, this: Ptr, actor_val
 }
 
 // Typed from 005e5190
-/// The byte at `+0x63` of a `BGSBodyPart` (`PART_DATA::cActorValue` in the Xbox PDB; the rest of
-/// `EAX` is the object pointer's upper bytes, which callers do not read).
 pub fn fn_005e5190(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr() + 0x63)
 }
 
 // Typed from 005e51b0
-/// Deletes every body part (the part's deleting destructor `005e50c0` with 1) and clears the 15
-/// slots.
 pub fn fn_005e51b0(e: &mut Engine, this: Ptr) {
     for index in 0..PART_COUNT {
         let part = e.mem.u32(part_slot(this, index));
         if part != 0 {
-            e.call(BODY_PART_DELETE, &args![part, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005e_50c0,
+                crate::forms::bgsbodypart::bgs_body_part_scalar_deleting_destructor(
+                    e,
+                    crate::word_as(part),
+                    1u32
+                )
+            );
         }
         e.mem.set_u32(part_slot(this, index), 0);
     }
 }
 
 // Typed from 005e5220
-/// `BGSBodyPartData::AddBodyPart` (Xbox PDB): puts `part` in the slot its type byte names
-/// (`005e5300`). An index of 15 or more is logged and the part is not stored; a slot already in
-/// use is logged and its part deleted before the new one is stored. A null part does nothing.
 pub fn bgs_body_part_data_add_body_part(e: &mut Engine, this: Ptr, part: Ptr) {
     if part.is_null() {
         return;
@@ -473,7 +500,15 @@ pub fn bgs_body_part_data_add_body_part(e: &mut Engine, this: Ptr, part: Ptr) {
             e.call(PRINT_MESSAGE, &args![MESSAGE_INDEX_IN_USE, index, name, id]);
             let old = e.mem.u32(slot);
             if old != 0 {
-                e.call(BODY_PART_DELETE, &args![old, 1u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_50c0,
+                    crate::forms::bgsbodypart::bgs_body_part_scalar_deleting_destructor(
+                        e,
+                        crate::word_as(old),
+                        1u32
+                    )
+                );
             }
         }
         e.mem.set_u32(slot, part.addr());
@@ -484,14 +519,11 @@ pub fn bgs_body_part_data_add_body_part(e: &mut Engine, this: Ptr, part: Ptr) {
 }
 
 // Typed from 005e5300
-/// The byte at `+0x61` of a `BGSBodyPart` (`PART_DATA::cType` in the Xbox PDB), zero-extended.
 pub fn fn_005e5300(e: &mut Engine, this: Ptr) -> u32 {
     u32::from(e.mem.u8(this.addr() + 0x61))
 }
 
 // Typed from 005e5320
-/// Appends to `list` (`005ae3d0`, given the address of a local holding the part) every body part
-/// with flag `2` (`005e5380`). A null list does nothing.
 pub fn fn_005e5320(e: &mut Engine, this: Ptr, list: u32) {
     if list == 0 {
         return;
@@ -511,7 +543,6 @@ pub fn fn_005e5320(e: &mut Engine, this: Ptr, list: u32) {
 }
 
 // Typed from 005e5380
-/// Bit `2` of the byte at `+0x60` of a `BGSBodyPart` (`PART_DATA::cFlags` in the Xbox PDB).
 pub fn fn_005e5380(e: &mut Engine, this: Ptr) -> bool {
     e.mem.u8(this.addr() + 0x60) & 2 != 0
 }
@@ -532,7 +563,11 @@ pub fn bgs_body_part_data_generate_default_body_part_data(e: &mut Engine) {
         (0x1du32, DEFAULT_BODY_PART_DATA, DEFAULT_EDITOR_ID),
         (0x1c, PLAYER_BODY_PART_DATA, PLAYER_EDITOR_ID),
     ] {
-        let form = e.call(LOOKUP_FORM, &args![id]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
         let cast = e
             .call(
                 RT_DYNAMIC_CAST,
@@ -543,7 +578,12 @@ pub fn bgs_body_part_data_generate_default_body_part_data(e: &mut Engine) {
         if e.global::<u32>(global) != 0 {
             continue;
         }
-        let memory = e.call(OPERATOR_NEW, &args![0x74u32]).u32();
+        let memory = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x74u32)
+        )
+        .addr();
         let made = if memory != 0 {
             typed_call!(FAMILY, 0x005e_4af0, fn_005e4af0(e, Ptr::new(memory))).addr()
         } else {
@@ -566,9 +606,6 @@ pub fn bgs_body_part_data_generate_default_body_part_data(e: &mut Engine) {
 }
 
 // Typed from 005e5590
-/// Slot `0x10` of the `BGSPreloadable` component's vtable as body part data installs it
-/// (`QueueFiles` in the Xbox PDB); `this` is the component at `+0x30`. Calls virtual slot 0
-/// (`BGSBodyPart::QueueFiles` in the Xbox PDB) of every body part with the two arguments.
 pub fn fn_005e5590(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     for index in 0..PART_COUNT {
         let part = e.mem.u32(this.addr() + 4 + index * 4);
@@ -598,7 +635,11 @@ fn for_parts_below(
         if part == 0 {
             continue;
         }
-        let name = e.call(BODY_PART_NODE_NAME, &args![part]).u32();
+        let name = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x007f_a950,
+            crate::ai_queries::queries::held_package(e, crate::word_as(part))
+        );
         let mut node = e.call(FIND_NODE, &args![root, name]).u32();
         if node == 0 {
             continue;
@@ -611,7 +652,11 @@ fn for_parts_below(
                 each(e, index);
                 break;
             }
-            node = e.call(NODE_PARENT, &args![node]).u32();
+            node = typed_call!(
+                crate::ai::FAMILY,
+                0x0096_11e0,
+                crate::ai::actor_frame::word_at_18(e, crate::word_as(node))
+            );
         }
     }
 }
@@ -632,31 +677,57 @@ fn for_skin_instances(
         let geometry = if children != 0 {
             let item = e.call(child_at, &args![children, child]).u32();
             child = child.wrapping_add(1);
-            e.call(RTTI_CAST, &args![GEOMETRY_RTTI, item]).u32()
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0065_3270,
+                crate::dispatch::scene::cast_if(
+                    e,
+                    crate::word_as(GEOMETRY_RTTI),
+                    crate::word_as(item)
+                )
+            )
         } else {
-            e.call(RTTI_CAST, &args![GEOMETRY_RTTI, object]).u32()
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0065_3270,
+                crate::dispatch::scene::cast_if(
+                    e,
+                    crate::word_as(GEOMETRY_RTTI),
+                    crate::word_as(object)
+                )
+            )
         };
         let inner = if geometry != 0 {
             e.call(OBJECT_DERIVED_POINTER, &args![geometry]).u32()
         } else {
             0
         };
-        let skin = e.call(RTTI_CAST, &args![DISMEMBER_SKIN_RTTI, inner]).u32();
+        let skin = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3270,
+            crate::dispatch::scene::cast_if(
+                e,
+                crate::word_as(DISMEMBER_SKIN_RTTI),
+                crate::word_as(inner)
+            )
+        );
         if skin != 0 {
             on_skin(e, skin);
         }
-        if children == 0 || child >= e.call(CHILD_COUNT, &args![children]).u32() {
+        if children == 0
+            || child
+                >= u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b480,
+                    crate::dispatch::scene::child_count(e, crate::word_as(children))
+                ))
+        {
             break;
         }
     }
 }
 
 // Typed from 005e55e0
-/// Hides the limbs below `ancestor`: for every body part except `skip_index` whose node (found
-/// under `root`) has `ancestor` above it before `root`, disables that part index
-/// (`BSDismemberSkinInstance::SetBodyPartEnabled` with 0) on every skin instance of `object`
-/// (its children from `0043b4a0`, or `object` itself when it has none). The counterpart of
-/// `ShowChildLimbs` (`005e5750`).
 pub fn fn_005e55e0(
     e: &mut Engine,
     this: Ptr,
@@ -674,10 +745,6 @@ pub fn fn_005e55e0(
 }
 
 // Typed from 005e5750
-/// `BGSBodyPartData::ShowChildLimbs` (Xbox PDB): as `005e55e0`, but enables the part index
-/// (`SetBodyPartEnabled` with 1) and takes the children of `object` from `0045bc00`. The game
-/// finds the index with a loop over all 15 indices that matches only the part's own, so one call
-/// is made per skin instance.
 pub fn bgs_body_part_data_show_child_limbs(
     e: &mut Engine,
     this: Ptr,

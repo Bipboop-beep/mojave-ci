@@ -69,28 +69,22 @@ const HALF: u32 = 0x0101_6248;
 const UNSET_POINT: u32 = 0x011f_426c;
 /// `hkpCharacterProxy::getLinearVelocity` (Xbox PDB): `this + 0x10`.
 const GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
-/// `hkpCharacterProxy`'s velocity setter (`00cac960`, `(hkVector4*)`, a family member).
-const SET_LINEAR_VELOCITY: u32 = 0x00ca_c960;
 /// `bhkCharacterProxy::SetLinearVelocity` (Xbox PDB).
 const PROXY_SET_LINEAR_VELOCITY: u32 = 0x0092_6980;
-/// Two CRT routines of the constructor (`LIBCMT`, unnamed in the map): each takes its argument
-/// in ST0 (here a leading `f64`) and returns ST0.
-const CRT_COSINE: u32 = 0x00ec_9f70;
-const CRT_SINE: u32 = 0x00ec_a0a0;
 
 /// Four `float` lanes at `at`.
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
 }
 
-fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
+pub(super) fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
     for (i, lane) in value.into_iter().enumerate() {
         e.mem.set_f32(at + 4 * i as u32, lane);
     }
 }
 
 /// `x*x + y*y + z*z` the way the SSE code sums it (`MULPS`, then `z + (y + x)` with `ADDSS`).
-fn length_squared(v: [f32; 4]) -> f32 {
+pub(super) fn length_squared(v: [f32; 4]) -> f32 {
     let squares = v.map(|lane| lane * lane);
     squares[2] + (squares[1] + squares[0])
 }
@@ -111,10 +105,6 @@ pub fn hkp_character_proxy_listener_scalar_deleting_destructor(
 }
 
 // Typed from 00c6c7a0
-/// The `bhkCharacterListener` constructor: copies `up` (an `hkVector4`) into `hkUp`, sets
-/// `fMaxSlope` to `00ec9f70(slope)`, `fStepHeight` to `step_height`, `eSupportMaterial` to
-/// 0x24, the support heights to unset, clears the rest, and sets `fCastDepth` to
-/// `(step_height / 00eca0a0(slope)) * fMaxSlope`. Returns `this`.
 pub fn bhk_character_listener_ctor(
     e: &mut Engine,
     this: Ptr<BhkCharacterListener>,
@@ -126,7 +116,11 @@ pub fn bhk_character_listener_ctor(
     e.mem.set_u32(t, VTABLE);
     let up = lanes(e, up);
     set_lanes(e, t + 0x10, up);
-    let max_slope = e.call(CRT_COSINE, &args![x87_quiet(slope) as f64]).f64() as f32;
+    let max_slope = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_9f70,
+        crate::crt::trig::ci_cos(e, x87_quiet(slope) as f64)
+    ) as f32;
     e.set(this, BhkCharacterListener::fMaxSlope, x87_quiet(max_slope));
     e.set(this, BhkCharacterListener::iFlags, 0);
     let step_height = x87_quiet(step_height);
@@ -141,7 +135,11 @@ pub fn bhk_character_listener_ctor(
     e.set(this, BhkCharacterListener::bAllSurfacesStopped, false);
     e.set(this, BhkCharacterListener::iNumCollisions, 0);
     e.set(this, BhkCharacterListener::bStickyCollisions, false);
-    let divisor = e.call(CRT_SINE, &args![x87_quiet(slope) as f64]).f64() as f32;
+    let divisor = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_a0a0,
+        crate::crt::trig::ci_sin(e, x87_quiet(slope) as f64)
+    ) as f32;
     let cast_depth = (step_height as f64 / divisor as f64) * max_slope as f64;
     e.set(this, BhkCharacterListener::fCastDepth, cast_depth as f32);
     this
@@ -209,10 +207,6 @@ fn merge_support_height(e: &mut Engine, slot: u32, height: f32, unset: f32, half
 }
 
 // Typed from 00c6c890
-/// Records the height `point.z` in the support heights: of the four points at `corners` (four
-/// `hkVector4`), the horizontal distance to `point` picks slot 0 (corner 1 farther than corner
-/// 0) or 1, and slot 2 (corner 3 farther than corner 2) or 3; each slot takes the height
-/// (`merge_support_height`).
 pub fn fn_00c6c890(e: &mut Engine, this: Ptr<BhkCharacterListener>, corners: u32, point: u32) {
     let target = lanes(e, point);
     let differences = [0u32, 1, 2, 3].map(|i| {

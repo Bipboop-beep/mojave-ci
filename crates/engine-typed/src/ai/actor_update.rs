@@ -62,8 +62,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const FRAME_TIMER: u32 = 0x011f_6394;
 /// The calendar and its hour (`00867da0`) and time scale (`00867950`).
 const CALENDAR: u32 = 0x011d_e7b8;
-const CALENDAR_HOUR: u32 = 0x0086_7da0;
-const CALENDAR_TIME_SCALE: u32 = 0x0086_7950;
 /// The process lists (their clock: `0096d490`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// The VATS state (its mode at +8), its target and its time multiplier (`009c8d60`).
@@ -562,7 +560,11 @@ pub fn is_at_point(
         if add_actor_radius {
             let extra = if controller != 0 {
                 let own = e.call(0x00c6_e280, &args![controller]).f64();
-                let grown = e.call(0x0045_87d0, &args![x87_store32(own)]).f64();
+                let grown = f64::from(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_87d0,
+                    crate::cell_refs::tes_p2::fn_004587d0(e, crate::word_as(x87_store32(own)))
+                ));
                 let mut extra = x87_store32(grown);
                 let flagged = typed_call!(
                     FAMILY,
@@ -828,7 +830,11 @@ pub fn check_for_new_package(e: &mut Engine, this: Ptr, actor: Ptr, force: u8) -
         0x0093_44a0,
         ai_queries::queries::current_package(e, a)
     );
-    let hour = x87_store32(e.call(CALENDAR_HOUR, &args![CALENDAR]).f64());
+    let hour = x87_store32(f64::from(typed_call!(
+        crate::save::FAMILY,
+        0x0086_7da0,
+        crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+    )));
     let current = typed_call!(
         FAMILY,
         0x0088_1510,
@@ -987,7 +993,11 @@ pub fn restore_action_points(e: &mut Engine, this: Ptr, amount: f32) {
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_STATE)) != 0 {
         return;
     }
-    let rate = e.call(0x0066_dda0, &[]).f64();
+    let rate = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0066_dda0,
+        crate::forms::actionpoints::fn_0066dda0(e)
+    ));
     let scaled = x87_store32(x87_mul(rate, x87_m32(amount.to_bits())));
     let mut item = 0u32;
     if process_of(e, actor) != 0 && e.vcall(process_of(e, actor), 0x148, &[]).u32() != 0 {
@@ -1037,7 +1047,11 @@ pub fn update_magic(e: &mut Engine, this: Ptr, use_game_time: bool, use_fixed_st
         let zero = double_at(e, ZERO_DOUBLE);
         let clock_at = actor.wrapping_add(MAGIC_CLOCK);
         let step = if use_game_time {
-            let scale = e.call(CALENDAR_TIME_SCALE, &args![CALENDAR]).f64();
+            let scale = f64::from(typed_call!(
+                crate::save::FAMILY,
+                0x0086_7950,
+                crate::save::calendar::calendar_get_time_scale(e, crate::word_as(CALENDAR))
+            ));
             x87_store32(x87_div(double_at(e, SECONDS_PER_HOUR), scale))
         } else if use_fixed_step {
             x87_quiet_bits(e.mem.u32(FIXED_MAGIC_STEP))
@@ -1066,7 +1080,12 @@ pub fn update_magic(e: &mut Engine, this: Ptr, use_game_time: bool, use_fixed_st
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
             let animation = e.vcall(process, 0x3e8, &[]).u32();
             if animation != 0 {
-                let data = e.call(0x0048_f7f0, &args![animation]).u32();
+                let data = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0048_f7f0,
+                    crate::animation::anim_object::sequence_group(e, crate::word_as(animation))
+                )
+                .addr();
                 let group = e.call(0x005f_2420, &args![data]).u32();
                 if group_skips_caster(group.wrapping_sub(0x1a)) {
                     keep = false;
@@ -1084,7 +1103,15 @@ pub fn update_magic(e: &mut Engine, this: Ptr, use_game_time: bool, use_fixed_st
             );
         }
         if e.mem.u32(actor.wrapping_add(0x8c)) != 0 {
-            e.call(0x0081_8b10, &args![caster, step]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_8b10,
+                crate::magic::magic_caster_projectile::fn_00818b10(
+                    e,
+                    crate::word_as(caster),
+                    crate::word_as(step)
+                )
+            );
         }
         let target = Ptr::new(actor.wrapping_add(MAGIC_TARGET));
         typed_call!(
@@ -1191,7 +1218,11 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
     let kind = if base == 0 {
         -1
     } else {
-        e.call(0x0059_f3a0, &args![base]).u8() as i8
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_f3a0,
+            crate::scripts::conditions::fn_0059f3a0(e, crate::word_as(base))
+        ) as i8
     };
     if kind != 6 && kind != 7 {
         return;

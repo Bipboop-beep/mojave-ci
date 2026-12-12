@@ -39,9 +39,6 @@ pub fn set_buffer(e: &mut Engine, this: Ptr, buffer: Ptr, size: u32, position: u
 }
 
 // Typed from 00864820
-/// Copies the requested bytes and consumes the following separator. Native code checks only
-/// whether the size field is zero; it does not bounds-check this read. Cursor and buffer fields
-/// are reloaded after callbacks.
 pub fn read_data(e: &mut Engine, this: Ptr, destination: Ptr, size: u32) {
     if e.mem.u32(this.addr().wrapping_add(BUFFER_SIZE)) == 0 {
         return;
@@ -50,7 +47,16 @@ pub fn read_data(e: &mut Engine, this: Ptr, destination: Ptr, size: u32) {
         .mem
         .u32(this.addr().wrapping_add(BUFFER))
         .wrapping_add(e.mem.u32(this.addr().wrapping_add(BUFFER_POSITION)));
-    e.call(0x0040_1460, &args![destination, source, size]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1460,
+        crate::crt::mem::memcpy_wrapper(
+            e,
+            crate::word_as(destination),
+            crate::word_as(source),
+            crate::word_as(size)
+        )
+    );
     let position = e
         .mem
         .u32(this.addr().wrapping_add(BUFFER_POSITION))
@@ -83,8 +89,6 @@ pub fn load_form_id(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 008648e0
-/// `BGSLoadGameBuffer::LoadFormID_ov2` (Xbox PDB): stores the resolved form ID and reports a
-/// nonempty saved index that failed to resolve.
 pub fn load_form_id_into(e: &mut Engine, this: Ptr, output: Ptr) -> bool {
     e.with_stack(4, |e, index| {
         typed_call!(FAMILY, 0x0084_eaf0, refs::index_new(e, index));
@@ -97,7 +101,6 @@ pub fn load_form_id_into(e: &mut Engine, this: Ptr, output: Ptr) -> bool {
 }
 
 // Typed from 00864940
-/// Tests the three compact-index bytes in order, stopping at the first nonzero byte.
 pub fn compact_id_is_zero(e: &mut Engine, this: Ptr) -> bool {
     e.mem.u8(this.addr()) == 0
         && e.mem.u8(this.addr().wrapping_add(1)) == 0
@@ -111,8 +114,6 @@ pub fn load_raw(e: &mut Engine, this: Ptr, destination: Ptr, size: u32) {
 }
 
 // Typed from 00864a60
-/// Low two tag bits choose a one-, two- or four-byte unsigned value. Tag three returns zero
-/// without advancing; each destination starts zero.
 pub fn load_variable(e: &mut Engine, this: Ptr) -> u32 {
     let source = e
         .mem
@@ -141,20 +142,29 @@ pub fn load_variable(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 008646f0
-/// The `BGSLoadGameBuffer` destructor (by the vtable it sets): frees the buffer.
 pub fn fn_008646f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_LOAD_GAME_BUFFER);
     let buffer = e.mem.u32(this.addr().wrapping_add(BUFFER));
-    e.call(0x0040_1030, &args![buffer]);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(buffer))
+    );
 }
 
 // Typed from 00864740
 /// `BGSLoadGameBuffer::Load` (engine map): reads the size word from `file` into `iBufferSize`,
 /// then that many bytes. The count read, or -1 when it is not the size.
 pub fn bgs_load_game_buffer_load(e: &mut Engine, this: Ptr, file: u32) -> u32 {
-    e.call(
+    typed_call!(
+        crate::save::FAMILY,
         0x0084_5d20,
-        &args![file, this.addr().wrapping_add(BUFFER_SIZE), 4u32],
+        crate::save::defines::load_game_data_from_file_function(
+            e,
+            crate::word_as(file),
+            crate::word_as(this.addr().wrapping_add(BUFFER_SIZE)),
+            4u32
+        )
     );
     let size = e.mem.u32(this.addr().wrapping_add(BUFFER_SIZE));
     let read = typed_call!(
@@ -170,12 +180,15 @@ pub fn bgs_load_game_buffer_load(e: &mut Engine, this: Ptr, file: u32) -> u32 {
 }
 
 // Typed from 00864790
-/// `BGSLoadGameBuffer::Load_ov2` (engine map): allocates a buffer of `size` bytes and reads it
-/// from `file` (`BGSSaveLoadFile::Read`). The count read, or -1 when it is not the size.
 pub fn bgs_load_game_buffer_load_ov2(e: &mut Engine, this: Ptr, file: u32, size: u32) -> u32 {
     e.mem.set_u32(this.addr().wrapping_add(BUFFER_SIZE), size);
     let size = e.mem.u32(this.addr().wrapping_add(BUFFER_SIZE));
-    let buffer = e.call(0x0040_1000, &args![size]).u32();
+    let buffer = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .addr();
     e.mem.set_u32(this.addr().wrapping_add(BUFFER), buffer);
     let size = e.mem.u32(this.addr().wrapping_add(BUFFER_SIZE));
     let buffer = e.mem.u32(this.addr().wrapping_add(BUFFER));
@@ -192,9 +205,6 @@ pub fn bgs_load_game_buffer_load_ov2(e: &mut Engine, this: Ptr, file: u32, size:
 }
 
 // Typed from 008649a0
-/// `BGSLoadGameBuffer::LoadString` (engine map): a 16-bit length, then that many characters into
-/// `output` (allocated `length + 1` bytes when null) and a 0 after them; an empty string writes
-/// just the 0 (when `output` is set). Returns `output`.
 pub fn bgs_load_game_buffer_load_string(e: &mut Engine, this: Ptr, output: u32) -> u32 {
     let mut output = output;
     e.with_stack(4, |e, length| {
@@ -203,7 +213,12 @@ pub fn bgs_load_game_buffer_load_string(e: &mut Engine, this: Ptr, output: u32) 
         let count = u32::from(e.mem.u16(length.addr()));
         if count != 0 {
             if output == 0 {
-                output = e.call(0x0040_1000, &args![count + 1]).u32();
+                output = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, crate::word_as(count + 1))
+                )
+                .addr();
             }
             typed_call!(
                 FAMILY,
@@ -237,9 +252,21 @@ pub fn bgs_load_game_buffer_get_version(e: &mut Engine, _this: Ptr) -> u32 {
 /// is not read): loads a 16-byte quaternion into a local and converts it into the matrix.
 pub fn bgs_load_game_buffer_load_data(e: &mut Engine, this: Ptr, rotation: u32, _unused_2: u32) {
     e.with_stack(0x10, |e, quaternion| {
-        e.call(0x0068_15c0, &args![quaternion]);
+        typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x0068_15c0,
+            engine_core::typed::leaf::same_word(e, quaternion)
+        );
         typed_call!(FAMILY, 0x0086_4980, load_raw(e, this, quaternion, 0x10));
-        e.call(0x004f_0180, &args![quaternion, rotation]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x004f_0180,
+            crate::animation::bip::to_rotation(
+                e,
+                crate::word_as(quaternion),
+                crate::word_as(rotation)
+            )
+        );
     });
 }
 

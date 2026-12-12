@@ -14,8 +14,6 @@ const SCRAP_BASE_DESTRUCTOR: u32 = 0x0069_b1d0;
 const FLOAT_ARRAY_CONSTRUCT: u32 = 0x006d_c2f0;
 const MEMORY_MANAGER_OF: u32 = 0x0040_1020;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
-const NEW_INDEX: u32 = 0x0097_8bc0;
-const NEXT_INDEX: u32 = 0x0084_5460;
 const CONSTRUCT_ELEMENTS: u32 = 0x006d_c3a0;
 const RESIZE_SIZE_18: u32 = 0x006d_01d0;
 const ELEMENT_AT_SIZE_18: u32 = 0x006c_ee10;
@@ -120,7 +118,11 @@ pub fn scrap_float_array_drop(e: &mut Engine, this: Ptr<SimpleArray>) {
 /// constructed ([`search::construct_12s`]) and the three words of `value` copied in. Returns the
 /// index.
 pub fn append_12(e: &mut Engine, this: Ptr<SimpleArray>, value: Ptr) -> u32 {
-    let index = e.call(NEW_INDEX, &args![this]).u32();
+    let index = typed_call!(
+        crate::ai::FAMILY,
+        0x0097_8bc0,
+        crate::ai::process_lists::fn_00978bc0(e, crate::word_as(this))
+    );
     let element = e
         .get(this, SimpleArray::data)
         .wrapping_add(index.wrapping_mul(0xc));
@@ -143,7 +145,11 @@ pub fn append_12(e: &mut Engine, this: Ptr<SimpleArray>, value: Ptr) -> u32 {
 /// Appends an 8-byte element (`thiscall(array, value)`): the index from `00845460`, the element
 /// constructed (`006dc3a0`) and the two words of `value` copied in. Returns the index.
 pub fn append_8(e: &mut Engine, this: Ptr<SimpleArray>, value: Ptr) -> u32 {
-    let index = e.call(NEXT_INDEX, &args![this]).u32();
+    let index = typed_call!(
+        crate::save::FAMILY,
+        0x0084_5460,
+        crate::save::run_00845230::fn_00845460(e, crate::word_as(this))
+    );
     let at = e
         .get(this, SimpleArray::data)
         .wrapping_add(index.wrapping_mul(8));
@@ -162,7 +168,11 @@ pub fn append_8(e: &mut Engine, this: Ptr<SimpleArray>, value: Ptr) -> u32 {
 /// Appends to an array of 8-byte slots (`thiscall(array, value)`): the index from `00845460`, the
 /// slot constructed (`006dc3a0`) and given `value` ([`pov::triangle_ref_copy`]). Returns the index.
 pub fn append_triangle_ref(e: &mut Engine, this: Ptr<SimpleArray>, value: u32) -> u32 {
-    let index = e.call(NEXT_INDEX, &args![this]).u32();
+    let index = typed_call!(
+        crate::save::FAMILY,
+        0x0084_5460,
+        crate::save::run_00845230::fn_00845460(e, crate::word_as(this))
+    );
     let slot = e
         .get(this, SimpleArray::data)
         .wrapping_add(index.wrapping_mul(8));

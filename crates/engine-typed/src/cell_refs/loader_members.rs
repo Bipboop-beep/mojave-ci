@@ -57,8 +57,6 @@ const ADDON_FLAGS: u32 = 0x5a;
 const LOADER_QUEUE: u32 = 0x1c;
 /// A task's slot run on main once it is finished.
 const TASK_FINISH_SLOT: u32 = 0x14;
-/// The task pointer's constructor from an object (`thiscall(holder, object)`).
-const TASK_POINTER_CONSTRUCT: u32 = 0x0052_8cb0;
 /// The IO manager's mode word, and the mode of play.
 const MANAGER_MODE: u32 = 0x68;
 const MODE_PLAY: u32 = 6;
@@ -100,7 +98,11 @@ pub fn addon_flag_0(e: &mut Engine, this: u32) -> bool {
 pub fn drain_finished(e: &mut Engine, this: u32) -> bool {
     let _timed = engine_core::hitch::Timed::main(engine_core::hitch::Count::LoaderDrainNs);
     e.with_stack(4, |e, slot| {
-        e.call(TASK_POINTER_CONSTRUCT, &args![slot, 0u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_8cb0,
+            crate::forms::fallout_shared::store_counted(e, crate::word_as(slot), 0u32)
+        );
         pop_finished(e, this, slot);
         while typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot)) != 0 {
             let task = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
@@ -174,7 +176,15 @@ pub fn timer_expired(e: &mut Engine, this: u32) -> bool {
 /// made from `texture`, the map's slot 0x10 with `(name, the pointer, 0)`, the pointer released.
 pub fn texture_map_add(e: &mut Engine, this: u32, name: u32, texture: u32) -> u8 {
     e.with_stack(4, |e, pointer| {
-        e.call(TASK_POINTER_CONSTRUCT, &args![pointer, texture]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_8cb0,
+            crate::forms::fallout_shared::store_counted(
+                e,
+                crate::word_as(pointer),
+                crate::word_as(texture)
+            )
+        );
         let map = e.mem.u32(this.wrapping_add(TEXTURE_MAP));
         let added = e.vcall(map, MAP_ADD_SLOT, &args![name, pointer, 0u32]).u8();
         typed_call!(
@@ -199,7 +209,11 @@ pub fn texture_map_remove(e: &mut Engine, this: u32, name: u32) {
 /// pointer is released either way.
 pub fn texture_map_find(e: &mut Engine, this: u32, name: u32) -> u32 {
     e.with_stack(4, |e, pointer| {
-        e.call(TASK_POINTER_CONSTRUCT, &args![pointer, 0u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_8cb0,
+            crate::forms::fallout_shared::store_counted(e, crate::word_as(pointer), 0u32)
+        );
         let map = e.mem.u32(this.wrapping_add(TEXTURE_MAP));
         let found = e.vcall(map, MAP_FIND_SLOT, &args![name, pointer]).u8() != 0;
         let texture = if found {

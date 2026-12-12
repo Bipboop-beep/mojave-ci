@@ -17,29 +17,13 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `00401290` (named `DetailedActorPathHandler::IsDetailedPathHandler` in the engine map):
 /// the base body the wrapper forwards to; `thiscall`, `this` plus one stack word (`RET 4`).
 const ALWAYS_TRUE_TARGET: u32 = 0x0040_1290;
-/// `operator new` (`00401000`, cdecl: size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `0080b560` (thiscall on a new 0x48-byte block: caster, spell, effect item; unnamed):
 /// the `CommandEffect` constructor `Copy` uses.
 const CONSTRUCTOR: u32 = 0x0080_b560;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`).
-const MAGIC_TARGET_GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `MagicCaster::GetCasterAsActor` (`00815410`).
-const MAGIC_CASTER_GET_CASTER_AS_ACTOR: u32 = 0x0081_5410;
-/// `ActiveEffect::Dispel` (`00804210`, thiscall: one byte).
-const ACTIVE_EFFECT_DISPEL: u32 = 0x0080_4210;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `0041ca90` (thiscall on the slot +0x27c object, returns a word; unnamed).
-const KIND: u32 = 0x0041_ca90;
-/// `00493bb0` (thiscall on the actor, `AL`; unnamed, `animation`).
-const ACTOR_TEST: u32 = 0x0049_3bb0;
-/// `Actor::IsRunningRunOnce` (`00881570`, `AL`).
-const ACTOR_IS_RUNNING_RUN_ONCE: u32 = 0x0088_1570;
-/// `004534f0` (thiscall on the actor: the commander; unnamed, `tes`).
-const ACTOR_FOLLOW: u32 = 0x0045_34f0;
 /// `100.0` (`float`, `01016410`).
 const PLUS_HUNDRED: u32 = 0x0101_6410;
 /// `-100.0` (`float`, `01024100`).
@@ -52,15 +36,22 @@ fn actor_and_commander(e: &mut Engine, this: u32) -> (u32, u32) {
         0
     } else {
         let target = e.call(EFFECT_TARGET, &args![this]).u32();
-        e.call(MAGIC_TARGET_GET_TARGET_AS_ACTOR, &args![target])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     };
     let commander = if typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this)) == 0 {
         0
     } else {
         let caster = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this));
-        e.call(MAGIC_CASTER_GET_CASTER_AS_ACTOR, &args![caster])
-            .u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_5410,
+            crate::magic::magic_caster::magic_caster_get_caster_as_actor(e, crate::word_as(caster))
+        )
+        .addr()
     };
     (actor, commander)
 }
@@ -74,11 +65,13 @@ pub fn fn_0080b640(e: &mut Engine, this: Ptr, argument: u32) -> bool {
 }
 
 // Typed from 0080b590
-/// `CommandEffect::Copy` (Xbox PDB): a new 0x48-byte effect (`operator new`, then
-/// `0080b560` with the caster +0x28, spell +8 and effect item +0xc; null when the
-/// allocation fails), given this effect's data through `CopyData` (slot +0x44); returns it.
 pub fn command_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x48u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x48u32)
+    )
+    .addr();
     let copy = if block == 0 {
         0
     } else {
@@ -94,8 +87,6 @@ pub fn command_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0080b660
-/// `CommandEffect::Start` (Xbox PDB): with a target actor and a caster actor, the actor
-/// is put under the caster's command (`InitCommandedActor`).
 pub fn command_effect_start(e: &mut Engine, this: Ptr) {
     let (actor, commander) = actor_and_commander(e, this.addr());
     if actor != 0 && commander != 0 {
@@ -117,15 +108,17 @@ pub fn command_effect_update(e: &mut Engine, this: Ptr, _unused_1: u32) {
         return;
     }
     if e.vcall(actor, 0x22c, &args![0u32]).bool() || e.vcall(actor, 0x2e8, &[]).bool() {
-        e.call(ACTIVE_EFFECT_DISPEL, &args![this, 0u32]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_4210,
+            crate::magic::active_effect::active_effect_dispel(e, crate::word_as(this), false)
+        );
     } else {
         typed_call!(FAMILY, 0x0080_b8f0, fn_0080b8f0(e, actor, commander));
     }
 }
 
 // Typed from 0080b7c0
-/// `CommandEffect::Finish` (Xbox PDB): with a target actor and a caster actor, the command
-/// ends (`CleanupCommandedActor` with 1).
 pub fn command_effect_finish(e: &mut Engine, this: Ptr) {
     let (actor, commander) = actor_and_commander(e, this.addr());
     if actor != 0 && commander != 0 {
@@ -138,11 +131,6 @@ pub fn command_effect_finish(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0080b850
-/// `CommandEffect::InitCommandedActor` (Xbox PDB, cdecl: actor, commander): the actor's
-/// slot +0x460 with the commander and 100.0 (`01016410`), its `008d8520` object's slot
-/// +0x528 with the commander, its slot +0x3a0 with 1, 100, 0; then, unless the commander
-/// is the player, `0041ca90` on the commander's `008d8520` object's slot +0x27c result when
-/// it is set.
 pub fn command_effect_init_commanded_actor(e: &mut Engine, actor: u32, commander: u32) {
     let disposition = x87_quiet_bits(e.global::<u32>(PLUS_HUNDRED));
     e.vcall(actor, 0x460, &args![commander, disposition]);
@@ -155,7 +143,11 @@ pub fn command_effect_init_commanded_actor(e: &mut Engine, actor: u32, commander
         package = e.vcall(object, 0x27c, &[]).u32();
     }
     if package != 0 {
-        e.call(KIND, &args![package]);
+        typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0041_ca90,
+            crate::ai_queries::queries::package_type(e, crate::word_as(package))
+        );
     }
 }
 
@@ -175,7 +167,12 @@ pub fn fn_0080b8f0(e: &mut Engine, actor: u32, commander: u32) {
         let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
         e.vcall(object, 0x528, &args![commander]);
     }
-    if e.call(ACTOR_TEST, &args![actor]).bool() {
+    if (typed_call!(
+        crate::ai_queries::FAMILY,
+        0x0049_3bb0,
+        crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
+    ) != 0)
+    {
         return;
     }
     let mut commander_package = 0;
@@ -185,20 +182,34 @@ pub fn fn_0080b8f0(e: &mut Engine, actor: u32, commander: u32) {
     }
     let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
     let actor_package = e.vcall(object, 0x27c, &[]).u32();
-    if commander_package != 0 && e.call(KIND, &args![commander_package]).u32() != 0x12 {
+    if commander_package != 0
+        && engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0041_ca90,
+            crate::ai_queries::queries::package_type(e, crate::word_as(commander_package))
+        ))
+        .u32()
+            != 0x12
+    {
         return;
     }
-    if actor_package != 0 && e.call(ACTOR_IS_RUNNING_RUN_ONCE, &args![actor]).bool() {
+    if actor_package != 0
+        && (typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0088_1570,
+            crate::ai_queries::queries::is_running_run_once(e, crate::word_as(actor))
+        ) != 0)
+    {
         return;
     }
-    e.call(ACTOR_FOLLOW, &args![actor, commander]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(actor), crate::word_as(commander))
+    );
 }
 
 // Typed from 0080b9e0
-/// `CommandEffect::CleanupCommandedActor` (Xbox PDB, cdecl: actor, commander, a byte):
-/// with the byte set and the actor's `008d8520` object, that object's slot +0x528 gets
-/// null; then the actor's slot +0x460 with the commander and -100.0 (`01024100`) and its
-/// slot +0x3a0 with 1, -100, 0.
 pub fn command_effect_cleanup_commanded_actor(
     e: &mut Engine,
     actor: u32,

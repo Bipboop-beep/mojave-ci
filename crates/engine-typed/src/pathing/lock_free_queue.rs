@@ -16,7 +16,6 @@ const LOCK_FREE_QUEUE_VTABLE: u32 = 0x0106_c674;
 /// Callees.
 const QUEUE_BASE_CTOR: u32 = 0x0044_d7f0;
 const QUEUE_BASE_DTOR: u32 = 0x0044_b4b0;
-const REFS_LIST_CTOR: u32 = 0x0096_a2d0;
 const QUEUE_THREAD_INTERFACE: u32 = 0x0044_9f80;
 const QUEUE_INTERFACE_MANAGER_CTOR: u32 = 0x006c_73b0;
 const QUEUE_INTERFACE_DESTROY: u32 = 0x006c_75c0;
@@ -59,7 +58,7 @@ const INCREMENT_COUNT_SLOT: u32 = 0x08;
 const DECREMENT_COUNT_SLOT: u32 = 0x0c;
 
 /// `NiPointer::operator->`: the pointer held in the slot.
-fn pointer_get(e: &mut Engine, slot: u32) -> u32 {
+pub(super) fn pointer_get(e: &mut Engine, slot: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
 }
 
@@ -87,7 +86,12 @@ fn with_queue_guard<R>(
 fn new_queue_node(e: &mut Engine) -> u32 {
     let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
     if block != 0 {
-        e.call(REFS_LIST_CTOR, &args![block]).u32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     }
@@ -120,7 +124,11 @@ fn delete_if_requested(e: &mut Engine, this: Ptr, flags: u32) {
 pub fn new(e: &mut Engine, this: Ptr, capacity: u32, delete_batch_size: u32) -> Ptr {
     e.call(QUEUE_BASE_CTOR, &args![this]);
     e.mem.set_u32(this.addr(), LOCK_FREE_QUEUE_VTABLE);
-    e.call(REFS_LIST_CTOR, &args![this.addr() + LOCK]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.addr() + LOCK))
+    );
     with_queue_guard(e, QUEUE_SOURCE_PATH, 0xfd, |e| {
         e.mem.set_u32(this.addr() + I_COUNT, 0);
         let node = new_queue_node(e);

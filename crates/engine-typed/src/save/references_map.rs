@@ -528,25 +528,12 @@ pub fn remove_reference_from_world_cell_array_map(
 
 /// The save/load game singleton pointer (`011ddf38`).
 const SAVE_LOAD_GAME: u32 = 0x011d_df38;
-/// `0084e730` (cdecl: id, form type, word): the changed form's kind (5 a created reference, 6 a
-/// moved one, by the warnings).
-const CHANGE_KIND: u32 = 0x0084_e730;
 /// `SaveGameWarning` (`00845cc0`, cdecl with variable arguments).
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 /// The three warnings `LoadChangedReference` gives.
 const WARNING_NOT_CREATED_OR_MOVED: u32 = 0x0107_ffc0;
 const WARNING_NO_UNLOADED_BUFFER: u32 = 0x0107_ff58;
 const WARNING_NO_CELL_OR_WORLD: u32 = 0x0107_ff10;
-/// `00849280` (`thiscall`): constructs the initial-data local (0x30 bytes).
-const INITIAL_DATA_CONSTRUCT: u32 = 0x0084_9280;
-/// `BGSUnloadedFormBuffer::GetAdvancedBuffer` (`00866390`, `thiscall`).
-const ADVANCED_BUFFER: u32 = 0x0086_6390;
-/// `BGSSaveLoadInitialData::LoadInitialDataStruct_ov3` (`0084e930`, cdecl: data, kind, structure).
-const LOAD_INITIAL_DATA: u32 = 0x0084_e930;
-/// `BGSSaveLoadInitialData::CreateReference` (`0084f8e0`, cdecl: id, structure, 0).
-const CREATE_REFERENCE: u32 = 0x0084_f8e0;
-/// `BGSSaveLoadGame::LoadForm` (`008495d0`, `thiscall`, `RET 4`).
-const LOAD_FORM: u32 = 0x0084_95d0;
 /// `ReferenceInitialData::GetOriginalLocationCellAndWorld` (`0084e6a0`, `thiscall`, `RET 8`: cell
 /// out, world out).
 const ORIGINAL_CELL_AND_WORLD: u32 = 0x0084_e6a0;
@@ -572,7 +559,16 @@ pub fn load_changed_reference(e: &mut Engine, _this: Ptr, id: u32, reconstruct: 
         return;
     }
     let first = e.mem.u32(entry);
-    let kind = e.call(CHANGE_KIND, &args![id, 0x3au32, first]).u32();
+    let kind = typed_call!(
+        crate::save::FAMILY,
+        0x0084_e730,
+        crate::save::initial_data::fn_0084e730(
+            e,
+            crate::word_as(id),
+            0x3au32,
+            crate::word_as(first)
+        )
+    );
     if kind != 5 && kind != 6 {
         e.call(SAVE_GAME_WARNING, &args![WARNING_NOT_CREATED_OR_MOVED, id]);
         return;
@@ -586,14 +582,52 @@ pub fn load_changed_reference(e: &mut Engine, _this: Ptr, id: u32, reconstruct: 
         let data = locals.addr();
         let cell_slot = data.wrapping_add(0x30);
         let world_slot = data.wrapping_add(0x34);
-        e.call(INITIAL_DATA_CONSTRUCT, &args![data]);
-        let advanced = e.call(ADVANCED_BUFFER, &args![buffer]).u32();
-        e.call(LOAD_INITIAL_DATA, &args![advanced, kind, data]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_9280,
+            crate::save::game::fn_00849280(e, crate::word_as(data))
+        );
+        let advanced = typed_call!(
+            crate::save::FAMILY,
+            0x0086_6390,
+            crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_get_advanced_buffer(
+                e,
+                crate::word_as(buffer)
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_e930,
+            crate::save::initial_data::bgs_save_load_initial_data_load_initial_data_struct_ov3(
+                e,
+                crate::word_as(advanced),
+                crate::word_as(kind),
+                crate::word_as(data)
+            )
+        );
         if kind == 5 {
-            let reference = e.call(CREATE_REFERENCE, &args![id, data, 0u32]).u32();
+            let reference = typed_call!(
+                crate::save::FAMILY,
+                0x0084_f8e0,
+                crate::save::initial_data::bgs_save_load_initial_data_create_reference(
+                    e,
+                    crate::word_as(id),
+                    crate::word_as(data),
+                    engine_core::Ptr::new(0)
+                )
+            )
+            .addr();
             if reference != 0 {
                 let game = e.global::<u32>(SAVE_LOAD_GAME);
-                e.call(LOAD_FORM, &args![game, reference]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_95d0,
+                    crate::save::game::bgssaveloadgame_load_form(
+                        e,
+                        crate::word_as(game),
+                        crate::word_as(reference)
+                    )
+                );
             }
             return;
         }

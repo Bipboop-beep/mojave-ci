@@ -102,13 +102,11 @@ const HEADING_BETWEEN: u32 = 0x0077_2840;
 const SET_ENEMY_ACTOR: u32 = 0x0077_3190;
 const IS_DEAD: u32 = 0x0047_7ba0;
 const SET_INFO_FOR_REF: u32 = 0x0077_5a00;
-const PERCEIVED_ENTRY: u32 = 0x0096_7090;
 const SHOWS_HEALTH: u32 = 0x0049_3bb0;
 const UPDATE_ENEMY_HEALTH: u32 = 0x0077_01e0;
 const OBJECT_STATE: u32 = 0x0057_9690;
 const ACTIVE_QUEST: u32 = 0x005c_bb50;
 const QUEST_REMINDER: u32 = 0x0077_36d0;
-const GAME_STATE: u32 = 0x0045_8030;
 const OBJECTIVES_DONE: u32 = 0x0077_f500;
 const KILL_OBJECTIVES: u32 = 0x0077_f5e0;
 const LIST_EMPTY: u32 = 0x0076_b610;
@@ -496,10 +494,30 @@ fn target(e: &mut Engine, this: u32) {
         let enemy = e.mem.u32(this + 0x21c);
         if enemy != 0 {
             let me = player(e);
-            if e.call(PERCEIVED_ENTRY, &args![me, enemy]).u32() != 0 {
+            if typed_call!(
+                crate::ai::FAMILY,
+                0x0096_7090,
+                crate::ai::playercharacter_p3::player_character_is_actor_perceived(
+                    e,
+                    crate::word_as(me),
+                    crate::word_as(enemy)
+                )
+            )
+            .addr()
+                != 0
+            {
                 let me = player(e);
                 let enemy = e.mem.u32(this + 0x21c);
-                let entry = e.call(PERCEIVED_ENTRY, &args![me, enemy]).u32();
+                let entry = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_7090,
+                    crate::ai::playercharacter_p3::player_character_is_actor_perceived(
+                        e,
+                        crate::word_as(me),
+                        crate::word_as(enemy)
+                    )
+                )
+                .addr();
                 perceived = e.mem.u8(entry + 4) != 0;
             }
             if !perceived {
@@ -575,7 +593,13 @@ fn quests(e: &mut Engine, this: u32) {
         let me = player(e);
         let quest = e.call(ACTIVE_QUEST, &args![me]).u32();
         e.call(QUEST_REMINDER, &args![quest]);
-    } else if e.mem.u32(this + 0x248) == 0 && e.call(GAME_STATE, &args![]).u32() == 2 {
+    } else if e.mem.u32(this + 0x248) == 0
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8030,
+            crate::cell_refs::tes_p2::fn_00458030(e)
+        ) == 2
+    {
         let now = ticks(e, TIMER);
         e.mem.set_u32(this + 0x248, now);
         let me = player(e);

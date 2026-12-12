@@ -1063,7 +1063,16 @@ pub fn save_new_neighbours(e: &mut Engine, this: Ptr, saved: Ptr) {
                         return;
                     }
                     let count = array_count(e, list);
-                    e.call(0x006a_8890, &args![list, count.wrapping_add(1), 1u32]);
+                    typed_call!(
+                        crate::pathing::FAMILY,
+                        0x006a_8890,
+                        crate::pathing::navmesh_search::link_array_set_size(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(count.wrapping_add(1)),
+                            1u8
+                        )
+                    );
                     let saved_entry = e.call(SAVED_TRIANGLE_AT, &args![list, count]).u32();
                     let neighbour = e.mem.u16(slot.addr());
                     e.mem.set_u16(saved_entry, neighbour);
@@ -1481,7 +1490,11 @@ pub fn edge_handle_array_remove(e: &mut Engine, this: Ptr, index: u32, shrink: u
     let base = this.addr();
     let offset = index.wrapping_mul(0xc);
     if shrink != 0 && e.call(0x006f_3170, &args![this]).bool() {
-        let capacity = e.call(0x0086_9600, &args![this]).u32();
+        let capacity = typed_call!(
+            crate::misc_arrays::FAMILY,
+            0x0086_9600,
+            crate::misc_arrays::arrays::fn_00869600(e, crate::word_as(this))
+        );
         let buffer = e.vcall(base, 4, &args![capacity]).u32();
         let old = e.mem.u32(base + 4);
         e.call(0x006d_c6e0, &args![this, buffer, old, index]);

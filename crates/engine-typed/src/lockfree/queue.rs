@@ -102,15 +102,20 @@ pub fn construct_interface(
     this
 }
 
-/// `NiPointer<T>` made from an object (`thiscall(holder, object)`), here with null.
-const HOLDER_INIT: u32 = 0x0052_8cb0;
-
 // Typed from 0044dfc0
 /// A queue node's constructor (`thiscall`, answers `this`): no next node, its holder made empty
 /// (`00528cb0` with null).
 pub fn construct_node(e: &mut Engine, this: Ptr<QueueNode>) -> Ptr<QueueNode> {
     e.set(this, QueueNode::next, Ptr::NULL);
-    e.call(HOLDER_INIT, &args![field_ptr(this, QueueNode::value), 0u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_8cb0,
+        crate::forms::fallout_shared::store_counted(
+            e,
+            crate::word_as(field_ptr(this, QueueNode::value)),
+            0u32
+        )
+    );
     this
 }
 

@@ -83,12 +83,7 @@ const EDITOR_FORM: u32 = 0x170;
 const WORLD_SPACE_TYPE: u32 = 0x41;
 const CELL_TYPE: u32 = 0x39;
 const NPC_TYPE: u32 = 0x2a;
-/// The form's type byte (`00401170`).
-/// The actor value helpers (`cdecl`): has a base value (`0066ee10`), has a flag (`00406d70`), its
-/// record (`0066e920`) and the change report (`0066ee50`).
-const VALUE_HAS_BASE: u32 = 0x0066_ee10;
 const VALUE_RECORD: u32 = 0x0066_e920;
-const VALUE_CHANGED: u32 = 0x0066_ee50;
 /// The value's floor (`00404040`, `cdecl(float)`, `ST0`).
 const FLOOR: u32 = 0x0040_4040;
 
@@ -352,7 +347,11 @@ pub fn byte_4e_or_base(e: &mut Engine, this: Ptr) -> u8 {
         return e.mem.u8(extra.wrapping_add(0xc));
     }
     let base = base_form(e, actor);
-    e.call(0x005d_2780, &args![base.wrapping_add(0x30)]).u8()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_2780,
+        crate::scripts::commands::fn_005d2780(e, crate::word_as(base.wrapping_add(0x30)))
+    )
 }
 
 // Typed from 0087f990
@@ -763,7 +762,16 @@ fn score_with(
     let flag_21c = u32::from(e.vcall(actor, 0x21c, &[]).u8());
     let owner = other.wrapping_add(VALUE_OWNER);
     let owner_value = e.vcall(owner, 8, &args![0x17u32]).u32();
-    let clamped = e.call(0x0066_ef20, &args![owner, 8u32]).u32();
+    let clamped = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0066_ef20,
+        crate::forms::actorvalue::actor_value_owner_get_clamped_actor_value(
+            e,
+            crate::word_as(owner),
+            8u32
+        )
+    ))
+    .u32();
     e.call(
         0x0064_2a60,
         &args![
@@ -908,8 +916,16 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
             let target_actor = if target_form == form_of(e, player) {
                 e.mem.u32(PLAYER)
             } else {
-                e.call(0x0097_0a20, &args![PROCESS_LISTS, target_form, 0u32])
-                    .u32()
+                typed_call!(
+                    FAMILY,
+                    0x0097_0a20,
+                    super::process_lists::get_actor_ref_in_high(
+                        e,
+                        crate::word_as(PROCESS_LISTS),
+                        crate::word_as(target_form),
+                        0u32
+                    )
+                )
             };
             let mut other_value = 0;
             if target_actor != 0 {
@@ -999,7 +1015,11 @@ fn has_flag(e: &mut Engine, index: u32, mask: u32) -> bool {
 /// stored as a float when `0066ee10` says it has one, else 0.0 (`FLDZ`); then loaded and stored
 /// again (`FLD`/`FSTP`).
 fn base_value(e: &mut Engine, actor: u32, index: u32) -> u32 {
-    let value = if e.call(VALUE_HAS_BASE, &args![index]).bool() {
+    let value = if typed_call!(
+        crate::forms::FAMILY,
+        0x0066_ee10,
+        crate::forms::actorvalue::fn_0066ee10(e, crate::word_as(index))
+    ) {
         let owner = actor.wrapping_add(VALUE_OWNER);
         x87_store32(e.vcall(owner, 0xc, &args![index]).f64())
     } else {
@@ -1011,15 +1031,17 @@ fn base_value(e: &mut Engine, actor: u32, index: u32) -> u32 {
 /// The change report every change ends with: `0066ee50(owner, index, base, value, source's
 /// owner)` (`cdecl`; the floats pushed with `FLD`/`FSTP`, the owners null for a null actor).
 fn report(e: &mut Engine, actor: u32, index: u32, base: u32, value: u32, source: u32) {
-    e.call(
-        VALUE_CHANGED,
-        &args![
-            owner_of(actor),
-            index,
-            pushed(base),
-            pushed(value),
-            owner_of(source)
-        ],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0066_ee50,
+        crate::forms::actorvalue::fn_0066ee50(
+            e,
+            crate::word_as(owner_of(actor)),
+            crate::word_as(index),
+            crate::word_as(pushed(base)),
+            crate::word_as(pushed(value)),
+            crate::word_as(owner_of(source))
+        )
     );
 }
 

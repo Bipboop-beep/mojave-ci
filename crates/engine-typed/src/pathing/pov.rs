@@ -23,7 +23,6 @@ const ARC_NEW: u32 = 0x0058_8c50;
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
 const POINT2_SCALED: u32 = 0x0053_2fd0;
 const POINT2_ADD: u32 = 0x004d_fe30;
-const POINT_DIVIDE: u32 = 0x0049_41c0;
 
 /// `ReturnThis` (`006815c0`) on a word.
 #[inline(always)]
@@ -695,12 +694,28 @@ pub fn sphere_tangents(
             r2 = 1.0;
             r1 = e.get(first, Sphere::radius) / e.get(second, Sphere::radius);
             let r = e.get(second, Sphere::radius);
-            e.call(POINT_DIVIDE, &args![diff, r]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_41c0,
+                crate::animation::anim_object::vector_scale_inverse(
+                    e,
+                    crate::word_as(diff),
+                    crate::word_as(r)
+                )
+            );
         } else if e.get(first, Sphere::radius) != 0.0 {
             r1 = 1.0;
             r2 = e.get(second, Sphere::radius) / e.get(first, Sphere::radius);
             let r = e.get(first, Sphere::radius);
-            e.call(POINT_DIVIDE, &args![diff, r]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_41c0,
+                crate::animation::anim_object::vector_scale_inverse(
+                    e,
+                    crate::word_as(diff),
+                    crate::word_as(r)
+                )
+            );
         }
         let squared = typed_call!(
             FAMILY,

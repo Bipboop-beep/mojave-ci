@@ -20,8 +20,6 @@ const HOURS_PER_DAY: u32 = 0x0103_56d8;
 /// `TESGlobal` value getter and setter.
 const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 const TES_GLOBAL_SET_VALUE: u32 = 0x0046_dce0;
-/// The form lookup by form number.
-const FORM_LOOKUP: u32 = 0x0048_39c0;
 /// The form numbers of the six calendar globals (year, month, day, hour, days passed, time
 /// scale).
 const CALENDAR_GLOBAL_FORMS: [u32; 6] = [0x35, 0x36, 0x37, 0x38, 0x39, 0x3a];
@@ -139,17 +137,47 @@ pub fn fn_00867840(e: &mut Engine, this: Ptr<Calendar>) {
 /// A `Calendar` method: looks the six globals up, then adds the hour global divided by 24 to
 /// the days-passed global, clears `iMidnightsPassed` and marks the days-passed global stale.
 pub fn fn_00867890(e: &mut Engine, this: Ptr<Calendar>) {
-    let year = e.call(FORM_LOOKUP, &args![CALENDAR_GLOBAL_FORMS[0]]).ptr();
+    let year = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(CALENDAR_GLOBAL_FORMS[0]))
+    ))
+    .ptr();
     e.set(this, Calendar::pGameYear, year);
-    let month = e.call(FORM_LOOKUP, &args![CALENDAR_GLOBAL_FORMS[1]]).ptr();
+    let month = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(CALENDAR_GLOBAL_FORMS[1]))
+    ))
+    .ptr();
     e.set(this, Calendar::pGameMonth, month);
-    let day = e.call(FORM_LOOKUP, &args![CALENDAR_GLOBAL_FORMS[2]]).ptr();
+    let day = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(CALENDAR_GLOBAL_FORMS[2]))
+    ))
+    .ptr();
     e.set(this, Calendar::pGameDay, day);
-    let hour = e.call(FORM_LOOKUP, &args![CALENDAR_GLOBAL_FORMS[3]]).ptr();
+    let hour = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(CALENDAR_GLOBAL_FORMS[3]))
+    ))
+    .ptr();
     e.set(this, Calendar::pGameHour, hour);
-    let days_passed = e.call(FORM_LOOKUP, &args![CALENDAR_GLOBAL_FORMS[4]]).ptr();
+    let days_passed = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(CALENDAR_GLOBAL_FORMS[4]))
+    ))
+    .ptr();
     e.set(this, Calendar::pGameDaysPassed, days_passed);
-    let time_scale = e.call(FORM_LOOKUP, &args![CALENDAR_GLOBAL_FORMS[5]]).ptr();
+    let time_scale = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(CALENDAR_GLOBAL_FORMS[5]))
+    ))
+    .ptr();
     e.set(this, Calendar::pTimeScale, time_scale);
 
     let hour_value = e.call(TES_GLOBAL_GET_VALUE, &args![hour]).f32();

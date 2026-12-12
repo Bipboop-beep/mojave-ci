@@ -65,7 +65,6 @@ const SET_BS_BOUND: u32 = 0x005c_8a30;
 const SET_DIALOGUE_PARTNER: u32 = 0x0057_bd60;
 const LIMB_DISMEMBERED: u32 = 0x0057_3090;
 const CONVERSATION_CONSTRUCTOR: u32 = 0x0083_b850;
-const CONVERSATION_FIRST_ITEM: u32 = 0x0083_b9a0;
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_LOCATION_COPY: u32 = 0x0067_f4d0;
 const PACKAGE_LOCATION_SET_REFERENCE: u32 = 0x0067_f3c0;
@@ -74,14 +73,10 @@ const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_f110;
 const ITEM_VALUE: u32 = 0x0050_8070;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const PLAY_GROUP: u32 = 0x0049_4740;
-const CLEAR_GROUP: u32 = 0x0049_6080;
-const ANIMATION_TIME: u32 = 0x0045_3700;
 const ITEM_KIND: u32 = 0x0044_6390;
 const WEAPON_NODE_NAME: u32 = 0x008d_6970;
 const FIND_NODE: u32 = 0x004a_ae30;
-const ADD_ROTATION_CONSTRUCTOR: u32 = 0x00c8_ffd0;
 const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
-const ADD_ROTATION_COPY: u32 = 0x00c9_0090;
 const TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 const FROM_EULER_ANGLES: u32 = 0x00a5_9540;
 const SET_ROTATION: u32 = 0x004f_0110;
@@ -540,7 +535,15 @@ pub fn start_scripted_conversation(
     );
     let process = process_of(e, actor);
     e.vcall(process, 0x214, &[]);
-    if partner != e.mem.u32(PLAYER) && !e.call(CONVERSATION_FIRST_ITEM, &args![conversation]).bool()
+    if partner != e.mem.u32(PLAYER)
+        && !typed_call!(
+            crate::interface::FAMILY,
+            0x0083_b9a0,
+            crate::interface::conversation::conversation_first_item(
+                e,
+                crate::word_as(conversation)
+            )
+        )
     {
         if conversation != 0 {
             typed_call!(
@@ -861,7 +864,16 @@ pub fn play_anim_group(e: &mut Engine, this: Ptr, anim_group: u32, animation: Pt
                 e.vcall(process, 0x424, &args![i, played]);
             }
         } else {
-            e.call(CLEAR_GROUP, &args![animation, i + 4, 0.0f32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_6080,
+                crate::animation::anim_object::clear_group(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(i + 4),
+                    0.0f32
+                )
+            );
             if animation.addr() != first_person_animation(e) {
                 let process = process_of(e, actor);
                 e.vcall(process, 0x424, &args![i, 0u32]);
@@ -924,7 +936,12 @@ fn new_add_rotation(e: &mut Engine) -> u32 {
     if memory == 0 {
         return 0;
     }
-    e.call(ADD_ROTATION_CONSTRUCTOR, &args![memory]).u32()
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_ffd0,
+        crate::havok::blend::fn_00c8ffd0(e, crate::word_as(memory))
+    )
+    .addr()
 }
 
 // Typed from 008b2c30
@@ -960,7 +977,11 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
         let angles = matrix + 0x6c;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         let animation = typed_call!(FAMILY, 0x008b_70d0, actor_frame::actor_animation(e, this));
-        let time = e.call(ANIMATION_TIME, &args![animation]).f32();
+        let time = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_3700,
+            crate::cell_refs::tes::fn_00453700(e, crate::word_as(animation))
+        );
         let kind = e.call(ITEM_KIND, &args![item_value]).u32();
         let name = e.mem.u32(NODE_NAMES.wrapping_add(kind.wrapping_mul(4)));
         let name = e.call(WEAPON_NODE_NAME, &args![name, time, matrix]).u32();
@@ -1014,7 +1035,15 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
                 ) == 0
             {
                 let created = new_add_rotation(e);
-                e.call(ADD_ROTATION_COPY, &args![created, source]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_0090,
+                    crate::havok::blend::bhk_blend_collision_object_add_rotation_copy_from(
+                        e,
+                        crate::word_as(created),
+                        crate::word_as(source)
+                    )
+                );
                 e.call(SET_COLLISION_OBJECT, &args![node, created]);
             }
         }

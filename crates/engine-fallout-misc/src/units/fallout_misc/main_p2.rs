@@ -353,7 +353,7 @@ pub fn fn_00870610(e: &mut Engine, _this: Ptr) {
     }
     e.call(0x0070_94f0, &args![]);
     let interface = e.call(GET_GLOBAL_011D8A80, &args![]).u32();
-    fn_00870680(e, Ptr::new(interface));
+    e.call(0x0087_0680, &engine_core::args![Ptr::<()>::new(interface)]);
     let debug_text = e.call(0x00a0_d9e0, &args![1u32]).u32();
     e.call(0x00a0_e770, &args![debug_text]);
 }
@@ -380,7 +380,9 @@ pub fn fn_008706b0(e: &mut Engine, this: Ptr, target: u32, menu_background: u8, 
     stage_time::point(Point::DrawIn);
     engine_core::draw_thread::finish_at(e, 0x0087_06b0);
     let first = e.call(INDEXED_GLOBAL, &args![0u32]).u32();
-    let byte_131 = fn_00870770(e, Ptr::new(first));
+    let byte_131 = e
+        .call(0x0087_0770, &engine_core::args![Ptr::<()>::new(first)])
+        .u8();
     let root = e.call(GET_ROOT, &args![]).u32();
     let child = e.call(GET_ROOT_CHILD, &args![root]).u32();
     let position = e.call(MEMBER_8C, &args![child]).u32();
@@ -390,13 +392,16 @@ pub fn fn_008706b0(e: &mut Engine, this: Ptr, target: u32, menu_background: u8, 
         e.mem.u32(position + 8),
     ];
     let second = e.call(INDEXED_GLOBAL, &args![0u32]).u32();
-    fn_00870790(e, Ptr::new(second), words[0], words[1], words[2]);
+    e.call(
+        0x0087_0790,
+        &engine_core::args![Ptr::<()>::new(second), words[0], words[1], words[2]],
+    );
     if menu_background != 0 && !is_menu_visible(e, 0x3f5) {
-        fn_008707c0(e, this, target, byte_131);
+        e.call(0x0087_07c0, &engine_core::args![this, target, byte_131]);
     } else if byte_131 == 0 {
         e.call(0x0087_0bd0, &args![this, target, flag]);
     } else {
-        fn_00870a00(e, this, target, flag);
+        e.call(0x0087_0a00, &engine_core::args![this, target, flag]);
     }
     stage_time::point(Point::DrawOut);
 }
@@ -471,7 +476,7 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
         });
     }
     timed(Column::MenuPass, || e.call(0x0087_5bf0, &args![this]));
-    if fn_008709f0(e) != 0 && flag == 0 {
+    if e.call(0x0087_09f0, &[]).u8() != 0 && flag == 0 {
         timed(Column::Interface, || {
             e.call(
                 0x0087_5fd0,
@@ -566,7 +571,7 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
         });
     }
     timed(Column::LightUpdate, || e.call(0x0071_4c20, &args![1u32]));
-    if fn_008709f0(e) != 0 {
+    if e.call(0x0087_09f0, &[]).u8() != 0 {
         timed(Column::Interface, || {
             e.call(
                 0x0087_5fd0,
@@ -733,7 +738,7 @@ pub fn fn_00870bd0(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
         }
     }
 
-    if fn_008709f0(e) != 0 {
+    if e.call(0x0087_09f0, &[]).u8() != 0 {
         timed(Column::Interface, || {
             e.call(
                 0x0087_5fd0,
@@ -914,7 +919,7 @@ pub fn fn_00871290(e: &mut Engine, this: Ptr) {
         e.call(0x00b6_ee70, &args![factory, renderer, limit]);
     }
 
-    if e.call(0x005b_f7b0, &args![]).bool() && fn_00871a10(e) != 0 {
+    if e.call(0x005b_f7b0, &args![]).bool() && e.call(0x0087_1a10, &[]).u8() != 0 {
         e.call(0x00b4_f570, &args![]);
         let scene = e.call(INDEXED_GLOBAL, &args![0u32]).u32();
         e.call(0x00b5_b060, &args![scene]);
@@ -965,7 +970,12 @@ fn pick_shadow_casters_and_walk_lights(e: &mut Engine, scene: u32, limit: i32) {
         }
     }
     e.call(0x0040_fbf0, &args![0x011f_1180u32, 0u32]);
-    let actors = fn_00871a30(e, Ptr::new(0x011e_0e80)).addr();
+    let actors = e
+        .call(
+            0x0087_1a30,
+            &engine_core::args![Ptr::<()>::new(0x011e_0e80)],
+        )
+        .u32();
     let count = e.call(0x0047_2380, &args![0x011e_0e80u32]).i32();
     let mut index = 0i32;
     while index < count && chosen < limit {
@@ -1333,14 +1343,24 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let renderer = e.call(GET_GLOBAL_011F4748, &args![]).u32();
         let group = e.vcall(renderer, 0xc8, &args![]).u32();
         let target = pointer_get(e, MENU_TARGET_POINTER);
-        let target_width = fn_00872370(e, Ptr::new(target), 0);
+        let target_width = e
+            .call(
+                0x0087_2370,
+                &engine_core::args![Ptr::<()>::new(target), 0u32],
+            )
+            .u32();
         let group_width = e.vcall(group, 0x8c, &args![0u32]).u32();
         let mut changed = group_width != target_width;
         if !changed {
             let renderer = e.call(GET_GLOBAL_011F4748, &args![]).u32();
             let group = e.vcall(renderer, 0xc8, &args![]).u32();
             let target = pointer_get(e, MENU_TARGET_POINTER);
-            let target_height = fn_008723d0(e, Ptr::new(target), 0);
+            let target_height = e
+                .call(
+                    0x0087_23d0,
+                    &engine_core::args![Ptr::<()>::new(target), 0u32],
+                )
+                .u32();
             let group_height = e.vcall(group, 0x90, &args![0u32]).u32();
             changed = group_height != target_height;
         }
@@ -1348,14 +1368,24 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             let renderer = e.call(GET_GLOBAL_011F4748, &args![]).u32();
             let group = e.vcall(renderer, 0xc8, &args![]).u32();
             let target = pointer_get(e, MENU_TARGET_POINTER);
-            let target_width = fn_00872370(e, Ptr::new(target), 0);
+            let target_width = e
+                .call(
+                    0x0087_2370,
+                    &engine_core::args![Ptr::<()>::new(target), 0u32],
+                )
+                .u32();
             let group_width = e.vcall(group, 0x8c, &args![0u32]).u32();
             let ratio = (group_width as f64 / target_width as f64) as f32;
             let width_ratio = e.call(FLOAT_HELPER_B, &args![ratio, 1.0f32]).f32();
             let renderer = e.call(GET_GLOBAL_011F4748, &args![]).u32();
             let group = e.vcall(renderer, 0xc8, &args![]).u32();
             let target = pointer_get(e, MENU_TARGET_POINTER);
-            let target_height = fn_008723d0(e, Ptr::new(target), 0);
+            let target_height = e
+                .call(
+                    0x0087_23d0,
+                    &engine_core::args![Ptr::<()>::new(target), 0u32],
+                )
+                .u32();
             let group_height = e.vcall(group, 0x90, &args![0u32]).u32();
             let ratio = (group_height as f64 / target_height as f64) as f32;
             let height_ratio = e.call(FLOAT_HELPER_B, &args![ratio, 1.0f32]).f32();
@@ -1378,7 +1408,10 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             in_pipboy = 0;
         }
         let target = pointer_get(e, MENU_TARGET_POINTER);
-        fn_008706b0(e, this, target, 0, in_pipboy);
+        e.call(
+            0x0087_06b0,
+            &engine_core::args![this, target, 0u8, in_pipboy],
+        );
 
         if is_menu_visible(e, 0x40c) && e.call(0x004a_4040, &args![]).bool() {
             // 004a0eb0 builds a 0xc8-byte object (its base 00a69400 fills 0x90 bytes, then
@@ -1515,7 +1548,13 @@ pub fn fn_00872570(e: &mut Engine, release: u8) -> u8 {
             e.call(0x00ec_1800, &args![movie_player]);
         }
         let movie_player = e.mem.u32(0x0126_fac4);
-        if fn_00872780(e, Ptr::new(movie_player)) != 0 {
+        if e.call(
+            0x0087_2780,
+            &engine_core::args![Ptr::<()>::new(movie_player)],
+        )
+        .u8()
+            != 0
+        {
             e.call(0x00ec_25e0, &args![movie_player]);
         }
         let accumulator = e.call(0x00b4_f5c0, &args![]).u32();
@@ -1615,7 +1654,8 @@ fn resize_window_to_display(e: &mut Engine) {
 pub fn fn_00872780(e: &mut Engine, this: Ptr) -> u8 {
     let inner = e.mem.u32(this.addr() + 0x0c);
     if inner != 0 {
-        fn_008727b0(e, Ptr::new(inner))
+        e.call(0x0087_27b0, &engine_core::args![Ptr::<()>::new(inner)])
+            .u8()
     } else {
         0
     }
@@ -1672,7 +1712,7 @@ pub fn fn_008727d0(e: &mut Engine, _this: Ptr) {
             e.set_global(0x011f_f8c4, 0u8);
             let world = e.mem.u32(WORLD_OBJECT);
             e.call(0x0070_ec90, &args![world]);
-            fn_00872930(e, 0);
+            e.call(0x0087_2930, &engine_core::args![0u8]);
         }
         e.set_global(0x011a_9608, saved);
     }
@@ -1724,7 +1764,7 @@ pub fn fn_00872940(e: &mut Engine, this: Ptr, target: u32) {
             e.call(update, &args![]);
         }
     }
-    if fn_008709f0(e) != 0 {
+    if e.call(0x0087_09f0, &[]).u8() != 0 {
         e.call(
             0x0087_5fd0,
             &args![this, byte_flag, frame, renderer, target],
@@ -1874,7 +1914,10 @@ pub fn fn_00872df0(e: &mut Engine, value: u8) {
 pub fn fn_00872e00(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(0x005d_8b10, &args![this]);
     e.mem.set_u32(this.addr(), 0x0108_2cc0);
-    fn_00872ea0(e, Ptr::new(this.addr() + 0x08), 0);
+    e.call(
+        0x0087_2ea0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x08), 0u32],
+    );
     for offset in [0x98, 0x9c, 0xa0] {
         e.call(0x0063_3c90, &args![this.addr() + offset, 0u32]);
     }
@@ -1913,7 +1956,7 @@ pub fn bs_fade_node_culler_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00872f30(e, this);
+    e.call(0x0087_2f30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -1946,7 +1989,7 @@ pub fn fn_00872f50(
     use_renderer_group: u8,
 ) -> u32 {
     let mut created = 0u32;
-    if fn_008709f0(e) != 0 && skip_new_target == 0 {
+    if e.call(0x0087_09f0, &[]).u8() != 0 && skip_new_target == 0 {
         with_profile_scope(e, 0x27, 0x1e6d, |e| {
             let factory = e.call(GET_GLOBAL_011F91A8, &args![]).u32();
             created = e
@@ -1958,21 +2001,41 @@ pub fn fn_00872f50(
             e.call(0x0087_31d0, &args![created]);
             e.set_global(0x011f_9438, created);
             let width = e.call(0x004d_ee10, &args![renderer]).u32();
-            let target_width = fn_00872370(e, Ptr::new(created), 0);
+            let target_width = e
+                .call(
+                    0x0087_2370,
+                    &engine_core::args![Ptr::<()>::new(created), 0u32],
+                )
+                .u32();
             let mut changed = width != target_width;
             if !changed {
                 let height = e.call(0x004d_ee70, &args![renderer]).u32();
-                let target_height = fn_008723d0(e, Ptr::new(created), 0);
+                let target_height = e
+                    .call(
+                        0x0087_23d0,
+                        &engine_core::args![Ptr::<()>::new(created), 0u32],
+                    )
+                    .u32();
                 changed = height != target_height;
             }
             if changed {
                 let scale: f64 = e.global(0x0108_2d20);
                 let width = e.call(0x004d_ee10, &args![renderer]).u32();
-                let target_width = fn_00872370(e, Ptr::new(created), 0);
+                let target_width = e
+                    .call(
+                        0x0087_2370,
+                        &engine_core::args![Ptr::<()>::new(created), 0u32],
+                    )
+                    .u32();
                 let ratio = (width as f64 * scale) / target_width as f64;
                 let width_ratio = e.call(FLOAT_HELPER_C, &args![ratio, 1.0f32]).f64() as f32;
                 let height = e.call(0x004d_ee70, &args![renderer]).u32();
-                let target_height = fn_008723d0(e, Ptr::new(created), 0);
+                let target_height = e
+                    .call(
+                        0x0087_23d0,
+                        &engine_core::args![Ptr::<()>::new(created), 0u32],
+                    )
+                    .u32();
                 let ratio = (height as f64 * scale) / target_height as f64;
                 let height_ratio = e.call(FLOAT_HELPER_C, &args![ratio, 1.0f32]).f64() as f32;
                 set_ratio_color(e, width_ratio, height_ratio);
@@ -3089,10 +3152,16 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                 let words = e.call(MEMBER_8C, &args![camera]).u32();
                 let words = [e.mem.u32(words), e.mem.u32(words + 4), e.mem.u32(words + 8)];
                 let indexed = e.call(INDEXED_GLOBAL, &args![0u32]).u32();
-                fn_00870790(e, Ptr::new(indexed), words[0], words[1], words[2]);
+                e.call(
+                    0x0087_0790,
+                    &engine_core::args![Ptr::<()>::new(indexed), words[0], words[1], words[2]],
+                );
                 let words = [e.mem.u32(out_a), e.mem.u32(out_a + 4), e.mem.u32(out_a + 8)];
                 let indexed = e.call(INDEXED_GLOBAL, &args![0u32]).u32();
-                fn_008750e0(e, Ptr::new(indexed), words[0], words[1], words[2]);
+                e.call(
+                    0x0087_50e0,
+                    &engine_core::args![Ptr::<()>::new(indexed), words[0], words[1], words[2]],
+                );
             });
         } else {
             e.set_global(0x011d_e9d1, 0u8);
@@ -3288,7 +3357,12 @@ fn draw_rest_in(
                     if e.call(ACTOR_FLAG, &args![player_value]).u8() != 0 {
                         for index in 0..3u32 {
                             let pipboy = e.call(GET_PIPBOY, &args![]).u32();
-                            let element = fn_00875bd0(e, Ptr::new(pipboy), index);
+                            let element = e
+                                .call(
+                                    0x0087_5bd0,
+                                    &engine_core::args![Ptr::<()>::new(pipboy), index],
+                                )
+                                .u32();
                             let camera = pointer_get(e, this_addr + 0xa0);
                             e.call(ACCUMULATE_SCENE, &args![camera, element, target]);
                         }
@@ -3447,14 +3521,20 @@ fn draw_rest_in(
                 e.mem.u32(position + 8),
             ];
             let indexed = e.call(INDEXED_GLOBAL, &args![0u32]).u32();
-            fn_00870790(e, Ptr::new(indexed), words[0], words[1], words[2]);
+            e.call(
+                0x0087_0790,
+                &engine_core::args![Ptr::<()>::new(indexed), words[0], words[1], words[2]],
+            );
             let words = [
                 e.global::<u32>(ZERO_VECTOR),
                 e.global::<u32>(ZERO_VECTOR + 4),
                 e.global::<u32>(ZERO_VECTOR + 8),
             ];
             let indexed = e.call(INDEXED_GLOBAL, &args![0u32]).u32();
-            fn_008750e0(e, Ptr::new(indexed), words[0], words[1], words[2]);
+            e.call(
+                0x0087_50e0,
+                &engine_core::args![Ptr::<()>::new(indexed), words[0], words[1], words[2]],
+            );
         }
 
         if typed_call!(
@@ -3774,7 +3854,12 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         e.call(0x004f_b0b0, &args![target, 1u32]);
         e.call(POINT3_CTOR, &args![point, 0u32, 0u32, 0u32]);
         e.call(0x0047_6a80, &args![transform]);
-        let flag = fn_00876810(e, Ptr::new(menu_screen));
+        let flag = e
+            .call(
+                0x0087_6810,
+                &engine_core::args![Ptr::<()>::new(menu_screen)],
+            )
+            .u8();
         let scene_node = if menu_scene != 0 {
             menu_scene
         } else {
@@ -3819,7 +3904,10 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
                 e.mem.u32(result + 8),
             ];
             let indexed = e.call(INDEXED_GLOBAL, &args![0u32]).u32();
-            fn_008750e0(e, Ptr::new(indexed), words[0], words[1], words[2]);
+            e.call(
+                0x0087_50e0,
+                &engine_core::args![Ptr::<()>::new(indexed), words[0], words[1], words[2]],
+            );
         }
         if e.call(IS_IN_PIPBOY_MENU, &args![]).u8() != 0 {
             let positions = controls;
@@ -3907,7 +3995,12 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         {
             for index in 0..3u32 {
                 let pipboy = e.call(GET_PIPBOY, &args![]).u32();
-                let element = fn_00875bd0(e, Ptr::new(pipboy), index);
+                let element = e
+                    .call(
+                        0x0087_5bd0,
+                        &engine_core::args![Ptr::<()>::new(pipboy), index],
+                    )
+                    .u32();
                 e.call(ACCUMULATE_SCENE, &args![scene, element, target]);
             }
             e.call(0x00b9_7de0, &args![0u32, 1u32]);
@@ -3950,7 +4043,10 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
                 e.global::<u32>(ZERO_VECTOR + 8),
             ];
             let indexed = e.call(INDEXED_GLOBAL, &args![0u32]).u32();
-            fn_008750e0(e, Ptr::new(indexed), words[0], words[1], words[2]);
+            e.call(
+                0x0087_50e0,
+                &engine_core::args![Ptr::<()>::new(indexed), words[0], words[1], words[2]],
+            );
         }
         e.call(0x004f_b0b0, &args![target, 0u32]);
     });
@@ -4550,7 +4646,7 @@ pub fn fn_008774a0(e: &mut Engine, this: Ptr, call_interface_step: u8) {
     let saved_byte = e.call(0x004f_1540, &args![this]).u32() & 0xff;
     e.call(0x004f_15a0, &args![this, 0u32]);
     let player = e.mem.u32(PLAYER_OBJECT);
-    fn_00877700(e, Ptr::new(player));
+    e.call(0x0087_7700, &engine_core::args![Ptr::<()>::new(player)]);
     let object: u32 = e.global(0x011d_df38);
     let remembered = e.call(0x007d_6bd0, &args![object, 0u32]).u32() & 0xff;
     let audio = e.call(0x0045_3a70, &args![]).u32();
@@ -4602,7 +4698,10 @@ pub fn fn_008774a0(e: &mut Engine, this: Ptr, call_interface_step: u8) {
     let object: u32 = e.global(0x011d_df38);
     e.call(0x007d_6bd0, &args![object, remembered]);
     let main_object = e.mem.u32(MAIN_OBJECT);
-    fn_008776e0(e, Ptr::new(main_object));
+    e.call(
+        0x0087_76e0,
+        &engine_core::args![Ptr::<()>::new(main_object)],
+    );
     let main_object = e.mem.u32(MAIN_OBJECT);
     e.call(0x004f_15a0, &args![main_object, saved_byte]);
 }
@@ -4750,7 +4849,8 @@ pub fn fn_00877a30(e: &mut Engine, this: Ptr<NiTArray>, index: u32) -> u32 {
 /// array's end (`m_usSize`) with `00877e10` and returns the index used.
 pub fn fn_00877a50(e: &mut Engine, this: Ptr<NiTArray>, value_slot: u32) -> u32 {
     let end = e.get(this, NiTArray::m_usSize) as u32;
-    fn_00877e10(e, this, end, value_slot)
+    e.call(0x0087_7e10, &engine_core::args![this, end, value_slot])
+        .u32()
 }
 
 // Translated from 00877a80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4759,7 +4859,7 @@ pub fn fn_00877a50(e: &mut Engine, this: Ptr<NiTArray>, value_slot: u32) -> u32 
 /// `+8`, an empty head at `+0xc` and the tail `+0x10` pointing at the head
 /// slot. Returns `this`.
 pub fn fn_00877a80(e: &mut Engine, this: Ptr, scrap_heap: u32) -> Ptr {
-    fn_00877d80(e, this);
+    e.call(0x0087_7d80, &engine_core::args![this]);
     let at = this.addr();
     e.mem.set_u32(at, 0x0108_2f04);
     e.mem.set_u32(at + 8, scrap_heap);
@@ -4779,7 +4879,7 @@ pub fn fn_00877ac0(e: &mut Engine, this: Ptr) {
     e.with_stack(0x20, |e, task| {
         while e.call(0x006e_c390, &args![this, task]).u32() & 0xff != 0 {}
     });
-    fn_00877b40(e, this);
+    e.call(0x0087_7b40, &engine_core::args![this]);
 }
 
 // Translated from 00877b40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4787,7 +4887,7 @@ pub fn fn_00877ac0(e: &mut Engine, this: Ptr) {
 /// vtable `0x01082f24`, then runs `00877b60`.
 pub fn fn_00877b40(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0108_2f24);
-    fn_00877b60(e, this);
+    e.call(0x0087_7b60, &engine_core::args![this]);
 }
 
 // Translated from 00877b60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4802,7 +4902,7 @@ pub fn fn_00877b60(e: &mut Engine, this: Ptr) {
 /// body (`00877b40`), then frees `this` when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_00877b80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00877b40(e, this);
+    e.call(0x0087_7b40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_OBJECT, &args![this]);
     }
@@ -4814,7 +4914,7 @@ pub fn fn_00877b80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// PDB): the body (`00877b60`), then frees `this` when bit 0 of `flags`
 /// is set. Returns `this`.
 pub fn fn_00877bb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00877b60(e, this);
+    e.call(0x0087_7b60, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_OBJECT, &args![this]);
     }
@@ -4835,7 +4935,7 @@ pub fn fn_00877be0(e: &mut Engine, this: Ptr, task: u32) -> bool {
     let node = e.call(0x00aa_54a0, &args![heap, 0x24u32, alignment]).u32();
     let placed = e.call(0x006e_6da0, &args![0x24u32, node]).u32();
     if placed != 0 {
-        fn_00877db0(e, Ptr::new(placed));
+        e.call(0x0087_7db0, &engine_core::args![Ptr::<()>::new(placed)]);
     }
     for word in 0..8 {
         let value = e.mem.u32(task + word * 4);
@@ -4886,7 +4986,7 @@ pub fn fn_00877d30(e: &mut Engine, this: Ptr) {
 /// (Xbox PDB): the destructor body (`00877ac0`), then frees `this` when bit
 /// 0 of `flags` is set. Returns `this`.
 pub fn fn_00877d50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00877ac0(e, this);
+    e.call(0x0087_7ac0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_OBJECT, &args![this]);
     }
@@ -4898,7 +4998,7 @@ pub fn fn_00877d50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (`00877df0`), the vtable `0x01082f24` and a zero word at `+4`. Returns
 /// `this`.
 pub fn fn_00877d80(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_00877df0(e, this);
+    e.call(0x0087_7df0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), 0x0108_2f24);
     e.mem.set_u32(this.addr() + 4, 0);
     this
@@ -4933,7 +5033,7 @@ pub fn fn_00877e10(e: &mut Engine, this: Ptr<NiTArray>, index: u32, value_slot: 
         let grow_by = e.get(this, NiTArray::m_usGrowBy) as u32;
         e.call(0x0096_ad30, &args![this, grow_by.wrapping_add(index)]);
     }
-    fn_00877e50(e, this, index, value_slot);
+    e.call(0x0087_7e50, &engine_core::args![this, index, value_slot]);
     index
 }
 

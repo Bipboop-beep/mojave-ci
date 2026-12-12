@@ -11,26 +11,20 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_store32;
 use engine_core::{args, entry, AbiFn, Engine};
 
-/// `operator new` (`00401000`, cdecl: size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `0080b370` (thiscall on a new 0x48-byte block: caster, spell, effect item; unnamed):
 /// the `CommandCreatureEffect` constructor `Copy` uses.
 const CONSTRUCTOR: u32 = 0x0080_b370;
-/// `MagicTarget::GetTargetAsActor` (`00822b40`).
-const MAGIC_TARGET_GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
-/// `00495460` (thiscall on the effect, returns `ST0`; unnamed): its magnitude.
-const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
-/// `0087f9f0` (thiscall on the actor, returns `AX`; unnamed, `actor`): its level.
-const ACTOR_LEVEL: u32 = 0x0087_f9f0;
 /// `MagicFormulas::CheckTargetLevelMagnitude` (`006494d0`, cdecl: level, magnitude).
 const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
 
 // Typed from 0080b3a0
-/// `CommandCreatureEffect::Copy` (Xbox PDB): a new 0x48-byte effect (`operator new`, then
-/// `0080b370` with the caster +0x28, spell +8 and effect item +0xc; null when the
-/// allocation fails), given this effect's data through `CopyData` (slot +0x44); returns it.
 pub fn command_creature_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0x48u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x48u32)
+    )
+    .addr();
     let copy = if block == 0 {
         0
     } else {
@@ -46,15 +40,15 @@ pub fn command_creature_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0080b450
-/// `CommandCreatureEffect::CheckTarget` (Xbox PDB): for a target actor whose slot +0x21c
-/// is true (otherwise false), the answer of `CheckTargetLevelMagnitude` for its level
-/// (`0087f9f0`) and the effect's magnitude (`00495460`, stored as a `float`).
 pub fn command_creature_effect_check_target(e: &mut Engine, this: Ptr, target: u32) -> bool {
     let actor = if target == 0 {
         0
     } else {
-        e.call(MAGIC_TARGET_GET_TARGET_AS_ACTOR, &args![target])
-            .u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     };
     let creature = if actor != 0 && e.vcall(actor, 0x21c, &[]).bool() {
         actor
@@ -64,8 +58,19 @@ pub fn command_creature_effect_check_target(e: &mut Engine, this: Ptr, target: u
     if creature == 0 {
         return false;
     }
-    let magnitude = x87_store32(e.call(EFFECT_MAGNITUDE, &args![this]).f64());
-    let level = u32::from(e.call(ACTOR_LEVEL, &args![creature]).u16());
+    let magnitude = x87_store32(f64::from(engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x0049_5460,
+        crate::animation::transform::scale_of(e, crate::word_as(this))
+    )));
+    let level = u32::from(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f9f0,
+            crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(creature))
+        ))
+        .u16(),
+    );
     e.call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
         .bool()
 }

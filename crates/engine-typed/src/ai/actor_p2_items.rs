@@ -99,7 +99,6 @@ const DAMAGE_DEBUG_FLAG: u32 = 0x005b_6f70;
 const PRINT_LINE: u32 = 0x0070_3c00;
 const ARMOR_LOCATION_NAME: u32 = 0x0040_8da0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
-const AUDIO_STOP_MOVING_SOUNDS: u32 = 0x00ad_8570;
 const VATS_QUIT_PLAYBACK: u32 = 0x009c_8a90;
 const MATRIX_TO_EULER_ZXY: u32 = 0x00a5_9400;
 const LAUNCH_PROJECTILE: u32 = 0x009a_c9c0;
@@ -511,7 +510,17 @@ fn remove_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32) {
             0x0045_3a70,
             game_update::readers::audio(e)
         );
-        e.call(AUDIO_STOP_MOVING_SOUNDS, &args![audio, root, 0u32, 0u32]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_8570,
+            crate::audio::bsaudio::bs_audio_stop_moving_sounds(
+                e,
+                crate::word_as(audio),
+                crate::word_as(root),
+                crate::word_as(0u32),
+                0u32
+            )
+        );
         show_damage_message(e, WEAPON_DESTROYED_MESSAGE);
     }
     let root = typed_call!(
@@ -524,7 +533,17 @@ fn remove_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32) {
         0x0045_3a70,
         game_update::readers::audio(e)
     );
-    e.call(AUDIO_STOP_MOVING_SOUNDS, &args![audio, root, 0u32, 0u32]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_8570,
+        crate::audio::bsaudio::bs_audio_stop_moving_sounds(
+            e,
+            crate::word_as(audio),
+            crate::word_as(root),
+            crate::word_as(0u32),
+            0u32
+        )
+    );
     if is_player_slot(e, actor)
         && weapon != 0
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) == 4

@@ -10,8 +10,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0048f7f0` (thiscall on `AnimData`): returns current animation sequence data (`+0x74`).
-const ANIMATION_SEQUENCE_DATA: u32 = 0x0048_f7f0;
 /// `004aae30` (cdecl: node, name): finds a named child node.
 const FIND_NODE: u32 = 0x004a_ae30;
 /// `ClampAngle` (`004b1480`, cdecl, one float).
@@ -29,11 +27,6 @@ const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
 /// `Actor::GetForwardLength` (`008be420`, thiscall).
 /// `008e26a0` (thiscall on what vtable slot `0x428` returns): angle in degrees.
 const PROCESS_ANGLE_8E26A0: u32 = 0x008e_26a0;
-/// `MobileObject::GetActualHeading` (`00936da0`, thiscall).
-/// `00963730` (thiscall on the player).
-const PLAYER_963730: u32 = 0x0096_3730;
-/// `00965620` (thiscall on the player, seven words).
-const PLAYER_965620: u32 = 0x0096_5620;
 
 /// Player character pointer (`PlayerCharacter*`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -485,10 +478,22 @@ pub fn is_target_in_hit_cone(e: &mut Engine, actor: Ptr, target: Ptr, angle_out:
             if e.vcall(object, 0x3e8, &[]).u32() != 0 {
                 let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                 let animation = e.vcall(object, 0x3e8, &[]).u32();
-                if e.call(ANIMATION_SEQUENCE_DATA, &args![animation]).u32() != 0 {
+                if typed_call!(
+                    crate::animation::FAMILY,
+                    0x0048_f7f0,
+                    crate::animation::anim_object::sequence_group(e, crate::word_as(animation))
+                )
+                .addr()
+                    != 0
+                {
                     let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                     let animation = e.vcall(object, 0x3e8, &[]).u32();
-                    let entry = e.call(ANIMATION_SEQUENCE_DATA, &args![animation]).u32();
+                    let entry = typed_call!(
+                        crate::animation::FAMILY,
+                        0x0048_f7f0,
+                        crate::animation::anim_object::sequence_group(e, crate::word_as(animation))
+                    )
+                    .addr();
                     group = typed_call!(
                         animation::FAMILY,
                         0x005f_2420,
@@ -529,21 +534,30 @@ pub fn is_target_in_hit_cone(e: &mut Engine, actor: Ptr, target: Ptr, angle_out:
             e.mem.set_u32(local(0x2c), node);
             let flt_min = f32::from_bits(x87_quiet_bits(e.mem.u32(FLOAT_FLT_MIN)));
             let player: u32 = e.global(PLAYER_CHARACTER);
-            e.call(
-                PLAYER_965620,
-                &args![
-                    player,
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_5620,
+                crate::ai::playercharacter_p3::fn_00965620(
+                    e,
+                    crate::word_as(player),
                     0u32,
-                    node,
-                    local(0x30),
-                    local(0x28),
+                    crate::word_as(node),
+                    crate::word_as(local(0x30)),
+                    crate::word_as(local(0x28)),
                     0u32,
-                    flt_min,
-                    flt_min
-                ],
+                    crate::word_as(flt_min),
+                    crate::word_as(flt_min)
+                )
             );
             let player: u32 = e.global(PLAYER_CHARACTER);
-            if e.call(PLAYER_963730, &args![player]).u32() != 0 {
+            if typed_call!(
+                crate::ai::FAMILY,
+                0x0096_3730,
+                crate::ai::playercharacter_p3::fn_00963730(e, crate::word_as(player))
+            )
+            .addr()
+                != 0
+            {
                 e.mem
                     .set_u32(local(0x8), x87_quiet_bits(e.mem.u32(local(0x30))));
             }

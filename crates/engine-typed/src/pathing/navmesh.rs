@@ -60,7 +60,6 @@ const CELL_Y: u32 = 0x0054_4c60;
 const CELL_X: u32 = 0x0054_4c30;
 const CELL_KEY: u32 = 0x0058_7410;
 const KEY_HASH: u32 = 0x0046_4f30;
-const PATHING_INFO_MAP: u32 = 0x0045_af00;
 /// The pathing singleton's address.
 const PATHING: u32 = 0x011d_ea10;
 /// The type descriptors of the dynamic cast to a world space.
@@ -1223,7 +1222,12 @@ pub fn info_in_world(e: &mut Engine, this: Ptr, world: Ptr, key: u32) -> u32 {
 /// singleton's info map (`0045af00`).
 pub fn potential_info(e: &mut Engine, cell: u32) -> u32 {
     let pathing = e.global::<u32>(PATHING);
-    let map = e.call(PATHING_INFO_MAP, &args![pathing]).u32();
+    let map = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_af00,
+        crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(pathing))
+    )
+    .addr();
     typed_call!(
         FAMILY,
         0x006b_77e0,
@@ -1236,7 +1240,12 @@ pub fn potential_info(e: &mut Engine, cell: u32) -> u32 {
 /// pathing singleton's info map.
 pub fn potential_info_in_world(e: &mut Engine, world: u32, key: u32) -> u32 {
     let pathing = e.global::<u32>(PATHING);
-    let map = e.call(PATHING_INFO_MAP, &args![pathing]).u32();
+    let map = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_af00,
+        crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(pathing))
+    )
+    .addr();
     typed_call!(
         FAMILY,
         0x006b_7850,
@@ -1293,7 +1302,6 @@ const TES_INSTANCE: u32 = 0x011d_ea10;
 /// Callees outside the family.
 const TES_FORM_CONSTRUCTOR: u32 = 0x0048_3370;
 const TES_FORM_DESTRUCTOR: u32 = 0x0048_3630;
-const CHILD_CELL_CONSTRUCTOR: u32 = 0x0053_3240;
 const REF_OBJECT_CONSTRUCTOR: u32 = 0x0049_68b0;
 const REF_OBJECT_DESTRUCTOR: u32 = 0x0049_6910;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
@@ -1325,7 +1333,6 @@ const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const CELL_GET_NAV_MESHES: u32 = 0x0070_ec90;
 const NAV_MESH_ARRAY_SIZE: u32 = 0x0062_0b80;
 const NAV_MESH_ARRAY_GET: u32 = 0x0046_4f60;
-const POINTER_DEREFERENCE: u32 = 0x0045_8b50;
 const NEIGHBOUR_CHECK: u32 = 0x005d_4a40;
 const POINTER_CONSTRUCT: u32 = 0x0042_fb00;
 const POINTER_DESTRUCT: u32 = 0x0042_fa40;
@@ -1345,7 +1352,6 @@ const AVOID_NODE_ADD: u32 = 0x0069_2000;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const U16_ELEMENT: u32 = 0x005e_eda0;
 const PORTAL_HOLDER_860: u32 = 0x0069_0860;
-const GET_NAV_MESH_INFO_MAP: u32 = 0x0045_af00;
 const DELETE_NAV_MESH_INFO: u32 = 0x006b_6a00;
 const MAP_BASE_CONSTRUCTOR: u32 = 0x0069_18c0;
 const POV_MAP_BASE_CONSTRUCTOR: u32 = 0x0069_1de0;
@@ -1388,9 +1394,10 @@ fn array_size(e: &mut Engine, array: Ptr<SimpleArray>) -> u32 {
 /// buckets; null when the allocation fails). Returns `this`.
 pub fn mesh_new(e: &mut Engine, this: Ptr<NavMesh>) -> Ptr<NavMesh> {
     e.call(TES_FORM_CONSTRUCTOR, &args![this]);
-    e.call(
-        CHILD_CELL_CONSTRUCTOR,
-        &args![this.byte_add(CHILD_CELL_BASE)],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_3240,
+        crate::cell_refs::tesland::fn_00533240(e, crate::word_as(this.byte_add(CHILD_CELL_BASE)))
     );
     e.call(
         REF_OBJECT_CONSTRUCTOR,
@@ -2230,7 +2237,11 @@ pub fn check_neighbour_cells(e: &mut Engine, this: Ptr<NavMesh>) -> bool {
             let array = e.call(CELL_GET_NAV_MESHES, &args![neighbour_cell]).u32();
             let rejected = e.with_stack(8, |e, holder| {
                 let held = e.call(NAV_MESH_ARRAY_GET, &args![array, holder, n]).u32();
-                let neighbour_mesh = e.call(POINTER_DEREFERENCE, &args![held]).u32();
+                let neighbour_mesh = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_8b50,
+                    crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(held))
+                );
                 let accepted = e
                     .call(
                         NEIGHBOUR_CHECK,
@@ -2273,7 +2284,12 @@ pub fn clear_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u32) {
     if e.get(this, NavMesh::info) != 0 {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         let tes: u32 = e.global(TES_INSTANCE);
-        let map = e.call(GET_NAV_MESH_INFO_MAP, &args![tes]).u32();
+        let map = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_af00,
+            crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
+        )
+        .addr();
         e.call(DELETE_NAV_MESH_INFO, &args![map, form_id]);
     }
 }

@@ -76,9 +76,6 @@ const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 /// `ECX` = cell, stack (position, out height): `TESObjectCELL::GetLandHeight` (Xbox PDB);
 /// returns whether the cell has land.
 const CELL_GET_LAND_HEIGHT: u32 = 0x0055_47c0;
-/// `ECX` = the holder (a `NiPointer` to a navmesh): the navmesh pointer it holds (same body as
-/// `00559450`).
-const NAV_HOLDER_GET: u32 = 0x0045_8b50;
 /// `ECX` = array: whether its element count (+8) is zero.
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// `ECX` = array: destructor of the second kind of scrap node array.
@@ -97,8 +94,6 @@ const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const VIRTUAL_NODE_SET_LOCATION: u32 = 0x006f_5060;
 /// `ECX` = solution: the number of current pathing nodes (the count of the array at +0x20).
 const SOLUTION_NODE_COUNT: u32 = 0x008b_6800;
-/// `ECX` = solution: the number of virtual nodes (the count of the array at +8).
-const SOLUTION_VIRTUAL_NODE_COUNT: u32 = 0x005a_4320;
 /// `ECX` = solution, stack (index): the address of the current pathing node `index`.
 const SOLUTION_NODE_AT: u32 = 0x006e_7970;
 /// `ECX` = solution: clears it (virtual node indices to -1, incomplete flag to 0, arrays
@@ -159,8 +154,6 @@ const COVERED_MOVE_CHECK: u32 = 0x0099_d480;
 const ANGLE_SINF: u32 = 0x004e_44b0;
 /// `cdecl (angle)`, `float` in `ST0`: the other one; `004e4490` applies it.
 const ANGLE_COSF: u32 = 0x004e_4470;
-/// `ECX` = point: `NiPoint3::UnitizeGetLength` (Xbox PDB), the length in `ST0`.
-const POINT3_UNITIZE_GET_LENGTH: u32 = 0x0045_7910;
 
 /// `double` `2.0`.
 const TWO: u32 = 0x0101_1590;
@@ -394,7 +387,11 @@ pub fn fn_006d0be0(
 
         // The start: the origin's navmesh and triangle.
         let start = at(-0x20e8);
-        let navmesh_ptr = e.call(NAV_HOLDER_GET, &args![origin_holder]).u32();
+        let navmesh_ptr = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(origin_holder))
+        );
         e.mem.set_u32(start, navmesh_ptr);
         let triangle = e.mem.u16(origin_triangle);
         e.mem.set_u16(start + 4, triangle);
@@ -509,7 +506,11 @@ pub fn fn_006d0be0(
                     Ptr::<NiPoint3>::new(found_position)
                 )
             );
-            let length = e.call(POINT3_UNITIZE_GET_LENGTH, &args![offset]).f32();
+            let length = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_7910,
+                crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(offset))
+            );
             let radius = to_float(typed_call!(
                 FAMILY,
                 0x0069_ef80,
@@ -988,7 +989,11 @@ pub fn fn_006d1660(
             return false;
         }
         let start = at(-0x20ec);
-        let navmesh_ptr = e.call(NAV_HOLDER_GET, &args![holder]).u32();
+        let navmesh_ptr = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(holder))
+        );
         e.mem.set_u32(start, navmesh_ptr);
         let start_triangle = e.mem.u16(triangle);
         e.mem.set_u16(start + 4, start_triangle);
@@ -1175,7 +1180,11 @@ pub fn fn_006d1660(
                 );
                 let use_index = last_index;
                 let usable = last_index != u32::MAX
-                    && e.call(SOLUTION_VIRTUAL_NODE_COUNT, &args![solution]).u32() != 0;
+                    && typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005a_4320,
+                        crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(solution))
+                    ) != 0;
                 if !usable {
                     let start_navmesh = e.mem.u32(start);
                     let info = typed_call!(
@@ -1318,7 +1327,11 @@ pub fn fn_006d1c60(
             return false;
         }
         let start = at(-0x58);
-        let navmesh_ptr = e.call(NAV_HOLDER_GET, &args![holder]).u32();
+        let navmesh_ptr = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(holder))
+        );
         e.mem.set_u32(start, navmesh_ptr);
         let start_triangle = e.mem.u16(triangle);
         e.mem.set_u16(start + 4, start_triangle);
@@ -1421,7 +1434,11 @@ pub fn fn_006d1c60(
             ],
         );
         e.set(solution, PathingSolution::first_loaded_node, 0);
-        let count = e.call(SOLUTION_VIRTUAL_NODE_COUNT, &args![solution]).u32();
+        let count = typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_4320,
+            crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(solution))
+        );
         e.set(
             solution,
             PathingSolution::last_loaded_node,
@@ -1502,7 +1519,11 @@ pub fn fn_006d1f80(
             return false;
         }
         let origin_start = at(-0x58);
-        let origin_navmesh = e.call(NAV_HOLDER_GET, &args![origin_holder]).u32();
+        let origin_navmesh = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(origin_holder))
+        );
         e.mem.set_u32(origin_start, origin_navmesh);
         let triangle = e.mem.u16(origin_triangle);
         e.mem.set_u16(origin_start + 4, triangle);
@@ -1553,7 +1574,11 @@ pub fn fn_006d1f80(
             return false;
         }
         let destination_start = at(-0x2190);
-        let navmesh_ptr = e.call(NAV_HOLDER_GET, &args![destination_holder]).u32();
+        let navmesh_ptr = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(destination_holder))
+        );
         e.mem.set_u32(destination_start, navmesh_ptr);
         let triangle = e.mem.u16(destination_triangle);
         e.mem.set_u16(destination_start + 4, triangle);
@@ -1666,7 +1691,11 @@ pub fn fn_006d1f80(
             ],
         );
         e.set(solution, PathingSolution::first_loaded_node, 0);
-        let count = e.call(SOLUTION_VIRTUAL_NODE_COUNT, &args![solution]).u32();
+        let count = typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_4320,
+            crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(solution))
+        );
         e.set(
             solution,
             PathingSolution::last_loaded_node,
@@ -1797,7 +1826,11 @@ pub fn fn_006d23d0(
                 Ptr::<NiPoint3>::new(origin_position)
             )
         );
-        let length = e.call(POINT3_UNITIZE_GET_LENGTH, &args![direction]).f32();
+        let length = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7910,
+            crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(direction))
+        );
         let scaled_result = at(-0x431c);
         let scaled = e
             .call(0x0045_bb20, &args![direction, scaled_result, halfway])
@@ -1893,7 +1926,11 @@ pub fn fn_006d23d0(
             &args![goal_location, closest, origin],
         );
         let start = at(-0x2180);
-        let navmesh_ptr = e.call(NAV_HOLDER_GET, &args![holder]).u32();
+        let navmesh_ptr = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(holder))
+        );
         e.mem.set_u32(start, navmesh_ptr);
         let start_triangle = e.mem.u16(triangle);
         e.mem.set_u16(start + 4, start_triangle);

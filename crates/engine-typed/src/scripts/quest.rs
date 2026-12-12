@@ -70,7 +70,7 @@ const EDITOR_ID: u32 = 0x64;
 
 /// The low 16 bits of a word, what a 16-bit store keeps.
 #[inline]
-fn low_u16(word: u32) -> u16 {
+pub(super) fn low_u16(word: u32) -> u16 {
     #[allow(clippy::cast_possible_truncation)]
     {
         word as u16
@@ -79,18 +79,10 @@ fn low_u16(word: u32) -> u16 {
 
 // ---- Callees (by exe address) -----------------------------------------------------------
 
-/// `TESForm::TESForm` (`00483370`).
-const TES_FORM_CONSTRUCT: u32 = 0x0048_3370;
-/// `TESScriptableForm` base constructor (`0048cc50`).
-const SCRIPTABLE_FORM_CONSTRUCT: u32 = 0x0048_cc50;
 /// `TESIcon` base constructor (`00402c20`).
 const ICON_CONSTRUCT: u32 = 0x0040_2c20;
 /// `TESFullName` base constructor (`00402d00`).
 const FULL_NAME_CONSTRUCT: u32 = 0x0040_2d00;
-/// The two-word list node constructor (`0096a2d0`: item and next, both 0).
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-/// The condition list constructor (`00680890`, a call of `0096a2d0`).
-const CONDITION_LIST_CONSTRUCT: u32 = 0x0068_0890;
 /// The `BSStringT<char>` constructor (`004037b0`).
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 /// Writes `TESForm::cFormType` (`004f15a0`, one stack word).
@@ -115,18 +107,15 @@ const CHANGE_QUEST_FLAGS: u32 = 2;
 /// the quest; the address of a list), `006815c0` (`thiscall`; the address of
 /// the head's item), `0063f7b0` (`thiscall`; removes the head).
 const QUEST_STAGES_LIST: u32 = 0x005d_43c0;
-const QUEST_OBJECTIVES_LIST: u32 = 0x005d_43e0;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// `0060f260` (`thiscall`, no stack words): the stage's destructor body, and
 /// the free `00401030` (`cdecl`, one word).
 const STAGE_DESTRUCT: u32 = 0x0060_f260;
-const FREE_BLOCK: u32 = 0x0040_1030;
 
 /// `005f5760` (`thiscall` on the quest; the condition list's address),
 /// `00680fe0` (`thiscall` on that list; empties it) and `0041af70`
 /// (`thiscall`, `RET 4`: the script locals' scalar deleting destructor).
 const QUEST_CONDITIONS: u32 = 0x005f_5760;
-const CONDITIONS_CLEAR: u32 = 0x0068_0fe0;
 const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 
 /// The destructors `TESQuest`'s takes down: the editor ID string
@@ -134,11 +123,7 @@ const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 /// `TESFullName` (`00591300`), `TESIcon` (`00402c40`) and `TESForm`
 /// (`00483630`), all `thiscall` with no stack words.
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
-const CONDITION_LIST_DESTRUCT: u32 = 0x0068_08b0;
-const LIST_DESTRUCT: u32 = 0x0046_ffb0;
-const FULL_NAME_DESTRUCT: u32 = 0x0059_1300;
 const ICON_DESTRUCT: u32 = 0x0040_2c40;
-const TES_FORM_DESTRUCT: u32 = 0x0048_3630;
 
 /// `""` in `.rdata` (`01011584`).
 const EMPTY_TEXT: u32 = 0x0101_1584;
@@ -154,37 +139,19 @@ const SHOW_QUEST_NAME: u32 = 0x0077_a480;
 const STATIC_NULL_POINTER: u32 = 0x011c_b7dc;
 const STATIC_GUARD: u32 = 0x011c_b7e0;
 const STATIC_NULL_DESTRUCT: u32 = 0x00fc_b330;
-const ATEXIT: u32 = 0x00ec_658f;
-/// `004b0460` (`thiscall` on an `NiPointer`, `RET 4`: another's address; a
-/// byte: whether they are equal).
-const NI_POINTER_EQUAL: u32 = 0x004b_0460;
 
-/// `00633c90`: an `NiPointer` constructed from a raw pointer (`thiscall`, `RET 4`;
-/// stores it and, when non-null, takes a reference through `0040f6e0`); answers
-/// `this`.
-const NI_POINTER_FROM_RAW: u32 = 0x0063_3c90;
 /// `00631820`: `NiPointer` "not equal" (`thiscall`, `RET 4`, the other
 /// `NiPointer`'s address); answers a `bool` in `AL`.
 const NI_POINTER_NOT_EQUAL: u32 = 0x0063_1820;
-/// `0045cec0`: the `NiPointer` destructor (releases through `00401970` when
-/// non-null).
-const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-/// `006e5cc0`: `NiPointer` assignment from another `NiPointer`'s address
-/// (`thiscall`, `RET 4`).
-const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
 /// `005e0ba0`: allocates an array of `n` `NiPointer`s (`cdecl`, one word;
 /// the engine map names it `NiTNewInterface<NiPointer<NiAVObject>>::Allocate`).
 const NI_POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
-/// `004b0220`: frees such an array when non-null (`cdecl`, one word).
-const NI_POINTER_ARRAY_FREE: u32 = 0x004b_0220;
 
 /// The iterator helpers of the copy and fill templates: `0065e750` (`cdecl`,
 /// two iterator addresses; a byte tag), `0065fe40` (`cdecl`, one iterator
 /// address; the iterator's pointer) and `0065fd70` (`cdecl`, two words: a
 /// byte's address and an iterator's; answers the byte's address).
 const ITERATOR_CATEGORY: u32 = 0x0065_e750;
-const ITERATOR_BASE: u32 = 0x0065_fe40;
-const ITERATOR_TAG: u32 = 0x0065_fd70;
 /// CRT `memmove_s` (`00ec7ce3`, `cdecl`: destination, its size, source,
 /// count).
 const MEMMOVE_S: u32 = 0x00ec_7ce3;
@@ -195,25 +162,39 @@ const MEMMOVE_S: u32 = 0x00ec_7ce3;
 /// temporaries.
 fn with_null_ni_pointer<R>(e: &mut Engine, body: impl FnOnce(&mut Engine, u32) -> R) -> R {
     e.with_stack(4, |e, temporary| {
-        let null = e.call(NI_POINTER_FROM_RAW, &args![temporary, 0u32]).u32();
+        let null = typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(temporary),
+                engine_core::Ptr::new(0)
+            )
+        )
+        .addr();
         let result = body(e, null);
-        e.call(NI_POINTER_DESTRUCT, &args![temporary]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(temporary))
+        );
         result
     })
 }
 
 // Typed from 0060c4b0
-/// The constructor of `TESQuest`: constructs the `TESForm` base and the
-/// `TESScriptableForm` (+0x18), `TESIcon` (+0x24) and `TESFullName` (+0x30)
-/// bases, sets the four vtables, constructs the quest data (+0x3c), the stage
-/// and objective lists (+0x44, +0x4c), the condition list (+0x54) and the
-/// editor ID string (+0x64), sets the form type to 0x47, clears the script
-/// locals (+0x5c) and finishes with `0060c740` (quest enabled, current stage
-/// 0). Returns `this`.
 pub fn fn_0060c4b0(e: &mut Engine, this: Ptr<TESQuest>) -> Ptr<TESQuest> {
     let base = this.addr();
-    e.call(TES_FORM_CONSTRUCT, &args![this]);
-    e.call(SCRIPTABLE_FORM_CONSTRUCT, &args![base + 0x18]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3370,
+        crate::forms::tesform::construct(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cc50,
+        crate::forms::component_parts::scriptable_form_construct(e, crate::word_as(base + 0x18))
+    );
     e.call(ICON_CONSTRUCT, &args![base + 0x24]);
     e.call(FULL_NAME_CONSTRUCT, &args![base + 0x30]);
     e.mem.set_u32(base, TES_QUEST_VTABLE);
@@ -221,9 +202,21 @@ pub fn fn_0060c4b0(e: &mut Engine, this: Ptr<TESQuest>) -> Ptr<TESQuest> {
     e.mem.set_u32(base + 0x24, ICON_VTABLE);
     e.mem.set_u32(base + 0x30, FULL_NAME_VTABLE);
     typed_call!(FAMILY, 0x0060_c5c0, fn_0060c5c0(e, Ptr::new(base + DATA)));
-    e.call(LIST_CONSTRUCT, &args![base + LIST_STAGES]);
-    e.call(LIST_CONSTRUCT, &args![base + LIST_OBJECTIVES]);
-    e.call(CONDITION_LIST_CONSTRUCT, &args![base + CONDITIONS]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + LIST_STAGES))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + LIST_OBJECTIVES))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_0890,
+        crate::forms::conditions::construct(e, crate::word_as(base + CONDITIONS))
+    );
     e.call(STRING_CONSTRUCT, &args![base + EDITOR_ID]);
     e.call(SET_FORM_TYPE, &args![this, u32::from(FORM_TYPE_QUEST)]);
     e.set(this, TESQuest::pScriptLocals, 0u32);
@@ -241,8 +234,6 @@ pub fn fn_0060c5c0(e: &mut Engine, this: Ptr<QuestData>) -> Ptr<QuestData> {
 }
 
 // Typed from 0060c740
-/// Marks the quest enabled (`0060c9c0` with 1, which also flags the change)
-/// and sets the current stage (`cCurrentStage`) to 0.
 pub fn fn_0060c740(e: &mut Engine, this: Ptr<TESQuest>) {
     typed_call!(FAMILY, 0x0060_c9c0, fn_0060c9c0(e, this, 1));
     e.set(this, TESQuest::cCurrentStage, 0u8);
@@ -368,8 +359,16 @@ pub fn fn_0060c320(e: &mut Engine, first: u32, last: u32, destination: u32, four
         e.mem.set_u32(slots + 4, last);
         e.mem.set_u32(slots + 8, destination);
         let category = e.call(ITERATOR_CATEGORY, &args![slots, slots + 8]).u8();
-        let last_base = e.call(ITERATOR_BASE, &args![slots + 4]).u32();
-        let first_base = e.call(ITERATOR_BASE, &args![slots]).u32();
+        let last_base = typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_fe40,
+            crate::facegen::vectors::unwrap(e, crate::word_as(slots + 4))
+        );
+        let first_base = typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_fe40,
+            crate::facegen::vectors::unwrap(e, crate::word_as(slots))
+        );
         let destination = e.mem.u32(slots + 8);
         typed_call!(
             FAMILY,
@@ -435,7 +434,11 @@ pub fn fn_0060c380(
 ) {
     let base = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), destination);
-        e.call(ITERATOR_BASE, &args![slot]).u32()
+        typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_fe40,
+            crate::facegen::vectors::unwrap(e, crate::word_as(slot))
+        )
     });
     typed_call!(FAMILY, 0x0060_c410, fn_0060c410(e, base, count, value, 0));
 }
@@ -450,7 +453,16 @@ pub fn fn_0060c2e0(e: &mut Engine, destination: u32, count: u32, value: u32) {
         e.mem.set_u32(slot, destination);
         // Three words go to 0065fd70: the tag byte's address, the destination's, and the
         // zero byte pushed first (0060c2ed; it stays on the stack for 0060c380 as its fifth).
-        let at = e.call(ITERATOR_TAG, &args![slot + 4, slot, 0u32]).u32();
+        let at = typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_fd70,
+            crate::facegen::vectors::first_word(
+                e,
+                crate::word_as(slot + 4),
+                crate::word_as(slot),
+                0u32
+            )
+        );
         (e.mem.u8(at), e.mem.u32(slot))
     });
     typed_call!(
@@ -466,7 +478,11 @@ pub fn fn_0060c2e0(e: &mut Engine, destination: u32, count: u32, value: u32) {
 pub fn fn_0060c840(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(STAGE_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
-        e.call(FREE_BLOCK, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -494,7 +510,11 @@ pub fn fn_0060c7d0(e: &mut Engine, this: Ptr) {
 /// (when not null) is deleted through its vtable slot 0 with 1 and the head removed, until the
 /// list is empty.
 pub fn fn_0060c870(e: &mut Engine, this: Ptr) {
-    let list = e.call(QUEST_OBJECTIVES_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43e0,
+        crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
+    );
     if list != 0 {
         while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
             let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
@@ -512,7 +532,11 @@ pub fn fn_0060c870(e: &mut Engine, this: Ptr) {
 /// or an empty list) and answers the first item whose `00726070` word equals the key; the next node
 /// is the node's `00726070` word. 0 when none.
 pub fn fn_0060c8e0(e: &mut Engine, this: Ptr, key: u32) -> u32 {
-    let mut node = e.call(QUEST_OBJECTIVES_LIST, &args![this]).u32();
+    let mut node = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43e0,
+        crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
+    );
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(at);
@@ -530,7 +554,11 @@ pub fn fn_0060c8e0(e: &mut Engine, this: Ptr, key: u32) -> u32 {
 /// `0041af70` with 1), clearing the pointer.
 pub fn fn_0060c760(e: &mut Engine, this: Ptr) {
     let conditions = e.call(QUEST_CONDITIONS, &args![this]).u32();
-    e.call(CONDITIONS_CLEAR, &args![conditions]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_0fe0,
+        crate::forms::conditions::clear(e, crate::word_as(conditions))
+    );
     typed_call!(FAMILY, 0x0060_c7d0, fn_0060c7d0(e, this));
     typed_call!(FAMILY, 0x0060_c870, fn_0060c870(e, this));
     let locals = e.mem.u32(this.addr() + 0x5c);
@@ -553,12 +581,32 @@ pub fn fn_0060c660(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(t + 0x30, FULL_NAME_VTABLE);
     typed_call!(FAMILY, 0x0060_c760, fn_0060c760(e, this));
     e.call(STRING_DESTRUCT, &args![t + EDITOR_ID]);
-    e.call(CONDITION_LIST_DESTRUCT, &args![t + CONDITIONS]);
-    e.call(LIST_DESTRUCT, &args![t + LIST_OBJECTIVES]);
-    e.call(LIST_DESTRUCT, &args![t + LIST_STAGES]);
-    e.call(FULL_NAME_DESTRUCT, &args![t + 0x30]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_08b0,
+        crate::forms::conditions::destruct(e, crate::word_as(t + CONDITIONS))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(t + LIST_OBJECTIVES))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(t + LIST_STAGES))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(e, crate::word_as(t + 0x30))
+    );
     e.call(ICON_DESTRUCT, &args![t + 0x24]);
-    e.call(TES_FORM_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3630,
+        crate::forms::tesform::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0060c630
@@ -567,7 +615,11 @@ pub fn fn_0060c660(e: &mut Engine, this: Ptr) {
 pub fn fn_0060c630(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0060_c660, fn_0060c660(e, this));
     if flags & 1 != 0 {
-        e.call(FREE_BLOCK, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -622,8 +674,20 @@ pub fn fn_0060c120(e: &mut Engine, this: Ptr, index: u32, pointer: u32) {
     let guard = e.global::<u32>(STATIC_GUARD);
     if guard & 1 == 0 {
         e.set_global::<u32>(STATIC_GUARD, guard | 1);
-        e.call(NI_POINTER_FROM_RAW, &args![STATIC_NULL_POINTER, 0u32]);
-        e.call(ATEXIT, &args![STATIC_NULL_DESTRUCT]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(STATIC_NULL_POINTER),
+                engine_core::Ptr::new(0)
+            )
+        );
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_658f,
+            crate::crt::runtime::atexit(e, crate::word_as(STATIC_NULL_DESTRUCT))
+        );
     }
     let slot = |e: &Engine| e.mem.u32(t + 4).wrapping_add(index.wrapping_mul(4));
     if index >= u32::from(e.mem.u16(t + 0xa)) {
@@ -639,9 +703,15 @@ pub fn fn_0060c120(e: &mut Engine, this: Ptr, index: u32, pointer: u32) {
         .bool()
     {
         let at = slot(e);
-        if e.call(NI_POINTER_EQUAL, &args![at, STATIC_NULL_POINTER])
-            .bool()
-        {
+        if typed_call!(
+            crate::scene::FAMILY,
+            0x004b_0460,
+            crate::scene::containers::pointer_equals(
+                e,
+                crate::word_as(at),
+                crate::word_as(STATIC_NULL_POINTER)
+            )
+        ) {
             let count = e.mem.u16(t + 0xc).wrapping_add(1);
             e.mem.set_u16(t + 0xc, count);
         }
@@ -655,7 +725,11 @@ pub fn fn_0060c120(e: &mut Engine, this: Ptr, index: u32, pointer: u32) {
         }
     }
     let at = slot(e);
-    e.call(NI_POINTER_ASSIGN, &args![at, pointer]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_5cc0,
+        crate::ai::movement::ni_pointer_assign(e, crate::word_as(at), crate::word_as(pointer))
+    );
 }
 
 // Typed from 0060c290
@@ -724,7 +798,15 @@ pub fn fn_0060bef0(e: &mut Engine, this: Ptr<NiTArray>, max_size: u32) {
             if occupied {
                 with_null_ni_pointer(e, |e, null| {
                     let at = slot(e, index);
-                    e.call(NI_POINTER_ASSIGN, &args![at, null]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x006e_5cc0,
+                        crate::ai::movement::ni_pointer_assign(
+                            e,
+                            crate::word_as(at),
+                            crate::word_as(null)
+                        )
+                    );
                 });
                 let filled = e.get(this, NiTArray::m_usESize);
                 e.set(this, NiTArray::m_usESize, filled.wrapping_sub(1));
@@ -745,17 +827,33 @@ pub fn fn_0060bef0(e: &mut Engine, this: Ptr<NiTArray>, max_size: u32) {
         while index < e.get(this, NiTArray::m_usSize) {
             let from = old.wrapping_add(u32::from(index).wrapping_mul(4));
             let at = slot(e, index);
-            e.call(NI_POINTER_ASSIGN, &args![at, from]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006e_5cc0,
+                crate::ai::movement::ni_pointer_assign(e, crate::word_as(at), crate::word_as(from))
+            );
             index = index.wrapping_add(1);
         }
         let mut index = e.get(this, NiTArray::m_usSize);
         while index < e.get(this, NiTArray::m_usMaxSize) {
             with_null_ni_pointer(e, |e, null| {
                 let at = slot(e, index);
-                e.call(NI_POINTER_ASSIGN, &args![at, null]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x006e_5cc0,
+                    crate::ai::movement::ni_pointer_assign(
+                        e,
+                        crate::word_as(at),
+                        crate::word_as(null)
+                    )
+                );
             });
             index = index.wrapping_add(1);
         }
     }
-    e.call(NI_POINTER_ARRAY_FREE, &args![old]);
+    typed_call!(
+        crate::garbage::FAMILY,
+        0x004b_0220,
+        crate::garbage::collector::fn_004b0220(e, crate::word_as(old))
+    );
 }

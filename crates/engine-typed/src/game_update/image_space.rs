@@ -70,8 +70,6 @@ const T_DURATION: u32 = 0x1c;
 /// The target's bound refresh (slot 0xbc) before its world bound is read.
 const SLOT_TARGET_PREPARE: u32 = 0xbc;
 
-/// The modifier's blend of two forms and the manager's requests with a target: by address.
-const MODIFIER_BLEND: u32 = 0x0053_2220;
 const MANAGER_DOF_WITH_TARGET: u32 = 0x00b8_b8d0;
 const MANAGER_RB_WITH_TARGET: u32 = 0x00b8_b760;
 const MANAGER_DRB_WITH_TARGET: u32 = 0x00b8_b7d0;
@@ -400,17 +398,19 @@ pub fn form_instance_apply(e: &mut Engine, this: u32) {
             let last_strength = quiet(e.mem.u32(this.wrapping_add(F_LAST_STRENGTH)));
             let modifier = e.mem.u32(this.wrapping_add(F_MODIFIER));
             let last_modifier = e.mem.u32(this.wrapping_add(F_LAST_MODIFIER));
-            e.call(
-                MODIFIER_BLEND,
-                &args![
-                    quiet(position),
-                    last_modifier,
-                    modifier,
-                    last_strength,
-                    strength,
-                    last_target,
-                    target
-                ],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0053_2220,
+                crate::forms::fallout_shared::blend_modifiers(
+                    e,
+                    crate::word_as(quiet(position)),
+                    crate::word_as(last_modifier),
+                    crate::word_as(modifier),
+                    crate::word_as(last_strength),
+                    crate::word_as(strength),
+                    crate::word_as(last_target),
+                    crate::word_as(target)
+                )
             );
             return;
         }

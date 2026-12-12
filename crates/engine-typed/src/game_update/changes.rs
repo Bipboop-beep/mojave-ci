@@ -27,7 +27,6 @@ const IS_DYNAMIC_FORM_ID: u32 = 0x0046_9860;
 const MAP_LOOKUP: u32 = 0x009a_4250;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const RECORD_SIZE: u32 = 8;
-const RECORD_NEW: u32 = 0x0084_5880;
 const MAP_INSERT: u32 = 0x0084_4700;
 /// An entry's word +4: when set, the entry takes no more flags.
 const RECORD_CLOSED: u32 = 4;
@@ -81,7 +80,12 @@ pub fn add_change_flags(e: &mut Engine, map: u32, key: u32, flags: u32) {
         record = if memory == 0 {
             0
         } else {
-            e.call(RECORD_NEW, &args![memory]).u32()
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_5880,
+                crate::save::changes_map::fn_00845880(e, crate::word_as(memory))
+            )
+            .addr()
         };
         e.call(MAP_INSERT, &args![map, key, record]);
     } else if e.mem.u32(record.wrapping_add(RECORD_CLOSED)) != 0 {

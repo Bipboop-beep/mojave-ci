@@ -63,8 +63,6 @@ const SIMPLE_ARRAY_SET_UP: u32 = 0x0049_f990;
 const PROXY_LOCK: u32 = 0x00a2_9680;
 /// A list's item count, 0 for a null list (`cdecl(list)`).
 const LIST_COUNT_OR_ZERO: u32 = 0x004a_3a40;
-/// `NiTArray::SetSize` by its use (`thiscall(size)`).
-const SET_SIZE: u32 = 0x0060_bef0;
 /// `SetAt`'s function-local empty `NiPointer`, its guard word (bit 0: made) and the empty
 /// pointer's destructor that `_atexit` gets.
 const EMPTY_ELEMENT: u32 = 0x011c_5f38;
@@ -437,7 +435,15 @@ pub fn object_array_set_at_grow(e: &mut Engine, this: Ptr, index: u32, element: 
     let array: Ptr<NiTArray> = this.cast();
     if index >= u32::from(e.get(array, NiTArray::m_usMaxSize)) {
         let grow_by = u32::from(e.get(array, NiTArray::m_usGrowBy));
-        e.call(SET_SIZE, &args![this, grow_by.wrapping_add(index)]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_bef0,
+            crate::scripts::quest::fn_0060bef0(
+                e,
+                crate::word_as(this),
+                crate::word_as(grow_by.wrapping_add(index))
+            )
+        );
     }
     typed_call!(
         FAMILY,

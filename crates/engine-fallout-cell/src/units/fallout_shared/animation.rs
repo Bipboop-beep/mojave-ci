@@ -1157,7 +1157,10 @@ pub fn fn_0048ee70(e: &mut Engine, this: Ptr<AnimSequenceSingle>) {
             let sequence = e.get(this, AnimSequenceSingle::pSeq);
             e.call(REF_RELEASE, &args![sequence]);
             let loader = model_loader(e);
-            fn_0048eff0(e, Ptr::new(loader), buffer.addr());
+            e.call(
+                0x0048_eff0,
+                &engine_core::args![Ptr::<()>::new(loader), buffer.addr()],
+            );
         });
     }
     e.call(ANIM_SEQUENCE_BASE_DESTRUCT, &args![this]);
@@ -1198,7 +1201,7 @@ pub fn anim_sequence_single_scalar_deleting_destructor(
     this: Ptr<AnimSequenceSingle>,
     flags: u32,
 ) -> Ptr<AnimSequenceSingle> {
-    fn_0048ee70(e, this);
+    e.call(0x0048_ee70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1228,7 +1231,10 @@ pub fn anim_sequence_single_set_sequence(
         if free_model != 0 {
             let name = object_name(e, old.addr());
             let loader = model_loader(e);
-            fn_0048eff0(e, Ptr::new(loader), name);
+            e.call(
+                0x0048_eff0,
+                &engine_core::args![Ptr::<()>::new(loader), name],
+            );
         }
         let old = e.get(this, AnimSequenceSingle::pSeq);
         e.call(REF_RELEASE, &args![old]);
@@ -1273,19 +1279,20 @@ pub fn fn_0048f0c0(
     this: Ptr<AnimSequenceMultiple>,
     other: Ptr,
 ) -> Ptr<AnimSequenceMultiple> {
-    fn_0048f1b0(e, this.cast());
+    e.call(0x0048_f1b0, &engine_core::args![this.cast::<()>()]);
     e.mem.set_u32(this.addr(), VTABLE_ANIM_SEQUENCE_MULTIPLE);
     let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
     let list = if block == 0 {
         0
     } else {
-        fn_0048f200(e, Ptr::new(block)).addr()
+        e.call(0x0048_f200, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     };
     e.set(this, AnimSequenceMultiple::pSeqList, Ptr::new(list));
     let sequence = e
         .vcall(other.addr(), 0x10, &args![0xffff_ffffu32])
         .ptr::<()>();
-    anim_sequence_multiple_set_sequence(e, this, sequence, 1);
+    e.call(0x0048_f3a0, &engine_core::args![this, sequence, 1u32]);
     e.vcall(other.addr(), 4, &args![0u32, 0u32]);
     if !other.is_null() {
         e.vcall(other.addr(), 0, &args![1u32]);
@@ -1309,7 +1316,7 @@ pub fn anim_sequence_multiple_scalar_deleting_destructor(
     this: Ptr<AnimSequenceMultiple>,
     flags: u32,
 ) -> Ptr<AnimSequenceMultiple> {
-    fn_0048f220(e, this);
+    e.call(0x0048_f220, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1341,13 +1348,16 @@ pub fn fn_0048f220(e: &mut Engine, this: Ptr<AnimSequenceMultiple>) {
                 e.call(STRCPY_S, &args![buffer, 0x104u32, name]);
                 e.call(REF_RELEASE, &args![sequence]);
                 let loader = model_loader(e);
-                fn_0048eff0(e, Ptr::new(loader), buffer.addr());
+                e.call(
+                    0x0048_eff0,
+                    &engine_core::args![Ptr::<()>::new(loader), buffer.addr()],
+                );
                 position = e.call(LIST_NEXT, &args![list, position]).u32();
             }
         });
         let list = e.get(this, AnimSequenceMultiple::pSeqList);
         if !list.is_null() {
-            fn_0048f370(e, list, 1);
+            e.call(0x0048_f370, &engine_core::args![list, 1u32]);
         }
     }
     e.call(ANIM_SEQUENCE_BASE_DESTRUCT, &args![this]);
@@ -1404,7 +1414,7 @@ pub fn anim_sequence_multiple_remove_sequence(
     if e.call(LIST_IS_EMPTY, &args![list]).bool() {
         let list = e.get(this, AnimSequenceMultiple::pSeqList);
         if !list.is_null() {
-            fn_0048f370(e, list, 1);
+            e.call(0x0048_f370, &engine_core::args![list, 1u32]);
         }
         e.set(this, AnimSequenceMultiple::pSeqList, Ptr::NULL);
         true
@@ -1541,7 +1551,10 @@ pub fn anim_sequence_multiple_get_sequence(
     while position != 0 {
         let item = e.call(LIST_ITEM_ADDRESS, &args![list, position]).u32();
         let sequence = e.mem.u32(item);
-        if fn_0048f7f0(e, Ptr::new(sequence)) == group {
+        if e.call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+            .ptr()
+            == group
+        {
             return Ptr::new(sequence);
         }
         position = e.call(LIST_NEXT, &args![list, position]).u32();
@@ -1603,7 +1616,7 @@ pub fn animation_animation(e: &mut Engine, this: Ptr<Animation>) -> Ptr<Animatio
     e.set(this, Animation::m_fLooking, 0.0);
     e.set(this, Animation::cSkipUpdate, 0xff);
     e.set(this, Animation::cSkipNextBlend, 0);
-    fn_0048fb20(e, this, 0, 0xff, 0);
+    e.call(0x0048_fb20, &engine_core::args![this, 0u8, 0xffu8, 0u8]);
     e.set(this, Animation::pActorRef, Ptr::NULL);
     e.set(this, Animation::pLastMovementSequence, Ptr::NULL);
     e.set(this, Animation::time, 0.0);
@@ -1657,7 +1670,7 @@ pub fn fn_0048fb20(e: &mut Engine, this: Ptr<Animation>, value: u8, mask: u8, sh
 /// exception-unwinding frame is not translated.
 pub fn fn_0048fb50(e: &mut Engine, this: Ptr<Animation>) {
     let a = this.addr();
-    animation_shutdown_all_anim_idles(e, this);
+    e.call(0x0048_ff50, &engine_core::args![this]);
     let loader = model_loader(e);
     e.call(
         MODEL_LOADER_CANCEL_REPLACEMENT_KF_LIST,
@@ -1687,7 +1700,10 @@ pub fn fn_0048fb50(e: &mut Engine, this: Ptr<Animation>) {
             e.call(REMOVE_CONTROLLER, &args![root, second]);
         }
         let manager = ni_pointer_get(e, a + 0xd8);
-        ni_controller_manager_deactivate_all(e, Ptr::new(manager), 0.0);
+        e.call(
+            0x0048_fef0,
+            &engine_core::args![Ptr::<()>::new(manager), 0.0f32],
+        );
         let manager = ni_pointer_get(e, a + 0xd8);
         e.call(MANAGER_RESET, &args![manager]);
         let manager = ni_pointer_get(e, a + 0xd8);
@@ -1842,13 +1858,18 @@ pub fn fn_0048ffd0(
             for i in 0..8u32 {
                 let bone_name = e.mem.u32(SOUND_PRIORITY_BONE_NAMES + 4 * i);
                 if bone_name != 0 {
-                    let bone = fn_00490310(e, actor, root, bone_name);
+                    let bone = e
+                        .call(0x0049_0310, &engine_core::args![actor, root, bone_name])
+                        .u32();
                     e.mem
                         .set_u32(a + Animation::pSoundPriorityBone.off + 4 * i, bone);
                 }
             }
             let anim_root = ni_pointer_get(e, a + 8);
-            fn_004902f0(e, Ptr::new(anim_root), 0);
+            e.call(
+                0x0049_02f0,
+                &engine_core::args![Ptr::<()>::new(anim_root), 0u8],
+            );
             let block = e.call(NI_OPERATOR_NEW, &args![0x7cu32]).u32();
             let manager = if block == 0 {
                 0
@@ -1858,14 +1879,14 @@ pub fn fn_0048ffd0(
                     .u32()
             };
             e.call(NI_POINTER_SET, &args![a + 0xd8, manager]);
-            let queue_cloning = animation_should_queue_sequence_cloning(e, this);
+            let queue_cloning = e.call(0x0049_0e60, &engine_core::args![this]).bool();
             while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
                 let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
                 let name = e.mem.u32(item);
                 let loader = model_loader(e);
                 let kf = e.call(MODEL_LOADER_LOAD_KF, &args![loader, name]).u32();
                 if kf != 0 && e.call(KF_MODEL_ANIM_GROUP, &args![kf]).u32() != 0 {
-                    animation_add_animation(e, this, kf, queue_cloning);
+                    e.call(0x0049_0500, &engine_core::args![this, kf, queue_cloning]);
                 }
                 e.call(OPERATOR_DELETE, &args![name]);
                 e.call(SIMPLE_LIST_POP_FRONT, &args![list]);
@@ -1952,9 +1973,9 @@ pub fn animation_add_special_animations(
             );
             let loader = model_loader(e);
             let kf = e.call(MODEL_LOADER_LOAD_KF, &args![loader, path]).u32();
-            let queue_cloning = animation_should_queue_sequence_cloning(e, this);
+            let queue_cloning = e.call(0x0049_0e60, &engine_core::args![this]).bool();
             if kf != 0 {
-                animation_add_animation(e, this, kf, queue_cloning);
+                e.call(0x0049_0500, &engine_core::args![this, kf, queue_cloning]);
             }
         });
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -1971,13 +1992,13 @@ pub fn animation_add_animations_from_list(e: &mut Engine, this: Ptr<Animation>, 
         return;
     }
     with_scope_guard(e, 0x2ee, |e| {
-        let queue_cloning = animation_should_queue_sequence_cloning(e, this);
+        let queue_cloning = e.call(0x0049_0e60, &engine_core::args![this]).bool();
         while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
             let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
             let name = e.mem.u32(item);
             let loader = model_loader(e);
             let kf = e.call(MODEL_LOADER_LOAD_KF, &args![loader, name]).u32();
-            animation_add_animation(e, this, kf, queue_cloning);
+            e.call(0x0049_0500, &engine_core::args![this, kf, queue_cloning]);
             e.call(OPERATOR_DELETE, &args![name]);
             e.call(SIMPLE_LIST_POP_FRONT, &args![list]);
         }
@@ -2079,7 +2100,8 @@ fn add_animation_body(
         entry = if block == 0 {
             0
         } else {
-            fn_00490e10(e, Ptr::new(block)).addr()
+            e.call(0x0049_0e10, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         };
         e.call(MAP_SET_AT, &args![map, key, entry]);
     }
@@ -2098,12 +2120,18 @@ fn add_animation_body(
             entry = if block == 0 {
                 0
             } else {
-                fn_0048f0c0(e, Ptr::new(block), Ptr::new(old)).addr()
+                e.call(
+                    0x0048_f0c0,
+                    &engine_core::args![Ptr::<()>::new(block), Ptr::<()>::new(old)],
+                )
+                .u32()
             };
             e.call(MAP_SET_AT, &args![map, key, entry]);
         } else {
             let current = e.vcall(entry, 0x10, &args![0xffff_ffffu32]).u32();
-            let current_group = fn_0048f7f0(e, Ptr::new(current));
+            let current_group: Ptr = e
+                .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(current)])
+                .ptr();
             let kf_group = e.call(KF_MODEL_ANIM_GROUP, &args![kf]).ptr::<()>();
             if current_group == kf_group {
                 return true;
@@ -2112,7 +2140,9 @@ fn add_animation_body(
             for slot in [a + 0x12c, a + 0x130] {
                 if ni_pointer_get(e, slot) != 0 {
                     let idle = ni_pointer_get(e, slot);
-                    let idle_sequence = fn_00490e40(e, Ptr::new(idle)).addr();
+                    let idle_sequence = e
+                        .call(0x0049_0e40, &engine_core::args![Ptr::<()>::new(idle)])
+                        .u32();
                     let current = e.vcall(entry, 0x10, &args![0xffff_ffffu32]).u32();
                     if idle_sequence == current {
                         replace = false;
@@ -2209,11 +2239,16 @@ fn add_animation_body(
     if added {
         if e.get(this, Animation::pAccumRoot).addr() == 0 {
             let manager = ni_pointer_get(e, a + 0xd8);
-            let accum_root = ni_controller_manager_get_accum_root(e, Ptr::new(manager));
+            let accum_root: Ptr = e
+                .call(0x0049_0d90, &engine_core::args![Ptr::<()>::new(manager)])
+                .ptr();
             e.set(this, Animation::pAccumRoot, accum_root);
         }
         let group = e.call(KF_MODEL_ANIM_GROUP, &args![kf]).u32();
-        animation_add_group(e, this, Ptr::new(group));
+        e.call(
+            0x0049_46a0,
+            &engine_core::args![this, Ptr::<()>::new(group)],
+        );
         return true;
     }
 
@@ -2285,7 +2320,7 @@ pub fn ni_controller_manager_get_accum_root(e: &mut Engine, this: Ptr<NiControll
 /// `AnimSequenceSingle` constructor (the map has no name for it): base
 /// constructor, the single vtable, no sequence. Returns `this`.
 pub fn fn_00490e10(e: &mut Engine, this: Ptr<AnimSequenceSingle>) -> Ptr<AnimSequenceSingle> {
-    fn_0048f1b0(e, this.cast());
+    e.call(0x0048_f1b0, &engine_core::args![this.cast::<()>()]);
     e.mem.set_u32(this.addr(), VTABLE_ANIM_SEQUENCE_SINGLE);
     e.set(this, AnimSequenceSingle::pSeq, Ptr::NULL);
     this
@@ -2332,7 +2367,9 @@ pub fn animation_should_queue_sequence_cloning(e: &mut Engine, this: Ptr<Animati
         menu_check = root == second;
     }
     if !menu_check {
-        let object = fn_00490f80(e, Ptr::new(player));
+        let object: Ptr = e
+            .call(0x0049_0f80, &engine_core::args![Ptr::<()>::new(player)])
+            .ptr();
         menu_check = e.call(NODE_ACCEPTS_OBJECT, &args![a + 8, object]).bool();
     }
     if menu_check {
@@ -2435,7 +2472,10 @@ pub fn animation_find_skinned_node(e: &mut Engine, node: Ptr) -> bool {
         let mut index = 0u32;
         while index < e.call(NODE_CHILD_COUNT, &args![children]).u32() {
             let child = e.call(NODE_CHILD_AT, &args![children, index]).u32();
-            if child != 0 && animation_find_skinned_node(e, Ptr::new(child)) {
+            if child != 0
+                && e.call(0x0049_10d0, &engine_core::args![Ptr::<()>::new(child)])
+                    .bool()
+            {
                 return true;
             }
             index += 1;
@@ -2474,7 +2514,9 @@ fn section_and_elapsed(
     let elapsed = e
         .call(SEQUENCE_TIME_ON_ANIMATION, &args![this, sequence])
         .f64();
-    let group = fn_0048f7f0(e, Ptr::new(sequence));
+    let group: Ptr = e
+        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+        .ptr();
     let section = e.call(GROUP_TIME, &args![group, index]).f64();
     (section, elapsed)
 }
@@ -2485,7 +2527,7 @@ fn start_next_group(e: &mut Engine, this: Ptr<Animation>, slot: u32) {
     let loops = e.mem.u32(next_loops_at(this, slot));
     e.mem.set_u32(loop_count_at(this, slot), loops);
     let group = e.mem.u16(next_group_at(this, slot));
-    animation_start_group(e, this, group, -1);
+    e.call(0x0049_48c0, &engine_core::args![this, group, -1i32]);
     e.mem.set_u16(next_group_at(this, slot), 0xff);
 }
 
@@ -2531,7 +2573,9 @@ fn update_queued_reload(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
     let mut play = false;
     if action > 0 && action <= 3 {
         if action <= 2 && saved != 0 {
-            let group = fn_0048f7f0(e, Ptr::new(saved));
+            let group: Ptr = e
+                .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(saved)])
+                .ptr();
             // The aim test comes first; a held attack ends the block.
             if !e.call(GROUP_IS_AIM_OF, &args![group]).bool()
                 && e.call(GROUP_IS_ATTACK_OF, &args![group]).bool()
@@ -2545,7 +2589,10 @@ fn update_queued_reload(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         let reference = e.get(this, Animation::pActorRef).addr();
         if e.call(ACTOR_IS_WEAPON_DRAWN, &args![reference]).bool() {
             let queued = e.mem.u16(a + Animation::sQueuedReloadGroup.off);
-            animation_play_group(e, this, queued, 1, -1, -1);
+            e.call(
+                0x0049_4740,
+                &engine_core::args![this, queued, 1i32, -1i32, -1i32],
+            );
             let player: u32 = e.global(PLAYER_SINGLETON);
             if actor.addr() == player {
                 let queued = e.mem.u16(a + Animation::sQueuedReloadGroup.off);
@@ -2621,7 +2668,9 @@ fn update_free_idles(e: &mut Engine, this: Ptr<Animation>) {
             continue;
         }
         let idle = ni_pointer_get(e, field);
-        let sequence = fn_00490e40(e, Ptr::new(idle));
+        let sequence: Ptr = e
+            .call(0x0049_0e40, &engine_core::args![Ptr::<()>::new(idle)])
+            .ptr();
         if sequence.is_null() {
             let idle = ni_pointer_get(e, field);
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, idle)) != 0 {
@@ -2630,12 +2679,16 @@ fn update_free_idles(e: &mut Engine, this: Ptr<Animation>) {
             continue;
         }
         let idle = ni_pointer_get(e, field);
-        let sequence = fn_00490e40(e, Ptr::new(idle));
+        let sequence: Ptr = e
+            .call(0x0049_0e40, &engine_core::args![Ptr::<()>::new(idle)])
+            .ptr();
         if e.call(SEQUENCE_STATE, &args![sequence]).i32() == 1 {
             let idle = ni_pointer_get(e, field);
             let owner = e.call(MANAGER_TARGET, &args![idle]).u32();
             let idle = ni_pointer_get(e, field);
-            let sequence = fn_00490e40(e, Ptr::new(idle));
+            let sequence: Ptr = e
+                .call(0x0049_0e40, &engine_core::args![Ptr::<()>::new(idle)])
+                .ptr();
             let name = object_name(e, sequence.addr());
             // Both virtual functions at +0x130 take no argument: `name` and
             // the first result stay on the stack as the log's arguments.
@@ -2649,7 +2702,9 @@ fn update_free_idles(e: &mut Engine, this: Ptr<Animation>) {
             e.call(NI_POINTER_SET, &args![field, 0u32]);
         } else {
             let idle = ni_pointer_get(e, field);
-            let sequence = fn_00490e40(e, Ptr::new(idle));
+            let sequence: Ptr = e
+                .call(0x0049_0e40, &engine_core::args![Ptr::<()>::new(idle)])
+                .ptr();
             if e.call(SEQUENCE_STATE, &args![sequence]).i32() == 0 {
                 e.call(ANIM_IDLE_FREE, &args![this, field]);
             }
@@ -2724,7 +2779,7 @@ pub fn animation_update(
             let queue = a + Animation::kfModelList.off;
             let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, queue));
             let model = e.mem.u32(cell);
-            animation_add_animation(e, this, model, false);
+            e.call(0x0049_0500, &engine_core::args![this, model, false]);
             e.call(KF_MODEL_RELEASE, &args![model]);
             e.call(SIMPLE_LIST_POP_FRONT, &args![queue]);
             if !e.call(MODEL_QUEUE_NOT_EMPTY, &args![this]).bool() {
@@ -2750,7 +2805,7 @@ pub fn animation_update(
     if ni_pointer_get(e, a + Animation::pAnimRoot.off) == 0 {
         return;
     }
-    fn_00493860(e, this, 0);
+    e.call(0x0049_3860, &engine_core::args![this, 0u8]);
     e.mem.set_f32(a + 0x10, 0.0);
     e.mem.set_f32(a + 0x14, 0.0);
 
@@ -2780,7 +2835,7 @@ pub fn animation_update(
             let group = e.mem.u16(group_at(this, slot));
             current_type = group_type(e, group);
         }
-        let sequence = fn_00491040(e, this, slot).addr();
+        let sequence = e.call(0x0049_1040, &engine_core::args![this, slot]).u32();
         sequences_before[slot as usize] = sequence;
         scaled_before[slot as usize] = 0.0;
         if current_type != 0xff && sequence != 0 {
@@ -2808,7 +2863,7 @@ pub fn animation_update(
 
     let player: u32 = e.global(PLAYER_SINGLETON);
     for slot in 0..8u32 {
-        let sequence = fn_00491040(e, this, slot).addr();
+        let sequence = e.call(0x0049_1040, &engine_core::args![this, slot]).u32();
         let mut apply_modifiers = true;
         let group = e.mem.u16(group_at(this, slot));
         let current_type = group_type(e, group);
@@ -2966,7 +3021,7 @@ fn update_slot_stage(
                             let loops = e.mem.u32(next_loops_at(this, slot));
                             e.mem.set_u32(loop_count_at(this, slot), loops);
                             let group = e.mem.u16(next_group_at(this, slot));
-                            animation_start_group(e, this, group, -1);
+                            e.call(0x0049_48c0, &engine_core::args![this, group, -1i32]);
                         }
                         e.mem.set_u16(next_group_at(this, slot), 0xff);
                     }
@@ -3008,9 +3063,13 @@ fn update_slot_stage(
                 if section <= elapsed && e.mem.i32(loop_count_at(this, slot)) != 0 {
                     e.call(RESET_CONTROLLERS, &args![this]);
                     e.mem.set_i32(action_at(this, slot), 1);
-                    let group = fn_0048f7f0(e, Ptr::new(sequence));
+                    let group: Ptr = e
+                        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+                        .ptr();
                     let second = e.call(GROUP_TIME, &args![group, 2i32]).f64();
-                    let group = fn_0048f7f0(e, Ptr::new(sequence));
+                    let group: Ptr = e
+                        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+                        .ptr();
                     let first = e.call(GROUP_TIME, &args![group, 1i32]).f64();
                     let length = (second - first) as f32;
                     let phase = (sequence_elapsed(e, sequence) - length as f64) as f32;
@@ -3093,12 +3152,18 @@ fn update_slot_stage(
                             ) == 4
                             && e.call(VATS_CURRENT_ACTION, &args![VATS_OBJECT]).u32() != 0);
                     if aiming {
-                        let group = fn_0048f7f0(e, Ptr::new(sequence));
+                        let group: Ptr = e
+                            .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+                            .ptr();
                         let second = e.call(GROUP_TIME, &args![group, 2i32]).f64();
                         if *scaled_before as f64 <= second {
-                            let group = fn_0048f7f0(e, Ptr::new(sequence));
+                            let group: Ptr = e
+                                .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+                                .ptr();
                             let second = e.call(GROUP_TIME, &args![group, 2i32]).f64();
-                            let group = fn_0048f7f0(e, Ptr::new(sequence));
+                            let group: Ptr = e
+                                .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+                                .ptr();
                             let first = e.call(GROUP_TIME, &args![group, 1i32]).f64();
                             let length = (second - first) as f32;
                             loop {
@@ -3120,12 +3185,18 @@ fn update_slot_stage(
             }
             let flag: u8 = e.global(SEQUENCE_STEP_FLAG);
             if flag != 0 && e.mem.i32(action_at(this, slot)) == 1 {
-                let group = fn_0048f7f0(e, Ptr::new(sequence));
+                let group: Ptr = e
+                    .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+                    .ptr();
                 let second = e.call(GROUP_TIME, &args![group, 2i32]).f64();
                 if *scaled_before as f64 <= second {
-                    let group = fn_0048f7f0(e, Ptr::new(sequence));
+                    let group: Ptr = e
+                        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+                        .ptr();
                     let second = e.call(GROUP_TIME, &args![group, 2i32]).f64();
-                    let group = fn_0048f7f0(e, Ptr::new(sequence));
+                    let group: Ptr = e
+                        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+                        .ptr();
                     let first = e.call(GROUP_TIME, &args![group, 1i32]).f64();
                     let length = (second - first) as f32;
                     let phase = (sequence_elapsed(e, sequence) + length as f64) as f32;
@@ -3218,12 +3289,16 @@ fn update_movement_and_notes(
             let mask = e.call(ACTOR_FLAGS_WORD, &args![process_actor]).u16();
             let first = e.mem.u32(current_sequence_at(this, 1));
             if first != 0 && mask & 0xf != 0 {
-                let group = fn_0048f7f0(e, Ptr::new(first));
+                let group: Ptr = e
+                    .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(first)])
+                    .ptr();
                 if e.call(GROUP_IS_SPECIAL_TYPE, &args![group]).bool() {
                     use_override = true;
                 }
                 let first = e.mem.u32(current_sequence_at(this, 1));
-                let group = fn_0048f7f0(e, Ptr::new(first));
+                let group: Ptr = e
+                    .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(first)])
+                    .ptr();
                 let kind = e.call(ANIM_GROUP_SEQUENCE_TYPE, &args![group]).i32();
                 if kind == 0xe3 {
                     use_override = true;
@@ -3242,7 +3317,9 @@ fn update_movement_and_notes(
                 // +0x10) beats the sequence's for the root bone.
                 let blend = e.vcall(controller, 0xc4, &args![0u32]).u32();
                 if blend != 0 {
-                    let priority = fn_00493750(e, Ptr::new(blend));
+                    let priority = e
+                        .call(0x0049_3750, &engine_core::args![Ptr::<()>::new(blend)])
+                        .i32();
                     let first = e.mem.u32(current_sequence_at(this, 1));
                     let target = movement_interpolator(e, first);
                     // The cast's result is stored in a local that is never read.
@@ -3284,7 +3361,9 @@ fn update_movement_and_notes(
                         };
                     }
                     let first = e.mem.u32(current_sequence_at(this, 1));
-                    let group = fn_0048f7f0(e, Ptr::new(first));
+                    let group: Ptr = e
+                        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(first)])
+                        .ptr();
                     let kind = e.call(ANIM_GROUP_SEQUENCE_TYPE, &args![group]).u32();
                     if wanted == kind {
                         let words = scaled_group_movement(e, this, group, scaled_time);
@@ -3301,7 +3380,12 @@ fn update_movement_and_notes(
                             if let Some(entry) = sequence_map_get(e, this, found_group) {
                                 let sequence = e.vcall(entry, 0x10, &args![0xffff_ffffu32]).u32();
                                 if sequence != 0 {
-                                    let group = fn_0048f7f0(e, Ptr::new(sequence));
+                                    let group: Ptr = e
+                                        .call(
+                                            0x0048_f7f0,
+                                            &engine_core::args![Ptr::<()>::new(sequence)],
+                                        )
+                                        .ptr();
                                     let words = scaled_group_movement(e, this, group, scaled_time);
                                     override_vector = words.map(f32::from_bits);
                                 }
@@ -3423,7 +3507,7 @@ fn play_slot_notes(
     sequence_before: u32,
     scaled_before: f32,
 ) {
-    let sequence = fn_00491040(e, this, slot).addr();
+    let sequence = e.call(0x0049_1040, &engine_core::args![this, slot]).u32();
     if sequence == 0 || sequence_before != sequence {
         return;
     }
@@ -3447,7 +3531,9 @@ fn play_slot_notes(
                 let name = object_name(e, bone);
                 if name != 0 {
                     let candidate = e.mem.u32(current_sequence_at(this, other));
-                    let group = fn_0048f7f0(e, Ptr::new(candidate));
+                    let group: Ptr = e
+                        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(candidate)])
+                        .ptr();
                     let priority = e.call(GROUP_BONE_PRIORITY, &args![group, slot]).u8();
                     if priority > best_priority {
                         best = candidate;
@@ -3467,7 +3553,9 @@ fn play_slot_notes(
     let current = e.call(SEQUENCE_SCALED_TIME, &args![sequence, time]).f32();
     let lowest = -(e.global::<f32>(FLOAT_MAX) as f64);
     if current as f64 != lowest && scaled_before as f64 != lowest && scaled_before != current {
-        let group = fn_0048f7f0(e, Ptr::new(sequence));
+        let group: Ptr = e
+            .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+            .ptr();
         e.call(
             GROUP_PLAY_NOTES,
             &args![group, actor, scaled_before, current, sequence],
@@ -3496,7 +3584,7 @@ pub fn fn_00493860(e: &mut Engine, this: Ptr<Animation>, value: u8) {
 /// `Animation::UpdateMovement` (Xbox PDB): `UpdateMovementNoWorldUpdate`
 /// for `actor`, then `UpdateSceneGraphNoController`.
 pub fn animation_update_movement(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
-    animation_update_movement_no_world_update(e, this, actor);
+    e.call(0x0049_39d0, &engine_core::args![this, actor]);
     animation_update_scene_graph_no_controller(e, this);
 }
 
@@ -3505,7 +3593,7 @@ pub fn animation_update_movement(e: &mut Engine, this: Ptr<Animation>, actor: Pt
 /// update was postponed (flag bit 2), does it now and clears the bit.
 /// Returns whether it did.
 pub fn animation_update_queued_scenegraph(e: &mut Engine, this: Ptr<Animation>) -> bool {
-    if !fn_00493970(e, this) {
+    if !e.call(0x0049_3970, &engine_core::args![this]).bool() {
         return false;
     }
     animation_update_scene_graph_no_controller(e, this);
@@ -3517,7 +3605,11 @@ pub fn animation_update_queued_scenegraph(e: &mut Engine, this: Ptr<Animation>) 
 /// Whether flag bit 2 (the scene graph update was postponed) is set; the
 /// map has no name for it.
 pub fn fn_00493970(e: &mut Engine, this: Ptr<Animation>) -> bool {
-    fn_00493990(e, this, FLAG_SCENE_GRAPH_PENDING as u8)
+    e.call(
+        0x0049_3990,
+        &engine_core::args![this, FLAG_SCENE_GRAPH_PENDING as u8],
+    )
+    .bool()
 }
 
 // Translated from 00493990 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3549,7 +3641,7 @@ pub fn animation_update_movement_no_world_update(e: &mut Engine, this: Ptr<Anima
     if e.get(this, Animation::pAccumRoot).is_null() {
         return;
     }
-    if fn_00493b90(e, this) {
+    if e.call(0x0049_3b90, &engine_core::args![this]).bool() {
         return;
     }
     let player: u32 = e.global(PLAYER_SINGLETON);
@@ -3602,14 +3694,18 @@ pub fn animation_update_movement_no_world_update(e: &mut Engine, this: Ptr<Anima
         a + 0x18,
         (height_after as f64 - height_before as f64) as f32,
     );
-    fn_00493860(e, this, 1);
+    e.call(0x0049_3860, &engine_core::args![this, 1u8]);
 }
 
 // Translated from 00493b90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether flag bit 1 (the movement was updated) is set; the map has no
 /// name for it.
 pub fn fn_00493b90(e: &mut Engine, this: Ptr<Animation>) -> bool {
-    fn_00493990(e, this, FLAG_MOVEMENT_UPDATED as u8)
+    e.call(
+        0x0049_3990,
+        &engine_core::args![this, FLAG_MOVEMENT_UPDATED as u8],
+    )
+    .bool()
 }
 
 // Translated from 00493bb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3642,7 +3738,7 @@ pub fn animation_update_scene_graph_no_controller(e: &mut Engine, this: Ptr<Anim
     let flag_object: u32 = e.global(FLAG_OBJECT_GLOBAL);
     if limit > 1
         && forced == 0
-        && !fn_00493970(e, this)
+        && !e.call(0x0049_3970, &engine_core::args![this]).bool()
         && !e.call(FLAG_OBJECT_CHECK, &args![flag_object]).bool()
     {
         e.call(0x0049_39b0, &args![this, 1u32]);
@@ -3704,7 +3800,9 @@ pub fn animation_init_group_speed(e: &mut Engine, this: Ptr<Animation>, group: P
         return;
     }
     let manager = ni_pointer_get(e, a + Animation::spManager.off);
-    let accum_root = ni_controller_manager_get_accum_root(e, Ptr::new(manager));
+    let accum_root: Ptr = e
+        .call(0x0049_0d90, &engine_core::args![Ptr::<()>::new(manager)])
+        .ptr();
     if accum_root.is_null() {
         let root = ni_pointer_get(e, a + Animation::pAnimRoot.off);
         let name = object_name(e, root);
@@ -3735,7 +3833,12 @@ pub fn animation_init_group_speed(e: &mut Engine, this: Ptr<Animation>, group: P
                     break;
                 }
                 let sequence = ni_pointer_get(e, sequence_ref.addr());
-                let target = fn_00494210(e, Ptr::new(sequence), index);
+                let target = e
+                    .call(
+                        0x0049_4210,
+                        &engine_core::args![Ptr::<()>::new(sequence), index],
+                    )
+                    .u32();
                 let sequence = ni_pointer_get(e, sequence_ref.addr());
                 let accum = e.call(ACCUM_ROOT_OF_SEQUENCE, &args![sequence]).u32();
                 if target != accum {
@@ -3769,7 +3872,10 @@ pub fn animation_init_group_speed(e: &mut Engine, this: Ptr<Animation>, group: P
                             &args![finish_translate, difference, start_translate],
                         );
                         let duration = (end as f64 - begin as f64) as f32;
-                        fn_004941c0(e, Ptr::new(difference), duration);
+                        e.call(
+                            0x0049_41c0,
+                            &engine_core::args![Ptr::<()>::new(difference), duration],
+                        );
                         e.call(GROUP_SET_MOVEMENT_VECTOR, &args![group, difference]);
                     }
                 });
@@ -3886,7 +3992,9 @@ pub fn fn_00494300(e: &mut Engine, this: Ptr<Animation>, group: u16) -> i32 {
         return 0;
     }
     let sequence = e.vcall(entry, 0x10, &args![0xffff_ffffu32]).u32();
-    let group_object = fn_0048f7f0(e, Ptr::new(sequence));
+    let group_object: Ptr = e
+        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+        .ptr();
     let speed = e.call(GROUP_SPEED, &args![group_object]).f64();
     e.call(FTOL, &args![speed]).i32()
 }
@@ -3931,15 +4039,21 @@ pub fn fn_00494390(
     let actor_flag = e.vcall(actor.addr(), 0x21c, &args![]).bool();
     let walking = e.mem.u32(current_sequence_at(this, 1));
     if !actor_flag && e.call(ACTOR_FLAGS_ANY, &args![actor]).bool() && walking != 0 {
-        let group = fn_0048f7f0(e, Ptr::new(walking));
+        let group: Ptr = e
+            .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(walking)])
+            .ptr();
         let kind = e.call(ANIM_GROUP_SEQUENCE_TYPE, &args![group]).i32();
         if kind >= 3 {
             let walking = e.mem.u32(current_sequence_at(this, 1));
-            let group = fn_0048f7f0(e, Ptr::new(walking));
+            let group: Ptr = e
+                .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(walking)])
+                .ptr();
             let kind = e.call(ANIM_GROUP_SEQUENCE_TYPE, &args![group]).i32();
             if kind <= 0x10 {
                 let walking = e.mem.u32(current_sequence_at(this, 1));
-                let group = fn_0048f7f0(e, Ptr::new(walking));
+                let group: Ptr = e
+                    .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(walking)])
+                    .ptr();
                 let speed = e.call(GROUP_SPEED, &args![group]).f64();
                 let move_speed = e.get(this, Animation::m_fMoveSpeed);
                 let reference = e.get(this, Animation::pActorRef).addr();
@@ -3948,7 +4062,9 @@ pub fn fn_00494390(
                 let mut limit = (reference_scale * product) as f32;
                 let attack = e.mem.u32(current_sequence_at(this, 4));
                 if attack != 0 && e.call(SEQUENCE_STATE, &args![attack]).i32() == 1 {
-                    let group = fn_0048f7f0(e, Ptr::new(attack));
+                    let group: Ptr = e
+                        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(attack)])
+                        .ptr();
                     let speed = e.call(GROUP_SPEED, &args![group]).f64();
                     let attack_speed = e.get(this, Animation::m_fAttackSpeed);
                     let reference = e.get(this, Animation::pActorRef).addr();
@@ -4030,7 +4146,7 @@ pub fn animation_add_group(e: &mut Engine, this: Ptr<Animation>, group: Ptr) {
             e.mem.set_u16(next_group_at(this, 1), id);
         }
     }
-    animation_init_group_speed(e, this, group);
+    e.call(0x0049_3d50, &engine_core::args![this, group]);
 }
 
 // Translated from 00494710 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4082,12 +4198,16 @@ pub fn animation_play_group(
         } else if mode == 1 {
             e.mem.set_u16(next_group_at(this, slot_index), 0xff);
             e.mem.set_i32(loop_count_at(this, slot_index), loops);
-            started = animation_start_group(e, this, group, slot).addr();
+            started = e
+                .call(0x0049_48c0, &engine_core::args![this, group, slot])
+                .u32();
             let time: f32 = e.get(this, Animation::time);
             e.call(UPDATE_BIP_ONLY, &args![this, time, 0u32, 1u32]);
         }
     } else {
-        started = animation_start_group(e, this, group, slot).addr();
+        started = e
+            .call(0x0049_48c0, &engine_core::args![this, group, slot])
+            .u32();
         let time: f32 = e.get(this, Animation::time);
         e.call(UPDATE_BIP_ONLY, &args![this, time, 0u32, 1u32]);
     }
@@ -4114,18 +4234,21 @@ pub fn animation_start_group(e: &mut Engine, this: Ptr<Animation>, group: u16, s
     } else {
         slot
     };
-    let sequence = if (5..=6).contains(&wanted) && !e.vcall(entry, 0xc, &args![]).bool() {
+    let sequence: Ptr = if (5..=6).contains(&wanted) && !e.vcall(entry, 0xc, &args![]).bool() {
         let current = e.mem.u32(current_sequence_at(this, 4));
-        anim_sequence_multiple_get_corresponding_sequence(
-            e,
-            Ptr::new(entry),
-            Ptr::new(current),
-            wanted,
+        e.call(
+            0x0048_f500,
+            &engine_core::args![Ptr::<()>::new(entry), Ptr::<()>::new(current), wanted],
         )
+        .ptr()
     } else {
         e.vcall(entry, 0x10, &args![0xffff_ffffu32]).ptr()
     };
-    animation_start_group_ov2(e, this, sequence, group, slot)
+    e.call(
+        0x0049_49a0,
+        &engine_core::args![this, sequence, group, slot],
+    )
+    .ptr()
 }
 
 /// In menu mode, whether the animation's root is the player's node 0; the root and the node
@@ -4202,7 +4325,10 @@ pub fn animation_start_group_ov2(
             && this.addr() == e.call(PLAYER_GET_ANIMATION, &args![player, 1u32]).u32()
         {
             let weight = if slot == 4 { 1.0 } else { 0.0 };
-            fn_00495480(e, Ptr::new(sequence), weight);
+            e.call(
+                0x0049_5480,
+                &engine_core::args![Ptr::<()>::new(sequence), weight],
+            );
         } else {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, reference));
             let mut weight_unset = true;
@@ -4214,15 +4340,26 @@ pub fn animation_start_group_ov2(
                     .i32()
                     <= 1
             {
-                let held = fn_00495560(e, Ptr::new(process), slot - 4);
+                let held = e
+                    .call(
+                        0x0049_5560,
+                        &engine_core::args![Ptr::<()>::new(process), slot - 4],
+                    )
+                    .u32();
                 if held != 0 {
                     let weight = e.call(0x0049_5460, &args![held]).f32();
-                    fn_00495480(e, Ptr::new(sequence), weight);
+                    e.call(
+                        0x0049_5480,
+                        &engine_core::args![Ptr::<()>::new(sequence), weight],
+                    );
                     weight_unset = false;
                 }
             }
             if weight_unset && (slot == 5 || slot == 6) {
-                fn_00495480(e, Ptr::new(sequence), 0.0);
+                e.call(
+                    0x0049_5480,
+                    &engine_core::args![Ptr::<()>::new(sequence), 0.0f32],
+                );
             }
         }
     }
@@ -4239,7 +4376,7 @@ pub fn animation_start_group_ov2(
             || e.call(SEQUENCE_STATE, &args![sequence]).i32() == 1)
     {
         e.mem.set_i32(action_at(this, slot_index), 0);
-        fn_004954c0(e, Ptr::new(sequence));
+        e.call(0x0049_54c0, &engine_core::args![Ptr::<()>::new(sequence)]);
         return Ptr::new(sequence);
     }
 
@@ -4261,7 +4398,9 @@ pub fn animation_start_group_ov2(
         }
         if !handled {
             if current != 0 && slot == 2 {
-                let held_group = fn_0048f7f0(e, Ptr::new(current));
+                let held_group: Ptr = e
+                    .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(current)])
+                    .ptr();
                 let held_type = e.call(ANIM_GROUP_SEQUENCE_TYPE, &args![held_group]).i32();
                 if kind == 0xe2 || (kind == 0xf0 && (0xe6..=0xeb).contains(&held_type)) {
                     e.call(CLEAR_GROUP, &args![this, requested, 0.0f32]);
@@ -4304,8 +4443,12 @@ pub fn animation_start_group_ov2(
 
     // Whether the new sequence can be morphed from the old one.
     if !root_is_first_person_in_menu(e, a, player) && sequence != 0 && current != 0 {
-        let new_group = fn_0048f7f0(e, Ptr::new(sequence));
-        let old_group = fn_0048f7f0(e, Ptr::new(current));
+        let new_group: Ptr = e
+            .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+            .ptr();
+        let old_group: Ptr = e
+            .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(current)])
+            .ptr();
         e.with_stack(4, |e, new_ref| {
             e.call(NI_POINTER_INIT, &args![new_ref, new_group]);
             e.with_stack(4, |e, old_ref| {
@@ -4376,13 +4519,19 @@ pub fn animation_start_group_ov2(
     let mut blend = float_setting(e, SETTING_BLEND_TIME);
     let mut frames = 0u8;
     if current != 0 {
-        let group = fn_0048f7f0(e, Ptr::new(current));
-        frames = fn_00495520(e, group);
+        let group: Ptr = e
+            .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(current)])
+            .ptr();
+        frames = e.call(0x0049_5520, &engine_core::args![group]).u8();
     }
-    let new_group = fn_0048f7f0(e, Ptr::new(sequence));
-    if fn_004954e0(e, new_group) > frames {
-        let new_group = fn_0048f7f0(e, Ptr::new(sequence));
-        frames = fn_004954e0(e, new_group);
+    let new_group: Ptr = e
+        .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+        .ptr();
+    if e.call(0x0049_54e0, &engine_core::args![new_group]).u8() > frames {
+        let new_group: Ptr = e
+            .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+            .ptr();
+        frames = e.call(0x0049_54e0, &engine_core::args![new_group]).u8();
     }
     if frames != 0 {
         let thirty = double_constant(e, DOUBLE_THIRTY);
@@ -4390,7 +4539,9 @@ pub fn animation_start_group_ov2(
     }
     let mut menu_blend = false;
     if e.call(IS_IN_MENU_MODE, &args![]).bool() {
-        let object = fn_00490f80(e, Ptr::new(player));
+        let object: Ptr = e
+            .call(0x0049_0f80, &engine_core::args![Ptr::<()>::new(player)])
+            .ptr();
         menu_blend = e.call(NODE_ACCEPTS_OBJECT, &args![a + 8, object]).bool();
     }
     if menu_blend
@@ -4404,9 +4555,13 @@ pub fn animation_start_group_ov2(
         && reference != player
         && (blend as f64) < double_constant(e, DOUBLE_HALF)
     {
-        let new_group = fn_0048f7f0(e, Ptr::new(sequence));
+        let new_group: Ptr = e
+            .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
+            .ptr();
         let new_move = e.call(GROUP_MOVE_TYPE, &args![new_group]).i32();
-        let old_group = fn_0048f7f0(e, Ptr::new(current));
+        let old_group: Ptr = e
+            .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(current)])
+            .ptr();
         let old_move = e.call(GROUP_MOVE_TYPE, &args![old_group]).i32();
         if (new_move == 1) != (old_move == 1) {
             blend = e.global::<f32>(FLOAT_HALF);
@@ -4472,11 +4627,14 @@ pub fn animation_start_group_ov2(
                 let reference_object = e.get(this, Animation::pActorRef).addr();
                 if reference_object != 0
                     && e.vcall(reference_object, 0x100, &args![]).bool()
-                    && fn_00495580(e) != 0
+                    && e.call(0x0049_5580, &[]).u8() != 0
                     && e.mem.u32(reference_object + 0xac) != 0
                 {
                     let ragdoll = e.mem.u32(reference_object + 0xac);
-                    if fn_004955a0(e, Ptr::new(ragdoll)) != 0 {
+                    if e.call(0x0049_55a0, &engine_core::args![Ptr::<()>::new(ragdoll)])
+                        .u8()
+                        != 0
+                    {
                         let ragdoll = e.mem.u32(reference_object + 0xac);
                         e.call(RAGDOLL_REFRESH, &args![ragdoll]);
                     }
@@ -4624,10 +4782,13 @@ pub fn animation_force_section(
                 }
             }
         }
-    } else if animation_group_loaded(e, this, group) {
+    } else if e.call(0x0049_4710, &engine_core::args![this, group]).bool() {
         if let Some(entry) = sequence_map_get(e, this, group) {
             let sequence = e.vcall(entry, 0x10, &args![selector]).u32();
-            animation_start_group_ov2(e, this, Ptr::new(sequence), group, slot);
+            e.call(
+                0x0049_49a0,
+                &engine_core::args![this, Ptr::<()>::new(sequence), group, slot],
+            );
         }
         e.mem.set_i32(action_at(this, index), action);
     }
@@ -4669,7 +4830,9 @@ pub fn animation_pick_best_animation(
         return group;
     }
     if group & 0x8000 != 0 {
-        let answer = animation_pick_best_animation(e, this, group & 0x7fff, 1);
+        let answer = e
+            .call(0x0049_5740, &engine_core::args![this, group & 0x7fff, 1u8])
+            .u16();
         if same_type(answer, group) {
             return answer;
         }
@@ -4688,7 +4851,9 @@ pub fn animation_pick_best_animation(
             .mem
             .i32(SEQUENCE_TYPE_SLOT.wrapping_add((group as u32 & 0xff).wrapping_mul(0x24)));
         if (4..=6).contains(&slot_type) {
-            let answer = animation_pick_best_animation(e, this, group & 0xfff, 1);
+            let answer = e
+                .call(0x0049_5740, &engine_core::args![this, group & 0xfff, 1u8])
+                .u16();
             if same_type(answer, group) {
                 return answer;
             }
@@ -4700,7 +4865,12 @@ pub fn animation_pick_best_animation(
         }
     }
     if e.call(GROUP_ID_IS_IRON_SIGHTS, &args![group]).bool() {
-        return animation_pick_best_animation(e, this, group.wrapping_sub(3), 1);
+        return e
+            .call(
+                0x0049_5740,
+                &engine_core::args![this, group.wrapping_sub(3), 1u8],
+            )
+            .u16();
     }
     let kind = group_type(e, group);
     let slot_type = type_column(e, SEQUENCE_TYPE_SLOT, kind);
@@ -4728,7 +4898,9 @@ pub fn animation_pick_best_animation(
         }
     }
     if group & 0x8000 != 0 {
-        let answer = animation_pick_best_animation(e, this, group & 0x7fff, 1);
+        let answer = e
+            .call(0x0049_5740, &engine_core::args![this, group & 0x7fff, 1u8])
+            .u16();
         if same_type(answer, group) {
             return answer;
         }
@@ -4743,7 +4915,9 @@ pub fn animation_pick_best_animation(
             _ => None,
         };
         if let Some(substitute) = substitute {
-            let answer = animation_pick_best_animation(e, this, substitute, 1);
+            let answer = e
+                .call(0x0049_5740, &engine_core::args![this, substitute, 1u8])
+                .u16();
             if same_type(answer, substitute) {
                 return answer;
             }
@@ -4753,13 +4927,17 @@ pub fn animation_pick_best_animation(
         return 0;
     }
     if group & 0x7000 != 0 {
-        let answer = animation_pick_best_animation(e, this, group & 0xfff, 1);
+        let answer = e
+            .call(0x0049_5740, &engine_core::args![this, group & 0xfff, 1u8])
+            .u16();
         if same_type(answer, group) {
             return answer;
         }
     }
     if group & 0xff != 0 {
-        return animation_pick_best_animation(e, this, group & 0x7f00, 0);
+        return e
+            .call(0x0049_5740, &engine_core::args![this, group & 0x7f00, 0u8])
+            .u16();
     }
     0
 }
@@ -4876,12 +5054,20 @@ pub fn animation_sync_sequences(
     if multiple == 0 {
         return Ptr::NULL;
     }
-    let corresponding =
-        anim_sequence_multiple_get_corresponding_sequence(e, Ptr::new(multiple), sequence, -1);
+    let corresponding = e
+        .call(
+            0x0048_f500,
+            &engine_core::args![Ptr::<()>::new(multiple), sequence, -1i32],
+        )
+        .ptr::<()>();
     if corresponding.is_null() {
         return Ptr::NULL;
     }
-    animation_start_group_ov2(e, this, corresponding, group, -1)
+    e.call(
+        0x0049_49a0,
+        &engine_core::args![this, corresponding, group, -1i32],
+    )
+    .ptr()
 }
 
 // ---- Text keys, ClearGroup and the transform resets (third session) --------------------
@@ -4902,7 +5088,12 @@ pub fn fn_00495f30(e: &mut Engine, this: Ptr, count: Ptr) -> u32 {
 fn text_keys_of(e: &mut Engine, sequence: u32) -> (u32, u32) {
     let keys = e.call(SEQUENCE_TEXT_KEYS, &args![sequence]).u32();
     e.with_stack(4, |e, count| {
-        let entries = fn_00495f30(e, Ptr::new(keys), count);
+        let entries = e
+            .call(
+                0x0049_5f30,
+                &engine_core::args![Ptr::<()>::new(keys), count],
+            )
+            .u32();
         (entries, e.mem.u32(count.addr()))
     })
 }
@@ -5008,27 +5199,27 @@ pub fn animation_clear_group(e: &mut Engine, this: Ptr<Animation>, slot: i32, bl
         let mut combined = true;
         if slot == 0x14 {
             if e.call(MENU_MODE_TYPE, &args![]).i32() != 1 {
-                animation_clear_group(e, this, 7, blend_time);
+                e.call(0x0049_6080, &engine_core::args![this, 7i32, blend_time]);
                 if e.get(this, Animation::cSkipNextBlend) as i8 == 0 {
-                    animation_clear_group(e, this, 0, blend_time);
+                    e.call(0x0049_6080, &engine_core::args![this, 0i32, blend_time]);
                 }
             }
-            animation_clear_group(e, this, 1, blend_time);
+            e.call(0x0049_6080, &engine_core::args![this, 1i32, blend_time]);
         } else if slot != 0x15 {
             combined = false;
         }
         if combined {
             if e.call(MENU_MODE_TYPE, &args![]).i32() != 1 {
-                animation_clear_group(e, this, 2, blend_time);
+                e.call(0x0049_6080, &engine_core::args![this, 2i32, blend_time]);
             }
-            animation_clear_group(e, this, 3, blend_time);
-            animation_clear_group(e, this, 5, blend_time);
-            animation_clear_group(e, this, 6, blend_time);
+            e.call(0x0049_6080, &engine_core::args![this, 3i32, blend_time]);
+            e.call(0x0049_6080, &engine_core::args![this, 5i32, blend_time]);
+            e.call(0x0049_6080, &engine_core::args![this, 6i32, blend_time]);
             slot = 4;
         }
     } else {
-        animation_clear_group(e, this, 5, blend_time);
-        animation_clear_group(e, this, 6, blend_time);
+        e.call(0x0049_6080, &engine_core::args![this, 5i32, blend_time]);
+        e.call(0x0049_6080, &engine_core::args![this, 6i32, blend_time]);
         slot = 4;
     }
     if ni_pointer_get(e, a + Animation::spManager.off) != 0 && slot < 8 {
@@ -5106,7 +5297,7 @@ pub fn fn_004963b0(e: &mut Engine, this: Ptr, translate: Ptr) {
         let word = e.mem.u32(translate.addr() + 4 * i);
         e.mem.set_u32(this.addr() + 4 * i, word);
     }
-    fn_00496440(e, this, 1);
+    e.call(0x0049_6440, &engine_core::args![this, 1u8]);
 }
 
 // Translated from 004963e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5146,9 +5337,15 @@ pub fn fn_00496340(e: &mut Engine, this: Ptr) {
             }
         });
     } else {
-        fn_004963b0(e, transform, Ptr::new(ZERO_VECTOR));
-        fn_004963e0(e, transform, Ptr::new(QUATERNION_IDENTITY));
-        fn_00496420(e, transform, 1.0);
+        e.call(
+            0x0049_63b0,
+            &engine_core::args![transform, Ptr::<()>::new(ZERO_VECTOR)],
+        );
+        e.call(
+            0x0049_63e0,
+            &engine_core::args![transform, Ptr::<()>::new(QUATERNION_IDENTITY)],
+        );
+        e.call(0x0049_6420, &engine_core::args![transform, 1.0f32]);
     }
     e.mem.set_u8(this.addr() + 0x54, 1);
 }
@@ -5180,7 +5377,10 @@ pub fn fn_00496280(e: &mut Engine, this: Ptr<Animation>) {
                     .call(DYNAMIC_CAST, &args![RTTI_CONTROLLER_TARGET_KIND, target])
                     .u32();
                 if target_kind != 0 {
-                    fn_00496340(e, Ptr::new(target_kind));
+                    e.call(
+                        0x0049_6340,
+                        &engine_core::args![Ptr::<()>::new(target_kind)],
+                    );
                 }
             }
         }

@@ -83,8 +83,6 @@ const VTABLE_EXTRA_TYPE_92: u32 = 0x0101_4458;
 /// `operator delete` (`cdecl(block)`); the reference lists' destructors are a typed call into the
 /// extra data family.
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// The constructor of an empty `BSSimpleList` (two null words, `thiscall(list)`).
-const SIMPLE_LIST_NEW: u32 = 0x0096_a2d0;
 /// JIP's site in the table of the types added at the head (`0x40F9D7`), for its keyed data's type.
 const JIP_HEAD_TYPE_SITE: u32 = 0x0040_f9d7;
 const JIP_KEYED_DATA_TYPE: u32 = 0x27;
@@ -315,7 +313,14 @@ fn data_list_destroy(e: &mut Engine, this: u32) {
 fn ref_list_init(e: &mut Engine, this: u32, kind: u8, vtable: u32) -> u32 {
     extra_init(e, this, kind);
     e.mem.set_u32(this, vtable);
-    e.call(SIMPLE_LIST_NEW, &args![this.wrapping_add(EXTRA_PAYLOAD)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(
+            e,
+            crate::word_as(this.wrapping_add(EXTRA_PAYLOAD))
+        )
+    );
     this
 }
 

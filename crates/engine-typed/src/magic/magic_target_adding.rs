@@ -61,19 +61,10 @@ const SPELL_FLAG_2: u32 = 2;
 const ENTRY_POINT_WITHDRAWAL_DURATION: u32 = 0x18;
 const ENTRY_POINT_CHEM_DURATION: u32 = 0x19;
 
-/// `ActiveEffect` (thiscall): its flag 0x100, the store of the magnitude (`+0x1c`),
-/// `AdjustEffectiveness(factor)`, and the store of the limb (`+0x4c`) in the effects of the two
-/// archetypes above.
-const EFFECT_FLAG_100: u32 = 0x0080_4b60;
-const EFFECT_SET_MAGNITUDE: u32 = 0x0080_4cb0;
-const EFFECT_ADJUST: u32 = 0x0080_4bc0;
 const EFFECT_SET_LIMB: u32 = 0x0058_9f50;
 /// Cdecl (item, item): whether the settings of two effect items both have flag 0x10000, or flag 0x20000
 /// with forms worn in a shared slot.
 const ITEMS_EXCLUDE: u32 = 0x0040_dfa0;
-/// The list's sorted insert of an effect (thiscall: effect, comparison), and [`compare_effects`] as it
-/// gets it.
-const LIST_INSERT_SORTED: u32 = 0x007a_7eb0;
 const COMPARE_EFFECTS: u32 = 0x0082_5270;
 /// Thiscall: a reference's extra data list, and its name.
 const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
@@ -284,7 +275,15 @@ fn add_usage(e: &mut Engine, this: Ptr<MagicTarget>, effect: u32, monitor: u32) 
         let magnitude = magnitude_of(e, existing);
         let added = magnitude_of(e, effect);
         let total = x87_quiet_bits(x87_store32(x87_add(added, magnitude)));
-        e.call(EFFECT_SET_MAGNITUDE, &args![existing, total]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0080_4cb0,
+            crate::magic::active_effect::fn_00804cb0(
+                e,
+                crate::word_as(existing),
+                crate::word_as(total)
+            )
+        );
         typed_call!(
             forms::FAMILY,
             0x004f_5d90,
@@ -355,7 +354,11 @@ fn set_limb(e: &mut Engine, effect: u32) {
 
 /// Whether `effect` goes into one the target has. If not, what it replaces is dispelled.
 fn merges(e: &mut Engine, this: Ptr<MagicTarget>, caster: u32, spell: u32, effect: u32) -> bool {
-    if e.call(EFFECT_FLAG_100, &args![effect]).bool() {
+    if engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4b60,
+        crate::magic::active_effect::fn_00804b60(e, crate::word_as(effect))
+    ) {
         dispel_excluded(e, this, effect);
         return false;
     }
@@ -434,14 +437,31 @@ fn add_copy(
         dispatch::refs::set_date(e, Ptr::new(copy), this.addr())
     );
     if cast(e, spell, TYPE_MAGIC_ITEM, TYPE_INGREDIENT_ITEM) == 0 {
-        e.call(EFFECT_ADJUST, &args![copy, resistance]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0080_4bc0,
+            crate::magic::active_effect::active_effect_adjust_effectiveness(
+                e,
+                crate::word_as(copy),
+                crate::word_as(resistance)
+            )
+        );
     }
     if effect_list(e, this) == 0 {
         e.vcall(copy, SLOT_EFFECT_DELETE, &args![1u32]);
         return false;
     }
     let list = effect_list(e, this);
-    e.call(LIST_INSERT_SORTED, &args![list, copy, COMPARE_EFFECTS]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x007a_7eb0,
+        crate::magic::active_effect::bs_simple_list_active_effect_insert(
+            e,
+            crate::word_as(list),
+            crate::word_as(copy),
+            crate::word_as(COMPARE_EFFECTS)
+        )
+    );
     e.vcall(this.addr(), SLOT_EFFECT_ADDED, &args![copy]);
     e.vcall(copy, SLOT_EFFECT_FINALIZE, &[]);
     if e.call(LOG_IS_ON, &[]).bool() {

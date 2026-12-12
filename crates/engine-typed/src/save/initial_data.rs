@@ -27,68 +27,23 @@ const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 /// `TES` pointer.
 const TES_POINTER: u32 = 0x011d_ea10;
 
-/// The form id of a world-space index (or the index itself when accepted).
-const FORM_ID_OF_INDEX: u32 = 0x0084_6d20;
-/// The world-space index of a form id.
-const INDEX_OF_FORM_ID: u32 = 0x0084_6c90;
-/// Numeric id getter and setter on a compact id.
-const GET_NUMERIC_ID: u32 = 0x0085_3500;
-const SET_NUMERIC_ID: u32 = 0x0085_3570;
-/// Form lookup by id (cdecl).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
 /// `GetLocationCellOrWorld(form, &cell, &world)`.
 const GET_LOCATION_CELL_OR_WORLD: u32 = 0x0084_6190;
 /// `TESWorldSpace::GetCellFromCellCoord(this, x, y)`.
 const WORLD_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
-/// Truncates a `float` argument to an integer.
-const FLOAT_TO_INT: u32 = 0x0040_6d90;
-/// The form's type byte (+4).
-const FORM_TYPE: u32 = 0x0040_1170;
-/// True for the reference form types.
-const IS_REFERENCE_TYPE: u32 = 0x0056_4900;
-/// The data handler's report for a form id.
-const DATA_HANDLER_ID_TEST: u32 = 0x0046_9860;
-/// True when any bit of a mask is set in a flags word.
-const FLAGS_TEST: u32 = 0x0042_80f0;
-/// `BGSSaveLoadFile::Read(this, destination, size)`.
-const FILE_READ: u32 = 0x0084_6300;
-/// Reads bytes from a load game buffer.
-const BUFFER_READ: u32 = 0x0086_4980;
-/// `memcpy(destination, source, size)`.
-const MEMCPY: u32 = 0x0040_1460;
 
-/// Cell getters and the detach-time setter.
-const CELL_GET_WORLD_SPACE: u32 = 0x0054_ddd0;
-const CELL_GET_DATA_X: u32 = 0x0054_4c30;
-const CELL_GET_DATA_Y: u32 = 0x0054_4c60;
 const CELL_GET_DETACH_TIME: u32 = 0x0054_6af0;
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
-/// Writes bytes to the save buffer.
-const BUFFER_WRITE: u32 = 0x0086_5e50;
 /// Reference world space and parent cell.
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
-const REFERENCE_PARENT_CELL: u32 = 0x008d_6f30;
-/// Pointers to a reference's location and angle.
-const REFERENCE_LOCATION: u32 = 0x0043_6aa0;
-const REFERENCE_ANGLE: u32 = 0x0043_0830;
 /// A reference's extra data list.
 const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
-/// Extra data getters.
-const EXTRA_GET_LEV_CREA_ORIGINAL_BASE: u32 = 0x0042_16f0;
-const EXTRA_GET_SAVED_HAVOK_DATA: u32 = 0x0042_2b90;
-/// `TESObjectREFR::GetRefPersists`.
-const REFERENCE_GET_PERSISTS: u32 = 0x0056_53d0;
 /// A bool asked when slot 0xfc answers true.
 const REFERENCE_FLAG_TEST: u32 = 0x0057_4900;
 /// `SaveGameWarning(format, ...)`.
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
-/// Builds a change-flags word from a value.
-const CHANGE_FLAGS_CONSTRUCT: u32 = 0x008c_71b0;
-/// `BGSLoadGameSubBuffer::SaveGame(this, buffer)`.
-const SUB_BUFFER_SAVE_GAME: u32 = 0x0086_5510;
 /// Start and finish a variable-sized value in the save buffer.
 const BUFFER_START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
-const BUFFER_SAVE_VARIABLE_SIZED_VALUE: u32 = 0x0086_5ff0;
 /// `TESObjectREFR::SaveHavokData(this, buffer)`.
 const REFERENCE_SAVE_HAVOK_DATA: u32 = 0x0056_2de0;
 
@@ -96,15 +51,9 @@ const REFERENCE_SAVE_HAVOK_DATA: u32 = 0x0056_2de0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_TARGET_TYPE: u32 = 0x0118_3108;
-/// The `ReferenceInitialData` constructor.
-const REFERENCE_DATA_CONSTRUCT: u32 = 0x0084_9280;
 /// Sets a reference's location and angle.
 const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 const REFERENCE_SET_ANGLE: u32 = 0x0057_5700;
-/// A folded one-word getter on a world space.
-const FOLDED_GETTER: u32 = 0x005f_36f0;
-/// `ExtraDataList::SetPersistentCell(this, cell)`.
-const EXTRA_SET_PERSISTENT_CELL: u32 = 0x0041_d390;
 /// Places a created reference.
 const DATA_HANDLER_PLACE_REFERENCE: u32 = 0x0046_98a0;
 /// A bound object's name.
@@ -113,34 +62,17 @@ const BOUND_OBJECT_NAME: u32 = 0x0044_0e30;
 const UNKNOWN_TEXT: u32 = 0x0101_5890;
 /// Sets a form's deleted flag.
 const FORM_SET_DELETED: u32 = 0x0046_a010;
-/// `BGSSaveLoadGame::DeleteForm(this, form)`.
-const GAME_DELETE_FORM: u32 = 0x0084_a9f0;
-/// A folded step on the load buffer.
-const BUFFER_FOLDED_STEP: u32 = 0x0070_37c0;
 /// `TESObjectREFR::Update3DPosition`.
 const REFERENCE_UPDATE_3D_POSITION: u32 = 0x0056_2020;
-/// `BGSSaveLoadGame::CancelInitPackageLocations(this, reference)`.
-const GAME_CANCEL_INIT_PACKAGE_LOCATIONS: u32 = 0x0084_a580;
 /// True skips placing the player.
 const GAME_PLAYER_TEST: u32 = 0x0063_ef00;
-/// Bit 0 of a cell's flags byte.
-const CELL_FLAG_ZERO_TEST: u32 = 0x0042_5fd0;
 /// `TESObjectREFR::MoveRefToNewSpace(reference, cell, world)`.
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
-/// `TES::IsCellLoaded(this, cell, 0)`.
-const TES_IS_CELL_LOADED: u32 = 0x0045_11e0;
-/// `BGSSaveLoadGame::QueueSubBuffer(this, 2, buffer, 0)`.
-const GAME_QUEUE_SUB_BUFFER: u32 = 0x0084_a810;
-/// `BGSSaveLoadGame::ClearForm(this, form)`.
-const GAME_CLEAR_FORM: u32 = 0x0084_a880;
 /// Creates a reference and sets its object and persistence.
 const REFERENCE_CREATE: u32 = 0x0056_4480;
 const REFERENCE_SET_OBJECT: u32 = 0x0057_5690;
-const REFERENCE_SET_PERSISTS: u32 = 0x0056_5480;
 /// The reference type to create for a bound object of form type 0x33.
 const BOUND_OBJECT_REFERENCE_TYPE: u32 = 0x004f_e1d0;
-/// The allocator and `Explosion::Explosion`.
-const ALLOCATE: u32 = 0x0040_1000;
 const EXPLOSION_CONSTRUCT: u32 = 0x009a_bf30;
 
 /// Warning formats.
@@ -191,7 +123,11 @@ fn copy_point(e: &mut Engine, from: u32, to: u32) {
 /// by 12.
 fn cell_coordinate(e: &mut Engine, address: u32) -> i32 {
     let bits = x87_quiet_bits(e.mem.u32(address));
-    e.call(FLOAT_TO_INT, &args![bits]).i32() >> 12
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d90,
+        crate::crt::game_wrappers::round_to_int(e, crate::word_as(bits))
+    ) >> 12
 }
 
 fn word_at_0c(e: &mut Engine, object: u32) -> u32 {
@@ -199,14 +135,22 @@ fn word_at_0c(e: &mut Engine, object: u32) -> u32 {
 }
 
 fn flags_test(e: &mut Engine, flags: u32, mask: u32) -> bool {
-    e.call(FLAGS_TEST, &args![flags, mask]).bool()
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_80f0,
+        crate::extra_data::classes::has_any(e, crate::word_as(flags), crate::word_as(mask))
+    )
 }
 
 /// The world-space id of the save/load game's index `index`.
 fn form_id_of_index(e: &mut Engine, index: u32) -> u32 {
     let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
     let ids = word_at_0c(e, game);
-    e.call(FORM_ID_OF_INDEX, &args![ids, index]).u32()
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_6d20,
+        crate::save::refs::resolve_index(e, crate::word_as(ids), crate::word_as(index))
+    )
 }
 
 // Typed from 0084e340
@@ -266,7 +210,11 @@ fn copy_location_and_angle(e: &mut Engine, this: u32, source: u32) {
 // Typed from 0084e460
 /// Fills a `ReferenceInitialData` from a `ReferenceLocationInitialData`.
 pub fn fn_0084e460(e: &mut Engine, this: Ptr<ReferenceInitialData>, source: Ptr) {
-    let location = e.call(GET_NUMERIC_ID, &args![source]).u32();
+    let location = typed_call!(
+        crate::save::FAMILY,
+        0x0085_3500,
+        crate::save::refs::get_numeric_id(e, crate::word_as(source))
+    );
     e.set(this, ReferenceInitialData::iLocationID, location);
     e.set(this, ReferenceInitialData::iBoundID, 0);
     e.set(this, ReferenceInitialData::iOriginalLocationID, 0);
@@ -279,9 +227,17 @@ pub fn fn_0084e460(e: &mut Engine, this: Ptr<ReferenceInitialData>, source: Ptr)
 // Typed from 0084e4f0
 /// Fills a `ReferenceInitialData` from a `CreatedReferenceInitialData`.
 pub fn fn_0084e4f0(e: &mut Engine, this: Ptr<ReferenceInitialData>, source: Ptr) {
-    let location = e.call(GET_NUMERIC_ID, &args![source]).u32();
+    let location = typed_call!(
+        crate::save::FAMILY,
+        0x0085_3500,
+        crate::save::refs::get_numeric_id(e, crate::word_as(source))
+    );
     e.set(this, ReferenceInitialData::iLocationID, location);
-    let bound = e.call(GET_NUMERIC_ID, &args![source.byte_add(0x1c)]).u32();
+    let bound = typed_call!(
+        crate::save::FAMILY,
+        0x0085_3500,
+        crate::save::refs::get_numeric_id(e, crate::word_as(source.byte_add(0x1c)))
+    );
     e.set(this, ReferenceInitialData::iBoundID, bound);
     e.set(this, ReferenceInitialData::iOriginalLocationID, 0);
     e.set(this, ReferenceInitialData::iOriginalCellX, 0);
@@ -294,10 +250,18 @@ pub fn fn_0084e4f0(e: &mut Engine, this: Ptr<ReferenceInitialData>, source: Ptr)
 // Typed from 0084e580
 /// Fills a `ReferenceInitialData` from a `MovedReferenceInitialData`.
 pub fn fn_0084e580(e: &mut Engine, this: Ptr<ReferenceInitialData>, source: Ptr) {
-    let location = e.call(GET_NUMERIC_ID, &args![source]).u32();
+    let location = typed_call!(
+        crate::save::FAMILY,
+        0x0085_3500,
+        crate::save::refs::get_numeric_id(e, crate::word_as(source))
+    );
     e.set(this, ReferenceInitialData::iLocationID, location);
     e.set(this, ReferenceInitialData::iBoundID, 0);
-    let original = e.call(GET_NUMERIC_ID, &args![source.byte_add(0x1b)]).u32();
+    let original = typed_call!(
+        crate::save::FAMILY,
+        0x0085_3500,
+        crate::save::refs::get_numeric_id(e, crate::word_as(source.byte_add(0x1b)))
+    );
     e.set(this, ReferenceInitialData::iOriginalLocationID, original);
     let cell_x = i32::from(e.mem.i16(source.addr() + 0x1e));
     e.set(this, ReferenceInitialData::iOriginalCellX, cell_x);
@@ -318,7 +282,11 @@ pub fn reference_initial_data_get_location_cell_and_world(
     world: Ptr,
 ) -> bool {
     let location_id = e.get(this, ReferenceInitialData::iLocationID);
-    let location = e.call(LOOKUP_FORM, &args![location_id]).u32();
+    let location = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(location_id))
+    );
     let found = e
         .call(GET_LOCATION_CELL_OR_WORLD, &args![location, cell, world])
         .bool();
@@ -344,7 +312,11 @@ pub fn reference_initial_data_get_original_location_cell_and_world(
     world: Ptr,
 ) -> bool {
     let location_id = e.get(this, ReferenceInitialData::iOriginalLocationID);
-    let location = e.call(LOOKUP_FORM, &args![location_id]).u32();
+    let location = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(location_id))
+    );
     let found = e
         .call(GET_LOCATION_CELL_OR_WORLD, &args![location, cell, world])
         .bool();
@@ -367,7 +339,11 @@ pub fn bgs_save_load_initial_data_get_initial_data_type(
     form: Ptr,
     change_flags: u32,
 ) -> u32 {
-    let form_type = e.call(FORM_TYPE, &args![form]).u32();
+    let form_type = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ));
     let form_id = word_at_0c(e, form.addr());
     typed_call!(
         FAMILY,
@@ -382,11 +358,21 @@ pub fn fn_0084e730(e: &mut Engine, form_id: u32, form_type: u32, change_flags: u
     e.with_stack(4, |e, flags| {
         let flags = flags.addr();
         e.mem.set_u32(flags, change_flags);
-        if e.call(IS_REFERENCE_TYPE, &args![form_type]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_4900,
+            crate::cell_refs::refr_lifecycle::is_reference_kind(e, crate::word_as(form_type))
+        ) {
             let data_handler: u32 = e.global(DATA_HANDLER_POINTER);
-            if e.call(DATA_HANDLER_ID_TEST, &args![data_handler, form_id])
-                .bool()
-            {
+            if typed_call!(
+                crate::save::FAMILY,
+                0x0046_9860,
+                crate::save::refs::is_created_id(
+                    e,
+                    crate::word_as(data_handler),
+                    crate::word_as(form_id)
+                )
+            ) {
                 return 5;
             }
             if flags_test(e, flags, 8) {
@@ -445,7 +431,16 @@ pub fn bgs_save_load_initial_data_load_initial_data_struct(
         bgs_save_load_initial_data_get_initial_data_type_data_size(e, data_type)
     );
     e.with_stack(0x80, |e, record| {
-        e.call(FILE_READ, &args![file, record, size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_6300,
+            crate::save::save_file::file_read(
+                e,
+                crate::word_as(file),
+                crate::word_as(record),
+                crate::word_as(size)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0084_e930,
@@ -468,7 +463,16 @@ pub fn bgs_save_load_initial_data_load_initial_data_struct_ov2(
     }
     let size = typed_call!(FAMILY, 0x0084_e830, fn_0084e830(e, data_type));
     e.with_stack(0x80, |e, record| {
-        e.call(BUFFER_READ, &args![buffer, record, size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(record),
+                crate::word_as(size)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0084_e930,
@@ -511,7 +515,16 @@ pub fn bgs_save_load_initial_data_load_initial_data_struct_ov3(
                 }
                 _ => {}
             }
-            e.call(MEMCPY, &args![record, source, size]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(record),
+                    crate::word_as(source),
+                    crate::word_as(size)
+                )
+            );
             match data_type {
                 1 => typed_call!(FAMILY, 0x0084_e340, fn_0084e340(e, out.cast(), record)),
                 2 => typed_call!(FAMILY, 0x0084_e3c0, fn_0084e3c0(e, out.cast(), record)),
@@ -532,7 +545,11 @@ pub fn bgs_save_load_initial_data_load_initial_data_struct_ov3(
 // Typed from 0084eac0
 /// Constructs a `ReferenceLocationInitialData`: its compact id and two `NiPoint3`s.
 pub fn fn_0084eac0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0084_eaf0, &args![this]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_eaf0,
+        crate::save::refs::index_new(e, crate::word_as(this))
+    );
     typed_call!(
         leaf::FAMILY,
         0x0068_15c0,
@@ -551,7 +568,11 @@ pub fn fn_0084eac0(e: &mut Engine, this: Ptr) -> Ptr {
 /// compact id at +0x1c.
 pub fn fn_0084eb20(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0084_eac0, fn_0084eac0(e, this));
-    e.call(0x0084_eaf0, &args![this.byte_add(0x1c)]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_eaf0,
+        crate::save::refs::index_new(e, crate::word_as(this.byte_add(0x1c)))
+    );
     this
 }
 
@@ -560,7 +581,11 @@ pub fn fn_0084eb20(e: &mut Engine, this: Ptr) -> Ptr {
 /// compact id at +0x1b.
 pub fn fn_0084eb50(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0084_eac0, fn_0084eac0(e, this));
-    e.call(0x0084_eaf0, &args![this.byte_add(0x1b)]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_eaf0,
+        crate::save::refs::index_new(e, crate::word_as(this.byte_add(0x1b)))
+    );
     this
 }
 
@@ -570,7 +595,11 @@ fn reference_world_or_cell(e: &mut Engine, reference: u32) -> u32 {
     if world != 0 {
         world
     } else {
-        e.call(REFERENCE_PARENT_CELL, &args![reference]).u32()
+        typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+        )
     }
 }
 
@@ -578,9 +607,18 @@ fn reference_world_or_cell(e: &mut Engine, reference: u32) -> u32 {
 fn save_reference_location(e: &mut Engine, reference: u32, world: u32, location: u32, angle: u32) {
     let world_space = reference_world_or_cell(e, reference);
     e.mem.set_u32(world, world_space);
-    let source = e.call(REFERENCE_LOCATION, &args![reference]).u32();
+    let source = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_6aa0,
+        crate::dispatch::refs::position(e, crate::word_as(reference))
+    )
+    .addr();
     copy_point(e, source, location);
-    let source = e.call(REFERENCE_ANGLE, &args![reference]).u32();
+    let source = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_0830,
+        crate::extra_data::objects::angles_of(e, crate::word_as(reference))
+    );
     copy_point(e, source, angle);
     if e.mem.u32(world) == 0
         && !e
@@ -590,9 +628,18 @@ fn save_reference_location(e: &mut Engine, reference: u32, world: u32, location:
         let player: u32 = e.global(PLAYER_CHARACTER);
         let world_space = reference_world_or_cell(e, player);
         e.mem.set_u32(world, world_space);
-        let source = e.call(REFERENCE_LOCATION, &args![reference]).u32();
+        let source = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_6aa0,
+            crate::dispatch::refs::position(e, crate::word_as(reference))
+        )
+        .addr();
         copy_point(e, source, location);
-        let source = e.call(REFERENCE_ANGLE, &args![reference]).u32();
+        let source = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_0830,
+            crate::extra_data::objects::angles_of(e, crate::word_as(reference))
+        );
         copy_point(e, source, angle);
     }
 }
@@ -602,7 +649,11 @@ fn save_reference_location(e: &mut Engine, reference: u32, world: u32, location:
 fn save_location_record(e: &mut Engine, record: u32, world: u32, location: u32, angle: u32) {
     let world_space = e.mem.u32(world);
     let world_id = word_at_0c(e, world_space);
-    e.call(SET_NUMERIC_ID, &args![record, world_id]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0085_3570,
+        crate::save::refs::set_numeric_id(e, crate::word_as(record), crate::word_as(world_id))
+    );
     copy_point(e, location, record + LOCATION_DATA_LOCATION);
     copy_point(e, angle, record + LOCATION_DATA_ANGLE);
 }
@@ -630,14 +681,37 @@ pub fn bgs_save_load_initial_data_save_initial_data(
         match data_type {
             1 | 2 => e.with_stack(0xc, |e, record| {
                 let record = record.addr();
-                let world_space = e.call(CELL_GET_WORLD_SPACE, &args![form]).u32();
+                let world_space = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_ddd0,
+                    crate::cell_refs::cell_members::world_space(e, crate::word_as(form))
+                );
                 let world_id = word_at_0c(e, world_space);
                 let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
                 let ids = word_at_0c(e, game);
-                let index = e.call(INDEX_OF_FORM_ID, &args![ids, world_id]).u16();
+                let index = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_6c90,
+                    crate::save::refs::get_or_add_index(
+                        e,
+                        crate::word_as(ids),
+                        crate::word_as(world_id)
+                    )
+                ))
+                .u16();
                 e.mem.set_u16(record, index);
-                let x = e.call(CELL_GET_DATA_X, &args![form]).u32();
-                let y = e.call(CELL_GET_DATA_Y, &args![form]).u32();
+                let x = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0054_4c30,
+                    crate::game_update::frame::cell_grid_x(e, crate::word_as(form))
+                ))
+                .u32();
+                let y = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0054_4c60,
+                    crate::game_update::frame::cell_grid_y(e, crate::word_as(form))
+                ))
+                .u32();
                 let detach_time = e.call(CELL_GET_DETACH_TIME, &args![form]).u32();
                 let size = if data_type == 1 {
                     #[allow(clippy::cast_possible_truncation)] // The coordinate's low byte.
@@ -654,12 +728,32 @@ pub fn bgs_save_load_initial_data_save_initial_data(
                     e.mem.set_u32(record + 6, detach_time);
                     10
                 };
-                e.call(BUFFER_WRITE, &args![buffer, record, size, 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5e50,
+                    crate::save::savegame_buffer::save_bytes(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(record),
+                        crate::word_as(size),
+                        0u32
+                    )
+                );
             }),
             3 => e.with_stack(4, |e, record| {
                 let detach_time = e.call(CELL_GET_DETACH_TIME, &args![form]).u32();
                 e.mem.set_u32(record.addr(), detach_time);
-                e.call(BUFFER_WRITE, &args![buffer, record, 4u32, 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5e50,
+                    crate::save::savegame_buffer::save_bytes(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(record),
+                        4u32,
+                        0u32
+                    )
+                );
             }),
             4 => e.with_stack(0x40, |e, frame| {
                 let frame = frame.addr();
@@ -668,7 +762,17 @@ pub fn bgs_save_load_initial_data_save_initial_data(
                 save_reference_location(e, form, world, location, angle);
                 typed_call!(FAMILY, 0x0084_eac0, fn_0084eac0(e, Ptr::new(record)));
                 save_location_record(e, record, world, location, angle);
-                e.call(BUFFER_WRITE, &args![buffer, record, 0x1bu32, 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5e50,
+                    crate::save::savegame_buffer::save_bytes(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(record),
+                        0x1bu32,
+                        0u32
+                    )
+                );
             }),
             5 => e.with_stack(0x20, |e, record| {
                 save_created_reference(e, buffer, form, flags, record.addr());
@@ -681,13 +785,33 @@ pub fn bgs_save_load_initial_data_save_initial_data(
 
         if e.vcall(form, 0xf0, &args![]).bool() && flags_test(e, flags, 4) {
             let list = e.call(REFERENCE_EXTRA_LIST, &args![form]).u32();
-            let havok_data = e.call(EXTRA_GET_SAVED_HAVOK_DATA, &args![list]).u32();
+            let havok_data = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_2b90,
+                crate::extra_data::followers::saved_havok_data(e, crate::word_as(list))
+            );
             e.with_stack(4, |e, havok_flags| {
-                e.call(CHANGE_FLAGS_CONSTRUCT, &args![havok_flags, havok_data]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x008c_71b0,
+                    crate::dispatch::refs::store_word(
+                        e,
+                        crate::word_as(havok_flags),
+                        crate::word_as(havok_data)
+                    )
+                );
                 if e.vcall(form, 0x1d0, &args![]).u32() == 0
                     && typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, havok_flags)) != 0
                 {
-                    e.call(SUB_BUFFER_SAVE_GAME, &args![havok_flags, buffer]);
+                    typed_call!(
+                        crate::save::FAMILY,
+                        0x0086_5510,
+                        crate::save::load_game_sub_buffer::bgs_load_game_sub_buffer_save_game(
+                            e,
+                            crate::word_as(havok_flags),
+                            crate::word_as(buffer)
+                        )
+                    );
                 } else {
                     let start = e
                         .call(BUFFER_START_VARIABLE_SIZED_VALUE, &args![buffer])
@@ -695,9 +819,15 @@ pub fn bgs_save_load_initial_data_save_initial_data(
                     let before = word_at_0c(e, buffer);
                     e.call(REFERENCE_SAVE_HAVOK_DATA, &args![form, buffer]);
                     let after = word_at_0c(e, buffer);
-                    e.call(
-                        BUFFER_SAVE_VARIABLE_SIZED_VALUE,
-                        &args![buffer, after.wrapping_sub(before), start],
+                    typed_call!(
+                        crate::save::FAMILY,
+                        0x0086_5ff0,
+                        crate::save::savegame_buffer::finish_variable_value(
+                            e,
+                            crate::word_as(buffer),
+                            crate::word_as(after.wrapping_sub(before)),
+                            crate::word_as(start)
+                        )
                     );
                 }
             });
@@ -711,24 +841,48 @@ fn save_created_reference(e: &mut Engine, buffer: u32, reference: u32, flags: u3
     let world_space = reference_world_or_cell(e, reference);
     typed_call!(FAMILY, 0x0084_eb20, fn_0084eb20(e, Ptr::new(record)));
     let world_id = word_at_0c(e, world_space);
-    e.call(SET_NUMERIC_ID, &args![record, world_id]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0085_3570,
+        crate::save::refs::set_numeric_id(e, crate::word_as(record), crate::word_as(world_id))
+    );
     let location = e.vcall(reference, 0x1f4, &args![]).u32();
     copy_point(e, location, record + LOCATION_DATA_LOCATION);
-    let angle = e.call(REFERENCE_ANGLE, &args![reference]).u32();
+    let angle = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_0830,
+        crate::extra_data::objects::angles_of(e, crate::word_as(reference))
+    );
     copy_point(e, angle, record + LOCATION_DATA_ANGLE);
     let mut base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     if e.vcall(reference, 0x100, &args![]).bool() && flags_test(e, flags, 0x40000) {
         let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
-        let original = e.call(EXTRA_GET_LEV_CREA_ORIGINAL_BASE, &args![list]).u32();
+        let original = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_16f0,
+            crate::extra_data::followers::lev_crea_original_base(e, crate::word_as(list))
+        );
         if original != 0 {
             base = original;
         }
     }
     let base_id = word_at_0c(e, base);
-    e.call(SET_NUMERIC_ID, &args![record + 0x1c, base_id]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0085_3570,
+        crate::save::refs::set_numeric_id(
+            e,
+            crate::word_as(record + 0x1c),
+            crate::word_as(base_id)
+        )
+    );
     let flags_byte = record + 0x1b;
     e.mem.set_u8(flags_byte, 1);
-    if e.call(REFERENCE_GET_PERSISTS, &args![reference]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_53d0,
+        crate::cell_refs::refr_animation::get_ref_persists(e, crate::word_as(reference))
+    ) {
         let value = e.mem.u8(flags_byte);
         e.mem.set_u8(flags_byte, value | 2);
     }
@@ -738,7 +892,17 @@ fn save_created_reference(e: &mut Engine, buffer: u32, reference: u32, flags: u3
         let value = e.mem.u8(flags_byte);
         e.mem.set_u8(flags_byte, value | 4);
     }
-    e.call(BUFFER_WRITE, &args![buffer, record, 0x1fu32, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(record),
+            0x1fu32,
+            0u32
+        )
+    );
 }
 
 /// Kind 6 of `SaveInitialData`, in a 0x5c-byte frame.
@@ -767,7 +931,15 @@ fn save_moved_reference(e: &mut Engine, buffer: u32, reference: u32, frame: u32)
     {
         let world_space = e.mem.u32(editor_world);
         let world_id = word_at_0c(e, world_space);
-        e.call(SET_NUMERIC_ID, &args![record + 0x1b, world_id]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0085_3570,
+            crate::save::refs::set_numeric_id(
+                e,
+                crate::word_as(record + 0x1b),
+                crate::word_as(world_id)
+            )
+        );
         let x = cell_coordinate(e, editor_location);
         #[allow(clippy::cast_possible_truncation)] // The grid's low word, as the exe stores it.
         e.mem.set_u16(record + 0x1e, x as u16);
@@ -794,7 +966,17 @@ fn save_moved_reference(e: &mut Engine, buffer: u32, reference: u32, frame: u32)
             ],
         );
     }
-    e.call(BUFFER_WRITE, &args![buffer, record, 0x22u32, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(record),
+            0x22u32,
+            0u32
+        )
+    );
 }
 
 // Typed from 0084f330
@@ -841,7 +1023,11 @@ pub fn bgs_save_load_initial_data_load_initial_data(
             frame.addr() + 0x38,
         );
         e.mem.set_u32(flags, change_flags);
-        e.call(REFERENCE_DATA_CONSTRUCT, &args![data]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_9280,
+            crate::save::game::fn_00849280(e, crate::word_as(data))
+        );
         typed_call!(
             FAMILY,
             0x0084_e8c0,
@@ -875,7 +1061,17 @@ pub fn bgs_save_load_initial_data_load_initial_data(
         };
         if applied && flags_test(e, flags, 4) {
             let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
-            e.call(GAME_QUEUE_SUB_BUFFER, &args![game, 2u32, buffer, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_a810,
+                crate::save::game::bgssaveloadgame_queue_sub_buffer(
+                    e,
+                    crate::word_as(game),
+                    2u32,
+                    crate::word_as(buffer),
+                    0u32
+                )
+            );
         }
     });
     data_type
@@ -902,7 +1098,11 @@ fn load_created_reference(
     world: u32,
 ) -> bool {
     let bound_id = e.get(data, ReferenceInitialData::iBoundID);
-    let bound_form = e.call(LOOKUP_FORM, &args![bound_id]).u32();
+    let bound_form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(bound_id))
+    );
     let bound = e
         .call(
             DYNAMIC_CAST,
@@ -923,9 +1123,21 @@ fn load_created_reference(
         } else {
             let world_space = e.mem.u32(world);
             if world_space != 0 {
-                let persistent_cell = e.call(FOLDED_GETTER, &args![world_space]).u32();
+                let persistent_cell = typed_call!(
+                    crate::ai::FAMILY,
+                    0x005f_36f0,
+                    crate::ai::movement::word_at_34(e, crate::word_as(world_space))
+                );
                 let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
-                e.call(EXTRA_SET_PERSISTENT_CELL, &args![list, persistent_cell]);
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_d390,
+                    crate::extra_data::packages::set_persistent_cell(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(persistent_cell)
+                    )
+                );
             }
         }
     } else {
@@ -959,14 +1171,34 @@ fn load_created_reference(
         );
         e.call(FORM_SET_DELETED, &args![reference, 0u32]);
         let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
-        e.call(GAME_DELETE_FORM, &args![game, reference]);
-        e.call(BUFFER_FOLDED_STEP, &args![buffer, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_a9f0,
+            crate::save::game::bgssaveloadgame_delete_form(
+                e,
+                crate::word_as(game),
+                crate::word_as(reference)
+            )
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_37c0,
+            crate::dispatch::refs::set_date(e, crate::word_as(buffer), 0u32)
+        );
         return false;
     }
     e.call(REFERENCE_UPDATE_3D_POSITION, &args![reference]);
     if e.vcall(reference, 0x100, &args![]).bool() {
         let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
-        e.call(GAME_CANCEL_INIT_PACKAGE_LOCATIONS, &args![game, reference]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_a580,
+            crate::save::game::bgssaveloadgame_cancel_init_package_locations(
+                e,
+                crate::word_as(game),
+                crate::word_as(reference)
+            )
+        );
     }
     true
 }
@@ -974,7 +1206,11 @@ fn load_created_reference(
 /// True when `TES` reports `cell` loaded.
 fn is_cell_loaded(e: &mut Engine, cell: u32) -> bool {
     let tes: u32 = e.global(TES_POINTER);
-    e.call(TES_IS_CELL_LOADED, &args![tes, cell, 0u32]).bool()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_11e0,
+        crate::cell_refs::attach::is_cell_loaded(e, crate::word_as(tes), crate::word_as(cell), 0u8)
+    )
 }
 
 /// Kinds 4 and 6 of `LoadInitialData`.
@@ -1001,8 +1237,18 @@ fn load_moved_reference(
     let player: u32 = e.global(PLAYER_CHARACTER);
     if reference != player {
         let cell_form = e.mem.u32(cell);
-        if cell_form != 0 && e.call(CELL_FLAG_ZERO_TEST, &args![cell_form]).bool() {
-            let parent = e.call(REFERENCE_PARENT_CELL, &args![reference]).u32();
+        if cell_form != 0
+            && typed_call!(
+                crate::game_update::FAMILY,
+                0x0042_5fd0,
+                crate::game_update::frame::cell_is_interior(e, crate::word_as(cell_form))
+            )
+        {
+            let parent = typed_call!(
+                crate::ai_queries::FAMILY,
+                0x008d_6f30,
+                crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+            );
             if cell_form != parent {
                 e.call(
                     REFERENCE_MOVE_TO_NEW_SPACE,
@@ -1013,14 +1259,31 @@ fn load_moved_reference(
             let keep = if cell_form == 0 {
                 false
             } else {
-                let parent = e.call(REFERENCE_PARENT_CELL, &args![reference]).u32();
+                let parent = typed_call!(
+                    crate::ai_queries::FAMILY,
+                    0x008d_6f30,
+                    crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+                );
                 cell_form == parent || is_cell_loaded(e, cell_form)
             };
-            if keep || e.call(REFERENCE_GET_PERSISTS, &args![reference]).bool() {
+            if keep
+                || typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_53d0,
+                    crate::cell_refs::refr_animation::get_ref_persists(
+                        e,
+                        crate::word_as(reference)
+                    )
+                )
+            {
                 let move_it = if cell_form == 0 {
                     true
                 } else {
-                    let parent = e.call(REFERENCE_PARENT_CELL, &args![reference]).u32();
+                    let parent = typed_call!(
+                        crate::ai_queries::FAMILY,
+                        0x008d_6f30,
+                        crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+                    );
                     cell_form != parent
                 };
                 if move_it {
@@ -1077,10 +1340,22 @@ fn load_moved_reference(
 
     if e.vcall(reference, 0x100, &args![]).bool() {
         let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
-        e.call(GAME_CANCEL_INIT_PACKAGE_LOCATIONS, &args![game, reference]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_a580,
+            crate::save::game::bgssaveloadgame_cancel_init_package_locations(
+                e,
+                crate::word_as(game),
+                crate::word_as(reference)
+            )
+        );
         if data_type == 6 && !e.vcall(reference, 0x290, &args![]).bool() {
             let original_id = e.get(data, ReferenceInitialData::iOriginalLocationID);
-            let original = e.call(LOOKUP_FORM, &args![original_id]).u32();
+            let original = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, crate::word_as(original_id))
+            );
             typed_call!(
                 FAMILY,
                 0x0084_f8c0,
@@ -1138,17 +1413,27 @@ pub fn bgs_save_load_initial_data_create_reference(
 ) -> Ptr {
     let mut reference = existing.addr();
     if reference == 0 {
-        reference = e.call(LOOKUP_FORM, &args![form_id]).u32();
+        reference = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(form_id))
+        );
     }
     let data_handler: u32 = e.global(DATA_HANDLER_POINTER);
     let bound_id = e.get(data, ReferenceInitialData::iBoundID);
-    if e.call(DATA_HANDLER_ID_TEST, &args![data_handler, bound_id])
-        .bool()
-    {
+    if typed_call!(
+        crate::save::FAMILY,
+        0x0046_9860,
+        crate::save::refs::is_created_id(e, crate::word_as(data_handler), crate::word_as(bound_id))
+    ) {
         e.set(data, ReferenceInitialData::iBoundID, 0);
     }
     let bound_id = e.get(data, ReferenceInitialData::iBoundID);
-    let bound_form = e.call(LOOKUP_FORM, &args![bound_id]).u32();
+    let bound_form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(bound_id))
+    );
     let bound = e
         .call(
             DYNAMIC_CAST,
@@ -1173,7 +1458,11 @@ pub fn bgs_save_load_initial_data_create_reference(
                 false
             } else if e.vcall(reference, 0x100, &args![]).bool() {
                 let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
-                let original = e.call(EXTRA_GET_LEV_CREA_ORIGINAL_BASE, &args![list]).u32();
+                let original = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_16f0,
+                    crate::extra_data::followers::lev_crea_original_base(e, crate::word_as(list))
+                );
                 original != bound
             } else {
                 true
@@ -1181,7 +1470,15 @@ pub fn bgs_save_load_initial_data_create_reference(
         };
         if clear {
             let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
-            e.call(GAME_CLEAR_FORM, &args![game, reference]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_a880,
+                crate::save::game::bgssaveloadgame_clear_form(
+                    e,
+                    crate::word_as(game),
+                    crate::word_as(reference)
+                )
+            );
             reference = 0;
         }
     }
@@ -1190,14 +1487,23 @@ pub fn bgs_save_load_initial_data_create_reference(
     if reference == 0 {
         let mut created = 0u32;
         let mut reference_type = 0x3au32;
-        match e.call(FORM_TYPE, &args![bound]).u32() {
+        match u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(bound))
+        )) {
             0x2a => reference_type = 0x3b,
             0x2b => reference_type = 0x3c,
             0x33 => {
                 reference_type = e.call(BOUND_OBJECT_REFERENCE_TYPE, &args![bound]).u32();
             }
             0x51 => {
-                let memory = e.call(ALLOCATE, &args![0x104u32]).u32();
+                let memory = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0x104u32)
+                )
+                .addr();
                 created = if memory != 0 {
                     e.call(EXPLOSION_CONSTRUCT, &args![memory]).u32()
                 } else {
@@ -1236,7 +1542,11 @@ pub fn bgs_save_load_initial_data_create_reference(
         }
     }
     if reference != 0 && flags & 2 != 0 {
-        e.call(REFERENCE_SET_PERSISTS, &args![reference, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_5480,
+            crate::cell_refs::refr_animation::set_ref_persists(e, crate::word_as(reference), 1u8)
+        );
     }
     if reference != 0 {
         e.call(FORM_SET_DELETED, &args![reference, 1u32]);

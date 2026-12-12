@@ -678,7 +678,10 @@ fn deactivate(e: &mut Engine) {
         return;
     }
     let main = e.global::<u32>(MAIN);
-    if fn_0086a460(e, Ptr::new(main)) == 0 {
+    if e.call(0x0086_a460, &engine_core::args![Ptr::<()>::new(main)])
+        .u8()
+        == 0
+    {
         return;
     }
     let main = e.global::<u32>(MAIN);

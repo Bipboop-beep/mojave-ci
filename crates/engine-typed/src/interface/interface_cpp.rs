@@ -2052,7 +2052,11 @@ pub fn fn_00704af0(e: &mut Engine) {
             super::stats_menu::stats_menu_update_healing_options(e, Ptr::new(menu), 4)
         );
     } else if visible(e, 0x41d) {
-        e.call(0x0073_0690, &args![1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0073_0690,
+            crate::interface::barter_menu::fn_00730690(e, 1u8)
+        );
     } else if visible(e, 0x435) {
         e.call(0x0072_8a30, &args![1u32]);
     } else if visible(e, 0x3f0) {
@@ -2096,9 +2100,6 @@ const REFR_IS_AN_OWNER: u32 = 0x0057_85e0;
 const OWNER_GLOBAL: u32 = 0x011d_ea3c;
 /// Slot `0x100` of a reference (a getter answering a byte).
 const REFR_SLOT_100: u32 = 0x100;
-/// `BarterMenu::Create` and `RecipeMenu::Create` (Xbox PDB), `cdecl`, two
-/// words each.
-const BARTER_MENU_CREATE: u32 = 0x0072_d250;
 const RECIPE_MENU_CREATE: u32 = 0x0072_6ff0;
 /// `BSTimer::SetGlobalTimeMultiplier` (Xbox PDB) on the timer at
 /// `011f6394`: a float and a flag.
@@ -2321,7 +2322,15 @@ pub fn fn_00704f50(e: &mut Engine) {
 /// `BarterMenu::Create(a, b)` (`cdecl`) when the manager is ready.
 pub fn fn_00704f80(e: &mut Engine, first: u32, second: u32) {
     if ready_manager(e).is_some() {
-        e.call(BARTER_MENU_CREATE, &args![first, second]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_d250,
+            crate::interface::barter_menu::barter_menu_create(
+                e,
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        );
     }
 }
 

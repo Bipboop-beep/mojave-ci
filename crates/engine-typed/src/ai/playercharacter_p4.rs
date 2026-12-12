@@ -8,6 +8,8 @@
 //! that depends on the thread's precision is computed as the translation does (in `f64`, rounded
 //! to a float where the exe stores one).
 
+use super::actor_magic::node_value as node_item;
+use super::actor_update::list_next as node_next;
 use super::FAMILY;
 use crate::image;
 use crate::native::to_float;
@@ -59,22 +61,12 @@ const NEAREST_ACTOR_START: u32 = 0x0108_a8a0;
 // Functions of other units
 
 const TIME_IMPORT: u32 = 0x00fd_f060;
-const OPERATOR_NEW: u32 = 0x0040_1000;
 const FLOAT_TO_INT: u32 = 0x00ec_62c0;
-const WORD_AT_0XA: u32 = 0x0065_8930;
-
-const ANIMATION_SLOT: u32 = 0x0049_1040;
-const ANIMATION_WORD_AT_0X74: u32 = 0x0048_f7f0;
-const ANIMATION_GROUP_ID: u32 = 0x005f_2420;
-const IS_IN_PIPBOY_MENU: u32 = 0x0070_5a00;
 
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
-const EXTRA_GET_BY_TYPE: u32 = 0x0041_0220;
 const GET_FORM_HEALTH: u32 = 0x0048_73d0;
-const FORM_TYPE: u32 = 0x0040_1170;
 const FORM_TEST_47BCF0: u32 = 0x0047_bcf0;
 const FORM_TEST_80F7D0: u32 = 0x0080_f7d0;
-const GET_CURRENT_WEAPON: u32 = 0x008a_1710;
 const WEAPON_FIRST_FORM: u32 = 0x0047_4a00;
 const WEAPON_SECOND_FORM: u32 = 0x0047_4a40;
 const LIST_FORM_GET_ITEM_INDEX: u32 = 0x0058_ff60;
@@ -82,123 +74,67 @@ const LIST_FORM_GET_ITEM_INDEX: u32 = 0x0058_ff60;
 const PROCESS_LISTS_ENTRIES: u32 = 0x0097_1fd0;
 const GROUP_MEMBER_COUNT: u32 = 0x0099_0890;
 const GROUP_MEMBER_AT: u32 = 0x0090_3600;
-const GROUP_TARGET_COUNT: u32 = 0x005a_4320;
-const GET_FORCE_NEXT_UPDATE: u32 = 0x0056_6950;
 const CREATE_COMBAT_GROUP: u32 = 0x0099_1e80;
 const GROUP_COPY_TARGETS: u32 = 0x0098_6740;
 const GROUP_IS_TARGET: u32 = 0x0098_65b0;
-const GET_SHOULD_ATTACK_ACTOR: u32 = 0x008b_06d0;
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-const POINT_LENGTH: u32 = 0x004a_7290;
 const GROUP_REMOVE_TARGET: u32 = 0x0098_6500;
 const GROUP_ADD_MEMBER: u32 = 0x0098_67d0;
-const IS_ANGRY_WITH_PLAYER: u32 = 0x008b_ffc0;
 const START_DIALOGUE: u32 = 0x0098_39b0;
 const SET_BYTE_AT_0X125: u32 = 0x005c_1ae0;
 const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
-const GET_CURRENT_PACKAGE: u32 = 0x0093_44a0;
-const PACKAGE_TYPE: u32 = 0x0041_ca90;
 const PACKAGE_0X18_UPDATE: u32 = 0x009f_84d0;
 const PACKAGE_0X16_UPDATE: u32 = 0x009f_1350;
-const EVALUATE_PACKAGE: u32 = 0x008a_6ce0;
 const GROUP_METHOD_9869A0: u32 = 0x0098_69a0;
-const HANDLE_ENTRY: u32 = 0x008b_cbd0;
 const ENTRY_DESTROY: u32 = 0x008f_25e0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 
-const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
-const RANDOM: u32 = 0x0048_7f50;
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
 const SET_NUMBER: u32 = 0x006e_cd40;
 const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 const ARRAY_APPEND: u32 = 0x007c_b2e0;
-const ARRAY_CLEAR: u32 = 0x0084_54f0;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_NODE_CONSTRUCT: u32 = 0x0096_a2d0;
 const EXTRA_DATA_LIST_CONSTRUCT: u32 = 0x0041_0360;
-const EXTRA_DATA_LIST_DUPLICATE: u32 = 0x0041_2380;
-const EXTRA_IS_DEFAULT_FOR_CONTAINER: u32 = 0x0041_d120;
-const EXTRA_COMPARE_LIST_FOR_CONTAINER: u32 = 0x0041_26c0;
-const EXTRA_GET_COUNT: u32 = 0x0041_8770;
-const EXTRA_SET_COUNT: u32 = 0x0041_9ad0;
 const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
-const WEIGHT_FLAG_OF_PLAYER: u32 = 0x004d_1360;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const INVENTORY_ADD_ITEM_CHANGE: u32 = 0x004c_3380;
 
-const CREATE_PACKAGE: u32 = 0x0067_0b90;
 const PACKAGE_SET_FLAG_2: u32 = 0x0082_6b40;
 const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
-const SET_PACKAGE_LOCATION: u32 = 0x0067_1d30;
-const SET_PACKAGE_TARGET: u32 = 0x0067_2fc0;
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_LOCATION_METHOD_67F140: u32 = 0x0067_f140;
 const SET_LOC_REFERENCE: u32 = 0x0067_f3c0;
 const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_0b30;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
-const SET_TARG_TYPE: u32 = 0x0068_00b0;
-const SET_TARG_REFERENCE: u32 = 0x0068_0110;
-const SET_TARGET_WORD_AT_8: u32 = 0x0040_3550;
 const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
 const SET_PACKAGE_WORD_AT_0X18: u32 = 0x0098_4f60;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 const PLAYER_SET_MODE_5CC7A0: u32 = 0x005c_c7a0;
 const FORCE_TEMP_3RD_PERSON: u32 = 0x0095_0340;
 const REFERENCE_EARLY_OUT_TEST: u32 = 0x008a_8170;
-const REFERENCE_AFTER_PACKAGE: u32 = 0x008a_8060;
 const PLAYER_ANY_FLAG: u32 = 0x0093_a740;
 
-const PLAYER_GET_ANIMATION: u32 = 0x0095_0a60;
-const PLAYER_PLAY_NAMED: u32 = 0x008b_73f0;
-const ACTOR_REFRESH_8B78C0: u32 = 0x008b_78c0;
-const ACTOR_REFRESH_8D3FA0: u32 = 0x008d_3fa0;
-const POINT_LENGTH_SQUARED: u32 = 0x0059_5c80;
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
-const AUDIO_MARKER_LOOKUP: u32 = 0x0048_39c0;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
-const SET_CARD_FLAG: u32 = 0x006e_2b50;
-const PLAYER_IS_IN_STATE: u32 = 0x005a_03f0;
-const PLAYER_NEEDS_TEST: u32 = 0x005a_1e50;
 const PLAYER_RESET_NEEDS: u32 = 0x0095_90d0;
-const CALENDAR_GET_TIME_SCALE: u32 = 0x0086_7950;
-const CALENDAR_GET_VALUE: u32 = 0x0086_7ea0;
-const EXTRA_GET_TYPE_0X15: u32 = 0x0041_8520;
-const RESET_TYPE_0X15: u32 = 0x0096_3b00;
 const EXTRA_LIST_OF_REFERENCE: u32 = 0x005d_43c0;
 const CLEAR_BYTE_AT_0XE38: u32 = 0x005d_e9b0;
 const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-const CREATE_SLEEP_MENU: u32 = 0x0070_54f0;
 const SLEEP_TEST_953C80: u32 = 0x0095_3c80;
-const ACTOR_PROCESS_OF_THIS: u32 = 0x008d_6f30;
-const SLEEP_TEST_885520: u32 = 0x0088_5520;
 const REFERENCE_IS_INTERIOR: u32 = 0x0057_5d10;
-const PROCESS_LISTS_TEST_9764A0: u32 = 0x0097_64a0;
-const GET_CHAR_CONTROLLER: u32 = 0x0093_06d0;
 const CONTROLLER_STATE: u32 = 0x005c_0880;
 const CELL_TEST_5444C0: u32 = 0x0054_44c0;
 const SLEEP_TEST_944360: u32 = 0x0094_4360;
 const FURNITURE_TEST_5098E0: u32 = 0x0050_98e0;
-const MAGIC_TEST_822E00: u32 = 0x0082_2e00;
-const POSITION_OF: u32 = 0x0043_6aa0;
-const CONTROLLER_LINEAR_VELOCITY: u32 = 0x0066_ca00;
-const VECTOR_SCALE: u32 = 0x0045_bb20;
-const VECTOR_ADD: u32 = 0x0063_c8a0;
-const FREE_OBJECT: u32 = 0x0040_1030;
 const ALLOCATE_BYTES: u32 = 0x00aa_1070;
 const ALLOCATE_WORDS: u32 = 0x0096_afc0;
 const FREE_BYTES: u32 = 0x00aa_10f0;
-const FILL_MEMORY: u32 = 0x0040_3d30;
 const HASH_TABLE_EMPTY: u32 = 0x0043_8af0;
-const SUB_OBJECT_RELEASE: u32 = 0x006b_8310;
-const ARRAY_INITIALISE_SIZED: u32 = 0x006b_3eb0;
-const ARRAY_SET_AT_GROW: u32 = 0x0047_0000;
 
-const SETTING_FLOAT_POINTER: u32 = 0x0040_3e20;
 const SETTING_INT_POINTER: u32 = 0x0043_d4d0;
-const SETTING_STRING: u32 = 0x0040_3df0;
 const PASS_THROUGH: u32 = 0x0046_4f30;
 
 const MAP_VTABLE: u32 = 0x0108_b474;
@@ -274,17 +210,6 @@ image! {
 // ---------------------------------------------------------------------------
 // Helpers
 
-/// The item of a `BSSimpleList` node.
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
-
-/// The next node of a `BSSimpleList` node.
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
 /// The count of a `BSSimpleArray`.
 fn array_count(e: &mut Engine, array: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
@@ -307,7 +232,11 @@ fn item_number(e: &mut Engine, item: u32) -> u32 {
 
 /// The `float` setting stored in the setting object.
 fn setting_float(e: &mut Engine, setting: u32) -> f32 {
-    let at = e.call(SETTING_FLOAT_POINTER, &args![setting]).u32();
+    let at = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(setting))
+    );
     e.mem.f32(at)
 }
 
@@ -319,7 +248,12 @@ fn player(e: &Engine) -> Ptr<PlayerCharacter> {
 /// Allocates a block with `operator new` and runs `construct` on it unless the
 /// allocation failed; 0 when it failed.
 fn new_object(e: &mut Engine, size: u32, construct: u32) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![size]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(size))
+    )
+    .addr();
     if block != 0 {
         e.call(construct, &args![block]).u32()
     } else {
@@ -330,7 +264,12 @@ fn new_object(e: &mut Engine, size: u32, construct: u32) -> u32 {
 /// Allocates and constructs an `ItemChange` (12 bytes) for `form` and
 /// `number`; 0 when the allocation fails.
 fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xcu32)
+    )
+    .addr();
     if block != 0 {
         e.call(ITEM_CHANGE_CONSTRUCTOR, &args![block, form, number])
             .u32()
@@ -343,8 +282,20 @@ fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
 /// container, giving it `number` as its count.
 fn new_extra_copy(e: &mut Engine, source: u32, number: u32) -> u32 {
     let list = new_object(e, 0x20, EXTRA_DATA_LIST_CONSTRUCT);
-    e.call(EXTRA_DATA_LIST_DUPLICATE, &args![list, source]);
-    e.call(EXTRA_SET_COUNT, &args![list, number]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_2380,
+        crate::extra_data::copy::duplicate_for_container(
+            e,
+            crate::word_as(list),
+            crate::word_as(source)
+        )
+    );
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_9ad0,
+        crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(number))
+    );
     list
 }
 
@@ -360,13 +311,21 @@ fn add_extra_to_item(e: &mut Engine, item: u32, extra: u32) {
 
 /// The weight of one unit of `form` the way the game asks.
 fn form_weight(e: &mut Engine, this: Ptr<PlayerCharacter>, form: u32) -> f64 {
-    let flag = e.call(WEIGHT_FLAG_OF_PLAYER, &args![this]).u8();
+    let flag = u8::from(typed_call!(
+        crate::game_update::FAMILY,
+        0x004d_1360,
+        crate::game_update::readers::weight_mode_one(e, crate::word_as(this))
+    ));
     e.call(GET_FORM_WEIGHT, &args![form, u32::from(flag)]).f64()
 }
 
 /// `MiddleHighProcess::GetForceNextUpdate` of an actor.
 fn force_next_update(e: &mut Engine, actor: u32) -> bool {
-    e.call(GET_FORCE_NEXT_UPDATE, &args![actor]).bool()
+    (typed_call!(
+        super::FAMILY,
+        0x0056_6950,
+        super::movement::force_next_update(e, crate::word_as(actor))
+    ) != 0)
 }
 
 // ---------------------------------------------------------------------------
@@ -392,18 +351,50 @@ pub fn fn_00967ac0(e: &mut Engine, this: Ptr<PlayerCharacter>, value: u8) {
 pub fn player_character_is_pipboy_active(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
     let animation = e.get(this, PlayerCharacter::p1stPersonAnimation);
     if !animation.is_null() {
-        let sequence = e.call(ANIMATION_SLOT, &args![animation, 2u32]).u32();
+        let sequence = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(
+                e,
+                crate::word_as(animation),
+                2u32
+            )
+        )
+        .addr();
         if sequence != 0 {
             for group in [0xe2u32, 0xf0] {
-                let sequence = e.call(ANIMATION_SLOT, &args![animation, 2u32]).u32();
-                let inner = e.call(ANIMATION_WORD_AT_0X74, &args![sequence]).u32();
-                if e.call(ANIMATION_GROUP_ID, &args![inner]).u32() == group {
+                let sequence = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_1040,
+                    crate::animation::anim_object::current_sequence_of_group(
+                        e,
+                        crate::word_as(animation),
+                        2u32
+                    )
+                )
+                .addr();
+                let inner = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0048_f7f0,
+                    crate::animation::anim_object::sequence_group(e, crate::word_as(sequence))
+                )
+                .addr();
+                if typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_2420,
+                    crate::animation::anim_group::kind(e, crate::word_as(inner))
+                ) == group
+                {
                     return true;
                 }
             }
         }
     }
-    e.call(IS_IN_PIPBOY_MENU, &args![]).bool()
+    (typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5a00,
+        crate::interface::interface_cpp::interface_is_in_pipboy_menu(e)
+    ) != 0)
 }
 
 // Typed from 00967b70
@@ -417,8 +408,17 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
     };
     let extra = if list != 0 { node_item(e, list) } else { 0 };
     if e.vcall(form, 0x94, &args![]).bool() {
-        let kind = e.call(FORM_TYPE, &args![form]).u32();
-        if (kind != 0x28 && e.call(FORM_TYPE, &args![form]).u32() != 0x18)
+        let kind = u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        ));
+        if (kind != 0x28
+            && u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+            )) != 0x18)
             || !e.call(FORM_TEST_47BCF0, &args![form]).bool()
         {
             usable = false;
@@ -428,7 +428,16 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
         usable = false;
     }
     let health_extra = if extra != 0 {
-        e.call(EXTRA_GET_BY_TYPE, &args![extra, 0x25u32]).u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0041_0220,
+            crate::dispatch::extra::get_extra_data(
+                e,
+                crate::word_as(extra),
+                crate::word_as(0x25u32)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -438,7 +447,11 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
         e.call(GET_FORM_HEALTH, &args![form]).u32() as f32
     };
     let entry_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-    let kind = e.call(FORM_TYPE, &args![entry_form]).u32();
+    let kind = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(entry_form))
+    ));
     match kind {
         0x18 | 0x28 => {
             if health <= 0.0 {
@@ -454,7 +467,11 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
         0x29 => {
             usable = true;
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-            let weapon = e.call(GET_CURRENT_WEAPON, &args![this]).u32();
+            let weapon = typed_call!(
+                super::FAMILY,
+                0x008a_1710,
+                super::actor_update::current_weapon(e, crate::word_as(this))
+            );
             if weapon == 0 || form == 0 {
                 usable = false;
             } else {
@@ -509,7 +526,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     }
     let group_total = typed_call!(FAMILY, 0x0096_8650, fn_00968650(e, Ptr::new(manager)));
     for group_index in 0..group_total {
-        let other = e.call(0x0096_8670, &args![manager, group_index]).u32();
+        let other = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0096_8670,
+            crate::dispatch::refs::array_item(
+                e,
+                crate::word_as(manager),
+                crate::word_as(group_index)
+            )
+        );
         if other == 0 || other == group || other == created {
             continue;
         }
@@ -524,12 +549,18 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
             for other_index in 0..other_total {
                 let candidate = e.call(GROUP_MEMBER_AT, &args![other, other_index]).u32();
                 e.mem.set_u32(out, 0);
-                if e.call(
-                    GET_SHOULD_ATTACK_ACTOR,
-                    &args![candidate, this, 0u32, out, 1u32],
-                )
-                .bool()
-                {
+                if typed_call!(
+                    super::FAMILY,
+                    0x008b_06d0,
+                    super::actor_reactions::should_attack_actor(
+                        e,
+                        crate::word_as(candidate),
+                        crate::word_as(this),
+                        false,
+                        crate::word_as(out),
+                        true
+                    )
+                ) {
                     hostile_free = false;
                     break;
                 }
@@ -540,17 +571,29 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                         {
                             continue;
                         }
-                        if e.call(
-                            GET_SHOULD_ATTACK_ACTOR,
-                            &args![candidate, member, 0u32, out, 1u32],
-                        )
-                        .bool()
-                            || e.call(
-                                GET_SHOULD_ATTACK_ACTOR,
-                                &args![member, candidate, 0u32, out, 1u32],
+                        if typed_call!(
+                            super::FAMILY,
+                            0x008b_06d0,
+                            super::actor_reactions::should_attack_actor(
+                                e,
+                                crate::word_as(candidate),
+                                crate::word_as(member),
+                                false,
+                                crate::word_as(out),
+                                true
                             )
-                            .bool()
-                        {
+                        ) || typed_call!(
+                            super::FAMILY,
+                            0x008b_06d0,
+                            super::actor_reactions::should_attack_actor(
+                                e,
+                                crate::word_as(member),
+                                crate::word_as(candidate),
+                                false,
+                                crate::word_as(out),
+                                true
+                            )
+                        ) {
                             all_clear = false;
                             break;
                         }
@@ -587,7 +630,13 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                 e.call(GROUP_REMOVE_TARGET, &args![other, this]);
             }
             let mut target_index = 0u32;
-            while target_index < e.call(GROUP_TARGET_COUNT, &args![other]).u32() {
+            while target_index
+                < typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_4320,
+                    crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(other))
+                )
+            {
                 let target = typed_call!(
                     FAMILY,
                     0x0096_8630,
@@ -595,7 +644,11 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                 );
                 if target != 0
                     && force_next_update(e, target)
-                    && !e.call(IS_ANGRY_WITH_PLAYER, &args![target]).bool()
+                    && !typed_call!(
+                        super::FAMILY,
+                        0x008b_ffc0,
+                        super::actor_p7::is_angry_with_player(e, crate::word_as(target))
+                    )
                 {
                     e.call(GROUP_REMOVE_TARGET, &args![other, target]);
                     target_index = target_index.wrapping_sub(1);
@@ -613,8 +666,21 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                     e.call(GROUP_REMOVE_TARGET, &args![created, candidate]);
                 }
                 let candidate_position = e.vcall(candidate, 0x1f4, &args![]).u32();
-                e.call(POINT_SUBTRACT, &args![work, difference, candidate_position]);
-                let distance = e.call(POINT_LENGTH, &args![difference]).f32();
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0043_9ef0,
+                    crate::pathing::point::subtract(
+                        e,
+                        crate::word_as(work),
+                        crate::word_as(difference),
+                        crate::word_as(candidate_position)
+                    )
+                );
+                let distance = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x004a_7290,
+                    crate::pathing::point::length_squared(e, crate::word_as(difference))
+                );
                 if distance < nearest_distance {
                     nearest = candidate;
                     nearest_distance = distance;
@@ -668,7 +734,12 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
             }
             member_index += 1;
         }
-        while e.call(GROUP_TARGET_COUNT, &args![group]).u32() != 0 {
+        while typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_4320,
+            crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(group))
+        ) != 0
+        {
             let target = typed_call!(FAMILY, 0x0096_8630, fn_00968630(e, Ptr::new(group), 0));
             e.call(GROUP_REMOVE_TARGET, &args![group, target]);
         }
@@ -679,20 +750,55 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     while node != 0 {
         let actor = node_item(e, node);
         if actor != 0 {
-            let package = e.call(GET_CURRENT_PACKAGE, &args![actor]).u32();
+            let package = typed_call!(
+                crate::ai_queries::FAMILY,
+                0x0093_44a0,
+                crate::ai_queries::queries::current_package(e, crate::word_as(actor))
+            );
             if package != 0 {
                 let the_player = e.global::<u32>(PLAYER_POINTER);
-                match e.call(PACKAGE_TYPE, &args![package]).i32() {
+                match typed_call!(
+                    crate::ai_queries::FAMILY,
+                    0x0041_ca90,
+                    crate::ai_queries::queries::package_type(e, crate::word_as(package))
+                ) {
                     0x18 => {
                         e.call(PACKAGE_0X18_UPDATE, &args![package, the_player]);
-                        e.call(EVALUATE_PACKAGE, &args![actor, 0u32, 0u32]);
+                        typed_call!(
+                            super::FAMILY,
+                            0x008a_6ce0,
+                            super::actor_packages::evaluate_package(
+                                e,
+                                crate::word_as(actor),
+                                0u8,
+                                0u8
+                            )
+                        );
                     }
                     0x16 => {
                         e.call(PACKAGE_0X16_UPDATE, &args![package, the_player]);
-                        e.call(EVALUATE_PACKAGE, &args![actor, 0u32, 0u32]);
+                        typed_call!(
+                            super::FAMILY,
+                            0x008a_6ce0,
+                            super::actor_packages::evaluate_package(
+                                e,
+                                crate::word_as(actor),
+                                0u8,
+                                0u8
+                            )
+                        );
                     }
                     0x0a => {
-                        e.call(EVALUATE_PACKAGE, &args![actor, 0u32, 0u32]);
+                        typed_call!(
+                            super::FAMILY,
+                            0x008a_6ce0,
+                            super::actor_packages::evaluate_package(
+                                e,
+                                crate::word_as(actor),
+                                0u8,
+                                0u8
+                            )
+                        );
                     }
                     _ => {}
                 }
@@ -707,7 +813,11 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
         if item != 0 {
             let actor = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
             if actor != 0 {
-                e.call(HANDLE_ENTRY, &args![actor, item]);
+                typed_call!(
+                    super::FAMILY,
+                    0x008b_cbd0,
+                    super::actor_p6b::add_crime(e, crate::word_as(actor), crate::word_as(item))
+                );
             }
         }
         node = node_next(e, node);
@@ -735,14 +845,23 @@ pub fn fn_00968630(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 // Typed from 00968650
 /// The 16-bit word at +0xa of the object.
 pub fn fn_00968650(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(WORD_AT_0XA, &args![this]).u32()
+    u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_8930,
+        crate::dispatch::scene::array_size(e, crate::word_as(this))
+    ))
 }
 
 // Typed from 00968690
 /// The reference's position moved ahead by its character controller's linear
 /// velocity times `time`, written to `result`, which is returned.
 pub fn fn_00968690(e: &mut Engine, this: Ptr, result: Ptr, time: f32) -> Ptr {
-    let position = e.call(POSITION_OF, &args![this]).u32();
+    let position = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_6aa0,
+        crate::dispatch::refs::position(e, crate::word_as(this))
+    )
+    .addr();
     e.with_stack(0x28, |e, frame| {
         let velocity = frame.addr() + 0x10;
         let scaled = frame.addr() + 4;
@@ -752,12 +871,46 @@ pub fn fn_00968690(e: &mut Engine, this: Ptr, result: Ptr, time: f32) -> Ptr {
             e.mem.set_u32(sum + 4 * word, value);
         }
         if f64::from(time) > e.global::<f64>(DOUBLE_ZERO) {
-            let controller = e.call(GET_CHAR_CONTROLLER, &args![this]).u32();
+            let controller = typed_call!(
+                super::FAMILY,
+                0x0093_06d0,
+                super::mobile_object::char_controller(e, crate::word_as(this))
+            );
             if controller != 0 {
-                let controller = e.call(GET_CHAR_CONTROLLER, &args![this]).u32();
-                e.call(CONTROLLER_LINEAR_VELOCITY, &args![controller, velocity]);
-                let scaled_vector = e.call(VECTOR_SCALE, &args![velocity, scaled, time]).u32();
-                e.call(VECTOR_ADD, &args![sum, scaled_vector]);
+                let controller = typed_call!(
+                    super::FAMILY,
+                    0x0093_06d0,
+                    super::mobile_object::char_controller(e, crate::word_as(this))
+                );
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0066_ca00,
+                    crate::scene::tree_contacts::character_velocity(
+                        e,
+                        crate::word_as(controller),
+                        crate::word_as(velocity)
+                    )
+                );
+                let scaled_vector = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0045_bb20,
+                    crate::dispatch::math::times(
+                        e,
+                        crate::word_as(velocity),
+                        crate::word_as(scaled),
+                        crate::word_as(time)
+                    )
+                )
+                .addr();
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0063_c8a0,
+                    crate::pathing::point::add_to(
+                        e,
+                        crate::word_as(sum),
+                        crate::word_as(scaled_vector)
+                    )
+                );
             }
         }
         for word in 0..3 {
@@ -787,9 +940,15 @@ pub fn player_character_add_rock_it_ammo(
             let default_extras = !(list != 0 && {
                 let first = node_item(e, list);
                 first != 0
-                    && !e
-                        .call(EXTRA_IS_DEFAULT_FOR_CONTAINER, &args![first, 0u32])
-                        .bool()
+                    && !typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_d120,
+                        crate::extra_data::packages::is_default_for_container(
+                            e,
+                            crate::word_as(first),
+                            0u8
+                        )
+                    )
             });
             if extra == 0 {
                 if default_extras {
@@ -801,32 +960,58 @@ pub fn player_character_add_rock_it_ammo(
                 let mut node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
                 while !added && node != 0 && node_item(e, node) != 0 {
                     let held = node_item(e, node);
-                    let differs = e
-                        .call(
-                            EXTRA_COMPARE_LIST_FOR_CONTAINER,
-                            &args![held, extra, 1u32, 0u32],
+                    let differs = typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_26c0,
+                        crate::extra_data::copy::compare_list_for_container(
+                            e,
+                            crate::word_as(held),
+                            crate::word_as(extra),
+                            true,
+                            false
                         )
-                        .bool()
-                        || e.call(
-                            EXTRA_COMPARE_LIST_FOR_CONTAINER,
-                            &args![extra, held, 1u32, 0u32],
+                    ) || typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_26c0,
+                        crate::extra_data::copy::compare_list_for_container(
+                            e,
+                            crate::word_as(extra),
+                            crate::word_as(held),
+                            true,
+                            false
                         )
-                        .bool();
+                    );
                     if !differs {
                         let total = item_number(e, item).wrapping_add(number as u32);
                         e.call(SET_NUMBER, &args![item, total]);
-                        let held_number = e.call(EXTRA_GET_COUNT, &args![held]).u16() as i16 as i32;
-                        e.call(
-                            EXTRA_SET_COUNT,
-                            &args![held, held_number.wrapping_add(number)],
+                        let held_number = typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0041_8770,
+                            crate::extra_data::access::count(e, crate::word_as(held))
+                        ) as i16 as i32;
+                        typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0041_9ad0,
+                            crate::extra_data::access::set_count(
+                                e,
+                                crate::word_as(held),
+                                crate::word_as(held_number.wrapping_add(number))
+                            )
                         );
                         added = true;
                     }
                     node = node_next(e, node);
                 }
                 if !added
-                    && e.call(EXTRA_IS_DEFAULT_FOR_CONTAINER, &args![extra, 0u32])
-                        .bool()
+                    && typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_d120,
+                        crate::extra_data::packages::is_default_for_container(
+                            e,
+                            crate::word_as(extra),
+                            0u8
+                        )
+                    )
                     && default_extras
                 {
                     let copy = new_extra_copy(e, extra, (number & 0xffff) as u32);
@@ -899,7 +1084,11 @@ pub fn player_character_remove_rock_it_ammo(
                 let mut node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
                 while !done && node != 0 && node_item(e, node) != 0 {
                     if node_item(e, node) == extra {
-                        let held = e.call(EXTRA_GET_COUNT, &args![extra]).u16() as i16 as i32;
+                        let held = typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0041_8770,
+                            crate::extra_data::access::count(e, crate::word_as(extra))
+                        ) as i16 as i32;
                         let whole = held <= number;
                         if whole {
                             remaining = held;
@@ -913,7 +1102,15 @@ pub fn player_character_remove_rock_it_ammo(
                             add_extra_to_item(e, taken, moved);
                         }
                         if !whole {
-                            e.call(EXTRA_SET_COUNT, &args![extra, (held - number) as u32]);
+                            typed_call!(
+                                crate::extra_data::FAMILY,
+                                0x0041_9ad0,
+                                crate::extra_data::access::set_count(
+                                    e,
+                                    crate::word_as(extra),
+                                    crate::word_as((held - number) as u32)
+                                )
+                            );
                         } else {
                             let list =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
@@ -957,10 +1154,18 @@ pub fn player_character_remove_rock_it_ammo(
 /// empty.
 pub fn fn_00968f90(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     let array = this.addr() + 0xdf4;
-    if e.call(ARRAY_IS_EMPTY, &args![array]).bool() {
+    if typed_call!(
+        crate::scene::FAMILY,
+        0x0076_b610,
+        crate::scene::helpers::word_8_is_zero(e, crate::word_as(array))
+    ) {
         return 0;
     }
-    let random = e.call(RANDOM, &args![]).u32();
+    let random = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7f50,
+        crate::forms::leveled_list::random_number(e)
+    );
     let count = array_count(e, array);
     let item = array_item(e, array, random % count);
     let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
@@ -998,7 +1203,11 @@ pub fn player_character_clear_rock_it_ammo(e: &mut Engine, this: Ptr<PlayerChara
         e.call(ITEM_CHANGE_DELETE_ALL_EXTRA, &args![item]);
         index += 1;
     }
-    e.call(ARRAY_CLEAR, &args![array, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(array), 1u8)
+    );
     typed_call!(
         FAMILY,
         0x0096_9110,
@@ -1044,7 +1253,11 @@ pub fn player_character_return_rock_it_ammo(e: &mut Engine, this: Ptr<PlayerChar
         e.call(INVENTORY_ADD_ITEM_CHANGE, &args![inventory, item, 1u32]);
         index += 1;
     }
-    e.call(ARRAY_CLEAR, &args![array, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(array), 1u8)
+    );
     typed_call!(
         FAMILY,
         0x0096_9110,
@@ -1054,28 +1267,56 @@ pub fn player_character_return_rock_it_ammo(e: &mut Engine, this: Ptr<PlayerChar
 
 /// The package set-up the two package starters share.
 fn build_package(e: &mut Engine, kind: u32, word: u32, this: u32, reference: u32) -> u32 {
-    let package = e.call(CREATE_PACKAGE, &args![kind]).u32();
+    let package = typed_call!(
+        crate::forms::FAMILY,
+        0x0067_0b90,
+        crate::forms::package::create_package(e, crate::word_as(kind))
+    );
     e.call(PACKAGE_SET_FLAG_2, &args![package, 1u32]);
     e.call(PACKAGE_SET_FLAG_4, &args![package, 1u32]);
     let location = new_object(e, 0xc, PACKAGE_LOCATION_CONSTRUCTOR);
     e.call(PACKAGE_LOCATION_METHOD_67F140, &args![location, 0u32]);
     e.call(SET_LOC_REFERENCE, &args![location, this]);
-    e.call(SET_PACKAGE_LOCATION, &args![package, location]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_1d30,
+        crate::forms::package::set_location(e, crate::word_as(package), crate::word_as(location))
+    );
     if location != 0 {
         e.call(PACKAGE_LOCATION_DESTRUCTOR, &args![location, 1u32]);
     }
     let target = new_object(e, 0x10, PACKAGE_TARGET_CONSTRUCTOR);
-    e.call(SET_PACKAGE_TARGET, &args![package, target]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_2fc0,
+        crate::forms::package::set_target(e, crate::word_as(package), crate::word_as(target))
+    );
     if target != 0 {
         e.call(PACKAGE_TARGET_DESTRUCTOR, &args![target, 1u32]);
     }
     e.call(SET_PACKAGE_WORD_AT_0X18, &args![package, word]);
     let object = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-    e.call(SET_TARG_TYPE, &args![object, 0u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_00b0,
+        crate::forms::package_target::set_targ_type(e, crate::word_as(object), 0u32)
+    );
     let object = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-    e.call(SET_TARG_REFERENCE, &args![object, reference]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0068_0110,
+        crate::forms::package_target::set_targ_reference(
+            e,
+            crate::word_as(object),
+            crate::word_as(reference)
+        )
+    );
     let object = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-    e.call(SET_TARGET_WORD_AT_8, &args![object, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_3550,
+        crate::cell_refs::extra_list::set_next(e, crate::word_as(object), 0u32)
+    );
     package
 }
 
@@ -1109,7 +1350,11 @@ pub fn fn_00969260(
     let process = e.get(this, PlayerCharacter::pProcess).addr();
     e.vcall(process, 0x540, &args![first, u32::from(second), third]);
     e.vcall(this.addr(), 0x2f4, &args![package, 0u32, 1u32]);
-    e.call(REFERENCE_AFTER_PACKAGE, &args![reference]);
+    typed_call!(
+        super::FAMILY,
+        0x008a_8060,
+        super::actor_ammo::start_package_1b(e, crate::word_as(reference))
+    );
 }
 
 // Typed from 009694d0
@@ -1136,7 +1381,13 @@ fn current_package_is(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: i32) -> 
     if e.call(PLAYER_ANY_FLAG, &args![this]).bool() {
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
         let package = e.vcall(process, 0x22c, &args![]).u32();
-        if package != 0 && e.call(PACKAGE_TYPE, &args![package]).i32() == kind {
+        if package != 0
+            && typed_call!(
+                crate::ai_queries::FAMILY,
+                0x0041_ca90,
+                crate::ai_queries::queries::package_type(e, crate::word_as(package))
+            ) == kind
+        {
             return true;
         }
     }
@@ -1162,10 +1413,29 @@ pub fn fn_009697c0(e: &mut Engine, this: Ptr<PlayerCharacter>, value: u8) {
         return;
     }
     e.set(this, PlayerCharacter::bIsToddler, value);
-    let text = e.call(SETTING_STRING, &args![SETTING_TODDLER_TEXT]).u32();
+    let text = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_TODDLER_TEXT))
+    );
     let text = e.call(PASS_THROUGH, &args![text, 0u32]).u32();
-    let animation = e.call(PLAYER_GET_ANIMATION, &args![this, 1u32]).u32();
-    e.call(PLAYER_PLAY_NAMED, &args![this, 0u32, animation, text, 0u32]);
+    let animation = typed_call!(
+        crate::game_update::FAMILY,
+        0x0095_0a60,
+        crate::game_update::player_steps::animation(e, crate::word_as(this), 1u8)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x008b_73f0,
+        super::actor_locomotion::load_locomotion(
+            e,
+            crate::word_as(this),
+            0u8,
+            crate::word_as(animation),
+            crate::word_as(text),
+            0u32
+        )
+    );
 }
 
 // Typed from 00969820
@@ -1175,8 +1445,16 @@ pub fn fn_00969820(e: &mut Engine, this: Ptr<PlayerCharacter>, value: u8) {
         return;
     }
     e.set(this, PlayerCharacter::bIsYoung, value);
-    e.call(ACTOR_REFRESH_8B78C0, &args![this, 0u32]);
-    e.call(ACTOR_REFRESH_8D3FA0, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x008b_78c0,
+        super::actor_locomotion::refresh_locomotion(e, crate::word_as(this), 0u8)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x008d_3fa0,
+        super::character::reset_3d(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00969860
@@ -1206,7 +1484,11 @@ pub fn fn_009698a0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
 /// The lookup of the word at +0x24 of the object.
 pub fn fn_00969910(e: &mut Engine, this: Ptr) -> u32 {
     let word = e.mem.u32(this.addr() + 0x24);
-    e.call(AUDIO_MARKER_LOOKUP, &args![word]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(word))
+    )
 }
 
 // Typed from 00969930
@@ -1251,8 +1533,21 @@ pub fn fn_00969930(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                 e.mem.set_u32(work + 4 * word, value);
             }
             let mine = e.vcall(this.addr(), 0x1f4, &args![]).u32();
-            e.call(POINT_SUBTRACT, &args![work, difference, mine]);
-            let distance = e.call(POINT_LENGTH_SQUARED, &args![difference]).f32();
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9ef0,
+                crate::pathing::point::subtract(
+                    e,
+                    crate::word_as(work),
+                    crate::word_as(difference),
+                    crate::word_as(mine)
+                )
+            );
+            let distance = typed_call!(
+                crate::pathing::FAMILY,
+                0x0059_5c80,
+                crate::pathing::point::length_xy_squared(e, crate::word_as(difference))
+            );
             let radius = e.call(REFERENCE_RADIUS, &args![reference]).f32();
             (distance, radius)
         });
@@ -1344,7 +1639,11 @@ pub fn fn_00969bc0(e: &mut Engine, this: Ptr<PlayerCharacter>, card: u32) -> boo
         if !e.call(LIST_CONTAINS, &args![inactive, slot]).bool()
             && !e.call(LIST_CONTAINS, &args![active, slot]).bool()
         {
-            e.call(SET_CARD_FLAG, &args![card, 0u32]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006e_2b50,
+                crate::pathing::requests::set_cant_open_doors(e, crate::word_as(card), 0u8)
+            );
             let inactive = e
                 .get(this, PlayerCharacter::pInactiveListofCaravanCards)
                 .addr();
@@ -1372,17 +1671,29 @@ pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCha
     };
     let in_state = match jip_answer {
         Some(answer) => answer & 0xff != 0,
-        None => e.call(PLAYER_IS_IN_STATE, &args![the_player, 4u32]).bool(),
+        None => typed_call!(
+            crate::game_update::FAMILY,
+            0x005a_03f0,
+            crate::game_update::readers::controls_disabled(e, crate::word_as(the_player), 4u32)
+        ),
     };
     if in_state {
         return;
     }
-    let time_scale = e.call(CALENDAR_GET_TIME_SCALE, &args![CALENDAR]).f32();
+    let time_scale = typed_call!(
+        crate::save::FAMILY,
+        0x0086_7950,
+        crate::save::calendar::calendar_get_time_scale(e, crate::word_as(CALENDAR))
+    );
     let divisor: f64 = e.global(HARDCORE_DIVISOR);
     let limit_49 = hardcore_limit(e, SETTING_LIMIT_49, time_scale, divisor);
     let limit_4b = hardcore_limit(e, SETTING_LIMIT_4B, time_scale, divisor);
     let limit_4a = hardcore_limit(e, SETTING_LIMIT_4A, time_scale, divisor);
-    let now = e.call(CALENDAR_GET_VALUE, &args![CALENDAR]).f32();
+    let now = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7ea0,
+        crate::dispatch::misc_018::fn_00867ea0(e, crate::word_as(CALENDAR))
+    );
     e.set_global(NOW_VALUE_4B, now);
     let now: f32 = e.global(NOW_VALUE_4B);
     e.set_global(NOW_VALUE_4A, now);
@@ -1416,7 +1727,11 @@ pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCha
             )
             .i32();
         e.vcall(this.addr(), 0x3b0, &args![0x49u32, times, 0u32]);
-        let value = e.call(CALENDAR_GET_VALUE, &args![CALENDAR]).f32();
+        let value = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0086_7ea0,
+            crate::dispatch::misc_018::fn_00867ea0(e, crate::word_as(CALENDAR))
+        );
         e.set_global(NOW_VALUE_49, value);
         let value: f32 = e.global(NOW_VALUE_49);
         e.set_global(LAST_VALUE_49, value);
@@ -1428,10 +1743,19 @@ pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCha
                 &args![f64::from(passed_4b) / f64::from(limit_4b)],
             )
             .i32();
-        if !e.call(PLAYER_NEEDS_TEST, &args![the_player]).bool() {
+        if !(typed_call!(
+            crate::game_update::FAMILY,
+            0x005a_1e50,
+            crate::game_update::readers::byte_658(e, crate::word_as(the_player))
+        ) != 0)
+        {
             e.vcall(this.addr(), 0x3b0, &args![0x4bu32, times, 0u32]);
         }
-        let value = e.call(CALENDAR_GET_VALUE, &args![CALENDAR]).f32();
+        let value = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0086_7ea0,
+            crate::dispatch::misc_018::fn_00867ea0(e, crate::word_as(CALENDAR))
+        );
         e.set_global(NOW_VALUE_4B, value);
         let value: f32 = e.global(NOW_VALUE_4B);
         e.set_global(LAST_VALUE_4B, value);
@@ -1444,7 +1768,11 @@ pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCha
             )
             .i32();
         e.vcall(this.addr(), 0x3b0, &args![0x4au32, times, 0u32]);
-        let value = e.call(CALENDAR_GET_VALUE, &args![CALENDAR]).f32();
+        let value = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0086_7ea0,
+            crate::dispatch::misc_018::fn_00867ea0(e, crate::word_as(CALENDAR))
+        );
         e.set_global(NOW_VALUE_4A, value);
         let value: f32 = e.global(NOW_VALUE_4A);
         e.set_global(LAST_VALUE_4A, value);
@@ -1466,9 +1794,17 @@ pub fn player_character_set_hardcore(
     keep: u8,
 ) {
     let list = e.call(EXTRA_LIST_OF_REFERENCE, &args![this]).u32();
-    let extra = e.call(EXTRA_GET_TYPE_0X15, &args![list]).u32();
+    let extra = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_8520,
+        crate::extra_data::access::container_changes(e, crate::word_as(list))
+    );
     if extra != 0 {
-        e.call(RESET_TYPE_0X15, &args![extra]);
+        typed_call!(
+            super::FAMILY,
+            0x0096_3b00,
+            super::playercharacter_p3::fn_00963b00(e, crate::word_as(extra))
+        );
     }
     if mode == 0 && keep == 0 {
         e.call(CLEAR_BYTE_AT_0XE38, &args![this]);
@@ -1484,7 +1820,11 @@ pub fn player_character_set_hardcore(
 
 /// Shows the message of the setting object `setting`.
 fn show_message(e: &mut Engine, setting: u32) {
-    let text = e.call(SETTING_STRING, &args![setting]).u32();
+    let text = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3df0,
+        crate::game_update::readers::setting_string(e, crate::word_as(setting))
+    );
     let time: f32 = e.global(MESSAGE_TIME);
     e.call(
         SHOW_MESSAGE,
@@ -1504,36 +1844,63 @@ pub fn fn_00969fa0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         return;
     }
     let distance: f32 = e.global(SLEEP_TEST_DISTANCE);
-    let place = e.call(ACTOR_PROCESS_OF_THIS, &args![this]).u32();
+    let place = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
+    );
     let position = e.vcall(this.addr(), 0x1f4, &args![]).u32();
-    if e.call(SLEEP_TEST_885520, &args![this, position, place, distance])
-        .bool()
-    {
+    if typed_call!(
+        super::FAMILY,
+        0x0088_5520,
+        super::actor_steps::is_under_water(
+            e,
+            crate::word_as(this),
+            crate::word_as(position),
+            crate::word_as(place),
+            crate::word_as(distance)
+        )
+    ) {
         show_message(e, MESSAGE_THIRD);
         return;
     }
     let the_player = player(e);
     let interior = e.call(REFERENCE_IS_INTERIOR, &args![the_player]).u8();
-    if e.call(
-        PROCESS_LISTS_TEST_9764A0,
-        &args![PROCESS_LISTS, u32::from(interior)],
-    )
-    .bool()
-    {
+    if typed_call!(
+        super::FAMILY,
+        0x0097_64a0,
+        super::process_lists::fn_009764a0(
+            e,
+            crate::word_as(PROCESS_LISTS),
+            crate::word_as(u32::from(interior))
+        )
+    ) {
         show_message(e, MESSAGE_FOURTH);
         return;
     }
-    let controller = e.call(GET_CHAR_CONTROLLER, &args![the_player]).u32();
+    let controller = typed_call!(
+        super::FAMILY,
+        0x0093_06d0,
+        super::mobile_object::char_controller(e, crate::word_as(the_player))
+    );
     if e.call(CONTROLLER_STATE, &args![controller]).u32() == 1 {
         show_message(e, MESSAGE_FIFTH);
         return;
     }
-    let controller = e.call(GET_CHAR_CONTROLLER, &args![the_player]).u32();
+    let controller = typed_call!(
+        super::FAMILY,
+        0x0093_06d0,
+        super::mobile_object::char_controller(e, crate::word_as(the_player))
+    );
     if e.call(CONTROLLER_STATE, &args![controller]).u32() == 2 {
         show_message(e, MESSAGE_FIFTH);
         return;
     }
-    let cell = e.call(ACTOR_PROCESS_OF_THIS, &args![the_player]).u32();
+    let cell = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(the_player))
+    );
     if e.call(CELL_TEST_5444C0, &args![cell]).bool()
         || !e.call(SLEEP_TEST_944360, &args![the_player]).bool()
     {
@@ -1551,13 +1918,19 @@ pub fn fn_00969fa0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
             return;
         }
     }
-    if e.call(MAGIC_TEST_822E00, &args![the_player.addr() + 0x94])
-        .bool()
-    {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0082_2e00,
+        crate::magic::magic_target::loses_health(e, crate::word_as(the_player.addr() + 0x94))
+    ) {
         show_message(e, MESSAGE_EIGHTH);
         return;
     }
-    e.call(CREATE_SLEEP_MENU, &args![1u32]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_54f0,
+        crate::interface::interface_cpp::interface_create_sleep_menu(e, 1u8)
+    );
 }
 
 // Typed from 0096a280
@@ -1593,14 +1966,16 @@ pub fn fn_0096a2d0(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_0096a300(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0096_a4b0, fn_0096a4b0(e, this));
     if flags & 1 != 0 {
-        e.call(FREE_OBJECT, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 0096a330
-/// The address of element `index` of an array of 0x68-byte elements whose
-/// buffer is the word at +4.
 pub fn fn_0096a330(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     index
         .wrapping_mul(0x68)
@@ -1614,8 +1989,6 @@ pub fn fn_0096a350(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 0096a370
-/// The address of element `index` of an array of 0x30-byte elements whose
-/// buffer is the word at +0.
 pub fn fn_0096a370(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     index
         .wrapping_mul(0x30)
@@ -1631,7 +2004,16 @@ pub fn fn_0096a390(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     let bytes = size << 2;
     let buckets = e.call(ALLOCATE_BYTES, &args![bytes]).u32();
     e.mem.set_u32(this.addr() + 8, buckets);
-    e.call(FILL_MEMORY, &args![buckets, 0u32, bytes]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(buckets),
+            crate::word_as(0u32),
+            crate::word_as(bytes)
+        )
+    );
     this
 }
 
@@ -1687,14 +2069,26 @@ pub fn fn_0096a510(e: &mut Engine, this: Ptr) {
 /// sub-object at +0xc.
 pub fn fn_0096a540(e: &mut Engine, this: Ptr, item: u32) {
     e.mem.set_u8(item.wrapping_add(8), 0);
-    e.call(SUB_OBJECT_RELEASE, &args![this.addr() + 0xc, item]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_8310,
+        crate::pathing::search::free_item(
+            e,
+            crate::word_as(this.addr() + 0xc),
+            crate::word_as(item)
+        )
+    );
 }
 
 // Typed from 0096a570
 /// Constructor of the `BSSimpleArray<ItemChange *>` (vtable `0108b4b4`).
 pub fn fn_0096a570(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), ITEM_CHANGE_ARRAY_VTABLE);
-    e.call(ARRAY_INITIALISE_SIZED, &args![this, 0u32, 0u32]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -1702,14 +2096,22 @@ pub fn fn_0096a570(e: &mut Engine, this: Ptr) -> Ptr {
 /// Destructor of the `BSSimpleArray<ItemChange *>`.
 pub fn fn_0096a5a0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ITEM_CHANGE_ARRAY_VTABLE);
-    e.call(ARRAY_CLEAR, &args![this, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 0096a5c0
 /// Constructor of the `BSSimpleArray<TESAmmo *>` (vtable `0108b4c8`).
 pub fn fn_0096a5c0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), AMMO_ARRAY_VTABLE);
-    e.call(ARRAY_INITIALISE_SIZED, &args![this, 0u32, 0u32]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -1717,14 +2119,27 @@ pub fn fn_0096a5c0(e: &mut Engine, this: Ptr) -> Ptr {
 /// Destructor of the `BSSimpleArray<TESAmmo *>`.
 pub fn fn_0096a5f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), AMMO_ARRAY_VTABLE);
-    e.call(ARRAY_CLEAR, &args![this, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 0096a610
 /// `SetAtGrow` on the array object, at the 16-bit index stored at +0xa.
 pub fn fn_0096a610(e: &mut Engine, this: Ptr, value: u32) {
     let index = u32::from(e.mem.u16(this.addr() + 0xa));
-    e.call(ARRAY_SET_AT_GROW, &args![this, index, value]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0047_0000,
+        crate::dispatch::misc_018::ni_t_array_set_at_grow(
+            e,
+            crate::word_as(this),
+            crate::word_as(index),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 0096a640
@@ -1741,7 +2156,11 @@ pub fn fn_0096a640(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
 pub fn fn_0096a670(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0096_a510, fn_0096a510(e, this));
     if flags & 1 != 0 {
-        e.call(FREE_OBJECT, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1751,7 +2170,11 @@ pub fn fn_0096a670(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn fn_0096a6a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0096_a5a0, fn_0096a5a0(e, this));
     if flags & 1 != 0 {
-        e.call(FREE_OBJECT, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1761,7 +2184,11 @@ pub fn fn_0096a6a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn fn_0096a6d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0096_a5f0, fn_0096a5f0(e, this));
     if flags & 1 != 0 {
-        e.call(FREE_OBJECT, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

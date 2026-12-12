@@ -9,6 +9,8 @@
 //! ([`crate::native::Real`], `at_precision!`), and a float becomes an integer through
 //! [`engine_core::x87::fistp_chop`], never `as`.
 
+use super::actions::count_up as increment_count;
+use super::actions::enter_scope;
 use engine_core::ptr::Ptr;
 use engine_core::x87::rsqrt_estimate;
 use engine_core::x87::{
@@ -20,8 +22,6 @@ use super::FAMILY;
 
 /// `hkRefPtr` / `hkReferencedObject` release (`00c905b0`, overridable).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// The game heap's sized delete (`00aa1460`, cdecl `(pointer, size)`).
-const FREE_SIZED: u32 = 0x00aa_1460;
 
 layout! {
     /// `bhkCharacterController` (Xbox PDB), 0x650 bytes; the fields these functions read.
@@ -105,8 +105,6 @@ fn havok_free(e: &mut Engine, block: u32, bytes: u32) {
 }
 
 // Typed from 00c6cba0
-/// `bhkCharacterController::UpdateState` (Xbox PDB): unless `eWantState` is 0xB, makes it
-/// the `hkpCharacterContext`'s `m_currentState` and sets it to 0xB.
 pub fn bhk_character_controller_update_state(e: &mut Engine, this: Ptr<Ctl>) {
     let wanted = e.get(this, Ctl::eWantState);
     if wanted != 0xb {
@@ -116,8 +114,6 @@ pub fn bhk_character_controller_update_state(e: &mut Engine, this: Ptr<Ctl>) {
 }
 
 // Typed from 00c6cbc0
-/// Sets `fRotMod` to `rot_mod` and `fRotModTime` to `time` when `|rot_mod|` is larger than
-/// the current `|fRotMod|` (ordered compare: a NaN never replaces it).
 pub fn fn_00c6cbc0(e: &mut Engine, this: Ptr<Ctl>, rot_mod: f32, time: f32) {
     let rot_mod = x87_quiet(rot_mod);
     let current = x87_quiet(e.get(this, Ctl::fRotMod)).abs();
@@ -128,10 +124,6 @@ pub fn fn_00c6cbc0(e: &mut Engine, this: Ptr<Ctl>, rot_mod: f32, time: f32) {
 }
 
 // Typed from 00c6cc10
-/// `bhkCharacterController::ApplyRotationModifier` (Xbox PDB): when `fRotModTime > 0`,
-/// returns `value + fRotMod * min(fRotModTime, time)` (the time when `fRotModTime >
-/// time`), lowers `fRotModTime` by `time` and `fRotMod` by 0.05; otherwise clears
-/// `fRotMod` and returns `value`.
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // the x87 compare treats NaN as "not above 0"
 pub fn bhk_character_controller_apply_rotation_modifier(
     e: &mut Engine,
@@ -168,8 +160,6 @@ pub fn bhk_character_controller_apply_rotation_modifier(
 const ROT_MOD_DECAY: u32 = 0x0103_c7c8;
 
 // Typed from 00c6cca0
-/// `hkRefPtr` release: removes a reference from the object `*this` points to (when
-/// there is one) and clears the pointer.
 pub fn fn_00c6cca0(e: &mut Engine, this: Ptr) {
     let object = e.mem.u32(this.addr());
     if object != 0 {
@@ -187,9 +177,6 @@ pub fn fn_00c6ccc0(e: &mut Engine, out: Ptr, a: Ptr, b: Ptr) {
 }
 
 // Typed from 00c6cce0
-/// cdecl `(out, a, b)`: `out = a` with its first lane `a.x + b.x` (`ADDSS`).
-/// Answers `out` (`MOV EAX,[EBP+8]` before the `RET`): callers read the vector through `EAX`
-/// (00d8cd9f).
 pub fn fn_00c6cce0(e: &mut Engine, out: Ptr, a: Ptr, b: Ptr) -> Ptr {
     let mut v = load4(e, a.addr());
     v[0] += e.mem.f32(b.addr());
@@ -229,8 +216,6 @@ pub fn bhk_shape_collection_get_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00c6cda0
-/// `bhkShapeCollection::_scalar_deleting_destructor_` (Xbox PDB): destroys, and frees the
-/// 0x14 bytes when bit 0 of `flags` is set.
 pub fn bhk_shape_collection_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr,
@@ -238,14 +223,16 @@ pub fn bhk_shape_collection_scalar_deleting_destructor(
 ) -> Ptr {
     e.call(SHAPE_COLLECTION_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
-        e.call(FREE_SIZED, &args![this, 0x14u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x14u32)
+        );
     }
     this
 }
 
 // Typed from 00c6cdc0
-/// cdecl: frees a 0x80-byte block (`bhkCharacterProxy`'s cinfo size) through the Havok
-/// allocator when `block` is not null.
 pub fn fn_00c6cdc0(e: &mut Engine, block: u32) {
     if block != 0 {
         havok_free(e, block, 0x80);
@@ -263,13 +250,6 @@ const FLOAT_HALF_PI: u32 = 0x0101_ff38;
 const COLLECTOR_FAR: u32 = 0x0104_da48;
 
 // Typed from 00c6cde0
-/// Fills an `hkpCharacterProxyCinfo` (Xbox PDB layout) with defaults: position and
-/// velocity the `float` zero at `01011d78` (bit copies), dynamic friction 1, static
-/// friction 0, keep-contact tolerance 0.1, up `(0, 1, 0, 0)` (the zero and one constants'
-/// bits), extra frictions 0, no phantom, keep distance 0.05, contact-angle sensitivity
-/// 10, 4 user planes, solver speed 10, strength the collector's far value, mass 0, max
-/// slope pi/2, recovery speed 1, 10 cast iterations, no manifold refresh. `+0x2C` is not
-/// written.
 pub fn fn_00c6cde0(e: &mut Engine, this: Ptr) {
     let me = this.addr();
     let zero = e.global::<u32>(FLOAT_ZERO);
@@ -306,27 +286,25 @@ pub fn fn_00c6cde0(e: &mut Engine, this: Ptr) {
 /// Base constructor every `bhkRefObject`-derived constructor here starts with
 /// (`00c87c30`: vtable `010c5b54`, clears `+8`).
 const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
-/// `bhkCharacterPointCollector` constructor (`00cd3410`, `(this, owner)`).
-const POINT_COLLECTOR_CONSTRUCT: u32 = 0x00cd_3410;
 /// `bhkCharacterProxy`'s vtable and object counter.
 const VTABLE_CHARACTER_PROXY: u32 = 0x010c_45cc;
 const COUNT_CHARACTER_PROXY: u32 = 0x0126_8340;
 
-fn increment_count(e: &mut Engine, counter: u32) {
-    let value: u32 = e.global(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
 // Typed from 00c6ce80
-/// `bhkCharacterProxy` constructor (RTTI of vtable `010c45cc`): the base constructor,
-/// `+0xC` cleared, the class vtable, the `bhkCharacterPointCollector` at `+0x10`
-/// constructed with 0, and its count. Returns `this`.
 pub fn fn_00c6ce80(e: &mut Engine, this: Ptr) -> Ptr {
     let me = this.addr();
     e.call(REF_OBJECT_CONSTRUCT, &args![this]);
     e.mem.set_u32(me + 0xc, 0);
     e.mem.set_u32(me, VTABLE_CHARACTER_PROXY);
-    e.call(POINT_COLLECTOR_CONSTRUCT, &args![me + 0x10, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_3410,
+        crate::havok::character_point_collector::bhk_character_point_collector_ctor(
+            e,
+            crate::word_as(me + 0x10),
+            engine_core::Ptr::new(0)
+        )
+    );
     increment_count(e, COUNT_CHARACTER_PROXY);
     this
 }
@@ -337,14 +315,9 @@ pub fn bhk_character_proxy_q_cinfo_size(_e: &mut Engine, _this: Ptr) -> u32 {
     0x80
 }
 
-/// `bhkWorldObject::UnMarkWrite` (`00cac110`) and `hkpCharacterProxy::checkSupport` (`00cafd00`).
-const UN_MARK_WRITE: u32 = 0x00ca_c110;
 const HKP_CHECK_SUPPORT: u32 = 0x00ca_fd00;
 
 // Typed from 00c6cef0
-/// `bhkCharacterProxy::CheckSupport` (Xbox PDB): when the proxy and its Havok proxy
-/// exist, `hkpCharacterProxy::checkSupport(first, second)` between two `UnMarkWrite`
-/// calls.
 pub fn bhk_character_proxy_check_support(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     if this.addr() == 0 {
         return;
@@ -353,54 +326,65 @@ pub fn bhk_character_proxy_check_support(e: &mut Engine, this: Ptr, first: u32, 
     if proxy == 0 {
         return;
     }
-    e.call(UN_MARK_WRITE, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_c110,
+        crate::havok::bodies::un_mark_write(e, crate::word_as(this))
+    );
     e.call(HKP_CHECK_SUPPORT, &args![proxy, first, second]);
-    e.call(UN_MARK_WRITE, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_c110,
+        crate::havok::bodies::un_mark_write(e, crate::word_as(this))
+    );
 }
 
 /// `hkpCharacterProxy::integrateWithCollectors` (`00cafbd0`), the point collector's
 /// `handleCollisions` (`00cd32b0`) and destructor (`00cd3490`).
 const INTEGRATE_WITH_COLLECTORS: u32 = 0x00ca_fbd0;
-const POINT_COLLECTOR_HANDLE_COLLISIONS: u32 = 0x00cd_32b0;
-const POINT_COLLECTOR_DESTRUCT: u32 = 0x00cd_3490;
 
 // Typed from 00c6cf30
-/// `bhkCharacterProxy::Integrate` (Xbox PDB): between two `UnMarkWrite` calls, when the
-// proxy and its Havok proxy exist, builds a `bhkCharacterPointCollector` on the stack
-// (constructed with `this + 0x10`), runs `integrateWithCollectors(step_info, world + 0x10,
-// collector, this + 0x10)` with the world from vtable slot 0x94, handles the
-// collisions of `this + 0x10` and destroys the stack collector.
 pub fn bhk_character_proxy_integrate(e: &mut Engine, this: Ptr, step_info: u32) {
-    e.call(UN_MARK_WRITE, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_c110,
+        crate::havok::bodies::un_mark_write(e, crate::word_as(this))
+    );
     if this.addr() != 0 {
         let proxy = e.mem.u32(this.addr() + 8);
         if proxy != 0 {
             let owner = this.addr() + 0x10;
             e.with_stack(0x3dc, |e, collector| {
-                e.call(POINT_COLLECTOR_CONSTRUCT, &args![collector, owner]);
+                typed_call!(crate::havok::FAMILY, 0x00cd_3410, crate::havok::character_point_collector::bhk_character_point_collector_ctor(e, crate::word_as(collector), crate::word_as(owner)));
                 let world = e.vcall(this.addr(), 0x94, &args![]).u32();
                 e.call(
                     INTEGRATE_WITH_COLLECTORS,
                     &args![proxy, step_info, world.wrapping_add(0x10), collector, owner],
                 );
-                e.call(POINT_COLLECTOR_HANDLE_COLLISIONS, &args![owner]);
-                e.call(POINT_COLLECTOR_DESTRUCT, &args![collector]);
+                typed_call!(crate::havok::FAMILY, 0x00cd_32b0, crate::havok::character_point_collector::bhk_character_point_collector_handle_collisions(e, crate::word_as(owner)));
+                typed_call!(crate::havok::FAMILY, 0x00cd_3490, crate::havok::character_point_collector::bhk_character_point_collector_dtor(e, crate::word_as(collector)));
             });
         }
     }
-    e.call(UN_MARK_WRITE, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_c110,
+        crate::havok::bodies::un_mark_write(e, crate::word_as(this))
+    );
 }
 
 /// `bhkCharacterProxy` destructor body (`00cabf50`).
 const CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_bf50;
 
 // Typed from 00c6d010
-/// `bhkCharacterProxy::_scalar_deleting_destructor_` (Xbox PDB): destroys (`00cabf50`) and
-/// frees the 0x3E0 bytes when bit 0 of `flags` is set.
 pub fn bhk_character_proxy_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     e.call(CHARACTER_PROXY_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
-        e.call(FREE_SIZED, &args![this, 0x3e0u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x3e0u32)
+        );
     }
     this
 }
@@ -433,10 +417,6 @@ fn construct_shape_phantom_bases(e: &mut Engine, me: u32) {
 }
 
 // Typed from 00c6d040
-/// `bhkCachingShapePhantom::bhkCachingShapePhantom` (Xbox PDB): the inlined
-/// `bhkWorldObject`, `bhkPhantom` and `bhkShapePhantom` constructors (vtables, cleared
-/// `+0xC`/`+0x10`/`+0x14`, one count each), then the class vtable, `Init(info)` and its
-/// own count. Returns `this`.
 pub fn bhk_caching_shape_phantom_construct(e: &mut Engine, this: Ptr, info: u32) -> Ptr {
     let me = this.addr();
     construct_shape_phantom_bases(e, me);
@@ -468,8 +448,6 @@ pub fn fn_00c6d0f0(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00c6d100
-/// `bhkCachingShapePhantom::_scalar_deleting_destructor_` (Xbox PDB): destroys and frees
-/// the 0x18 bytes when bit 0 of `flags` is set.
 pub fn bhk_caching_shape_phantom_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr,
@@ -481,7 +459,11 @@ pub fn bhk_caching_shape_phantom_scalar_deleting_destructor(
         super::caching_shape_phantom::bhk_caching_shape_phantom_destructor(e, this.cast())
     );
     if flags & 1 != 0 {
-        e.call(FREE_SIZED, &args![this, 0x18u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x18u32)
+        );
     }
     this
 }
@@ -508,8 +490,6 @@ pub fn fn_00c6d150(e: &mut Engine, this: Ptr<Ctl>) {
 }
 
 // Typed from 00c6d170
-/// `hkpClosestCdPointCollector::reset` (Xbox PDB): clears `+0x30` and sets both distances
-/// (`+0x2C`, `+4`) to the exe's far value.
 pub fn hkp_closest_cd_point_collector_reset(e: &mut Engine, this: Ptr) {
     let far = x87_quiet_bits(e.global::<u32>(COLLECTOR_FAR));
     e.mem.set_u32(this.addr() + 0x30, 0);
@@ -518,8 +498,6 @@ pub fn hkp_closest_cd_point_collector_reset(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00c6d190
-/// `bhkSimpleShapePhantom` constructor (RTTI of vtable `010305dc`): the base chain, then
-/// its vtable and count, `+0x14` cleared. Returns `this`.
 pub fn fn_00c6d190(e: &mut Engine, this: Ptr) -> Ptr {
     construct_shape_phantom_bases(e, this.addr());
     e.mem.set_u32(this.addr(), VTABLE_SIMPLE_SHAPE_PHANTOM);
@@ -528,23 +506,25 @@ pub fn fn_00c6d190(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-/// `bhkCollisionBox::Init` (`00cbe9f0`).
-const COLLISION_BOX_INIT: u32 = 0x00cb_e9f0;
-
 // Typed from 00c6d1e0
-/// `bhkCollisionBox` constructor (RTTI of vtable `010c477c`): the
-/// `bhkSimpleShapePhantom` constructor, the class vtable, then `bhkCollisionBox::Init`
-/// with both arguments. Returns `this`.
 pub fn fn_00c6d1e0(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     fn_00c6d190(e, this);
     e.mem.set_u32(this.addr(), VTABLE_COLLISION_BOX);
-    e.call(COLLISION_BOX_INIT, &args![this, first, second]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_e9f0,
+        crate::havok::collision_box::bhk_collision_box_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     this
 }
 
 /// `bhkCollisionBox`'s RTTI and destructor.
 const COLLISION_BOX_RTTI: u32 = 0x0126_8444;
-const COLLISION_BOX_DESTRUCT: u32 = 0x00cb_e880;
 /// `MemoryManager` deallocation (`00aa4060`, `this` = the manager at `011f6238`).
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -556,11 +536,12 @@ pub fn bhk_collision_box_get_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00c6d260
-/// `bhkCollisionBox::_scalar_deleting_destructor_` (Xbox PDB): destroys, and when bit 0 of
-/// `flags` is set and `this` is not null frees the aligned block (`this` minus the
-/// offset byte at `this - 1`) through the `MemoryManager`.
 pub fn bhk_collision_box_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(COLLISION_BOX_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_e880,
+        crate::havok::collision_box::bhk_collision_box_destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 && this.addr() != 0 {
         let offset = e.mem.u8(this.addr().wrapping_sub(1));
         let block = this.addr().wrapping_sub(u32::from(offset));
@@ -581,9 +562,6 @@ const COUNT_SHAPE_COLLECTION: u32 = 0x0126_86d0;
 const COUNT_LIST_SHAPE: u32 = 0x0126_81a0;
 
 // Typed from 00c6d290
-/// `bhkListShape` constructor (RTTI of vtable `010c485c`): the inlined `bhkShape` and
-/// `bhkShapeCollection` constructors (vtables, cleared `+0xC`/`+0x10`, counts), the class
-/// vtable, `bhkListShape::Init(info)` and its count. Returns `this`.
 pub fn fn_00c6d290(e: &mut Engine, this: Ptr, info: u32) -> Ptr {
     let me = this.addr();
     e.call(REF_OBJECT_CONSTRUCT, &args![this]);
@@ -606,30 +584,23 @@ pub fn bhk_list_shape_get_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00c6d320
-/// `bhkListShape::_scalar_deleting_destructor_` (Xbox PDB): destroys and frees the 0x14
-/// bytes when bit 0 of `flags` is set.
 pub fn bhk_list_shape_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     e.call(LIST_SHAPE_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
-        e.call(FREE_SIZED, &args![this, 0x14u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x14u32)
+        );
     }
     this
 }
 
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
 /// Globals the static tear-downs release.
 const STATIC_REFERENCED_OBJECT: u32 = 0x0126_7bb8;
 const STATIC_NI_POINTER: u32 = 0x0126_7be0;
 /// `kernel32` `InterlockedDecrement` import slot.
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
 
 /// `NiPointer` release: `InterlockedDecrement(&object->m_uiRefCount)`, then
 /// `DeleteThis` (slot 4) when it reached 0.
@@ -643,8 +614,6 @@ fn release_ni_object(e: &mut Engine, object: u32) {
 }
 
 // Typed from 00c6d340
-/// Static tear-down: with the allocation-scope word at 0x10, removes a reference from
-/// the object at `01267bb8` when there is one (the pointer is left as it is).
 pub fn fn_00c6d340(e: &mut Engine) {
     let (word, saved) = enter_scope(e);
     let object: u32 = e.global(STATIC_REFERENCED_OBJECT);
@@ -655,7 +624,6 @@ pub fn fn_00c6d340(e: &mut Engine) {
 }
 
 // Typed from 00c6d3c0
-/// Static tear-down of the `NiPointer` at `01267be0`: releases the object and clears it.
 pub fn fn_00c6d3c0(e: &mut Engine) {
     let object: u32 = e.global(STATIC_NI_POINTER);
     if object != 0 {
@@ -664,20 +632,10 @@ pub fn fn_00c6d3c0(e: &mut Engine) {
     }
 }
 
-/// `bhkCharacterProxy` accessors and the phantom world add/remove.
-const GET_SHAPE_PHANTOM: u32 = 0x00ca_c980;
 const UN_MARK_READ: u32 = 0x00c8_9720;
 const HKP_GET_POSITION: u32 = 0x00ca_c910;
-const WORLD_REMOVE_PHANTOM: u32 = 0x00c9_2c70;
-const WORLD_ADD_PHANTOM: u32 = 0x00c9_36a0;
 
 // Typed from 00c6d3f0
-/// `bhkCharacterController::SetShape` (Xbox PDB): gives the Havok proxy's shape phantom
-/// the `hkpShape` of `shape` (its `+8`, or none). Does nothing (returns false) without a
-/// proxy or phantom, or when the phantom already has that shape. Otherwise: the
-/// `UnMarkRead`/`getPosition`/`UnMarkRead` sequence (result unused), the phantom leaves
-/// its world (when it has one), gets the shape (vtable slot 0xC) and is added back to the
-/// same world; returns true. The second stack word is never read.
 pub fn bhk_character_controller_set_shape(
     e: &mut Engine,
     this: Ptr<Ctl>,
@@ -688,7 +646,11 @@ pub fn bhk_character_controller_set_shape(
     if proxy == 0 {
         return false;
     }
-    let phantom = e.call(GET_SHAPE_PHANTOM, &args![proxy]).u32();
+    let phantom = typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_c980,
+        crate::havok::bodies::proxy_phantom(e, crate::word_as(proxy))
+    );
     if phantom == 0 {
         return false;
     }
@@ -704,25 +666,41 @@ pub fn bhk_character_controller_set_shape(
         e.call(UN_MARK_READ, &args![this]);
     }
     if world != 0 {
-        e.call(WORLD_REMOVE_PHANTOM, &args![world, phantom]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_2c70,
+            crate::havok::hkpworld_h::remove_phantom(
+                e,
+                crate::word_as(world),
+                crate::word_as(phantom)
+            )
+        );
     }
     let hk_shape = if shape != 0 { e.mem.u32(shape + 8) } else { 0 };
     e.vcall(phantom, 0xc, &args![hk_shape]);
     if world != 0 {
-        e.call(WORLD_ADD_PHANTOM, &args![world, phantom]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_36a0,
+            crate::havok::hkpworld_f::add_phantom(
+                e,
+                crate::word_as(world),
+                crate::word_as(phantom)
+            )
+        );
     }
     true
 }
 
-/// `bhkCollisionBox::Update` (`00cbe8d0`).
-const COLLISION_BOX_UPDATE: u32 = 0x00cb_e8d0;
-
 // Typed from 00c6d4a0
-/// Runs `bhkCollisionBox::Update` on `spCollisionBox` when there is one (tail call).
 pub fn fn_00c6d4a0(e: &mut Engine, this: Ptr<Ctl>) {
     let collision_box = e.get(this, Ctl::spCollisionBox);
     if collision_box != 0 {
-        e.call(COLLISION_BOX_UPDATE, &args![collision_box]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_e8d0,
+            crate::havok::collision_box::bhk_collision_box_update(e, crate::word_as(collision_box))
+        );
     }
 }
 
@@ -749,8 +727,6 @@ const WORLD_OBJECT_PASS: u32 = 0x00c8_5ce0;
 /// `bhkshape` layer getter (`00c84f10`) and the layer-filter callback pointer.
 const SHAPE_LAYER: u32 = 0x00c8_4f10;
 const LAYER_CALLBACK: u32 = 0x0126_7bc8;
-/// Lock call the PC build compiled to a bare `RET` (`00a29680`).
-const EMPTY_LOCK: u32 = 0x00a2_9680;
 /// Property key `00c6d900` looks for.
 const PROPERTY_KEY: u32 = 0x1300;
 /// The vector `00c6d9f0` copies three times.
@@ -759,10 +735,6 @@ const POINT_DEFAULT: u32 = 0x011f_426c;
 const VTABLE_CD_POINT_COLLECTOR: u32 = 0x0104_da3c;
 
 // Typed from 00c6d5c0
-/// `bhkCharacterController::ApplyVelocityMod` (Xbox PDB): when `fVelocityTime > 0` and
-/// neither flag 0x800 nor 0x1000 is set, `OutVelocity += fVelocityTime * VelocityMod`
-/// (single precision, all four lanes); when `fVelocityTime` is not above 0 (or NaN),
-/// `VelocityMod` becomes the zero vector at `01267e30`.
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // the x87 compare treats NaN as "not above 0"
 pub fn bhk_character_controller_apply_velocity_mod(e: &mut Engine, this: Ptr<Ctl>) {
     let time = e.get(this, Ctl::fVelocityTime);
@@ -780,8 +752,6 @@ pub fn bhk_character_controller_apply_velocity_mod(e: &mut Engine, this: Ptr<Ctl
 }
 
 // Typed from 00c6d620
-/// cdecl `(source, transform, out)`: `out = transform * (source[+0x20], source[+0x24],
-/// source[+0x10] + source[+0x28], source[+0x2C])` through `hkVector4::setTransformedPos`.
 pub fn fn_00c6d620(e: &mut Engine, source: Ptr, transform: u32, out: u32) {
     let s = source.addr();
     e.with_stack(0x10, |e, point| {
@@ -797,8 +767,6 @@ pub fn fn_00c6d620(e: &mut Engine, source: Ptr, transform: u32, out: u32) {
 }
 
 // Typed from 00c6d670
-/// Copies the 0x34 bytes at `source` to `this` (the floats at `+0x20..+0x2C` through x87
-/// loads and stores); returns `this`.
 pub fn fn_00c6d670(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     let (t, s) = (this.addr(), source.addr());
     copy_words(e, t, s, 8);
@@ -812,8 +780,6 @@ pub fn fn_00c6d670(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 }
 
 // Typed from 00c6d770
-/// Passes `value` to `00c85ce0` on the shape phantom and on the collision box, each when
-/// present.
 pub fn fn_00c6d770(e: &mut Engine, this: Ptr<Ctl>, value: u32) {
     let phantom = e.get(this, Ctl::spShapePhantom);
     if phantom != 0 {
@@ -826,8 +792,6 @@ pub fn fn_00c6d770(e: &mut Engine, this: Ptr<Ctl>, value: u32) {
 }
 
 // Typed from 00c6d7a0
-/// `bhkCharacterController::SetNiObject` (Xbox PDB): `SetAVObject(object, 0)` on the
-/// shape phantom and on the collision box, each when present.
 pub fn bhk_character_controller_set_ni_object(e: &mut Engine, this: Ptr<Ctl>, object: u32) {
     let phantom = e.get(this, Ctl::spShapePhantom);
     if phantom != 0 {
@@ -840,11 +804,6 @@ pub fn bhk_character_controller_set_ni_object(e: &mut Engine, this: Ptr<Ctl>, ob
 }
 
 // Typed from 00c6d7e0
-/// cdecl layer filter. With `check` 0 returns 1 when `fallback` is not 0, else 0. With
-/// `check` set and a `shape` whose `+8` is not null: the layer is `00c84f10(layer)` on
-/// that Havok object, or its `+0x10` low five bits when `layer` is -1; the result is 1
-/// when the callback at `01267bc8` is null or returns false for it, else 0. Without the
-/// shape it returns `check` unchanged (its byte).
 pub fn fn_00c6d7e0(e: &mut Engine, shape: u32, check: u8, fallback: u8, layer: i32) -> u8 {
     if check == 0 {
         return u8::from(fallback != 0);
@@ -885,22 +844,18 @@ fn has_property(e: &Engine, hk: u32, key: u32) -> bool {
 }
 
 // Typed from 00c6d8a0
-/// Whether the world object's Havok object (`+8`) has a property with `key` (false
-/// without one); the empty lock call brackets the search.
 pub fn fn_00c6d8a0(e: &mut Engine, this: Ptr, key: u32) -> bool {
     let hk = e.mem.u32(this.addr() + 8);
     if hk == 0 {
         return false;
     }
-    e.call(EMPTY_LOCK, &args![this]);
+    typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     let found = has_property(e, hk, key);
-    e.call(EMPTY_LOCK, &args![this]);
+    typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     found
 }
 
 // Typed from 00c6d900
-/// stdcall `(object)`: when the `hkpWorldObject` has property 0x1300, the word at
-/// `+0xC0` of the object its value points to; else 0.
 pub fn fn_00c6d900(e: &mut Engine, object: u32) -> u32 {
     if object == 0 || !has_property(e, object, PROPERTY_KEY) {
         return 0;
@@ -917,9 +872,6 @@ pub fn fn_00c6d900(e: &mut Engine, object: u32) -> u32 {
 }
 
 // Typed from 00c6d960
-/// `bhkCharacterController::GetShape` (Xbox PDB): `spShapes[eShapeType]` when the type is
-/// below 2 (signed), else null. The `NiPointer` release the compiler left behind runs on
-/// a null pointer only and is left out.
 pub fn bhk_character_controller_get_shape(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
     let kind = e.get(this, Ctl::eShapeType);
     if kind < 2 {
@@ -931,9 +883,6 @@ pub fn bhk_character_controller_get_shape(e: &mut Engine, this: Ptr<Ctl>) -> u32
 }
 
 // Typed from 00c6d9c0
-/// `hkpClosestCdPointCollector::_scalar_deleting_destructor_` (Xbox PDB): sets the
-/// `hkpCdPointCollector` vtable and, when bit 0 of `flags` is set, frees the 0x80 bytes
-/// through the Havok allocator.
 pub fn hkp_closest_cd_point_collector_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr,
@@ -947,8 +896,6 @@ pub fn hkp_closest_cd_point_collector_scalar_deleting_destructor(
 }
 
 // Typed from 00c6d9f0
-/// Clears the first word and fills the next nine with three copies of the point at
-/// `011f426c`; returns `this`.
 pub fn fn_00c6d9f0(e: &mut Engine, this: Ptr) -> Ptr {
     let me = this.addr();
     e.mem.set_u32(me, 0);
@@ -965,8 +912,6 @@ const GET_MASS: u32 = 0x00c8_6430;
 const BLOCKING_MASS: u32 = 0x0126_7bc0;
 
 // Typed from 00c6dec0
-/// `bhkCharacterController::FindBSReference` (Xbox PDB), cdecl `(key, object)`: the low
-/// word of the `hkpWorldObject`'s property `key`, 0 without an object.
 pub fn bhk_character_controller_find_bs_reference(e: &mut Engine, key: u32, object: u32) -> u32 {
     if object == 0 {
         return 0;
@@ -982,9 +927,6 @@ pub fn bhk_character_controller_find_bs_reference(e: &mut Engine, key: u32, obje
 }
 
 // Typed from 00c6def0
-/// cdecl `(body)`: true when the body's motion-type byte (`+0xE8`) passes `00c8cce0` and its
-/// mass (`hkpMotion::getMass` on `+0xE0`) is above the `float` at `01267bc0`, or when the
-/// low seven bits of `+0x2C` are 6; false for a null body.
 pub fn fn_00c6def0(e: &mut Engine, body: u32) -> bool {
     if body == 0 {
         return false;
@@ -1008,8 +950,6 @@ pub fn fn_00c6def0(e: &mut Engine, body: u32) -> bool {
 const PROXY_PART_74: u32 = 0x00ca_c900;
 
 // Typed from 00c6e030
-/// When the proxy and its Havok proxy exist, clears the word at `+4` of the Havok
-/// proxy's part that `00cac900` returns (`+0x74`).
 pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
     if this.addr() == 0 {
         return;
@@ -1025,9 +965,6 @@ pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
 const ADD_PROPERTY: u32 = 0x00cd_2be0;
 
 // Typed from 00c6e050
-/// Adds property `key` = `value` (sign-extended to 64 bits) to the shape phantom's Havok
-/// object when the phantom exists, does not have that property yet, and has its Havok
-/// object; the empty lock call brackets it.
 pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     let phantom = e.get(this, Ctl::spShapePhantom);
     if phantom == 0 || fn_00c6d8a0(e, Ptr::new(phantom), key) {
@@ -1035,10 +972,10 @@ pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     }
     let hk = e.mem.u32(phantom + 8);
     if hk != 0 {
-        e.call(EMPTY_LOCK, &args![phantom]);
+        typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
         let high = (value >> 31) as u32;
         e.call(ADD_PROPERTY, &args![hk, key, value as u32, high]);
-        e.call(EMPTY_LOCK, &args![phantom]);
+        typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
     }
 }
 
@@ -1072,8 +1009,6 @@ pub fn fn_00c6fd40(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
 }
 
 // Typed from 00c6fd60
-/// The word at `+0xC0` of `spBumpedCharProxy` (the word the character callback uses as
-/// the other controller), 0 without one.
 pub fn fn_00c6fd60(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
     let proxy = e.get(this, Ctl::spBumpedCharProxy);
     if proxy != 0 {
@@ -1125,13 +1060,6 @@ const VTABLE_ALL_CD_POINT_COLLECTOR: u32 = 0x0104_da28;
 const CAST_TOLERANCE: u32 = 0x0104_da4c;
 
 // Typed from 00c72250
-/// `bhkCharacterController::MoveAsProjectile` (Xbox PDB): the target is the position
-/// (`GetPosition_ov2`) plus `OutVelocity * time` (single precision). Without flag bit 19 or
-/// a phantom the controller is just put there. Otherwise the phantom casts towards it
-/// (`00c9eba0` with an `hkpAllCdPointCollector` of eight inline hits on the stack; the
-/// cast input's two tolerances from `0104da4c`); when it hit, the hits are sorted and each
-/// goes to the listener's slot 8 (`(0, hit)`, 0x70-byte hits); then the controller is put
-/// at the target and the collector destroyed.
 pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl>, time: f32) {
     let flags = e.get(this, Ctl::iFlags);
     if (flags >> 0x13) & 1 == 0 || e.get(this, Ctl::spShapePhantom) == 0 {
@@ -1217,7 +1145,6 @@ const STATE_CONSTRUCT_0: u32 = 0x00cd_47e0;
 const STATE_CONSTRUCT_5: u32 = 0x00cd_44c0;
 const STATE_CONSTRUCT_1: u32 = 0x00cd_4260;
 const STATE_CONSTRUCT_2: u32 = 0x00cd_3f90;
-const STATE_CONSTRUCT_6: u32 = 0x00cd_3c90;
 /// Vtables of `bhkCharacterStateClimbing` and `bhkCharacterStateFlying` (RTTI).
 const VTABLE_STATE_CLIMBING: u32 = 0x010c_4944;
 const VTABLE_STATE_FLYING: u32 = 0x010c_496c;
@@ -1235,19 +1162,6 @@ fn havok_new(e: &mut Engine, bytes: u16) -> u32 {
 }
 
 // Typed from 00c6da50
-/// Constructs the 0xC0-byte cinfo `00c6df60` makes: the `hkpCharacterProxyCinfo` defaults
-/// (`00c6cde0`), then the zero vector at `01267e30` for position and velocity, the
-/// frictions 1 and 0, extra frictions 0, no phantom, contact-angle sensitivity 100 (the
-/// float at `01016410`), 4 user planes; `+0x80..+0x88` cleared, `+0x84` = the next
-/// value of the 16-bit counter at `011b0808` (raised by one, 10 after a wrap)
-/// shifted up 16 bits and ORed with 0x1E, `+0x8C` 0, `+0x90` 1, bytes `+0x95..+0x98` 0,
-/// `+0x9C..+0xA4` 0, `+0xA8` 31 times the inverse scale, `+0xAC` 1, `+0xB0` 1, `+0xB4` 0.
-/// With `with_states` set, `+0xA4` holds a reference to the shared object at
-/// `01267bb8` (`00cbc460` on a 0x34-byte Havok object, made on first use) with seven
-/// states registered (`00cbc4e0(state, slot)`, each state's own reference then dropped):
-/// slots 0 (`00cd47e0`), 5 (`00cd44c0`), 1 (`00cd4260`), 2 (`00cd3f90`), 3 (a
-/// `bhkCharacterStateClimbing`), 4 (a `bhkCharacterStateFlying`) and 6 (`00cd3c90`). The
-/// allocation-scope word is 0x10 from the counter update on. Returns `this`.
 pub fn fn_00c6da50(e: &mut Engine, this: Ptr, with_states: u8) -> Ptr {
     let me = this.addr();
     fn_00c6cde0(e, this);
@@ -1308,7 +1222,12 @@ pub fn fn_00c6da50(e: &mut Engine, this: Ptr, with_states: u8) -> Ptr {
                 register_state(e, state, slot);
             }
             let block = havok_new(e, 8);
-            let state = e.call(STATE_CONSTRUCT_6, &args![block]).u32();
+            let state = typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_3c90,
+                crate::havok::character_states::fn_00cd3c90(e, crate::word_as(block))
+            )
+            .addr();
             register_state(e, state, 6);
         }
         let manager: u32 = e.global(STATIC_REFERENCED_OBJECT);
@@ -1337,10 +1256,6 @@ fn register_state(e: &mut Engine, state: u32, slot: u32) {
 const SET_PROXY_CINFO: u32 = 0x00ca_bfd0;
 
 // Typed from 00c6df60
-/// Returns the cinfo at `+0xC`, creating it when there is none: `*created` says whether
-/// it was missing; a new one is 0xC0 bytes from the Havok allocator, constructed by
-/// `00c6da50(1)` (null when the allocation failed), stored, and handed to `00cabfd0` when
-/// the Havok object (`+8`) exists. The allocation-scope word is 0x10 meanwhile.
 pub fn fn_00c6df60(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
     let me = this.addr();
     let (word, saved) = enter_scope(e);
@@ -1369,10 +1284,6 @@ pub fn fn_00c6df60(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
 const GET_HK_POSITION: u32 = 0x0062_1a40;
 
 // Typed from 00c70830
-/// `bhkCharacterController::SetShapeType` (Xbox PDB): switches to shape `shape_type` when
-/// it differs, is below 2 (signed) and `spShapes` has it: the display geometry is killed
-/// first and rebuilt after (vtable slot 0xD0 with 0) when flag 0x8000 was set, and the
-/// shape is set with `SetShape(GetShape(), GethkPosition())`.
 pub fn bhk_character_controller_set_shape_type(e: &mut Engine, this: Ptr<Ctl>, shape_type: i32) {
     if e.get(this, Ctl::eShapeType) == shape_type || shape_type >= 2 {
         return;
@@ -1395,11 +1306,6 @@ pub fn bhk_character_controller_set_shape_type(e: &mut Engine, this: Ptr<Ctl>, s
 }
 
 // Typed from 00c708a0
-/// `bhkCharacterController::SetSize` (Xbox PDB): unless flag bit 0 is set, the wanted
-/// radius is `size` limited to half of `fHeight`, or `fRadius` when that is not above 0
-/// (NaN stays); when it differs from `fDestRadius` (NaN counts) it becomes `fDestRadius`
-/// with `eSize` 2, and a pending `eSizedShapeType` of 2 first takes `eShapeType` and the
-/// shape type goes to 0.
 pub fn bhk_character_controller_set_size(e: &mut Engine, this: Ptr<Ctl>, size: f32) {
     if e.get(this, Ctl::iFlags) & 1 != 0 {
         return;
@@ -1429,10 +1335,6 @@ pub fn bhk_character_controller_set_size(e: &mut Engine, this: Ptr<Ctl>, size: f
     e.set(this, Ctl::fDestRadius, wanted);
 }
 
-/// `bhkcharacterproxy` function `00cac680` (`this` only), the `double` 0.01 and the
-/// `hkColor::rgbFromFloats`/`bhkWorld::SetDebugObjectColor` pair with the phantom's
-/// alpha.
-const PROXY_LEAVE_WORLD: u32 = 0x00ca_c680;
 const HUNDREDTH: u32 = 0x0101_6408;
 const RGB_FROM_FLOATS: u32 = 0x00ca_bb30;
 const SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
@@ -1470,19 +1372,17 @@ fn set_phantom_debug_color(e: &mut Engine, world: u32, phantom: u32) {
 }
 
 // Typed from 00c70c90
-/// `bhkCharacterController::SetWorld` (Xbox PDB): when `world` differs from the proxy's
-/// current world, leaves that (`00cac680`, then slot 0xA0 of the phantom and the collision
-/// box), clears the word at `+4` of the Havok proxy's `+0x74` part, and with a new world:
-/// sizes the phantom (unless flag bit 0 or 20: `SetSize`, `SetRadius` with 0.01 times the
-/// inverse scale, `SetSize(0)`), adds it (slot 0x9C), gives it its debug colour, and adds
-/// the collision box.
 pub fn bhk_character_controller_set_world(e: &mut Engine, this: Ptr<Ctl>, world: u32) {
     let current = proxy_world(e, this);
     if current == world {
         return;
     }
     if current != 0 {
-        e.call(PROXY_LEAVE_WORLD, &args![this]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_c680,
+            crate::havok::character_proxy::fn_00cac680(e, crate::word_as(this))
+        );
         for field in [Ctl::spShapePhantom, Ctl::spCollisionBox] {
             let object = e.get(this, field);
             if object != 0 {
@@ -1523,20 +1423,22 @@ pub fn bhk_character_controller_set_world(e: &mut Engine, this: Ptr<Ctl>, world:
 const FIVE: u32 = 0x0102_0998;
 
 // Typed from 00c70940
-/// `bhkCharacterController::ChangeSize` (Xbox PDB), while `eSize` is 2. With a
-/// `bhkCapsuleShape` in `spShapes[0]`: its radius (0.1 without a Havok shape) steps
-/// towards `fDestRadius` by `rate * 5` (`rate` 100 with flag bit 20), stopping at it; the
-/// capsule's vertices move along z by the step (the first down, the second up, each `w`
-/// taking the old radius) and the radius is stored. Without the capsule the radius is
-/// `fDestRadius`. When the radius reached `fDestRadius`, `eSize` becomes 1 if it differs
-/// from `fRadius`, else 0, after a pending `eSizedShapeType` is applied and reset to 2.
 pub fn bhk_character_controller_change_size(e: &mut Engine, this: Ptr<Ctl>, rate: f32) {
     if e.get(this, Ctl::eSize) != 2 {
         return;
     }
     let shape = e.get(this, Ctl::spShapes);
     let capsule = if shape != 0 {
-        e.call(IS_KIND_OF, &args![shape, CAPSULE_SHAPE_RTTI]).u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3290,
+            crate::dispatch::scene::cast(
+                e,
+                crate::word_as(shape),
+                crate::word_as(CAPSULE_SHAPE_RTTI)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -1621,10 +1523,6 @@ fn step_capsule_radius(e: &mut Engine, this: Ptr<Ctl>, capsule: u32, rate: f32) 
 }
 
 // Typed from 00c70b60
-/// `bhkCharacterController::MoveImmobile` (Xbox PDB): when `flag` is set and the
-/// `hkpCharacterContext` state is 2, copies the point at `011f426c` to `params + 0x10` and
-/// moves (vtable slot 0xC8 with `params`); otherwise `ChangeSize` with the float at
-/// `params`.
 pub fn bhk_character_controller_move_immobile(
     e: &mut Engine,
     this: Ptr<Ctl>,
@@ -1648,7 +1546,7 @@ fn sum_of_squares3(v: [f32; 4]) -> f32 {
 
 /// The `RSQRTSS` estimate refined once, with the `CMPEQSS`/`ANDNPS` zero guard:
 /// `(half * r) * (three - (sum * r) * r)`, `+0.0` when `sum == zero`.
-fn inverse_length(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
+pub(super) fn inverse_length(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
     let estimate = rsqrt_estimate(sum);
     let step = three - (sum * estimate) * estimate;
     let value = (half * estimate) * step;
@@ -1675,15 +1573,6 @@ fn controller_of(listener: Ptr) -> Ptr<Ctl> {
 }
 
 // Typed from 00c6f280
-/// `bhkCharacterController::objectInteractionCallback` (Xbox PDB), `this` = the listener
-/// (`controller + 0x410`). With the body (`event + 0x30`) of mass `m` and the impulse's
-/// length `L`: for `0 < m < 95` (`011b0128`), the factor is 0 for motion type 6, 3.0 for
-/// type 10 (0.1 when `m > 47.5`), 0.1 for 0xE and 2.0 otherwise, scaled by
-/// `1000 / (L / m)` when `L / m > 1000`; when flag bit 0 is clear, bit 3 set and the event
-/// point is more than 0.9 `fHeight` above the controller, the impulse becomes
-/// `L * normalize(OutVelocity)`; the impulse is then scaled by the factor and the
-/// reported force is `L * factor`. Otherwise the impulse is zeroed and the force is `L`.
-/// A force above `fBumpedForce` replaces it and makes the body the bumped body.
 pub fn bhk_character_controller_object_interaction_callback(
     e: &mut Engine,
     this: Ptr,
@@ -1797,12 +1686,6 @@ fn push_vector(e: &mut Engine, array: u32, v: [f32; 4]) {
 }
 
 // Typed from 00c70de0
-/// cdecl: builds a shape (`00cd7f50`) from 18 vertices in an `hkArray` on the stack
-/// (reserved for 18 first), all in Havok units (times the inverse scale, `r` the scaled
-/// `radius`): `lower` lowered by `r`; a ring of eight at `lower + (RING_X[i] * r,
-/// RING_Y[i] * r)` at that height plus `height + 0.1`; a ring of eight at `(RING_X[i] *
-/// r, RING_Y[i] * r)` (not offset by `upper`'s x and y) at `upper`'s height plus `r / 2`;
-/// and `upper` raised by `r`. Frees the array; the allocation-scope word is 0x10 meanwhile.
 pub fn fn_00c70de0(e: &mut Engine, upper: Ptr, lower: Ptr, radius: f32, height: f32) -> u32 {
     let (word, saved) = enter_scope(e);
     let r = (e.global::<f32>(INVERSE_SCALE) as f64 * radius as f64) as f32;
@@ -1872,7 +1755,6 @@ const VTABLE_CONTROLLER_CONTEXT: u32 = 0x010c_49b4;
 const VTABLE_CONTROLLER_LISTENER: u32 = 0x010c_4998;
 const VTABLE_PROXY_LISTENER: u32 = 0x010c_446c;
 const PROXY_LISTENER_REMOVE: u32 = 0x00ca_d6f0;
-const EH_VECTOR_DESTRUCTOR: u32 = 0x00ec_5fce;
 const NI_POINTER_DESTRUCT: u32 = 0x00b6_6f20;
 const CONTEXT_DESTRUCT: u32 = 0x00ca_95e0;
 
@@ -1882,13 +1764,6 @@ fn release_ref_slot(e: &mut Engine, slot: u32) {
 }
 
 // Typed from 00c705c0
-/// `bhkCharacterController` destructor body: the class vtables; with the allocation-scope
-/// word at 0x10, `LastManifold`'s size cleared, the listener removed from the Havok proxy
-/// (`00cad6f0`, between two `UnMarkWrite` calls) when it is in a world, and the bumped
-/// body, bumped proxy and support body released; then the `DamageImpacts` list destroyed,
-/// `LastManifold` freed, the three references released again (already null), the
-/// `spShapes` pointers destroyed, the collision box and phantom released, and the
-/// `hkpCharacterContext` and `bhkCharacterProxy` bases destroyed.
 pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
     let me = this.addr();
     e.mem.set_u32(me, VTABLE_CONTROLLER);
@@ -1899,9 +1774,17 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
     if proxy_world(e, this) != 0 {
         let proxy = e.get(this, Ctl::phkObject);
         if proxy != 0 {
-            e.call(UN_MARK_WRITE, &args![this]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c110,
+                crate::havok::bodies::un_mark_write(e, crate::word_as(this))
+            );
             e.call(PROXY_LISTENER_REMOVE, &args![proxy, me + 0x410]);
-            e.call(UN_MARK_WRITE, &args![this]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c110,
+                crate::havok::bodies::un_mark_write(e, crate::word_as(this))
+            );
         }
     }
     for field in [
@@ -1921,9 +1804,16 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
     ] {
         release_ref_slot(e, me + field.off);
     }
-    e.call(
-        EH_VECTOR_DESTRUCTOR,
-        &args![me + Ctl::spShapes.off, 4u32, 2u32, NI_POINTER_DESTRUCT],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(me + Ctl::spShapes.off),
+            4u32,
+            crate::word_as(2u32),
+            crate::word_as(NI_POINTER_DESTRUCT)
+        )
     );
     for field in [Ctl::spCollisionBox, Ctl::spShapePhantom] {
         let object = e.get(this, field);
@@ -1937,9 +1827,6 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
 }
 
 // Typed from 00c70c60
-/// `bhkCharacterController` scalar deleting destructor: destroys (`00c705c0`) and, when bit
-/// 0 of `flags` is set and `this` is not null, frees the aligned block (`this` minus the
-/// offset byte at `this - 1`) through the `MemoryManager`.
 pub fn fn_00c70c60(e: &mut Engine, this: Ptr<Ctl>, flags: u8) -> Ptr<Ctl> {
     fn_00c705c0(e, this);
     if flags & 1 != 0 && this.addr() != 0 {
@@ -1951,30 +1838,16 @@ pub fn fn_00c70c60(e: &mut Engine, this: Ptr<Ctl>, flags: u8) -> Ptr<Ctl> {
 }
 
 // Typed from 00c70810
-/// Thunk from the listener base (`this - 0x410`) to the scalar deleting destructor
-/// `00c70c60`.
 pub fn fn_00c70810(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     fn_00c70c60(e, Ptr::new(this.addr().wrapping_sub(0x410)), flags).cast()
 }
 
 // Typed from 00c70820
-/// Thunk from the `hkpCharacterContext` base (`this - 0x3E0`) to the scalar deleting
-/// destructor `00c70c60`.
 pub fn fn_00c70820(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     fn_00c70c60(e, Ptr::new(this.addr().wrapping_sub(0x3e0)), flags).cast()
 }
 
 // Typed from 00c6e980
-/// Support from the body at `info + 0x48` (nothing without one, or while
-/// `eSupportMaterial` is 0xF): from the root of its parent chain (`+0xC` links),
-/// `eSupportLayer` = the low seven bits of `+0x1C` and `hkSupportVelocity` = the vector at
-/// `root + (signed byte +0x10) + 0x1B0` when the byte at `+0x18` is 1 and that sum is not
-/// null (else the zero vector). The material is 0x24, or with `info + 0x4C` = -1 the low
-/// five bits of `+0x10` of the body's shape's Havok object, or when the layer is not 0x11
-/// slot 0xE0 (with that key) of the object `00c7ffd0` finds for the body. When
-/// `eSupportMaterial` is 0x24 or the material is 0xF, the material is stored, flag
-/// 0x1000000 follows the layer callback at `01267bc8` (clear without one), and when flag
-/// bit 16 is set or the material is 0xF, flag 0x20000 says whether it is 0xF.
 pub fn fn_00c6e980(e: &mut Engine, this: Ptr<Ctl>, info: u32) {
     if e.get(this, Ctl::eSupportMaterial) == 0xf {
         return;
@@ -2046,11 +1919,6 @@ const VTABLE_CLOSEST_RAY_HIT_COLLECTOR: u32 = 0x0103_4ec4;
 const PROBE_DEPTH: u32 = 0x0104_f2f0;
 
 // Typed from 00c6e680
-/// Ground probe under `FrontBack[index]`: `*out` = that point lowered by 25, then a ray
-/// from the point to `*out` (filter info from `0070c440`) is cast through vtable slot 0xC8
-/// of the object at `+0x350` of the phantom's world, with an `hkpClosestRayHitCollector`
-/// on the stack; on a hit `out.z += (1 - hitFraction) * 25`. The stack block keeps the
-/// exe's layout (input at `+0x14`, collector at `+0xC4`).
 pub fn fn_00c6e680(e: &mut Engine, this: Ptr<Ctl>, index: u32, out: Ptr) {
     let me = this.addr();
     let out = out.addr();
@@ -2088,7 +1956,11 @@ pub fn fn_00c6e680(e: &mut Engine, this: Ptr<Ctl>, index: u32, out: Ptr) {
         e.mem.set_u32(at(0x38), filter);
         let proxy = e.get(this, Ctl::phkObject);
         let phantom = if proxy != 0 {
-            e.call(GET_SHAPE_PHANTOM, &args![proxy]).u32()
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c980,
+                crate::havok::bodies::proxy_phantom(e, crate::word_as(proxy))
+            )
         } else {
             0
         };
@@ -2111,9 +1983,6 @@ pub fn fn_00c6e680(e: &mut Engine, this: Ptr<Ctl>, index: u32, out: Ptr) {
 const LIST_DESTRUCT: u32 = 0x00b4_df30;
 
 // Typed from 00c70bd0
-/// Empties `DamageImpacts`: each item's first word (an `NiPointer`) is released and the
-/// item freed through the `MemoryManager`; each following node is unlinked (its item and
-/// next move into the head, its next cleared), destroyed (`00b4df30`) and freed.
 pub fn fn_00c70bd0(e: &mut Engine, this: Ptr<Ctl>) {
     loop {
         let next = e.get(this, Ctl::DamageImpactsNext);
@@ -2151,16 +2020,12 @@ const CAPSULE_SHAPE_RTTI: u32 = 0x0126_832c;
 /// `NiNode::ms_RTTI`, `NiObject` cast (`00653290`), `NiFixedString` creation and the
 /// display node's name.
 const NODE_RTTI: u32 = 0x011f_4428;
-const IS_KIND_OF: u32 = 0x0065_3290;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const DISPLAY_NAME: u32 = 0x010c_43d8;
 /// `bhkWorldObject::GetAVObject` (`00c85c80`).
 const GET_AV_OBJECT: u32 = 0x00c8_5c80;
 /// The empty fixed-string handle the string releases compare against.
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
-/// Point copy of the `tes` unit (`00458620`, cdecl `(destination, source)`, returns the
-/// destination).
-const COPY_POINT: u32 = 0x0045_8620;
 
 /// The phantom's Havok object (`spShapePhantom + 8`), or 0 without a phantom.
 fn phantom_object(e: &Engine, this: Ptr<Ctl>) -> u32 {
@@ -2180,11 +2045,6 @@ fn release_fixed_string(e: &mut Engine, handle: u32) {
 }
 
 // Typed from 00c6e0b0
-/// `bhkCharacterController::FindDisplayGeometry` (Xbox PDB): with flag 0x8000 set, looks
-/// for the child named `"bhkColDisp"` of the first child (an `NiNode`) of the phantom's
-/// scene object (`GetAVObject(0)`, then its slot 0xC); returns it, or clears flag 0x8000
-/// and returns null when anything along the way is missing. Without the flag returns
-/// null.
 pub fn bhk_character_controller_find_display_geometry(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
     if e.get(this, Ctl::iFlags) & 0x8000 == 0 {
         return 0;
@@ -2214,7 +2074,12 @@ fn find_display_child(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
     if first == 0 {
         return 0;
     }
-    let node = e.call(IS_KIND_OF, &args![first, NODE_RTTI]).u32();
+    let node = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_3290,
+        crate::dispatch::scene::cast(e, crate::word_as(first), crate::word_as(NODE_RTTI))
+    )
+    .addr();
     if node == 0 {
         return 0;
     }
@@ -2234,18 +2099,17 @@ fn find_display_child(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
 }
 
 // Typed from 00c6e180
-/// `bhkCharacterController::SetRadius` (Xbox PDB): when `spShapes[0]` is a
-/// `bhkCapsuleShape`, moves its Havok capsule's two vertices (`+0x20`, `+0x30`) apart along
-/// z by the change of radius (`old - radius` is added to the first's z and subtracted
-/// from the second's), copies the old radius into both `w` lanes and stores `radius`
-/// (`+0x10`). The old radius is 0.1 (`010c72bc`) and the vertices the zero vector when the
-/// capsule has no Havok shape.
 pub fn bhk_character_controller_set_radius(e: &mut Engine, this: Ptr<Ctl>, radius: f32) {
     let shape = e.get(this, Ctl::spShapes);
     if shape == 0 {
         return;
     }
-    let capsule = e.call(IS_KIND_OF, &args![shape, CAPSULE_SHAPE_RTTI]).u32();
+    let capsule = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_3290,
+        crate::dispatch::scene::cast(e, crate::word_as(shape), crate::word_as(CAPSULE_SHAPE_RTTI))
+    )
+    .addr();
     if capsule == 0 {
         return;
     }
@@ -2281,10 +2145,6 @@ pub fn bhk_character_controller_set_radius(e: &mut Engine, this: Ptr<Ctl>, radiu
 }
 
 // Typed from 00c6e300
-/// `bhkCharacterController::GetPosition_ov2` (Xbox PDB): `*out` = the Havok proxy's
-/// position (`getPosition` between two `UnMarkRead` calls; the zero vector at `01267e30`
-/// without a proxy) minus `RotCenter` rotated by the phantom's transform (`+0xB0`), four
-/// lanes in single precision.
 pub fn bhk_character_controller_get_position_ov2(e: &mut Engine, this: Ptr<Ctl>, out: Ptr) {
     let hk = phantom_object(e, this);
     e.with_stack(0x10, |e, rotated| {
@@ -2313,10 +2173,6 @@ pub fn bhk_character_controller_get_position_ov2(e: &mut Engine, this: Ptr<Ctl>,
 }
 
 // Typed from 00c6e390
-/// `bhkCharacterController::SetPosition_ov2` (Xbox PDB): with a Havok proxy, sets its
-/// position (`hkpCharacterProxy::setPosition`, between two `UnMarkWrite` calls) to
-/// `position` plus `RotCenter` rotated by the phantom's transform (single precision) and
-/// zeroes the 16 bytes at the Havok proxy's `+0x20`.
 pub fn bhk_character_controller_set_position_ov2(e: &mut Engine, this: Ptr<Ctl>, position: Ptr) {
     let hk = phantom_object(e, this);
     e.with_stack(0x20, |e, frame| {
@@ -2337,20 +2193,25 @@ pub fn bhk_character_controller_set_position_ov2(e: &mut Engine, this: Ptr<Ctl>,
         store4(e, rotated + 0x10, target);
         let proxy = e.get(this, Ctl::phkObject);
         if proxy != 0 {
-            e.call(UN_MARK_WRITE, &args![this]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c110,
+                crate::havok::bodies::un_mark_write(e, crate::word_as(this))
+            );
             e.call(HKP_SET_POSITION, &args![proxy, rotated + 0x10]);
             for word in 0..4 {
                 e.mem.set_u32(proxy + 0x20 + 4 * word, 0);
             }
-            e.call(UN_MARK_WRITE, &args![this]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c110,
+                crate::havok::bodies::un_mark_write(e, crate::word_as(this))
+            );
         }
     });
 }
 
 // Typed from 00c70550
-/// `bhkCharacterController::GetFallDistance` (Xbox PDB): `fFallStartHeight` minus the z of
-/// the current position (`GetPosition_ov2`, copied by `00458620`), or 0 when
-/// `fFallStartHeight` is 0.
 pub fn bhk_character_controller_get_fall_distance(e: &mut Engine, this: Ptr<Ctl>) -> f32 {
     if e.get(this, Ctl::fFallStartHeight) == 0.0 {
         return 0.0;
@@ -2359,15 +2220,21 @@ pub fn bhk_character_controller_get_fall_distance(e: &mut Engine, this: Ptr<Ctl>
         let position = frame.addr();
         let copy = position + 0x10;
         bhk_character_controller_get_position_ov2(e, this, frame);
-        e.call(COPY_POINT, &args![copy, position]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(copy),
+                crate::word_as(position)
+            )
+        );
         let start = e.get(this, Ctl::fFallStartHeight) as f64;
         (start - e.mem.f32(copy + 8) as f64) as f32
     })
 }
 
 // Typed from 00c6de10
-/// Member tear-down: releases the `hkRefPtr` at `+0xA4` twice over (the second sees the
-/// cleared pointer), then the `NiPointer` at `+0xA0` (not cleared).
 pub fn fn_00c6de10(e: &mut Engine, this: Ptr) {
     let me = this.addr();
     for _ in 0..2 {
@@ -2384,8 +2251,6 @@ pub fn fn_00c6de10(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00c6ead0
-/// cdecl `(shape)`: follows a type-10 shape to its `+0x34`, then returns it when its type
-/// (`+0xC`) is 0x17, 0x1E or 0x1F, else null.
 pub fn fn_00c6ead0(e: &mut Engine, shape: u32) -> u32 {
     if shape == 0 {
         return 0;
@@ -2408,21 +2273,10 @@ const FLOAT_NEGATIVE_ZERO: u32 = 0x010c_4990;
 /// `double` 0.5 and -1.0.
 const HALF: u32 = 0x0101_1588;
 const MINUS_ONE: u32 = 0x0101_a6b0;
-/// CRT x87 helpers `00ec9f70` and `00eca0a0`, `hkMatrix3::mul` (`00cd5680`) and
-/// `hkpShapePhantom::setTransform` (`00c9e910`).
-const X87_FIRST_TRIG: u32 = 0x00ec_9f70;
-const X87_SECOND_TRIG: u32 = 0x00ec_a0a0;
 const MATRIX3_MUL: u32 = 0x00cd_5680;
 const PHANTOM_SET_TRANSFORM: u32 = 0x00c9_e910;
 
 // Typed from 00c6e420
-/// `bhkCharacterController::ApplyPitchAndRoll` (Xbox PDB): builds the phantom's new
-/// transform from its current one (`+0xB0`, 0x40 bytes) with the rotation set from a
-/// prepared copy of `rotation` (`005611c0`, `00cb2d90`); when `fPitchAngle` is not 0 (NaN
-/// counts) and flag bit 25 is set, multiplies it (`hkMatrix3::mul`) by the rows
-/// `(1,0,0) (0,c,-s) (0,s,c)`, and when `fRollAngle` is not 0 and bit 26 is set by
-/// `(c,0,s) (0,1,0) (-s,0,c)`, with `c`/`s` the results of `00ec9f70`/`00eca0a0` on the
-/// angle; then sets it on the Havok phantom (`setTransform`) when there is one.
 pub fn bhk_character_controller_apply_pitch_and_roll(
     e: &mut Engine,
     this: Ptr<Ctl>,
@@ -2455,8 +2309,8 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
         let pitch = e.get(this, Ctl::fPitchAngle);
         if pitch != 0.0 && (e.get(this, Ctl::iFlags) >> 0x19) & 1 != 0 {
             let angle = x87_quiet(pitch) as f64;
-            let c = x87_quiet(x87_quiet(e.call(X87_FIRST_TRIG, &args![angle]).f32()));
-            let s = x87_quiet(x87_quiet(e.call(X87_SECOND_TRIG, &args![angle]).f32()));
+            let c = x87_quiet(x87_quiet(engine_core::abi::RetVal::into_ret(typed_call!(crate::crt::FAMILY, 0x00ec_9f70, crate::crt::trig::ci_cos(e, angle))).f32()));
+            let s = x87_quiet(x87_quiet(engine_core::abi::RetVal::into_ret(typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e, angle))).f32()));
             store4(e, at(0x20), [one, zero, zero, zero]);
             store4(e, at(0x30), [zero, c, negative_zero - s, zero]);
             store4(e, at(0x40), [zero, s, c, zero]);
@@ -2465,8 +2319,8 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
         let roll = e.get(this, Ctl::fRollAngle);
         if roll != 0.0 && (e.get(this, Ctl::iFlags) >> 0x1a) & 1 != 0 {
             let angle = x87_quiet(roll) as f64;
-            let c = x87_quiet(x87_quiet(e.call(X87_FIRST_TRIG, &args![angle]).f32()));
-            let s = x87_quiet(x87_quiet(e.call(X87_SECOND_TRIG, &args![angle]).f32()));
+            let c = x87_quiet(x87_quiet(engine_core::abi::RetVal::into_ret(typed_call!(crate::crt::FAMILY, 0x00ec_9f70, crate::crt::trig::ci_cos(e, angle))).f32()));
+            let s = x87_quiet(x87_quiet(engine_core::abi::RetVal::into_ret(typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e, angle))).f32()));
             store4(e, at(0x20), [c, zero, s, zero]);
             store4(e, at(0x30), [zero, one, zero, zero]);
             store4(e, at(0x40), [negative_zero - s, zero, c, zero]);
@@ -2475,20 +2329,15 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
         if phantom != 0 {
             let hk = e.mem.u32(phantom + 8);
             if hk != 0 {
-                e.call(EMPTY_LOCK, &args![phantom]);
+                typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
                 e.call(PHANTOM_SET_TRANSFORM, &args![hk, at(0x50)]);
-                e.call(EMPTY_LOCK, &args![phantom]);
+                typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
             }
         }
     });
 }
 
 // Typed from 00c6e820
-/// `bhkCharacterController::InitFrontBack` (Xbox PDB): with flag bit 0 set, transforms
-/// four probe points by the phantom's transform (`+0xB0`) into `FrontBack[0..4]` and
-/// raises each z by `fStepHeight`. With `d = fHeight * 0.5 - fRadius`, `m = d * -1` and
-/// `h = fRadius` for a shape of type 9, else `-fRadius * 0.5`, the points are `(0,d,h)`,
-/// `(0,m,h)`, `(m,0,h)` and `(d,0,h)` (the zero lanes are the exe's `0.0`).
 pub fn bhk_character_controller_init_front_back(e: &mut Engine, this: Ptr<Ctl>) {
     if e.get(this, Ctl::iFlags) & 1 == 0 {
         return;
@@ -2556,24 +2405,11 @@ pub fn bhk_character_controller_init_front_back(e: &mut Engine, this: Ptr<Ctl>) 
     });
 }
 
-/// The game heap's allocator (`00aa13e0`), a `NiNode`'s size and constructor (`00a5ecb0`),
-/// the node's child getter (`0045bc00`), `NiObjectNET::SetName` (`00a5b950`) and the
-/// shape's display-geometry slot argument.
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 const NODE_SIZE: u32 = 0xac;
-const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-const NODE_CHILD_AT: u32 = 0x0045_bc00;
 const SET_NAME: u32 = 0x00a5_b950;
 const DISPLAY_ARGUMENT: u32 = 0x011a_9b7c;
 
 // Typed from 00c6fd80
-/// `bhkCharacterController::BuildDisplayGeometry` (Xbox PDB): unless the display node
-/// exists already, attaches a new `NiNode` named `"bhkColDisp"` to `node` (or, when
-/// `node` is null, to the phantom's scene object, or that object's first child when it is
-/// an `NiNode` and it has children), sets the node's `+0x58..+0x60` to `RotCenter` over
-/// the parent's scale (`+0x98`) and `+0x64` to `|1 / scale|` when the scale is not 0,
-/// hands it to the current shape's slot 0xD4 and sets flag 0x8000. Nothing without a
-/// current shape. The allocation-scope word is 0x10 meanwhile.
 pub fn bhk_character_controller_build_display_geometry(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
     let (word, saved) = enter_scope(e);
     if bhk_character_controller_find_display_geometry(e, this) == 0 {
@@ -2598,11 +2434,20 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
             return;
         }
         if e.mem.u16(node + 0xa6) != 0 {
-            let child = e.call(NODE_CHILD_AT, &args![node, 0u32]).u32();
+            let child = typed_call!(
+                crate::multibound::FAMILY,
+                0x0045_bc00,
+                crate::multibound::getters::node_child(e, crate::word_as(node), 0u32)
+            );
             if child == 0 {
                 return;
             }
-            node = e.call(IS_KIND_OF, &args![child, NODE_RTTI]).u32();
+            node = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0065_3290,
+                crate::dispatch::scene::cast(e, crate::word_as(child), crate::word_as(NODE_RTTI))
+            )
+            .addr();
         }
         if node == 0 {
             return;
@@ -2611,9 +2456,18 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
     if bhk_character_controller_get_shape(e, this) == 0 {
         return;
     }
-    let block = e.call(HEAP_ALLOCATE, &args![NODE_SIZE]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(NODE_SIZE))
+    );
     let display = if block != 0 {
-        e.call(NODE_CONSTRUCT, &args![block, 0u32]).u32()
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_ecb0,
+            crate::scene::node::node_new(e, crate::word_as(block), 0u32)
+        )
+        .addr()
     } else {
         0
     };
@@ -2627,7 +2481,16 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
     release_fixed_string(e, name);
     let inverse = (1.0 / e.mem.f32(node + 0x98) as f64) as f32;
     let center = e.with_stack(0x10, |e, copy| {
-        let at = e.call(COPY_POINT, &args![copy, this.addr() + 0x570]).u32();
+        let at = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(copy),
+                crate::word_as(this.addr() + 0x570)
+            )
+        )
+        .addr();
         [0, 4, 8].map(|o| e.mem.f32(at + o))
     });
     let x = (center[0] as f64 * inverse as f64) as f32;
@@ -2651,10 +2514,6 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
 }
 
 // Typed from 00c6ffc0
-/// `bhkCharacterController::KillDisplayGeometry` (Xbox PDB): detaches the display node
-/// (`FindDisplayGeometry`) from its parent (`+0x18`, slot 0xE4 with the node and an
-/// `NiPointer` out slot on the stack), clears flag 0x8000 and releases what the parent
-/// handed back.
 pub fn bhk_character_controller_kill_display_geometry(e: &mut Engine, this: Ptr<Ctl>) {
     let node = bhk_character_controller_find_display_geometry(e, this);
     let removed = e.with_stack(4, |e, slot| {
@@ -2708,21 +2567,6 @@ fn collidable_owner(e: &Engine, collidable: u32, kind: u8) -> u32 {
 }
 
 // Typed from 00c6eb00
-/// `bhkCharacterController::IsStep` (Xbox PDB) for the contact `point` (position at `+0`,
-/// collidables at `+0x20` (a phantom, type 2) and `+0x48` (a body, type 1), shape key at
-/// `+0x4C`). True at once when the body's terrain shape (`00c6ead0` logic) has a Havok
-/// object whose layer the callback at `01267bc8` reports. Otherwise, with both owners:
-/// for a lying controller (flag bit 0) the two foot points `FrontBack[0..2]` are rebuilt
-/// from the phantom's capsule vertices (a type-5 shape; else `(0, ±fHeight/2, radius)`)
-/// raised by `fStepHeight`, the nearer one to the contact is chosen and gives the
-/// position's x and y. The rise from the position (raised by `fStepHeight`) to the contact
-/// must not exceed a third of `fStepHeight` (lying controllers measure from the foot and
-/// may pass when that is not above 0). The step is then tested: with a shape key and a
-/// triangle container, a capsule from the contact along the horizontal direction to the
-/// position (`fCastDepth` long) against the triangle (`hkCollideCapsuleUtilCapsVsTri`, both
-/// distances at least 0); otherwise a ray cast of the body's shape (slot 0x20, in its
-/// local space) that must miss or hit a layer `00c6d7e0` lets through. For a lying
-/// controller a step records the contact height (`00c6c720` on the listener).
 pub fn bhk_character_controller_is_step(e: &mut Engine, this: Ptr<Ctl>, point: Ptr) -> bool {
     e.with_stack(0x370, |e, frame| {
         is_step(e, this, point.addr(), frame.addr())
@@ -2983,8 +2827,6 @@ fn ray_against_body(
 /// `bhkCharacterProxy::GethkLinearVelocity` (`00807080`), the CRT square root helper
 /// (`00ec6040`) and the float min/max helpers (`0040ebd0`, `00404010`).
 const HKP_GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
-const GET_HK_LINEAR_VELOCITY: u32 = 0x0080_7080;
-const X87_SQRT: u32 = 0x00ec_6040;
 const FLOAT_MIN: u32 = 0x0040_ebd0;
 const FLOAT_MAX: u32 = 0x0040_4010;
 /// `float` velocity-modifier time (0.01), rotation time (0.2), push scale (20.0), the
@@ -2998,18 +2840,6 @@ const DOT_BASE: u32 = 0x010c_7160;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 
 // Typed from 00c6f500
-/// `bhkCharacterController::characterInteractionCallback` (Xbox PDB), `this` = the
-/// listener. Keeps `proxy` as `spBumpedCharProxy`; when the other controller (`proxy +
-/// 0xC0`) exists, has a priority not above ours and no flag 0x4000: pushes it along the
-/// event's horizontal normal by `-0.25` times our horizontal speed (plus 20 when `eSize`
-/// is 2) through `PushDelta`/`iPushCount` and `SetVelocityModifier(.., 0.01)`; and when
-/// its flag bit 0 is set, turns it (`00c6cbc0` with `2 * c` and 0.2) by
-/// `c = clamp(t * q, 0, 1)`, negated when `p.y * d.x - p.x * d.y` is above 0. Here `d` is
-/// the contact point minus its position (horizontal), `p` the projection of `d` on its
-/// horizontal forward vector, `q` the length of `p` over half its height, minus 0.05,
-/// and `t` the float at `010c7160` (0.0) minus the dot product of our normalized
-/// horizontal velocity with the event's normalized horizontal normal (0 when that
-/// velocity is zero).
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // the x87 compare treats NaN as "not above 0"
 pub fn bhk_character_controller_character_interaction_callback(
     e: &mut Engine,
@@ -3054,7 +2884,14 @@ pub fn bhk_character_controller_character_interaction_callback(
             normal = normal.map(|v| inverse * v);
         }
         // Our horizontal speed.
-        let velocity_at = e.call(GET_HK_LINEAR_VELOCITY, &args![controller]).u32();
+        let velocity_at = typed_call!(
+            crate::magic::FAMILY,
+            0x0080_7080,
+            crate::magic::bhk_character_listener_spell::bhk_character_proxy_get_hk_linear_velocity(
+                e,
+                crate::word_as(controller)
+            )
+        );
         let mut velocity = load4(e, velocity_at);
         velocity[2] = 0.0;
         let speed = sum_of_squares3(velocity).sqrt();
@@ -3066,7 +2903,15 @@ pub fn bhk_character_controller_character_interaction_callback(
         let push_scale: f64 = e.global(PUSH_SCALE);
         let factor = (scale as f64 * push_scale) as f32;
         store4(e, at(0x20), normal.map(|v| factor * v));
-        e.call(COPY_POINT, &args![at(0x40), at(0x20)]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(at(0x40)),
+                crate::word_as(at(0x20))
+            )
+        );
         let modifier_time = x87_quiet_bits(e.global::<u32>(MODIFIER_TIME));
         let push = load4(e, other.addr() + Ctl::PushDelta.off);
         let delta = load4(e, at(0x20));
@@ -3107,13 +2952,25 @@ pub fn bhk_character_controller_character_interaction_callback(
         let inverse = inverse_length(sum_of_squares3(normal), zero, half, three);
         let normal = normal.map(|v| inverse * v);
         // Minus the cosine between our horizontal velocity and the normal.
-        let velocity_at = e.call(GET_HK_LINEAR_VELOCITY, &args![controller]).u32();
+        let velocity_at = typed_call!(
+            crate::magic::FAMILY,
+            0x0080_7080,
+            crate::magic::bhk_character_listener_spell::bhk_character_proxy_get_hk_linear_velocity(
+                e,
+                crate::word_as(controller)
+            )
+        );
         let mut velocity = load4(e, velocity_at);
         velocity[2] = 0.0;
         let mut facing = 0.0f32;
         let sum = sum_of_squares3(velocity);
         if sum != 0.0 {
-            let root = e.call(X87_SQRT, &args![x87_quiet(sum) as f64]).f32();
+            let root = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6040,
+                crate::crt::math::ci_sqrt(e, x87_quiet(sum) as f64)
+            ))
+            .f32();
             let inverse = (1.0 / root as f64) as f32;
             let products = [0, 1, 2, 3].map(|lane| inverse * velocity[lane] * normal[lane]);
             let base: f32 = e.global(DOT_BASE);
@@ -3174,12 +3031,6 @@ fn cast_three_rays(e: &mut Engine, frame: u32, shape: u32, step: f32, result: u3
 }
 
 // Typed from 00c6fa20
-/// `bhkCharacterController::CheckInsideOfObject` (Xbox PDB): from the controller's
-/// position to a point `GetRadius() + 32 * (01267bcc)` along the phantom's rotated y axis,
-/// casts rays against every overlapping collidable of the Havok phantom (array `+0x160`,
-/// count `+0x164`) whose layer is tested and whose shape type is 6, 8 or 10: in the
-/// collidable's local space, three casts outward and, without a hit, three inward, each
-/// lifted by a quarter of `fActorHeight` more. True when an inward cast hits.
 pub fn bhk_character_controller_check_inside_of_object(e: &mut Engine, this: Ptr<Ctl>) -> bool {
     let phantom = e.get(this, Ctl::spShapePhantom);
     let hk = if phantom != 0 {
@@ -3281,8 +3132,6 @@ const MAX_TILT_DEGREES: u32 = 0x011b_0148;
 /// `double` degrees-to-radians factor and its negation.
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const NEGATIVE_DEGREES_TO_RADIANS: u32 = 0x0106_4f68;
-/// CRT x87 helper `00ec9050` (ST0 in, ST0 out) applied to the support slope.
-const X87_SLOPE_HELPER: u32 = 0x00ec_9050;
 
 /// Moves `field` (pitch or roll) towards `target`: when the difference is not 0 (NaN
 /// counts), `fPitchMult` is first capped at 1.0 and the angle becomes
@@ -3342,7 +3191,14 @@ fn support_tilt(e: &mut Engine, this: Ptr<Ctl>, first: u32) -> f32 {
         return 0.0;
     }
     let slope = (rise as f64 / e.get(this, Ctl::fHeight) as f64) as f32;
-    let angle = x87_quiet(e.call(X87_SLOPE_HELPER, &args![slope as f64]).f32());
+    let angle = x87_quiet(
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_9050,
+            crate::crt::math_a::ci_atan(e, slope as f64)
+        ))
+        .f32(),
+    );
     let degrees = e.global::<f32>(MAX_TILT_DEGREES) as f64;
     if angle > 0.0 {
         let limit = degrees * e.global::<f64>(DEGREES_TO_RADIANS);
@@ -3391,13 +3247,6 @@ fn tilt_from_support_normal(e: &mut Engine, this: Ptr<Ctl>) {
 }
 
 // Typed from 00c70060
-/// Pitch and roll update while `fCalculatePitchTimer` is above 0 (not NaN) and flag bit 18
-/// is clear. With flag bit 0, from the support heights: pitch (bit 25) from lanes 0 and 1,
-/// roll (bit 26, the flags read again) from lanes 2 and 3 (see `support_tilt`). Without
-/// it, from `hkSupportNorm` brought into the phantom's frame (`004b4ab0` with its
-/// transform `+0xB0`): roll (bit 26) from `-x`, pitch (bit 25) from `y`, each within
-/// `±MAX_TILT_DEGREES` in radians. Each angle then moves towards its target by
-/// `fPitchMult` (capped at 1).
 pub fn fn_00c70060(e: &mut Engine, this: Ptr<Ctl>) {
     let flags = e.get(this, Ctl::iFlags);
     if (flags >> 0x12) & 1 != 0 {

@@ -226,7 +226,15 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         };
         let part = if body_data != 0 {
             let kind = e.mem.u32(hit + 0x10);
-            e.call(0x005e_50f0, &args![body_data, kind]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005e_50f0,
+                crate::forms::bgsbodypartdata::bgs_body_part_data_get_body_part(
+                    e,
+                    crate::word_as(body_data),
+                    crate::word_as(kind)
+                )
+            )
         } else {
             0
         };
@@ -345,9 +353,23 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
             let mut index = 0u32;
             let owner = e.call(0x0095_0a10, &args![player]).u32();
             if owner != 0 {
-                let animation = e.call(0x0049_1040, &args![owner, 4u32]).u32();
+                let animation = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_1040,
+                    crate::animation::anim_object::current_sequence_of_group(
+                        e,
+                        crate::word_as(owner),
+                        4u32
+                    )
+                )
+                .addr();
                 if animation != 0 {
-                    let step = e.call(0x0048_f7f0, &args![animation]).u32();
+                    let step = typed_call!(
+                        crate::animation::FAMILY,
+                        0x0048_f7f0,
+                        crate::animation::anim_object::sequence_group(e, crate::word_as(animation))
+                    )
+                    .addr();
                     if step != 0 {
                         index = u32::from(typed_call!(
                             FAMILY,
@@ -403,9 +425,35 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
             set_vector_words(e, player_direction, vector_words(e, row.wrapping_add(0x64)));
         } else {
             let animation = typed_call!(FAMILY, 0x008b_70d0, actor_frame::actor_animation(e, this));
-            if animation != 0 && e.call(0x0049_1040, &args![animation, 4u32]).u32() != 0 {
-                let lookup = e.call(0x0049_1040, &args![animation, 4u32]).u32();
-                let step = e.call(0x0048_f7f0, &args![lookup]).u32();
+            if animation != 0
+                && typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_1040,
+                    crate::animation::anim_object::current_sequence_of_group(
+                        e,
+                        crate::word_as(animation),
+                        4u32
+                    )
+                )
+                .addr()
+                    != 0
+            {
+                let lookup = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_1040,
+                    crate::animation::anim_object::current_sequence_of_group(
+                        e,
+                        crate::word_as(animation),
+                        4u32
+                    )
+                )
+                .addr();
+                let step = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0048_f7f0,
+                    crate::animation::anim_object::sequence_group(e, crate::word_as(lookup))
+                )
+                .addr();
                 typed_call!(FAMILY, 0x0089_05f0, byte_at_2c(e, Ptr::new(step)));
                 let divisor = quiet(e.mem.u32(WEAPON_DIVISOR));
                 let node_position = translation_of(e, weapon_node);
@@ -546,7 +594,16 @@ const COLLISION_KIND: u32 = 0x24;
 fn find_variable(e: &mut Engine, script: u32, name: u32) -> Option<u32> {
     e.with_stack(4, |e, out| {
         e.mem.set_u32(out.addr(), 0);
-        let found = e.call(0x005a_c6a0, &args![script, name, out]).u8() != 0;
+        let found = typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_c6a0,
+            crate::scripts::tesscript::script_find_variable(
+                e,
+                crate::word_as(script),
+                crate::word_as(name),
+                crate::word_as(out)
+            )
+        ) != 0;
         found.then(|| e.mem.u32(out.addr()))
     })
 }
@@ -573,7 +630,11 @@ fn assign(e: &mut Engine, this: u32, source: u32) {
 /// The length of the vector's root (`00630b40` into `out`, then `004586d0`), as `ST0`.
 fn root_length(e: &mut Engine, vector: u32, out: u32) -> f64 {
     let root = e.call(0x0063_0b40, &args![vector, out]).u32();
-    e.call(0x0045_86d0, &args![root]).f64()
+    f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_86d0,
+        crate::cell_refs::tes_p2::fn_004586d0(e, crate::word_as(root))
+    ))
 }
 
 /// The process clock's step (`0084d030` of `011f6394`) times `scale` times `value`, each an x87
@@ -762,7 +823,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
             if too_slow {
                 damage = 0;
             } else if controller != 0 {
-                let linear = e.call(0x0080_7080, &args![controller]).u32();
+                let linear = typed_call!(crate::magic::FAMILY, 0x0080_7080, crate::magic::bhk_character_listener_spell::bhk_character_proxy_get_hk_linear_velocity(e, crate::word_as(controller)));
                 assign(e, direction, linear);
                 e.call(0x0096_1190, &args![direction, velocity]);
                 let range = if x87_load32(min_velocity) != zero {
@@ -867,7 +928,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
         add(e, root_position, hit_position, rise);
         let derived = at(0x114);
         new_vector(e, derived);
-        e.call(0x0045_8620, &args![derived, position]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0045_8620, crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(derived), crate::word_as(position)));
         if layer(e) != HEALTH_LAYER {
             let hit = at(0x180);
             e.call(0x009b_4d90, &args![hit]);
@@ -890,7 +951,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 )
             );
             if !continuous && body != 0 && parent_cell(e, data) != COLLISION_KIND {
-                let reach = e.call(0x0045_8620, &args![at(0x19c), position]).u32();
+                let reach = typed_call!(crate::cell_refs::FAMILY, 0x0045_8620, crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(at(0x19c)), crate::word_as(position))).addr();
                 let reach = vector_words(e, reach);
                 set_vector_words(e, at(0x19c), reach);
                 let number = e.call(0x004b_5a80, &args![body]).u32();
@@ -919,7 +980,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                     )
                 )
                 .addr();
-                let speed = e.call(0x0045_86d0, &args![scaled]).f64();
+                let speed = f64::from(typed_call!(crate::cell_refs::FAMILY, 0x0045_86d0, crate::cell_refs::tes_p2::fn_004586d0(e, crate::word_as(scaled))));
                 e.mem.set_u32(record + 0xc, x87_store32(speed));
                 e.mem.set_u32(record + 0x18, actor.wrapping_add(number));
                 e.call(0x0083_7550, &args![record]);
@@ -965,7 +1026,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, trap + 4)) != 0 {
                     let pushed = at(0x230);
                     new_vector(e, pushed);
-                    e.call(0x0045_8620, &args![pushed, velocity]);
+                    typed_call!(crate::cell_refs::FAMILY, 0x0045_8620, crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(pushed), crate::word_as(velocity)));
                     typed_call!(
                         dispatch::FAMILY,
                         0x004a_0c10,

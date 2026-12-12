@@ -7,18 +7,13 @@
 //! simulates the world: `Threads::Both` as the family. **Floats.** None of these do
 //! float arithmetic; the viewer strings and AABB words are moved as words, as the exe does.
 
+use super::actions::count_up;
+use super::actions::enter_scope;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// Per-thread word (`TLS + 0x2b4`) that the allocating functions set to 0x10 around their work.
-const SCOPE_WORD: u32 = 0x2b4;
-/// `hkMemoryRouter` lookup (`00c85750`): its `+0x10` is the allocator whose slot `+4`
-/// allocates `(bytes)`.
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-/// The game heap's allocator (`00aa13e0`, cdecl `(size)`).
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 /// `MemoryManager` allocation (`00aa3e40`, `this` = the manager at `011f6238`, `(size)`).
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -49,7 +44,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` and the two array helpers of the viewer-string array.
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The word the class passes to `NiGetViewerString`.
 const CLASS_NAME_POINTER: u32 = 0x0126_8248;
 
@@ -63,19 +57,6 @@ const COUNT_SERIALIZABLE: u32 = 0x0126_810c;
 const COUNT_PHANTOM: u32 = 0x0126_8238;
 const COUNT_CLASS: u32 = 0x0126_8244;
 
-/// Sets the allocation-scope word to 0x10 and returns its address and old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-fn count_up(e: &mut Engine, counter: u32) {
-    let value: u32 = e.global(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
 /// The byte swap of the eight cinfo words (`+0x30..+0x3C`, then `+0x20..+0x2C`) that
 /// `LoadBinary` and `SaveBinary` apply when the stream's flag byte is not 1.
 fn swap_cinfo_words(e: &mut Engine, cinfo: u32) {
@@ -88,7 +69,11 @@ fn swap_cinfo_words(e: &mut Engine, cinfo: u32) {
 /// The inlined `new bhkAabbPhantom`: a 0x18-byte block from the game heap, the base
 /// constructors and the three counters; 0 when the allocation fails.
 fn construct_aabb_phantom(e: &mut Engine) -> u32 {
-    let object = e.call(HEAP_ALLOCATE, &args![0x18u32]).u32();
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x18u32)
+    );
     if object == 0 {
         return 0;
     }
@@ -106,9 +91,6 @@ fn construct_aabb_phantom(e: &mut Engine) -> u32 {
 }
 
 // Typed from 00c9f530
-/// `bhkAabbPhantom::~bhkAabbPhantom` (Xbox PDB): stores the class vtable, runs `Kill`
-/// (`00c876a0`), decrements the class counter and runs the `bhkPhantom` destructor
-/// (`00c9f3b0`).
 pub fn bhk_aabb_phantom_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CLASS);
     e.call(KILL, &args![this]);
@@ -118,17 +100,11 @@ pub fn bhk_aabb_phantom_destructor(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00c9f5a0
-/// Unnamed (cdecl, no arguments): `new bhkAabbPhantom`, 0 when the heap returns 0. The
-/// cdecl entry takes no argument words.
 pub fn fn_00c9f5a0(e: &mut Engine) -> u32 {
     construct_aabb_phantom(e)
 }
 
 // Typed from 00c9f640
-/// `bhkAabbPhantom::CreateClone` (Xbox PDB): with the clone lock held (`00c876f0`,
-/// `00c87700`) builds a new `bhkAabbPhantom` and runs `bhkWorldObject::CopyMembers`
-/// (`00c85900`) on `(this, clone, process)`. Answers the clone (0 when the allocation
-/// failed; `CopyMembers` still runs with it).
 pub fn bhk_aabb_phantom_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     e.call(CLONE_LOCK, &args![]);
     let clone = construct_aabb_phantom(e);
@@ -138,9 +114,6 @@ pub fn bhk_aabb_phantom_create_clone(e: &mut Engine, this: Ptr, process: u32) ->
 }
 
 // Typed from 00c9f700
-/// `bhkAabbPhantom::LoadBinary` (Xbox PDB): `bhkWorldObject::LoadBinary` (`00c85f20`), then
-/// the cinfo (virtual slot 0xB4, `CreateCinfo`, given a scratch out-pointer): when the byte
-/// at `stream + 0x1E5` is not 1 the eight cinfo words are byte swapped.
 pub fn bhk_aabb_phantom_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(WORLD_OBJECT_LOAD_BINARY, &args![this, stream]);
     let cinfo = e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]).u32());
@@ -150,9 +123,6 @@ pub fn bhk_aabb_phantom_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 }
 
 // Typed from 00c9f770
-/// `bhkAabbPhantom::SaveBinary` (Xbox PDB): gets the cinfo (virtual slot 0xB4), byte swaps
-/// its eight words when the byte at `stream + 0x1E4` is not 1, runs
-/// `bhkWorldObject::SaveBinary` (`00c86060`) and swaps them back under the same test.
 pub fn bhk_aabb_phantom_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let cinfo = e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]).u32());
     if e.mem.u8(stream.addr() + 0x1e4) != 1 {
@@ -165,9 +135,6 @@ pub fn bhk_aabb_phantom_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 }
 
 // Typed from 00c9f830
-/// `bhkAabbPhantom::CopyCinfo` (Xbox PDB): `bhkWorldObject::CopyCinfo` (`00c85880`) on
-/// `(this, cinfo)`, then the phantom's AABB (`006288c0`, 32 bytes) is copied to
-/// `cinfo + 0x20` and `cinfo + 0x30`.
 pub fn bhk_aabb_phantom_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
     e.call(WORLD_OBJECT_COPY_CINFO, &args![this, cinfo]);
     e.with_stack(0x20, |e, aabb| {
@@ -180,14 +147,13 @@ pub fn bhk_aabb_phantom_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
 }
 
 // Typed from 00c9f890
-/// `bhkAabbPhantom::Init` (Xbox PDB), with the allocation scope word set to 0x10: builds
-/// the 0xE0-byte `hkpAabbPhantom` from the cinfo (`00cf2cb0`, `(cinfo + 0x20, cinfo[0])`;
-/// its memory-size word at `+4` is set to 0xE0), hands it to virtual slot 0x8C
-/// (`SethkObject`), releases the creation reference (`00c905b0`) and runs virtual slot
-/// 0xBC (`PostInit`) with the cinfo.
 pub fn bhk_aabb_phantom_init(e: &mut Engine, this: Ptr, info: Ptr) {
     let (word, saved) = enter_scope(e);
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + 0x10);
     let phantom = e.vcall(allocator, 4, &args![0xe0u32]).u32();
     e.mem.set_u16(phantom + 4, 0xe0);
@@ -205,11 +171,6 @@ pub fn bhk_aabb_phantom_init(e: &mut Engine, this: Ptr, info: Ptr) {
 }
 
 // Typed from 00c9f970
-/// `bhkAabbPhantom::GetViewerStrings` (Xbox PDB), with the allocation scope word set to
-/// 0x10: runs `bhkPhantom::GetViewerStrings` (`00c9f480`) on `(this, strings)`, then
-/// appends the string `NiGetViewerString` makes of the word at `01268248` to the array
-/// (grown by the step at `+0xE` plus the size when the 16-bit size at `+0xA` has reached
-/// the capacity at `+0x8`).
 pub fn bhk_aabb_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let (word, saved) = enter_scope(e);
     e.call(PHANTOM_GET_VIEWER_STRINGS, &args![this, strings]);
@@ -223,19 +184,21 @@ pub fn bhk_aabb_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(strings),
+                crate::word_as(size),
+                crate::word_as(slot)
+            )
+        );
     });
     e.mem.set_u32(word, saved);
 }
 
 // Typed from 00c9fa20
-/// `bhkAabbPhantom::CreateCinfo` (Xbox PDB), with the allocation scope word set to 0x10:
-/// stores in the byte at `created` whether the cinfo at `+0xC` was missing; then builds it:
-/// a 0x50-byte block from the memory manager (`00aa3e40`) moved up to the next 16-byte
-/// boundary (the distance, 1 to 16, is stored in the byte before the cinfo), with `+0xC`,
-/// `+0x10` and `+4`, `+0` cleared, `+0x14` = 0x80000000, the byte at `+8` = 2 and the
-/// two vectors at `+0x20` and `+0x30` zeroed. When the phantom's Havok object (`+8`)
-/// exists, `CopyCinfo` (`00c9f830`) fills it. Answers the cinfo.
 #[allow(clippy::cast_possible_truncation)] // The exe reads only the low byte.
 pub fn bhk_aabb_phantom_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
     let (word, saved) = enter_scope(e);
@@ -299,12 +262,6 @@ fn forward_event(e: &mut Engine, world: u32, slot: u32, first: u32, other: u32) 
 }
 
 // Typed from 00ca0b70
-/// `bhkAcousticSpacePhantomCallbackShape::phantomEnterEvent` (Xbox PDB): a virtual method
-/// (`this` in `ECX`, never read) with three stack words (the third is unused). Finds the world
-/// object through the second collidable ([`event_world`]) and runs virtual slot 0x1C of the
-/// object at `world + 0x28` on the event block. The exe does not test the world object for 0
-/// here: with no world object it reads address 0x28 and faults, which the translation
-/// reproduces as a memory panic.
 pub fn bhk_acoustic_space_phantom_callback_shape_phantom_enter_event(
     e: &mut Engine,
     _this: u32,
@@ -317,10 +274,6 @@ pub fn bhk_acoustic_space_phantom_callback_shape_phantom_enter_event(
 }
 
 // Typed from 00ca0bd0
-/// `bhkAcousticSpacePhantomCallbackShape::phantomLeaveEvent` (Xbox PDB): a virtual method
-/// (`this` in `ECX`, never read) with two stack words. Finds the world object through the second
-/// collidable ([`event_world`]) and, when there is one, runs virtual slot 0x20 of the object at
-/// `world + 0x28` on the event block.
 pub fn bhk_acoustic_space_phantom_callback_shape_phantom_leave_event(
     e: &mut Engine,
     _this: u32,
@@ -346,9 +299,6 @@ fn listener_at(e: &Engine, this: Ptr, index: i32) -> u32 {
 }
 
 // Typed from 00ca94c0
-/// `hkpPhantom::fireCollidableAdded` (Xbox PDB): builds the event on its stack (the phantom,
-/// `collidable`, a result word that starts at 0) and passes its address to slot 0 of every
-/// non-null overlap listener, last one first. Returns the result word as the listeners left it.
 pub fn hkp_phantom_fire_collidable_added(e: &mut Engine, this: Ptr, collidable: u32) -> u32 {
     e.with_stack(12, |e, event| {
         e.mem.set_u32(event.addr(), this.addr());
@@ -370,9 +320,6 @@ pub fn hkp_phantom_fire_collidable_added(e: &mut Engine, this: Ptr, collidable: 
 }
 
 // Typed from 00ca9520
-/// `hkpPhantom::fireCollidableRemoved` (Xbox PDB): builds the event on its stack (the phantom,
-/// `collidable`, the byte `flag`) and passes its address to slot 4 of every non-null overlap
-/// listener, last one first.
 pub fn hkp_phantom_fire_collidable_removed(e: &mut Engine, this: Ptr, collidable: u32, flag: u8) {
     e.with_stack(12, |e, event| {
         e.mem.set_u32(event.addr(), this.addr());

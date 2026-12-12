@@ -347,7 +347,12 @@ pub fn get_tes_anim_group(e: &mut Engine, this: Ptr<Animation>, key: u16) -> Ptr
         return Ptr::NULL;
     };
     let sequence = e.vcall(entry, 0x10, &args![0xffff_ffffu32]).u32();
-    e.call(0x0048_f7f0, &args![sequence]).ptr::<()>()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f7f0,
+        crate::animation::anim_object::sequence_group(e, crate::word_as(sequence))
+    ))
+    .ptr::<()>()
 }
 
 // Typed from 00496550
@@ -358,7 +363,11 @@ pub fn get_tes_anim_group(e: &mut Engine, this: Ptr<Animation>, key: u16) -> Ptr
 pub fn lowest_parent_value(e: &mut Engine, this: Ptr, object: Ptr) -> f32 {
     let mut lowest = 1.0f32;
     if !object.is_null() {
-        let value = e.call(0x00c8_1b90, &args![object, 0u32]).f32();
+        let value = typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_1b90,
+            crate::havok::blend::fn_00c81b90(e, crate::word_as(object), 0u32)
+        );
         if value < lowest {
             lowest = value;
         }

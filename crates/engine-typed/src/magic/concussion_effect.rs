@@ -35,54 +35,34 @@ image! {
     }
 }
 
-/// The allocator `00401000` (`cdecl`, one word: the size).
-const ALLOCATE: u32 = 0x0040_1000;
 /// The `ConcussionEffect` constructor `0080bc70` (`thiscall`, three words).
 const CONCUSSION_EFFECT_CONSTRUCTOR: u32 = 0x0080_bc70;
-/// `MagicTarget::GetTargetAsActor` (engine map, `00822b40`, `thiscall`).
-const GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
 /// `0059bb30` (`thiscall`): the effect's magic target.
 const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
-/// `004534f0` (`thiscall`, one word: the elapsed time as a `float`), the base update.
-const BASE_UPDATE: u32 = 0x0045_34f0;
-/// `00403e20` (`thiscall`): the address of a `Setting`'s value.
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// The `Setting` whose value the timer must exceed (`011d1ba4`).
 const SETTING_THRESHOLD: u32 = 0x011d_1ba4;
 /// The `Setting` whose value is passed to the image-space trigger (`011cf834`).
 const SETTING_TRIGGER: u32 = 0x011c_f834;
-/// `008be870` (`thiscall`): a `float` of the actor in ST0, compared with 0.0.
-const ACTOR_VALUE: u32 = 0x008b_e870;
 /// `0.0` (`double`, `01012060`).
 const ZERO: u32 = 0x0101_2060;
 /// A byte set to 1 while a concussion is applied and cleared after (`011dbe50`).
 const APPLYING: u32 = 0x011d_be50;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `PlayerCharacter::IsSleepingorResting` (engine map, `0094df60`, `thiscall`).
-const IS_SLEEPING_OR_RESTING: u32 = 0x0094_df60;
-/// `TESImageSpaceModifier::GetConcussion` (engine map, `0080bfa0`, `cdecl`, no words).
-const GET_CONCUSSION_MODIFIER: u32 = 0x0080_bfa0;
 /// `ImageSpaceModifierInstanceForm::Trigger` (engine map, `005299a0`, `cdecl`, three
 /// words: the modifier, a `float`, a word).
 const TRIGGER_MODIFIER: u32 = 0x0052_99a0;
-/// `BSAudio::QInstance` (engine map, `00453a70`): the audio manager.
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 /// `BSAudio::GetSoundHandleByName` (engine map, `00ad7550`, `thiscall`, three words: the
 /// handle to fill, the name, flags).
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 /// `BSSoundHandle::Play` (engine map, `00ad8830`, `thiscall`, one word).
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-/// The sound handle's destructor `00483710` (`thiscall`).
-const SOUND_HANDLE_DESTRUCTOR: u32 = 0x0048_3710;
 /// `"FXCrippleHead"`.
 const CRIPPLE_HEAD_SOUND: u32 = 0x0107_9c38;
 /// A byte that must be set for `GetConcussion` to answer (`0118abb1`).
 const CONCUSSION_ENABLED: u32 = 0x0118_abb1;
 /// The concussion modifier `GetConcussion` keeps (`011c9704`).
 const CONCUSSION_MODIFIER: u32 = 0x011c_9704;
-/// `004839c0` (cdecl, one word: a form id; returns the form).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl: object, vfDelta, source type, target type, isReference).
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `TESForm`'s RTTI type descriptor (`.?AVTESForm@@`).
@@ -98,7 +78,12 @@ const TES_IMAGE_SPACE_MODIFIER_TYPE: u32 = 0x0118_62b8;
 /// the allocation failed) and lets this effect copy the rest (its slot +0x44 with the
 /// copy). Returns the copy. The exception frame is not translated.
 pub fn concussion_effect_copy(e: &mut Engine, this: Ptr<ConcussionEffect>) -> u32 {
-    let block = e.call(ALLOCATE, &args![0x4cu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x4cu32)
+    )
+    .addr();
     let copy = if block != 0 {
         let caster = e.get(this, ConcussionEffect::pCaster);
         let spell = e.get(this, ConcussionEffect::pSpell);
@@ -128,7 +113,11 @@ pub fn concussion_effect_check_target(
     target: u32,
 ) -> bool {
     let actor = if target != 0 {
-        e.call(GET_TARGET_AS_ACTOR, &args![target]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     } else {
         0
     };
@@ -147,13 +136,25 @@ pub fn concussion_effect_check_target(
 /// effect's magic target (`0059bb30`) is an actor (`MagicTarget::GetTargetAsActor`)
 /// checks whether to apply the concussion to it (`0080be40`).
 pub fn concussion_effect_update(e: &mut Engine, this: Ptr<ConcussionEffect>, seconds: u32) {
-    e.call(BASE_UPDATE, &args![this, x87_quiet_bits(seconds)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(x87_quiet_bits(seconds))
+        )
+    );
     let timer = x87_load32(e.get(this, ConcussionEffect::fTimer));
     let timer = x87_store32(x87_add(timer, x87_m32(seconds)));
     e.set(this, ConcussionEffect::fTimer, timer);
     let actor = if e.call(GET_MAGIC_TARGET, &args![this]).u32() != 0 {
         let target = e.call(GET_MAGIC_TARGET, &args![this]).u32();
-        e.call(GET_TARGET_AS_ACTOR, &args![target]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b40,
+            crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
+        )
     } else {
         0
     };
@@ -181,7 +182,11 @@ pub fn concussion_effect_check_apply_concussion(
     this: Ptr<ConcussionEffect>,
     actor: u32,
 ) {
-    let threshold = e.call(SETTING_VALUE, &args![SETTING_THRESHOLD]).u32();
+    let threshold = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_THRESHOLD))
+    );
     let timer = f64::from(f32::from_bits(e.get(this, ConcussionEffect::fTimer)));
     let threshold = f64::from(e.mem.f32(threshold));
     // FLD fTimer; FLD setting; FCOMPP; TEST AH,5; JP: goes on only for setting < timer.
@@ -189,7 +194,11 @@ pub fn concussion_effect_check_apply_concussion(
         return;
     }
     e.set(this, ConcussionEffect::fTimer, 0);
-    let value = e.call(ACTOR_VALUE, &args![actor]).f64();
+    let value = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x008b_e870,
+        crate::ai::actor_p6b::perception_condition(e, crate::word_as(actor))
+    ));
     let zero = e.mem.f64(ZERO);
     // FCOMP double; TEST AH,0x44; JP: goes on only when equal (not when unordered).
     if value != zero {
@@ -202,13 +211,30 @@ pub fn concussion_effect_check_apply_concussion(
     e.mem.set_u8(APPLYING, 1);
     if e.vcall(actor, 0x360, &args![]).u8() != 0 {
         let player = e.mem.u32(PLAYER);
-        if e.call(IS_SLEEPING_OR_RESTING, &args![player]).u8() == 0 {
-            let value = e.call(SETTING_VALUE, &args![SETTING_TRIGGER]).u32();
+        if u8::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0094_df60,
+            crate::ai::movement::is_sleeping_or_resting(e, crate::word_as(player))
+        )) == 0
+        {
+            let value = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3e20,
+                crate::game_update::readers::setting_float(e, crate::word_as(SETTING_TRIGGER))
+            );
             let strength = x87_quiet_bits(e.mem.u32(value));
-            let modifier = e.call(GET_CONCUSSION_MODIFIER, &args![]).u32();
+            let modifier = typed_call!(
+                crate::magic::FAMILY,
+                0x0080_bfa0,
+                crate::magic::concussion_effect::tes_image_space_modifier_get_concussion(e)
+            );
             e.call(TRIGGER_MODIFIER, &args![modifier, strength, 0u32]);
             e.with_stack(0xc, |e, handle| {
-                let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
+                let audio = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0045_3a70,
+                    crate::game_update::readers::audio(e)
+                );
                 let filled = e
                     .call(
                         GET_SOUND_HANDLE_BY_NAME,
@@ -216,7 +242,11 @@ pub fn concussion_effect_check_apply_concussion(
                     )
                     .u32();
                 e.call(SOUND_HANDLE_PLAY, &args![filled, 0u32]);
-                e.call(SOUND_HANDLE_DESTRUCTOR, &args![handle]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0048_3710,
+                    crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+                );
             });
         }
     }
@@ -226,15 +256,16 @@ pub fn concussion_effect_check_apply_concussion(
 }
 
 // Typed from 0080bfa0
-/// `TESImageSpaceModifier::GetConcussion` (Xbox PDB, cdecl, no words): null unless the
-/// byte at `0118abb1` is set; otherwise the modifier kept at `011c9704`, found on first
-/// use as form 0x164 (`004839c0`) cast from `TESForm` to `TESImageSpaceModifier`.
 pub fn tes_image_space_modifier_get_concussion(e: &mut Engine) -> u32 {
     if e.mem.u8(CONCUSSION_ENABLED) == 0 {
         return 0;
     }
     if e.global::<u32>(CONCUSSION_MODIFIER) == 0 {
-        let form = e.call(LOOKUP_FORM, &args![0x164u32]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, 0x164u32)
+        );
         let modifier = e
             .call(
                 RT_DYNAMIC_CAST,

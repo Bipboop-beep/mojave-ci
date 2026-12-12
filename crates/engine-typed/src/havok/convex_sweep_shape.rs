@@ -9,15 +9,15 @@
 //! threads: [`Threads::Both`] as the family. **Floats.** The Cinfo's floats are moved as words
 //! through the x87 stack ([`x87_quiet_bits`]).
 
+use super::bhk_constraint::enter_scope;
+use super::bhk_constraint::leave_scope;
+use super::convex_list_shape::increment_count;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ret};
 
 use super::FAMILY;
 
-/// `operator new` (`00aa13e0`, cdecl, size), the pooled allocator at `011f6238` and its
-/// allocate method `(size)` (`00aa3e40`), and the base constructor (`00c87c30`).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
@@ -26,8 +26,6 @@ const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
 /// `NiStream::ResolveLinkID` (`00a64620`, `this` is the stream).
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-/// The sized delete (`00aa1460`) and the destructor body (`00ccf4f0`).
-const SIZED_DELETE: u32 = 0x00aa_1460;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed) and their
 /// live-object counts (the sweep shape's own class has none).
 const VTABLE_SHAPE: u32 = 0x0103_0bf4;
@@ -41,32 +39,7 @@ const COUNT_CONVEX_SHAPE: u32 = 0x0126_8250;
 const FIRST_FLOAT: u32 = 0x010c_72bc;
 const SECOND_FLOAT: u32 = 0x0101_7868;
 const THIRD_FLOAT: u32 = 0x0101_712c;
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-
-/// Raises the per-thread allocation word to 0x10 and answers the old value.
-fn enter_scope(e: &mut Engine) -> u32 {
-    let word = e.tls() + SCOPE_WORD;
-    let old = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    old
-}
-
-/// Puts the per-thread allocation word back.
-fn leave_scope(e: &mut Engine, old: u32) {
-    let word = e.tls() + SCOPE_WORD;
-    e.mem.set_u32(word, old);
-}
-
-fn increment_count(e: &mut Engine, counter: u32) {
-    let value = e.global::<u32>(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
 // Typed from 00cc74d0
-/// `QCinfoSize` of the sweep shape (the address is shared with other classes' identical code,
-/// so the name is unconfirmed): takes no arguments and answers 0x14, the size of the
-/// construction info this class builds.
 pub fn fn_00cc74d0(_e: &mut Engine) -> u32 {
     0x14
 }
@@ -126,7 +99,11 @@ pub fn bhk_convex_sweep_shape_link_object(e: &mut Engine, this: Ptr, stream: u32
 /// `bhkConvexSweepShape`) with the live-object count of the first three raised. Answers the
 /// object, or 0 when the allocation fails.
 pub fn fn_00ccf5d0(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -187,7 +164,11 @@ pub fn bhk_convex_sweep_shape_scalar_deleting_destructor(
         bhk_convex_sweep_shape_destructor(e, this)
     );
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x14u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x14u32)
+        );
     }
     this
 }

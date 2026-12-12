@@ -34,23 +34,8 @@ const RTTI_CONTROLLER_KIND: u32 = 0x011f_3714;
 const RTTI_CONTROLLER_FIRST: u32 = 0x011f_36bc;
 const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
 const RTTI_PALETTE_KIND: u32 = 0x011f_4a04;
-/// The controller manager's palette (`00537bd0`), its reset (`00a6e960`) and activate
-/// (`0047aab0`).
-const MANAGER_PALETTE: u32 = 0x0053_7bd0;
 const PALETTE_OBJECT_RESET: u32 = 0x00a6_e960;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-/// The controller reset (`00a30160`) goes through `rebuild_interpolators`.
-/// The controller manager's deactivate-all (`0048fef0`), the group sequence of a sequence
-/// (`0048f7f0`) and the group's byte speed (`00495520`) — not native.
-const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
-const SEQUENCE_OF_GROUP: u32 = 0x0048_f7f0;
-const GROUP_BYTE_SPEED: u32 = 0x0049_5520;
-/// The animation group's move type (`005f23a0`) and iron sights type (`005f2750`) go through
-/// `group_movement` and `iron_sights_type`.
-/// The animation group's type of a sequence (`005f2420`, through `group_kind`), the clear group
-/// (`00496080`), the sequence's interpolator clear (`004efa50`), retarget (`004eedd0`),
-/// prepare (`004eee00`) and attach (`00a32c70`).
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
 const SEQUENCE_CLEAR_INTERPOLATORS: u32 = 0x004e_fa50;
 const SEQUENCE_RETARGET: u32 = 0x004e_edd0;
 const SEQUENCE_PREPARE: u32 = 0x004e_ee00;
@@ -164,7 +149,11 @@ pub fn reload_targets(e: &mut Engine, this: Ptr<Animation>, retarget: u8) {
         return;
     }
     let manager = typed_call!(FAMILY, 0x0049_6940, manager_of(e, this));
-    let palette = e.call(MANAGER_PALETTE, &args![manager]).u32();
+    let palette = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7bd0,
+        crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(manager))
+    );
     if palette != 0 {
         let cast = cast_if(e, RTTI_PALETTE_KIND, palette);
         if cast != 0 {
@@ -184,7 +173,11 @@ pub fn reload_targets(e: &mut Engine, this: Ptr<Animation>, retarget: u8) {
         e.call(REMOVE_CONTROLLER, &args![root, second]);
     }
     let manager = typed_call!(FAMILY, 0x0049_6940, manager_of(e, this));
-    e.call(MANAGER_DEACTIVATE_ALL, &args![manager, 0.0f32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0048_fef0,
+        crate::animation::anim_object::deactivate_all(e, crate::word_as(manager), 0.0f32)
+    );
     let mut largest = 0u32;
     let mut index = 0u32;
     loop {
@@ -302,8 +295,17 @@ pub fn blend_out(e: &mut Engine, this: Ptr<Animation>, slot: i32, flag: u8) {
     let sequence = e.mem.u32(current_sequence_at(this, mapped as u32));
     if sequence != 0 && e.get(this, Animation::cSkipNextBlend) as i8 == 0 {
         time = float_setting(e, SETTING_BLEND_TIME);
-        let group = e.call(SEQUENCE_OF_GROUP, &args![sequence]).u32();
-        let speed = e.call(GROUP_BYTE_SPEED, &args![group]).u8() as i8;
+        let group = typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f7f0,
+            crate::animation::anim_object::sequence_group(e, crate::word_as(sequence))
+        )
+        .addr();
+        let speed = typed_call!(
+            crate::animation::FAMILY,
+            0x0049_5520,
+            crate::animation::anim_object::max_blend_byte_b(e, crate::word_as(group))
+        ) as i8;
         if speed != 0 {
             time = to_float(speed as f64 / double_constant(e, DOUBLE_THIRTY));
         }
@@ -344,7 +346,12 @@ pub fn blend_out(e: &mut Engine, this: Ptr<Animation>, slot: i32, flag: u8) {
                 && actor != player
                 && (time as f64) < double_constant(e, DOUBLE_HALF)
             {
-                let group = e.call(SEQUENCE_OF_GROUP, &args![sequence]).u32();
+                let group = typed_call!(
+                    crate::animation::FAMILY,
+                    0x0048_f7f0,
+                    crate::animation::anim_object::sequence_group(e, crate::word_as(sequence))
+                )
+                .addr();
                 let move_type = group_movement(e, group);
                 let weapon_flag = typed_call!(
                     crate::game_update::FAMILY,
@@ -359,17 +366,49 @@ pub fn blend_out(e: &mut Engine, this: Ptr<Animation>, slot: i32, flag: u8) {
                     time = e.global::<f32>(FLOAT_HALF);
                 }
             }
-            e.call(ANIMATION_CLEAR_GROUP, &args![this, 5i32, time]);
-            e.call(ANIMATION_CLEAR_GROUP, &args![this, 6i32, time]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_6080,
+                crate::animation::anim_object::clear_group(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(5i32),
+                    crate::word_as(time)
+                )
+            );
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_6080,
+                crate::animation::anim_object::clear_group(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(6i32),
+                    crate::word_as(time)
+                )
+            );
         }
     }
     if clear_slot {
-        e.call(ANIMATION_CLEAR_GROUP, &args![this, slot, time]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_6080,
+            crate::animation::anim_object::clear_group(
+                e,
+                crate::word_as(this),
+                crate::word_as(slot),
+                crate::word_as(time)
+            )
+        );
     }
     if start_held {
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
         let held = e.vcall(process, SLOT_PROCESS_HELD_OBJECT, &args![]).u32();
-        let group = e.call(SEQUENCE_OF_GROUP, &args![held]).u32();
+        let group = typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f7f0,
+            crate::animation::anim_object::sequence_group(e, crate::word_as(held))
+        )
+        .addr();
         let mut group_type = group_kind(e, group);
         if iron_sights_type(e, group_type) {
             group_type = group_type.wrapping_sub(3);

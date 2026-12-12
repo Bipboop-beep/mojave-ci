@@ -360,7 +360,7 @@ pub fn nav_mesh_search_scalar_deleting_destructor(
     this: Ptr<NavMeshSearch>,
     flags: u32,
 ) -> Ptr<NavMeshSearch> {
-    fn_006a6b00(e, this);
+    e.call(0x006a_6b00, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -374,7 +374,7 @@ pub fn nav_mesh_search_scalar_deleting_destructor(
 pub fn fn_006a6b00(e: &mut Engine, this: Ptr<NavMeshSearch>) {
     e.mem.set_u32(this.addr(), NAV_MESH_SEARCH_VTABLE);
     e.call(DOOR_LOCK_DESTRUCT, &args![this.byte_add(TEMP_DOOR_LOCK)]);
-    fn_006a7bc0(e, this.cast());
+    e.call(0x006a_7bc0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 006a6b70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -403,7 +403,7 @@ pub fn fn_006a6b70(
     e.set(this, NavMeshSearch::pCurrentRequest, request);
     e.call(ARRAY_CLEAR, &args![nodes, 0u32]);
     e.call(ARRAY_CLEAR, &args![links, 0u32]);
-    fn_006a7c40(e, this.cast());
+    e.call(0x006a_7c40, &engine_core::args![this.cast::<()>()]);
 
     let center = e.mem.alloc(0xc);
     let start_mesh = e.mem.u32(start.addr());
@@ -438,12 +438,18 @@ pub fn fn_006a6b70(
     let scratch = e.mem.alloc(0x48);
     let distance = start_goal_distance(e, this, scratch);
     let max_fitness = (distance + distance) as f32;
-    fn_006a7d30(e, this.cast(), max_fitness);
+    e.call(
+        0x006a_7d30,
+        &engine_core::args![this.cast::<()>(), max_fitness],
+    );
     let heuristic = start_goal_distance(e, this, scratch + 0x24) as f32;
     let key = e
         .call(NODE_KEY, &args![this, start_mesh, start_triangle])
         .u32();
-    a_star_search_add_start_node(e, this.cast(), key, this.byte_add(START_NODE), heuristic);
+    e.call(
+        0x006a_7c90,
+        &engine_core::args![this.cast::<()>(), key, this.byte_add(START_NODE), heuristic],
+    );
 
     e.set(this, NavMeshSearch::pHighLevelSolution, high_level_solution);
     if !high_level_solution.is_null() {
@@ -486,7 +492,11 @@ pub fn fn_006a6b70(
     e.mem.free(scratch);
     e.mem.free(goal_center);
     e.mem.free(center);
-    a_star_search_search(e, this.cast(), nodes, links, true)
+    e.call(
+        0x006a_7d60,
+        &engine_core::args![this.cast::<()>(), nodes, links, true],
+    )
+    .bool()
 }
 
 /// `|start centre - goal centre|` as `fn_006a6b70` measures it (the centres
@@ -710,11 +720,16 @@ fn connect_edge(
 
     let request = e.get(this, NavMeshSearch::pCurrentRequest);
     let zero: f64 = e.global(ZERO);
-    let center_radius = fn_006a78f0(e, request) as f64;
+    let center_radius = e.call(0x006a_78f0, &engine_core::args![request]).f32() as f64;
     if center_radius > zero {
         let near = l.scratch;
         e.call(GET_CENTER, &args![other_mesh, near, other_triangle]);
-        let request_center = fn_006a7910(e, request, Ptr::new(l.scratch + 0xc));
+        let request_center = e
+            .call(
+                0x006a_7910,
+                &engine_core::args![request, Ptr::<()>::new(l.scratch + 0xc)],
+            )
+            .u32();
         e.call(
             VECTOR_SUBTRACT,
             &args![near, l.scratch + 0x18, request_center],
@@ -722,8 +737,8 @@ fn connect_edge(
         let measure = e
             .call(VECTOR_MEASURE_4A7290, &args![l.scratch + 0x18])
             .f64();
-        let first = fn_006a78f0(e, request) as f64;
-        let second = fn_006a78f0(e, request) as f64;
+        let first = e.call(0x006a_78f0, &engine_core::args![request]).f32() as f64;
+        let second = e.call(0x006a_78f0, &engine_core::args![request]).f32() as f64;
         if second * first < measure {
             return;
         }
@@ -745,7 +760,7 @@ fn connect_edge(
         let door_id = e.mem.u32(info);
         let door = e.call(LOOKUP_FORM, &args![door_id]).u32();
         if door != 0 {
-            if fn_006a79a0(e, request) == 0 {
+            if e.call(0x006a_79a0, &engine_core::args![request]).u8() == 0 {
                 if e.call(DOOR_TEST_57B460, &args![door]).bool() {
                     return;
                 }
@@ -790,7 +805,9 @@ fn connect_edge(
     let other_water = e.call(TRIANGLE_FLAG_200, &args![record]).u8();
     let record = fn_006a78d0(e, Ptr::new(data));
     let own_water = e.call(TRIANGLE_FLAG_200, &args![record]).u8();
-    if fn_006a7940(e, request) == 0 && fn_006a7960(e, request) == 0 {
+    if e.call(0x006a_7940, &engine_core::args![request]).u8() == 0
+        && e.call(0x006a_7960, &engine_core::args![request]).u8() == 0
+    {
         if other_water != 0 {
             return;
         }
@@ -854,8 +871,8 @@ fn connect_edge(
     if e.call(TRIANGLE_HAS_FLAG, &args![record, TRIANGLE_AVOID_FLAG])
         .bool()
     {
-        let array = Ptr::new(l.avoid_nodes);
-        fn_006a7f60(e, array);
+        let array: Ptr = Ptr::new(l.avoid_nodes);
+        e.call(0x006a_7f60, &engine_core::args![array]);
         let found = e
             .call(
                 GET_STATIC_AVOID_NODES,
@@ -878,7 +895,7 @@ fn connect_edge(
             }
             cost = (cost as f64 * sum as f64) as f32;
         }
-        fn_006a7f90(e, array);
+        e.call(0x006a_7f90, &engine_core::args![array]);
     }
 
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.vertex_a));
@@ -912,7 +929,7 @@ fn connect_edge(
     cost = (cost as f64 * bad_link_cost as f64) as f32;
     cost = (cost as f64 * door_cost as f64) as f32;
 
-    if fn_006a7980(e, request) != 0 {
+    if e.call(0x006a_7980, &engine_core::args![request]).u8() != 0 {
         let goal = fn_006a6eb0(e, this.byte_add(GOAL_NODE), Ptr::new(l.scratch + 0x48));
         let start = fn_006a6eb0(e, this.byte_add(START_NODE), Ptr::new(l.scratch + 0x54));
         let from_goal = l.scratch + 0x60;
@@ -949,17 +966,24 @@ fn connect_edge(
     let key = e
         .call(NODE_KEY, &args![this, other_mesh, other_triangle])
         .u32();
-    let status = a_star_search_get_or_create_a_star_node(
-        e,
-        this.cast(),
-        key,
-        x87_quiet(total),
-        Ptr::new(l.node),
-    );
+    let status = e
+        .call(
+            0x006a_7e00,
+            &engine_core::args![
+                this.cast::<()>(),
+                key,
+                x87_quiet(total),
+                Ptr::<()>::new(l.node)
+            ],
+        )
+        .u32();
     let neighbour: Ptr<AStarNode> = Ptr::new(e.mem.u32(l.node));
     match status {
         0 => {
-            nav_mesh_search_set_node_data(e, this, neighbour, Ptr::new(other_mesh), other_triangle)
+            e.call(
+                0x006a_6ef0,
+                &engine_core::args![this, neighbour, Ptr::<()>::new(other_mesh), other_triangle],
+            );
         }
         1 => {}
         _ => return,
@@ -1091,7 +1115,7 @@ pub fn fn_006a7af0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// last or start node.
 pub fn fn_006a7b10(e: &mut Engine, this: Ptr<AStarSearchNavMesh>) -> Ptr<AStarSearchNavMesh> {
     e.mem.set_u32(this.addr(), A_STAR_SEARCH_VTABLE);
-    fn_006a8380(e, this.byte_add(0x4));
+    e.call(0x006a_8380, &engine_core::args![this.byte_add(0x4)]);
     e.call(NODE_MAP_CONSTRUCT, &args![this.byte_add(0x14)]);
     e.call(QUEUE_CONSTRUCT, &args![this.byte_add(0x1ff4)]);
     e.set(this, AStarSearchNavMesh::BestNodeSoFar, Ptr::NULL);
@@ -1117,7 +1141,10 @@ pub fn fn_006a7bc0(e: &mut Engine, this: Ptr<AStarSearchNavMesh>) {
 /// best, last and start nodes.
 pub fn fn_006a7c40(e: &mut Engine, this: Ptr<AStarSearchNavMesh>) {
     e.call(NODE_MAP_CLEAR, &args![this.byte_add(0x14)]);
-    fn_006a84e0(e, this.byte_add(0x1ff4).cast());
+    e.call(
+        0x006a_84e0,
+        &engine_core::args![this.byte_add(0x1ff4).cast::<()>()],
+    );
     e.set(this, AStarSearchNavMesh::BestNodeSoFar, Ptr::NULL);
     e.set(this, AStarSearchNavMesh::pLastSearchedNode, Ptr::NULL);
     e.set(this, AStarSearchNavMesh::pStartAStarNode, Ptr::NULL);
@@ -1137,7 +1164,12 @@ pub fn a_star_search_add_start_node(
     heuristic: f32,
 ) -> Ptr<AStarNode> {
     let out = e.mem.alloc(4);
-    let status = a_star_search_get_or_create_a_star_node(e, this, key, 0.0, Ptr::new(out));
+    let status = e
+        .call(
+            0x006a_7e00,
+            &engine_core::args![this, key, 0.0f32, Ptr::<()>::new(out)],
+        )
+        .u32();
     let node: Ptr<AStarNode> = Ptr::new(e.mem.u32(out));
     e.mem.free(out);
     match status {
@@ -1147,7 +1179,10 @@ pub fn a_star_search_add_start_node(
                 let word = e.mem.u32(node_data.addr() + 4 * i);
                 e.mem.set_u32(node.addr() + 8 + 4 * i, word);
             }
-            a_star_queue_add_node(e, this.byte_add(0x1ff4).cast(), node);
+            e.call(
+                0x006a_83f0,
+                &engine_core::args![this.byte_add(0x1ff4).cast::<()>(), node],
+            );
             e.set(this, AStarSearchNavMesh::pStartAStarNode, node);
             node
         }
@@ -1183,7 +1218,7 @@ pub fn a_star_search_search(
     let thread = e.call(CURRENT_THREAD_ID, &[]).u32();
     let in_tasklet = e.vcall(manager, 0xc, &args![thread]).u8();
     e.set(this, AStarSearchNavMesh::bIsRunningInTasklet, in_tasklet);
-    let goal = fn_006a8010(e, this);
+    let goal = e.call(0x006a_8010, &engine_core::args![this]).ptr();
     let (found, last) = if !goal.is_null() {
         (true, goal)
     } else if allow_partial {
@@ -1192,7 +1227,7 @@ pub fn a_star_search_search(
         (false, Ptr::NULL)
     };
     if !last.is_null() {
-        fn_006a8290(e, this, last, nodes, links);
+        e.call(0x006a_8290, &engine_core::args![this, last, nodes, links]);
     }
     found
 }
@@ -1224,7 +1259,10 @@ pub fn a_star_search_get_or_create_a_star_node(
                 let current = e.mem.f32(candidate) as f64;
                 if (cost as f64) < current {
                     e.mem.set_u32(out.addr(), candidate);
-                    fn_006a8490(e, this.byte_add(0x1ff4).cast(), node);
+                    e.call(
+                        0x006a_8490,
+                        &engine_core::args![this.byte_add(0x1ff4).cast::<()>(), node],
+                    );
                     e.set(node, AStarNode::fCost, x87_quiet(cost));
                     return 1;
                 }
@@ -1236,7 +1274,9 @@ pub fn a_star_search_get_or_create_a_star_node(
             }
         }
     }
-    let node = fn_006a83a0(e, this.byte_add(0x4));
+    let node = e
+        .call(0x006a_83a0, &engine_core::args![this.byte_add(0x4)])
+        .ptr();
     e.mem.set_u32(out.addr(), node.addr());
     e.set(node, AStarNode::iKey, key);
     e.set(node, AStarNode::fCost, x87_quiet(cost));
@@ -1278,7 +1318,7 @@ pub fn fn_006a7fb0(
     this: Ptr<AStarSearchNavMesh>,
     flags: u32,
 ) -> Ptr<AStarSearchNavMesh> {
-    fn_006a7bc0(e, this);
+    e.call(0x006a_7bc0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1293,7 +1333,7 @@ pub fn bs_simple_array_nav_mesh_static_avoid_node_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_006a7f90(e, this);
+    e.call(0x006a_7f90, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1312,10 +1352,10 @@ pub fn bs_simple_array_nav_mesh_static_avoid_node_scalar_deleting_destructor(
 /// node goes back to the one before and the loop returns 0.
 pub fn fn_006a8010(e: &mut Engine, this: Ptr<AStarSearchNavMesh>) -> Ptr<AStarNode> {
     let queue: Ptr<AStarQueueNavMesh> = this.byte_add(0x1ff4).cast();
-    let connections = Ptr::new(e.mem.alloc(0x14));
-    fn_006a8530(e, connections);
+    let connections = Ptr::<()>::new(e.mem.alloc(0x14));
+    e.call(0x006a_8530, &engine_core::args![connections]);
     let mut previous = e.get(this, AStarSearchNavMesh::pLastSearchedNode);
-    let first = fn_006a8660(e, queue);
+    let first = e.call(0x006a_8660, &engine_core::args![queue]).ptr();
     e.set(this, AStarSearchNavMesh::pLastSearchedNode, first);
     let result = 'search: {
         if first.is_null() {
@@ -1343,14 +1383,14 @@ pub fn fn_006a8010(e: &mut Engine, this: Ptr<AStarSearchNavMesh>) -> Ptr<AStarNo
                     leaf::array_element(e, connections, index)
                 );
                 let connection: Ptr<AStarNode> = Ptr::new(e.mem.u32(slot));
-                fn_006a8490(e, queue, connection);
+                e.call(0x006a_8490, &engine_core::args![queue, connection]);
                 let current = e.get(this, last);
                 if e.get(current, AStarNode::pParentAStarNode) == connection {
                     break 'search Ptr::NULL;
                 }
                 let current = e.get(this, last);
                 e.set(connection, AStarNode::pParentAStarNode, current);
-                a_star_queue_add_node(e, queue, connection);
+                e.call(0x006a_83f0, &engine_core::args![queue, connection]);
                 let candidate = e.call(NODE_HEURISTIC, &args![connection]).f64();
                 let best = e.get(this, AStarSearchNavMesh::BestNodeSoFar);
                 let best_heuristic = e.call(NODE_HEURISTIC, &args![best]).f64();
@@ -1367,13 +1407,13 @@ pub fn fn_006a8010(e: &mut Engine, this: Ptr<AStarSearchNavMesh>) -> Ptr<AStarNo
                 }
             }
             previous = e.get(this, AStarSearchNavMesh::pLastSearchedNode);
-            let next = fn_006a8660(e, queue);
+            let next = e.call(0x006a_8660, &engine_core::args![queue]).ptr();
             e.set(this, AStarSearchNavMesh::pLastSearchedNode, next);
         }
         e.set(this, AStarSearchNavMesh::pLastSearchedNode, previous);
         Ptr::NULL
     };
-    fn_006a8600(e, connections);
+    e.call(0x006a_8600, &engine_core::args![connections]);
     e.mem.free(connections.addr());
     result
 }
@@ -1400,8 +1440,11 @@ pub fn fn_006a8290(
         count += 1;
         node = e.get(node, AStarNode::pParentAStarNode);
     }
-    fn_006a8750(e, nodes, count as u32, 1);
-    fn_006a8890(e, links, (count - 1) as u32, 1);
+    e.call(0x006a_8750, &engine_core::args![nodes, count as u32, 1u8]);
+    e.call(
+        0x006a_8890,
+        &engine_core::args![links, (count - 1) as u32, 1u8],
+    );
     let mut node = last;
     let mut index = count - 1;
     while !node.is_null() {
@@ -1440,7 +1483,8 @@ pub fn fn_006a83a0(e: &mut Engine, this: Ptr) -> Ptr<AStarNode> {
     if block == 0 {
         Ptr::NULL
     } else {
-        fn_006a8700(e, Ptr::new(block))
+        e.call(0x006a_8700, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     }
 }
 
@@ -1521,7 +1565,7 @@ pub fn fn_006a8500(e: &mut Engine, this: Ptr) {
 /// `BSSimpleArray` base, the thread's scrap heap at `+0x10`, then an empty
 /// initialisation.
 pub fn fn_006a8530(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_006a8a00(e, this);
+    e.call(0x006a_8a00, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), NODE_SCRAP_ARRAY_VTABLE);
     let manager = e.call(MEMORY_MANAGER, &[]).u32();
     let heap = e.call(GET_THREAD_SCRAP_HEAP, &args![manager]).u32();
@@ -1546,7 +1590,7 @@ pub fn bs_simple_array_a_star_node_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_006a85b0(e, this);
+    e.call(0x006a_85b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1559,7 +1603,7 @@ pub fn bs_simple_array_a_star_node_scalar_deleting_destructor(
 pub fn fn_006a8600(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NODE_SCRAP_ARRAY_VTABLE);
     e.call(ARRAY_CLEAR, &args![this, 1u32]);
-    fn_006a85b0(e, this);
+    e.call(0x006a_85b0, &engine_core::args![this]);
 }
 
 // Translated from 006a8660 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1693,7 +1737,7 @@ pub fn bs_scrap_array_a_star_node_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_006a8600(e, this);
+    e.call(0x006a_8600, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

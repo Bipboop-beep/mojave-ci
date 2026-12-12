@@ -17,7 +17,6 @@ use engine_core::{args, typed_call, Engine};
 const UPDATES_DISABLED: u32 = 0x011e_0e34;
 /// The game calendar, which `Calendar::GetHour` (`00867da0`, by address) is called on.
 const CALENDAR: u32 = 0x011d_e7b8;
-const GET_HOUR: u32 = 0x0086_7da0;
 /// The lock (`011f11a0`) the dispatch family's `0040fbf0` enters and `0040fba0` leaves around a
 /// process change.
 const PROCESS_LOCK: u32 = 0x011f_11a0;
@@ -46,7 +45,11 @@ fn process_of(e: &mut Engine, actor: u32) -> u32 {
 
 /// `Calendar::GetHour` (by address), as the exe stores it: a float.
 fn game_hour(e: &mut Engine) -> f32 {
-    e.call(GET_HOUR, &args![CALENDAR]).f32()
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_7da0,
+        crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+    )
 }
 
 // Typed from 007df1f0
@@ -79,7 +82,12 @@ fn unlock(e: &mut Engine) {
 fn new_actor_list(e: &mut Engine) -> u32 {
     let block = e.call(0x0040_1000, &args![8u32]).u32();
     if block != 0 {
-        e.call(0x0096_a2d0, &args![block]).u32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     }
@@ -161,7 +169,12 @@ fn run_actor_update(e: &mut Engine, actor: u32, process: u32, time: f32) {
         return;
     }
     e.vcall(actor, 0x25c, &args![x87_quiet_bits(time.to_bits())]);
-    if e.call(0x005a_c740, &args![]).bool() {
+    if (typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_c740,
+        crate::scripts::tesscript::script_get_process_scripts(e)
+    ) != 0)
+    {
         e.call(0x0056_5870, &args![actor]);
     }
     if actor != 0 {

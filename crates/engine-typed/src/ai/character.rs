@@ -82,9 +82,6 @@ const SPECTATOR_PACKAGE_CONSTRUCT: u32 = 0x009f_72f0;
 const NAME_TEXT: u32 = 0x0043_b1b0;
 const NAME_COPY: u32 = 0x0048_af40;
 const NAME_DESTRUCT: u32 = 0x0043_81b0;
-/// The save buffer's writer and the load buffer's reader.
-const BUFFER_WRITE: u32 = 0x0086_5e50;
-const BUFFER_READ: u32 = 0x0086_4980;
 /// The three animation globals the update makes its objects from.
 const ANIMATION_WORDS: [u32; 3] = [0x011c_6240, 0x011c_6244, 0x011c_6248];
 
@@ -531,7 +528,15 @@ pub fn request_package(e: &mut Engine, this: Ptr, package: Ptr) -> bool {
     if e.vcall(t, 0x448, &[]).bool() {
         return false;
     }
-    if !package.is_null() && e.call(0x0081_0fd0, &args![package]).i32() > 1 {
+    if !package.is_null()
+        && engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::magic::FAMILY,
+            0x0081_0fd0,
+            crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(package))
+        ))
+        .i32()
+            > 1
+    {
         return false;
     }
     if !state_allows_package(e, this) {
@@ -580,7 +585,11 @@ pub fn set_biped(e: &mut Engine, this: Ptr, biped: Ptr) {
             return;
         }
         if this.addr() == e.mem.u32(PLAYER) {
-            e.call(0x0041_8e00, &args![old, 1u32]);
+            typed_call!(
+                crate::garbage::FAMILY,
+                0x0041_8e00,
+                crate::garbage::collector::fn_00418e00(e, crate::word_as(old), 1u32)
+            );
         } else {
             e.call(0x0086_8560, &args![old]);
         }
@@ -894,17 +903,43 @@ pub fn save_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
         0x008a_af40,
         actor_save_buffer::save_game(e, this, word_as(buffer))
     );
-    e.call(
-        BUFFER_WRITE,
-        &args![buffer, field(this, TRESPASSING), 1u32, 0u32],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(field(this, TRESPASSING)),
+            1u32,
+            0u32
+        )
     );
-    e.call(BUFFER_WRITE, &args![buffer, field(this, GUARD), 1u32, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(field(this, GUARD)),
+            1u32,
+            0u32
+        )
+    );
 }
 
 /// A read of `size` bytes into a stack local that is then dropped.
 fn read_discarded(e: &mut Engine, buffer: Ptr, size: u32) {
     e.with_stack(size, |e, local| {
-        e.call(BUFFER_READ, &args![buffer, local, size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(local),
+                crate::word_as(size)
+            )
+        );
     });
 }
 
@@ -926,8 +961,26 @@ pub fn load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
         read_discarded(e, buffer, 1);
         read_discarded(e, buffer, 4);
     }
-    e.call(BUFFER_READ, &args![buffer, field(this, TRESPASSING), 1u32]);
-    e.call(BUFFER_READ, &args![buffer, field(this, GUARD), 1u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(field(this, TRESPASSING)),
+            1u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(field(this, GUARD)),
+            1u32
+        )
+    );
     if old_version(e, buffer) {
         read_discarded(e, buffer, 1);
         read_discarded(e, buffer, 4);
@@ -1347,7 +1400,15 @@ pub fn reset_3d(e: &mut Engine, this: Ptr) {
     }
     if typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {
         let queue = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-        e.call(0x0087_b5c0, &args![queue, this]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_b5c0,
+            crate::task_queue::interface::task_queue_interface_queue_character_reset_3d(
+                e,
+                crate::word_as(queue),
+                crate::word_as(this)
+            )
+        );
         return;
     }
     if this.addr() == e.mem.u32(PLAYER) {

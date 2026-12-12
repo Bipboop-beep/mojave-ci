@@ -17,27 +17,21 @@
 //! Havok threads: [`Threads::Both`] as the family. **Floats.** x87 loads and stores go
 //! through [`x87_quiet_bits`].
 
+use super::bhk_constraint::allocate_havok;
+use super::bhk_constraint::enter_scope;
+use super::bhk_constraint::leave_scope;
+use super::bhk_constraint::stream_transfer;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ret};
 
 use super::FAMILY;
 
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-/// `hkMemoryRouter` lookup (`00c85750`): its `+0x10` is the allocator.
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-/// `operator new` (`00aa13e0`, cdecl, size).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 /// The pooled allocator object at `011f6238` and its allocate `(size)` (`00aa3e40`) and
 /// release `(block)` (`00aa4060`) methods.
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_RELEASE: u32 = 0x00aa_4060;
-/// `hkArrayUtil::_reserve` (`00c908c0`, cdecl `(allocator, array, capacity, element size)`)
-/// and the grow-by-one helper (`00c90940`, cdecl `(allocator, array, element size)`).
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
-const ARRAY_GROW_ONE: u32 = 0x00c9_0940;
 /// `bhkStream::SwapHKArray` (`00cf0930`, cdecl `(cinfo, size, array)`).
 const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
 /// The base constructor the object constructor starts with (`00c87c30`).
@@ -73,7 +67,6 @@ const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 /// The string array's grow (`0096ad30`) and store (`0096ae90`).
 const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed).
 const VTABLE_SHAPE: u32 = 0x0103_0bf4;
 const VTABLE_SPHERE_REP_SHAPE: u32 = 0x0103_0b0c;
@@ -91,7 +84,7 @@ const CLASS_TEXT: u32 = 0x0126_86c4;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn increment_count(e: &mut Engine, counter: u32) {
+pub(super) fn increment_count(e: &mut Engine, counter: u32) {
     let value = e.global::<u32>(counter);
     e.set_global(counter, value.wrapping_add(1));
 }
@@ -132,8 +125,12 @@ fn child_object(e: &Engine, this: Ptr, index: u32) -> u32 {
 }
 
 /// The `hkArray` allocator: the memory router's allocator (`router + 0x10`).
-fn array_allocator(e: &mut Engine) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
+pub(super) fn array_allocator(e: &mut Engine) -> u32 {
+    let router = typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     e.mem.u32(router + 0x10)
 }
 
@@ -157,52 +154,23 @@ fn reserve_array(e: &mut Engine, allocator: u32, array: u32, wanted: u32) {
         } else {
             wanted as i32
         };
-        e.call(ARRAY_RESERVE, &args![allocator, array, grow_to, 4u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_08c0,
+            crate::havok::world::reserve(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(array),
+                crate::word_as(grow_to),
+                crate::word_as(4u32)
+            )
+        );
     }
-}
-
-/// A transfer through a stream's reader or writer object: the cdecl function pointer in the
-/// object's `slot` (`+8` reads, `+0xC` writes) is called as `(object, buffer, size, &size, 1)`,
-/// and its result is added to the object's byte count at `+4`.
-fn stream_transfer(e: &mut Engine, object: u32, slot: u32, buffer: u32, size: u32) {
-    let function = e.mem.u32(object + slot);
-    let done = e.with_stack(4, |e, size_word| {
-        e.mem.set_u32(size_word.addr(), size);
-        e.call(function, &args![object, buffer, size, size_word, 1u32])
-            .u32()
-    });
-    let count = e.mem.u32(object + 4);
-    e.mem.set_u32(object + 4, count.wrapping_add(done));
-}
-
-/// Raises the per-thread allocation word to 0x10 and answers the old value.
-fn enter_scope(e: &mut Engine) -> u32 {
-    let word = e.tls() + SCOPE_WORD;
-    let old = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    old
-}
-
-/// Puts the per-thread allocation word back.
-fn leave_scope(e: &mut Engine, old: u32) {
-    let word = e.tls() + SCOPE_WORD;
-    e.mem.set_u32(word, old);
-}
-
-/// Allocates `size` bytes from the current Havok allocator (router `+0x10`, slot `+4`) and
-/// stores the size in the 16-bit word at block `+4`.
-#[allow(clippy::cast_possible_truncation)] // The exe stores the size's low 16 bits.
-fn allocate_havok(e: &mut Engine, size: u32) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![size]).u32();
-    e.mem.set_u16(block + 4, size as u16);
-    block
 }
 
 /// Appends `text` to the viewer-string list: grows it by its grow-by when the count (`+0xA`)
 /// has reached the capacity (`+8`), then stores at the count's index.
-fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
+pub(super) fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     let index = u32::from(e.mem.u16(list + 0xa));
     let capacity = u32::from(e.mem.u16(list + 8));
     if index >= capacity {
@@ -211,14 +179,20 @@ fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     }
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), text);
-        e.call(STRINGS_SET_AT, &args![list, index, value]);
+        typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(list),
+                crate::word_as(index),
+                crate::word_as(value)
+            )
+        );
     });
 }
 
 // Typed from 00cc7d80
-/// `bhkListShape::QCinfoSize` (engine map name, taken from a vtable shared by identical
-/// code): takes no arguments and answers 0x1C, the size of the construction info this class
-/// builds.
 pub fn fn_00cc7d80(_e: &mut Engine) -> u32 {
     0x1c
 }
@@ -323,23 +297,28 @@ pub fn bhk_convex_list_shape_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const SIZED_DELETE: u32 = 0x00aa_1460;
     typed_call!(
         FAMILY,
         0x00cc_f740,
         bhk_convex_list_shape_destructor(e, this)
     );
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x14u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x14u32)
+        );
     }
     this
 }
 
 // Typed from 00ccf890
-/// Allocates a 0x14-byte block (`operator new`, `00aa13e0`) and constructs a
-/// `bhkConvexListShape` in it (`00ccf7c0`); 0 when the allocation fails.
 pub fn fn_00ccf890(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -478,7 +457,11 @@ pub fn bhk_convex_list_shape_q_sub_material(e: &mut Engine, this: Ptr, index: u3
 pub fn bhk_convex_list_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let old = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     let clone = if block != 0 {
         typed_call!(FAMILY, 0x00cc_f7c0, fn_00ccf7c0(e, Ptr::new(block)))
     } else {
@@ -694,7 +677,16 @@ pub fn bhk_convex_list_shape_link_object(e: &mut Engine, this: Ptr, stream: u32)
             let allocator = array_allocator(e);
             let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
             if e.mem.u32(array + 4) == capacity {
-                e.call(ARRAY_GROW_ONE, &args![allocator, array, 4u32]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_0940,
+                    crate::havok::world::reserve_more(
+                        e,
+                        crate::word_as(allocator),
+                        crate::word_as(array),
+                        crate::word_as(4u32)
+                    )
+                );
             }
             let size = e.mem.u32(array + 4);
             let data = e.mem.u32(array);

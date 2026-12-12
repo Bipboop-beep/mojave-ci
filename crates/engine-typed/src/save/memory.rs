@@ -12,20 +12,13 @@ use engine_core::{args, typed_call, Engine};
 
 /// `GarbageCollector::ClearAll`.
 const GARBAGE_COLLECTOR_CLEAR_ALL: u32 = 0x0086_8d70;
-/// `00450b80` (cdecl, one word) and `00b5fd60` (thiscall) on its object.
-const TES_OBJECT_GET: u32 = 0x0045_0b80;
-const SHADER_FREE: u32 = 0x00b5_fd60;
 /// `00c459d0` (cdecl, one word).
 const MAIN_FREE: u32 = 0x00c4_59d0;
-/// The two face generation frees (no arguments).
-const FACEGEN_FREE_FIRST: u32 = 0x0065_1e30;
-const FACEGEN_FREE_SECOND: u32 = 0x0065_1f40;
 /// The model loader pointer and its free.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_LOADER_FREE: u32 = 0x0044_8620;
 /// The `TES` pointer and its texture clean-up.
 const TES: u32 = 0x011d_ea10;
-const TES_CLEAN_UP_UNUSED_TEXTURES: u32 = 0x0045_2490;
 
 // Typed from 00878250
 /// `MemoryLevelManager::FreeReleasedObjects` (Xbox PDB): clears the garbage collector, frees the
@@ -34,17 +27,37 @@ const TES_CLEAN_UP_UNUSED_TEXTURES: u32 = 0x0045_2490;
 pub fn memory_level_manager_free_released_objects(e: &mut Engine, face_gen: u8) {
     engine_core::draw_thread::finish_at(e, 0x0087_8250);
     e.call(GARBAGE_COLLECTOR_CLEAR_ALL, &args![1u32]);
-    let object = e.call(TES_OBJECT_GET, &args![0u32]).u32();
-    e.call(SHADER_FREE, &args![object]);
+    let object = typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_0b80,
+        crate::multibound::getters::shadow_scene_node(e, 0u32)
+    );
+    typed_call!(
+        crate::lights::FAMILY,
+        0x00b5_fd60,
+        crate::lights::queue::drain(e, crate::word_as(object))
+    );
     e.call(MAIN_FREE, &args![0u32]);
     if face_gen != 0 {
-        e.call(FACEGEN_FREE_FIRST, &[]);
-        e.call(FACEGEN_FREE_SECOND, &[]);
+        typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_1e30,
+            crate::facegen::manager::update_model_map(e)
+        );
+        typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_1f40,
+            crate::facegen::manager::walk_models(e)
+        );
     }
     let loader = e.mem.u32(MODEL_LOADER);
     e.call(MODEL_LOADER_FREE, &args![loader, 1u32]);
     let tes = e.mem.u32(TES);
-    e.call(TES_CLEAN_UP_UNUSED_TEXTURES, &args![tes, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_2490,
+        crate::cell_refs::tes::tes_clean_up_unused_textures(e, crate::word_as(tes), 0u8)
+    );
 }
 
 /// `IMemoryManagerFile`'s vtable.
@@ -54,15 +67,8 @@ const MEMORY_MANAGER_FILE_VTABLE: u32 = 0x0108_3ae8;
 /// `MemoryManagerFile::File`: the `BSSystemFile` at +4.
 const FILE: u32 = 4;
 
-/// `operator delete` (cdecl: block).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `00b00950` (thiscall on `File`): the embedded file's destructor.
 const FILE_DESTRUCTOR: u32 = 0x00b0_0950;
-/// `BSSystemFile::DoRead`, `DoWrite`, `DoGetSize` and `DoSeek`.
-const DO_READ: u32 = 0x0085_26d0;
-const DO_WRITE: u32 = 0x0085_6350;
-const DO_GET_SIZE: u32 = 0x0065_c290;
-const DO_SEEK: u32 = 0x0087_85e0;
 
 // Typed from 00878430
 /// The `IMemoryManagerFile` destructor's body: stores its vtable, answers `this`.
@@ -81,7 +87,11 @@ pub fn i_memory_manager_file_scalar_deleting_destructor(
 ) -> Ptr {
     typed_call!(FAMILY, 0x0087_8430, fn_00878430(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -96,7 +106,11 @@ pub fn memory_manager_file_scalar_deleting_destructor(
 ) -> Ptr {
     typed_call!(FAMILY, 0x0087_84d0, fn_008784d0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -121,9 +135,17 @@ pub fn fn_008784d0(e: &mut Engine, this: Ptr) {
 /// `MemoryManagerFile::Read` (Xbox PDB): `File.DoRead(buffer, size)`, the low word of the count.
 pub fn memory_manager_file_read(e: &mut Engine, this: Ptr, buffer: u32, size: u32) -> u32 {
     e.with_stack(8, |e, count| {
-        e.call(
-            DO_READ,
-            &args![this.addr().wrapping_add(FILE), buffer, size, 0u32, count],
+        typed_call!(
+            crate::archives::FAMILY,
+            0x0085_26d0,
+            crate::archives::search_paths::system_file_do_read(
+                e,
+                crate::word_as(this.addr().wrapping_add(FILE)),
+                crate::word_as(buffer),
+                crate::word_as(size),
+                0u32,
+                crate::word_as(count)
+            )
         );
         e.mem.u32(count.addr())
     })
@@ -134,9 +156,17 @@ pub fn memory_manager_file_read(e: &mut Engine, this: Ptr, buffer: u32, size: u3
 /// count.
 pub fn memory_manager_file_write(e: &mut Engine, this: Ptr, buffer: u32, size: u32) -> u32 {
     e.with_stack(8, |e, count| {
-        e.call(
-            DO_WRITE,
-            &args![this.addr().wrapping_add(FILE), buffer, size, 0u32, count],
+        typed_call!(
+            crate::archives::FAMILY,
+            0x0085_6350,
+            crate::archives::search_paths::system_file_do_write(
+                e,
+                crate::word_as(this.addr().wrapping_add(FILE)),
+                crate::word_as(buffer),
+                crate::word_as(size),
+                0u32,
+                crate::word_as(count)
+            )
         );
         e.mem.u32(count.addr())
     })
@@ -146,7 +176,15 @@ pub fn memory_manager_file_write(e: &mut Engine, this: Ptr, buffer: u32, size: u
 /// `MemoryManagerFile::Size` (Xbox PDB): the low word of `File.DoGetSize`'s size.
 pub fn memory_manager_file_size(e: &mut Engine, this: Ptr) -> u32 {
     e.with_stack(8, |e, size| {
-        e.call(DO_GET_SIZE, &args![this.addr().wrapping_add(FILE), size]);
+        typed_call!(
+            crate::archives::FAMILY,
+            0x0065_c290,
+            crate::archives::search_paths::system_file_do_get_size(
+                e,
+                crate::word_as(this.addr().wrapping_add(FILE)),
+                crate::word_as(size)
+            )
+        );
         e.mem.u32(size.addr())
     })
 }
@@ -157,17 +195,18 @@ pub fn memory_manager_file_size(e: &mut Engine, this: Ptr) -> u32 {
 pub fn memory_manager_file_seek(e: &mut Engine, this: Ptr, offset: i32) -> u32 {
     let high = (offset >> 31) as u32;
     e.with_stack(8, |e, position| {
-        e.call(
-            DO_SEEK,
-            &args![
-                this.addr().wrapping_add(FILE),
+        typed_call!(
+            crate::archives::FAMILY,
+            0x0087_85e0,
+            crate::archives::search_paths::system_file_do_seek(
+                e,
+                crate::word_as(this.addr().wrapping_add(FILE)),
                 offset as u32,
-                high,
+                crate::word_as(high),
                 0u32,
-                position
-            ],
+                crate::word_as(position)
+            )
         )
-        .u32()
     })
 }
 

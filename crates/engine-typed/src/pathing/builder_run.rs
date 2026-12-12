@@ -10,7 +10,6 @@ use super::FAMILY;
 /// Callees.
 const NODE_LOCATION: u32 = 0x0071_7e50;
 const CELL_TEST: u32 = 0x0045_0ff0;
-const SOLUTION_VIRTUAL_NODE_COUNT: u32 = 0x005a_4320;
 
 /// The `PathBuilder`'s `pSolution` offset (Xbox PDB).
 const P_SOLUTION: u32 = 0x04;
@@ -56,7 +55,11 @@ pub fn find_virtual_node_run(e: &mut Engine, this: Ptr, index: i32, first: u32, 
     e.mem.set_i32(first, index);
     e.mem.set_i32(last, e.mem.i32(first).wrapping_add(1));
     loop {
-        let count = e.call(SOLUTION_VIRTUAL_NODE_COUNT, &args![sol]).u32() as i32;
+        let count = typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_4320,
+            crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(sol))
+        ) as i32;
         if e.mem.i32(last) >= count {
             break;
         }

@@ -230,7 +230,11 @@ pub fn build_detailed_path(
                 0x0044_1110,
                 super::location::world_space(e, Ptr::<PathingLocation>::new(sol))
             );
-            let count = e.call(0x005a_4320, &args![sol]).u32();
+            let count = typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_4320,
+                crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(sol))
+            );
             if last_loaded == count.wrapping_sub(1) {
                 let count = e.call(SOLUTION_CURRENT_NODE_COUNT, &args![sol]).u32();
                 let near = e
@@ -605,7 +609,11 @@ pub fn segment_end_location(
     with_frame(e, 0xd0, |e, f| {
         let sol = solution(e, this);
         let node = virtual_node(e, sol, index as u32);
-        let count = e.call(0x005a_4320, &args![sol]).u32();
+        let count = typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_4320,
+            crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(sol))
+        );
         if index != count.wrapping_sub(1) as i32 {
             let next = virtual_node(e, sol, index.wrapping_add(1) as u32);
             let last_loaded = typed_call!(

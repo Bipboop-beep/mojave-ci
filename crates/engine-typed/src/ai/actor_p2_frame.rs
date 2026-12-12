@@ -69,20 +69,12 @@ const PROCESS_SLOT_LEVEL_STATE: u32 = 0x610;
 const DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 const REFERENCE_DISABLE: u32 = 0x0057_4400;
 const DELETE_TEST: u32 = 0x008c_51f0;
-const SAVE_LOAD_UNLOAD_FORM: u32 = 0x0084_9730;
 const MANAGER: u32 = 0x011d_e45c;
 const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 
-/// `ResetLoadedAnimations`' callees: the task queue's reset, the reference's animation setter, the
-/// item's animation group index and the group table, the animation's constructor and size, the KF
-/// file list, the animation's init, the log (overridable) and its format, the KF files test, the
-/// model's path, the string copy and the last-character search, the model's folder object and the
-/// special animations' add.
-const QUEUE_RESET_LOADED_ANIMS: u32 = 0x0087_b850;
 const SET_ANIMATION: u32 = 0x0057_2e50;
 const ITEM_GROUP_INDEX: u32 = 0x0044_6390;
 const KF_GROUP_TABLE: u32 = 0x0118_a838;
-const ANIMATION_CONSTRUCTOR: u32 = 0x0048_f810;
 const ANIMATION_SIZE: u32 = 0x13c;
 const INIT_ANIMATION: u32 = 0x0048_ffd0;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
@@ -91,12 +83,10 @@ const HAS_KF_FILES: u32 = 0x0047_fd90;
 const GET_MODEL: u32 = 0x0057_15d0;
 const STRING_FIND_LAST: u32 = 0x0040_ab30;
 const FOLDER_OF: u32 = 0x0071_7e50;
-const ADD_SPECIAL_ANIMATIONS: u32 = 0x0049_0330;
 
 /// The ragdoll step's callees: the controller's ragdoll animation and the controller's test; and
 /// the pick count override's byte.
 const DO_RAGDOLL_ANIM: u32 = 0x00c7_d630;
-const RAGDOLL_TEST: u32 = 0x0049_55a0;
 const PICK_COUNT_OVERRIDE: u32 = 0x0126_77a3;
 
 /// `UpdateActor3DPosition`'s callees: the skip of the position's set, the heading rotation, the
@@ -240,7 +230,16 @@ pub fn change_process_level(e: &mut Engine, this: Ptr) -> bool {
             base_process::false_1(e, Ptr::new(manager), actor)
         );
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(SAVE_LOAD_UNLOAD_FORM, &args![save_load, this, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_9730,
+            crate::save::game::bgssaveloadgame_unload_form(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(this),
+                false
+            )
+        );
     }
     destroy(e, actor);
     false
@@ -274,7 +273,15 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
     }
     if typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {
         let queue = typed_call!(FAMILY, 0x0045_37b0, actor_update::current_object(e));
-        e.call(QUEUE_RESET_LOADED_ANIMS, &args![queue, this]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_b850,
+            crate::task_queue::interface::task_queue_interface_queue_actor_reset_loaded_anims(
+                e,
+                crate::word_as(queue),
+                crate::word_as(this)
+            )
+        );
         return;
     }
     e.call(SET_ANIMATION, &args![this, 0u32]);
@@ -310,7 +317,12 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
     )
     .addr();
     let animation = if raw != 0 {
-        e.call(ANIMATION_CONSTRUCTOR, &args![raw]).u32()
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f810,
+            crate::animation::anim_object::animation_construct(e, crate::word_as(raw))
+        )
+        .addr()
     } else {
         0
     };
@@ -365,9 +377,15 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
             if slash != 0 {
                 e.mem.set_u8(slash, 0);
                 let folder = e.call(FOLDER_OF, &args![files]).u32();
-                e.call(
-                    ADD_SPECIAL_ANIMATIONS,
-                    &args![new_animation, folder, buffer],
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_0330,
+                    crate::animation::anim_object::add_special_animations(
+                        e,
+                        crate::word_as(new_animation),
+                        crate::word_as(folder),
+                        crate::word_as(buffer)
+                    )
                 );
             }
         });
@@ -428,7 +446,12 @@ pub fn ragdoll_face_step(e: &mut Engine, this: Ptr, _unused: u32) {
         }
     }
     let controller = e.mem.u32(actor.wrapping_add(RAGDOLL_CONTROLLER));
-    if !e.call(RAGDOLL_TEST, &args![controller]).bool() {
+    if !(typed_call!(
+        crate::animation::FAMILY,
+        0x0049_55a0,
+        crate::animation::anim_object::ragdoll_byte(e, crate::word_as(controller))
+    ) != 0)
+    {
         let controller = Ptr::new(e.mem.u32(actor.wrapping_add(RAGDOLL_CONTROLLER)));
         typed_call!(FAMILY, 0x0088_8aa0, clear_ragdoll_float(e, controller));
     }

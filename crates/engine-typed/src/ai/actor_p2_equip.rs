@@ -110,7 +110,6 @@ const INVENTORY_CHANGES_OF: u32 = 0x004b_f220;
 const BIPED_MODEL_OF: u32 = 0x0048_0db0;
 const FORM_HEALTH: u32 = 0x0048_73d0;
 const FORM_FLAG_TEST: u32 = 0x004c_0bf0;
-const PLAYER_EQUIP_STEP: u32 = 0x0096_27f0;
 const PLAYER_AMMO_SWAP_HELPER: u32 = 0x0094_62c0;
 const ITEM_GROUP_INDEX: u32 = 0x0044_6390;
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
@@ -140,11 +139,9 @@ const FURNITURE_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const SET_MARKER_USED: u32 = 0x0056_8020;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
 const FURNITURE_MARKER_HEIGHT: u32 = 0x0050_99c0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
 const PLAYER_REMOVE_QUEUED_ENCHANTMENT: u32 = 0x0095_eb10;
 const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
 const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
@@ -565,7 +562,11 @@ pub fn equip_object(
                 action_flag_pending = false;
             }
             if is_player {
-                e.call(PLAYER_EQUIP_STEP, &args![player]);
+                typed_call!(
+                    FAMILY,
+                    0x0096_27f0,
+                    super::playercharacter_p3::fn_009627f0(e, crate::word_as(player))
+                );
                 e.call(PLAYER_AMMO_SWAP_HELPER, &args![player, 0u32, 1u32]);
             }
             e.vcall(actor, 0x3c4, &[]);
@@ -594,7 +595,11 @@ pub fn equip_object(
             let words = worn_words(actor, form, count, list, flag_b);
             let answer = e.site(0x0088_cb97, &words);
             add_worn_item_unless(e, answer, words);
-            e.call(PLAYER_EQUIP_STEP, &args![player]);
+            typed_call!(
+                FAMILY,
+                0x0096_27f0,
+                super::playercharacter_p3::fn_009627f0(e, crate::word_as(player))
+            );
             e.vcall(actor, 0x3c4, &[]);
         }
         ARMOR => {
@@ -895,14 +900,32 @@ pub fn put_in_chair_bed_quick(
         let controller = typed_call!(FAMILY, 0x0093_06d0, mobile_object::char_controller(e, this));
         e.call(CONTROLLER_SET_POSITION, &args![controller, at]);
         let animation = e.vcall(actor, 0x1e4, &[]).u32();
-        e.call(ANIMATION_CLEAR_GROUP, &args![animation, 0x14u32, 0.0f32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_6080,
+            crate::animation::anim_object::clear_group(
+                e,
+                crate::word_as(animation),
+                crate::word_as(0x14u32),
+                0.0f32
+            )
+        );
         if is_player {
             let animation = typed_call!(
                 game_update::FAMILY,
                 0x0095_0a60,
                 game_update::player_steps::animation(e, player, 1)
             );
-            e.call(ANIMATION_CLEAR_GROUP, &args![animation, 0x14u32, 0.0f32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_6080,
+                crate::animation::anim_object::clear_group(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(0x14u32),
+                    0.0f32
+                )
+            );
         }
         let marker_number = e.call(MARKER_NUMBER, &args![at]).u32();
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
@@ -996,7 +1019,16 @@ pub fn get_out_of_furniture_quick(e: &mut Engine, this: Ptr) {
                 0x0049_74a0,
                 crate::animation::idle_save::skip_next_blend(e, crate::word_as(animation))
             );
-            e.call(ANIMATION_CLEAR_GROUP, &args![animation, 0x14u32, 0.0f32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_6080,
+                crate::animation::anim_object::clear_group(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(0x14u32),
+                    0.0f32
+                )
+            );
         } else {
             typed_call!(
                 crate::animation::FAMILY,
@@ -1029,9 +1061,15 @@ pub fn get_out_of_furniture_quick(e: &mut Engine, this: Ptr) {
                 0x0095_0a60,
                 game_update::player_steps::animation(e, player, 1)
             );
-            e.call(
-                ANIMATION_CLEAR_GROUP,
-                &args![player_animation, 0x14u32, 0.0f32],
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_6080,
+                crate::animation::anim_object::clear_group(
+                    e,
+                    crate::word_as(player_animation),
+                    crate::word_as(0x14u32),
+                    0.0f32
+                )
             );
         } else if typed_call!(
             animation::FAMILY,
@@ -1039,15 +1077,17 @@ pub fn get_out_of_furniture_quick(e: &mut Engine, this: Ptr) {
             animation::anim_group::type_of(e, group)
         ) == 0
         {
-            e.call(
-                ANIMATION_PLAY_GROUP,
-                &args![
-                    animation,
-                    u32::from(group),
-                    1u32,
-                    0xffff_ffffu32,
-                    0xffff_ffffu32
-                ],
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_4740,
+                crate::animation::anim_object::play_group(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(u32::from(group)),
+                    crate::word_as(1u32),
+                    crate::word_as(0xffff_ffffu32),
+                    crate::word_as(0xffff_ffffu32)
+                )
             );
         }
         let process = process_of(e, actor);

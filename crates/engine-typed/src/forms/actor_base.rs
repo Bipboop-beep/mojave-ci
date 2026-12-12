@@ -83,8 +83,6 @@ const BGS_SAVE_LOAD_GAME: u32 = 0x011d_df38;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const CREATED_IDS: u32 = 0xff00_0000;
 const SAVE_LOAD_IS_CHANGED: u32 = 0x0084_a620;
-const SAVE_LOAD_IS_FORM_CHANGED: u32 = 0x0084_a740;
-const SAVE_LOAD_GET_CHANGE: u32 = 0x0084_a6d0;
 /// `BGSSaveLoadGame`'s flags (+0x244) and its bit 2.
 const SAVE_LOAD_FLAGS: u32 = 0x244;
 /// `TESSaveLoadGame`: its buffer position, current save and load entries and version byte.
@@ -118,8 +116,6 @@ const TEXT_OVERRUN_PLAIN: u32 = 0x0101_54a0;
 const TEXT_UNDERRUN_PLAIN: u32 = 0x0101_5440;
 const EMPTY_STRING: u32 = 0x0101_1584;
 const SET_NAME: u32 = 0x0048_9100;
-const SAVE_STRING: u32 = 0x0086_5e70;
-const LOAD_STRING: u32 = 0x0086_49a0;
 const NAME_BUFFER_SIZE: u32 = 0x104;
 /// The components' save functions the actor base's call by address.
 const SPELLS_SAVE_TO_BUFFER: u32 = 0x0048_e040;
@@ -127,8 +123,6 @@ const SPELLS_LOAD_FROM_BUFFER: u32 = 0x0048_e140;
 const SPELLS_SAVE_SIZE: u32 = 0x0048_d8f0;
 const SPELLS_SAVE_GAME: u32 = 0x0048_da20;
 const SPELLS_LOAD_GAME: u32 = 0x0048_dca0;
-/// `GetDesirability`'s casts and callees.
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_AMMO: u32 = 0x0118_40c4;
 const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
@@ -450,9 +444,11 @@ pub fn remove_change(e: &mut Engine, this: u32, flags: u32) {
     let id = e.mem.u32(at(this, 0xc));
     if id >= CREATED_IDS {
         let save_load = e.mem.u32(BGS_SAVE_LOAD_GAME);
-        if e.call(SAVE_LOAD_IS_FORM_CHANGED, &args![save_load, this])
-            .bool()
-        {
+        if typed_call!(
+            crate::save::FAMILY,
+            0x0084_a740,
+            crate::save::game::fn_0084a740(e, crate::word_as(save_load), crate::word_as(this))
+        ) {
             let change = at(this, ACTOR_BASE_DATA + DATA_CHANGE_FLAGS);
             let value = e.mem.u32(change);
             e.mem.set_u32(change, !flags & value);
@@ -558,12 +554,12 @@ pub fn set_actor_value(e: &mut Engine, this: u32, code: u32, value: u32) {
 }
 
 /// `form` as `target` (the RTTI cast from `TESForm`), or 0.
-fn cast_form(e: &mut Engine, form: u32, target: u32) -> u32 {
-    e.call(
-        DYNAMIC_CAST,
-        &args![form, 0u32, TYPE_TES_FORM, target, 0u32],
+pub(super) fn cast_form(e: &mut Engine, form: u32, target: u32) -> u32 {
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(e, form, 0, TYPE_TES_FORM, target, 0)
     )
-    .u32()
 }
 
 /// A double result stored as the `f32` the exe stores.
@@ -654,8 +650,16 @@ pub fn should_run_init_default_worn(e: &mut Engine, _this: u32, reference: u32) 
         return true;
     };
     let save_load = e.mem.u32(BGS_SAVE_LOAD_GAME);
-    !e.call(SAVE_LOAD_GET_CHANGE, &args![save_load, reference, flags])
-        .bool()
+    !typed_call!(
+        crate::save::FAMILY,
+        0x0084_a6d0,
+        crate::save::game::bgssaveloadgame_get_change(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(reference),
+            crate::word_as(flags)
+        )
+    )
 }
 
 // Typed from 005f1f30
@@ -682,7 +686,16 @@ pub fn save_to_buffer(e: &mut Engine, this: u32, buffer: u32) {
     );
     if buffer_has_name(e, buffer) {
         let text = name_text(e, this);
-        e.call(SAVE_STRING, &args![buffer, text, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e70,
+            crate::save::savegame_buffer::save_string(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(text),
+                0u32
+            )
+        );
     }
 }
 
@@ -1037,7 +1050,15 @@ pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: u32) {
     e.with_stack(0x118, |e, frame| {
         if buffer_has_name(e, buffer) {
             let name = frame.addr() + 8;
-            e.call(LOAD_STRING, &args![buffer, name]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_49a0,
+                crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(name)
+                )
+            );
             e.call(SET_NAME, &args![at(this, FULL_NAME), name]);
         }
     });

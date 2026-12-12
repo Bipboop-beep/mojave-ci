@@ -443,7 +443,6 @@ const TRIANGLE_ELEMENT_POINT: u32 = 0x006a_6eb0;
 const TES_SINGLETON: u32 = 0x011d_ea10;
 const REQUEST_RADIUS: u32 = 0x0069_ef80;
 const REQUEST_OBSTACLES: u32 = 0x0069_e390;
-const REQUEST_BYTE_A2: u32 = 0x006a_7980;
 const REQUEST_FIELD_34: u32 = 0x006a_9540;
 const BYTE_26_BIT_1: u32 = 0x006a_9520;
 const SUM_OF_TWO: u32 = 0x0069_f900;
@@ -1122,7 +1121,12 @@ pub fn build_povs(e: &mut Engine, this: Ptr) {
     e.call(AVOID_POVS, &args![this]);
     e.call(SIDE_POVS, &args![this]);
     let request = e.mem.u32(s + REQUEST);
-    if !e.call(REQUEST_BYTE_A2, &args![request]).bool() {
+    if !(typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7980,
+        crate::pathing::navmesh_search::try_curved_path(e, crate::word_as(request))
+    ) != 0)
+    {
         return;
     }
     with_frame(e, 0xe8, |e, l| {
@@ -1491,10 +1495,8 @@ const COS: u32 = 0x004e_4470;
 const SIN: u32 = 0x004e_44b0;
 const LENGTH_2D: u32 = 0x0058_9850;
 const CLAMP: u32 = 0x0053_30e0;
-const LENGTH_3D: u32 = 0x0045_7910;
 const ROOT: u32 = 0x0040_19b0;
 const NEGATE: u32 = 0x004a_0bd0;
-const POINT_SUB_INTO: u32 = 0x0045_78c0;
 const LINK_ARRAY_APPEND: u32 = 0x006b_3660;
 /// The A* node scrap array's base destructor (`006b42a0`), called by address by `006b42c0` and
 /// `006b42f0`.
@@ -2071,7 +2073,11 @@ fn start_inside_target(e: &mut Engine, l: Frame, target: u32) {
     if !keep_height {
         e.mem.set_f32(l.at(0x78), 0.0);
     }
-    let length = e.call(LENGTH_3D, &args![l.at(0x80)]).f64() as f32;
+    let length = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_7910,
+        crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(l.at(0x80)))
+    )) as f32;
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0x8c)));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0x98)));
     let r = e.mem.f32(target + POV_RADIUS);
@@ -2623,7 +2629,15 @@ pub fn link_to_goal(e: &mut Engine, this: Ptr) -> bool {
         let walker = request_radius(e, s);
         let twice = (walker + walker) as f32;
         scale_assign(e, l.at(0xf0), twice);
-        e.call(POINT_SUB_INTO, &args![l.at(0x60), l.at(0xf0)]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_78c0,
+            crate::cell_refs::tes::fn_004578c0(
+                e,
+                crate::word_as(l.at(0x60)),
+                crate::word_as(l.at(0xf0))
+            )
+        );
         e.call(0x006b_1d80, &args![l.at(0x48)]);
         e.call(LOCATION_COPY, &args![l.at(0x38), l.at(0x98)]);
         e.call(LOCATION_COPY, &args![l.at(0x20), l.at(0x6c)]);
@@ -3451,7 +3465,6 @@ const LINK_PREPARE: u32 = 0x006a_2630;
 const DROP_ELEMENTS: u32 = 0x0072_ba80;
 const MOVE_LINKS: u32 = 0x004a_9b50;
 const RELEASE_BUFFER: u32 = 0x006a_8500;
-const SET_SIZE_NODES: u32 = 0x006a_8890;
 const NODE_DATA_SLOT: u32 = 0x006a_1440;
 const LINK_PART_COPY: u32 = 0x0069_85f0;
 const EDGE_VERT_ARRAY_DTOR_BODY: u32 = 0x006b_3710;
@@ -3846,7 +3859,16 @@ pub fn build_path(e: &mut Engine, _this: Ptr, node: Ptr, nodes: Ptr, links: Ptr)
         count = count.wrapping_add(1);
         at = Ptr::new(e.mem.u32(at.addr() + NODE_PARENT));
     }
-    e.call(SET_SIZE_NODES, &args![nodes, count, 1u32]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_8890,
+        crate::pathing::navmesh_search::link_array_set_size(
+            e,
+            crate::word_as(nodes),
+            crate::word_as(count),
+            1u8
+        )
+    );
     e.call(LINK_SET_SIZE, &args![links, count.wrapping_sub(1), 1u32]);
     let mut at = node;
     let mut index = count.wrapping_sub(1);

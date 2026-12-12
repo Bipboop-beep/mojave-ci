@@ -60,64 +60,26 @@ const TASK_QUEUE: u32 = 0x0120_2d98;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
-const LIST_CLEAR: u32 = 0x0047_0470;
-const LIST_DESTRUCTOR: u32 = 0x0046_ffb0;
-const LIST_CONSTRUCTOR: u32 = 0x0096_a2d0;
 /// The float list's clear and destructor bodies (`008373d0` builds one).
 const FLOAT_LIST_CLEAR: u32 = 0x0083_7410;
 const FLOAT_LIST_DESTRUCTOR: u32 = 0x0083_73f0;
-/// `operator new` and `operator delete` (cdecl).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// The deleting destructor of a `Conversation` (`this`, flags).
-const CONVERSATION_DELETE: u32 = 0x0079_8450;
-/// `Conversation::Conversation_ov2` (`this`, two references, topic).
-const CONVERSATION_CONSTRUCT: u32 = 0x0083_b850;
 /// `TESTopic::GetTopic` (cdecl: kind, word).
 const GET_TOPIC: u32 = 0x0061_a2d0;
-/// `BSSoundHandle` constructor, `Stop`, `Release`, `Play` and destructor.
-const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_DESTRUCTOR: u32 = 0x0048_3710;
-/// A form's type byte.
-const FORM_TYPE: u32 = 0x0040_1170;
 /// The talking activator's radio station form (`this` = base form).
 const RADIO_STATION_FORM: u32 = 0x004f_d3c0;
 /// `BGSTalkingActivator::GetRadioStationsInRangeOfRef` (cdecl: reference,
 /// reference list, float list).
 const STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
-/// A word of a station reference (`this` only).
-const REFERENCE_RADIO_WORD: u32 = 0x0056_b210;
-/// `Script::IsPendingEnabledReference` (cdecl, one word).
-const PENDING_ENABLED: u32 = 0x005a_a680;
-/// `BSAudio::QInstance` and the audio time (`this` = the audio).
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const AUDIO_TIME: u32 = 0x0063_d040;
 /// A random number in a range (cdecl: low, high).
 const RANDOM_RANGE: u32 = 0x0094_4460;
-/// The time of the timer object (`this` = timer).
-const TIMER_TIME: u32 = 0x0082_5c00;
 /// A setting's value address (`ECX` = the setting).
 const SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
-const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
-/// `Interface::GetLoadingMenuVisible` (no arguments).
-const LOADING_MENU_VISIBLE: u32 = 0x0070_5e80;
-/// The player's object and its test of the update (`008d6f30`, `00425fd0`).
-const PLAYER_OBJECT: u32 = 0x008d_6f30;
-const PLAYER_OBJECT_TEST: u32 = 0x0042_5fd0;
 /// `TESDataHandler::GetSound_ov2` (`this`, editor id).
 const GET_SOUND: u32 = 0x0046_16c0;
-/// The save buffer's `SaveFormID_ov2`, plain data, `SaveString`,
-/// `StartVariableSizedValue` and `SaveVariableSizedValue_ov2`.
-const SAVE_FORM_ID: u32 = 0x0086_5df0;
-const SAVE_DATA: u32 = 0x0086_5e50;
-const SAVE_STRING: u32 = 0x0086_5e70;
-const SAVE_START_SIZED: u32 = 0x0086_5f20;
-const SAVE_SIZED: u32 = 0x0086_5ff0;
-/// `Conversation::SaveGame` (`this`, buffer).
-const CONVERSATION_SAVE: u32 = 0x0083_c270;
 /// `BSStringT` constructor, destructor, `Format` and C string.
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTROY: u32 = 0x0040_37d0;
@@ -126,17 +88,8 @@ const STRING_FORMAT: u32 = 0x0040_6f60;
 const SETTING_STRING: u32 = 0x004c_69f0;
 /// The display name of a reference (`this` only).
 const REFERENCE_NAME: u32 = 0x0055_d520;
-/// `BSAudio::GetSoundHandleByName`.
-const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
 /// The message box shower (cdecl, six words).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-/// `FalloutRadio::PipboyRadioEnable` (cdecl, one word) and the Pip-Boy
-/// station setter `00832240` (cdecl: reference, word).
-const PIPBOY_RADIO_ENABLE: u32 = 0x0083_24e0;
-const SET_PIPBOY_STATION: u32 = 0x0083_2240;
-/// Three float values of a station reference (`this` only; ST0).
-const STATION_RANGE: u32 = 0x0056_b190;
-const STATION_STRENGTH: u32 = 0x0056_b1d0;
 
 /// The sound name and flags of the new-station message, its texts and
 /// the message time.
@@ -153,26 +106,12 @@ const ATTENUATION_SOUND_ID: u32 = 0x0107_ce14;
 /// The radio's critical section and its name in `UpdateStation`.
 const RADIO_CRITICAL_SECTION: u32 = 0x011d_d5e8;
 const UPDATE_STATION_NAME: u32 = 0x0107_ceb0;
-/// The critical section's enter and leave.
-const ENTER_CRITICAL_SECTION: u32 = 0x0045_38a0;
-const LEAVE_CRITICAL_SECTION: u32 = 0x0045_38c0;
-/// The audio listener's position (`this` = the audio, the output).
-const AUDIO_LISTENER_POSITION: u32 = 0x00ad_78e0;
-/// The conversation's current response, next item and first item.
-const CURRENT_RESPONSE: u32 = 0x0083_c820;
-const NEXT_ITEM: u32 = 0x0083_b9f0;
-const FIRST_ITEM: u32 = 0x0083_b9a0;
-const PRECACHE_SOUNDS: u32 = 0x0083_c470;
-const FIRST_RESPONSE: u32 = 0x0083_c7b0;
-const NEXT_RESPONSE: u32 = 0x0083_c7e0;
 /// The topic info's test and the result script run.
 const TOPIC_INFO_TEST: u32 = 0x0057_9200;
 const RUN_RESULT: u32 = 0x0061_f170;
 /// A state's value word and the call that takes it.
 const STATE_VALUE_WORD: u32 = 0x0082_4060;
 const STATE_SET_VALUE: u32 = 0x0063_2d20;
-/// The state's power setter (`this` = state, power byte).
-const STATE_SET_POWER: u32 = 0x0045_8b30;
 /// The sound handle's validity, pause, duration and setters.
 const SOUND_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_PAUSE: u32 = 0x00ad_88b0;
@@ -183,32 +122,17 @@ const SOUND_SET_MIN_MAX: u32 = 0x00ad_8be0;
 const SOUND_SET_COMPLETION: u32 = 0x00ad_8e60;
 const SOUND_SET_SYNCH_START: u32 = 0x00ad_8fd0;
 const SOUND_SET_FLAG: u32 = 0x004f_15a0;
-/// The handle assignment and the sound-by-file lookup.
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
 const AUDIO_SOUND_BY_FILE: u32 = 0x00ad_7480;
 /// The reference's worldspace, the vector subtract and its length, the sound form's
 /// byte, the actor's voice type and the topic info's speaker.
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
-const VECTOR_LENGTH: u32 = 0x0045_7990;
-const SOUND_FORM_BYTE: u32 = 0x0055_3b90;
-const ACTOR_VOICE_TYPE: u32 = 0x0041_81e0;
 const TOPIC_INFO_SPEAKER: u32 = 0x0063_9b40;
-/// The response's parent and location, the list's count and the response's list.
-const RESPONSE_PARENT: u32 = 0x0096_11e0;
-const RESPONSE_LOCATION: u32 = 0x0044_1110;
-const LIST_COUNT: u32 = 0x0044_a670;
-const RESPONSE_LIST: u32 = 0x0046_0140;
 /// The sound's file name, the string find (and its last) and the bounded copies.
 const SOUND_FILE_NAME: u32 = 0x0051_1840;
-const STRING_FIND: u32 = 0x0048_12f0;
 const STRING_FIND_LAST: u32 = 0x0043_b9d0;
-const COPY_BOUNDED: u32 = 0x0040_6d30;
-const APPEND_BOUNDED: u32 = 0x0040_6d50;
 /// The volume curve, the sound source cast and the RTTI cast.
 const VOLUME_CURVE: u32 = 0x004d_d150;
-const SOUND_SOURCE_CAST: u32 = 0x0040_7840;
-const RTTI_CAST: u32 = 0x00ec_43fb;
 /// The Pip-Boy's voice and static handles (`PipboyVoiceHndl`,
 /// `PipboyStaticHndl` in the Xbox PDB; which is which is not confirmed).
 const PIPBOY_HANDLE_5BC: u32 = 0x011d_d5bc;
@@ -243,21 +167,13 @@ const TEXT_SOUND_PATH: u32 = 0x0107_ce20;
 const TEXT_TWO_STRINGS: u32 = 0x0101_996c;
 const DIALOGUE_VOLUME_FACTOR: u32 = 0x0101_ffa0;
 const SETTING_SIGNAL_LOST: u32 = 0x011d_25f8;
-const SETTING_TEXT: u32 = 0x0040_3df0;
 const HUD: u32 = 0x011d_96c0;
 const HUD_SHOW: u32 = 0x0077_5380;
 const RESPONSE_LIST_TEST: u32 = 0x0070_0270;
 const STRSTR: u32 = 0x00ec_7750;
 const STRING_FROM_TEXT: u32 = 0x0040_c0e0;
 const SOUND_IS_PLAYING: u32 = 0x00ad_8930;
-const AUDIO_VOLUME: u32 = 0x00ad_7ae0;
-const SHOW_SUBTITLE: u32 = 0x0070_5210;
-/// The save buffer's string and form reads.
-const BUFFER_READ_STRING: u32 = 0x0086_49a0;
-const BUFFER_READ_FORM: u32 = 0x0086_48a0;
 const RTTI_TES_BOUND_OBJECT: u32 = 0x0118_3108;
-/// The node's item setter.
-const NODE_SET_ITEM: u32 = 0x0072_6c60;
 /// The form's broadcast state setter and the two lock names.
 const FORM_SET_BROADCAST: u32 = 0x0051_1370;
 const NAME_SET_BROADCAST_STATE: u32 = 0x0107_cecc;
@@ -267,26 +183,14 @@ const RADIO_IMPORT: u32 = 0x00fd_f0c8;
 
 /// The byte the Pip-Boy radio's on flag is stored in (`011dd434`).
 const PIPBOY_RADIO_ON: u32 = SAVED_BYTE;
-/// The save buffer's form id read, byte read and count.
-const BUFFER_READ_FORM_ID: u32 = 0x0086_48e0;
-const BUFFER_READ: u32 = 0x0086_4980;
-const BUFFER_COUNT: u32 = 0x0086_4a60;
 /// The RTTI type descriptors of `TESForm` and `TESObjectREFR`.
 const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-/// The form lookup by id (`004839c0`, `cdecl`).
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `Conversation::Conversation`, `LoadGame_ov2` and the call `008363a0` makes.
-const CONVERSATION_CONSTRUCTOR: u32 = 0x0083_b830;
-const CONVERSATION_LOAD_GAME_OV2: u32 = 0x0083_c330;
-const CONVERSATION_SET_LOCATION: u32 = 0x0083_c420;
 /// `0063f7b0` (`thiscall` on a list node): removes the head node.
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// The text `"Radio conversation task"` and the bounded format.
 const TEXT_RADIO_CONVERSATION_TASK: u32 = 0x0107_cf4c;
 const FORMAT_BOUNDED: u32 = 0x0040_6d00;
-/// The fill (`cdecl`: block, byte, size).
-const FILL_BYTES: u32 = 0x0040_3d30;
 
 /// `FalloutRadio::FORadioReceiver` (Xbox PDB), 0x20 bytes.
 pub struct FORadioReceiver;
@@ -368,13 +272,21 @@ fn stop_and_release(e: &mut Engine, handle: u32) {
 /// one).
 fn delete_conversation(e: &mut Engine, conversation: u32) {
     if conversation != 0 {
-        e.call(CONVERSATION_DELETE, &args![conversation, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0079_8450,
+            crate::interface::map_menu_p2::fn_00798450(e, crate::word_as(conversation), 1u32)
+        );
     }
 }
 
 /// The audio time (`BSAudio::QInstance()` then `0063d040`).
 fn audio_time(e: &mut Engine) -> u32 {
-    let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
     e.call(AUDIO_TIME, &args![audio]).u32()
 }
 
@@ -390,11 +302,6 @@ fn station_flag(e: &Engine, this: u32, mask: u32) -> bool {
 }
 
 // Typed from 00832010
-/// `FalloutRadio::Shutdown` (Xbox PDB name from the call graph, cdecl):
-/// sets the shutting-down flag, clears every receiver
-/// (`ClearInactiveReceivers(1)`), deletes each station's next conversation
-/// and the station, clears the station list, deletes the receivers and
-/// clears the receiver and discovered lists.
 pub fn fallout_radio_shutdown(e: &mut Engine) {
     e.set_global(SHUTTING_DOWN, 1u8);
     typed_call!(
@@ -418,7 +325,11 @@ pub fn fallout_radio_shutdown(e: &mut Engine) {
         }
         node = next_of(e, node);
     }
-    e.call(LIST_CLEAR, &args![STATION_LIST]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(STATION_LIST))
+    );
     let mut node = RECEIVER_LIST;
     while node != 0 && !is_empty(e, node) {
         let receiver = item_of(e, node);
@@ -427,29 +338,40 @@ pub fn fallout_radio_shutdown(e: &mut Engine) {
         }
         node = next_of(e, node);
     }
-    e.call(LIST_CLEAR, &args![RECEIVER_LIST]);
-    e.call(LIST_CLEAR, &args![DISCOVERED_LIST]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(RECEIVER_LIST))
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(DISCOVERED_LIST))
+    );
 }
 
 // Typed from 00832160
-/// The station's deleting destructor: `008321c0` (the station state's
-/// destructor at +4) and, when bit 0 of `flags` is set, `operator delete`.
-/// Returns `this`.
 pub fn fn_00832160(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0083_21c0, fn_008321c0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00832190
-/// The receiver's deleting destructor: `008321e0` and, when bit 0 of
-/// `flags` is set, `operator delete`. Returns `this`.
 pub fn fn_00832190(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0083_21e0, fn_008321e0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -465,37 +387,43 @@ pub fn fn_008321c0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 008321e0
-/// The `FORadioReceiver` destructor: destroys the static handle (+0x10)
-/// and the sound handle (+4).
 pub fn fn_008321e0(e: &mut Engine, this: Ptr) {
-    e.call(SOUND_HANDLE_DESTRUCTOR, &args![this.addr() + 0x10]);
-    e.call(SOUND_HANDLE_DESTRUCTOR, &args![this.addr() + 4]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this.addr() + 0x10))
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(this.addr() + 4))
+    );
 }
 
 // Typed from 00832240
-/// The Pip-Boy station setter (`cdecl`, two words: a reference and a
-/// byte; unnamed in the engine map): false unless the Pip-Boy radio is on
-/// (`011dd434`) and not shutting down. Clears the saved string
-/// (`011dd448`, 0x104 bytes). Without a reference, the first station in
-/// range of the player (`004ff1a0` into a stack list) whose reference has
-/// a form is taken; with one and `keep`, the lost station is cleared and
-/// the stations updated (`00833d00` with 1). The current station
-/// (`011dd42c`) becomes the reference's form's station (`00832830`), else a
-/// new one (`00832cb0`; none turns the radio off, `008324e0` with 0), the
-/// stations updated when not `keep`; a found station of the same form takes
-/// the reference. When its flag `0x100` is set, its item restarts 50 after
-/// the audio time (`00832490` with 0); then its flag 1 is set and the lost
-/// station cleared. True.
 pub fn fn_00832240(e: &mut Engine, reference: u32, keep: u32) -> bool {
     if e.global::<u8>(PIPBOY_RADIO_ON) == 0 || shutting_down(e) {
         return false;
     }
     let keep = low_byte(keep);
     let mut reference = reference;
-    e.call(FILL_BYTES, &args![SAVED_STRING, 0u32, 0x104u32]);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(SAVED_STRING),
+            crate::word_as(0u32),
+            0x104u32
+        )
+    );
     if reference == 0 {
         e.with_stack(8, |e, list| {
-            e.call(LIST_CONSTRUCTOR, &args![list]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a2d0,
+                crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
+            );
             let player = e.global::<u32>(PLAYER);
             e.call(STATIONS_IN_RANGE, &args![player, list, 0u32]);
             let node = list.addr();
@@ -505,7 +433,11 @@ pub fn fn_00832240(e: &mut Engine, reference: u32, keep: u32) -> bool {
                     reference = item_of(e, node);
                 }
             }
-            e.call(LIST_DESTRUCTOR, &args![list]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0046_ffb0,
+                crate::scene::containers::list_destruct(e, crate::word_as(list))
+            );
         });
     } else if keep != 0 {
         e.set_global(LOST_PIPBOY_STATION, 0u32);
@@ -651,7 +583,12 @@ pub fn fn_008325b0(e: &mut Engine, radio: u32, on: u8) {
         let mut station = 0u32;
         if radio != 0 {
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, radio));
-            if e.call(FORM_TYPE, &args![base]).u32() == 0x15 {
+            if u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+            )) == 0x15
+            {
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, radio));
                 station = e.call(RADIO_STATION_FORM, &args![base]).u32();
             }
@@ -668,7 +605,12 @@ pub fn fn_008325b0(e: &mut Engine, radio: u32, on: u8) {
                 }
             }
             if e.mem.u32(slot.addr()) == 0 {
-                let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
+                let block = typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1000,
+                    crate::crt::crt_a::operator_new(e, 0x20u32)
+                )
+                .addr();
                 let created = if block != 0 {
                     typed_call!(FAMILY, 0x0083_27d0, fn_008327d0(e, Ptr::new(block))).addr()
                 } else {
@@ -713,17 +655,20 @@ pub fn fn_008325b0(e: &mut Engine, radio: u32, on: u8) {
 /// The `FORadioReceiver` constructor: constructs the sound handle (+4) and
 /// the static handle (+0x10). Returns `this`.
 pub fn fn_008327d0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(SOUND_HANDLE_CONSTRUCT, &args![this.addr() + 4]);
-    e.call(SOUND_HANDLE_CONSTRUCT, &args![this.addr() + 0x10]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_a250,
+        crate::extra_data::access::sound_handle_init(e, crate::word_as(this.addr() + 4))
+    );
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_a250,
+        crate::extra_data::access::sound_handle_init(e, crate::word_as(this.addr() + 0x10))
+    );
     this
 }
 
 // Typed from 00832830
-/// Finds the station entry of a station form (cdecl): among the stations
-/// whose reference's form is `form`, the first; a later one replaces it
-/// when the first's reference passes `00440da0` and the later's does not,
-/// when the best's `0056b210` word is 0 and the later's is not, or when the
-/// best's word is not 1 and the later's is 1. 0 while shutting down.
 pub fn fn_00832830(e: &mut Engine, form: u32) -> u32 {
     let mut best = 0u32;
     let mut best_word = 0i32;
@@ -750,18 +695,37 @@ pub fn fn_00832830(e: &mut Engine, form: u32) -> u32 {
                     || (best_word == 0 && {
                         let station = item_of(e, node);
                         let reference = e.mem.u32(station);
-                        e.call(REFERENCE_RADIO_WORD, &args![reference]).u32() != 0
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0056_b210,
+                            crate::cell_refs::refr_members::radio_data_4(
+                                e,
+                                crate::word_as(reference)
+                            )
+                        ) != 0
                     })
                     || (best_word != 1 && {
                         let station = item_of(e, node);
                         let reference = e.mem.u32(station);
-                        e.call(REFERENCE_RADIO_WORD, &args![reference]).u32() == 1
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0056_b210,
+                            crate::cell_refs::refr_members::radio_data_4(
+                                e,
+                                crate::word_as(reference)
+                            )
+                        ) == 1
                     })
             };
             if take {
                 best = item_of(e, node);
                 let reference = e.mem.u32(best);
-                best_word = e.call(REFERENCE_RADIO_WORD, &args![reference]).i32();
+                best_word = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_b210,
+                    crate::cell_refs::refr_members::radio_data_4(e, crate::word_as(reference))
+                ))
+                .i32();
             }
         }
         node = next_of(e, node);
@@ -770,8 +734,6 @@ pub fn fn_00832830(e: &mut Engine, form: u32) -> u32 {
 }
 
 // Typed from 00832930
-/// `FalloutRadio::GetActiveReceiver` (Xbox PDB name from the call graph,
-/// cdecl): the first receiver whose radio is `radio`, or 0.
 pub fn fallout_radio_get_active_receiver(e: &mut Engine, radio: u32) -> u32 {
     let mut found = 0u32;
     let mut done = false;
@@ -788,11 +750,6 @@ pub fn fallout_radio_get_active_receiver(e: &mut Engine, radio: u32) -> u32 {
 }
 
 // Typed from 008329a0
-/// `FalloutRadio::ClearInactiveReceivers` (Xbox PDB name from the call
-/// graph, cdecl): removes every receiver that should not be playing (all
-/// of them with `force`) from the receiver list and from every station's
-/// users (stopping and releasing its sound handle each time), then deletes
-/// it; the walk restarts after each removal.
 pub fn fallout_radio_clear_inactive_receivers(e: &mut Engine, force: u8) {
     e.with_stack(4, |e, slot| {
         let mut node = RECEIVER_LIST;
@@ -842,26 +799,56 @@ pub fn fallout_radio_clear_inactive_receivers(e: &mut Engine, force: u8) {
 pub fn fallout_radio_update(e: &mut Engine, force: u8) -> bool {
     let mut full = false;
     if e.global::<u32>(LAST_UPDATE) == 0 {
-        let now = e.call(TIMER_TIME, &args![TIMER]).u32();
+        let now = typed_call!(
+            crate::scene::FAMILY,
+            0x0082_5c00,
+            crate::scene::frame::word_at_14(e, crate::word_as(TIMER))
+        );
         e.set_global(LAST_UPDATE, now);
     }
-    let elapsed = e
-        .call(TIMER_TIME, &args![TIMER])
-        .u32()
-        .wrapping_sub(e.global::<u32>(LAST_UPDATE));
+    let elapsed = typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(TIMER))
+    )
+    .wrapping_sub(e.global::<u32>(LAST_UPDATE));
     let interval = e
         .call(SETTING_VALUE_ADDRESS, &args![UPDATE_INTERVAL_SETTING])
         .u32();
-    if elapsed > e.mem.u32(interval) && !e.call(LOADING_MENU_VISIBLE, &args![]).bool() {
+    if elapsed > e.mem.u32(interval)
+        && !(typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5e80,
+            crate::interface::interface_cpp_p2::interface_get_loading_menu_visible(e)
+        ) != 0)
+    {
         full = true;
-        let now = e.call(TIMER_TIME, &args![TIMER]).u32();
+        let now = typed_call!(
+            crate::scene::FAMILY,
+            0x0082_5c00,
+            crate::scene::frame::word_at_14(e, crate::word_as(TIMER))
+        );
         e.set_global(LAST_UPDATE, now);
     }
     let player = e.global::<u32>(PLAYER);
-    if player != 0 && e.call(PLAYER_OBJECT, &args![player]).u32() != 0 {
+    if player != 0
+        && typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(player))
+        ) != 0
+    {
         let player = e.global::<u32>(PLAYER);
-        let object = e.call(PLAYER_OBJECT, &args![player]).u32();
-        if e.call(PLAYER_OBJECT_TEST, &args![object]).bool() {
+        let object = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(player))
+        );
+        if typed_call!(
+            crate::game_update::FAMILY,
+            0x0042_5fd0,
+            crate::game_update::frame::cell_is_interior(e, crate::word_as(object))
+        ) {
             full = e.global::<u8>(PLAYER_CHECK_SEEN) == 0;
             e.set_global(PLAYER_CHECK_SEEN, 1u8);
         }
@@ -930,20 +917,16 @@ pub fn fn_00832c80(e: &mut Engine) {
 }
 
 // Typed from 00832cb0
-/// Creates the station entry of a reference (cdecl): for a radio-kind
-/// reference (form types `0x15`, `0x2a`..`0x2d`) that is not an actor, the
-/// radio station of its talking activator found in range of itself
-/// (`008356e0`); for an actor of those kinds with `other`, the station of
-/// `other`'s form; for form type `0x16`, the reference itself. Without one
-/// the new entry is deleted and the answer is 0. The entry starts with no
-/// conversation, an item start a random 0..30 s in the past, duration 1,
-/// flags `0x20`/`0x10` from the form's slot `+0xb4`, flag 2, both powers
-/// 100, and is added to the station list.
 pub fn fn_00832cb0(e: &mut Engine, reference: u32, other: u32) -> u32 {
     if reference == 0 {
         return 0;
     }
-    let block = e.call(OPERATOR_NEW, &args![0x24u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x24u32)
+    )
+    .addr();
     let entry = if block != 0 {
         typed_call!(FAMILY, 0x0083_3150, fn_00833150(e, Ptr::new(block))).addr()
     } else {
@@ -952,13 +935,22 @@ pub fn fn_00832cb0(e: &mut Engine, reference: u32, other: u32) -> u32 {
     let mut radio_kind = false;
     for kind in [0x15u32, 0x2a, 0x2b, 0x2c, 0x2d] {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-        if e.call(FORM_TYPE, &args![base]).u32() == kind {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+        )) == kind
+        {
             radio_kind = true;
             break;
         }
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    let talker_kind = e.call(FORM_TYPE, &args![base]).u32() == 0x16;
+    let talker_kind = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+    )) == 0x16;
     let delete_entry = |e: &mut Engine| {
         if entry != 0 {
             typed_call!(FAMILY, 0x0083_2160, fn_00832160(e, Ptr::new(entry), 1));
@@ -1052,8 +1044,6 @@ pub fn fn_00833100(e: &mut Engine, this: Ptr, on: u8) {
 }
 
 // Typed from 00833150
-/// The `FORadioStation` constructor: constructs the station state at +4.
-/// Returns `this`.
 pub fn fn_00833150(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(
         FAMILY,
@@ -1064,11 +1054,12 @@ pub fn fn_00833150(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00833170
-/// The `StationState` constructor: constructs the users list (+0x18) and
-/// clears both conversations, the start time, the duration and the flags
-/// (the two power bytes are left as they are). Returns `this`.
 pub fn fn_00833170(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(LIST_CONSTRUCTOR, &args![this.addr() + STATE_USERS]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this.addr() + STATE_USERS))
+    );
     e.mem.set_u32(this.addr() + STATE_CONVO, 0);
     e.mem.set_u32(this.addr() + STATE_NEXT_CONVO, 0);
     e.mem.set_u32(this.addr() + STATE_ITEM_START, 0);
@@ -1119,17 +1110,27 @@ fn update_stations_power<R: Real>(
     station_range: u32,
     falloff: &mut u32,
 ) -> u8 {
-    let strength = e.call(STATION_STRENGTH, &args![e.mem.u32(station)]).f64();
+    let strength = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_b1d0,
+        crate::cell_refs::refr_members::radio_data_8(e, crate::word_as(e.mem.u32(station)))
+    ));
     if strength != e.global::<f64>(ZERO_DOUBLE) {
-        let strength = e.call(STATION_STRENGTH, &args![e.mem.u32(station)]).f64();
+        let strength = f64::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_b1d0,
+            crate::cell_refs::refr_members::radio_data_8(e, crate::word_as(e.mem.u32(station)))
+        ));
         let scaled = R::narrow(strength / e.global::<f64>(HUNDRED_DOUBLE)).wide();
         *falloff = (R::ONE - R::narrow(scaled)).store();
     }
     let mut power = 100u8;
     let zero = e.global::<f64>(ZERO_DOUBLE);
-    if e.call(REFERENCE_RADIO_WORD, &args![e.mem.u32(station)])
-        .u32()
-        == 0
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_b210,
+        crate::cell_refs::refr_members::radio_data_4(e, crate::word_as(e.mem.u32(station)))
+    ) == 0
         && R::load(station_range).wide() > zero
         && R::load(range).wide() > zero
     {
@@ -1167,7 +1168,14 @@ fn pipboy_station(e: &Engine) -> u32 {
 
 /// The current response of `item` (`0083c820`).
 fn current_response(e: &mut Engine, item: u32) -> u32 {
-    e.call(CURRENT_RESPONSE, &args![item]).u32()
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(item)
+        )
+    )
 }
 
 /// Media 7 restarted for the Pip-Boy.
@@ -1194,8 +1202,16 @@ fn set_voice_volume_in<R: Real>(e: &mut Engine, strength: u32) {
         let factor = f64::from_bits(e.mem.u64(DIALOGUE_VOLUME_FACTOR));
         R::narrow(R::load(strength).wide() * factor).store()
     } else {
-        let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
-        let volume = e.call(AUDIO_VOLUME, &args![audio]).f64();
+        let audio = typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
+        let volume = f64::from(typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_7ae0,
+            crate::audio::bsaudio::bs_audio_get_radio_volume(e, crate::word_as(audio))
+        ));
         R::narrow(volume * R::load(strength).wide()).store()
     };
     e.call(
@@ -1215,27 +1231,68 @@ fn set_voice_volume(e: &mut Engine, strength: u32) {
 /// A sound by name into the handle at `handle`.
 fn load_named_sound(e: &mut Engine, handle: u32, name: u32, flags: u32) {
     e.with_stack(0xc, |e, temporary| {
-        let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
-        let found = e
-            .call(AUDIO_SOUND_BY_NAME, &args![audio, temporary, name, flags])
-            .u32();
-        e.call(SOUND_HANDLE_ASSIGN, &args![handle, found]);
-        e.call(SOUND_HANDLE_DESTRUCTOR, &args![temporary]);
+        let audio = typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
+        let found = typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_7550,
+            crate::audio::bsaudio::bs_audio_get_sound_handle_by_name(
+                e,
+                crate::word_as(audio),
+                crate::word_as(temporary),
+                crate::word_as(name),
+                crate::word_as(flags)
+            )
+        )
+        .addr();
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_8900,
+            crate::extra_data::access::sound_handle_copy(
+                e,
+                crate::word_as(handle),
+                crate::word_as(found)
+            )
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
+        );
     });
 }
 
 /// A sound by file into the voice handle (flags `0x100101` and the form).
 fn load_voice_file(e: &mut Engine, file: u32, form: u32) {
     e.with_stack(0xc, |e, temporary| {
-        let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
+        let audio = typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        );
         let found = e
             .call(
                 AUDIO_SOUND_BY_FILE,
                 &args![audio, temporary, file, 0x0010_0101u32, form],
             )
             .u32();
-        e.call(SOUND_HANDLE_ASSIGN, &args![PIPBOY_HANDLE_5BC, found]);
-        e.call(SOUND_HANDLE_DESTRUCTOR, &args![temporary]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_8900,
+            crate::extra_data::access::sound_handle_copy(
+                e,
+                crate::word_as(PIPBOY_HANDLE_5BC),
+                crate::word_as(found)
+            )
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
+        );
     });
 }
 
@@ -1280,16 +1337,31 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
             let message = at(0x1c);
             let temporary = at(0x28);
             e.call(STRING_CONSTRUCT, &args![message]);
-            let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
-            e.call(
-                AUDIO_SOUND_BY_NAME,
-                &args![audio, temporary, SOUND_SIGNAL_LOST, 0x0010_0121u32],
+            let audio = typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            );
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7550,
+                crate::audio::bsaudio::bs_audio_get_sound_handle_by_name(
+                    e,
+                    crate::word_as(audio),
+                    crate::word_as(temporary),
+                    crate::word_as(SOUND_SIGNAL_LOST),
+                    0x0010_0121u32
+                )
             );
             e.call(SOUND_HANDLE_PLAY, &args![temporary, 0u32]);
             let station = pipboy_station(e);
             let reference = e.mem.u32(station);
             let name = e.call(REFERENCE_NAME, &args![reference]).u32();
-            let format = e.call(SETTING_TEXT, &args![SETTING_SIGNAL_LOST]).u32();
+            let format = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(e, crate::word_as(SETTING_SIGNAL_LOST))
+            );
             e.call(STRING_FORMAT, &args![message, format, name]);
             let station = pipboy_station(e);
             e.set_global(LOST_PIPBOY_STATION, station);
@@ -1302,7 +1374,11 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                 HUD_SHOW,
                 &args![hud, text, 0u32, DISCOVERY_TEXT, 0u32, time, 0u32],
             );
-            e.call(SOUND_HANDLE_DESTRUCTOR, &args![temporary]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
+            );
             e.call(STRING_DESTROY, &args![message]);
             return;
         }
@@ -1356,7 +1432,14 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
             let mut news = false;
             let mut music = false;
             if current_response(e, item) == 0 {
-                e.call(FIRST_RESPONSE, &args![item]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0083_c7b0,
+                    crate::interface::dialogue_item::dialogue_item_first_response(
+                        e,
+                        crate::word_as(item)
+                    )
+                );
             }
             let response = current_response(e, item);
             let with_form = response != 0 && {
@@ -1380,10 +1463,19 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                 let response = current_response(e, item);
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, response));
                 let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-                let length = e.call(LIST_COUNT, &args![text]).u32();
+                let length = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0044_a670,
+                    crate::forms::debug_string::text_length(e, crate::word_as(text))
+                );
                 music = length > 2 && {
                     let response = current_response(e, item);
-                    let list = e.call(RESPONSE_LIST, &args![response]).u32();
+                    let list = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0046_0140,
+                        crate::dispatch::refs::at_10(e, crate::word_as(response))
+                    )
+                    .addr();
                     e.call(RESPONSE_LIST_TEST, &args![list, 0u32]).u32() & 0xff != 0
                 };
                 if !music {
@@ -1416,7 +1508,12 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                     load_voice_file(e, file, form);
                 } else {
                     let response = current_response(e, item);
-                    let list = e.call(RESPONSE_LIST, &args![response]).u32();
+                    let list = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0046_0140,
+                        crate::dispatch::refs::at_10(e, crate::word_as(response))
+                    )
+                    .addr();
                     let file = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
                     load_voice_file(e, file, 0);
                 }
@@ -1451,7 +1548,16 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                     0x0083_00c0,
                     super::media::fn_008300c0(e, 7, Ptr::new(buffer), 0x1f4, 0, 1, 0.0f32, start)
                 );
-                e.call(COPY_BOUNDED, &args![SAVED_STRING, 0x104u32, buffer]);
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d30,
+                    crate::crt::game_wrappers::strcpy_s(
+                        e,
+                        crate::word_as(SAVED_STRING),
+                        0x104u32,
+                        crate::word_as(buffer)
+                    )
+                );
                 typed_call!(FAMILY, 0x0083_3c40, fn_00833c40(e, pipboy_state(e), 1));
                 if e.mem.u32(pipboy_station(e) + 0x10) as i32 <= 0
                     && typed_call!(FAMILY, 0x0083_08c0, super::media::fn_008308c0(e, 7)) != 0
@@ -1492,14 +1598,34 @@ fn show_subtitle(e: &mut Engine, item: u32, handle_copy: u32) {
     let player = e.global::<u32>(PLAYER);
     let position = e.vcall(player, 0x1f4, &args![]).u32();
     let point: Vec<u32> = (0..3).map(|i| e.mem.u32(position + i * 4)).collect();
-    e.call(SOUND_HANDLE_ASSIGN, &args![handle_copy, PIPBOY_HANDLE_5BC]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_8900,
+        crate::extra_data::access::sound_handle_copy(
+            e,
+            crate::word_as(handle_copy),
+            crate::word_as(PIPBOY_HANDLE_5BC)
+        )
+    );
     let handle: Vec<u32> = (0..3).map(|i| e.mem.u32(handle_copy + i * 4)).collect();
     let response = current_response(e, item);
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, response));
     let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-    e.call(
-        SHOW_SUBTITLE,
-        &args![text, handle[0], handle[1], handle[2], point[0], point[1], point[2], player, 0u32],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5210,
+        crate::interface::interface_cpp::interface_show_subtitle(
+            e,
+            crate::word_as(text),
+            crate::word_as(handle[0]),
+            crate::word_as(handle[1]),
+            crate::word_as(handle[2]),
+            crate::word_as(point[0]),
+            crate::word_as(point[1]),
+            crate::word_as(point[2]),
+            crate::word_as(player),
+            0u8
+        )
     );
 }
 
@@ -1522,8 +1648,6 @@ pub fn fn_00833c00(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 00833c20
-/// `cStationPower`, in `AL`; the code loads `this` into `EAX` first, so the
-/// upper bytes of the result are `this`'s.
 pub fn fn_00833c20(e: &mut Engine, this: Ptr) -> u32 {
     let power = e.mem.u8(this.addr() + STATE_POWER);
     (this.addr() & !0xff) | u32::from(power)
@@ -1554,17 +1678,6 @@ pub fn fn_00833cf0(e: &mut Engine) -> u8 {
 }
 
 // Typed from 00833d00
-/// `FalloutRadio::UpdateStations` (Xbox PDB, cdecl). With `full`: the
-/// stations in range of the player (a reference list and a float list)
-/// are walked and each new one (not pending-disabled, not yet reported) is
-/// reported with a message (unless the skip byte is set) and remembered;
-/// the skip byte is cleared. Then for each station: with `full` and the
-/// station in range, its power is computed from the range values
-/// (`0056b190`, `0056b1d0`, the signal setting `011dd580`, x87) and stored
-/// (`00458b30`) and flag 4 cleared; out of range, flag 4 is set and the
-/// power 0. A station in range that is the lost Pip-Boy station is
-/// reported and handed back to the Pip-Boy. Each station is then updated
-/// (`00834260`). Nothing while shutting down.
 pub fn fallout_radio_update_stations(e: &mut Engine, full: u8) {
     if float_precision() {
         update_stations_in::<f32>(e, full);
@@ -1577,17 +1690,29 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
     e.with_stack(0x10, |e, lists| {
         let references = lists.addr();
         let ranges = lists.addr() + 8;
-        e.call(LIST_CONSTRUCTOR, &args![references]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(references))
+        );
         typed_call!(FAMILY, 0x0083_73d0, fn_008373d0(e, Ptr::new(ranges)));
         if shutting_down(e) {
             e.call(FLOAT_LIST_DESTRUCTOR, &args![ranges]);
-            e.call(LIST_DESTRUCTOR, &args![references]);
+            typed_call!(
+                crate::scene::FAMILY,
+                0x0046_ffb0,
+                crate::scene::containers::list_destruct(e, crate::word_as(references))
+            );
             return;
         }
         if full != 0 {
             report_new_stations(e, references, ranges);
         }
-        let signal = e.call(SETTING_FLOAT_ADDRESS, &args![SIGNAL_SETTING]).u32();
+        let signal = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3e20,
+            crate::game_update::readers::setting_float(e, crate::word_as(SIGNAL_SETTING))
+        );
         let mut falloff = (R::ONE - R::load(e.mem.u32(signal))).store();
         let mut node = STATION_LIST;
         while node != 0 && !is_empty(e, node) {
@@ -1611,13 +1736,25 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
                     let slot =
                         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, range_node));
                     let range = x87_quiet_bits(e.mem.u32(slot));
-                    let value = e.call(STATION_RANGE, &args![e.mem.u32(station)]).f64();
+                    let value = f64::from(typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_b190,
+                        crate::cell_refs::refr_members::radio_data_0(
+                            e,
+                            crate::word_as(e.mem.u32(station))
+                        )
+                    ));
                     let station_range = R::narrow(value).store();
                     let power =
                         update_stations_power::<R>(e, station, range, station_range, &mut falloff);
-                    e.call(
-                        STATE_SET_POWER,
-                        &args![station + STATION_STATE, u32::from(power)],
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0045_8b30,
+                        crate::cell_refs::tes_p2::fn_00458b30(
+                            e,
+                            crate::word_as(station + STATION_STATE),
+                            crate::word_as(u32::from(power))
+                        )
                     );
                     reference_node = 0;
                     range_node = 0;
@@ -1628,7 +1765,15 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
                         0x0083_4210,
                         fn_00834210(e, Ptr::new(station + STATION_STATE), 1)
                     );
-                    e.call(STATE_SET_POWER, &args![station + STATION_STATE, 0u32]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0045_8b30,
+                        crate::cell_refs::tes_p2::fn_00458b30(
+                            e,
+                            crate::word_as(station + STATION_STATE),
+                            0u8
+                        )
+                    );
                 }
                 if found && e.global::<u32>(LOST_PIPBOY_STATION) == station {
                     e.with_stack(0x14, |e, locals| {
@@ -1637,10 +1782,26 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
                         e.call(STRING_CONSTRUCT, &args![text]);
                         play_discovery_sound(e, handle);
                         show_discovery(e, text, e.mem.u32(station));
-                        e.call(PIPBOY_RADIO_ENABLE, &args![1u32]);
-                        e.call(SET_PIPBOY_STATION, &args![e.mem.u32(station), 0u32]);
+                        typed_call!(
+                            crate::audio::FAMILY,
+                            0x0083_24e0,
+                            crate::audio::radio::fallout_radio_pipboy_radio_enable(e, 1u32)
+                        );
+                        typed_call!(
+                            crate::audio::FAMILY,
+                            0x0083_2240,
+                            crate::audio::radio::fn_00832240(
+                                e,
+                                crate::word_as(e.mem.u32(station)),
+                                0u32
+                            )
+                        );
                         e.set_global(LOST_PIPBOY_STATION, 0u32);
-                        e.call(SOUND_HANDLE_DESTRUCTOR, &args![handle]);
+                        typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0048_3710,
+                            crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+                        );
                         e.call(STRING_DESTROY, &args![text]);
                     });
                 }
@@ -1649,19 +1810,38 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
             node = next_of(e, node);
         }
         e.call(FLOAT_LIST_CLEAR, &args![ranges]);
-        e.call(LIST_CLEAR, &args![references]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_0470,
+            crate::scene::containers::list_clear(e, crate::word_as(references))
+        );
         e.call(FLOAT_LIST_DESTRUCTOR, &args![ranges]);
-        e.call(LIST_DESTRUCTOR, &args![references]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0046_ffb0,
+            crate::scene::containers::list_destruct(e, crate::word_as(references))
+        );
     });
 }
 
 /// Plays the new-station sound into the handle on the stack (flags
 /// `0x100121`, `Play(0)` on the handle).
 fn play_discovery_sound(e: &mut Engine, handle: u32) {
-    let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
-    e.call(
-        AUDIO_SOUND_BY_NAME,
-        &args![audio, handle, DISCOVERY_SOUND, 0x0010_0121u32],
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_7550,
+        crate::audio::bsaudio::bs_audio_get_sound_handle_by_name(
+            e,
+            crate::word_as(audio),
+            crate::word_as(handle),
+            crate::word_as(DISCOVERY_SOUND),
+            0x0010_0121u32
+        )
     );
     e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
 }
@@ -1694,7 +1874,14 @@ fn report_new_stations(e: &mut Engine, references: u32, ranges: u32) {
         let reference = item_of(e, node);
         let skip = typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, reference)) && {
             let reference = item_of(e, node);
-            !e.call(PENDING_ENABLED, &args![reference]).bool()
+            !typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_a680,
+                crate::scripts::tesscript::script_is_pending_enabled_reference(
+                    e,
+                    crate::word_as(reference)
+                )
+            )
         };
         if !skip {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -1707,7 +1894,11 @@ fn report_new_stations(e: &mut Engine, references: u32, ranges: u32) {
                         play_discovery_sound(e, handle);
                         let reference = item_of(e, node);
                         show_discovery(e, text, reference);
-                        e.call(SOUND_HANDLE_DESTRUCTOR, &args![handle]);
+                        typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0048_3710,
+                            crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
+                        );
                         e.call(STRING_DESTROY, &args![text]);
                     });
                 }
@@ -1731,22 +1922,54 @@ pub fn fn_00834210(e: &mut Engine, this: Ptr, on: u8) {
 /// item in 50 ms.
 fn start_response(e: &mut Engine, station: u32) {
     let conversation = e.mem.u32(station + 4);
-    let response = e.call(CURRENT_RESPONSE, &args![conversation]).u32();
+    let response = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(conversation)
+        )
+    );
     if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response)) != 0 {
         let conversation = e.mem.u32(station + 4);
-        let response = e.call(CURRENT_RESPONSE, &args![conversation]).u32();
+        let response = typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c820,
+            crate::interface::dialogue_item::dialogue_item_get_current_response(
+                e,
+                crate::word_as(conversation)
+            )
+        );
         let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response));
         if !e.call(TOPIC_INFO_TEST, &args![info]).bool() {
             let reference = e.mem.u32(station);
             let conversation = e.mem.u32(station + 4);
-            let response = e.call(CURRENT_RESPONSE, &args![conversation]).u32();
+            let response = typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c820,
+                crate::interface::dialogue_item::dialogue_item_get_current_response(
+                    e,
+                    crate::word_as(conversation)
+                )
+            );
             let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response));
             e.call(RUN_RESULT, &args![info, 0u32, reference]);
         }
     }
     let conversation = e.mem.u32(station + 4);
-    let response = e.call(CURRENT_RESPONSE, &args![conversation]).u32();
-    e.call(FIRST_RESPONSE, &args![response]);
+    let response = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(conversation)
+        )
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c7b0,
+        crate::interface::dialogue_item::dialogue_item_first_response(e, crate::word_as(response))
+    );
     let now = audio_time(e);
     e.mem.set_u32(station + 0xc, now.wrapping_add(0x32));
     e.mem.set_u32(station + 0x10, 0);
@@ -1807,15 +2030,34 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
     let resumed = e.global::<u32>(RADIO_STATE) & 2 != 0;
     let is_pipboy = station == e.global::<u32>(CURRENT_PIPBOY_STATION);
     let mut range = x87_quiet_bits(e.global::<u32>(DEFAULT_RANGE));
-    let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
-    e.call(AUDIO_LISTENER_POSITION, &args![audio, listener]);
-    e.call(
-        ENTER_CRITICAL_SECTION,
-        &args![RADIO_CRITICAL_SECTION, UPDATE_STATION_NAME],
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_78e0,
+        crate::audio::bsaudio::fn_00ad78e0(e, crate::word_as(audio), crate::word_as(listener))
+    );
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_38a0,
+        crate::game_update::tes_helpers::enter_lock(
+            e,
+            crate::word_as(RADIO_CRITICAL_SECTION),
+            crate::word_as(UPDATE_STATION_NAME)
+        )
     );
     let mut response = if e.mem.u32(station + 4) != 0 {
-        e.call(CURRENT_RESPONSE, &args![e.mem.u32(station + 4)])
-            .u32()
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c820,
+            crate::interface::dialogue_item::dialogue_item_get_current_response(
+                e,
+                crate::word_as(e.mem.u32(station + 4))
+            )
+        )
     } else {
         0
     };
@@ -1823,7 +2065,11 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
         return;
     }
     if !is_pipboy && is_empty(e, station + STATION_USERS) {
-        e.call(LEAVE_CRITICAL_SECTION, &args![RADIO_CRITICAL_SECTION]);
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_38c0,
+            crate::game_update::tes_helpers::leave_lock(e, crate::word_as(RADIO_CRITICAL_SECTION))
+        );
         return;
     }
     let mut sound = e.global::<u32>(ATTENUATION_SOUND);
@@ -1833,19 +2079,39 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             0x007a_f430,
             leaf::word_at_20(e, e.mem.u32(station))
         );
-        let source = e
-            .call(
-                RTTI_CAST,
-                &args![form, 0i32, TYPE_FORM_BASE, TYPE_SOUND_SOURCE, 0i32],
+        let source = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(form),
+                crate::word_as(0i32),
+                crate::word_as(TYPE_FORM_BASE),
+                crate::word_as(TYPE_SOUND_SOURCE),
+                crate::word_as(0i32)
             )
-            .u32();
-        if source != 0 && e.call(SOUND_SOURCE_CAST, &args![source]).u32() != 0 {
-            sound = e.call(SOUND_SOURCE_CAST, &args![source]).u32();
+        );
+        if source != 0
+            && typed_call!(
+                crate::magic::FAMILY,
+                0x0040_7840,
+                crate::magic::effect_setting::enchant_effect(e, crate::word_as(source))
+            ) != 0
+        {
+            sound = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_7840,
+                crate::magic::effect_setting::enchant_effect(e, crate::word_as(source))
+            );
         }
     }
     if disabled || paused || resumed {
         pause_or_stop(e, station, disabled, paused, resumed, is_pipboy);
-        e.call(LEAVE_CRITICAL_SECTION, &args![RADIO_CRITICAL_SECTION]);
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_38c0,
+            crate::game_update::tes_helpers::leave_lock(e, crate::word_as(RADIO_CRITICAL_SECTION))
+        );
         return;
     }
     if e.mem.i32(state + STATE_ITEM_DURATION) <= 0 && is_pipboy {
@@ -1853,7 +2119,14 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             let duration = e.call(SOUND_DURATION, &args![PIPBOY_HANDLE_5BC]).u32();
             e.mem.set_u32(station + 0x10, duration);
         } else if response != 0 {
-            let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
+            let current = typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c820,
+                crate::interface::dialogue_item::dialogue_item_get_current_response(
+                    e,
+                    crate::word_as(response)
+                )
+            );
             if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, current)) != 0
                 && typed_call!(FAMILY, 0x0083_08c0, super::media::fn_008308c0(e, 7)) != 0
             {
@@ -1873,11 +2146,23 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             < now
     {
         if e.mem.u32(station + 4) != 0
-            && e.call(CURRENT_RESPONSE, &args![e.mem.u32(station + 4)])
-                .u32()
-                != 0
+            && typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c820,
+                crate::interface::dialogue_item::dialogue_item_get_current_response(
+                    e,
+                    crate::word_as(e.mem.u32(station + 4))
+                )
+            ) != 0
         {
-            if e.call(NEXT_ITEM, &args![e.mem.u32(station + 4)]).bool() {
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0083_b9f0,
+                crate::interface::conversation::conversation_next_item(
+                    e,
+                    crate::word_as(e.mem.u32(station + 4))
+                )
+            ) {
                 start_response(e, station);
                 if is_empty(e, station + STATION_USERS)
                     && e.global::<u32>(CURRENT_PIPBOY_STATION) == 0
@@ -1915,22 +2200,51 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             }
         }
         if e.mem.u32(station + 4) == 0
-            || e.call(CURRENT_RESPONSE, &args![e.mem.u32(station + 4)])
-                .u32()
-                == 0
+            || typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c820,
+                crate::interface::dialogue_item::dialogue_item_get_current_response(
+                    e,
+                    crate::word_as(e.mem.u32(station + 4))
+                )
+            ) == 0
         {
             if typed_call!(FAMILY, 0x0083_3040, fn_00833040(e, Ptr::new(state))) {
                 typed_call!(FAMILY, 0x0083_30b0, fn_008330b0(e, Ptr::new(state), 1));
                 typed_call!(FAMILY, 0x0083_7060, fn_00837060(e, station, 0));
-                e.call(PRECACHE_SOUNDS, &args![e.mem.u32(station + 4)]);
-                e.call(FIRST_ITEM, &args![e.mem.u32(station + 4)]);
-                if e.call(CURRENT_RESPONSE, &args![e.mem.u32(station + 4)])
-                    .u32()
-                    != 0
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0083_c470,
+                    crate::interface::conversation::conversation_precache_sounds(
+                        e,
+                        crate::word_as(e.mem.u32(station + 4))
+                    )
+                );
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0083_b9a0,
+                    crate::interface::conversation::conversation_first_item(
+                        e,
+                        crate::word_as(e.mem.u32(station + 4))
+                    )
+                );
+                if typed_call!(
+                    crate::interface::FAMILY,
+                    0x0083_c820,
+                    crate::interface::dialogue_item::dialogue_item_get_current_response(
+                        e,
+                        crate::word_as(e.mem.u32(station + 4))
+                    )
+                ) != 0
                 {
-                    response = e
-                        .call(CURRENT_RESPONSE, &args![e.mem.u32(station + 4)])
-                        .u32();
+                    response = typed_call!(
+                        crate::interface::FAMILY,
+                        0x0083_c820,
+                        crate::interface::dialogue_item::dialogue_item_get_current_response(
+                            e,
+                            crate::word_as(e.mem.u32(station + 4))
+                        )
+                    );
                     start_response(e, station);
                     stop_users(e, station);
                     if station == e.global::<u32>(CURRENT_PIPBOY_STATION) {
@@ -1943,15 +2257,39 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
         }
     }
     if e.mem.u32(station + 4) != 0
-        && e.call(CURRENT_RESPONSE, &args![e.mem.u32(station + 4)])
-            .u32()
-            != 0
+        && typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c820,
+            crate::interface::dialogue_item::dialogue_item_get_current_response(
+                e,
+                crate::word_as(e.mem.u32(station + 4))
+            )
+        ) != 0
     {
-        response = e
-            .call(CURRENT_RESPONSE, &args![e.mem.u32(station + 4)])
-            .u32();
-        if e.call(CURRENT_RESPONSE, &args![response]).u32() == 0
-            && !e.call(NEXT_RESPONSE, &args![response]).bool()
+        response = typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c820,
+            crate::interface::dialogue_item::dialogue_item_get_current_response(
+                e,
+                crate::word_as(e.mem.u32(station + 4))
+            )
+        );
+        if typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c820,
+            crate::interface::dialogue_item::dialogue_item_get_current_response(
+                e,
+                crate::word_as(response)
+            )
+        ) == 0
+            && !typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c7e0,
+                crate::interface::dialogue_item::dialogue_item_next_response(
+                    e,
+                    crate::word_as(response)
+                )
+            )
         {
             let now = audio_time(e);
             e.mem.set_u32(station + 0xc, now.wrapping_add(0x32));
@@ -2034,10 +2372,30 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             node = next_of(e, node);
             continue;
         }
-        if e.call(CURRENT_RESPONSE, &args![response]).u32() == 0 {
-            if !e.call(NEXT_RESPONSE, &args![response]).bool()
-                && !e.call(FIRST_RESPONSE, &args![response]).bool()
-            {
+        if typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c820,
+            crate::interface::dialogue_item::dialogue_item_get_current_response(
+                e,
+                crate::word_as(response)
+            )
+        ) == 0
+        {
+            if !typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c7e0,
+                crate::interface::dialogue_item::dialogue_item_next_response(
+                    e,
+                    crate::word_as(response)
+                )
+            ) && !typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c7b0,
+                crate::interface::dialogue_item::dialogue_item_first_response(
+                    e,
+                    crate::word_as(response)
+                )
+            ) {
                 let now = audio_time(e);
                 e.mem.set_u32(station + 0xc, now.wrapping_add(0x32));
                 e.mem.set_u32(station + 0x10, 1);
@@ -2045,46 +2403,163 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             node = next_of(e, node);
             continue;
         }
-        let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
+        let current = typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c820,
+            crate::interface::dialogue_item::dialogue_item_get_current_response(
+                e,
+                crate::word_as(response)
+            )
+        );
         if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, current)) != 0 {
             has_voice_file = true;
         }
-        let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
+        let current = typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c820,
+            crate::interface::dialogue_item::dialogue_item_get_current_response(
+                e,
+                crate::word_as(response)
+            )
+        );
         if current != 0 {
-            let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
+            let current = typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c820,
+                crate::interface::dialogue_item::dialogue_item_get_current_response(
+                    e,
+                    crate::word_as(response)
+                )
+            );
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, current));
             if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot)) != 0 {
-                let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
+                let current = typed_call!(
+                    crate::interface::FAMILY,
+                    0x0083_c820,
+                    crate::interface::dialogue_item::dialogue_item_get_current_response(
+                        e,
+                        crate::word_as(response)
+                    )
+                );
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, current));
                 let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-                let count = e.call(LIST_COUNT, &args![list]).u32();
+                let count = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0044_a670,
+                    crate::forms::debug_string::text_length(e, crate::word_as(list))
+                );
                 has_alternative = count > 1 && {
-                    let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
-                    let alternatives = e.call(RESPONSE_LIST, &args![current]).u32();
+                    let current = typed_call!(
+                        crate::interface::FAMILY,
+                        0x0083_c820,
+                        crate::interface::dialogue_item::dialogue_item_get_current_response(
+                            e,
+                            crate::word_as(response)
+                        )
+                    );
+                    let alternatives = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0046_0140,
+                        crate::dispatch::refs::at_10(e, crate::word_as(current))
+                    )
+                    .addr();
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, alternatives)) != 0
                 };
             }
         }
         if has_voice_file {
-            let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
+            let current = typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c820,
+                crate::interface::dialogue_item::dialogue_item_get_current_response(
+                    e,
+                    crate::word_as(response)
+                )
+            );
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, current));
             let name = e.call(SOUND_FILE_NAME, &args![form]).u32();
-            e.call(COPY_BOUNDED, &args![path, 0x104u32, name]);
-            if e.call(STRING_FIND, &args![path, VOICE_SUFFIX]).u32() == 0 {
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(path),
+                    0x104u32,
+                    crate::word_as(name)
+                )
+            );
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0048_12f0,
+                crate::forms::component_members::find_substring(
+                    e,
+                    crate::word_as(path),
+                    crate::word_as(VOICE_SUFFIX)
+                )
+            ) == 0
+            {
                 let dot = e.call(STRING_FIND_LAST, &args![path, 0x2ei32]).u32();
                 if dot != 0 {
-                    e.call(COPY_BOUNDED, &args![extension, 4u32, dot + 1]);
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_6d30,
+                        crate::crt::game_wrappers::strcpy_s(
+                            e,
+                            crate::word_as(extension),
+                            4u32,
+                            crate::word_as(dot + 1)
+                        )
+                    );
                     e.mem.set_u8(dot, 0);
-                    e.call(APPEND_BOUNDED, &args![path, 0x104u32, VOICE_SUFFIX]);
-                    e.call(APPEND_BOUNDED, &args![path, 0x104u32, extension]);
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_6d50,
+                        crate::crt::game_wrappers::strcat_s(
+                            e,
+                            crate::word_as(path),
+                            0x104u32,
+                            crate::word_as(VOICE_SUFFIX)
+                        )
+                    );
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x0040_6d50,
+                        crate::crt::game_wrappers::strcat_s(
+                            e,
+                            crate::word_as(path),
+                            0x104u32,
+                            crate::word_as(extension)
+                        )
+                    );
                 }
             }
             typed_call!(FAMILY, 0x0083_3c40, fn_00833c40(e, Ptr::new(state), 1));
         } else if has_alternative {
-            let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
-            let alternatives = e.call(RESPONSE_LIST, &args![current]).u32();
+            let current = typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c820,
+                crate::interface::dialogue_item::dialogue_item_get_current_response(
+                    e,
+                    crate::word_as(response)
+                )
+            );
+            let alternatives = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0046_0140,
+                crate::dispatch::refs::at_10(e, crate::word_as(current))
+            )
+            .addr();
             let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, alternatives));
-            e.call(COPY_BOUNDED, &args![path, 0x104u32, text]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(path),
+                    0x104u32,
+                    crate::word_as(text)
+                )
+            );
             typed_call!(FAMILY, 0x0083_3c40, fn_00833c40(e, Ptr::new(state), 0));
         } else {
             e.mem.set_u32(station + 0x10, 1);
@@ -2099,7 +2574,11 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
         if radio != 0 && is_actor(e, radio) {
             actor = radio_of(e, node);
             if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response)) != 0 {
-                let voice = e.call(ACTOR_VOICE_TYPE, &args![actor]).u32();
+                let voice = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_81e0,
+                    crate::extra_data::access::save_form(e, crate::word_as(actor))
+                );
                 let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response));
                 if voice == e.call(TOPIC_INFO_SPEAKER, &args![info]).u32() {
                     voice_match = true;
@@ -2110,12 +2589,18 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             }
         }
         if sound != 0 && !is_actor_speaker {
-            let byte = e.call(SOUND_FORM_BYTE, &args![sound]).u8();
+            let byte = typed_call!(
+                crate::game_update::FAMILY,
+                0x0055_3b90,
+                crate::game_update::cells::sound_range(e, crate::word_as(sound))
+            );
             range = R::narrow(f64::from(byte) * e.global::<f64>(RANGE_SCALE)).store();
         } else if is_actor_speaker {
-            let setting = e
-                .call(SETTING_FLOAT_ADDRESS, &args![ACTOR_RANGE_SETTING])
-                .u32();
+            let setting = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3e20,
+                crate::game_update::readers::setting_float(e, crate::word_as(ACTOR_RANGE_SETTING))
+            );
             range =
                 R::narrow(R::load(e.mem.u32(setting)).wide() * e.global::<f64>(ACTOR_RANGE_SCALE))
                     .store();
@@ -2123,7 +2608,11 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
         let away = e
             .call(VECTOR_SUBTRACT, &args![listener, difference, position])
             .u32();
-        let distance = e.call(VECTOR_LENGTH, &args![away]).f64();
+        let distance = f64::from(typed_call!(
+            crate::pathing::FAMILY,
+            0x0045_7990,
+            crate::pathing::point::length(e, crate::word_as(away))
+        ));
         // FCOMPP; TEST AH,5; JP: a user beyond the range (the range below
         // the distance) is skipped; NaN is not.
         if R::load(range).wide() < distance {
@@ -2158,7 +2647,11 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
     if station == e.global::<u32>(CURRENT_PIPBOY_STATION) && !pipboy_updated {
         typed_call!(FAMILY, 0x0083_31c0, fallout_radio_pipboy_update(e, 0));
     }
-    e.call(LEAVE_CRITICAL_SECTION, &args![RADIO_CRITICAL_SECTION]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_38c0,
+        crate::game_update::tes_helpers::leave_lock(e, crate::word_as(RADIO_CRITICAL_SECTION))
+    );
 }
 
 /// Whether a user's radio is out of the player's reach: another
@@ -2175,14 +2668,31 @@ fn out_of_reach(e: &mut Engine, node: u32) -> bool {
         }
     }
     let player = e.global::<u32>(PLAYER);
-    let object = e.call(PLAYER_OBJECT, &args![player]).u32();
-    if !e.call(PLAYER_OBJECT_TEST, &args![object]).bool() {
+    let object = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(player))
+    );
+    if !typed_call!(
+        crate::game_update::FAMILY,
+        0x0042_5fd0,
+        crate::game_update::frame::cell_is_interior(e, crate::word_as(object))
+    ) {
         return false;
     }
     let radio = radio_of(e, node);
-    let theirs = e.call(PLAYER_OBJECT, &args![radio]).u32();
+    let theirs = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(radio))
+    );
     let player = e.global::<u32>(PLAYER);
-    theirs != e.call(PLAYER_OBJECT, &args![player]).u32()
+    theirs
+        != typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(player))
+        )
 }
 
 /// Sets a handle's position from the three floats at `position` (each
@@ -2275,16 +2785,38 @@ fn update_static(e: &mut Engine, node: u32, power: u8, static_on: bool, position
         let handle = item_of(e, node) + 0x10;
         stop_and_release(e, handle);
         e.with_stack(0xc, |e, temporary| {
-            let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
-            let created = e
-                .call(
-                    AUDIO_SOUND_BY_NAME,
-                    &args![audio, temporary, STATIC_SOUND, 0x0010_0012u32],
+            let audio = typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_3a70,
+                crate::game_update::readers::audio(e)
+            );
+            let created = typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7550,
+                crate::audio::bsaudio::bs_audio_get_sound_handle_by_name(
+                    e,
+                    crate::word_as(audio),
+                    crate::word_as(temporary),
+                    crate::word_as(STATIC_SOUND),
+                    0x0010_0012u32
                 )
-                .u32();
+            )
+            .addr();
             let handle = item_of(e, node) + 0x10;
-            e.call(SOUND_HANDLE_ASSIGN, &args![handle, created]);
-            e.call(SOUND_HANDLE_DESTRUCTOR, &args![temporary]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_8900,
+                crate::extra_data::access::sound_handle_copy(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(created)
+                )
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
+            );
         });
         let handle = item_of(e, node) + 0x10;
         e.call(SOUND_SET_FLAG, &args![handle, 1u32]);
@@ -2314,13 +2846,49 @@ fn update_static(e: &mut Engine, node: u32, power: u8, static_on: bool, position
 /// result dropped).
 fn speak_with_actor(e: &mut Engine, actor: u32, node: u32, response: u32, path: u32) {
     let radio = radio_of(e, node);
-    let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
-    let location = e.call(RESPONSE_LOCATION, &args![current]).u32();
-    let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
-    let parent = e.call(RESPONSE_PARENT, &args![current]).u32();
-    let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
+    let current = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(response)
+        )
+    );
+    let location = typed_call!(
+        crate::pathing::FAMILY,
+        0x0044_1110,
+        crate::pathing::location::world_space(e, crate::word_as(current))
+    );
+    let current = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(response)
+        )
+    );
+    let parent = typed_call!(
+        crate::ai::FAMILY,
+        0x0096_11e0,
+        crate::ai::actor_frame::word_at_18(e, crate::word_as(current))
+    );
+    let current = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(response)
+        )
+    );
     let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, current));
-    let current = e.call(CURRENT_RESPONSE, &args![response]).u32();
+    let current = typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c820,
+        crate::interface::dialogue_item::dialogue_item_get_current_response(
+            e,
+            crate::word_as(response)
+        )
+    );
     let object = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, current));
     let handle = item_of(e, node) + 4;
     e.vcall(
@@ -2354,7 +2922,11 @@ fn play_voice_file(e: &mut Engine, node: u32, voice: &Voice) {
     } else {
         voice.ebp - 0x1c0
     };
-    let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
+    let audio = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    );
     let form = if voice.is_actor_speaker {
         0
     } else {
@@ -2367,16 +2939,32 @@ fn play_voice_file(e: &mut Engine, node: u32, voice: &Voice) {
         )
         .u32();
     let handle = item_of(e, node) + 4;
-    e.call(SOUND_HANDLE_ASSIGN, &args![handle, created]);
-    e.call(SOUND_HANDLE_DESTRUCTOR, &args![temporary]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_8900,
+        crate::extra_data::access::sound_handle_copy(
+            e,
+            crate::word_as(handle),
+            crate::word_as(created)
+        )
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
+    );
     if voice.is_actor_speaker {
-        let far = e
-            .call(SETTING_FLOAT_ADDRESS, &args![ACTOR_RANGE_SETTING])
-            .u32();
+        let far = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3e20,
+            crate::game_update::readers::setting_float(e, crate::word_as(ACTOR_RANGE_SETTING))
+        );
         let far = x87_quiet_bits(e.mem.u32(far));
-        let near = e
-            .call(SETTING_FLOAT_ADDRESS, &args![MIN_RANGE_SETTING])
-            .u32();
+        let near = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3e20,
+            crate::game_update::readers::setting_float(e, crate::word_as(MIN_RANGE_SETTING))
+        );
         let near = x87_quiet_bits(e.mem.u32(near));
         let handle = item_of(e, node) + 4;
         e.call(SOUND_SET_MIN_MAX, &args![handle, near, far]);
@@ -2417,13 +3005,13 @@ pub fn fn_00835690(e: &mut Engine, this: Ptr, on: u8) {
 }
 
 // Typed from 008356e0
-/// The first station reference in range of `reference` (the player when
-/// it is 0) whose form is `form` (cdecl), from a temporary reference list
-/// (`BGSTalkingActivator::GetRadioStationsInRangeOfRef`); the walk stops
-/// at an empty item or one without a form. 0 when none.
 pub fn fn_008356e0(e: &mut Engine, form: u32, reference: u32) -> u32 {
     e.with_stack(8, |e, list| {
-        e.call(LIST_CONSTRUCTOR, &args![list]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
+        );
         let center = if reference == 0 {
             e.global::<u32>(PLAYER)
         } else {
@@ -2449,14 +3037,16 @@ pub fn fn_008356e0(e: &mut Engine, form: u32, reference: u32) -> u32 {
             }
             node = next_of(e, node);
         }
-        e.call(LIST_DESTRUCTOR, &args![list]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0046_ffb0,
+            crate::scene::containers::list_destruct(e, crate::word_as(list))
+        );
         found
     })
 }
 
 // Typed from 008357e0
-/// Sets the word at +0x10 of `object` to 1 unless `skip` is set or the
-/// object is null (cdecl).
 pub fn fn_008357e0(e: &mut Engine, object: u32, skip: u8) {
     if skip == 0 && object != 0 {
         e.mem.set_u32(object + 0x10, 1);
@@ -2464,14 +3054,6 @@ pub fn fn_008357e0(e: &mut Engine, object: u32, skip: u8) {
 }
 
 // Typed from 00835810
-/// `FalloutRadio::EnableNPCRadio` (engine map; `cdecl`: the radio and the
-/// station references): nothing while shutting down. The station of the
-/// station's form (the age of its item computed from the audio time), else
-/// a new one (`00832cb0`; one without a reference calls the import at
-/// `00fdf0c8`); none stops here. The radio's receiver (a new one, 0x20
-/// bytes, added to the receiver list, when it has none) gets the radio,
-/// should-be-playing, just-started and is-actor set, joins the station's
-/// users and the station's flag 1 is set.
 pub fn fallout_radio_enable_npc_radio(e: &mut Engine, radio: u32, station_reference: u32) {
     e.with_stack(4, |e, slot| {
         let receiver = typed_call!(
@@ -2506,7 +3088,12 @@ pub fn fallout_radio_enable_npc_radio(e: &mut Engine, radio: u32, station_refere
         }
         let mut created = false;
         if e.mem.u32(slot.addr()) == 0 {
-            let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0x20u32)
+            )
+            .addr();
             let receiver = if block != 0 {
                 typed_call!(FAMILY, 0x0083_27d0, fn_008327d0(e, Ptr::new(block))).addr()
             } else {
@@ -2533,9 +3120,6 @@ pub fn fallout_radio_enable_npc_radio(e: &mut Engine, radio: u32, station_refere
 }
 
 // Typed from 00835980
-/// `FalloutRadio::DisableNPCRadio` (Xbox PDB name from the call graph,
-/// cdecl): for an actor with a receiver, stops and releases its sound
-/// handle and clears its playing flag and radio.
 pub fn fallout_radio_disable_npc_radio(e: &mut Engine, actor: u32) {
     if !e.vcall(actor, 0x100, &args![]).bool() {
         return;
@@ -2554,14 +3138,6 @@ pub fn fallout_radio_disable_npc_radio(e: &mut Engine, actor: u32) {
 }
 
 // Typed from 008359e0
-/// The broadcast state setter (unnamed in the engine map; its lock is
-/// named `"FalloutRadio::SetBroadcastState"`; `cdecl`: the station
-/// reference and a byte): nothing while shutting down. Inside the radio's
-/// critical section, the station's form gets the byte (`00511370`); a
-/// station with flag `0x20` turned off has its users' voices stopped, the
-/// Pip-Boy voice stopped and media 7 restarted when it is the Pip-Boy's
-/// station (unless `00833ce0`), flag `0x10` cleared and its conversation
-/// deleted; then the station's flag `0x20` takes the byte.
 pub fn fn_008359e0(e: &mut Engine, station_reference: u32, on: u32) {
     if shutting_down(e) {
         return;
@@ -2573,9 +3149,14 @@ pub fn fn_008359e0(e: &mut Engine, station_reference: u32, on: u32) {
         leaf::word_at_20(e, station_reference)
     );
     let station = typed_call!(FAMILY, 0x0083_2830, fn_00832830(e, form));
-    e.call(
-        ENTER_CRITICAL_SECTION,
-        &args![RADIO_CRITICAL_SECTION, NAME_SET_BROADCAST_STATE],
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_38a0,
+        crate::game_update::tes_helpers::enter_lock(
+            e,
+            crate::word_as(RADIO_CRITICAL_SECTION),
+            crate::word_as(NAME_SET_BROADCAST_STATE)
+        )
     );
     let form = typed_call!(
         leaf::FAMILY,
@@ -2610,13 +3191,14 @@ pub fn fn_008359e0(e: &mut Engine, station_reference: u32, on: u32) {
         }
         typed_call!(FAMILY, 0x0083_3100, fn_00833100(e, state, on));
     }
-    e.call(LEAVE_CRITICAL_SECTION, &args![RADIO_CRITICAL_SECTION]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_38c0,
+        crate::game_update::tes_helpers::leave_lock(e, crate::word_as(RADIO_CRITICAL_SECTION))
+    );
 }
 
 // Typed from 00835b90
-/// Unnamed in the engine map (`cdecl`, one word: a reference): false while
-/// shutting down; otherwise whether the station of the reference's form
-/// (`00832830`) has its `00833040` flag, false without a station.
 pub fn fn_00835b90(e: &mut Engine, reference: u32) -> u8 {
     if shutting_down(e) {
         return 0;
@@ -2634,20 +3216,6 @@ pub fn fn_00835b90(e: &mut Engine, reference: u32) -> u8 {
 }
 
 // Typed from 00835be0
-/// `FalloutRadio::StartRadioConversation` (engine map; `cdecl`: the station
-/// reference and a topic, 0 for topic 7 of `0061a2d0`): nothing while
-/// shutting down, or when the station (found in the station list until a
-/// null entry, else made by `00832cb0`) is missing or its reference passes
-/// `00440da0`. Inside the radio's critical section: the conversation is run
-/// to its end (`NextItem`); a station with flag `0x10` is updated
-/// (`00834260`) with flag `0x20` cleared and duration 1; the Pip-Boy voice
-/// stopped (media 7 restarted when `00833ce0` is set) for the Pip-Boy's
-/// station; the users' voices stopped; the conversation started on the
-/// topic (`00837060`) with duration 0, its sounds precached and its first
-/// item made current; without a current response it is deleted (duration
-/// 1), otherwise the Pip-Boy voice is handled again and the first response
-/// started; a duration over 1 becomes 0; the item restarts in 50
-/// (`00835690` with 1) and flag `0x20` gets its old value back.
 pub fn fallout_radio_start_radio_conversation(e: &mut Engine, station_reference: u32, topic: u32) {
     if shutting_down(e) {
         return;
@@ -2679,14 +3247,28 @@ pub fn fallout_radio_start_radio_conversation(e: &mut Engine, station_reference:
     }
     let state = Ptr::new(station + STATION_STATE);
     let old = u8::from(typed_call!(FAMILY, 0x0083_3040, fn_00833040(e, state)));
-    e.call(
-        ENTER_CRITICAL_SECTION,
-        &args![RADIO_CRITICAL_SECTION, NAME_START_RADIO_CONVERSATION],
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_38a0,
+        crate::game_update::tes_helpers::enter_lock(
+            e,
+            crate::word_as(RADIO_CRITICAL_SECTION),
+            crate::word_as(NAME_START_RADIO_CONVERSATION)
+        )
     );
     if e.mem.u32(station + 4) != 0 {
         loop {
             let conversation = e.mem.u32(station + 4);
-            if e.call(NEXT_ITEM, &args![conversation]).u32() & 0xff == 0 {
+            if u32::from(typed_call!(
+                crate::interface::FAMILY,
+                0x0083_b9f0,
+                crate::interface::conversation::conversation_next_item(
+                    e,
+                    crate::word_as(conversation)
+                )
+            )) & 0xff
+                == 0
+            {
                 break;
             }
         }
@@ -2712,9 +3294,20 @@ pub fn fallout_radio_start_radio_conversation(e: &mut Engine, station_reference:
     typed_call!(FAMILY, 0x0083_7060, fn_00837060(e, station, topic));
     e.mem.set_u32(station + 0x10, 0);
     let conversation = e.mem.u32(station + 4);
-    e.call(PRECACHE_SOUNDS, &args![conversation]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0083_c470,
+        crate::interface::conversation::conversation_precache_sounds(
+            e,
+            crate::word_as(conversation)
+        )
+    );
     let conversation = e.mem.u32(station + 4);
-    e.call(FIRST_ITEM, &args![conversation]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0083_b9a0,
+        crate::interface::conversation::conversation_first_item(e, crate::word_as(conversation))
+    );
     let conversation = e.mem.u32(station + 4);
     if current_response(e, conversation) == 0 {
         let conversation = e.mem.u32(station + 4);
@@ -2730,7 +3323,14 @@ pub fn fallout_radio_start_radio_conversation(e: &mut Engine, station_reference:
         }
         let conversation = e.mem.u32(station + 4);
         let response = current_response(e, conversation);
-        e.call(FIRST_RESPONSE, &args![response]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c7b0,
+            crate::interface::dialogue_item::dialogue_item_first_response(
+                e,
+                crate::word_as(response)
+            )
+        );
     }
     if e.mem.u32(station + 0x10) as i32 > 1 {
         e.mem.set_u32(station + 0x10, 0);
@@ -2739,42 +3339,68 @@ pub fn fallout_radio_start_radio_conversation(e: &mut Engine, station_reference:
     e.mem.set_u32(station + 0xc, start);
     typed_call!(FAMILY, 0x0083_5690, fn_00835690(e, state, 1));
     typed_call!(FAMILY, 0x0083_3100, fn_00833100(e, state, old));
-    e.call(LEAVE_CRITICAL_SECTION, &args![RADIO_CRITICAL_SECTION]);
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_38c0,
+        crate::game_update::tes_helpers::leave_lock(e, crate::word_as(RADIO_CRITICAL_SECTION))
+    );
 }
 
 // Typed from 00835f10
 /// Saves a receiver: its radio's form id and its four flag bytes.
 pub fn fn_00835f10(e: &mut Engine, this: Ptr, buffer: u32) {
     let radio = e.mem.u32(this.addr() + RECEIVER_RADIO);
-    e.call(SAVE_FORM_ID, &args![buffer, radio, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5df0,
+        crate::save::refs::save_form_id(e, crate::word_as(buffer), crate::word_as(radio), 0u32)
+    );
     for offset in [0x1cu32, 0x1d, 0x1e, 0x1f] {
-        e.call(SAVE_DATA, &args![buffer, this.addr() + offset, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(this.addr() + offset),
+                1u32,
+                0u32
+            )
+        );
     }
 }
 
 // Typed from 00835f80
-/// The receiver's load (unnamed in the engine map; `thiscall`, `RET 4`: the
-/// load buffer): the radio's form id into `+0` (`008648e0`), then the four
-/// flag bytes `+0x1c` to `+0x1f` (`00864980`, one byte each).
 pub fn fn_00835f80(e: &mut Engine, this: Ptr, buffer: u32) {
-    e.call(BUFFER_READ_FORM_ID, &args![buffer, this]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_48e0,
+        crate::save::load_game_buffer::load_form_id_into(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this)
+        )
+    );
     for offset in 0x1c..0x20u32 {
-        e.call(BUFFER_READ, &args![buffer, this.addr() + offset, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(this.addr() + offset),
+                1u32
+            )
+        );
     }
 }
 
 // Typed from 00835fe0
-/// The receiver's load fix-up (unnamed in the engine map; `thiscall`,
-/// `RET 4`, the stack word is not read): the form id at `+0` becomes its
-/// reference (`004839c0`, cast to `TESObjectREFR`), or null for 0.
 pub fn fn_00835fe0(e: &mut Engine, this: Ptr, _unused_1: u32) {
     resolve_reference(e, this.addr());
 }
 
 // Typed from 00836030
-/// The `StationState` destructor: deletes the next conversation (when it
-/// is not the current one) and the current one, clears both and destroys
-/// the users list.
 pub fn fn_00836030(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.u32(base + STATE_NEXT_CONVO) != e.mem.u32(base + STATE_CONVO) {
@@ -2789,14 +3415,14 @@ pub fn fn_00836030(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(base + STATE_CONVO, 0);
     }
     e.mem.set_u32(base + STATE_CONVO, 0);
-    e.call(LIST_DESTRUCTOR, &args![base + STATE_USERS]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(base + STATE_USERS))
+    );
 }
 
 // Typed from 00836110
-/// Saves a station state: the time into the current item (0 without a
-/// duration), the duration, both powers and the flags, the users' radio
-/// form ids (a sized value with their count), whether there is a
-/// conversation and then the conversation.
 pub fn fn_00836110(e: &mut Engine, this: Ptr, buffer: u32) {
     let base = this.addr();
     e.with_stack(8, |e, locals| {
@@ -2808,53 +3434,127 @@ pub fn fn_00836110(e: &mut Engine, this: Ptr, buffer: u32) {
         if e.mem.i32(base + STATE_ITEM_DURATION) <= 0 {
             e.mem.set_u32(elapsed, 0);
         }
-        e.call(SAVE_DATA, &args![buffer, elapsed, 4u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(elapsed),
+                4u32,
+                0u32
+            )
+        );
         for (offset, size) in [(0xcu32, 4u32), (0x10, 1), (0x11, 1), (0x14, 4)] {
-            e.call(SAVE_DATA, &args![buffer, base + offset, size, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(base + offset),
+                    crate::word_as(size),
+                    0u32
+                )
+            );
         }
         let mut count = 0u32;
-        let mark = e.call(SAVE_START_SIZED, &args![buffer]).u32();
+        let mark = typed_call!(
+            crate::save::FAMILY,
+            0x0086_5f20,
+            crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+        );
         let mut node = base + STATE_USERS;
         while node != 0 {
             let receiver = item_of(e, node);
             if receiver != 0 {
-                e.call(SAVE_FORM_ID, &args![buffer, e.mem.u32(receiver), 0u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_5df0,
+                    crate::save::refs::save_form_id(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(e.mem.u32(receiver)),
+                        0u32
+                    )
+                );
                 count = count.wrapping_add(1);
             }
             node = next_of(e, node);
         }
-        e.call(SAVE_SIZED, &args![buffer, count, mark]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5ff0,
+            crate::save::savegame_buffer::finish_variable_value(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(count),
+                crate::word_as(mark)
+            )
+        );
         let has = u8::from(e.mem.u32(base + STATE_CONVO) != 0);
         e.mem.set_u8(has_conversation, has);
-        e.call(SAVE_DATA, &args![buffer, has_conversation, 1u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(has_conversation),
+                1u32,
+                0u32
+            )
+        );
         if has != 0 {
             let conversation = e.mem.u32(base + STATE_CONVO);
-            e.call(CONVERSATION_SAVE, &args![conversation, buffer]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c270,
+                crate::interface::conversation::conversation_save_game(
+                    e,
+                    crate::word_as(conversation),
+                    crate::word_as(buffer)
+                )
+            );
         }
     });
 }
 
 // Typed from 00836240
-/// The station state's load (unnamed in the engine map; `thiscall`,
-/// `RET 4`: the load buffer): `+8` and `+0xc` (4 bytes), `+0x10` and
-/// `+0x11` (1 byte), `+0x14` (4 bytes); the buffer's count of user form ids,
-/// each user that is an active receiver (`GetActiveReceiver`) added to the
-/// users at `+0x18` (`005ae3d0`); then a byte, and when it is set a new
-/// conversation (`0083b830`, 0xc bytes; null when the allocation fails) at
-/// `+0` loaded from the buffer (`0083c330`).
 pub fn fn_00836240(e: &mut Engine, this: Ptr, buffer: u32) {
     let base = this.addr();
     for (offset, size) in [(8u32, 4u32), (0xc, 4), (0x10, 1), (0x11, 1), (0x14, 4)] {
-        e.call(BUFFER_READ, &args![buffer, base + offset, size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(base + offset),
+                crate::word_as(size)
+            )
+        );
     }
     e.with_stack(0xc, |e, locals| {
         let id = locals.addr();
         let receiver = locals.addr() + 4;
         let flag = locals.addr() + 8;
-        let users = e.call(BUFFER_COUNT, &args![buffer]).u32();
+        let users = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         for _ in 0..users {
             e.mem.set_u32(id, 0);
-            e.call(BUFFER_READ_FORM_ID, &args![buffer, id]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_48e0,
+                crate::save::load_game_buffer::load_form_id_into(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(id)
+                )
+            );
             let radio = e.mem.u32(id);
             let found = typed_call!(
                 FAMILY,
@@ -2867,32 +3567,65 @@ pub fn fn_00836240(e: &mut Engine, this: Ptr, buffer: u32) {
             }
         }
         e.mem.set_u8(flag, 0);
-        e.call(BUFFER_READ, &args![buffer, flag, 1u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(flag),
+                1u32
+            )
+        );
         if e.mem.u8(flag) != 0 {
-            let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0xcu32)
+            )
+            .addr();
             let conversation = if block != 0 {
-                e.call(CONVERSATION_CONSTRUCTOR, &args![block]).u32()
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0083_b830,
+                    crate::interface::conversation::conversation_conversation(
+                        e,
+                        crate::word_as(block)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
             e.mem.set_u32(base, conversation);
             let conversation = e.mem.u32(base);
-            e.call(CONVERSATION_LOAD_GAME_OV2, &args![conversation, buffer]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0083_c330,
+                crate::interface::conversation::conversation_load_game_ov2(
+                    e,
+                    crate::word_as(conversation),
+                    crate::word_as(buffer)
+                )
+            );
         }
     });
 }
 
 // Typed from 008363a0
-/// The station state's load fix-up (unnamed in the engine map;
-/// `thiscall`, `RET 4`): the conversation (when set) gets `0083c420` with
-/// the word; then the users at `+0x18` lose every entry without a receiver
-/// or whose receiver has no radio (removed after the previous node,
-/// `00905330`, or as the head, `0063f7b0`), until an empty node.
 pub fn fn_008363a0(e: &mut Engine, this: Ptr, value: u32) {
     let base = this.addr();
     if e.mem.u32(base) != 0 {
         let conversation = e.mem.u32(base);
-        e.call(CONVERSATION_SET_LOCATION, &args![conversation, value]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0083_c420,
+            crate::interface::conversation::fn_0083c420(
+                e,
+                crate::word_as(conversation),
+                crate::word_as(value)
+            )
+        );
     }
     let mut node = base + 0x18;
     let mut previous = 0u32;
@@ -2915,15 +3648,6 @@ pub fn fn_008363a0(e: &mut Engine, this: Ptr, value: u32) {
 }
 
 // Typed from 00836470
-/// The station state's load finish (unnamed in the engine map;
-/// `thiscall`, `RET 4`, the stack word is not read): when the audio time is
-/// before the item's start (`+8`) or the duration (`+0xc`) is not positive,
-/// the item restarts (start 0, duration 1, the conversation deleted,
-/// `00798450` with 1); otherwise the start becomes the audio time less it.
-/// Then each user (until an empty node or a null entry) whose radio is
-/// missing, has no form, or is a talking activator (`0x15`) without a
-/// radio station (`004fd3c0`) has both sound handles stopped and released
-/// and stops playing.
 pub fn fn_00836470(e: &mut Engine, this: Ptr, _unused_1: u32) {
     let base = this.addr();
     let now = audio_time(e);
@@ -2948,7 +3672,12 @@ pub fn fn_00836470(e: &mut Engine, this: Ptr, _unused_1: u32) {
             } else {
                 let radio = radio_of(e, node);
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, radio));
-                if e.call(FORM_TYPE, &args![form]).u32() == 0x15 {
+                if u32::from(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_1170,
+                    crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+                )) == 0x15
+                {
                     let radio = radio_of(e, node);
                     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, radio));
                     e.call(RADIO_STATION_FORM, &args![form]).u32() == 0
@@ -2975,7 +3704,11 @@ pub fn fn_00836470(e: &mut Engine, this: Ptr, _unused_1: u32) {
 /// Saves a station: its reference's form id, then its state.
 pub fn fn_00836600(e: &mut Engine, this: Ptr, buffer: u32) {
     let reference = e.mem.u32(this.addr());
-    e.call(SAVE_FORM_ID, &args![buffer, reference, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5df0,
+        crate::save::refs::save_form_id(e, crate::word_as(buffer), crate::word_as(reference), 0u32)
+    );
     typed_call!(
         FAMILY,
         0x0083_6110,
@@ -2984,11 +3717,16 @@ pub fn fn_00836600(e: &mut Engine, this: Ptr, buffer: u32) {
 }
 
 // Typed from 00836630
-/// The station's load (unnamed in the engine map; `thiscall`, `RET 4`: the
-/// load buffer): the reference's form id into `+0` (`008648e0`), then the
-/// state at `+4` (`00836240`).
 pub fn fn_00836630(e: &mut Engine, this: Ptr, buffer: u32) {
-    e.call(BUFFER_READ_FORM_ID, &args![buffer, this]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_48e0,
+        crate::save::load_game_buffer::load_form_id_into(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this)
+        )
+    );
     typed_call!(
         FAMILY,
         0x0083_6240,
@@ -2997,9 +3735,6 @@ pub fn fn_00836630(e: &mut Engine, this: Ptr, buffer: u32) {
 }
 
 // Typed from 00836660
-/// The station's load fix-up (unnamed in the engine map; `thiscall`,
-/// `RET 4`): the form id at `+0` resolved to its reference (null for 0),
-/// then the state's fix-up (`008363a0`) with the word.
 pub fn fn_00836660(e: &mut Engine, this: Ptr, value: u32) {
     resolve_reference(e, this.addr());
     typed_call!(
@@ -3010,8 +3745,6 @@ pub fn fn_00836660(e: &mut Engine, this: Ptr, value: u32) {
 }
 
 // Typed from 008366c0
-/// The station's load finish (unnamed in the engine map; `thiscall`,
-/// `RET 4`): the state's (`00836470`) with the word.
 pub fn fn_008366c0(e: &mut Engine, this: Ptr, value: u32) {
     typed_call!(
         FAMILY,
@@ -3021,16 +3754,45 @@ pub fn fn_008366c0(e: &mut Engine, this: Ptr, value: u32) {
 }
 
 // Typed from 008366e0
-/// `FalloutRadio`'s save (cdecl): the saved word, byte and string, the
-/// receivers and the stations (each a sized value with its count), the
-/// forms of the current and the lost Pip-Boy stations, and the reported
-/// stations.
 pub fn fn_008366e0(e: &mut Engine, buffer: u32) {
-    e.call(SAVE_DATA, &args![buffer, SAVED_WORD, 4u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, SAVED_BYTE, 1u32, 0u32]);
-    e.call(SAVE_STRING, &args![buffer, SAVED_STRING, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(SAVED_WORD),
+            4u32,
+            0u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e50,
+        crate::save::savegame_buffer::save_bytes(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(SAVED_BYTE),
+            1u32,
+            0u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5e70,
+        crate::save::savegame_buffer::save_string(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(SAVED_STRING),
+            0u32
+        )
+    );
     let mut count = 0u32;
-    let mark = e.call(SAVE_START_SIZED, &args![buffer]).u32();
+    let mark = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut node = RECEIVER_LIST;
     while node != 0 {
         let receiver = item_of(e, node);
@@ -3044,9 +3806,22 @@ pub fn fn_008366e0(e: &mut Engine, buffer: u32) {
         }
         node = next_of(e, node);
     }
-    e.call(SAVE_SIZED, &args![buffer, count, mark]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(mark)
+        )
+    );
     let mut count = 0u32;
-    let mark = e.call(SAVE_START_SIZED, &args![buffer]).u32();
+    let mark = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut node = STATION_LIST;
     while node != 0 {
         let station = item_of(e, node);
@@ -3060,7 +3835,16 @@ pub fn fn_008366e0(e: &mut Engine, buffer: u32) {
         }
         node = next_of(e, node);
     }
-    e.call(SAVE_SIZED, &args![buffer, count, mark]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(mark)
+        )
+    );
     for global in [CURRENT_PIPBOY_STATION, LOST_PIPBOY_STATION] {
         let station = e.global::<u32>(global);
         let form = if station != 0 {
@@ -3072,50 +3856,119 @@ pub fn fn_008366e0(e: &mut Engine, buffer: u32) {
         } else {
             0
         };
-        e.call(SAVE_FORM_ID, &args![buffer, form, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5df0,
+            crate::save::refs::save_form_id(e, crate::word_as(buffer), crate::word_as(form), 0u32)
+        );
     }
     let mut count = 0u32;
-    let mark = e.call(SAVE_START_SIZED, &args![buffer]).u32();
+    let mark = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut node = DISCOVERED_LIST;
     while node != 0 {
         let reference = item_of(e, node);
         if reference != 0 {
-            e.call(SAVE_FORM_ID, &args![buffer, reference, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5df0,
+                crate::save::refs::save_form_id(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(reference),
+                    0u32
+                )
+            );
             count = count.wrapping_add(1);
         }
         node = next_of(e, node);
     }
-    e.call(SAVE_SIZED, &args![buffer, count, mark]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(mark)
+        )
+    );
 }
 
 /// A form id read from the buffer (`008648a0`) resolved to a
 /// `TESBoundObject` (`004839c0`, `__RTDynamicCast` from `TESForm`).
 fn read_bound_object(e: &mut Engine, buffer: u32) -> u32 {
-    let id = e.call(BUFFER_READ_FORM, &args![buffer]).u32();
-    let form = e.call(LOOKUP_FORM, &args![id]).u32();
-    e.call(
-        RTTI_CAST,
-        &args![form, 0u32, RTTI_TES_FORM, RTTI_TES_BOUND_OBJECT, 0u32],
+    let id = typed_call!(
+        crate::save::FAMILY,
+        0x0086_48a0,
+        crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+    );
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(id))
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(RTTI_TES_FORM),
+            crate::word_as(RTTI_TES_BOUND_OBJECT),
+            0u32
+        )
     )
-    .u32()
 }
 
 // Typed from 008368b0
-/// `FalloutRadio::LoadGame` (engine map; `cdecl`, one word: the load
-/// buffer): the saved word (4 bytes), the Pip-Boy radio byte and the saved
-/// string; the buffer's count of receivers (0x20 bytes each, `008327d0`,
-/// loaded by `00835f80`) and of stations (0x24 bytes, `00833150`, loaded by
-/// `00836630`), each added at the head of its list; the current and lost
-/// Pip-Boy stations as `TESBoundObject`s (fixed up later); and from version
-/// 10 on (the buffer's slot `+0`), the discovered stations' form ids.
 pub fn fallout_radio_load_game(e: &mut Engine, buffer: u32) {
-    e.call(BUFFER_READ, &args![buffer, SAVED_WORD, 4u32]);
-    e.call(BUFFER_READ, &args![buffer, SAVED_BYTE, 1u32]);
-    e.call(BUFFER_READ_STRING, &args![buffer, SAVED_STRING]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(SAVED_WORD),
+            4u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(SAVED_BYTE),
+            1u32
+        )
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_49a0,
+        crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(SAVED_STRING)
+        )
+    );
     e.with_stack(4, |e, slot| {
-        let receivers = e.call(BUFFER_COUNT, &args![buffer]).u32();
+        let receivers = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         for _ in 0..receivers {
-            let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0x20u32)
+            )
+            .addr();
             let receiver = if block != 0 {
                 typed_call!(FAMILY, 0x0083_27d0, fn_008327d0(e, Ptr::new(block))).addr()
             } else {
@@ -3129,9 +3982,18 @@ pub fn fallout_radio_load_game(e: &mut Engine, buffer: u32) {
             );
             e.call(LIST_ADD_HEAD, &args![RECEIVER_LIST, slot]);
         }
-        let stations = e.call(BUFFER_COUNT, &args![buffer]).u32();
+        let stations = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         for _ in 0..stations {
-            let block = e.call(OPERATOR_NEW, &args![0x24u32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0x24u32)
+            )
+            .addr();
             let station = if block != 0 {
                 typed_call!(FAMILY, 0x0083_3150, fn_00833150(e, Ptr::new(block))).addr()
             } else {
@@ -3151,11 +4013,23 @@ pub fn fallout_radio_load_game(e: &mut Engine, buffer: u32) {
     let lost = read_bound_object(e, buffer);
     e.set_global(LOST_PIPBOY_STATION, lost);
     if e.vcall(buffer, 0, &[]).u32() & 0xff >= 10 {
-        let count = e.call(BUFFER_COUNT, &args![buffer]).u32();
+        let count = typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
         e.with_stack(4, |e, slot| {
             for _ in 0..count {
                 e.mem.set_u32(slot.addr(), 0);
-                e.call(BUFFER_READ_FORM_ID, &args![buffer, slot]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_48e0,
+                    crate::save::load_game_buffer::load_form_id_into(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(slot)
+                    )
+                );
                 e.call(LIST_ADD_HEAD, &args![DISCOVERED_LIST, slot]);
             }
         });
@@ -3184,14 +4058,6 @@ fn prune(e: &mut Engine, list: u32, keep: &mut dyn FnMut(&mut Engine, u32) -> bo
 }
 
 // Typed from 00836af0
-/// `FalloutRadio::InitLoadGame` (engine map; `cdecl`, one word: the load
-/// buffer): every receiver's radio resolved (`00835fe0`); stations fixed up
-/// (`00836660`) and those without a reference deleted (`00832160` with 1)
-/// and dropped, null ones dropped; receivers without a radio deleted
-/// (`00832190` with 1) and dropped; the current and lost Pip-Boy stations
-/// looked up from their objects (`00832830`); and from version 10 on the
-/// discovered stations resolved to references (null ones dropped, the rest
-/// stored back with `00726c60`).
 pub fn fallout_radio_init_load_game(e: &mut Engine, buffer: u32) {
     let mut node = RECEIVER_LIST;
     while node != 0 {
@@ -3254,7 +4120,15 @@ pub fn fallout_radio_init_load_game(e: &mut Engine, buffer: u32) {
                 if e.mem.u32(slot.addr()) == 0 {
                     return false;
                 }
-                e.call(NODE_SET_ITEM, &args![node, slot]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0072_6c60,
+                    crate::interface::small_units::fn_00726c60(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(slot)
+                    )
+                );
                 true
             });
         });
@@ -3262,10 +4136,6 @@ pub fn fallout_radio_init_load_game(e: &mut Engine, buffer: u32) {
 }
 
 // Typed from 00836e20
-/// `FalloutRadio::FinishLoadGame` (engine map; `cdecl`, one word): each
-/// station's load finish (`008366c0`), null entries dropped; the Pip-Boy
-/// radio set to its loaded byte (`PipboyRadioEnable`), and with a Pip-Boy
-/// station the Pip-Boy updated (`PipboyUpdate` with 1).
 pub fn fallout_radio_finish_load_game(e: &mut Engine, value: u32) {
     prune(e, STATION_LIST, &mut |e, node| {
         let station = item_of(e, node);
@@ -3323,7 +4193,11 @@ pub fn fallout_radio_revert(e: &mut Engine) {
         }
         e.call(LIST_REMOVE_HEAD, &args![RECEIVER_LIST]);
     }
-    e.call(LIST_CLEAR, &args![DISCOVERED_LIST]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(DISCOVERED_LIST))
+    );
     for handle in [PIPBOY_HANDLE_5BC, PIPBOY_HANDLE_638] {
         if e.call(SOUND_IS_VALID, &args![handle]).u32() & 0xff != 0 {
             stop_and_release(e, handle);
@@ -3332,15 +4206,6 @@ pub fn fallout_radio_revert(e: &mut Engine) {
 }
 
 // Typed from 00837060
-/// `FalloutRadio::GetNextConversation` (name used by the decompiler at its
-/// call site, cdecl): with a next conversation queued, deletes the current
-/// one, moves the next one in, deletes it through its deleting destructor
-/// as the code does, clears the next slot and queues a `RadioConvTask`
-/// (0x38 bytes, `00837250`) on the task queue (`01202d98`, slot `+0x48`),
-/// answering true; otherwise deletes the current conversation and creates
-/// a new one (0xc bytes, `0083b850`) on the station's reference with
-/// `topic` (topic `7` from `TESTopic::GetTopic` when it is 0), answering
-/// false.
 pub fn fn_00837060(e: &mut Engine, station: u32, topic: u32) -> bool {
     let topic = if topic == 0 {
         e.call(GET_TOPIC, &args![7u32, 0u32]).u32()
@@ -3360,7 +4225,12 @@ pub fn fn_00837060(e: &mut Engine, station: u32, topic: u32) -> bool {
         let next = e.mem.u32(station + 8);
         delete_conversation(e, next);
         e.mem.set_u32(station + 8, 0);
-        let block = e.call(OPERATOR_NEW, &args![0x38u32]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x38u32)
+        )
+        .addr();
         let task = if block != 0 {
             typed_call!(
                 FAMILY,
@@ -3380,14 +4250,26 @@ pub fn fn_00837060(e: &mut Engine, station: u32, topic: u32) -> bool {
         delete_conversation(e, old);
         e.mem.set_u32(station + 4, 0);
     }
-    let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xcu32)
+    )
+    .addr();
     let conversation = if block != 0 {
         let reference = e.mem.u32(station);
-        e.call(
-            CONVERSATION_CONSTRUCT,
-            &args![block, reference, reference, topic],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0083_b850,
+            crate::interface::conversation::conversation_conversation_ov2(
+                e,
+                crate::word_as(block),
+                crate::word_as(reference),
+                crate::word_as(reference),
+                crate::word_as(topic)
+            )
         )
-        .u32()
+        .addr()
     } else {
         0
     };
@@ -3406,20 +4288,19 @@ pub fn fn_00837250(e: &mut Engine, this: Ptr, station: u32) -> Ptr {
 }
 
 // Typed from 00837280
-/// Unnamed in the engine map (`thiscall`, plain `RET`; a `RadioConvTask`
-/// slot): 3 in `AL`.
 pub fn fn_00837280(_e: &mut Engine, _this: Ptr) -> u8 {
     3
 }
 
 // Typed from 00837290
-/// `RadioConvTask`'s scalar deleting destructor (engine map; `thiscall`,
-/// `RET 4`): the destructor (`008372c0`), then `00401030` frees `this` when
-/// bit 0 of `flags` is set. Returns `this`.
 pub fn radio_conv_task_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0083_72c0, fn_008372c0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -3433,27 +4314,35 @@ pub fn fn_008372c0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 008372e0
-/// `RadioConvTask::Run` (engine map; `thiscall`, plain `RET`): a station
-/// (`+0x30`) without a next conversation (`+8`) gets a new one (0xc bytes;
-/// `Conversation::Conversation_ov2` with the station's reference twice and
-/// topic 7 of `0061a2d0`; null when the allocation fails).
 pub fn radio_conv_task_run(e: &mut Engine, this: Ptr) {
     let station = e.mem.u32(this.addr() + 0x30);
     if station == 0 || e.mem.u32(station + 8) != 0 {
         return;
     }
-    let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0xcu32)
+    )
+    .addr();
     let conversation = if block != 0 {
         let topic = e.call(GET_TOPIC, &args![7u32, 0u32]).u32();
         let station = e.mem.u32(this.addr() + 0x30);
         let reference = e.mem.u32(station);
         let station = e.mem.u32(this.addr() + 0x30);
         let speaker = e.mem.u32(station);
-        e.call(
-            CONVERSATION_CONSTRUCT,
-            &args![block, speaker, reference, topic],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0083_b850,
+            crate::interface::conversation::conversation_conversation_ov2(
+                e,
+                crate::word_as(block),
+                crate::word_as(speaker),
+                crate::word_as(reference),
+                crate::word_as(topic)
+            )
         )
-        .u32()
+        .addr()
     } else {
         0
     };
@@ -3462,9 +4351,6 @@ pub fn radio_conv_task_run(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 008373a0
-/// `RadioConvTask::GetDescription` (engine map; `thiscall`, `RET 8`):
-/// `"Radio conversation task"` formatted into the buffer (`00406d00`), and
-/// true.
 pub fn radio_conv_task_get_description(e: &mut Engine, _this: Ptr, buffer: u32, size: u32) -> bool {
     e.call(
         FORMAT_BOUNDED,
@@ -3474,8 +4360,6 @@ pub fn radio_conv_task_get_description(e: &mut Engine, _this: Ptr, buffer: u32, 
 }
 
 // Typed from 008373d0
-/// The constructor of a list of floats (first node embedded): item 0.0,
-/// no next node. Returns `this`.
 pub fn fn_008373d0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), 0);
     e.mem.set_u32(this.addr() + 4, 0);
@@ -3487,12 +4371,23 @@ pub fn fn_008373d0(e: &mut Engine, this: Ptr) -> Ptr {
 fn resolve_reference(e: &mut Engine, slot: u32) {
     let reference = if e.mem.u32(slot) != 0 {
         let id = e.mem.u32(slot);
-        let form = e.call(LOOKUP_FORM, &args![id]).u32();
-        e.call(
-            RTTI_CAST,
-            &args![form, 0u32, RTTI_TES_FORM, RTTI_TES_OBJECT_REFR, 0u32],
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, crate::word_as(id))
+        );
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(
+                e,
+                crate::word_as(form),
+                0u32,
+                crate::word_as(RTTI_TES_FORM),
+                crate::word_as(RTTI_TES_OBJECT_REFR),
+                0u32
+            )
         )
-        .u32()
     } else {
         0
     };

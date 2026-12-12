@@ -46,8 +46,6 @@ const SLOT_MARK_CHANGED: u32 = 0x48;
 const CHANGE_ATTRIBUTES: u32 = 4;
 /// A save/load buffer's change flags: the word at +0x17 (`00428110`).
 const BUFFER_CHANGE_FLAGS: u32 = 0x17;
-const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
-const LOAD_BUFFER_READ: u32 = 0x0086_4980;
 const BIPED_MODEL_FORM_VTABLE: u32 = 0x0101_bfd8;
 const MODEL_RDT_VTABLE: u32 = 0x0101_bfec;
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
@@ -60,7 +58,6 @@ const MESSAGE_ICON_CONSTRUCT: u32 = 0x0047_a130;
 const MESSAGE_ICON_DESTRUCT: u32 = 0x0047_a1a0;
 const BIPED_INITIALIZE_DATA_COMPONENT: u32 = 0x0048_04d0;
 const BIPED_CLEAR_DATA_COMPONENT: u32 = 0x0048_0570;
-const MODEL_RDT_DESTRUCT: u32 = 0x0051_b950;
 /// The biped model form's members: the two model arrays, the icons, the message icons and the
 /// constraint template, with each array's element size.
 const MODELS: u32 = 0xc;
@@ -224,9 +221,16 @@ pub fn load_game(_e: &mut Engine, _this: u32, _flags: u32, _unused: u32) {}
 /// bytes at +4 written.
 pub fn save_to_buffer(e: &mut Engine, this: u32, buffer: u32) {
     if buffer_has_attributes(e, buffer) {
-        e.call(
-            SAVE_BUFFER_WRITE,
-            &args![buffer, at(this, ATTRIBUTES), ATTRIBUTE_COUNT, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(this, ATTRIBUTES)),
+                crate::word_as(ATTRIBUTE_COUNT),
+                0u32
+            )
         );
     }
 }
@@ -236,9 +240,15 @@ pub fn save_to_buffer(e: &mut Engine, this: u32, buffer: u32) {
 /// bytes at +4 read.
 pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: u32) {
     if buffer_has_attributes(e, buffer) {
-        e.call(
-            LOAD_BUFFER_READ,
-            &args![buffer, at(this, ATTRIBUTES), ATTRIBUTE_COUNT],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(this, ATTRIBUTES)),
+                crate::word_as(ATTRIBUTE_COUNT)
+            )
         );
     }
 }
@@ -307,7 +317,14 @@ pub fn construct_model_rdt_at(e: &mut Engine, this: u32) -> u32 {
 pub fn destruct_biped_model_form(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, BIPED_MODEL_FORM_VTABLE);
     e.call(BIPED_CLEAR_DATA_COMPONENT, &args![this]);
-    e.call(MODEL_RDT_DESTRUCT, &args![at(this, CONSTRAINT_TEMPLATE)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0051_b950,
+        crate::forms::fallout_shared::destroy_member_30(
+            e,
+            crate::word_as(at(this, CONSTRAINT_TEMPLATE))
+        )
+    );
     for (offset, size, destruct) in [
         (MESSAGE_ICONS, MESSAGE_ICON_SIZE, MESSAGE_ICON_DESTRUCT),
         (ICONS, ICON_SIZE, ICON_DESTRUCT),

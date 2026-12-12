@@ -104,9 +104,6 @@ const DAYS_IN_MONTH: u32 = 0x004b_10d0;
 /// The calendar (`011de7b8`) and its month (`00867d20`), hour (`00867da0`, `ST0`) and day of the
 /// week (`00867ef0`).
 const CALENDAR: u32 = 0x011d_e7b8;
-const CALENDAR_MONTH: u32 = 0x0086_7d20;
-const CALENDAR_HOUR: u32 = 0x0086_7da0;
-const CALENDAR_DAY_OF_WEEK: u32 = 0x0086_7ef0;
 /// The `double`s the missed packages' hour steps by and ends a day past (the exe's read-only
 /// `0101_2070` and `0103_5838`, 1.0 and 23.0).
 const ONE_HOUR: f64 = 1.0;
@@ -389,17 +386,27 @@ fn schedule_allows(e: &mut Engine, package: u32, schedule: u32) -> bool {
             day = 0x1e;
         }
         day_before = schedule_date(e, schedule) == day;
-        let mut month = e
-            .call(CALENDAR_MONTH, &args![CALENDAR])
-            .i32()
-            .wrapping_sub(1);
+        let mut month = typed_call!(
+            crate::save::FAMILY,
+            0x0086_7d20,
+            crate::save::calendar::calendar_get_month(e, crate::word_as(CALENDAR))
+        )
+        .wrapping_sub(1);
         if month < 0 {
             month = 0xc;
         }
         month_before = schedule_month(e, schedule) == month;
     }
     let month = schedule_month(e, schedule);
-    if month != -1 && month != e.call(CALENDAR_MONTH, &args![CALENDAR]).i32() && !month_before {
+    if month != -1
+        && month
+            != typed_call!(
+                crate::save::FAMILY,
+                0x0086_7d20,
+                crate::save::calendar::calendar_get_month(e, crate::word_as(CALENDAR))
+            )
+        && !month_before
+    {
         return false;
     }
     let date = schedule_date(e, schedule);
@@ -414,7 +421,11 @@ fn schedule_allows(e: &mut Engine, package: u32, schedule: u32) -> bool {
     }
     let start = schedule_hour(e, schedule);
     if start != -1 {
-        let hour = e.call(CALENDAR_HOUR, &args![CALENDAR]).f64();
+        let hour = f64::from(typed_call!(
+            crate::save::FAMILY,
+            0x0086_7da0,
+            crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+        ));
         let hour = f32::from_bits(x87_store32(hour));
         let duration = schedule_duration(e, schedule);
         if !typed_call!(
@@ -614,7 +625,15 @@ fn qualifies(e: &mut Engine, package: u32, step: &Step) -> bool {
         return false;
     }
     let day_of_week = schedule_day_of_week(e, schedule);
-    if day_of_week != -1 && day_of_week > e.call(CALENDAR_DAY_OF_WEEK, &args![CALENDAR]).i32() {
+    if day_of_week != -1
+        && day_of_week
+            > engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0086_7ef0,
+                crate::dispatch::misc_018::fn_00867ef0(e, crate::word_as(CALENDAR))
+            ))
+            .i32()
+    {
         return false;
     }
     let hour = schedule_hour(e, schedule);
@@ -648,7 +667,11 @@ pub fn missed_packages(e: &mut Engine, this: u32, actor: u32, out: u32, _unused:
     e.vcall(source, 0x38, &args![]);
     let mut hour_bits = x87_quiet_bits(hour.to_bits());
     let calendar_day = calendar_day(e);
-    let calendar_month = e.call(CALENDAR_MONTH, &args![CALENDAR]).i32();
+    let calendar_month = typed_call!(
+        crate::save::FAMILY,
+        0x0086_7d20,
+        crate::save::calendar::calendar_get_month(e, crate::word_as(CALENDAR))
+    );
     let mut current = 0u32;
 
     e.with_stack(4, |e, slot| {
@@ -717,7 +740,11 @@ pub fn missed_packages(e: &mut Engine, this: u32, actor: u32, out: u32, _unused:
             }
             if day == calendar_day && month == calendar_month {
                 let step_hour = truncate(e, x87_load32(hour_bits));
-                let now = e.call(CALENDAR_HOUR, &args![CALENDAR]).f64();
+                let now = f64::from(typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_7da0,
+                    crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+                ));
                 if step_hour >= truncate(e, now) {
                     day = 0;
                 }

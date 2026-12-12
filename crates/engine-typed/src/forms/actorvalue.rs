@@ -57,21 +57,12 @@ const ACTOR_VALUE_INFO_SIZE: u32 = 0xc4;
 const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
 /// `00408da0` (`thiscall`): the text of a name or texture component.
 const COMPONENT_NAME: u32 = 0x0040_8da0;
-/// `00406d70` (`cdecl`: actor value, flag mask): whether the info has the flag.
-const HAS_FLAG: u32 = 0x0040_6d70;
-/// `0040ebd0` and `00404010` (`cdecl`, two floats): the smaller and the larger, in ST0.
-const MIN_FLOAT: u32 = 0x0040_ebd0;
 const MAX_FLOAT: u32 = 0x0040_4010;
 /// `float` 100.0 (`01016410`) and 10.0 (`01017b78`).
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
 const TEN_FLOAT: u32 = 0x0101_7b78;
 /// The `double` 0.0 at `01012060`.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// `_ftol2` (`00ec62c0`): ST0 truncated to an integer.
-const FTOL: u32 = 0x00ec_62c0;
-/// `00401000` and `00401030`: the allocator and the deallocator.
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
 /// `004a8f20` (`cdecl`): the smaller of two `int`s.
 const MIN_INT: u32 = 0x004a_8f20;
 /// `00404dc0`: a string compare (0 when equal).
@@ -348,7 +339,13 @@ pub fn actor_value_check_clamp_damage_modifier(
 ) -> f32 {
     let mut result = x87_quiet_bits(delta.to_bits());
     let zero = f64::from_bits(e.mem.u64(ZERO_DOUBLE));
-    if x87_load32(delta.to_bits()) < zero && e.call(HAS_FLAG, &args![index, 0x20u32]).bool() {
+    if x87_load32(delta.to_bits()) < zero
+        && typed_call!(
+            crate::magic::FAMILY,
+            0x0040_6d70,
+            crate::magic::effect_item_list::value_has_flag(e, crate::word_as(index), 0x20u32)
+        )
+    {
         let first = e.vcall(owner, 0x4, &args![index]).f64();
         let second = e.vcall(owner, 0x14, &args![index]).f64();
         let sum = x87_store32(x87_add(second, first));
@@ -369,8 +366,17 @@ pub fn actor_value_owner_get_clamped_actor_value(e: &mut Engine, this: u32, inde
         0x0066_ef50,
         actor_value_owner_get_clamped_actor_float_value(e, this, index)
     );
-    let rounded = e.call(0x0040_6ce0, &args![x87_store32(value)]).f64();
-    e.call(FTOL, &args![rounded]).i32()
+    let rounded = f64::from(typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6ce0,
+        crate::crt::game_wrappers::floor_float(e, crate::word_as(x87_store32(value)))
+    ));
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, rounded)
+    ))
+    .i32()
 }
 
 // Typed from 0066ef50
@@ -429,7 +435,12 @@ pub fn fn_0066efe0(
     if e.mem.u32(slot) != 0 {
         return;
     }
-    let block = e.call(ALLOCATE, &args![ACTOR_VALUE_INFO_SIZE]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(ACTOR_VALUE_INFO_SIZE))
+    )
+    .addr();
     let info = if block == 0 {
         0
     } else {
@@ -496,21 +507,41 @@ pub fn fn_0066f110(e: &mut Engine) {
 pub fn actor_value_clamp_actor_value(e: &mut Engine, index: u32, value: f32) -> f64 {
     let mut local = x87_quiet_bits(value.to_bits());
     let ld = |e: &Engine, a: u32| x87_store32(x87_load32(e.mem.u32(a)));
-    if e.call(HAS_FLAG, &args![index, 0x10u32]).bool() {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_6d70,
+        crate::magic::effect_item_list::value_has_flag(e, crate::word_as(index), 0x10u32)
+    ) {
         let limit = ld(e, HUNDRED_FLOAT);
-        let low = e.call(MIN_FLOAT, &args![local, limit]).f64();
+        let low = f64::from(typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_ebd0,
+            crate::draw_f::helpers::float_min(e, crate::word_as(local), crate::word_as(limit))
+        ));
         let r = e
             .call(MAX_FLOAT, &args![x87_store32(0.0), x87_store32(low)])
             .f64();
         local = x87_store32(r);
-    } else if e.call(HAS_FLAG, &args![index, 8u32]).bool() {
-        let floor = if e.call(HAS_FLAG, &args![index, 0x8000u32]).bool() {
+    } else if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_6d70,
+        crate::magic::effect_item_list::value_has_flag(e, crate::word_as(index), 8u32)
+    ) {
+        let floor = if typed_call!(
+            crate::magic::FAMILY,
+            0x0040_6d70,
+            crate::magic::effect_item_list::value_has_flag(e, crate::word_as(index), 0x8000u32)
+        ) {
             x87_store32(1.0)
         } else {
             x87_store32(0.0)
         };
         let limit = ld(e, TEN_FLOAT);
-        let low = e.call(MIN_FLOAT, &args![local, limit]).f64();
+        let low = f64::from(typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_ebd0,
+            crate::draw_f::helpers::float_min(e, crate::word_as(local), crate::word_as(limit))
+        ));
         let r = e
             .call(MAX_FLOAT, &args![x87_quiet_bits(floor), x87_store32(low)])
             .f64();
@@ -987,7 +1018,11 @@ pub fn fn_0066fe40(e: &mut Engine, this: u32, id: u32, name: u32) -> u32 {
     let base = this;
     typed_call!(FAMILY, 0x0048_3370, tesform::construct(e, this));
     e.call(0x0040_2d00, &args![at(base, 0x18)]);
-    e.call(0x0048_2c50, &args![at(base, 0x24)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2c50,
+        crate::forms::component_members::construct_description(e, crate::word_as(at(base, 0x24)))
+    );
     e.call(0x0040_2c20, &args![at(base, 0x2c)]);
     e.mem.set_u32(base, 0x0106_7a2c);
     e.mem.set_u32(at(base, 0x18), 0x0106_7a14);
@@ -1035,7 +1070,11 @@ pub fn fn_0066fe40(e: &mut Engine, this: u32, id: u32, name: u32) -> u32 {
 pub fn fn_00670050(e: &mut Engine, this: u32, flags: u32) -> u32 {
     typed_call!(FAMILY, 0x0067_0080, fn_00670080(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1103,7 +1142,15 @@ pub fn actor_value_info_load(e: &mut Engine, this: u32, file: u32) -> bool {
         }
         match chunk {
             CHUNK_FULL => {
-                e.call(0x0048_7050, &args![component(FULL_NAME), file]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_7050,
+                    crate::forms::form_components::load_full_name(
+                        e,
+                        crate::word_as(component(FULL_NAME)),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_DESC => {
                 e.call(0x0048_2d50, &args![component(DESCRIPTION), file]);

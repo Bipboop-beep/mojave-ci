@@ -83,12 +83,8 @@ const TELEPORT_SAVE_SIZE: u32 = 0x0043_a8f0;
 const TELEPORT_SAVE: u32 = 0x0043_a930;
 const TELEPORT_LOAD: u32 = 0x0043_a9a0;
 const TELEPORT_NEW: u32 = 0x0043_a160;
-const TOPIC_SAVE_SIZE: u32 = 0x0083_f280;
-const TOPIC_SAVE: u32 = 0x0083_f3e0;
 const TOPIC_NEW: u32 = 0x0083_da50;
-const TOPIC_LOAD: u32 = 0x0083_f680;
 const TOPIC_CHECK: u32 = 0x0096_11e0;
-const TOPIC_DELETE: u32 = 0x0042_5ff0;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
@@ -364,7 +360,11 @@ pub fn save_size(e: &mut Engine, this: u32, flags: u32, reference: u32) -> u16 {
                 let topic = cast_extra(e, extra, RTTI_EXTRA_INFO_GENERAL_TOPIC);
                 let data = word_at(e, topic, EXTRA_PAYLOAD);
                 if data != 0 {
-                    e.call(TOPIC_SAVE_SIZE, &args![data]).u16()
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0083_f280,
+                        crate::interface::menutopic::fn_0083f280(e, crate::word_as(data))
+                    )
                 } else {
                     0
                 }
@@ -555,7 +555,11 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32, reference: u32) {
                 let data = word_at(e, topic, EXTRA_PAYLOAD);
                 if data != 0 {
                     write_value(e, type_byte, 1);
-                    e.call(TOPIC_SAVE, &args![data]);
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0083_f3e0,
+                        crate::interface::menutopic::fn_0083f3e0(e, crate::word_as(data))
+                    );
                 }
             }
             // No rumors: its byte.
@@ -786,7 +790,15 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32, reference:
             // out, else deleted.
             0x4d => {
                 let topic = new_object(e, 0x2c, |e, block| e.call(TOPIC_NEW, &args![block]).u32());
-                e.call(TOPIC_LOAD, &args![topic, reference]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0083_f680,
+                    crate::interface::menutopic::menu_topic_load_game(
+                        e,
+                        crate::word_as(topic),
+                        crate::word_as(reference)
+                    )
+                );
                 if e.call(TOPIC_CHECK, &args![topic]).u32() != 0 {
                     typed_call!(
                         FAMILY,
@@ -794,7 +806,11 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32, reference:
                         more_setters::set_info_general_topic(e, this, topic)
                     );
                 } else if topic != 0 {
-                    e.call(TOPIC_DELETE, &args![topic, 1u32]);
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0042_5ff0,
+                        crate::interface::menutopic::fn_00425ff0(e, crate::word_as(topic), 1u32)
+                    );
                 }
             }
             // No rumors: its byte.

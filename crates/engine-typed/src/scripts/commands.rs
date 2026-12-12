@@ -76,8 +76,6 @@ impl Arg for ScriptArgs {
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 /// The console print: format address first, `double` arguments take two words (`cdecl`).
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
-/// `__RTDynamicCast` (`object, 0, source type, target type, 0`).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// RTTI type descriptor of `TESObjectREFR` (`.?AVTESObjectREFR@@`).
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 /// RTTI type descriptor of `Actor` (`.?AVActor@@`).
@@ -89,17 +87,6 @@ const RTTI_TES_VALUE_FORM: u32 = 0x0118_6b6c;
 
 /// `thiscall` on a reference: the name of the reference (the full name of its base form).
 const GET_REFERENCE_NAME: u32 = 0x0055_d520;
-/// `thiscall` on a reference: its base form, `*(this + 0x20)`.
-const GET_BASE_FORM_OF_REFERENCE: u32 = 0x0041_81e0;
-/// `Actor::UpdateAlpha` (Xbox PDB), `thiscall`.
-const ACTOR_UPDATE_ALPHA: u32 = 0x008c_4640;
-/// `thiscall` on a component of a form (`form + 0x18`): the length of the string at `this + 4`.
-const MODEL_PATH_LENGTH: u32 = 0x0048_cee0;
-/// `ProcessLists` method (`00974b80`): removes a visual effect from a reference.
-const PROCESS_LISTS_REMOVE_VISUAL_EFFECT: u32 = 0x0097_4b80;
-/// `thiscall` on a stack slot (`value`): stores the value in the slot and, when it is not null,
-/// calls `0040f6e0` on it.
-const MODEL_KEY_CONSTRUCT: u32 = 0x0063_3c90;
 /// `thiscall` on that slot: when it holds a non-null value, calls `0040c130` on it.
 const MODEL_KEY_DESTRUCT: u32 = 0x0040_c110;
 /// `ModelLoader::FindModel` (Xbox PDB), `thiscall` on the model loader (`path, key slot`): `AL`.
@@ -109,10 +96,6 @@ const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 /// Method of the cell unit (`00546b10`, `thiscall`, `-1, 0`).
 const CELL_UPDATE: u32 = 0x0054_6b10;
 
-/// `float` minimum (`cdecl`, `a, b`), result in `ST0`.
-const FLOAT_MIN: u32 = 0x0040_ebd0;
-/// `float` maximum (`cdecl`, `a, b`), result in `ST0`.
-const FLOAT_MAX: u32 = 0x0040_4010;
 /// `cdecl`, no arguments, result in `ST0`: a game setting's float (`011c36d8`).
 const SETTING_FLOAT_A: u32 = 0x0040_df50;
 /// `cdecl`, no arguments, result in `ST0`: a game setting's float (`011c3664`).
@@ -127,70 +110,28 @@ const IMAGE_SPACE_MODIFIER_TRIGGER: u32 = 0x0052_99a0;
 /// `thiscall` on an actor base data block (`flag mask`): whether any bit of the mask is set in
 /// the flags word `this + 4`.
 const FLAGS_TEST: u32 = 0x0046_1580;
-/// `ExtraDataList` method (`thiscall`, no arguments).
-const EXTRA_DATA_LIST_CLEAR: u32 = 0x0042_16b0;
-/// `ExtraDataList` method (`thiscall`, `flag`).
-const EXTRA_DATA_LIST_SET: u32 = 0x0042_1600;
-/// `ExtraDataList::RemoveSavedAnimation` (Xbox PDB), `thiscall`.
-const EXTRA_DATA_LIST_REMOVE_SAVED_ANIMATION: u32 = 0x0042_2aa0;
-/// `ExtraDataList::RemoveSavedHavokData` (Xbox PDB), `thiscall`.
-const EXTRA_DATA_LIST_REMOVE_SAVED_HAVOK_DATA: u32 = 0x0042_2c20;
 /// `thiscall` on a reference, no arguments (`0055f970`): unloads its 3D.
 const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
-/// `thiscall` on a game setting: the address of its integer value.
-const GET_SETTING_INTEGER: u32 = 0x0043_d4d0;
-/// `cdecl`, no arguments: the global at `011df1a8`.
-const GET_QUEUE_OWNER: u32 = 0x0045_37b0;
 /// `cdecl` (`owner, 0x1156, reference, double`).
 const SEND_REFERENCE_EVENT: u32 = 0x0087_a8b0;
 /// `cdecl` (`object, block, callback`), `00c68ec0`.
 const FOR_EACH_ENTITY: u32 = 0x00c6_8ec0;
-/// `fastcall` on an entity (`006fa820`): `*this`, the key the lookup takes.
-const ENTITY_KEY: u32 = 0x006f_a820;
-/// `cdecl` (`table, key`): the object registered for the key, or 0.
-const LOOKUP_BY_KEY: u32 = 0x0065_3270;
-/// `fastcall` (`004ae750`): the character proxy of an object, or 0.
-const GET_PROXY: u32 = 0x004a_e750;
 /// `thiscall` on a proxy (`float`): sets its value.
 const PROXY_SET_VALUE: u32 = 0x00ca_88c0;
-/// `thiscall` on a proxy: its object.
-const PROXY_GET_OBJECT: u32 = 0x00ca_86c0;
-/// `thiscall` on a form (`flag`): sets or clears the form flag `0x100000`.
-const FORM_SET_FLAG: u32 = 0x0048_4990;
 /// `TESValueForm` method (`thiscall`, `value`): sets the value.
 const VALUE_FORM_SET_VALUE: u32 = 0x0048_e960;
-/// `cdecl` (`flag`): refreshes the barter menu.
-const REFRESH_MENU: u32 = 0x0073_0690;
-/// `Script::SetProcessScripts` (Xbox PDB), `cdecl` (`flag`).
-const SET_PROCESS_SCRIPTS: u32 = 0x005a_c730;
-/// `Script::GetProcessScripts` (Xbox PDB), `cdecl`: the flag.
-const GET_PROCESS_SCRIPTS: u32 = 0x005a_c740;
-/// `fastcall` on the data handler: `this + 0x118`, the quest list.
-const DATA_HANDLER_QUEST_LIST: u32 = 0x0045_5600;
-/// `thiscall` on a quest (`flag`): sets or clears the enabled bit.
-const QUEST_SET_ENABLED: u32 = 0x0060_c9c0;
 /// `thiscall` (`object, flag`) on a quest stage.
 const QUEST_STAGE_SET_DONE: u32 = 0x0060_f4a0;
 /// `thiscall` (`state`) on a quest target.
 const QUEST_TARGET_SET_STATE: u32 = 0x005e_c5d0;
-/// `TES::RunCellTest` (Xbox PDB), `thiscall` on the TES singleton (one word).
-const TES_RUN_CELL_TEST: u32 = 0x0045_9ae0;
-/// `ProcessLists::FlushNonPersistentActors` (Xbox PDB), `thiscall` on the process lists (`RET 4`:
-/// the parsed value).
-const PROCESS_LISTS_FLUSH_NON_PERSISTENT_ACTORS: u32 = 0x0097_6030;
 /// `cdecl`, no arguments (`007043d0`): `AL`, whether the fog of war is on.
 const FOG_OF_WAR_IS_ENABLED: u32 = 0x0070_43d0;
 /// `cdecl` (`flag`; `00704420`): switches the fog of war.
 const FOG_OF_WAR_SET: u32 = 0x0070_4420;
-/// `cdecl` (`1`; `0079ffb0`), a function of the map menu unit.
-const MAP_MENU_UPDATE_LOCAL_MAP: u32 = 0x0079_ffb0;
 /// `cdecl` (`float`; `004dc2d0`): the renderer's value set.
 const RENDERER_SET_VALUE: u32 = 0x004d_c2d0;
 /// `ImageSpaceEffectHDR::ClearAdaptedLight` (Xbox PDB), `cdecl`, no arguments.
 const IMAGE_SPACE_HDR_CLEAR_ADAPTED_LIGHT: u32 = 0x00ba_d4a0;
-/// Method of the actor unit (`008c0ec0`, `thiscall`, `RET 0xC`: `actor, form, -1`); its
-/// `this` is the parsed value.
-const ACTOR_CHARGE_CRIME_AND_ATTACK: u32 = 0x008c_0ec0;
 
 // ---- Globals ----------------------------------------------------------------------------
 
@@ -421,11 +362,18 @@ fn player(e: &Engine) -> Ptr {
 
 /// `__RTDynamicCast` of `object` from `TESObjectREFR` to `Actor`.
 fn actor_of(e: &mut Engine, object: u32) -> u32 {
-    e.call(
-        DYNAMIC_CAST,
-        &args![object, 0u32, RTTI_TES_OBJECT_REFR, RTTI_ACTOR, 0u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(object),
+            0u32,
+            crate::word_as(RTTI_TES_OBJECT_REFR),
+            crate::word_as(RTTI_ACTOR),
+            0u32
+        )
     )
-    .u32()
 }
 
 /// Calls a condition function with the command's `thisObj`, `argument`, 0 and the result double:
@@ -464,8 +412,16 @@ pub(crate) fn float_to_int(e: &mut Engine, value: f32) -> i32 {
 
 /// `FLOAT_MIN(upper, FLOAT_MAX(0.0, value))`.
 fn limit_to(e: &mut Engine, value: f32, upper: f32) -> f32 {
-    let floor = e.call(FLOAT_MAX, &args![0.0f32, value]).f32();
-    e.call(FLOAT_MIN, &args![upper, floor]).f32()
+    let floor = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4010,
+        crate::draw_f::helpers::float_max(e, 0.0f32, crate::word_as(value))
+    );
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_ebd0,
+        crate::draw_f::helpers::float_min(e, crate::word_as(upper), crate::word_as(floor))
+    )
 }
 
 // ---- The typed functions ---------------------------------------------------------------
@@ -487,11 +443,22 @@ pub fn script_stop_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
     if form != 0 {
         // The model component of the form, `TESForm + 0x18`.
         let model = form + 0x18;
-        if e.call(MODEL_PATH_LENGTH, &args![model]).u32() > 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cee0,
+            crate::forms::component_parts::string_part_length(e, crate::word_as(model))
+        ) > 0
+        {
             let path = e.vcall(model, MODEL_PATH_SLOT, &args![]).u32();
-            e.call(
-                PROCESS_LISTS_REMOVE_VISUAL_EFFECT,
-                &args![PROCESS_LISTS, this_obj, path],
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0097_4b80,
+                crate::ai::process_lists::fn_00974b80(
+                    e,
+                    crate::word_as(PROCESS_LISTS),
+                    crate::word_as(this_obj),
+                    crate::word_as(path)
+                )
             );
         }
     }
@@ -519,11 +486,24 @@ pub fn script_preload_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
         return true;
     }
     let model = form + 0x18;
-    if e.call(MODEL_PATH_LENGTH, &args![model]).u32() == 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cee0,
+        crate::forms::component_parts::string_part_length(e, crate::word_as(model))
+    ) == 0
+    {
         return true;
     }
     e.with_stack(4, |e, key| {
-        e.call(MODEL_KEY_CONSTRUCT, &args![key, 0u32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(key),
+                engine_core::Ptr::new(0)
+            )
+        );
         let loader = e.global::<u32>(MODEL_LOADER);
         let path = e.vcall(model, MODEL_PATH_SLOT, &args![]).u32();
         if !e
@@ -563,7 +543,11 @@ pub fn fn_005d23d0(e: &mut Engine, a: ScriptArgs) -> bool {
     let value = limit_to(e, f32::from_bits(value), 1.0);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this_obj));
     e.vcall(process, PROCESS_SET_ALPHA_SLOT, &args![value]);
-    e.call(ACTOR_UPDATE_ALPHA, &args![this_obj]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008c_4640,
+        crate::ai::actor_magic::update_alpha(e, crate::word_as(this_obj))
+    );
     true
 }
 
@@ -587,8 +571,6 @@ pub fn fn_005d2500(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d2520
-/// `Script::ModPCMiscStat` (Xbox PDB): parses a stat id and an amount and calls
-/// `MiscStatManager::ModVal(stat, amount)`.
 pub fn script_mod_pc_misc_stat(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([stat, amount]) = parse_params(e, a, [0, 0]) else {
         return false;
@@ -598,8 +580,6 @@ pub fn script_mod_pc_misc_stat(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d2590
-/// `Script::GetPCMiscStat` (Xbox PDB): parses a stat id and calls
-/// `GetPCMiscStatConditionFunction(thisObj, stat, 0, result)`.
 pub fn script_get_pc_misc_stat(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([stat]) = parse_params(e, a, [0]) else {
         return false;
@@ -627,8 +607,6 @@ pub fn fn_005d2630(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d2650
-/// `Script::GetNoRumorsFunction` (Xbox PDB): the condition function `005a35f0(thisObj, 0, 0,
-/// result)`, echoed as "GetNoRumors >> value".
 pub fn script_get_no_rumors_function(e: &mut Engine, a: ScriptArgs) -> bool {
     condition_with_echo(e, a, GET_NO_RUMORS_CONDITION, MSG_GET_NO_RUMORS)
 }
@@ -645,7 +623,11 @@ pub fn fn_005d26b0(e: &mut Engine, a: ScriptArgs) -> bool {
     let actor = actor_of(e, a.this_obj.addr());
     if actor != 0 {
         let flag = (flag_value != 0) as u32;
-        let base_form = e.call(GET_BASE_FORM_OF_REFERENCE, &args![actor]).u32();
+        let base_form = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_81e0,
+            crate::extra_data::access::save_form(e, crate::word_as(actor))
+        );
         // The actor base data inside the base form, `+0x30` on PC.
         let current = typed_call!(
             FAMILY,
@@ -654,10 +636,22 @@ pub fn fn_005d26b0(e: &mut Engine, a: ScriptArgs) -> bool {
         ) as u32;
         if flag == current {
             let list = e.call(0x005d_43c0, &args![actor]).u32();
-            e.call(EXTRA_DATA_LIST_CLEAR, &args![list]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_16b0,
+                crate::extra_data::followers::remove_no_rumors(e, crate::word_as(list))
+            );
         } else {
             let list = e.call(0x005d_43c0, &args![actor]).u32();
-            e.call(EXTRA_DATA_LIST_SET, &args![list, flag]);
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_1600,
+                crate::extra_data::followers::set_no_rumors(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(flag)
+                )
+            );
         }
         e.vcall(actor, MARK_CHANGED_SLOT, &args![0x8000_0000u32]);
     }
@@ -672,8 +666,6 @@ pub fn fn_005d2780(e: &mut Engine, this: Ptr) -> u8 {
 }
 
 // Typed from 005d27a0
-/// `Script::GetWhichServiceFunction` (Xbox PDB): the condition function `005a3650(thisObj, 0, 0,
-/// result)`, echoed as "GetWhichSerivce >> value".
 pub fn script_get_which_service_function(e: &mut Engine, a: ScriptArgs) -> bool {
     condition_with_echo(e, a, GET_WHICH_SERVICE_CONDITION, MSG_GET_WHICH_SERVICE)
 }
@@ -695,8 +687,6 @@ pub fn script_trigger_hit_shader_function(e: &mut Engine, a: ScriptArgs) -> bool
 }
 
 // Typed from 005d28b0
-/// `Script::IsActorRidingHorseFunction` (Xbox PDB): the condition function `005a3670(thisObj, 0,
-/// 0, result)`, echoed as "Is actor riding horse >> value".
 pub fn script_is_actor_riding_horse_function(e: &mut Engine, a: ScriptArgs) -> bool {
     condition_with_echo(
         e,
@@ -707,8 +697,6 @@ pub fn script_is_actor_riding_horse_function(e: &mut Engine, a: ScriptArgs) -> b
 }
 
 // Typed from 005d2910
-/// `Script::IsPlayersLastRiddenHorseFunction` (Xbox PDB): the condition function
-/// `005a2a50(thisObj, 0, 0, result)`, echoed as "Actor players last ridden horse >> value".
 pub fn script_is_players_last_ridden_horse_function(e: &mut Engine, a: ScriptArgs) -> bool {
     condition_with_echo(
         e,
@@ -719,8 +707,6 @@ pub fn script_is_players_last_ridden_horse_function(e: &mut Engine, a: ScriptArg
 }
 
 // Typed from 005d2970
-/// `Script::IsInDangerousWaterFunction` (Xbox PDB): `IsInDangerousWaterConditionFunction(thisObj,
-/// 0, 0, result)`, echoed as "Actor is in lava >> value".
 pub fn script_is_in_dangerous_water_function(e: &mut Engine, a: ScriptArgs) -> bool {
     condition_with_echo(e, a, IS_IN_DANGEROUS_WATER_CONDITION, MSG_IN_LAVA)
 }
@@ -732,9 +718,17 @@ pub fn script_reset_3d_state_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if !a.this_obj.is_null() {
         e.call(REFERENCE_UNLOAD_3D, &args![a.this_obj]);
         let list = e.call(0x005d_43c0, &args![a.this_obj.addr()]).u32();
-        e.call(EXTRA_DATA_LIST_REMOVE_SAVED_ANIMATION, &args![list]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_2aa0,
+            crate::extra_data::followers::remove_saved_animation(e, crate::word_as(list))
+        );
         let list = e.call(0x005d_43c0, &args![a.this_obj.addr()]).u32();
-        e.call(EXTRA_DATA_LIST_REMOVE_SAVED_HAVOK_DATA, &args![list]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_2c20,
+            crate::extra_data::followers::remove_saved_havok_data(e, crate::word_as(list))
+        );
     }
     true
 }
@@ -751,9 +745,17 @@ pub fn fn_005d3b90(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     }
     let value = f32::from_bits(value);
-    let setting = e.call(GET_SETTING_INTEGER, &args![EVENT_SETTING]).u32();
+    let setting = typed_call!(
+        crate::multibound::FAMILY,
+        0x0043_d4d0,
+        crate::multibound::getters::setting_value(e, crate::word_as(EVENT_SETTING))
+    );
     if e.mem.i32(setting) > 1 {
-        let owner = e.call(GET_QUEUE_OWNER, &args![]).u32();
+        let owner = typed_call!(
+            crate::ai::FAMILY,
+            0x0045_37b0,
+            crate::ai::actor_update::current_object(e)
+        );
         e.call(
             SEND_REFERENCE_EVENT,
             &args![owner, EVENT_CODE_1156, a.this_obj, f64::from(value)],
@@ -787,8 +789,16 @@ pub fn fn_005d3c20(e: &mut Engine, reference: Ptr, value: f32) {
 /// entity's key; when there is one, hands it the `float` at `block + 0xc` ([`fn_005d3ce0`]) and
 /// passes the same `float` to slot `0xc` of the object [`fn_005d3d10`] returns, if any.
 pub fn fn_005d3c70(e: &mut Engine, entity: u32, block: Ptr) {
-    let key = e.call(ENTITY_KEY, &args![entity]).u32();
-    let registered = e.call(LOOKUP_BY_KEY, &args![ENTITY_TABLE, key]).u32();
+    let key = typed_call!(
+        crate::distant_terrain::FAMILY,
+        0x006f_a820,
+        crate::distant_terrain::runs::held_at_10(e, crate::word_as(entity))
+    );
+    let registered = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_3270,
+        crate::dispatch::scene::cast_if(e, crate::word_as(ENTITY_TABLE), crate::word_as(key))
+    );
     if registered != 0 {
         let value = e.mem.f32(block.addr() + 0xc);
         typed_call!(FAMILY, 0x005d_3ce0, fn_005d3ce0(e, registered, value));
@@ -801,22 +811,30 @@ pub fn fn_005d3c70(e: &mut Engine, entity: u32, block: Ptr) {
 }
 
 // Typed from 005d3ce0
-/// `thiscall` (`float`): when `004ae750(this)` gives a character proxy, calls `00ca88c0(proxy,
-/// value)` on it.
 pub fn fn_005d3ce0(e: &mut Engine, this: u32, value: f32) {
-    let proxy = e.call(GET_PROXY, &args![this]).u32();
+    let proxy = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_e750,
+        crate::dispatch::scene::character_proxy(e, crate::word_as(this))
+    );
     if proxy != 0 {
         e.call(PROXY_SET_VALUE, &args![proxy, value]);
     }
 }
 
 // Typed from 005d3d10
-/// `thiscall`: `00ca86c0(proxy)` for the character proxy `004ae750(this)` gives, or 0 when there
-/// is none.
 pub fn fn_005d3d10(e: &mut Engine, this: u32) -> u32 {
-    let proxy = e.call(GET_PROXY, &args![this]).u32();
+    let proxy = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_e750,
+        crate::dispatch::scene::character_proxy(e, crate::word_as(this))
+    );
     if proxy != 0 {
-        e.call(PROXY_GET_OBJECT, &args![proxy]).u32()
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_86c0,
+            crate::havok::bodies::keyframed_word(e, crate::word_as(proxy))
+        )
     } else {
         0
     }
@@ -830,7 +848,15 @@ pub fn fn_005d3d50(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if value as i32 != -1 {
-        e.call(FORM_SET_FLAG, &args![a.this_obj, (value != 0) as u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_4990,
+            crate::forms::tesform::set_flag_100000(
+                e,
+                crate::word_as(a.this_obj),
+                crate::word_as((value != 0) as u32)
+            )
+        );
         e.vcall(a.this_obj.addr(), MARK_CHANGED_SLOT, &args![1u32]);
     }
     true
@@ -864,19 +890,29 @@ pub fn script_set_item_value_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if !a.this_obj.is_null() {
         let base_form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
         if base_form != 0 {
-            let value_form = e
-                .call(
-                    DYNAMIC_CAST,
-                    &args![base_form, 0u32, RTTI_TES_OBJECT, RTTI_TES_VALUE_FORM, 0u32],
+            let value_form = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_43fb,
+                crate::crt::rtti::rt_dyn_cast(
+                    e,
+                    crate::word_as(base_form),
+                    0u32,
+                    crate::word_as(RTTI_TES_OBJECT),
+                    crate::word_as(RTTI_TES_VALUE_FORM),
+                    0u32
                 )
-                .u32();
+            );
             if value_form != 0 {
                 e.call(VALUE_FORM_SET_VALUE, &args![value_form, value]);
                 if echo_enabled(e) {
                     let name = e.call(GET_REFERENCE_NAME, &args![a.this_obj]).u32();
                     console_print(e, &args![MSG_SET_ITEM_VALUE, name, value]);
                 }
-                e.call(REFRESH_MENU, &args![0u32]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0073_0690,
+                    crate::interface::barter_menu::fn_00730690(e, 0u8)
+                );
             }
         }
     }
@@ -900,10 +936,20 @@ pub fn fn_005d3f10(e: &mut Engine, a: ScriptArgs) -> bool {
         this_obj = player(e);
     }
     let limit = e.global::<f32>(REFRACTION_LIMIT);
-    let smaller = e
-        .call(FLOAT_MIN, &args![f32::from_bits(value), limit])
-        .f32();
-    let value = e.call(FLOAT_MAX, &args![smaller, 0.0f32]).f32();
+    let smaller = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_ebd0,
+        crate::draw_f::helpers::float_min(
+            e,
+            crate::word_as(f32::from_bits(value)),
+            crate::word_as(limit)
+        )
+    );
+    let value = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4010,
+        crate::draw_f::helpers::float_max(e, crate::word_as(smaller), 0.0f32)
+    );
     let actor = actor_of(e, this_obj.addr());
     if actor == 0 || typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) == 0 {
         return true;
@@ -933,7 +979,11 @@ pub fn fn_005d3f10(e: &mut Engine, a: ScriptArgs) -> bool {
             e.vcall(actor, ACTOR_SET_REFRACTION_SLOT, &args![1u32, value]);
         } else {
             e.vcall(actor, ACTOR_SET_REFRACTION_SLOT, &args![0u32, 0.0f32]);
-            e.call(ACTOR_UPDATE_ALPHA, &args![actor]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008c_4640,
+                crate::ai::actor_magic::update_alpha(e, crate::word_as(actor))
+            );
         }
     }
     if echo_enabled(e) {
@@ -944,30 +994,41 @@ pub fn fn_005d3f10(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d4190
-/// `Script::RunCellTest` (Xbox PDB): parses an integer and calls `TES::RunCellTest` on the TES
-/// singleton with it.
 pub fn script_run_cell_test(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([argument]) = parse_params(e, a, [0]) else {
         return false;
     };
     let tes = e.global::<u32>(TES_SINGLETON);
-    e.call(TES_RUN_CELL_TEST, &args![tes, argument]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_9ae0,
+        crate::cell_refs::tes_p2::tes_run_cell_test(
+            e,
+            crate::word_as(tes),
+            crate::word_as(argument)
+        )
+    );
     true
 }
 
 // Typed from 005d41f0
-/// `Script::StartAllQuests` (Xbox PDB): walks the data handler's quest list (the nodes, up to the
-/// first empty node) and calls `0060c9c0(quest, 1)` on every quest; with the TLS echo flag set
-/// prints "All Quests Enabled." with the result double. Always succeeds.
 pub fn script_start_all_quests(e: &mut Engine, a: ScriptArgs) -> bool {
     let handler = e.global::<u32>(DATA_HANDLER);
-    let mut node = e.call(DATA_HANDLER_QUEST_LIST, &args![handler]).u32();
+    let mut node = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_5600,
+        crate::cell_refs::tes::fn_00455600(e, crate::word_as(handler))
+    );
     while node != 0 {
         if list_is_empty(e, node) {
             break;
         }
         let quest = list_item(e, node);
-        e.call(QUEST_SET_ENABLED, &args![quest, 1u32]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_c9c0,
+            crate::scripts::quest::fn_0060c9c0(e, crate::word_as(quest), 1u8)
+        );
         node = list_next(e, node);
     }
     if echo_enabled(e) {
@@ -984,10 +1045,22 @@ pub fn script_start_all_quests(e: &mut Engine, a: ScriptArgs) -> bool {
 /// and `005ec5d0(target, 3)`. With the TLS echo flag set prints "All Quest Stages Completed." with
 /// the result double. Always succeeds.
 pub fn script_complete_all_quest_stages(e: &mut Engine, a: ScriptArgs) -> bool {
-    let processing = e.call(GET_PROCESS_SCRIPTS, &args![]).u8();
-    e.call(SET_PROCESS_SCRIPTS, &args![0u32]);
+    let processing = typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_c740,
+        crate::scripts::tesscript::script_get_process_scripts(e)
+    );
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_c730,
+        crate::scripts::tesscript::script_set_process_scripts(e, 0u8)
+    );
     let handler = e.global::<u32>(DATA_HANDLER);
-    let mut quest_node = e.call(DATA_HANDLER_QUEST_LIST, &args![handler]).u32();
+    let mut quest_node = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_5600,
+        crate::cell_refs::tes::fn_00455600(e, crate::word_as(handler))
+    );
     while quest_node != 0 {
         if list_is_empty(e, quest_node) {
             break;
@@ -1014,7 +1087,11 @@ pub fn script_complete_all_quest_stages(e: &mut Engine, a: ScriptArgs) -> bool {
         }
         quest_node = list_next(e, quest_node);
     }
-    e.call(SET_PROCESS_SCRIPTS, &args![processing as u32]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_c730,
+        crate::scripts::tesscript::script_set_process_scripts(e, crate::word_as(processing as u32))
+    );
     if echo_enabled(e) {
         let value = e.mem.f64(a.result.addr());
         console_print(e, &args![MSG_ALL_STAGES_COMPLETED, value]);
@@ -1023,24 +1100,23 @@ pub fn script_complete_all_quest_stages(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d43e0
-/// `fastcall` (`this`): `this + 0x4c`. On a quest this is the node of its second list (the
-/// targets).
 pub fn fn_005d43e0(_e: &mut Engine, this: u32) -> u32 {
     this.wrapping_add(0x4c)
 }
 
 // Typed from 005d4400
-/// `Script::FlushPersistantActors` (Xbox PDB): parses an integer and calls
-/// `ProcessLists::FlushNonPersistentActors` on the process lists with it; with the TLS echo flag
-/// set prints that all non persistent actors in the high process were deleted. Fails when the
-/// parameters do not parse.
 pub fn script_flush_persistant_actors(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([argument]) = parse_params(e, a, [0]) else {
         return false;
     };
-    e.call(
-        PROCESS_LISTS_FLUSH_NON_PERSISTENT_ACTORS,
-        &args![PROCESS_LISTS, argument],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0097_6030,
+        crate::ai::process_lists::processlists_flush_non_persistent_actors(
+            e,
+            crate::word_as(PROCESS_LISTS),
+            crate::word_as(argument)
+        )
     );
     if echo_enabled(e) {
         console_print(e, &args![MSG_FLUSHED_ACTORS]);
@@ -1049,9 +1125,6 @@ pub fn script_flush_persistant_actors(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d4480
-/// `Script::DeleteReference` (Xbox PDB): with the TLS echo flag set prints "No reference to
-/// flush" or "Deleting reference <name>". With a `thisObj` calls its virtual slot `0x10` with 1
-/// and returns false; without one returns true.
 pub fn script_delete_reference(e: &mut Engine, a: ScriptArgs) -> bool {
     let reference = a.this_obj;
     if echo_enabled(e) {
@@ -1085,8 +1158,6 @@ pub fn script_toggle_fog_of_war(e: &mut Engine, _args: ScriptArgs) -> bool {
 }
 
 // Typed from 005d4580
-/// A command without parameters: sets the byte `012004fc`, calls [`fn_005d45c0`], calls
-/// [`fn_005d45e0`] 25 times, clears the byte and succeeds.
 pub fn fn_005d4580(e: &mut Engine, _args: ScriptArgs) -> bool {
     e.mem.set_u8(MAP_MENU_BUSY_FLAG, 1);
     typed_call!(FAMILY, 0x005d_45c0, fn_005d45c0(e));
@@ -1110,13 +1181,15 @@ pub fn fn_005d45c0(e: &mut Engine) {
 /// When the object at `011da368` exists, calls `0079ffb0(1)`.
 pub fn fn_005d45e0(e: &mut Engine) {
     if e.global::<u32>(MAP_MENU) != 0 {
-        e.call(MAP_MENU_UPDATE_LOCAL_MAP, &args![1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0079_ffb0,
+            crate::interface::map_menu_p3::fn_0079ffb0(e, 1u8)
+        );
     }
 }
 
 // Typed from 005d4600
-/// Parses a `float` (default 0.0) and hands it to `004dc2d0`. Fails when the parameters do not
-/// parse.
 pub fn fn_005d4600(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([value]) = parse_params(e, a, [0]) else {
         return false;
@@ -1163,8 +1236,6 @@ pub fn fn_005d4740(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d47c0
-/// A command without parameters: when the byte `011f941e` is set calls
-/// `ImageSpaceEffectHDR::ClearAdaptedLight`. Always succeeds.
 pub fn fn_005d47c0(e: &mut Engine, _args: ScriptArgs) -> bool {
     if e.mem.u8(HDR_ACTIVE_FLAG) != 0 {
         e.call(IMAGE_SPACE_HDR_CLEAR_ADAPTED_LIGHT, &args![]);
@@ -1173,8 +1244,6 @@ pub fn fn_005d47c0(e: &mut Engine, _args: ScriptArgs) -> bool {
 }
 
 // Typed from 005d47e0
-/// Parses one value; when it is not zero and `thisObj` is an actor calls `008c0ec0` on the parsed
-/// value with the actor, the actor's base form and -1. Succeeds whenever the parameters parse.
 pub fn fn_005d47e0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([target]) = parse_params(e, a, [0]) else {
         return false;
@@ -1182,19 +1251,22 @@ pub fn fn_005d47e0(e: &mut Engine, a: ScriptArgs) -> bool {
     let actor = actor_of(e, a.this_obj.addr());
     if target != 0 && actor != 0 {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
-        e.call(
-            ACTOR_CHARGE_CRIME_AND_ATTACK,
-            &args![target, actor, form, 0xffff_ffffu32],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_0ec0,
+            crate::ai::actor_p7::faction_attacks_player(
+                e,
+                crate::word_as(target),
+                crate::word_as(actor),
+                crate::word_as(form),
+                0xffff_ffffu32
+            )
         );
     }
     true
 }
 
 // Typed from 005d4870
-/// `Script::ToggleCastShadows` (Xbox PDB): parses a shadow object type; outside 0 to 6 prints
-/// (with the TLS echo flag) that it must be in [0,6]. Otherwise flips that bit of the mask at
-/// `011ad82c` and, with the echo flag set, prints "Shadows <category>: On/Off". Succeeds whenever
-/// the parameters parse.
 pub fn script_toggle_cast_shadows(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([category]) = parse_params(e, a, [0]) else {
         return false;
@@ -1227,8 +1299,6 @@ pub fn script_toggle_cast_shadows(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d49c0
-/// Parses an integer; [`fn_005d4a30`] gets whether it is non-zero and so does the byte
-/// `012682f8`. Fails when the parameters do not parse.
 pub fn fn_005d49c0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([value]) = parse_params(e, a, [0]) else {
         return false;
@@ -1252,24 +1322,16 @@ pub fn fn_005d4a40(_e: &mut Engine) -> u8 {
 }
 
 // Typed from 005d4a50
-/// `Script::IsEssentialFunction` (Xbox PDB): calls the `IsEssential` condition function on
-/// `thisObj`, echoes the result double with the TLS echo flag ("IsEssential >> %0.2f") and always
-/// succeeds.
 pub fn script_is_essential_function(e: &mut Engine, a: ScriptArgs) -> bool {
     condition_echo_then_true(e, a, IS_ESSENTIAL_CONDITION, MSG_IS_ESSENTIAL)
 }
 
 // Typed from 005d4aa0
-/// `Script::IsActorFunction` (Xbox PDB): like [`script_is_essential_function`] with the `IsActor`
-/// condition function ("IsActor >> %0.2f").
 pub fn script_is_actor_function(e: &mut Engine, a: ScriptArgs) -> bool {
     condition_echo_then_true(e, a, IS_ACTOR_CONDITION, MSG_IS_ACTOR)
 }
 
 // Typed from 005d4af0
-/// `Script::IsPlayerMovingIntoNewSpaceFunction` (Xbox PDB): like
-/// [`script_is_essential_function`] with its condition function ("Player is moving to new area
-/// >> %0.2f").
 pub fn script_is_player_moving_into_new_space_function(e: &mut Engine, a: ScriptArgs) -> bool {
     condition_echo_then_true(
         e,

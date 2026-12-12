@@ -46,7 +46,6 @@ const REFERENCE_DISTANCE: u32 = 0x0057_23b0;
 const PLAYER: u32 = 0x011d_ea3c;
 const SOUND_CHANCE_DIVISOR: u32 = 0x0101_79e0;
 const AUDIO_GET: u32 = 0x0045_3a70;
-const AUDIO_GET_SOUND_HANDLE: u32 = 0x00ad_73b0;
 const SOUND_HANDLE_FOLLOW: u32 = 0x00ad_8f20;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_SET_PRIORITY: u32 = 0x00ad_9030;
@@ -297,9 +296,16 @@ fn reference_sound(e: &mut Engine, reference: u32) {
     e.with_stack(SOUND_HANDLE_SIZE, |e, handle| {
         let audio = e.call(AUDIO_GET, &args![]).u32();
         let form_id = e.mem.u32(form.wrapping_add(FORM_ID));
-        e.call(
-            AUDIO_GET_SOUND_HANDLE,
-            &args![audio, handle, form_id, SOUND_FLAGS],
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_73b0,
+            crate::audio::bsaudio::bs_audio_get_sound_handle_by_numeric_id(
+                e,
+                crate::word_as(audio),
+                crate::word_as(handle),
+                crate::word_as(form_id),
+                crate::word_as(SOUND_FLAGS)
+            )
         );
         if ref_3d(e, reference) != 0 {
             let follow = ref_3d(e, reference);

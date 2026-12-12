@@ -35,8 +35,6 @@ const ZERO_VECTOR: u32 = 0x011f_426c;
 /// animation group play (`00494740`) and clear (`00496080`).
 const SEQUENCE_BEGIN_TIME: u32 = 0x0075_9450;
 const SEQUENCE_END_TIME: u32 = 0x0050_8100;
-const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
 /// The controller manager's activate (`0047aab0`).
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 /// The time scale object (`011f6394`) and the double constant 1000.0 (`01017b70`).
@@ -233,14 +231,31 @@ pub fn fn_0049bdc0(e: &mut Engine, this: Ptr<Animation>, weight: f32) {
         let sequence = e.mem.u32(slot_3);
         if sequence != 0 {
             sequence_update_to(e, sequence, 0.0);
-            e.call(ANIMATION_CLEAR_GROUP, &args![this, 3i32, 0.0f32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0049_6080,
+                crate::animation::anim_object::clear_group(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(3i32),
+                    0.0f32
+                )
+            );
         }
         return;
     }
     if e.mem.u32(slot_3) == 0 {
-        e.call(
-            ANIMATION_PLAY_GROUP,
-            &args![this, 0xe1u16, 1i32, -1i32, -1i32],
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_4740,
+            crate::animation::anim_object::play_group(
+                e,
+                crate::word_as(this),
+                crate::word_as(0xe1u16),
+                crate::word_as(1i32),
+                crate::word_as(-1i32),
+                crate::word_as(-1i32)
+            )
         );
         let sequence = e.mem.u32(slot_3);
         if sequence != 0 {

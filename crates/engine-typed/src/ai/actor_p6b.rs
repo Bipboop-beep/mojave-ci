@@ -419,7 +419,15 @@ pub fn add_crime(e: &mut Engine, this: Ptr, crime: Ptr) {
     let extra = e.call(EXTRA_LIST, &args![this]).u32();
     typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(extra), crate::word_as(crime)); words extra, crime, stamp);
     mark_crime_elements(e, crime.addr(), 1);
-    e.call(0x0097_21f0, &args![0x011e_0e80u32, crime]);
+    typed_call!(
+        FAMILY,
+        0x0097_21f0,
+        super::process_lists::file_crime(
+            e,
+            engine_core::Ptr::new(0x011e_0e80),
+            crate::word_as(crime)
+        )
+    );
 }
 
 // Typed from 008bcc60
@@ -606,16 +614,56 @@ fn in_ragdoll_range(e: &mut Engine, scene: u32) -> bool {
 /// 0xe3, 0xe5 and 0xf1 to 0xf4.
 fn animating(e: &mut Engine, actor: u32) -> bool {
     let animation = e.vcall(actor, 0x1e4, &[]).u32();
-    if animation == 0 || e.call(0x0049_1040, &args![animation, 1u32]).u32() == 0 {
+    if animation == 0
+        || typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(
+                e,
+                crate::word_as(animation),
+                1u32
+            )
+        )
+        .addr()
+            == 0
+    {
         return false;
     }
-    let sub = e.call(0x0049_1040, &args![animation, 1u32]).u32();
-    let state = e.call(0x0048_f7f0, &args![sub]).u32();
+    let sub = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_1040,
+        crate::animation::anim_object::current_sequence_of_group(
+            e,
+            crate::word_as(animation),
+            1u32
+        )
+    )
+    .addr();
+    let state = typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f7f0,
+        crate::animation::anim_object::sequence_group(e, crate::word_as(sub))
+    )
+    .addr();
     if e.call(0x005f_4d60, &args![state]).bool() {
         return true;
     }
-    let sub = e.call(0x0049_1040, &args![animation, 1u32]).u32();
-    let state = e.call(0x0048_f7f0, &args![sub]).u32();
+    let sub = typed_call!(
+        crate::animation::FAMILY,
+        0x0049_1040,
+        crate::animation::anim_object::current_sequence_of_group(
+            e,
+            crate::word_as(animation),
+            1u32
+        )
+    )
+    .addr();
+    let state = typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f7f0,
+        crate::animation::anim_object::sequence_group(e, crate::word_as(sub))
+    )
+    .addr();
     let code = typed_call!(
         animation::FAMILY,
         0x005f_2420,
@@ -847,7 +895,15 @@ pub fn fade_skins(e: &mut Engine, this: Ptr, node: Ptr, alpha: f32) {
                 0x00ba_8ab0,
                 shader::accumulator::set_alpha(e, Ptr::new(property), alpha)
             );
-            e.call(0x0081_9a70, &args![property, alpha]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_9a70,
+                crate::magic::magic_fog_projectile::fn_00819a70(
+                    e,
+                    crate::word_as(property),
+                    crate::word_as(alpha)
+                )
+            );
         }
     }
     let children = e.vcall(node.addr(), 0x0c, &[]).u32();
@@ -930,7 +986,15 @@ fn prepare_ray(e: &mut Engine, actor: u32, frame: RayFrame, from: u32, to: u32) 
         movement::controller_word(e, Ptr::new(actor), frame.scratch)
     );
     let group = e.call(0x004a_3a20, &args![word]).u32();
-    e.call(0x0059_ce80, &args![frame.filter, group]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0059_ce80,
+        crate::scripts::conditions::fn_0059ce80(
+            e,
+            crate::word_as(frame.filter),
+            crate::word_as(group)
+        )
+    );
     let filter = e.mem.u32(frame.filter);
     e.call(0x004a_3f70, &args![frame.ray, filter]);
     e.call(0x004a_3a70, &args![frame.collector]);
@@ -1038,7 +1102,16 @@ fn debug_line(e: &mut Engine, colour: u32, from: u32, to: u32) {
         .u32();
     let seconds = e.mem.f32(0x0101_7b78);
     let tes = e.mem.u32(0x011d_ea10);
-    e.call(0x0045_8e20, &args![tes, line, seconds]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8e20,
+        crate::cell_refs::tes_p2::tes_add_temp_debug_object(
+            e,
+            crate::word_as(tes),
+            crate::word_as(line),
+            crate::word_as(seconds)
+        )
+    );
 }
 
 // Typed from 008bd830

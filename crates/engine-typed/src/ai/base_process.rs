@@ -663,7 +663,15 @@ pub fn copy(e: &mut Engine, this: Ptr, other: Ptr) {
     if this_cached != 0 {
         let other_cached = e.mem.u32(other.addr().wrapping_add(CACHED_VALUES));
         if other_cached != 0 {
-            e.call(0x0086_75e0, &args![this_cached, other_cached]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_75e0,
+                crate::save::run_00867510::fn_008675e0(
+                    e,
+                    crate::word_as(this_cached),
+                    crate::word_as(other_cached)
+                )
+            );
         }
     }
 }
@@ -987,7 +995,17 @@ pub fn revert(e: &mut Engine, this: Ptr, argument: u32, _unused_0: u32) {
 pub fn save_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
     for field in [SYSTEM_TIME_CLOCK, HOUR_LAST_PROCESSED, DATE_LAST_PROCESSED] {
         let at = this.addr().wrapping_add(field);
-        e.call(0x0086_5e50, &args![buffer, at, 4u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at),
+                4u32,
+                0u32
+            )
+        );
     }
     let package = package_ptr(this);
     typed_call!(
@@ -1004,12 +1022,30 @@ pub fn save_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
 /// the embedded package.
 pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
     let clock = this.addr().wrapping_add(SYSTEM_TIME_CLOCK);
-    e.call(0x0086_4980, &args![buffer, clock, 4u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(clock),
+            4u32
+        )
+    );
     let buffer_version = i32::from(e.vcall(buffer, 0x0, &[]).u8());
     if buffer_version >= 6 {
         for field in [HOUR_LAST_PROCESSED, DATE_LAST_PROCESSED] {
             let at = this.addr().wrapping_add(field);
-            e.call(0x0086_4980, &args![buffer, at, 4u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4980,
+                crate::save::load_game_buffer::load_raw(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(at),
+                    4u32
+                )
+            );
         }
     }
     let package = package_ptr(this);

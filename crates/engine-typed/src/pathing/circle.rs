@@ -39,9 +39,6 @@ image! {
 const RANDOM_FLOAT: u32 = 0x005c_5420;
 /// `006e7d10` (`thiscall(this, other)`): copies the segment's two points, as words.
 const SEGMENT_COPY: u32 = 0x006e_7d10;
-/// `004941c0` (`thiscall(this, divisor)`): each axis times `1 / divisor`, the inverse stored to a
-/// float.
-const POINT_DIVIDE: u32 = 0x0049_41c0;
 
 /// The float `0.001`, the crossing test's tolerance.
 const EPSILON: f32 = 0.001;
@@ -283,8 +280,24 @@ fn crossings<R: Real>(
             add_offset(e, Ptr::<Segment>::new(start), center)
         );
         e.mem.set_u32(one_point, 1.0f32.to_bits());
-        e.call(POINT_DIVIDE, &args![start, radius]);
-        e.call(POINT_DIVIDE, &args![l(0x2c), radius]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_41c0,
+            crate::animation::anim_object::vector_scale_inverse(
+                e,
+                crate::word_as(start),
+                crate::word_as(radius)
+            )
+        );
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_41c0,
+            crate::animation::anim_object::vector_scale_inverse(
+                e,
+                crate::word_as(l(0x2c)),
+                crate::word_as(radius)
+            )
+        );
         typed_call!(
             FAMILY,
             0x006b_b540,

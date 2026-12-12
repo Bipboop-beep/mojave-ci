@@ -11,6 +11,9 @@
 //! comparisons of `f32` differences; the squared distance is `f32` lane by lane; the
 //! quaternion words move through the x87 stack ([`x87_quiet_bits`]).
 
+use super::blend_controller::enter_scope;
+use super::blend_controller::leave_scope;
+use super::breakable_constraint::store_text;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, layout, typed_call, Engine};
@@ -21,49 +24,19 @@ use super::FAMILY;
 /// (`00c6ba30`, thiscall: the clone and the process).
 const BASE_CONSTRUCT: u32 = 0x00c6_b910;
 const COPY_MEMBERS: u32 = 0x00c6_ba30;
-/// The base `UpdateWorldData` (`00c6b670`) and the base `AddViewerStrings` (`00c6c430`).
-const BASE_UPDATE_WORLD_DATA: u32 = 0x00c6_b670;
 const BASE_ADD_VIEWER_STRINGS: u32 = 0x00c6_c430;
-/// `operator new` (`00aa13e0`, cdecl size).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
-/// A function of no effect called on a body (`00a29680`) and `00a68bf0`, called on the
-/// scene-graph node.
-const NO_EFFECT: u32 = 0x00a2_9680;
-const NODE_UPDATE: u32 = 0x00a6_8bf0;
 /// Velocity setters/getters of the Havok object and of the body wrapper.
 const SET_LINEAR_VELOCITY_OBJECT: u32 = 0x0056_16d0;
 const SET_ANGULAR_VELOCITY_OBJECT: u32 = 0x0056_1800;
-const SET_LINEAR_VELOCITY: u32 = 0x0056_1690;
-const SET_ANGULAR_VELOCITY: u32 = 0x0056_17c0;
-const GET_LINEAR_VELOCITY: u32 = 0x0056_0d80;
-const GET_ANGULAR_VELOCITY: u32 = 0x0056_0e10;
 /// The body's rotation as a quaternion (`00560c20`), translation (`00560bc0`), the quaternion
 /// to matrix conversion (`004f0180`) and `NiQuaternion::FromRotation` (`00a6df40`).
 const BODY_GET_ROTATION: u32 = 0x0056_0c20;
 const BODY_GET_TRANSLATION: u32 = 0x0056_0bc0;
-const QUATERNION_TO_MATRIX: u32 = 0x004f_0180;
-const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
-/// A position to a Havok vector (`004a3e00`) and a Havok vector to a point (`00458620`).
-const POSITION_TO_VECTOR: u32 = 0x004a_3e00;
-const VECTOR_TO_POINT: u32 = 0x0045_8620;
-/// `bhkRigidBody::ApplyHardKeyframe` (`00c8e160`), the quaternion normalisation (`005611c0`)
-/// and `bhkWorldObject::GethkWorld` (`00c87a40`), family members.
-const APPLY_HARD_KEYFRAME: u32 = 0x00c8_e160;
-const NORMALIZE_QUATERNION: u32 = 0x0056_11c0;
-const GET_HK_WORLD: u32 = 0x00c8_7a40;
-/// Tests on a body or on the object (`0047b470`) and on a motion type word (`00c8cce0`);
-/// `00517630` answers a word for the body.
-const OBJECT_TEST: u32 = 0x0047_b470;
 const MOTION_TYPE_TEST: u32 = 0x00c8_cce0;
 const BODY_WORD: u32 = 0x0051_7630;
-/// `hkpEntity::activate` (`00c9c1d0`, a family member).
-const ACTIVATE: u32 = 0x00c9_c1d0;
-/// A dynamic cast (`00653290`) and the RTTI of the target class (`012681c0`).
-const DYNAMIC_CAST: u32 = 0x0065_3290;
 const BODY_RTTI: u32 = 0x0126_81c0;
 /// The recursive lock (`01267b80`) and its acquire (`0040fbf0`).
 const LOCK: u32 = 0x0126_7b80;
-const LOCK_ACQUIRE: u32 = 0x0040_fbf0;
 /// The shared zero vector (`01267e30`), the velocity epsilon (`01017d00`), the sign mask
 /// (`01017d10`) and the default velocity (`011f426c`).
 const ZERO_VECTOR: u32 = 0x0126_7e30;
@@ -76,12 +49,8 @@ const OBJECT_VTABLE: u32 = 0x0103_046c;
 /// store (`0096ae90`), the object's RTTI name pointer (`012043f8`) and the label (`010c3a30`).
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_OF_BOOL: u32 = 0x00a7_d370;
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 const COLLISION_OBJECT_RTTI: u32 = 0x0120_43f8;
 const VIEWER_LABEL: u32 = 0x010c_3a30;
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
 /// The `bhkNiCollisionObject` methods the five binary/registration thunks jump to.
 const NI_COLLISION_OBJECT_LOAD_BINARY: u32 = 0x00c6_c330;
 const NI_COLLISION_OBJECT_LINK_OBJECT: u32 = 0x00c6_bb70;
@@ -99,33 +68,6 @@ layout! {
         /// `spWorldObject` (Xbox PDB): the Havok body.
         0x10 spWorldObject: Ptr,
     }
-}
-
-/// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old value.
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
-/// Stores the string pointer `text` in the string array: grows the array by its grow-by
-/// (`0096ad30`) when the size (`+0xa`) has reached the capacity (`+8`), then stores through
-/// `0096ae90` (array, index = the old size, address of the pointer).
-fn store_text(e: &mut Engine, array: u32, text: u32) {
-    let size = u32::from(e.mem.u16(array + 0xa));
-    if size >= u32::from(e.mem.u16(array + 8)) {
-        let grow_by = u32::from(e.mem.u16(array + 0xe));
-        e.call(STRING_ARRAY_SET_SIZE, &args![array, grow_by + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRING_ARRAY_SET_AT, &args![array, size, slot]);
-    });
 }
 
 /// The velocity checks of the exe (`SUBPS`, `ANDPS` with the sign mask, `CMPLEPS`,
@@ -149,27 +91,6 @@ fn release_lock(e: &mut Engine) {
     if count == 0 {
         e.mem.set_u32(LOCK, 0);
     }
-}
-
-/// Moves the body to the node's position and rotation: the position (`004a3e00` on the node's
-/// translation), the rotation as the quaternion `(x, y, z, w)` of the `NiQuaternion`
-/// `(w, x, y, z)` at `quaternion` (each word copied through `FLD`/`FSTP`) normalised
-/// (`005611c0`), then, under the lock (`0040fbf0`, released in line), the body's virtual
-/// `+0xe8` with both.
-fn move_body(e: &mut Engine, body: u32, translation: u32, quaternion: u32) {
-    e.with_stack(0x20, |e, vectors| {
-        let position = vectors.addr();
-        let rotation = position + 0x10;
-        e.call(POSITION_TO_VECTOR, &args![position, translation]);
-        for (target, source) in [(0, 4), (4, 8), (8, 0xc), (0xc, 0)] {
-            let bits = x87_quiet_bits(e.mem.u32(quaternion + source));
-            e.mem.set_u32(rotation + target, bits);
-        }
-        e.call(NORMALIZE_QUATERNION, &args![rotation]);
-        e.call(LOCK_ACQUIRE, &args![LOCK, 0u32]);
-        e.vcall(body, 0xe8, &args![position, rotation]);
-    });
-    release_lock(e);
 }
 
 // Typed from 00c65800
@@ -218,7 +139,11 @@ pub fn bhk_collision_object_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u
 /// constructor (`00c6b910`) and the vtable `0103046c`. Answers the object, or 0 when the
 /// allocation failed.
 pub fn fn_00c65830(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block == 0 {
         return Ptr::new(0);
     }
@@ -249,7 +174,7 @@ pub fn bhk_collision_object_clear_velocities(e: &mut Engine, this: Ptr<BhkCollis
             ZERO_VECTOR
         };
         if !velocity_within_epsilon(e, vector, 3) && object != 0 {
-            e.call(NO_EFFECT, &args![body]);
+            typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words body);
             if setter == SET_LINEAR_VELOCITY_OBJECT {
                 typed_call!(
                     FAMILY,
@@ -271,7 +196,7 @@ pub fn bhk_collision_object_clear_velocities(e: &mut Engine, this: Ptr<BhkCollis
                     )
                 );
             }
-            e.call(NO_EFFECT, &args![body]);
+            typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words body);
         }
     }
 }
@@ -310,7 +235,11 @@ pub fn bhk_collision_object_hk_to_ni_transform(e: &mut Engine, this: Ptr<BhkColl
     if e.mem.u8(object + 0xe8) == 5 && e.mem.u32(object + 8) != 0 {
         let node = e.get(this, BhkCollisionObject::m_pkSceneObject).addr();
         if node != 0 {
-            e.call(NODE_UPDATE, &args![node]);
+            typed_call!(
+                crate::culling::FAMILY,
+                0x00a6_8bf0,
+                crate::culling::update::update_world_transform(e, crate::word_as(node))
+            );
         }
         return;
     }
@@ -319,7 +248,15 @@ pub fn bhk_collision_object_hk_to_ni_transform(e: &mut Engine, this: Ptr<BhkColl
         let quaternion = frame.addr();
         let transform = quaternion + 0x10;
         e.call(BODY_GET_ROTATION, &args![body, quaternion]);
-        e.call(QUATERNION_TO_MATRIX, &args![quaternion, transform]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x004f_0180,
+            crate::animation::bip::to_rotation(
+                e,
+                crate::word_as(quaternion),
+                crate::word_as(transform)
+            )
+        );
         e.call(BODY_GET_TRANSLATION, &args![body, transform + 0x24]);
         e.vcall(this.addr(), 0xb8, &args![transform]);
     });
@@ -349,7 +286,11 @@ pub fn bhk_collision_object_get_velocity(
     } else {
         ZERO_VECTOR
     };
-    e.call(VECTOR_TO_POINT, &args![out, velocity]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8620,
+        crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(out), crate::word_as(velocity))
+    );
     out
 }
 
@@ -372,7 +313,12 @@ pub fn bhk_collision_object_set_motion_type(
 ) {
     let mut body = 0;
     if object.addr() != 0 {
-        body = e.call(DYNAMIC_CAST, &args![object, BODY_RTTI]).u32();
+        body = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0065_3290,
+            crate::dispatch::scene::cast(e, crate::word_as(object), crate::word_as(BODY_RTTI))
+        )
+        .addr();
     }
     if body == 0 {
         body = e.get(this, BhkCollisionObject::spWorldObject).addr();
@@ -401,7 +347,11 @@ pub fn bhk_collision_object_set_motion_type(
             return;
         }
     }
-    e.call(LOCK_ACQUIRE, &args![LOCK, 0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_fbf0,
+        crate::dispatch::refs::lock(e, crate::word_as(LOCK), 0u32)
+    );
     let changed = e.vcall(body, 0xe4, &args![motion_type]).bool();
     release_lock(e);
     if !changed {
@@ -431,13 +381,13 @@ pub fn bhk_collision_object_set_motion_type(
     }
     let hk = e.mem.u32(body + 8);
     if hk != 0 {
-        e.call(NO_EFFECT, &args![body]);
+        typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words body);
         typed_call!(
             FAMILY,
             0x00c9_c1d0,
             super::bodies::activate(e, Ptr::new(hk))
         );
-        e.call(NO_EFFECT, &args![body]);
+        typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words body);
     }
 }
 

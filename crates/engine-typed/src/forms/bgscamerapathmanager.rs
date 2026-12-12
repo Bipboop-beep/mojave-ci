@@ -18,38 +18,29 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 /// The default camera path (`BGSCameraPath*`, `011ca704`).
 const DEFAULT_PATH: u32 = 0x011c_a704;
-/// `004839c0` (`cdecl`): the form with a form ID.
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `__RTDynamicCast` (engine map), `00ec43fb` (`cdecl`: object, 0, source type, target type, 0).
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The RTTI type descriptor of `TESForm` (`.?AVTESForm@@`).
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 /// The RTTI type descriptor of `BGSCameraPath` (`.?AVBGSCameraPath@@`).
 const TYPE_CAMERA_PATH: u32 = 0x0118_c268;
-/// `00401000` (`cdecl`, one word): allocates a block.
-const ALLOCATE: u32 = 0x0040_1000;
-/// `BGSCameraPath::BGSCameraPath` (engine map), `0058a380`.
-const CAMERA_PATH_CONSTRUCT: u32 = 0x0058_a380;
 /// `"DefaultCameraPath"`.
 const DEFAULT_PATH_NAME: u32 = 0x0103_2730;
 /// `0061bc10` (`thiscall`, `RET 8`): inserts a form into a form array at an index.
 const ARRAY_INSERT: u32 = 0x0061_bc10;
-/// `NiFormArray::GetFormAt` (engine map), `004d6170`.
-const ARRAY_FORM_AT: u32 = 0x004d_6170;
-/// `00658930` (`thiscall`): the number of entries of the all-paths array.
-const PATHS_COUNT: u32 = 0x0065_8930;
-/// `0096ae90` (`thiscall`, `RET 8`): stores the word at an address into entry `i`.
-const PATHS_SET: u32 = 0x0096_ae90;
-/// `BGSCameraPath::InitParents` (engine map), `0058aef0`.
-const CAMERA_PATH_INIT_PARENTS: u32 = 0x0058_aef0;
 
 /// `__RTDynamicCast(form, 0, TESForm, BGSCameraPath, 0)`.
 fn as_camera_path(e: &mut Engine, form: u32) -> u32 {
-    e.call(
-        DYNAMIC_CAST,
-        &args![form, 0u32, TYPE_TES_FORM, TYPE_CAMERA_PATH, 0u32],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(form),
+            0u32,
+            crate::word_as(TYPE_TES_FORM),
+            crate::word_as(TYPE_CAMERA_PATH),
+            0u32
+        )
     )
-    .u32()
 }
 
 // Typed from 0058b850
@@ -64,17 +55,31 @@ pub fn bgs_camera_path_manager_create_default_path(e: &mut Engine, this: Ptr) {
     if e.mem.u32(DEFAULT_PATH) != 0 {
         return;
     }
-    let form = e.call(LOOKUP_FORM, &args![0x16u32]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, 0x16u32)
+    );
     let path = as_camera_path(e, form);
     e.mem.set_u32(DEFAULT_PATH, path);
     if e.mem.u32(DEFAULT_PATH) != 0 {
         return;
     }
-    let block = e.call(ALLOCATE, &args![0x38u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x38u32)
+    )
+    .addr();
     let path = if block == 0 {
         0
     } else {
-        e.call(CAMERA_PATH_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0058_a380,
+            crate::forms::bgscamerapath::fn_0058a380(e, crate::word_as(block))
+        )
+        .addr()
     };
     e.mem.set_u32(DEFAULT_PATH, path);
     let path = e.mem.u32(DEFAULT_PATH);
@@ -93,27 +98,45 @@ pub fn fn_0058b960(e: &mut Engine) -> u32 {
 }
 
 // Typed from 0058b970
-/// Initializes every camera path of the array at +0x18 (no Xbox PDB name): a null entry or one
-/// `004013e0` marks is cleared (`0096ae90` with a zero local); any other runs `InitItem`
-/// (virtual slot 0x88) and `BGSCameraPath::InitParents` (`0058aef0`), and its entry is cleared
-/// when that answers true. Then `00600bc0` on the array.
 pub fn fn_0058b970(e: &mut Engine, this: Ptr) {
     let paths = this.addr() + 0x18;
-    let count = e.call(PATHS_COUNT, &args![paths]).u32();
+    let count = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_8930,
+        crate::dispatch::scene::array_size(e, crate::word_as(paths))
+    ));
     let mut i = 0u32;
     while i < count {
         let entry = typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, paths, i));
         let path = e.mem.u32(entry);
-        let clear = if path == 0 || e.call(0x0040_13e0, &args![path]).bool() {
+        let clear = if path == 0
+            || typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_13e0,
+                crate::dispatch::form_words::flag_8(e, crate::word_as(path))
+            ) {
             true
         } else {
             e.vcall(path, 0x88, &args![]);
-            e.call(CAMERA_PATH_INIT_PARENTS, &args![path]).bool()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0058_aef0,
+                crate::forms::bgscamerapath::bgs_camera_path_init_parents(e, crate::word_as(path))
+            )
         };
         if clear {
             e.with_stack(4, |e, zero| {
                 e.mem.set_u32(zero.addr(), 0);
-                e.call(PATHS_SET, &args![paths, i, zero]);
+                typed_call!(
+                    crate::process::FAMILY,
+                    0x0096_ae90,
+                    crate::process::array::set_element(
+                        e,
+                        crate::word_as(paths),
+                        crate::word_as(i),
+                        crate::word_as(zero)
+                    )
+                );
             });
         }
         i += 1;
@@ -122,15 +145,15 @@ pub fn fn_0058b970(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0058ba40
-/// `BGSCameraPathManager::DestroyRootPathArrayForms` (Xbox PDB, matched by the engine map):
-/// deletes (virtual slot 0x10 with 1) every root entry that is a camera path and every non-null
-/// entry of the array at +0x18, then `005e03d0` on that array, clears the default path and runs
-/// `00863db0` on the root array.
 pub fn bgs_camera_path_manager_destroy_root_path_array_forms(e: &mut Engine, this: Ptr) {
     let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let mut i = 0u32;
     while i < count {
-        let form = e.call(ARRAY_FORM_AT, &args![this, i]).u32();
+        let form = typed_call!(
+            crate::ai::FAMILY,
+            0x004d_6170,
+            crate::ai::actor_update::form_array_at(e, crate::word_as(this), crate::word_as(i))
+        );
         let path = as_camera_path(e, form);
         if path != 0 {
             e.vcall(path, 0x10, &args![1u32]);
@@ -138,7 +161,11 @@ pub fn bgs_camera_path_manager_destroy_root_path_array_forms(e: &mut Engine, thi
         i += 1;
     }
     let paths = this.addr() + 0x18;
-    let count = e.call(PATHS_COUNT, &args![paths]).u32();
+    let count = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_8930,
+        crate::dispatch::scene::array_size(e, crate::word_as(paths))
+    ));
     let mut i = 0u32;
     while i < count {
         let entry = typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, paths, i));

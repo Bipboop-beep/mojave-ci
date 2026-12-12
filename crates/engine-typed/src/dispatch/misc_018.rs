@@ -24,22 +24,14 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// The array's 16-bit element count (`+0x0a`).
 const ARRAY_SIZE: u32 = 0x0a;
-/// The set-at-grow of one array instance.
-const ARRAY_ADD_SET_AT_GROW: u32 = 0x0086_9640;
-/// The set-at-grow of another array instance (the same shape).
-const ARRAY_ADD_SET_AT_GROW_OV2: u32 = 0x0086_9680;
 
 /// `TESGlobal` value getter (returns the float in ST0).
 const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 /// `24.0` and `60.0` (`double`s).
 const HOURS_PER_DAY: u32 = 0x0103_56d8;
 const SIXTY: u32 = 0x0101_2638;
-/// A `float` floor (cdecl, returns a `float` in ST0).
-const FLOOR_FLOAT: u32 = 0x0040_6cc0;
 /// Seven pointers to setting objects, indexed by the day of the week.
 const DAY_NAME_SETTINGS: u32 = 0x0118_95b8;
-/// The setting's string value: the word at `+4`, or 0 for a null object.
-const SETTING_STRING: u32 = 0x0040_3df0;
 /// `"Bad Day"`.
 const BAD_DAY: u32 = 0x0108_2634;
 
@@ -69,16 +61,32 @@ fn truncated_word(value: f32) -> u32 {
 /// index; the callee's answer (the index) is the result.
 pub fn fn_008693c0(e: &mut Engine, this: Ptr, element: u32) -> u32 {
     let size = u32::from(e.mem.u16(this.addr() + ARRAY_SIZE));
-    e.call(ARRAY_ADD_SET_AT_GROW, &args![this, size, element])
-        .u32()
+    typed_call!(
+        crate::misc_arrays::FAMILY,
+        0x0086_9640,
+        crate::misc_arrays::arrays::fn_00869640(
+            e,
+            crate::word_as(this),
+            crate::word_as(size),
+            crate::word_as(element)
+        )
+    )
 }
 
 // Typed from 008693f0
 /// The same `Add` for the array instance of `00869680`.
 pub fn fn_008693f0(e: &mut Engine, this: Ptr, element: u32) -> u32 {
     let size = u32::from(e.mem.u16(this.addr() + ARRAY_SIZE));
-    e.call(ARRAY_ADD_SET_AT_GROW_OV2, &args![this, size, element])
-        .u32()
+    typed_call!(
+        crate::misc_arrays::FAMILY,
+        0x0086_9680,
+        crate::misc_arrays::arrays::fn_00869680(
+            e,
+            crate::word_as(this),
+            crate::word_as(size),
+            crate::word_as(element)
+        )
+    )
 }
 
 // Typed from 00867de0
@@ -113,7 +121,11 @@ pub fn fn_00867e30(e: &mut Engine, this: Ptr<Calendar>) -> u32 {
     let days_passed = days_passed_value(e, this);
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
     let hours = to_float(f64::from(days_passed) * hours_per_day);
-    let floored = e.call(FLOOR_FLOAT, &args![hours]).f32();
+    let floored = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6cc0,
+        crate::crt::game_wrappers::floor_float_copy(e, crate::word_as(hours))
+    );
     truncated_word(floored)
 }
 
@@ -141,7 +153,11 @@ pub fn fn_00867f10(e: &mut Engine, this: Ptr<Calendar>) -> u32 {
         let setting = e
             .mem
             .u32(DAY_NAME_SETTINGS.wrapping_add((weekday as u32).wrapping_mul(4)));
-        e.call(SETTING_STRING, &args![setting]).u32()
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, crate::word_as(setting))
+        )
     } else {
         BAD_DAY
     }
@@ -149,8 +165,6 @@ pub fn fn_00867f10(e: &mut Engine, this: Ptr<Calendar>) -> u32 {
 
 /// The array's set-size (thiscall, the new size).
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-/// The array's set-at (thiscall, index and element).
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00470000
 /// `NiTArray<char *, NiTMallocInterface<char *>>::SetAtGrow`: grows the array when the index is
@@ -162,7 +176,16 @@ pub fn ni_t_array_set_at_grow(e: &mut Engine, this: Ptr, index: u32, element: u3
         let grow = u32::from(e.mem.u16(this.addr() + 0xe));
         e.call(ARRAY_SET_SIZE, &args![this, grow.wrapping_add(index)]);
     }
-    e.call(ARRAY_SET_AT, &args![this, index, element]);
+    typed_call!(
+        crate::process::FAMILY,
+        0x0096_ae90,
+        crate::process::array::set_element(
+            e,
+            crate::word_as(this),
+            crate::word_as(index),
+            crate::word_as(element)
+        )
+    );
     index
 }
 
@@ -264,8 +287,6 @@ pub fn game_setting_collection_read_setting_ov2(
 /// New viewer strings.
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_OV8: u32 = 0x00a7_d510;
-/// Adds a string to the viewer string list (thiscall, the address of a string pointer).
-const VIEWER_STRINGS_ADD: u32 = 0x0096_a610;
 /// The setting map's own viewer strings.
 const SETTING_MAP_GET_VIEWER_STRINGS: u32 = 0x0040_4fd0;
 /// `"GameSettings"` and `"Total GameSettings"`.
@@ -281,7 +302,15 @@ pub fn game_setting_collection_get_viewer_strings(e: &mut Engine, this: Ptr, str
             .call(NI_GET_VIEWER_STRING, &args![TEXT_GAME_SETTINGS])
             .u32();
         e.mem.set_u32(locals.addr(), title);
-        e.call(VIEWER_STRINGS_ADD, &args![strings, locals]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a610,
+            crate::ai::playercharacter_p4::fn_0096a610(
+                e,
+                crate::word_as(strings),
+                crate::word_as(locals)
+            )
+        );
         let total = e
             .call(SETTING_MAP_GET_VIEWER_STRINGS, &args![this, strings])
             .u32();
@@ -292,7 +321,15 @@ pub fn game_setting_collection_get_viewer_strings(e: &mut Engine, this: Ptr, str
             )
             .u32();
         e.mem.set_u32(locals.addr() + 4, line);
-        e.call(VIEWER_STRINGS_ADD, &args![strings, locals.addr() + 4]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a610,
+            crate::ai::playercharacter_p4::fn_0096a610(
+                e,
+                crate::word_as(strings),
+                crate::word_as(locals.addr() + 4)
+            )
+        );
         total
     })
 }
@@ -319,8 +356,6 @@ const BS_SCENE_GRAPH_DESTRUCT: u32 = 0x00c5_1df0;
 /// The `SceneGraph` vtable and RTTI.
 const SCENE_GRAPH_VTABLE: u32 = 0x0108_3b5c;
 const SCENE_GRAPH_RTTI: u32 = 0x011d_f0c0;
-/// `operator delete` with a size (cdecl: pointer, size).
-const OPERATOR_DELETE_SIZED: u32 = 0x00aa_1460;
 /// The size of a `SceneGraph` on the PC.
 const SCENE_GRAPH_SIZE: u32 = 0xc0;
 /// A setting's float value address.
@@ -364,7 +399,15 @@ pub fn scene_graph_scalar_deleting_destructor(
 ) -> Ptr<SceneGraph> {
     typed_call!(FAMILY, 0x0087_8690, fn_00878690(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE_SIZED, &args![this, SCENE_GRAPH_SIZE]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(
+                e,
+                crate::word_as(this),
+                crate::word_as(SCENE_GRAPH_SIZE)
+            )
+        );
     }
     this
 }
@@ -393,22 +436,6 @@ const FLOAT_MAX: u32 = 0x0101_6970;
 const SEEN_DISTANCE_SETTING: u32 = 0x011c_a094;
 /// The setting whose value is the number of seen pieces that makes a section fully seen.
 const SEEN_COUNT_SETTING: u32 = 0x011d_f198;
-/// `operator delete`.
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// A `float` as an integer (cdecl, one `float`; EAX).
-const FLOAT_TO_INT: u32 = 0x0040_6d90;
-/// `_ftol2_sse`: truncates ST0 (an `f64`).
-const FTOL: u32 = 0x00ec_62c0;
-/// An integer setting's value address.
-const INT_SETTING_VALUE: u32 = 0x0043_d4d0;
-/// `point += other`.
-const POINT_ADD: u32 = 0x0063_c8a0;
-/// `(point, result, other)`: the difference of two points into `result`.
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-/// A point's length, in ST0.
-const POINT_LENGTH: u32 = 0x0045_7990;
-/// The colour local's constructor (four floats).
-const COLOR_CONSTRUCT: u32 = 0x0041_4430;
 /// `MakeRectangle` (cdecl: size float, colour, 1).
 const MAKE_RECTANGLE: u32 = 0x004b_3b90;
 /// Places the rectangle (x, y, z).
@@ -448,7 +475,11 @@ fn bit_word_and_mask(this: Ptr, bit: u32) -> (u32, u32) {
 pub fn seen_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0087_99a0, fn_008799a0(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -499,9 +530,26 @@ pub fn fn_00879ad0(e: &mut Engine, this: Ptr, position: u32, origin: u32) -> boo
             } else {
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
                 typed_call!(FAMILY, 0x0087_9bd0, fn_00879bd0(e, bit, point));
-                e.call(POINT_ADD, &args![point, origin]);
-                e.call(POINT_SUBTRACT, &args![point, difference, position]);
-                let length = e.call(POINT_LENGTH, &args![difference]).f64();
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0063_c8a0,
+                    crate::pathing::point::add_to(e, crate::word_as(point), crate::word_as(origin))
+                );
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0043_9ef0,
+                    crate::pathing::point::subtract(
+                        e,
+                        crate::word_as(point),
+                        crate::word_as(difference),
+                        crate::word_as(position)
+                    )
+                );
+                let length = f64::from(typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0045_7990,
+                    crate::pathing::point::length(e, crate::word_as(difference))
+                ));
                 let seen_distance = f64::from(typed_call!(FAMILY, 0x0087_9bb0, fn_00879bb0(e)));
                 if seen_distance > length {
                     typed_call!(FAMILY, 0x0087_9a40, fn_00879a40(e, this, bit, 1));
@@ -510,13 +558,16 @@ pub fn fn_00879ad0(e: &mut Engine, this: Ptr, position: u32, origin: u32) -> boo
             }
             bit = bit.wrapping_add(1);
         }
-        let needed = e.call(INT_SETTING_VALUE, &args![SEEN_COUNT_SETTING]).u32();
+        let needed = typed_call!(
+            crate::multibound::FAMILY,
+            0x0043_d4d0,
+            crate::multibound::getters::setting_value(e, crate::word_as(SEEN_COUNT_SETTING))
+        );
         count >= e.mem.i32(needed)
     })
 }
 
 // Typed from 00879bb0
-/// The value of the float setting at `011ca094` (the seen distance), loaded with `FLD`.
 pub fn fn_00879bb0(e: &mut Engine) -> f32 {
     let value = e
         .call(SETTING_FLOAT_ADDRESS, &args![SEEN_DISTANCE_SETTING])
@@ -560,25 +611,47 @@ pub fn fn_00879bd0(e: &mut Engine, bit: u32, out: u32) {
 /// plus the whole number of squares times the square size; z becomes 0.
 pub fn fn_00879ca0(e: &mut Engine, point: u32) {
     let x_bits = e.mem.u32(point);
-    let cell_x = e.call(FLOAT_TO_INT, &args![x87_quiet_bits(x_bits)]).i32() >> 12;
+    let cell_x = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d90,
+        crate::crt::game_wrappers::round_to_int(e, crate::word_as(x87_quiet_bits(x_bits)))
+    ) >> 12;
     let y_bits = e.mem.u32(point + 4);
-    let cell_y = e.call(FLOAT_TO_INT, &args![x87_quiet_bits(y_bits)]).i32() >> 12;
+    let cell_y = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d90,
+        crate::crt::game_wrappers::round_to_int(e, crate::word_as(x87_quiet_bits(y_bits)))
+    ) >> 12;
 
     let size = e.global::<u32>(BIT_SQUARE_SIZE);
 
     let x_bits = e.mem.u32(point);
     let offset_x = x87_store32(x87_sub(x87_m32(x_bits), f64::from(cell_x.wrapping_shl(12))));
-    let whole_x = e.call(FLOAT_TO_INT, &args![x87_quiet_bits(offset_x)]).i32();
-    let squares_x = e
-        .call(FTOL, &args![x87_div(f64::from(whole_x), x87_m32(size))])
-        .i32();
+    let whole_x = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d90,
+        crate::crt::game_wrappers::round_to_int(e, crate::word_as(x87_quiet_bits(offset_x)))
+    );
+    let squares_x = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, x87_div(f64::from(whole_x), x87_m32(size)))
+    ))
+    .i32();
 
     let y_bits = e.mem.u32(point + 4);
     let offset_y = x87_store32(x87_sub(x87_m32(y_bits), f64::from(cell_y.wrapping_shl(12))));
-    let whole_y = e.call(FLOAT_TO_INT, &args![x87_quiet_bits(offset_y)]).i32();
-    let squares_y = e
-        .call(FTOL, &args![x87_div(f64::from(whole_y), x87_m32(size))])
-        .i32();
+    let whole_y = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d90,
+        crate::crt::game_wrappers::round_to_int(e, crate::word_as(x87_quiet_bits(offset_y)))
+    );
+    let squares_y = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_62c0,
+        crate::crt::math::ftol2_sse(e, x87_div(f64::from(whole_y), x87_m32(size)))
+    ))
+    .i32();
 
     let x = x87_add(
         f64::from(cell_x.wrapping_shl(12)),
@@ -611,7 +684,11 @@ pub fn fn_00879d90(e: &mut Engine) -> f32 {
 
 /// `00406d90` on a float word (`FLD`/`FSTP` onto the stack).
 fn float_word_to_int(e: &mut Engine, bits: u32) -> i32 {
-    e.call(FLOAT_TO_INT, &args![x87_quiet_bits(bits)]).i32()
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d90,
+        crate::crt::game_wrappers::round_to_int(e, crate::word_as(x87_quiet_bits(bits)))
+    )
 }
 
 // Typed from 00879da0
@@ -648,7 +725,12 @@ pub fn fn_00879da0(e: &mut Engine, point: u32, centred: u8, x_out: u32, y_out: u
             .u32(point.wrapping_add(4 * u32::try_from(index).unwrap()));
         let offset = float_word_to_int(e, bits).wrapping_sub(origin(section));
         e.mem.set_i32(out, offset);
-        let divisor = e.call(FTOL, &args![x87_load32(size)]).i32();
+        let divisor = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, x87_load32(size))
+        ))
+        .i32();
         let value = e.mem.i32(out) / divisor;
         e.mem.set_i32(out, value);
     }
@@ -667,7 +749,18 @@ pub fn seen_data_draw_seen_data(e: &mut Engine, this: Ptr, node: u32, origin: u3
         let point = color + 0x10;
         let one = x87_store32(1.0);
         let zero = x87_store32(0.0);
-        e.call(COLOR_CONSTRUCT, &args![color, one, zero, zero, zero]);
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_4430,
+            crate::extra_data::records::color_new(
+                e,
+                crate::word_as(color),
+                crate::word_as(one),
+                crate::word_as(zero),
+                crate::word_as(zero),
+                crate::word_as(zero)
+            )
+        );
         let size = e.global::<u32>(BIT_SQUARE_SIZE);
         let two: f64 = e.global(TWO_DOUBLE);
         let half = x87_store32(x87_div(x87_load32(size), two));
@@ -680,7 +773,11 @@ pub fn seen_data_draw_seen_data(e: &mut Engine, this: Ptr, node: u32, origin: u3
             ) {
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
                 typed_call!(FAMILY, 0x0087_9bd0, fn_00879bd0(e, bit, point));
-                e.call(POINT_ADD, &args![point, origin]);
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0063_c8a0,
+                    crate::pathing::point::add_to(e, crate::word_as(point), crate::word_as(origin))
+                );
                 let size = x87_quiet_bits(e.global::<u32>(BIT_SQUARE_SIZE));
                 let rectangle = e.call(MAKE_RECTANGLE, &args![size, color, 1u32]).u32();
                 e.vcall(node, 0xdc, &args![rectangle, 1u32]);
@@ -732,7 +829,11 @@ pub fn int_seen_data_scalar_deleting_destructor(
 ) -> Ptr<IntSeenData> {
     typed_call!(FAMILY, 0x0087_a170, fn_0087a170(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

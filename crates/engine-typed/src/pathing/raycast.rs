@@ -108,7 +108,6 @@ const LOCATION_DESTROY: u32 = 0x004f_f7e0;
 const SETTING_VALUE: u32 = 0x0040_3e20;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const LOCATION_POSITION: u32 = 0x005c_3420;
-const UNITIZE: u32 = 0x0045_7910;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 const WATER_HEIGHT: u32 = 0x0054_71e0;
 const CELL_HAVOK_WORLD: u32 = 0x0045_43c0;
@@ -120,7 +119,6 @@ const EDGE_AT: u32 = 0x006c_ee10;
 const EDGE_COPY: u32 = 0x006c_b900;
 const RAY_CAST_STEP: u32 = 0x006e_6f90;
 const FILTER_MARK_26: u32 = 0x004a_39f0;
-const FILTER_MARK_3: u32 = 0x0059_ce80;
 const ALIGNED_ALLOCATE: u32 = 0x0055_3320;
 const ALIGNED_FREE: u32 = 0x0055_3380;
 const PLACEMENT: u32 = 0x006e_6da0;
@@ -128,7 +126,6 @@ const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_DATA_SET_FILTER: u32 = 0x004a_3f70;
 const PICK_DATA_SET_CACHE: u32 = 0x0050_0a20;
 const COLLECTOR_CONSTRUCT: u32 = 0x0062_a220;
-const PICK_DATA_GIVE_COLLECTOR: u32 = 0x0059_ceb0;
 const AABB_CONSTRUCT: u32 = 0x0043_7c10;
 const WORLD_LOCK: u32 = 0x0055_33c0;
 const WORLD_INNER: u32 = 0x0054_1c80;
@@ -138,7 +135,6 @@ const PICK_RESULT_RESET: u32 = 0x0062_a2b0;
 const COLLECTOR_RESET: u32 = 0x0062_a290;
 const PICK_DATA_SET_FROM: u32 = 0x004a_3da0;
 const PICK_DATA_SET_TO: u32 = 0x004a_3eb0;
-const SHRUNK_CAPACITY: u32 = 0x0086_9600;
 const EDGES_DESTROY: u32 = 0x0072_ba80;
 
 /// The local at `EBP - off` of a frame block of `size` bytes.
@@ -763,7 +759,11 @@ pub fn init_ray_casts(e: &mut Engine, this: Ptr<PathingSearchRayCast>) -> bool {
             crate::dispatch::refs::store_word(e, filter, 0u32)
         );
         e.call(FILTER_MARK_26, &args![filter, 0x26u32]);
-        e.call(FILTER_MARK_3, &args![filter, 3u32]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_ce80,
+            crate::scripts::conditions::fn_0059ce80(e, crate::word_as(filter), 3u32)
+        );
         typed_call!(FAMILY, 0x006e_6ae0, build_cache(e, this));
 
         let block = e.call(ALIGNED_ALLOCATE, &args![0x10u32, 0xb0u32]).u32();
@@ -791,7 +791,15 @@ pub fn init_ray_casts(e: &mut Engine, this: Ptr<PathingSearchRayCast>) -> bool {
         e.set(this, PathingSearchRayCast::collector, Ptr::new(collector));
         let pick = e.get(this, PathingSearchRayCast::pick_data);
         let collector = e.get(this, PathingSearchRayCast::collector);
-        e.call(PICK_DATA_GIVE_COLLECTOR, &args![pick, collector]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_ceb0,
+            crate::scripts::conditions::fn_0059ceb0(
+                e,
+                crate::word_as(pick),
+                crate::word_as(collector)
+            )
+        );
         true
     })
 }
@@ -833,7 +841,11 @@ pub fn stepped_cast(e: &mut Engine, this: Ptr<PathingSearchRayCast>, start: Ptr,
             0x0043_9ef0,
             super::point::subtract(e, end.cast(), Ptr::<NiPoint3>::new(l(0x38)), start.cast())
         );
-        let length = e.call(UNITIZE, &args![l(0x38)]).f32();
+        let length = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_7910,
+            crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(l(0x38)))
+        );
         e.mem.set_f32(l(0x2c), length);
         let radius = e.mem.f32(radius_at);
         // The path code can run at 24 or at 53 bits, so the quotient goes by the running
@@ -1022,7 +1034,11 @@ pub fn remove_edge(e: &mut Engine, this: Ptr<SimpleArray>, index: u32, shrink: b
             super::search::smoother_array_should_shrink(e, this)
         )
     {
-        let capacity = e.call(SHRUNK_CAPACITY, &args![this]).u32();
+        let capacity = typed_call!(
+            crate::misc_arrays::FAMILY,
+            0x0086_9600,
+            crate::misc_arrays::arrays::fn_00869600(e, crate::word_as(this))
+        );
         let buffer = e.vcall(this.addr(), 4, &args![capacity]).u32();
         let old = e.get(this, SimpleArray::data);
         typed_call!(

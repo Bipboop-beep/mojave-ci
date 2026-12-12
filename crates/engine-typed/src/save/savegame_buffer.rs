@@ -17,34 +17,15 @@ const BUFFER_POSITION: u32 = 0x0c;
 const BUFFER_DEBUG_OVERHEAD: u32 = 0x10;
 /// The vtable the constructor and destructor store.
 const SAVE_GAME_BUFFER_VTABLE: u32 = 0x0108_2324;
-/// The game's `free` (`00401030`, cdecl, one word).
-const FREE: u32 = 0x0040_1030;
-/// `008660b0` (`thiscall`): grows the buffer.
-const GROW: u32 = 0x0086_60b0;
 /// The save-load mode object the code asks (`011de134`) and its query (`00424940`,
 /// `thiscall`, a `bool` in AL; non-zero while only sizing).
 const SAVE_LOAD_MODE: u32 = 0x011d_e134;
-const MODE_SIZING_ONLY: u32 = 0x0042_4940;
-/// `00401460` (`cdecl`: destination, source, count): the game's `memcpy` wrapper.
-const MEMCPY: u32 = 0x0040_1460;
-/// `00865570` (`thiscall`: source, size, a byte flag): the append wrapper.
-const APPEND: u32 = 0x0086_5570;
-/// `008661e0` (`cdecl`: destination, capacity, source, count): the overlapping move.
-const MOVE_MEMORY: u32 = 0x0086_61e0;
-/// `SaveGameDataToFileFunction` (`00845d00`, cdecl: file, source, size).
-const SAVE_DATA_TO_FILE: u32 = 0x0084_5d00;
-/// `strlen` (`00ec6130`, cdecl).
-const STRLEN: u32 = 0x00ec_6130;
 /// `SaveGameWarning` (`00845cc0`, cdecl, a format and its words).
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 /// "SAVELOAD: Variable-sized value %08X is too large to be stored."
 const VALUE_TOO_LARGE_FORMAT: u32 = 0x0107_ee00;
-/// `NiQuaternion::FromRotation` (`00a6df40`, `thiscall`, `RET 4`: the matrix).
-const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 
 // Typed from 00865bd0
-/// `BGSSaveGameBuffer::BGSSaveGameBuffer` (Xbox PDB): installs the PC vtable and initializes all
-/// four data words to zero; returns this.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
     e.mem.set_u32(t, SAVE_GAME_BUFFER_VTABLE);
@@ -60,50 +41,72 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00865c10
-/// `BGSSaveGameBuffer::~BGSSaveGameBuffer` (Xbox PDB): the class's vtable, then frees the buffer
-/// (`00401030(pBuffer)`, also when null).
 pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SAVE_GAME_BUFFER_VTABLE);
     let buffer = e.mem.u32(this.addr().wrapping_add(BUFFER_P_BUFFER));
-    e.call(FREE, &args![buffer]);
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(buffer))
+    );
 }
 
 // Typed from 00865c40
-/// `BGSSaveGameBuffer::Save` (Xbox PDB): writes the buffer's position (the 4 bytes of
-/// `iBufferPosition`) to `file` through `SaveGameDataToFileFunction`, then the buffer's first
-/// `iBufferPosition` bytes (`Save_ov2`).
 pub fn save(e: &mut Engine, this: Ptr, file: Ptr) {
-    e.call(
-        SAVE_DATA_TO_FILE,
-        &args![file, this.addr().wrapping_add(BUFFER_POSITION), 4u32],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_5d00,
+        crate::save::defines::save_game_data_to_file_function(
+            e,
+            crate::word_as(file),
+            crate::word_as(this.addr().wrapping_add(BUFFER_POSITION)),
+            4u32
+        )
     );
     let size = e.mem.u32(this.addr().wrapping_add(BUFFER_POSITION));
     save_ov2(e, this, file, size);
 }
 
 // Typed from 00865c80
-/// `BGSSaveGameBuffer::Save_ov2` (Xbox PDB): writes `size` bytes of the buffer to `file`
-/// (`BGSSaveLoadFile::Write`). While the save-load mode says sizing only (`00424940` on
-/// `011de134`) the source is null and only a non-zero size is written; otherwise both the buffer
-/// and the size must be non-zero.
 pub fn save_ov2(e: &mut Engine, this: Ptr, file: Ptr, size: u32) {
     let mode = e.global::<u32>(SAVE_LOAD_MODE);
-    if e.call(MODE_SIZING_ONLY, &args![mode]).u32() & 0xff != 0 {
+    if u32::from(typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_4940,
+        crate::extra_data::classes::byte_at_c(e, crate::word_as(mode))
+    )) & 0xff
+        != 0
+    {
         if size != 0 {
-            e.call(0x0084_6330, &args![file, 0u32, size]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_6330,
+                crate::save::save_file::file_write(
+                    e,
+                    crate::word_as(file),
+                    0u32,
+                    crate::word_as(size)
+                )
+            );
         }
     } else {
         let buffer = e.mem.u32(this.addr().wrapping_add(BUFFER_P_BUFFER));
         if buffer != 0 && size != 0 {
-            e.call(0x0084_6330, &args![file, buffer, size]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_6330,
+                crate::save::save_file::file_write(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(buffer),
+                    crate::word_as(size)
+                )
+            );
         }
     }
 }
 
 // Typed from 00865ce0
-/// Writes at an explicit position, optionally appending the native '|' separator.
-/// Capacity/position comparisons are unsigned with wrapping arithmetic. Mode and buffer fields
-/// are reloaded across callbacks.
 pub fn write_at(
     e: &mut Engine,
     this: Ptr,
@@ -117,19 +120,42 @@ pub fn write_at(
         .wrapping_add(size)
         .wrapping_add(u32::from(no_separator == 0));
     while end > e.mem.u32(t.wrapping_add(BUFFER_SIZE)) {
-        e.call(GROW, &args![this]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_60b0,
+            crate::save::misc_small::grow_save_buffer(e, crate::word_as(this))
+        );
     }
     let state = e.mem.u32(SAVE_LOAD_MODE);
-    if e.call(MODE_SIZING_ONLY, &args![state]).u8() == 0 {
+    if typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_4940,
+        crate::extra_data::classes::byte_at_c(e, crate::word_as(state))
+    ) == 0
+    {
         let destination = e
             .mem
             .u32(t.wrapping_add(BUFFER_P_BUFFER))
             .wrapping_add(position);
-        e.call(MEMCPY, &args![destination, source, size]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1460,
+            crate::crt::mem::memcpy_wrapper(
+                e,
+                crate::word_as(destination),
+                crate::word_as(source),
+                crate::word_as(size)
+            )
+        );
     }
     if no_separator == 0 {
         let state = e.mem.u32(SAVE_LOAD_MODE);
-        if e.call(MODE_SIZING_ONLY, &args![state]).u8() == 0 {
+        if typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_4940,
+            crate::extra_data::classes::byte_at_c(e, crate::word_as(state))
+        ) == 0
+        {
             let buffer = e.mem.u32(t.wrapping_add(BUFFER_P_BUFFER));
             e.mem
                 .set_u8(buffer.wrapping_add(position).wrapping_add(size), b'|');
@@ -149,36 +175,62 @@ pub fn write_at(
 }
 
 // Typed from 00865e50
-/// Saves with a separator. PC consumes three stack words (RET 0xc), ignores the third, and
-/// always forwards zero to the append wrapper.
 pub fn save_bytes(e: &mut Engine, this: Ptr, source: Ptr, size: u32, _unused: u32) {
-    e.call(APPEND, &args![this, source, size, 0u8]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5570,
+        crate::save::load_game_sub_buffer::append_bytes(
+            e,
+            crate::word_as(this),
+            crate::word_as(source),
+            crate::word_as(size),
+            crate::word_as(0u8)
+        )
+    );
 }
 
 // Typed from 00865e70
-/// `BGSSaveGameBuffer::SaveString` (Xbox PDB; `RET 8`, the second word unused): the string's
-/// length (`strlen`, 0 for null) as a 16-bit count, then, when that count is non-zero, that many
-/// bytes of the string, each through the append wrapper (`00865570`, flag 0).
 pub fn save_string(e: &mut Engine, this: Ptr, text: Ptr, _unused_2: u32) {
     let length = if text.is_null() {
         0
     } else {
-        e.call(STRLEN, &args![text]).u32()
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6130,
+            crate::crt::string::strlen(e, crate::word_as(text))
+        )
     };
     let count = length as u16;
     e.with_stack(4, |e, local| {
         e.mem.set_u16(local.addr(), count);
-        e.call(APPEND, &args![this, local, 2u32, 0u8]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5570,
+            crate::save::load_game_sub_buffer::append_bytes(
+                e,
+                crate::word_as(this),
+                crate::word_as(local),
+                2u32,
+                crate::word_as(0u8)
+            )
+        );
     });
     if count != 0 {
-        e.call(APPEND, &args![this, text, u32::from(count), 0u8]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5570,
+            crate::save::load_game_sub_buffer::append_bytes(
+                e,
+                crate::word_as(this),
+                crate::word_as(text),
+                u32::from(count),
+                crate::word_as(0u8)
+            )
+        );
     }
 }
 
 // Typed from 00865ee0
-/// `BGSSaveGameBuffer::SaveData` (Xbox PDB) for a rotation (`thiscall`, `RET 0xc`; only the first
-/// word is read): the matrix `rotation` as a 16-byte quaternion (`NiQuaternion::FromRotation` on a
-/// local), saved with `00865e50` (16 bytes, 0).
 pub fn bgs_save_game_buffer_save_data(
     e: &mut Engine,
     this: Ptr,
@@ -188,14 +240,20 @@ pub fn bgs_save_game_buffer_save_data(
 ) {
     e.with_stack(0x10, |e, quaternion| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, quaternion));
-        e.call(QUATERNION_FROM_ROTATION, &args![quaternion, rotation]);
+        typed_call!(
+            crate::collision::FAMILY,
+            0x00a6_df40,
+            crate::collision::body::quaternion_from_rotation(
+                e,
+                crate::word_as(quaternion),
+                crate::word_as(rotation)
+            )
+        );
         save_bytes(e, this, quaternion, 0x10, 0);
     });
 }
 
 // Typed from 00865f20
-/// `BGSSaveGameBuffer::StartVariableSizedValue` (Xbox PDB): writes '#|' and returns the position
-/// captured before writing.
 pub fn start_variable_value(e: &mut Engine, this: Ptr) -> u32 {
     let start = e.mem.u32(this.addr().wrapping_add(BUFFER_POSITION));
     e.with_stack(4, |e, marker| {
@@ -207,24 +265,51 @@ pub fn start_variable_value(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 00865f60
-/// `BGSSaveGameBuffer::SaveVariableSizedValue` (Xbox PDB): appends `value` tagged in its two low
-/// bits: one byte (`value << 2`) below 0x40, two bytes (`value << 2 | 1`) below 0x4000, four bytes
-/// (`value << 2 | 2`) below 0x40000000; larger values only give the save-game warning.
 pub fn save_variable_sized_value(e: &mut Engine, this: Ptr, value: u32) {
     if value < 0x40 {
         e.with_stack(4, |e, local| {
             e.mem.set_u8(local.addr(), (value << 2) as u8);
-            e.call(APPEND, &args![this, local, 1u32, 0u8]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5570,
+                crate::save::load_game_sub_buffer::append_bytes(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(local),
+                    1u32,
+                    crate::word_as(0u8)
+                )
+            );
         });
     } else if value < 0x4000 {
         e.with_stack(4, |e, local| {
             e.mem.set_u16(local.addr(), ((value << 2) | 1) as u16);
-            e.call(APPEND, &args![this, local, 2u32, 0u8]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5570,
+                crate::save::load_game_sub_buffer::append_bytes(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(local),
+                    2u32,
+                    crate::word_as(0u8)
+                )
+            );
         });
     } else if value < 0x4000_0000 {
         e.with_stack(4, |e, local| {
             e.mem.set_u32(local.addr(), (value << 2) | 2);
-            e.call(APPEND, &args![this, local, 4u32, 0u8]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5570,
+                crate::save::load_game_sub_buffer::append_bytes(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(local),
+                    4u32,
+                    crate::word_as(0u8)
+                )
+            );
         });
     } else {
         e.call(SAVE_GAME_WARNING, &args![VALUE_TOO_LARGE_FORMAT, value]);
@@ -232,8 +317,6 @@ pub fn save_variable_sized_value(e: &mut Engine, this: Ptr, value: u32) {
 }
 
 // Typed from 00865ff0
-/// `BGSSaveGameBuffer::SaveVariableSizedValue_ov2` (Xbox PDB): patches the placeholder using
-/// one, two or four tagged bytes followed by '|'.
 pub fn finish_variable_value(e: &mut Engine, this: Ptr, value: u32, start: u32) {
     e.with_stack(4, |e, encoded| {
         if value < 0x40 {
@@ -254,8 +337,6 @@ pub fn finish_variable_value(e: &mut Engine, this: Ptr, value: u32, start: u32) 
 }
 
 // Typed from 00866140
-/// Inserts space before existing bytes. The PC uses signed comparisons here, unlike write_at, and
-/// retains the original end across callbacks.
 pub fn insert_space(e: &mut Engine, this: Ptr, position: u32, extra: u32) {
     let t = this.addr();
     let end = e
@@ -266,10 +347,19 @@ pub fn insert_space(e: &mut Engine, this: Ptr, position: u32, extra: u32) {
         return;
     }
     while (end as i32) > (e.mem.u32(t.wrapping_add(BUFFER_SIZE)) as i32) {
-        e.call(GROW, &args![this]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_60b0,
+            crate::save::misc_small::grow_save_buffer(e, crate::word_as(this))
+        );
     }
     let state = e.mem.u32(SAVE_LOAD_MODE);
-    if e.call(MODE_SIZING_ONLY, &args![state]).u8() == 0 {
+    if typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_4940,
+        crate::extra_data::classes::byte_at_c(e, crate::word_as(state))
+    ) == 0
+    {
         let buffer = e.mem.u32(t.wrapping_add(BUFFER_P_BUFFER));
         let source = buffer.wrapping_add(position);
         let destination = source.wrapping_add(extra);
@@ -281,7 +371,17 @@ pub fn insert_space(e: &mut Engine, this: Ptr, position: u32, extra: u32) {
             .mem
             .u32(t.wrapping_add(BUFFER_POSITION))
             .wrapping_sub(position);
-        e.call(MOVE_MEMORY, &args![destination, capacity, source, size]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_61e0,
+            crate::save::misc_small::checked_move_bytes(
+                e,
+                crate::word_as(destination),
+                crate::word_as(capacity),
+                crate::word_as(source),
+                crate::word_as(size)
+            )
+        );
     }
     e.mem.set_u32(t.wrapping_add(BUFFER_POSITION), end);
 }

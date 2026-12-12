@@ -47,11 +47,7 @@ const LOG_LOAD_LONG_FORM: u32 = 0x0101_5588;
 const LOG_LOAD_SHORT_FORM: u32 = 0x0101_5500;
 const LOG_LOAD_LONG: u32 = 0x0101_54a0;
 const LOG_LOAD_SHORT: u32 = 0x0101_5440;
-/// The controller manager's palette (`00537bd0`), its activate (`0047aab0`) and deactivate-all
-/// (`0048fef0`).
-const MANAGER_PALETTE: u32 = 0x0053_7bd0;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
 /// The sequence lookup (`0047a520`), save size (`004efb10`), save (`004efb20`), load
 /// (`004efbc0`), base save size (`004efaa0`), save into a load buffer's length
 /// (`004efc90`), load from one (`004efd10`), destruct (`004eeb00`), begin time
@@ -80,11 +76,6 @@ const RTTI_SAVED_CONTROLLER: u32 = 0x011f_36ac;
 /// The keys the saved sequence is looked up by (`011c61bc`, `011c61c0`).
 const SAVED_SEQUENCE_KEY_GLOBAL: u32 = 0x011c_61bc;
 const SAVED_SEQUENCE_LOOKUP_GLOBAL: u32 = 0x011c_61c0;
-/// The group clear (`00496080`), the group kill (`00496280`), the section force (`004955c0`),
-/// the group free (`00498670`, this family's) and the interpolation clear helpers.
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
-const ANIMATION_KILL_GROUPS: u32 = 0x0049_6280;
-const ANIMATION_FORCE_SECTION: u32 = 0x0049_55c0;
 
 /// Whether group slot `index` of an animation holds a group (neither `0xff` nor `0xffff`).
 pub(super) fn slot_in_use(e: &Engine, this: Ptr<Animation>, index: u32) -> bool {
@@ -114,7 +105,11 @@ fn saved_sequence(e: &mut Engine, this: Ptr<Animation>, owner: Ptr) -> (u32, u32
         return (0, 0);
     }
     let manager = typed_call!(FAMILY, 0x0049_6940, manager_of(e, this));
-    let palette = e.call(MANAGER_PALETTE, &args![manager]).u32();
+    let palette = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7bd0,
+        crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(manager))
+    );
     let key = typed_call!(FAMILY, 0x0049_9b70, fn_00499b70(e));
     let object = e.vcall(palette, 0x8c, &args![key]).u32();
     if object == 0 {
@@ -461,15 +456,33 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 let action = e.mem.i32(action_at(this, index));
                 let time = e.get(this, Animation::time);
                 let chosen = e.mem.u8(selector);
-                e.call(
-                    ANIMATION_FORCE_SECTION,
-                    &args![this, index as i32, group, action, time, chosen],
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_55c0,
+                    crate::animation::anim_object::force_section(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(index as i32),
+                        crate::word_as(group),
+                        crate::word_as(action),
+                        crate::word_as(time),
+                        crate::word_as(chosen)
+                    )
                 );
                 let sequence = e.mem.u32(current_sequence_at(this, index));
                 if sequence == 0 {
                     let skip = e.call(SEQUENCE_SAVE_BASE_SIZE, &args![]).u16() as u32;
                     e.call(SAVE_SKIP, &args![save, skip]);
-                    e.call(ANIMATION_CLEAR_GROUP, &args![this, index as i32, 0.0f32]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_6080,
+                        crate::animation::anim_object::clear_group(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(index as i32),
+                            0.0f32
+                        )
+                    );
                 } else {
                     let time = e.get(this, Animation::time);
                     e.call(SEQUENCE_LOAD, &args![sequence, time]);
@@ -526,7 +539,15 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
             let mut found = false;
             let (controller, sequence) = saved_sequence(e, this, owner);
             if sequence != 0 {
-                e.call(MANAGER_DEACTIVATE_ALL, &args![controller, 0.0f32]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0048_fef0,
+                    crate::animation::anim_object::deactivate_all(
+                        e,
+                        crate::word_as(controller),
+                        0.0f32
+                    )
+                );
                 e.call(
                     MANAGER_ACTIVATE,
                     &args![controller, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
@@ -631,8 +652,21 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
 /// and `fn_0049bb70` begin: `ClearGroup(0x14, 0)`, `00496280`, frees and empties both idle
 /// fields and clears slot 7.
 pub(super) fn clear_idles_and_slot_7(e: &mut Engine, this: Ptr<Animation>) {
-    e.call(ANIMATION_CLEAR_GROUP, &args![this, 0x14i32, 0.0f32]);
-    e.call(ANIMATION_KILL_GROUPS, &args![this]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6080,
+        crate::animation::anim_object::clear_group(
+            e,
+            crate::word_as(this),
+            crate::word_as(0x14i32),
+            0.0f32
+        )
+    );
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6280,
+        crate::animation::anim_object::reset_accum_root(e, crate::word_as(this))
+    );
     for offset in [Animation::spAnimIdle.off, Animation::spAnimIdleQueued.off] {
         if idle_in(e, this, offset).addr() != 0 {
             typed_call!(
@@ -648,10 +682,23 @@ pub(super) fn clear_idles_and_slot_7(e: &mut Engine, this: Ptr<Animation>) {
         );
     }
     e.mem.set_u32(current_sequence_at(this, 7), 0);
-    e.call(ANIMATION_CLEAR_GROUP, &args![this, 7i32, 0.0f32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_6080,
+        crate::animation::anim_object::clear_group(
+            e,
+            crate::word_as(this),
+            crate::word_as(7i32),
+            0.0f32
+        )
+    );
     if typed_call!(FAMILY, 0x0049_6940, manager_of(e, this)) != 0 {
         let manager = typed_call!(FAMILY, 0x0049_6940, manager_of(e, this));
-        e.call(MANAGER_DEACTIVATE_ALL, &args![manager, 0.0f32]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0048_fef0,
+            crate::animation::anim_object::deactivate_all(e, crate::word_as(manager), 0.0f32)
+        );
     }
 }
 

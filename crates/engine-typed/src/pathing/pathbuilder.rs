@@ -53,7 +53,6 @@ const INFOS_CONSTRUCT: u32 = 0x005e_0510;
 const MEMORY_MANAGER: u32 = 0x0040_1020;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
-const VIRTUAL_NODE_COUNT: u32 = 0x005a_4320;
 const SOLUTION_NODE_COUNT: u32 = 0x008b_6800;
 const BUILDER_STEP: u32 = 0x006c_a0e0;
 const BUILD_INFO_PATH: u32 = 0x006c_94c0;
@@ -181,7 +180,12 @@ pub fn prepare(e: &mut Engine, this: Ptr<PathBuilder>) -> bool {
     e.call(0x006d_dbe0, &args![to]);
     let filter = this.at(PathBuilder::water_filter);
     let solution = e.get(this, PathBuilder::solution);
-    if e.call(VIRTUAL_NODE_COUNT, &args![solution]).u32() == 0 {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_4320,
+        crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(solution))
+    ) == 0
+    {
         let mut from_info = 0u32;
         let mut to_info = 0u32;
         let from = origin(e, this);
@@ -200,7 +204,12 @@ pub fn prepare(e: &mut Engine, this: Ptr<PathBuilder>) -> bool {
             build_between_infos(e, this, from_info, to_info)
         ) {
             let solution = e.get(this, PathBuilder::solution);
-            if e.call(VIRTUAL_NODE_COUNT, &args![solution]).u32() == 0 {
+            if typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_4320,
+                crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(solution))
+            ) == 0
+            {
                 return false;
             }
         }
@@ -460,7 +469,11 @@ pub fn reset_nodes(e: &mut Engine, this: Ptr<PathBuilder>, index: u32) -> i32 {
         let mut i = 0u32;
         loop {
             let solution = e.get(this, PathBuilder::solution);
-            if i >= e.call(VIRTUAL_NODE_COUNT, &args![solution]).u32() {
+            if i >= typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_4320,
+                crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(solution))
+            ) {
                 break;
             }
             let node = typed_call!(
@@ -535,7 +548,6 @@ const INTEGER_SCRAP_ARRAY_VTABLE: u32 = 0x0106_c9f4;
 
 /// The array helpers the remove and clear run.
 const ARRAY_SHOULD_SHRINK: u32 = 0x006f_3170;
-const ARRAY_SHRUNK_CAPACITY: u32 = 0x0086_9600;
 const PATHING_NODE_RANGE_MOVE: u32 = 0x006a_2270;
 const PATHING_NODE_RANGE_DESTRUCT: u32 = 0x006c_ff20;
 const ARRAY_FREE_BUFFER: u32 = 0x006a_8500;
@@ -613,7 +625,11 @@ fn clear_array(e: &mut Engine, this: Ptr<SimpleArray>, free: bool, destruct: u32
 pub fn remove_pathing_node(e: &mut Engine, this: Ptr<SimpleArray>, index: u32, shrink: bool) {
     let offset = index.wrapping_mul(PATHING_NODE_SIZE);
     if shrink && e.call(ARRAY_SHOULD_SHRINK, &args![this]).bool() {
-        let capacity = e.call(ARRAY_SHRUNK_CAPACITY, &args![this]).u32();
+        let capacity = typed_call!(
+            crate::misc_arrays::FAMILY,
+            0x0086_9600,
+            crate::misc_arrays::arrays::fn_00869600(e, crate::word_as(this))
+        );
         let buffer = e.vcall(this.addr(), SLOT_ALLOCATE, &args![capacity]).u32();
         let old = e.get(this, SimpleArray::data);
         e.call(PATHING_NODE_RANGE_MOVE, &args![this, buffer, old, index]);

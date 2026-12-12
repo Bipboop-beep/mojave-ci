@@ -22,8 +22,6 @@ use engine_core::{args, typed_call, Engine};
 /// A save buffer's save kind (`00428110`) and the kind bit that carries the actor data.
 const BUFFER_SAVE_KIND: u32 = 0x17;
 const SAVE_KIND_ACTOR_DATA: u32 = 2;
-const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
-const LOAD_BUFFER_READ: u32 = 0x0086_4980;
 /// The base flags, and the actor data block that starts with them.
 const BASE_FLAGS: u32 = 4;
 const ACTOR_DATA: u32 = 4;
@@ -53,9 +51,16 @@ fn buffer_has_actor_data(e: &mut Engine, buffer: u32) -> bool {
 /// `RET 4`).
 pub fn save_to_buffer(e: &mut Engine, this: u32, buffer: u32) {
     if buffer_has_actor_data(e, buffer) {
-        e.call(
-            SAVE_BUFFER_WRITE,
-            &args![buffer, this.wrapping_add(ACTOR_DATA), ACTOR_DATA_SIZE, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(this.wrapping_add(ACTOR_DATA)),
+                crate::word_as(ACTOR_DATA_SIZE),
+                0u32
+            )
         );
     }
 }
@@ -69,9 +74,15 @@ pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: u32) {
         return;
     }
     let before = u8::from(e.mem.u32(this.wrapping_add(BASE_FLAGS)) & RESTORED_FLAG != 0);
-    e.call(
-        LOAD_BUFFER_READ,
-        &args![buffer, this.wrapping_add(ACTOR_DATA), ACTOR_DATA_SIZE],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.wrapping_add(ACTOR_DATA)),
+            crate::word_as(ACTOR_DATA_SIZE)
+        )
     );
     typed_call!(
         FAMILY,

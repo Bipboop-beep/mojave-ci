@@ -354,7 +354,7 @@ pub fn caravan_menu_scalar_deleting_destructor(
     this: Ptr<CaravanMenu>,
     flags: u32,
 ) -> Ptr<CaravanMenu> {
-    caravan_menu_destructor(e, this);
+    e.call(0x0073_bba0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -374,15 +374,19 @@ pub fn caravan_menu_close(e: &mut Engine) {
     }
     let menu = me(e);
     e.set(menu, CaravanMenu::eGameState, CA_CLOSING_MENU);
-    let class = fn_0073cbe0(e);
+    let class = e.call(0x0073_cbe0, &[]).u32();
     let open = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if open == 0 || e.get(me(e), CaravanMenu::eActiveMenu) != 1 {
         return;
     }
     let player = e.global::<u32>(PLAYER);
-    let second = fn_0073cbc0(e, Ptr::new(player));
+    let second = e
+        .call(0x0073_cbc0, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     let player = e.global::<u32>(PLAYER);
-    let first = fn_0073cba0(e, Ptr::new(player));
+    let first = e
+        .call(0x0073_cba0, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     e.call(CARD_LIST_CLEAR_00470470, &args![second]);
     e.call(CARD_LIST_CLEAR_00470470, &args![first]);
     let mut index = 0u32;
@@ -392,7 +396,11 @@ pub fn caravan_menu_close(e: &mut Engine) {
             break;
         }
         let card = array_element(e, deck, index);
-        let list = if fn_0073cb80(e, Ptr::new(card)) != 0 {
+        let list = if e
+            .call(0x0073_cb80, &engine_core::args![Ptr::<()>::new(card)])
+            .u8()
+            != 0
+        {
             second
         } else {
             first
@@ -522,7 +530,9 @@ pub fn caravan_menu_do_down_click(e: &mut Engine, this: Ptr<CaravanMenu>, id: i3
     e.set(this, CaravanMenu::iPrevValue, value);
     e.mem.set_u8(this.addr() + BYTE_E85, 1);
     let interface = e.global::<u32>(CARAVAN_INTERFACE);
-    let location = fn_00747d00(e, Ptr::new(interface));
+    let location = e
+        .call(0x0074_7d00, &engine_core::args![Ptr::<()>::new(interface)])
+        .i32();
     e.set(this, CaravanMenu::iPrevXLocation, location);
 }
 
@@ -543,7 +553,7 @@ pub fn caravan_menu_do_key(e: &mut Engine, this: Ptr<CaravanMenu>, key: i32) -> 
     if e.get(this, CaravanMenu::eActiveMenu) == 3 {
         let class = e.vcall(this.addr(), 0x34, &args![]).u32();
         if e.call(IS_TOP_MENU_ID, &args![class]).bool() {
-            caravan_menu_close(e);
+            e.call(0x0073_ca50, &[]);
             return true;
         }
     }
@@ -599,12 +609,18 @@ pub fn fn_0074a000(e: &mut Engine, _this: Ptr<CaravanMenu>, index: u32, value: u
 /// instance; otherwise clears `CAF_DISABLE_ALLCONTROLS`.
 pub fn caravan_menu_cancel_confirm_func(e: &mut Engine) {
     if e.call(GET_MESSAGE_MENU_RESULT, &args![]).u8() == 0 {
-        caravan_menu_set_flag(e, me(e), CAF_MARKFORCLOSE, 1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![me(e), CAF_MARKFORCLOSE, 1u8],
+        );
         let owner = e.global::<u32>(CONTROLS_OWNER);
         let controls = e.call(CONTROLS_INSTANCE, &args![owner]).u32();
         e.call(CONTROLS_CLEAR_USER_ACTIONS, &args![controls]);
     } else {
-        caravan_menu_set_flag(e, me(e), CAF_DISABLE_ALLCONTROLS, 0);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![me(e), CAF_DISABLE_ALLCONTROLS, 0u8],
+        );
     }
 }
 
@@ -782,7 +798,7 @@ pub fn fn_00753140(e: &mut Engine, this: Ptr) {
 /// PDB): the destructor `007530a0`, then `operator delete` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn fn_00753180(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007530a0(e, this);
+    e.call(0x0075_30a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -794,7 +810,7 @@ pub fn fn_00753180(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (Xbox PDB): the destructor `007530f0`, then `operator delete` when bit 0
 /// of `flags` is set. Returns `this`.
 pub fn fn_007531b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007530f0(e, this);
+    e.call(0x0075_30f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -806,7 +822,7 @@ pub fn fn_007531b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (Xbox PDB): the destructor `00753210`, then `operator delete` when bit 0
 /// of `flags` is set. Returns `this`.
 pub fn fn_007531e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00753210(e, this);
+    e.call(0x0075_3210, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -959,9 +975,13 @@ fn clamp_calls(e: &mut Engine, low: i32, value: i32, high: i32) -> i32 {
 /// least 10. Answers 1.
 pub fn caravan_menu_prepare_caravan_data(e: &mut Engine, this: Ptr<CaravanMenu>) -> bool {
     let player = e.global::<u32>(PLAYER);
-    let first = fn_0073cba0(e, Ptr::new(player));
+    let first = e
+        .call(0x0073_cba0, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     let player = e.global::<u32>(PLAYER);
-    let second = fn_0073cbc0(e, Ptr::new(player));
+    let second = e
+        .call(0x0073_cbc0, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     let count = e.call(CARD_LIST_COUNT, &args![second]).u32();
     e.set(this, CaravanMenu::iCardsInDeck, count);
     let in_first = e.call(CARD_LIST_COUNT, &args![first]).u32();
@@ -1002,7 +1022,9 @@ fn add_money(e: &mut Engine, this: Ptr<CaravanMenu>, actor: u32, total: u32) {
     let handler = e.global::<u32>(DATA_HANDLER);
     e.call(FILL_BARTER_CONTAINER, &args![handler, actor]);
     let handler = e.global::<u32>(DATA_HANDLER);
-    let changes = fn_00740960(e, Ptr::new(handler));
+    let changes = e
+        .call(0x0074_0960, &engine_core::args![Ptr::<()>::new(handler)])
+        .u32();
     let gold = e.call(GET_GOLD_AMOUNT, &args![changes]).u32();
     e.mem.set_u32(this.addr() + total, gold);
     let mut node = e.mem.u32(changes);
@@ -1061,7 +1083,11 @@ pub fn caravan_menu_prepare_betting_currency(e: &mut Engine, this: Ptr<CaravanMe
 /// The tile word is not read.
 pub fn caravan_menu_do_click(e: &mut Engine, this: Ptr<CaravanMenu>, id: i32, _unused_2: u32) {
     if e.get(this, CaravanMenu::eGameState) != 0
-        || caravan_menu_has_flag(e, this, CAF_DISABLE_ALLCONTROLS)
+        || e.call(
+            0x0074_0f10,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS],
+        )
+        .bool()
     {
         return;
     }
@@ -1355,13 +1381,21 @@ pub fn caravan_menu_handle_track_selection(
     e.set(this, CaravanMenu::iSelectedColumn, count as i32);
     let track = e.get(this, CaravanMenu::iSelectedTrack);
     let row = e.get(this, CaravanMenu::iSelectedRow);
-    caravan_menu_select_track_card(e, this, track, row);
+    e.call(0x0074_e6d0, &engine_core::args![this, track, row]);
     let track = e.get(this, CaravanMenu::iSelectedTrack);
     let row = e.get(this, CaravanMenu::iSelectedRow);
     let deck_card = e.get(this, CaravanMenu::iSelectedDeckCard);
-    let valid = caravan_menu_is_valid_card_placement(e, this, track, row, deck_card, 0);
-    caravan_menu_set_flag(e, this, CAF_DISABLE_A, u8::from(!valid));
-    caravan_menu_update_tile_alpha(e, this, -1);
+    let valid = e
+        .call(
+            0x0074_f6c0,
+            &engine_core::args![this, track, row, deck_card, 0u8],
+        )
+        .bool();
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_DISABLE_A, u8::from(!valid)],
+    );
+    e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
 }
 
 // Translated from 0074f6c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1396,7 +1430,9 @@ pub fn caravan_menu_is_valid_card_placement(
     let value = card_b4(e, hand, card as u32) as i32;
     let suit = card_b8(e, hand, card as u32);
     let (track, row) = (track as u32, row as u32);
-    if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+        .bool()
+    {
         return array_size(e, card_track(menu, track, row)) == 0 && value <= 10;
     }
     if value > 10 {
@@ -1452,7 +1488,7 @@ pub fn caravan_menu_is_valid_card_placement(
 pub fn caravan_menu_is_game_over(e: &mut Engine, this: Ptr<CaravanMenu>) -> bool {
     let menu = this.addr();
     for track in 0..6 {
-        caravan_menu_update_track_value(e, this, track);
+        e.call(0x0074_ee70, &engine_core::args![this, track]);
     }
     let mut player_pairs = 0i32;
     let mut decided = 0i32;
@@ -1462,17 +1498,21 @@ pub fn caravan_menu_is_game_over(e: &mut Engine, this: Ptr<CaravanMenu>) -> bool
     for track in 0..3u32 {
         let value = |e: &Engine, track: u32| e.mem.i32(track_info(menu, track) + 8);
         let own = value(e, track);
-        if fn_00752df0(e, this, own) == 0 {
+        if e.call(0x0075_2df0, &engine_core::args![this, own]).i32() == 0 {
             let facing = value(e, 5 - track);
-            if fn_00752df0(e, this, facing) != 0 || value(e, track) > value(e, 5 - track) {
+            if e.call(0x0075_2df0, &engine_core::args![this, facing]).i32() != 0
+                || value(e, track) > value(e, 5 - track)
+            {
                 player_pairs += 1;
                 decided += 1;
             }
         }
         let facing = value(e, 5 - track);
-        if fn_00752df0(e, this, facing) == 0 {
+        if e.call(0x0075_2df0, &engine_core::args![this, facing]).i32() == 0 {
             let own = value(e, track);
-            if fn_00752df0(e, this, own) != 0 || value(e, track) < value(e, 5 - track) {
+            if e.call(0x0075_2df0, &engine_core::args![this, own]).i32() != 0
+                || value(e, track) < value(e, 5 - track)
+            {
                 npc_pairs += 1;
                 decided += 1;
             }
@@ -1485,19 +1525,19 @@ pub fn caravan_menu_is_game_over(e: &mut Engine, this: Ptr<CaravanMenu>) -> bool
         }
     }
     if player_wins {
-        caravan_menu_set_flag(e, this, CAF_PLAYERWIN, 1);
+        e.call(0x0073_bab0, &engine_core::args![this, CAF_PLAYERWIN, 1u8]);
         return true;
     }
     if npc_wins {
-        caravan_menu_set_flag(e, this, CAF_PLAYERWIN, 0);
+        e.call(0x0073_bab0, &engine_core::args![this, CAF_PLAYERWIN, 0u8]);
         return true;
     }
     if array_size(e, menu + PLAYER_DECK) == 0 && array_size(e, menu + PLAYER_HAND) == 0 {
-        caravan_menu_set_flag(e, this, CAF_PLAYERWIN, 0);
+        e.call(0x0073_bab0, &engine_core::args![this, CAF_PLAYERWIN, 0u8]);
         return true;
     }
     if array_size(e, menu + NPC_DECK) == 0 && array_size(e, menu + NPC_HAND) == 0 {
-        caravan_menu_set_flag(e, this, CAF_PLAYERWIN, 1);
+        e.call(0x0073_bab0, &engine_core::args![this, CAF_PLAYERWIN, 1u8]);
         return true;
     }
     false
@@ -1604,7 +1644,10 @@ pub fn caravan_menu_item_select_callback(e: &mut Engine, amount: i32) {
     let value_trait = e.global::<u32>(UT_VALUE);
     let bet_tile = tile(e, me(e), 5);
     e.call(SET_TRAIT_FROM_INT, &args![bet_tile, value_trait, ante]);
-    caravan_menu_set_flag(e, me(e), CAF_DISABLE_ALLCONTROLS, 0);
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![me(e), CAF_DISABLE_ALLCONTROLS, 0u8],
+    );
     let limit = opponent_limit(e);
     let funds = e.mem.i32(me(e).addr() + NPC_TOTAL_FUNDS);
     let limit = e.call(MIN_OF, &args![limit, funds]).i32();
@@ -1626,9 +1669,9 @@ pub fn caravan_menu_item_select_callback(e: &mut Engine, amount: i32) {
     let above = smaller.wrapping_sub(e.get(me(e), CaravanMenu::iNPCAnte));
     let above = e.call(MAX_OF, &args![above, 0i32]).i32();
     change = above.wrapping_add(change);
-    caravan_menu_update_caravan_flags(e, me(e));
-    caravan_menu_update_tile_alpha(e, me(e), -1);
-    caravan_menu_update_betting_ui(e, me(e), limit, change);
+    e.call(0x0074_9740, &engine_core::args![me(e)]);
+    e.call(0x0074_9a40, &engine_core::args![me(e), -1i32]);
+    e.call(0x0074_a2c0, &engine_core::args![me(e), limit, change]);
 }
 
 /// The dimmed and the full alpha of a tile (`float` 128.0 at `0101e704`,
@@ -1750,13 +1793,16 @@ pub fn caravan_menu_update_caravan_flags(e: &mut Engine, this: Ptr<CaravanMenu>)
         0 => {
             let ante = e.get(this, CaravanMenu::iPlayerAnte);
             let disable_y = !(ante > 0 || e.get(this, CaravanMenu::iNPCAnte) == 0);
-            caravan_menu_set_flag(e, this, CAF_DISABLE_Y, u8::from(disable_y));
+            e.call(
+                0x0073_bab0,
+                &engine_core::args![this, CAF_DISABLE_Y, u8::from(disable_y)],
+            );
             if e.get(this, CaravanMenu::iTotalFunds) == 0 {
-                caravan_menu_set_flag(e, this, CAF_DISABLE_A, 1);
-                caravan_menu_set_flag(e, this, CAF_DISABLE_X, 1);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_A, 1u8]);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_X, 1u8]);
             } else if e.get(this, CaravanMenu::iPlayerAnte) > 0 {
-                caravan_menu_set_flag(e, this, CAF_DISABLE_A, 0);
-                caravan_menu_set_flag(e, this, CAF_DISABLE_X, 0);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_A, 0u8]);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_X, 0u8]);
                 let ante = e.get(this, CaravanMenu::iPlayerAnte);
                 let disable_a = if ante >= e.get(this, CaravanMenu::iNPCAnte) {
                     true
@@ -1766,15 +1812,15 @@ pub fn caravan_menu_update_caravan_flags(e: &mut Engine, this: Ptr<CaravanMenu>)
                     ante < e.get(this, CaravanMenu::iNPCAnte)
                 };
                 if disable_a {
-                    caravan_menu_set_flag(e, this, CAF_DISABLE_A, 1);
+                    e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_A, 1u8]);
                 }
                 let ante = e.get(this, CaravanMenu::iPlayerAnte);
                 if ante >= e.get(this, CaravanMenu::iTotalFunds) {
-                    caravan_menu_set_flag(e, this, CAF_DISABLE_X, 1);
+                    e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_X, 1u8]);
                 }
             } else {
-                caravan_menu_set_flag(e, this, CAF_DISABLE_A, 0);
-                caravan_menu_set_flag(e, this, CAF_DISABLE_X, 0);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_A, 0u8]);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_X, 0u8]);
             }
         }
         1 => {
@@ -1783,35 +1829,38 @@ pub fn caravan_menu_update_caravan_flags(e: &mut Engine, this: Ptr<CaravanMenu>)
             let value = float_trait(e, meter, trait_id);
             let index = e.call(FTOL, &args![value]).u32();
             let card = array_element(e, menu + DECK_ARRAY, index);
-            if fn_0073cb80(e, Ptr::new(card)) != 0 {
-                caravan_menu_set_flag(e, this, CAF_DISABLE_A, 1);
-                caravan_menu_set_flag(e, this, CAF_DISABLE_X, 0);
+            if e.call(0x0073_cb80, &engine_core::args![Ptr::<()>::new(card)])
+                .u8()
+                != 0
+            {
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_A, 1u8]);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_X, 0u8]);
             } else {
-                caravan_menu_set_flag(e, this, CAF_DISABLE_A, 0);
-                caravan_menu_set_flag(e, this, CAF_DISABLE_X, 1);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_A, 0u8]);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_X, 1u8]);
             }
             let alpha = if e.get(this, CaravanMenu::iCardsInDeck) < 0x1e {
-                caravan_menu_set_flag(e, this, CAF_DISABLE_Y, 1);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_Y, 1u8]);
                 DIM_ALPHA
             } else {
-                caravan_menu_set_flag(e, this, CAF_DISABLE_Y, 0);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_Y, 0u8]);
                 TRACK_ALPHA
             };
             let bits = x87_quiet_bits(e.global::<u32>(alpha));
             let cards_tile = tile(e, this, 8);
             set_float_bits(e, cards_tile, 0xfa9, bits);
             if e.get(this, CaravanMenu::iCardsInDeck) < 1 {
-                caravan_menu_set_flag(e, this, CAF_DISABLE_X, 1);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_X, 1u8]);
             }
             if e.get(this, CaravanMenu::iCardsInDeck) >= 0x6c {
-                caravan_menu_set_flag(e, this, CAF_DISABLE_A, 1);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_A, 1u8]);
             }
-            caravan_menu_set_flag(e, this, CAF_DISABLE_LB, 1);
+            e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_LB, 1u8]);
         }
         2 => {
             if array_size(e, menu + PLAYER_DECK) == 0 {
                 e.mem.set_i32(menu + NEXT_PLAYER_CARD, -1);
-                caravan_menu_set_flag(e, this, CAF_DISABLE_LT, 1);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_LT, 1u8]);
             }
             if array_size(e, menu + NPC_DECK) == 0 {
                 e.mem.set_i32(menu + NEXT_NPC_CARD, -1);
@@ -1819,8 +1868,13 @@ pub fn caravan_menu_update_caravan_flags(e: &mut Engine, this: Ptr<CaravanMenu>)
             let has_cards = array_size(e, card_track(menu, 0, 0)) != 0
                 || array_size(e, card_track(menu, 1, 0)) != 0
                 || array_size(e, card_track(menu, 2, 0)) != 0;
-            let disable = !has_cards || caravan_menu_has_flag(e, this, CAF_TRACK_SETUP);
-            caravan_menu_set_flag(e, this, CAF_DISABLE_RT, u8::from(disable));
+            let disable = !has_cards
+                || e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+                    .bool();
+            e.call(
+                0x0073_bab0,
+                &engine_core::args![this, CAF_DISABLE_RT, u8::from(disable)],
+            );
         }
         _ => {}
     }
@@ -1844,32 +1898,38 @@ pub fn caravan_menu_update_tile_alpha(e: &mut Engine, this: Ptr<CaravanMenu>, in
     };
     let fade = |e: &mut Engine, alpha: u32| {
         let bits = x87_quiet_bits(e.global::<u32>(alpha));
-        fn_0074a000(e, this, index as u32, bits);
+        e.call(0x0074_a000, &engine_core::args![this, index as u32, bits]);
     };
     let by_flag = |e: &mut Engine, mask: u32| {
-        let dim = caravan_menu_has_flag(e, this, mask)
-            || caravan_menu_has_flag(e, this, CAF_DISABLE_ALLCONTROLS);
+        let dim = e.call(0x0074_0f10, &engine_core::args![this, mask]).bool()
+            || e.call(
+                0x0074_0f10,
+                &engine_core::args![this, CAF_DISABLE_ALLCONTROLS],
+            )
+            .bool();
         fade(e, if dim { DIM_ALPHA } else { TRACK_ALPHA });
     };
     match index {
         0 => {
             for child in [7, 0x25, 0x24] {
-                caravan_menu_update_tile_alpha(e, this, child);
+                e.call(0x0074_9a40, &engine_core::args![this, child]);
             }
         }
         1 => {
             for child in [8, 9, 0xb, 0xa, 0xc, 0xd, 0xe] {
-                caravan_menu_update_tile_alpha(e, this, child);
+                e.call(0x0074_9a40, &engine_core::args![this, child]);
             }
         }
         2 => {
             for child in [0x14, 0x15, 0x13, 0x16] {
-                caravan_menu_update_tile_alpha(e, this, child);
+                e.call(0x0074_9a40, &engine_core::args![this, child]);
             }
         }
         7 => by_flag(e, CAF_DISABLE_Y),
         8 => {
-            if caravan_menu_has_flag(e, this, CAF_DISABLE_Y) {
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_DISABLE_Y])
+                .bool()
+            {
                 fade(e, DIM_ALPHA);
             } else {
                 fade(e, TRACK_ALPHA);
@@ -1887,7 +1947,9 @@ pub fn caravan_menu_update_tile_alpha(e: &mut Engine, this: Ptr<CaravanMenu>, in
         }
         9 | 0xb => fade(e, TRACK_ALPHA),
         0xa => {
-            let dim = caravan_menu_has_flag(e, this, CAF_DISABLE_RB);
+            let dim = e
+                .call(0x0074_0f10, &engine_core::args![this, CAF_DISABLE_RB])
+                .bool();
             fade(e, if dim { DIM_ALPHA } else { TRACK_ALPHA });
         }
         0xc | 0x13 | 0x25 => by_flag(e, CAF_DISABLE_A),
@@ -1929,32 +1991,48 @@ pub fn caravan_menu_do_gamepad_up_event(
     button: i32,
     _unused_2: u32,
 ) -> bool {
-    if caravan_menu_has_flag(e, this, CAF_DISABLE_ALLCONTROLS) || button != 0xa {
+    if e.call(
+        0x0074_0f10,
+        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS],
+    )
+    .bool()
+        || button != 0xa
+    {
         return false;
     }
     if e.get(this, CaravanMenu::eActiveMenu) == 3 && is_top_menu(e, this) {
-        caravan_menu_close(e);
+        e.call(0x0073_ca50, &[]);
     }
     match e.get(this, CaravanMenu::eActiveMenu) {
         0 | 1 => {
             if is_top_menu(e, this) {
-                caravan_menu_close(e);
+                e.call(0x0073_ca50, &[]);
             }
             clear_user_actions(e);
         }
         2 => {
-            if caravan_menu_has_flag(e, this, CAF_SELECT_TRACK) {
-                if caravan_menu_has_flag(e, this, CAF_DESTROY_TRACK) {
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_SELECT_TRACK])
+                .bool()
+            {
+                if e.call(0x0074_0f10, &engine_core::args![this, CAF_DESTROY_TRACK])
+                    .bool()
+                {
                     let track = e.get(this, CaravanMenu::iSelectedTrack) as u32;
-                    caravan_menu_deselect_whole_track(e, this, track);
+                    e.call(0x0074_ed40, &engine_core::args![this, track]);
                 } else {
-                    caravan_menu_deselect_track_card(e, this);
+                    e.call(0x0074_edd0, &engine_core::args![this]);
                 }
-                caravan_menu_set_flag(e, this, CAF_DESTROY_TRACK, 0);
-                caravan_menu_set_flag(e, this, CAF_SELECT_TRACK, 0);
-                caravan_menu_set_flag(e, this, CAF_DISABLE_A, 0);
-                caravan_menu_set_flag(e, this, CAF_DISABLE_X, 1);
-                caravan_menu_update_tile_alpha(e, this, -1);
+                e.call(
+                    0x0073_bab0,
+                    &engine_core::args![this, CAF_DESTROY_TRACK, 0u8],
+                );
+                e.call(
+                    0x0073_bab0,
+                    &engine_core::args![this, CAF_SELECT_TRACK, 0u8],
+                );
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_A, 0u8]);
+                e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_X, 1u8]);
+                e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
             } else if is_top_menu(e, this) {
                 let no = e.call(SETTING_STRING, &args![FORFEIT_NO_SETTING]).u32();
                 let yes = e.call(SETTING_STRING, &args![FORFEIT_YES_SETTING]).u32();
@@ -1977,7 +2055,10 @@ pub fn caravan_menu_do_gamepad_up_event(
                         0u32
                     ],
                 );
-                caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+                e.call(
+                    0x0073_bab0,
+                    &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+                );
             }
         }
         _ => {}
@@ -2405,39 +2486,96 @@ fn opponent_limit(e: &mut Engine) -> i32 {
 pub fn caravan_menu_prepare_results_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     e.set(this, CaravanMenu::eGameState, 3);
-    if caravan_menu_has_flag(e, this, CAF_PLAYERWIN) {
-        let player = Ptr::new(e.global::<u32>(PLAYER));
-        let winnings = fn_00740900(e, player).wrapping_add(e.mem.u32(menu + ANTE));
-        fn_00740e70(e, Ptr::new(e.global::<u32>(PLAYER)), winnings);
-        let won = fn_00740940(e, Ptr::new(e.global::<u32>(PLAYER))).wrapping_add(1);
-        fn_00740eb0(e, Ptr::new(e.global::<u32>(PLAYER)), won);
-        let biggest = fn_00740e50(e, Ptr::new(e.global::<u32>(PLAYER)));
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_PLAYERWIN])
+        .bool()
+    {
+        let player = Ptr::<()>::new(e.global::<u32>(PLAYER));
+        let winnings = e
+            .call(0x0074_0900, &engine_core::args![player])
+            .u32()
+            .wrapping_add(e.mem.u32(menu + ANTE));
+        e.call(
+            0x0074_0e70,
+            &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER)), winnings],
+        );
+        let won = e
+            .call(
+                0x0074_0940,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32()
+            .wrapping_add(1);
+        e.call(
+            0x0074_0eb0,
+            &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER)), won],
+        );
+        let biggest = e
+            .call(
+                0x0074_0e50,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32();
         if e.mem.u32(menu + ANTE) > biggest {
             let ante = e.mem.u32(menu + ANTE);
-            fn_00740ef0(e, Ptr::new(e.global::<u32>(PLAYER)), ante);
+            e.call(
+                0x0074_0ef0,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER)), ante],
+            );
         }
         e.call(MISC_STAT_INCREMENT, &args![0x25u32]);
         play_sound(e, WIN_SOUND);
     } else {
-        let losses =
-            fn_00740920(e, Ptr::new(e.global::<u32>(PLAYER))).wrapping_add(e.mem.u32(menu + ANTE));
-        fn_00740e90(e, Ptr::new(e.global::<u32>(PLAYER)), losses);
-        let lost = fn_00740960(e, Ptr::new(e.global::<u32>(PLAYER))).wrapping_add(1);
-        fn_00740ed0(e, Ptr::new(e.global::<u32>(PLAYER)), lost);
+        let losses = e
+            .call(
+                0x0074_0920,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32()
+            .wrapping_add(e.mem.u32(menu + ANTE));
+        e.call(
+            0x0074_0e90,
+            &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER)), losses],
+        );
+        let lost = e
+            .call(
+                0x0074_0960,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32()
+            .wrapping_add(1);
+        e.call(
+            0x0074_0ed0,
+            &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER)), lost],
+        );
         e.call(MISC_STAT_INCREMENT, &args![0x26u32]);
         play_sound(e, LOSE_SOUND);
     }
     let results = tile(e, this, 3);
     grow_info_rect(e, results, RESULTS_INFO_RECT);
     e.with_stack(0x104, |e, buffer| {
-        let lost = fn_00740960(e, Ptr::new(e.global::<u32>(PLAYER)));
-        let won = fn_00740940(e, Ptr::new(e.global::<u32>(PLAYER)));
+        let lost = e
+            .call(
+                0x0074_0960,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32();
+        let won = e
+            .call(
+                0x0074_0940,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32();
         e.call(
             PRINT_BOUNDED,
             &args![buffer, 0x104u32, GAMES_FORMAT, won, lost],
         );
         poke_value(e, this, 31);
-        let winnings = fn_00740900(e, Ptr::new(e.global::<u32>(PLAYER)));
+        let winnings = e
+            .call(
+                0x0074_0900,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32();
         let value_trait = e.global::<u32>(UT_VALUE);
         let target = tile(e, this, 31);
         e.call(
@@ -2445,7 +2583,12 @@ pub fn caravan_menu_prepare_results_menu(e: &mut Engine, this: Ptr<CaravanMenu>)
             &args![target, value_trait, winnings],
         );
         poke_value(e, this, 32);
-        let losses = fn_00740920(e, Ptr::new(e.global::<u32>(PLAYER)));
+        let losses = e
+            .call(
+                0x0074_0920,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32();
         let value_trait = e.global::<u32>(UT_VALUE);
         let target = tile(e, this, 32);
         e.call(SET_TRAIT_FROM_UNSIGNED, &args![target, value_trait, losses]);
@@ -2455,14 +2598,22 @@ pub fn caravan_menu_prepare_results_menu(e: &mut Engine, this: Ptr<CaravanMenu>)
         e.call(SET_STRING_TRAIT, &args![target, value_trait, buffer, 1u32]);
     });
     poke_value(e, this, 34);
-    let biggest = fn_00740e50(e, Ptr::new(e.global::<u32>(PLAYER)));
+    let biggest = e
+        .call(
+            0x0074_0e50,
+            &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+        )
+        .u32();
     let value_trait = e.global::<u32>(UT_VALUE);
     let target = tile(e, this, 34);
     e.call(
         SET_TRAIT_FROM_UNSIGNED,
         &args![target, value_trait, biggest],
     );
-    let status = if caravan_menu_has_flag(e, this, CAF_PLAYERWIN) {
+    let status = if e
+        .call(0x0074_0f10, &engine_core::args![this, CAF_PLAYERWIN])
+        .bool()
+    {
         RESULT_WON_SETTING
     } else {
         RESULT_LOST_SETTING
@@ -2475,8 +2626,10 @@ pub fn caravan_menu_prepare_results_menu(e: &mut Engine, this: Ptr<CaravanMenu>)
     for (index, setting) in (47..).zip(RESULTS_CAPTION_SETTINGS) {
         set_caption(e, this, index, setting);
     }
-    let won = caravan_menu_has_flag(e, this, CAF_PLAYERWIN);
-    fn_0074cc70(e, this, u8::from(won));
+    let won = e
+        .call(0x0074_0f10, &engine_core::args![this, CAF_PLAYERWIN])
+        .bool();
+    e.call(0x0074_cc70, &engine_core::args![this, u8::from(won)]);
 }
 
 // Translated from 00741060 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2511,9 +2664,19 @@ pub fn caravan_menu_create(
         .u32();
     let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
     e.set_global(CARAVAN_INTERFACE, interface);
-    let first = fn_0073cba0(e, Ptr::new(e.global::<u32>(PLAYER)));
+    let first = e
+        .call(
+            0x0073_cba0,
+            &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+        )
+        .u32();
     let in_first = e.call(CARD_LIST_COUNT, &args![first]).u32();
-    let second = fn_0073cbc0(e, Ptr::new(e.global::<u32>(PLAYER)));
+    let second = e
+        .call(
+            0x0073_cbc0,
+            &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+        )
+        .u32();
     let in_second = e.call(CARD_LIST_COUNT, &args![second]).u32();
     if (in_first.wrapping_add(in_second) as i32) < 0x1e {
         e.with_stack(0x104, |e, buffer| {
@@ -2541,7 +2704,7 @@ pub fn caravan_menu_create(
     e.set_global(CARAVAN_MENU, menu);
     if me(e).addr() != 0 {
         let class = e.vcall(me(e).addr(), 0x34, &args![]).u32();
-        if class == fn_0073cbe0(e) {
+        if class == e.call(0x0073_cbe0, &[]).u32() {
             let menu = me(e).addr();
             e.mem.set_u32(menu + CHALLENGER, challenger);
             let list = e.call(WORD_AT_0X24, &args![deck_param]).u32();
@@ -2552,9 +2715,9 @@ pub fn caravan_menu_create(
                 x87_quiet_bits(bet_percentage),
             );
             e.call(MENU_SET_MENU_TILE, &args![me(e), root, 0u32]);
-            if !caravan_menu_has_all_tiles(e, me(e)) {
+            if !e.call(0x0074_14c0, &engine_core::args![me(e)]).bool() {
                 e.call(PRINT_MESSAGE, &args![MISSING_TILE_MESSAGE]);
-                caravan_menu_close(e);
+                e.call(0x0073_ca50, &[]);
                 return 0;
             }
             let kind = float_trait(e, root, 0xfa7);
@@ -2566,7 +2729,7 @@ pub fn caravan_menu_create(
                 let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
                 set_float_bits(e, root, 0xfad, x87_store32(depth));
             }
-            caravan_menu_prepare_caravan_data(e, me(e));
+            e.call(0x0073_ced0, &engine_core::args![me(e)]);
             let total = e.get(me(e), CaravanMenu::iTotalCards);
             let total = x87_store32(f64::from(total));
             let meter = tile(e, me(e), 0xf);
@@ -2581,9 +2744,12 @@ pub fn caravan_menu_create(
             let meter = tile(e, me(e), 0xf);
             e.call(TILE_POKE, &args![meter, set_in_code, 1.0f32.to_bits()]);
             e.mem.set_u8(CREATE_BYTE, flag);
-            caravan_menu_prepare_shared_3d_elements(e, me(e));
-            caravan_menu_prepare_ante_menu(e, me(e));
-            caravan_menu_set_flag(e, me(e), CAF_DISABLE_ALLCONTROLS, 0);
+            e.call(0x0073_cbf0, &engine_core::args![me(e)]);
+            e.call(0x0073_d020, &engine_core::args![me(e)]);
+            e.call(
+                0x0073_bab0,
+                &engine_core::args![me(e), CAF_DISABLE_ALLCONTROLS, 0u8],
+            );
             e.call(MENU_PREP_FOR_VISIBILITY, &args![me(e), 0u32]);
             let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
             let tutorials = interface.wrapping_add(0x4d4);
@@ -2684,7 +2850,7 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     for (index, setting) in ANTE_CAPTIONS {
         set_caption(e, this, index, setting);
     }
-    caravan_menu_prepare_betting_currency(e, this);
+    e.call(0x0073_d650, &engine_core::args![this]);
     let funds = f64::from(e.mem.i32(menu + NPC_TOTAL_FUNDS));
     let ante = x87_mul(funds, x87_m32(e.mem.u32(menu + BET_PERCENTAGE)));
     let ante = e.call(FTOL, &args![ante]).i32();
@@ -2719,8 +2885,8 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     poke_value(e, this, 6);
     let funds = e.get(this, CaravanMenu::iTotalFunds) as u32;
     set_value(e, this, 6, funds);
-    caravan_menu_update_caravan_flags(e, this);
-    caravan_menu_update_tile_alpha(e, this, 0);
+    e.call(0x0074_9740, &engine_core::args![this]);
+    e.call(0x0074_9a40, &engine_core::args![this, 0i32]);
     e.with_stack(4, |e, counter| {
         for (list, count) in [(INT_LIST_BILLS, 9u32), (INT_LIST_COINS, 0x2a)] {
             for value in 0..count {
@@ -2731,7 +2897,7 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     });
     let limit = opponent_limit(e);
     let npc_ante = e.get(this, CaravanMenu::iNPCAnte);
-    caravan_menu_update_betting_ui(e, this, limit, npc_ante);
+    e.call(0x0074_a2c0, &engine_core::args![this, limit, npc_ante]);
 }
 
 /// The selection slot name in a track grid (`Select%i_0%i:0`).
@@ -2788,7 +2954,12 @@ pub fn caravan_menu_select_track_card(
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, translate));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
         let deck_card = e.get(this, CaravanMenu::iSelectedDeckCard);
-        let valid = caravan_menu_is_valid_card_placement(e, this, track, row, deck_card, 0);
+        let valid = e
+            .call(
+                0x0074_f6c0,
+                &engine_core::args![this, track, row, deck_card, 0u8],
+            )
+            .bool();
         let mut count = array_size(e, card_track(menu, track as u32, row as u32)) as i32;
         if count > 3 {
             count = 3;
@@ -2949,11 +3120,20 @@ pub fn caravan_menu_constructor(e: &mut Engine, this: Ptr<CaravanMenu>) -> Ptr<C
     let menu = this.addr();
     e.call(MENU_CONSTRUCTOR, &args![this]);
     e.mem.set_u32(menu, CARAVAN_MENU_VTABLE);
-    fn_00753070(e, Ptr::new(menu + LIST_OF_COINS));
-    fn_00753070(e, Ptr::new(menu + LIST_OF_BILLS));
+    e.call(
+        0x0075_3070,
+        &engine_core::args![Ptr::<()>::new(menu + LIST_OF_COINS)],
+    );
+    e.call(
+        0x0075_3070,
+        &engine_core::args![Ptr::<()>::new(menu + LIST_OF_BILLS)],
+    );
     e.call(INT_ARRAY_CONSTRUCT, &args![menu + INT_LIST_BILLS]);
     e.call(INT_ARRAY_CONSTRUCT, &args![menu + INT_LIST_COINS]);
-    fn_007530c0(e, Ptr::new(menu + DECK_ARRAY));
+    e.call(
+        0x0075_30c0,
+        &engine_core::args![Ptr::<()>::new(menu + DECK_ARRAY)],
+    );
     e.call(
         VECTOR_CONSTRUCT,
         &args![
@@ -2965,7 +3145,10 @@ pub fn caravan_menu_constructor(e: &mut Engine, this: Ptr<CaravanMenu>) -> Ptr<C
         ],
     );
     for deck in [PLAYER_DECK, NPC_DECK, PLAYER_HAND, NPC_HAND] {
-        fn_007530c0(e, Ptr::new(menu + deck));
+        e.call(
+            0x0075_30c0,
+            &engine_core::args![Ptr::<()>::new(menu + deck)],
+        );
     }
     e.call(
         VECTOR_CONSTRUCT,
@@ -3001,8 +3184,11 @@ pub fn caravan_menu_constructor(e: &mut Engine, this: Ptr<CaravanMenu>) -> Ptr<C
     e.mem.set_u8(menu + BYTE_E85, 0);
     e.set(this, CaravanMenu::bTutorial, 0);
     e.mem.set_u8(menu + BYTE_E86, 1);
-    caravan_menu_clear_flags(e, this);
-    caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+    e.call(0x0073_bb10, &engine_core::args![this]);
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+    );
     for target in [LIST_OF_BILL_ANIMATIONS, LIST_OF_COIN_ANIMATIONS] {
         let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
         let list = if block != 0 {
@@ -3036,7 +3222,7 @@ fn empty_pointer_array(e: &mut Engine, array: u32) {
     while array_size(e, array) > 0 {
         let last = e.call(ARRAY_LAST_SLOT, &args![array]).u32();
         e.mem.u32(last);
-        fn_00753140(e, Ptr::new(array));
+        e.call(0x0075_3140, &engine_core::args![Ptr::<()>::new(array)]);
     }
 }
 
@@ -3252,17 +3438,29 @@ pub fn caravan_menu_destructor(e: &mut Engine, this: Ptr<CaravanMenu>) {
         &args![menu + CARD_TRACKS, 0x10u32, 0x2au32, 0x0075_30f0u32],
     );
     for deck in [NPC_HAND, PLAYER_HAND, NPC_DECK, PLAYER_DECK] {
-        fn_007530f0(e, Ptr::new(menu + deck));
+        e.call(
+            0x0075_30f0,
+            &engine_core::args![Ptr::<()>::new(menu + deck)],
+        );
     }
     e.call(
         VECTOR_DESTRUCT,
         &args![menu + JOKER_LOCATIONS, 0x10u32, 6u32, INT_ARRAY_DESTRUCT],
     );
-    fn_007530f0(e, Ptr::new(menu + DECK_ARRAY));
+    e.call(
+        0x0075_30f0,
+        &engine_core::args![Ptr::<()>::new(menu + DECK_ARRAY)],
+    );
     e.call(INT_ARRAY_DESTRUCT, &args![menu + INT_LIST_COINS]);
     e.call(INT_ARRAY_DESTRUCT, &args![menu + INT_LIST_BILLS]);
-    fn_007530a0(e, Ptr::new(menu + LIST_OF_BILLS));
-    fn_007530a0(e, Ptr::new(menu + LIST_OF_COINS));
+    e.call(
+        0x0075_30a0,
+        &engine_core::args![Ptr::<()>::new(menu + LIST_OF_BILLS)],
+    );
+    e.call(
+        0x0075_30a0,
+        &engine_core::args![Ptr::<()>::new(menu + LIST_OF_COINS)],
+    );
     e.call(MENU_DESTRUCTOR, &args![this]);
 }
 
@@ -3366,7 +3564,12 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
     if won != 0 {
         let challenger = word_at(e, menu, CHALLENGER);
         e.call(FILL_BARTER_CONTAINER, &args![handler, challenger]);
-        let changes = fn_00740960(e, Ptr::new(e.global::<u32>(DATA_HANDLER)));
+        let changes = e
+            .call(
+                0x0074_0960,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(DATA_HANDLER))],
+            )
+            .u32();
         pay_from_entries(e, changes, &mut remaining, |e, form, count, node| {
             e.with_stack(0xc, |e, entry| {
                 e.call(ENTRY_INIT, &args![entry]);
@@ -3423,7 +3626,12 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
     } else {
         let player = e.global::<u32>(PLAYER);
         e.call(FILL_BARTER_CONTAINER, &args![handler, player]);
-        let changes = fn_00740960(e, Ptr::new(e.global::<u32>(DATA_HANDLER)));
+        let changes = e
+            .call(
+                0x0074_0960,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(DATA_HANDLER))],
+            )
+            .u32();
         pay_from_entries(e, changes, &mut remaining, |e, form, count, _node| {
             e.with_stack(0xc, |e, entry| {
                 e.call(ENTRY_INIT, &args![entry]);
@@ -3609,7 +3817,11 @@ pub fn fn_0074af70(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
     let value = float_trait(e, meter, trait_id);
     let index = e.call(FTOL, &args![value]).u32();
     let card = array_element(e, menu + DECK_ARRAY, index);
-    let order = if fn_0073cb80(e, Ptr::new(card)) != 0 {
+    let order = if e
+        .call(0x0073_cb80, &engine_core::args![Ptr::<()>::new(card)])
+        .u8()
+        != 0
+    {
         [
             (0x8ec, TEXTURE_NAME_ADDRESS),
             (0x94c, BACK_TEXTURE_NAME_ADDRESS),
@@ -3714,10 +3926,16 @@ pub fn caravan_menu_update_game_hand_textures(
                 e.call(POINTER_RELEASE, &args![texture]);
                 continue;
             }
-            let culls = if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) && index != 5 {
+            let culls = if e
+                .call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+                .bool()
+                && index != 5
+            {
                 true
             } else {
-                !caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) && count < 5
+                !e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+                    .bool()
+                    && count < 5
             };
             if culls {
                 cull_and_update(e, node);
@@ -3734,7 +3952,9 @@ pub fn caravan_menu_update_game_hand_textures(
                 cull_and_update(e, shadow);
             }
         }
-        if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) {
+        if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+            .bool()
+        {
             return;
         }
         let slot_name = if player != 0 {
@@ -3939,7 +4159,7 @@ pub fn caravan_menu_update_betting_ui(
                 None => 2,
             };
             let target = if tier.on_singleton { me(e) } else { this };
-            caravan_menu_load_new_bill(e, target, kind);
+            e.call(0x0074_f9b0, &engine_core::args![target, kind]);
             let value = if kind < 2 {
                 if kind != 0 {
                     8
@@ -3963,7 +4183,7 @@ pub fn caravan_menu_update_betting_ui(
                 kind = e.call(RANDOM_RANGE, &args![0u32, 2u32]).i32();
             }
             let target = if tier.on_singleton { me(e) } else { this };
-            fn_0074fc00(e, target, kind);
+            e.call(0x0074_fc00, &engine_core::args![target, kind]);
             let value = if kind < 2 {
                 if kind != 0 {
                     4
@@ -4226,7 +4446,7 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
             }
         });
     }
-    caravan_menu_swap_deck_building_textures(e, this, 0xc, 0);
+    e.call(0x0074_b700, &engine_core::args![this, 0xci32, 0u8]);
     e.set(this, CaravanMenu::eActiveMenu, 1);
     e.set(this, CaravanMenu::eGameState, 1);
     poke_value(e, this, 9);
@@ -4239,7 +4459,9 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     );
     poke_value(e, this, 8);
     let player = e.global::<u32>(PLAYER);
-    let second = fn_0073cbc0(e, Ptr::new(player));
+    let second = e
+        .call(0x0073_cbc0, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     let in_deck = e.call(CARD_LIST_COUNT, &args![second]).u32();
     let value_trait = e.global::<u32>(UT_VALUE);
     let deck_tile = tile(e, this, 8);
@@ -4287,7 +4509,7 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     e.call(SET_TRAIT_FROM_INT, &args![navigate, 0xfa3u32, 0u32]);
     let navigate = tile(e, this, 39);
     e.call(TILE_ADD_NEEDS_UPDATE, &args![navigate, 4u32]);
-    caravan_menu_update_caravan_flags(e, this);
+    e.call(0x0074_9740, &engine_core::args![this]);
 }
 
 /// Moves a deck slot object to `x, y, z`; with `keep_xy` the object's own
@@ -4416,7 +4638,11 @@ pub fn caravan_menu_swap_deck_building_textures(
         e.call(SHADER_VALUE_00526AE0, &args![shader]);
         let index = card as u32;
         let deck_card = array_element(e, menu + DECK_ARRAY, index);
-        let order = if fn_0073cb80(e, Ptr::new(deck_card)) != 0 {
+        let order = if e
+            .call(0x0073_cb80, &engine_core::args![Ptr::<()>::new(deck_card)])
+            .u8()
+            != 0
+        {
             Some([
                 (0x8ec, TEXTURE_NAME_ADDRESS),
                 (0x94c, BACK_TEXTURE_NAME_ADDRESS),
@@ -4508,7 +4734,7 @@ fn results_close(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) {
     if e.get(this, CaravanMenu::eActiveMenu) == 3 {
         *handled = true;
         if is_top_menu(e, this) {
-            caravan_menu_close(e);
+            e.call(0x0073_ca50, &[]);
         }
     }
 }
@@ -4584,7 +4810,7 @@ fn next_player_card(e: &mut Engine, this: Ptr<CaravanMenu>) {
         let next = e.call(RANDOM_RANGE, &args![0u32, size]).u32();
         e.mem.set_u32(menu + NEXT_PLAYER_CARD, next);
     }
-    fn_0074d190(e, this, 1);
+    e.call(0x0074_d190, &engine_core::args![this, 1u8]);
 }
 
 /// `pCardTracks[iSelectedTrack][iSelectedRow]`.
@@ -4612,9 +4838,9 @@ fn gamepad_accept(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) ->
             *handled = true;
             let limit = opponent_limit(e);
             let change = e.get(this, CaravanMenu::iPlayerAnte).wrapping_sub(old);
-            caravan_menu_update_betting_ui(e, this, limit, change);
-            caravan_menu_update_caravan_flags(e, this);
-            caravan_menu_update_tile_alpha(e, this, -1);
+            e.call(0x0074_a2c0, &engine_core::args![this, limit, change]);
+            e.call(0x0074_9740, &engine_core::args![this]);
+            e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
         }
         1 => {
             let in_deck = e.get(this, CaravanMenu::iCardsInDeck).wrapping_add(1);
@@ -4625,8 +4851,11 @@ fn gamepad_accept(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) ->
             e.set(this, CaravanMenu::eGameState, CA_DECK_FLIP_ANIM);
         }
         2 => {
-            if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP)
-                && !caravan_menu_has_flag(e, this, CAF_SELECT_TRACK)
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+                .bool()
+                && !e
+                    .call(0x0074_0f10, &engine_core::args![this, CAF_SELECT_TRACK])
+                    .bool()
             {
                 e.set(this, CaravanMenu::iSelectedTrack, 0);
                 e.set(this, CaravanMenu::iSelectedRow, 0);
@@ -4642,39 +4871,62 @@ fn gamepad_accept(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) ->
                 if e.get(this, CaravanMenu::iSelectedTrack) < 3 {
                     let track = e.get(this, CaravanMenu::iSelectedTrack);
                     let row = e.get(this, CaravanMenu::iSelectedRow);
-                    caravan_menu_select_track_card(e, this, track, row);
+                    e.call(0x0074_e6d0, &engine_core::args![this, track, row]);
                 }
-                caravan_menu_select_deck_card(e, this, 1);
+                e.call(0x0074_e480, &engine_core::args![this, 1u8]);
                 play_sound(e, ADD_TO_TRACK_SOUND);
-                caravan_menu_update_tile_alpha(e, this, -1);
-                caravan_menu_set_flag(e, this, CAF_SELECT_TRACK, 1);
+                e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
+                e.call(
+                    0x0073_bab0,
+                    &engine_core::args![this, CAF_SELECT_TRACK, 1u8],
+                );
                 *handled = true;
-            } else if !caravan_menu_has_flag(e, this, CAF_SELECT_TRACK) {
+            } else if !e
+                .call(0x0074_0f10, &engine_core::args![this, CAF_SELECT_TRACK])
+                .bool()
+            {
                 play_sound(e, ADD_TO_TRACK_SOUND);
-                caravan_menu_set_flag(e, this, CAF_SELECT_TRACK, 1);
+                e.call(
+                    0x0073_bab0,
+                    &engine_core::args![this, CAF_SELECT_TRACK, 1u8],
+                );
                 e.set(this, CaravanMenu::iSelectedTrack, 0);
                 e.set(this, CaravanMenu::iSelectedRow, 0);
                 e.set(this, CaravanMenu::iSelectedColumn, 0);
-                caravan_menu_handle_track_selection(e, this, 0, 0);
+                e.call(0x0074_f360, &engine_core::args![this, 0i32, 0i32]);
                 *handled = true;
-            } else if caravan_menu_has_flag(e, this, CAF_DESTROY_TRACK) {
+            } else if e
+                .call(0x0074_0f10, &engine_core::args![this, CAF_DESTROY_TRACK])
+                .bool()
+            {
                 let track = e.get(this, CaravanMenu::iSelectedTrack) as u32;
-                caravan_menu_deselect_whole_track(e, this, track);
+                e.call(0x0074_ed40, &engine_core::args![this, track]);
                 let track = e.get(this, CaravanMenu::iSelectedTrack) as u32;
                 e.mem.set_u32(track_info(menu, track) + 8, 0);
                 e.set(this, CaravanMenu::eGameState, CA_GAME_DISCARDTRACK_ANIM);
                 return true;
-            } else if caravan_menu_has_flag(e, this, CAF_SELECT_TRACK) {
-                if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) {
-                    caravan_menu_set_flag(e, this, CAF_SELECT_TRACK, 0);
-                    caravan_menu_deselect_track_card(e, this);
+            } else if e
+                .call(0x0074_0f10, &engine_core::args![this, CAF_SELECT_TRACK])
+                .bool()
+            {
+                if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+                    .bool()
+                {
+                    e.call(
+                        0x0073_bab0,
+                        &engine_core::args![this, CAF_SELECT_TRACK, 0u8],
+                    );
+                    e.call(0x0074_edd0, &engine_core::args![this]);
                     e.set(this, CaravanMenu::eGameState, CA_GAME_INTRO_DEAL_ANIM);
                     let card = take_selected_hand_card(e, this);
                     let row = selected_track_row(e, this);
                     append_word(e, row, card);
                 } else {
-                    caravan_menu_set_flag(e, this, CAF_SELECT_TRACK, 0);
-                    caravan_menu_deselect_track_card(e, this);
+                    e.call(
+                        0x0073_bab0,
+                        &engine_core::args![this, CAF_SELECT_TRACK, 0u8],
+                    );
+                    e.call(0x0074_edd0, &engine_core::args![this]);
                     e.set(this, CaravanMenu::eGameState, CA_GAME_PLACECARD_ANIM);
                     if e.mem.i32(menu + NEXT_PLAYER_CARD) == -1 {
                         for name in EMPTY_DECK_OBJECTS {
@@ -4741,18 +4993,29 @@ pub fn caravan_menu_do_gamepad(
 ) -> bool {
     let menu = this.addr();
     let mut handled = false;
-    if caravan_menu_has_flag(e, this, CAF_DISABLE_ALLCONTROLS)
+    if e.call(
+        0x0074_0f10,
+        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS],
+    )
+    .bool()
         || e.get(this, CaravanMenu::bTutorial) != 0
-        || !caravan_menu_has_flag(e, this, CAF_ISONTOP)
+        || !e
+            .call(0x0074_0f10, &engine_core::args![this, CAF_ISONTOP])
+            .bool()
     {
         return e.get(this, CaravanMenu::eGameState) == 3;
     }
-    if caravan_menu_has_flag(e, this, CAF_AI) || e.get(this, CaravanMenu::eGameState) != 0 {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+        .bool()
+        || e.get(this, CaravanMenu::eGameState) != 0
+    {
         return false;
     }
     match button {
         9 => {
-            if caravan_menu_has_flag(e, this, CAF_DISABLE_A) {
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_DISABLE_A])
+                .bool()
+            {
                 return false;
             }
             if gamepad_accept(e, this, &mut handled) {
@@ -4760,15 +5023,20 @@ pub fn caravan_menu_do_gamepad(
             }
         }
         11 => {
-            if caravan_menu_has_flag(e, this, CAF_DISABLE_X) {
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_DISABLE_X])
+                .bool()
+            {
                 return false;
             }
             results_close(e, this, &mut handled);
             match e.get(this, CaravanMenu::eActiveMenu) {
                 0 => {
-                    caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
-                    caravan_menu_update_caravan_flags(e, this);
-                    caravan_menu_update_tile_alpha(e, this, -1);
+                    e.call(
+                        0x0073_bab0,
+                        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+                    );
+                    e.call(0x0074_9740, &engine_core::args![this]);
+                    e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
                     let left = e
                         .get(this, CaravanMenu::iTotalFunds)
                         .wrapping_sub(e.get(this, CaravanMenu::iPlayerAnte));
@@ -4792,7 +5060,9 @@ pub fn caravan_menu_do_gamepad(
             }
         }
         12 => {
-            if caravan_menu_has_flag(e, this, CAF_DISABLE_Y) {
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_DISABLE_Y])
+                .bool()
+            {
                 return false;
             }
             results_close(e, this, &mut handled);
@@ -4801,7 +5071,7 @@ pub fn caravan_menu_do_gamepad(
                     if e.get(this, CaravanMenu::iPlayerAnte) > 0
                         || e.get(this, CaravanMenu::iNPCAnte) == 0
                     {
-                        caravan_menu_prepare_deck_menu(e, this);
+                        e.call(0x0073_d850, &engine_core::args![this]);
                         play_sound(e, MENU_OK_SOUND);
                     }
                     handled = true;
@@ -4817,7 +5087,9 @@ pub fn caravan_menu_do_gamepad(
         }
         15 => {
             results_close(e, this, &mut handled);
-            if caravan_menu_has_flag(e, this, CAF_DISABLE_LB) {
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_DISABLE_LB])
+                .bool()
+            {
                 return false;
             }
             if e.get(this, CaravanMenu::eActiveMenu) == 1 {
@@ -4826,7 +5098,9 @@ pub fn caravan_menu_do_gamepad(
         }
         16 => {
             results_close(e, this, &mut handled);
-            if caravan_menu_has_flag(e, this, CAF_DISABLE_RB) {
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_DISABLE_RB])
+                .bool()
+            {
                 return false;
             }
             if e.get(this, CaravanMenu::eActiveMenu) == 1 {
@@ -4836,15 +5110,22 @@ pub fn caravan_menu_do_gamepad(
         }
         13 => {
             results_close(e, this, &mut handled);
-            if caravan_menu_has_flag(e, this, CAF_DISABLE_LT) {
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_DISABLE_LT])
+                .bool()
+            {
                 return false;
             }
             let active = e.get(this, CaravanMenu::eActiveMenu);
             if active == 2
-                && !caravan_menu_has_flag(e, this, CAF_SELECT_TRACK)
+                && !e
+                    .call(0x0074_0f10, &engine_core::args![this, CAF_SELECT_TRACK])
+                    .bool()
                 && array_size(e, menu + PLAYER_DECK) > 0
             {
-                let state = if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) {
+                let state = if e
+                    .call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+                    .bool()
+                {
                     0xc
                 } else {
                     0xe
@@ -4860,25 +5141,37 @@ pub fn caravan_menu_do_gamepad(
         }
         14 => {
             results_close(e, this, &mut handled);
-            if caravan_menu_has_flag(e, this, CAF_DISABLE_RT) {
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_DISABLE_RT])
+                .bool()
+            {
                 return false;
             }
             let active = e.get(this, CaravanMenu::eActiveMenu);
             if active == 2
-                && !caravan_menu_has_flag(e, this, CAF_SELECT_TRACK)
-                && !caravan_menu_has_flag(e, this, CAF_TRACK_SETUP)
+                && !e
+                    .call(0x0074_0f10, &engine_core::args![this, CAF_SELECT_TRACK])
+                    .bool()
+                && !e
+                    .call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+                    .bool()
             {
-                caravan_menu_set_flag(e, this, CAF_DESTROY_TRACK, 1);
-                caravan_menu_set_flag(e, this, CAF_SELECT_TRACK, 1);
+                e.call(
+                    0x0073_bab0,
+                    &engine_core::args![this, CAF_DESTROY_TRACK, 1u8],
+                );
+                e.call(
+                    0x0073_bab0,
+                    &engine_core::args![this, CAF_SELECT_TRACK, 1u8],
+                );
                 e.set(this, CaravanMenu::iSelectedTrack, 0);
                 let track = e.get(this, CaravanMenu::iSelectedTrack) as u32;
-                caravan_menu_select_whole_track(e, this, track);
+                e.call(0x0074_ecb0, &engine_core::args![this, track]);
             }
         }
         5 | 6 | 17 | 18 => results_close(e, this, &mut handled),
         _ => {}
     }
-    caravan_menu_update_tile_alpha(e, this, -1);
+    e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
     handled
 }
 
@@ -4916,7 +5209,10 @@ fn gamepad_random_deck(e: &mut Engine, this: Ptr<CaravanMenu>) {
             let drawn = array_element(e, indexes, pick);
             e.call(ARRAY_REMOVE_AT, &args![indexes, pick, 1u32]);
             let card = array_element(e, menu + DECK_ARRAY, drawn);
-            if fn_0073cb80(e, Ptr::new(card)) == 0 {
+            if e.call(0x0073_cb80, &engine_core::args![Ptr::<()>::new(card)])
+                .u8()
+                == 0
+            {
                 let in_deck = e.get(this, CaravanMenu::iCardsInDeck).wrapping_add(1);
                 e.set(this, CaravanMenu::iCardsInDeck, in_deck);
                 let card = array_element(e, menu + DECK_ARRAY, drawn);
@@ -4925,13 +5221,13 @@ fn gamepad_random_deck(e: &mut Engine, this: Ptr<CaravanMenu>) {
         }
         e.call(ARRAY_RELEASE_008454F0, &args![indexes, 1u32]);
         show_cards_in_deck(e, this);
-        caravan_menu_update_caravan_flags(e, this);
-        caravan_menu_update_tile_alpha(e, this, -1);
+        e.call(0x0074_9740, &engine_core::args![this]);
+        e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
         let trait_id = e.global::<u32>(UT_CURRENT_VALUE);
         let meter = tile(e, this, 0xf);
         let current = float_trait(e, meter, trait_id);
         let first = e.call(FTOL, &args![current]).i32();
-        caravan_menu_swap_deck_building_textures(e, this, first, 0);
+        e.call(0x0074_b700, &engine_core::args![this, first, 0u8]);
         e.call(INT_ARRAY_DESTRUCT, &args![indexes]);
     });
 }
@@ -5050,15 +5346,22 @@ fn detach_last_child(e: &mut Engine) {
 pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     let player = e.global::<u32>(PLAYER);
-    let second = fn_0073cbc0(e, Ptr::new(player));
+    let second = e
+        .call(0x0073_cbc0, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     let player = e.global::<u32>(PLAYER);
-    let first = fn_0073cba0(e, Ptr::new(player));
+    let first = e
+        .call(0x0073_cba0, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     e.call(CARD_LIST_CLEAR_00470470, &args![second]);
     e.call(CARD_LIST_CLEAR_00470470, &args![first]);
     let mut index = 0u32;
     while index < array_size(e, menu + DECK_ARRAY) {
         let card = array_element(e, menu + DECK_ARRAY, index);
-        if fn_0073cb80(e, Ptr::new(card)) != 0 {
+        if e.call(0x0073_cb80, &engine_core::args![Ptr::<()>::new(card)])
+            .u8()
+            != 0
+        {
             let slot = array_slot(e, menu + DECK_ARRAY, index);
             e.call(CARD_LIST_ADD_005AE3D0, &args![second, slot]);
             let slot = array_slot(e, menu + DECK_ARRAY, index);
@@ -5221,9 +5524,15 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
             e.call(DEACTIVATE_ALL, &args![manager, 0u32]);
             for pair in 0..4u32 {
                 let sequence = e.mem.u32(sequences + pair * 8);
-                fn_007408d0(e, Ptr::new(sequence), 2);
+                e.call(
+                    0x0074_08d0,
+                    &engine_core::args![Ptr::<()>::new(sequence), 2i32],
+                );
                 let sequence = e.mem.u32(sequences + pair * 8 + 4);
-                fn_007408d0(e, Ptr::new(sequence), 2);
+                e.call(
+                    0x0074_08d0,
+                    &engine_core::args![Ptr::<()>::new(sequence), 2i32],
+                );
             }
             let model = track_geometry(e, menu, track, row);
             e.call(START_ANIMATIONS, &args![model]);
@@ -5245,20 +5554,33 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         e.mem.set_u32(info + 8, 0);
         e.mem.set_u32(info + 4, 5);
         e.mem.set_u32(info, 0);
-        caravan_menu_update_track_value(e, this, track);
+        e.call(0x0074_ee70, &engine_core::args![this, track]);
     }
-    caravan_menu_set_flag(e, this, CAF_TRACK_SETUP, 1);
-    caravan_menu_update_game_hand_textures(e, this, 1, 1);
-    caravan_menu_update_game_hand_textures(e, this, 0, 1);
+    e.call(0x0073_bab0, &engine_core::args![this, CAF_TRACK_SETUP, 1u8]);
+    e.call(0x0074_d730, &engine_core::args![this, 1u8, 1u32]);
+    e.call(0x0074_d730, &engine_core::args![this, 0u8, 1u32]);
     e.mem.set_u32(menu + SELECTED_CARD, 0);
     e.mem.set_u32(menu + SELECTED_OBJECT, 0);
     e.mem.set_u32(menu + SELECTED_SHADOW, 0);
-    caravan_menu_clear_flags(e, this);
-    caravan_menu_set_flag(e, this, CAF_AI, 1);
-    caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+    e.call(0x0073_bb10, &engine_core::args![this]);
+    e.call(0x0073_bab0, &engine_core::args![this, CAF_AI, 1u8]);
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+    );
     e.with_stack(0x104, |e, buffer| {
-        let lost = fn_00740960(e, Ptr::new(e.global::<u32>(PLAYER)));
-        let won = fn_00740940(e, Ptr::new(e.global::<u32>(PLAYER)));
+        let lost = e
+            .call(
+                0x0074_0960,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32();
+        let won = e
+            .call(
+                0x0074_0940,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32();
         e.call(
             PRINT_BOUNDED,
             &args![buffer, 0x104u32, GAMES_FORMAT, won, lost],
@@ -5267,8 +5589,18 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         let pot = e.mem.u32(menu + ANTE).wrapping_shl(1);
         set_value(e, this, 16, pot);
         poke_value(e, this, 17);
-        let winnings = fn_00740900(e, Ptr::new(e.global::<u32>(PLAYER)));
-        let losses = fn_00740920(e, Ptr::new(e.global::<u32>(PLAYER)));
+        let winnings = e
+            .call(
+                0x0074_0900,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32();
+        let losses = e
+            .call(
+                0x0074_0920,
+                &engine_core::args![Ptr::<()>::new(e.global::<u32>(PLAYER))],
+            )
+            .u32();
         set_value(e, this, 17, winnings.wrapping_sub(losses));
         poke_value(e, this, 18);
         let value_trait = e.global::<u32>(UT_VALUE);
@@ -5309,7 +5641,7 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     for (index, setting) in GAME_CAPTIONS {
         set_caption(e, this, index, setting);
     }
-    caravan_menu_update_caravan_flags(e, this);
+    e.call(0x0074_9740, &engine_core::args![this]);
 }
 
 /// The `CaravanAIPackage` setters the opponent's move code uses (`this`,
@@ -5375,7 +5707,7 @@ impl MoveSearch {
     fn set_goal(&self, e: &mut Engine, this: Ptr<CaravanMenu>, goal: i32) {
         let package = self.package(e);
         e.mem.set_i32(package, goal);
-        let side = fn_00752df0(e, this, goal);
+        let side = e.call(0x0075_2df0, &engine_core::args![this, goal]).i32();
         let package = self.package(e);
         e.mem.set_i32(package + 4, side);
     }
@@ -5560,9 +5892,11 @@ fn setup_move(e: &mut Engine, this: Ptr<CaravanMenu>, package: u32) {
 // Translation incomplete: 0074fdc0 - the C++ exception-unwinding frame (FS:[0]) that frees the candidate array is not translated
 pub fn fn_0074fdc0(e: &mut Engine, this: Ptr<CaravanMenu>, out: u32) -> u32 {
     for track in 0..6 {
-        caravan_menu_update_track_value(e, this, track);
+        e.call(0x0074_ee70, &engine_core::args![this, track]);
     }
-    if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+        .bool()
+    {
         e.with_stack(0x1c, |e, package| {
             setup_move(e, this, package.addr());
             for word in 0..7 {
@@ -5577,7 +5911,8 @@ pub fn fn_0074fdc0(e: &mut Engine, this: Ptr<CaravanMenu>, out: u32) -> u32 {
         let result = frame.addr() + 4;
         let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
         let candidates = if block != 0 {
-            fn_00753110(e, Ptr::new(block)).addr()
+            e.call(0x0075_3110, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };
@@ -5613,7 +5948,7 @@ pub fn fn_0074fdc0(e: &mut Engine, this: Ptr<CaravanMenu>, out: u32) -> u32 {
         while !e.call(ARRAY_IS_EMPTY, &args![candidates]).bool() {
             let last = e.call(ARRAY_LAST_SLOT, &args![candidates]).u32();
             let package = e.mem.u32(last);
-            fn_00753140(e, Ptr::new(candidates));
+            e.call(0x0075_3140, &engine_core::args![Ptr::<()>::new(candidates)]);
             e.call(OPERATOR_DELETE, &args![package]);
         }
         if candidates != 0 {
@@ -5633,7 +5968,7 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
     let hand = menu + NPC_HAND;
     let level = e.mem.i32(menu + DIFF_LEVEL);
     let value = track_total(e, this, track);
-    if fn_00752df0(e, this, value) < 0 {
+    if e.call(0x0075_2df0, &engine_core::args![this, value]).i32() < 0 {
         let mut index = 0u32;
         while index < array_size(e, hand) {
             search.set(e, PACKAGE_SET_DECK_CARD, index);
@@ -5646,17 +5981,24 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
                             row += 1;
                             continue;
                         }
-                        let doubled = fn_0074f600(e, this, track, row)
+                        let doubled = e
+                            .call(0x0074_f600, &engine_core::args![this, track, row])
+                            .i32()
                             .wrapping_add(track_total(e, this, track));
-                        if fn_00752df0(e, this, doubled) < 1
-                            && caravan_menu_is_valid_card_placement(
-                                e,
-                                this,
-                                track as i32,
-                                row as i32,
-                                index as i32,
-                                1,
+                        if e.call(0x0075_2df0, &engine_core::args![this, doubled])
+                            .i32()
+                            < 1
+                            && e.call(
+                                0x0074_f6c0,
+                                &engine_core::args![
+                                    this,
+                                    track as i32,
+                                    row as i32,
+                                    index as i32,
+                                    1u8
+                                ],
                             )
+                            .bool()
                         {
                             search.set_goal(e, this, doubled);
                             let level = e.mem.i32(menu + DIFF_LEVEL);
@@ -5673,15 +6015,12 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
                 search.set(e, PACKAGE_SET_ROW, row);
                 if row != 7 {
                     let total = npc_card(e, this, index).wrapping_add(track_total(e, this, track));
-                    if fn_00752df0(e, this, total) < 1
-                        && caravan_menu_is_valid_card_placement(
-                            e,
-                            this,
-                            track as i32,
-                            row as i32,
-                            index as i32,
-                            1,
+                    if e.call(0x0075_2df0, &engine_core::args![this, total]).i32() < 1
+                        && e.call(
+                            0x0074_f6c0,
+                            &engine_core::args![this, track as i32, row as i32, index as i32, 1u8],
                         )
+                        .bool()
                     {
                         search.set_goal(e, this, total);
                         search.set(e, PACKAGE_SET_PRIORITY, total as u32);
@@ -5694,7 +6033,7 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
         }
         return;
     }
-    if fn_00752df0(e, this, value) == 0 {
+    if e.call(0x0075_2df0, &engine_core::args![this, value]).i32() == 0 {
         let facing = track_total(e, this, 5 - track);
         if value < facing && facing < 0x1b {
             contested_track_moves(e, this, search, track, value, level);
@@ -5703,7 +6042,7 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
         }
         return;
     }
-    if fn_00752df0(e, this, value) > 0 {
+    if e.call(0x0075_2df0, &engine_core::args![this, value]).i32() > 0 {
         let mut index = 0u32;
         while index < array_size(e, hand) {
             search.set(e, PACKAGE_SET_DECK_CARD, index);
@@ -5711,16 +6050,15 @@ fn npc_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch, 
             if card > 10 && card == 0xc {
                 for row in 0..7u32 {
                     search.set(e, PACKAGE_SET_ROW, row);
-                    let row_value = fn_0074f600(e, this, track, row);
+                    let row_value = e
+                        .call(0x0074_f600, &engine_core::args![this, track, row])
+                        .i32();
                     if value.wrapping_sub(row_value) < 0x1b
-                        && caravan_menu_is_valid_card_placement(
-                            e,
-                            this,
-                            track as i32,
-                            row as i32,
-                            index as i32,
-                            1,
+                        && e.call(
+                            0x0074_f6c0,
+                            &engine_core::args![this, track as i32, row as i32, index as i32, 1u8],
                         )
+                        .bool()
                     {
                         let lowered = value.wrapping_sub(row_value);
                         search.set_goal(e, this, lowered);
@@ -5761,7 +6099,9 @@ fn contested_track_moves(
                     if array_size(e, card_track(menu, 5 - track, row)) == 0 {
                         break;
                     }
-                    let row_value = fn_0074f600(e, this, 5 - track, row);
+                    let row_value = e
+                        .call(0x0074_f600, &engine_core::args![this, 5 - track, row])
+                        .i32();
                     if row_value <= gap {
                         continue;
                     }
@@ -5774,14 +6114,12 @@ fn contested_track_moves(
                         lowered.wrapping_add(0x4b)
                     };
                     search.set(e, PACKAGE_SET_PRIORITY, priority as u32);
-                    if caravan_menu_is_valid_card_placement(
-                        e,
-                        this,
-                        track as i32,
-                        row as i32,
-                        index as i32,
-                        1,
-                    ) {
+                    if e.call(
+                        0x0074_f6c0,
+                        &engine_core::args![this, track as i32, row as i32, index as i32, 1u8],
+                    )
+                    .bool()
+                    {
                         search.set_goal(e, this, value);
                         search.set(e, PACKAGE_SET_ACTION, DESTROYPLAYER);
                         search.keep(e, row, index, track);
@@ -5806,14 +6144,12 @@ fn contested_track_moves(
                 search.set(e, PACKAGE_SET_PRIORITY, priority as u32);
                 search.set(e, PACKAGE_SET_ACTION, BUILDTRACK);
             }
-            if caravan_menu_is_valid_card_placement(
-                e,
-                this,
-                track as i32,
-                row as i32,
-                index as i32,
-                1,
-            ) {
+            if e.call(
+                0x0074_f6c0,
+                &engine_core::args![this, track as i32, row as i32, index as i32, 1u8],
+            )
+            .bool()
+            {
                 search.set_goal(e, this, total);
                 search.keep(e, row, index, track);
             }
@@ -5840,7 +6176,12 @@ fn joker_moves(
         if array_size(e, card_track(menu, track, row)) == 0 {
             break;
         }
-        if !caravan_menu_is_valid_card_placement(e, this, track as i32, row as i32, index as i32, 1)
+        if !e
+            .call(
+                0x0074_f6c0,
+                &engine_core::args![this, track as i32, row as i32, index as i32, 1u8],
+            )
+            .bool()
         {
             continue;
         }
@@ -5848,12 +6189,19 @@ fn joker_moves(
         let mut sums = [0i32; 6];
         if joker_value == 1 {
             for (other, sum) in sums.iter_mut().enumerate() {
-                *sum = fn_00752cb0(e, this, other as u32, joker_value);
+                *sum = e
+                    .call(
+                        0x0075_2cb0,
+                        &engine_core::args![this, other as u32, joker_value],
+                    )
+                    .i32();
             }
         } else {
             for (other, sum) in sums.iter_mut().enumerate() {
                 let first = card_b4(e, card_track(menu, track, row), 0);
-                *sum = fn_00752d40(e, this, other as u32, first) as i32;
+                *sum = e
+                    .call(0x0075_2d40, &engine_core::args![this, other as u32, first])
+                    .u32() as i32;
             }
         }
         sums[track as usize] = sums[track as usize].wrapping_add(joker_value);
@@ -5864,14 +6212,11 @@ fn joker_moves(
                 .wrapping_sub(total(e, 5 - track))
                 .wrapping_sub(sums[5 - track as usize]);
             if score > 0
-                && caravan_menu_is_valid_card_placement(
-                    e,
-                    this,
-                    track as i32,
-                    row as i32,
-                    index as i32,
-                    1,
+                && e.call(
+                    0x0074_f6c0,
+                    &engine_core::args![this, track as i32, row as i32, index as i32, 1u8],
                 )
+                .bool()
             {
                 search.set(e, PACKAGE_SET_PRIORITY, score.wrapping_add(0x32) as u32);
                 search.set(e, PACKAGE_SET_ACTION, USEJOKER);
@@ -5900,36 +6245,51 @@ fn joker_moves(
                     0x19i32.wrapping_sub(0x15i32.wrapping_sub(own.wrapping_sub(own_sum))),
                 );
             }
-            if fn_00752df0(e, this, own) >= 0 {
+            if e.call(0x0075_2df0, &engine_core::args![this, own]).i32() >= 0 {
                 if own < 0x1b && own.wrapping_sub(own_sum) < 0x15 {
                     score = score.wrapping_sub(0x15i32.wrapping_sub(own).wrapping_sub(own_sum));
                 }
                 if own < 0x1b && leads[pair as usize] < 0 {
                     let player = total(e, pair).wrapping_sub(player_sum);
-                    if fn_00752df0(e, this, player) == 0 {
+                    if e.call(0x0075_2df0, &engine_core::args![this, player]).i32() == 0 {
                         score = score.wrapping_sub(leads[pair as usize].wrapping_add(0x19));
                     }
                 }
-                if fn_00752df0(e, this, own) > 0 {
+                if e.call(0x0075_2df0, &engine_core::args![this, own]).i32() > 0 {
                     let lowered = own.wrapping_sub(own_sum);
-                    if fn_00752df0(e, this, lowered) <= 0 {
+                    if e.call(0x0075_2df0, &engine_core::args![this, lowered])
+                        .i32()
+                        <= 0
+                    {
                         score = score.wrapping_add(lowered);
                     }
                 }
             }
-            if fn_00752df0(e, this, own) > 0 && own_sum > 0 {
+            if e.call(0x0075_2df0, &engine_core::args![this, own]).i32() > 0 && own_sum > 0 {
                 let lowered = own.wrapping_sub(own_sum);
-                if fn_00752df0(e, this, lowered) == 0 {
+                if e.call(0x0075_2df0, &engine_core::args![this, lowered])
+                    .i32()
+                    == 0
+                {
                     score = score.wrapping_add(lowered).wrapping_add(0x19);
-                } else if fn_00752df0(e, this, lowered) < 0 {
+                } else if e
+                    .call(0x0075_2df0, &engine_core::args![this, lowered])
+                    .i32()
+                    < 0
+                {
                     score = score.wrapping_add(lowered);
                 } else {
                     score = score.wrapping_add(own_sum);
                 }
             }
             let player = total(e, pair);
-            if fn_00752df0(e, this, player) == 0
-                && fn_00752df0(e, this, player.wrapping_sub(player_sum)) < 0
+            if e.call(0x0075_2df0, &engine_core::args![this, player]).i32() == 0
+                && e.call(
+                    0x0075_2df0,
+                    &engine_core::args![this, player.wrapping_sub(player_sum)],
+                )
+                .i32()
+                    < 0
             {
                 score = 0x2ei32
                     .wrapping_sub(player)
@@ -5937,14 +6297,11 @@ fn joker_moves(
                     .wrapping_add(score);
             }
             if score > 0
-                && caravan_menu_is_valid_card_placement(
-                    e,
-                    this,
-                    track as i32,
-                    row as i32,
-                    index as i32,
-                    1,
+                && e.call(
+                    0x0074_f6c0,
+                    &engine_core::args![this, track as i32, row as i32, index as i32, 1u8],
                 )
+                .bool()
             {
                 search.set(e, PACKAGE_SET_PRIORITY, score as u32);
                 search.set(e, PACKAGE_SET_ACTION, USEJOKER);
@@ -5974,17 +6331,18 @@ fn sold_track_moves(
             if npc_card(e, this, index) == 0xe {
                 for row in 0..7u32 {
                     search.set(e, PACKAGE_SET_ROW, row);
-                    let row_value = fn_0074f600(e, this, track, row);
+                    let row_value = e
+                        .call(0x0074_f600, &engine_core::args![this, track, row])
+                        .i32();
                     let doubled = value.wrapping_add(row_value.wrapping_mul(2));
-                    if fn_00752df0(e, this, doubled) < 1
-                        && caravan_menu_is_valid_card_placement(
-                            e,
-                            this,
-                            track as i32,
-                            row as i32,
-                            index as i32,
-                            1,
+                    if e.call(0x0075_2df0, &engine_core::args![this, doubled])
+                        .i32()
+                        < 1
+                        && e.call(
+                            0x0074_f6c0,
+                            &engine_core::args![this, track as i32, row as i32, index as i32, 1u8],
                         )
+                        .bool()
                     {
                         search.set_goal(e, this, doubled);
                         search.set(e, PACKAGE_SET_PRIORITY, doubled as u32);
@@ -5996,16 +6354,14 @@ fn sold_track_moves(
         } else {
             let row = first_empty_row(e, this, track);
             search.set(e, PACKAGE_SET_ROW, row);
-            if caravan_menu_is_valid_card_placement(
-                e,
-                this,
-                track as i32,
-                row as i32,
-                index as i32,
-                1,
-            ) {
+            if e.call(
+                0x0074_f6c0,
+                &engine_core::args![this, track as i32, row as i32, index as i32, 1u8],
+            )
+            .bool()
+            {
                 let total = card.wrapping_add(track_total(e, this, track));
-                if fn_00752df0(e, this, total) < 1 {
+                if e.call(0x0075_2df0, &engine_core::args![this, total]).i32() < 1 {
                     let total = card.wrapping_add(track_total(e, this, track));
                     search.set_goal(e, this, total);
                     search.set(e, PACKAGE_SET_PRIORITY, total as u32);
@@ -6040,15 +6396,29 @@ fn player_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearc
                 }
                 match npc_card(e, this, index) {
                     0xc => {
-                        let row_value = fn_0074f600(e, this, track, row);
+                        let row_value = e
+                            .call(0x0074_f600, &engine_core::args![this, track, row])
+                            .i32();
                         let left = track_total(e, this, track).wrapping_sub(row_value);
-                        let side = fn_00752df0(e, this, track_total(e, this, track));
+                        let side = e
+                            .call(
+                                0x0075_2df0,
+                                &engine_core::args![this, track_total(e, this, track)],
+                            )
+                            .i32();
                         if side == 0 {
                             let priority = 0x1ai32.wrapping_sub(left).wrapping_add(0x19);
                             search.set(e, PACKAGE_SET_PRIORITY, priority as u32);
                             search.set(e, PACKAGE_SET_ACTION, DESTROYPLAYER);
                             search.keep(e, row, index, track);
-                        } else if fn_00752df0(e, this, track_total(e, this, track)) < 0 {
+                        } else if e
+                            .call(
+                                0x0075_2df0,
+                                &engine_core::args![this, track_total(e, this, track)],
+                            )
+                            .i32()
+                            < 0
+                        {
                             let priority = 0x1ai32.wrapping_sub(left);
                             search.set(e, PACKAGE_SET_PRIORITY, priority as u32);
                             search.set(e, PACKAGE_SET_ACTION, DESTROYPLAYER);
@@ -6056,9 +6426,11 @@ fn player_track_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearc
                         }
                     }
                     0xe => {
-                        let pushed = fn_0074f600(e, this, track, row)
+                        let pushed = e
+                            .call(0x0074_f600, &engine_core::args![this, track, row])
+                            .i32()
                             .wrapping_add(track_total(e, this, track));
-                        if fn_00752df0(e, this, pushed) == 1 {
+                        if e.call(0x0075_2df0, &engine_core::args![this, pushed]).i32() == 1 {
                             search.set(e, PACKAGE_SET_PRIORITY, pushed.wrapping_sub(1) as u32);
                             search.set(e, PACKAGE_SET_ACTION, DESTROYPLAYER);
                             search.keep(e, row, index, track);
@@ -6145,7 +6517,7 @@ fn fallback_moves(e: &mut Engine, this: Ptr<CaravanMenu>, search: &MoveSearch) {
     search.new_package(e);
     for track in 3..6u32 {
         let total = track_total(e, this, track);
-        if fn_00752df0(e, this, total) == 0 {
+        if e.call(0x0075_2df0, &engine_core::args![this, total]).i32() == 0 {
             continue;
         }
         search.set(e, PACKAGE_SET_TRACK, track);
@@ -6669,25 +7041,27 @@ fn idle_select_last_hand_card(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     let size = array_size(e, menu + PLAYER_HAND);
     e.mem.set_u32(menu + 0xe2c, size.wrapping_sub(1));
-    caravan_menu_select_deck_card(e, this, 0);
+    e.call(0x0074_e480, &engine_core::args![this, 0u8]);
 }
 
 /// With `CAF_TRACK_SETUP`, sets `CAF_DISABLE_A` when the selected hand
 /// card's word +0xb4 is over 10.
 fn idle_check_hand_card(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
-    if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+        .bool()
+    {
         let selected = e.mem.u32(menu + 0xe2c);
         if card_b4(e, menu + PLAYER_HAND, selected) as i32 > 10 {
-            caravan_menu_set_flag(e, this, CAF_DISABLE_A, 1);
+            e.call(0x0073_bab0, &engine_core::args![this, CAF_DISABLE_A, 1u8]);
         }
     }
 }
 
 /// `UpdateCaravanFlags`, then `UpdateTileAlpha(-1)`.
 fn idle_refresh(e: &mut Engine, this: Ptr<CaravanMenu>) {
-    caravan_menu_update_caravan_flags(e, this);
-    caravan_menu_update_tile_alpha(e, this, -1);
+    e.call(0x0074_9740, &engine_core::args![this]);
+    e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
 }
 
 /// The stick and key input of one `DoIdle` call (`[EBP-0x14]`,
@@ -6749,7 +7123,7 @@ fn idle_decks_reached(e: &mut Engine, menu: u32, slot: u32) -> bool {
 /// `SwapDeckBuildingTextures(ftol(meter value + offset), 0)`.
 fn idle_swap_deck_textures(e: &mut Engine, this: Ptr<CaravanMenu>, value: f64) {
     let index = e.call(FTOL, &args![value]).i32();
-    caravan_menu_swap_deck_building_textures(e, this, index, 0);
+    e.call(0x0074_b700, &engine_core::args![this, index, 0u8]);
 }
 
 /// The deck building states' end: state 0, both deck sequences of `slot`
@@ -6757,7 +7131,10 @@ fn idle_swap_deck_textures(e: &mut Engine, this: Ptr<CaravanMenu>, value: f64) {
 fn idle_finish_decks(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
     e.set(this, CaravanMenu::eGameState, 0);
     idle_deactivate_decks(e, this.addr(), slot);
-    caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 0);
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 0u8],
+    );
     idle_refresh(e, this);
 }
 
@@ -6765,8 +7142,11 @@ fn idle_finish_decks(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
 /// `CAF_DISABLE_ALLCONTROLS` set, alpha refreshed.
 fn idle_start_decks(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
     idle_activate_decks(e, this.addr(), slot);
-    caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
-    caravan_menu_update_tile_alpha(e, this, -1);
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+    );
+    e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
 }
 
 /// Decrements `iNumSteps`.
@@ -6836,7 +7216,7 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         e.set_global::<u32>(IDLE_TIME_STATE, 0);
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
     } else if on_top {
-        caravan_menu_set_flag(e, this, CAF_ISONTOP, 1);
+        e.call(0x0073_bab0, &engine_core::args![this, CAF_ISONTOP, 1u8]);
         let tick = e.call(WORD_AT_0X14, &args![IDLE_TICK_SOURCE]).u32();
         let elapsed = tick.wrapping_sub(e.get(this, CaravanMenu::uiPrevIdleTick)) as i32;
         if e.global::<u32>(IDLE_TIME_STATE) == e.get(this, CaravanMenu::eGameState) as u32 {
@@ -6847,7 +7227,7 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             reset_idle_time(e);
         }
     } else {
-        caravan_menu_set_flag(e, this, CAF_ISONTOP, 0);
+        e.call(0x0073_bab0, &engine_core::args![this, CAF_ISONTOP, 0u8]);
         return;
     }
     let mut input = IdleInput {
@@ -6893,9 +7273,14 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     if !on_top || e.get(this, CaravanMenu::eActiveMenu) == 1 {
         idle_reset_interface_tile(e);
     }
-    if caravan_menu_has_flag(e, this, CAF_MARKFORCLOSE) {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_MARKFORCLOSE])
+        .bool()
+    {
         if on_top {
-            caravan_menu_set_flag(e, this, CAF_MARKFORCLOSE, 0);
+            e.call(
+                0x0073_bab0,
+                &engine_core::args![this, CAF_MARKFORCLOSE, 0u8],
+            );
             e.set(this, CaravanMenu::eGameState, 0x16);
         }
         return;
@@ -6904,7 +7289,10 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         && e.get(this, CaravanMenu::eGameState) == 0
         && idle_time(e) > e.global::<f64>(ONE_DOUBLE)
     {
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 0);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 0u8],
+        );
     }
     match e.get(this, CaravanMenu::eGameState) as u32 {
         0 => idle_input(e, this, &mut input),
@@ -6928,8 +7316,11 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         0x13 => idle_next_joker(e, this),
         0x15 => idle_next_turn(e, this, ebp),
         0x16 => {
-            caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
-            caravan_menu_prepare_results_menu(e, this);
+            e.call(
+                0x0073_bab0,
+                &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+            );
+            e.call(0x0074_0980, &engine_core::args![this]);
             e.set(this, CaravanMenu::eGameState, 3);
         }
         0x17 => idle_closing(e, this),
@@ -6967,8 +7358,11 @@ fn idle_deck_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
         let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS);
         idle_activate(e, manager, sequence);
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
-        caravan_menu_update_tile_alpha(e, this, -1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
+        e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
     }
     let block = ebp - 0x38;
     let bits = idle_time_bits(e);
@@ -6982,8 +7376,11 @@ fn idle_deck_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
     let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS);
     idle_deactivate(e, manager, sequence);
-    caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 0);
-    caravan_menu_update_tile_alpha(e, this, -1);
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 0u8],
+    );
+    e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
     idle_tutorial(e, this, 0x1f, HELP_DECK_BUILDING);
 }
 
@@ -7015,8 +7412,11 @@ fn idle_game_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
         let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS + 4);
         idle_activate(e, manager, sequence);
-        caravan_menu_clear_flags(e, this);
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+        e.call(0x0073_bb10, &engine_core::args![this]);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
         let manager = e.mem.u32(menu + HAND_ANIM_MANAGER);
         let sequence = e.mem.u32(menu + 0x294);
         idle_activate(e, manager, sequence);
@@ -7025,7 +7425,7 @@ fn idle_game_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         idle_activate(e, manager, sequence);
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, START_MATCH_SOUND);
-        caravan_menu_update_tile_alpha(e, this, -1);
+        e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
     }
     let blocks = [ebp - 0x54, ebp - 0x48, ebp - 0x60];
     for block in blocks {
@@ -7058,7 +7458,7 @@ fn idle_game_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let manager = e.mem.u32(menu + HAND_ANIM_MANAGER + 4);
     let sequence = e.mem.u32(menu + 0x2ac);
     idle_deactivate(e, manager, sequence);
-    caravan_menu_set_flag(e, this, CAF_TRACK_SETUP, 1);
+    e.call(0x0073_bab0, &engine_core::args![this, CAF_TRACK_SETUP, 1u8]);
     let x_slot = ebp - 0x68;
     let y_slot = ebp - 0x64;
     e.mem.set_u32(x_slot, 0);
@@ -7118,8 +7518,11 @@ fn idle_results_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
         let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS + 8);
         idle_activate(e, manager, sequence);
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
-        caravan_menu_update_tile_alpha(e, this, -1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
+        e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
     }
     let block = ebp - 0x80;
     let bits = idle_time_bits(e);
@@ -7134,7 +7537,7 @@ fn idle_results_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let manager = e.mem.u32(menu + CAMERA_ANIM_MANAGER);
     let sequence = e.mem.u32(menu + CAMERA_ANIMATIONS + 8);
     idle_deactivate(e, manager, sequence);
-    caravan_menu_set_flag(e, this, CAF_AI, 0);
+    e.call(0x0073_bab0, &engine_core::args![this, CAF_AI, 0u8]);
     set_caption(e, this, 0x23, RESULTS_CAPTION_SETTING);
     idle_refresh(e, this);
 }
@@ -7146,7 +7549,10 @@ fn idle_results_intro(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
 fn idle_money_drop(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let menu = this.addr();
     if idle_time_is_zero(e) {
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
         play_sound(e, FUNDS_DROP_SOUND);
     }
     let mut index = e.mem.u32(menu + BILL_INDEX_TO_ANIM);
@@ -7166,7 +7572,10 @@ fn idle_money_drop(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         index = index.wrapping_add(1);
     }
     if idle_time(e) > e.global::<f64>(ONE_DOUBLE) {
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 0);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 0u8],
+        );
         let bills = array_size(e, menu + LIST_OF_BILLS);
         e.mem.set_u32(menu + BILL_INDEX_TO_ANIM, bills);
         let coins = array_size(e, menu + LIST_OF_COINS);
@@ -7254,10 +7663,13 @@ fn idle_add_remove(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         return;
     }
     e.set(this, CaravanMenu::eGameState, 0);
-    fn_0074af70(e, this, 0xb);
+    e.call(0x0074_af70, &engine_core::args![this, 0xbu32]);
     idle_update_decks(e, this, [ebp - 0x178, ebp - 0x16c, ebp - 0x184], false);
     idle_deactivate_decks(e, menu, 2);
-    caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 0);
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 0u8],
+    );
     idle_refresh(e, this);
 }
 
@@ -7301,7 +7713,10 @@ fn idle_change_deck_back(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let value = idle_meter_value(e, this);
     idle_swap_deck_textures(e, this, value);
     idle_deactivate_decks(e, menu, 4);
-    caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 0);
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 0u8],
+    );
     idle_refresh(e, this);
     e.mem.set_u32(menu + PENDING_KEY, 0);
 }
@@ -7323,7 +7738,7 @@ fn idle_deck_wipe(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         return;
     }
     e.set(this, CaravanMenu::eGameState, 0);
-    fn_0074af70(e, this, 0xb);
+    e.call(0x0074_af70, &engine_core::args![this, 0xbu32]);
     idle_update_decks(e, this, [ebp - 0x1c0, ebp - 0x1b4, ebp - 0x1cc], true);
     let manager = e.mem.u32(menu + ACTIVE_DECK_ANIM_MANAGER);
     let sequence = e.mem.u32(menu + ACTIVE_DECK_ANIMATIONS + 0x14);
@@ -7332,14 +7747,17 @@ fn idle_deck_wipe(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let sequence = e.mem.u32(menu + INACTIVE_DECK_ANIMATIONS + 0x14);
     idle_deactivate(e, manager, sequence);
     e.mem.set_u8(menu + BYTE_E86, 1);
-    caravan_menu_set_flag(e, this, CAF_AI, 1);
+    e.call(0x0073_bab0, &engine_core::args![this, CAF_AI, 1u8]);
     idle_refresh(e, this);
     caravan_menu_prepare_game_menu(e, this);
 }
 
 /// `CAF_AI` as the side index (0 the player, 1 the opponent).
 fn idle_side(e: &mut Engine, this: Ptr<CaravanMenu>) -> u32 {
-    u32::from(caravan_menu_has_flag(e, this, CAF_AI))
+    u32::from(
+        e.call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+            .bool(),
+    )
 }
 
 /// The hand cards' redraw after a deal, discard or placement: when the
@@ -7359,15 +7777,27 @@ fn idle_redraw_hand(
     from_deal: bool,
 ) {
     let menu = this.addr();
-    let filled = if array_size(e, menu + 0xc24) != 0 && !caravan_menu_has_flag(e, this, CAF_AI) {
+    let filled = if array_size(e, menu + 0xc24) != 0
+        && !e
+            .call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+            .bool()
+    {
         true
     } else {
-        array_size(e, menu + 0xc94) != 0 && caravan_menu_has_flag(e, this, CAF_AI)
+        array_size(e, menu + 0xc94) != 0
+            && e.call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+                .bool()
     };
     if filled {
-        let setup = u32::from(caravan_menu_has_flag(e, this, CAF_TRACK_SETUP));
-        let player = u8::from(!caravan_menu_has_flag(e, this, CAF_AI));
-        caravan_menu_update_game_hand_textures(e, this, player, setup);
+        let setup = u32::from(
+            e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+                .bool(),
+        );
+        let player = u8::from(
+            !e.call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+                .bool(),
+        );
+        e.call(0x0074_d730, &engine_core::args![this, player, setup]);
         let manager = hand_manager(e, menu, side);
         let sequence = e.mem.u32(hand_animation(menu, side, 1));
         idle_activate(e, manager, sequence);
@@ -7378,16 +7808,21 @@ fn idle_redraw_hand(
         let sequence = e.mem.u32(hand_animation(menu, side, 1));
         idle_deactivate(e, manager, sequence);
         if from_deal
-            && !caravan_menu_has_flag(e, this, CAF_AI)
+            && !e
+                .call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+                .bool()
             && array_size(e, menu + 0xc24) != 0
             && array_size(e, menu + 0xc94) != 0
         {
-            caravan_menu_set_flag(e, this, CAF_TRACK_SETUP, 0);
+            e.call(0x0073_bab0, &engine_core::args![this, CAF_TRACK_SETUP, 0u8]);
             idle_tutorial(e, this, 0x21, HELP_CONTRACT_WAR);
         }
     } else {
-        let player = u8::from(!caravan_menu_has_flag(e, this, CAF_AI));
-        caravan_menu_update_game_hand_textures(e, this, player, 1);
+        let player = u8::from(
+            !e.call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+                .bool(),
+        );
+        e.call(0x0074_d730, &engine_core::args![this, player, 1u32]);
         let manager = hand_manager(e, menu, side);
         let sequence = e.mem.u32(start_animation(menu, side, 0));
         idle_activate(e, manager, sequence);
@@ -7416,7 +7851,7 @@ fn idle_intro_deal(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         return;
     }
     if idle_time_is_zero(e) {
-        fn_0074df90(e, this);
+        e.call(0x0074_df90, &engine_core::args![this]);
         let manager = hand_manager(e, menu, side);
         let selected = e.mem.u32(menu + 0xe2c);
         let sequence = e.mem.u32(start_animation(menu, side, selected));
@@ -7425,9 +7860,12 @@ fn idle_intro_deal(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let sequence = selected_track_animation(e, menu);
         idle_activate(e, manager, sequence);
         if side == 0 {
-            caravan_menu_select_deck_card(e, this, 1);
+            e.call(0x0074_e480, &engine_core::args![this, 1u8]);
         }
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, CONFIRM_ADD_TO_DECK_SOUND);
     }
@@ -7484,9 +7922,12 @@ fn idle_discard_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let sequence = e.mem.u32(start_animation(menu, side, selected));
         idle_activate(e, manager, sequence);
         if side == 0 {
-            caravan_menu_select_deck_card(e, this, 1);
+            e.call(0x0074_e480, &engine_core::args![this, 1u8]);
         }
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, REMOVE_CARD_SOUND);
     }
@@ -7510,11 +7951,16 @@ fn idle_discard_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     }
     idle_show_deck_count(e, this, side);
     idle_refresh(e, this);
-    if caravan_menu_has_flag(e, this, CAF_AI) {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+        .bool()
+    {
         e.set(this, CaravanMenu::eGameState, 0x15);
     } else {
         e.set(this, CaravanMenu::eGameState, 0);
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 0);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 0u8],
+        );
     }
 }
 
@@ -7547,7 +7993,7 @@ fn idle_place_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         return;
     }
     if idle_time_is_zero(e) {
-        fn_0074df90(e, this);
+        e.call(0x0074_df90, &engine_core::args![this]);
         let next = if side == 0 {
             e.mem.u32(menu + NEXT_PLAYER_CARD)
         } else {
@@ -7566,9 +8012,12 @@ fn idle_place_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let sequence = selected_track_animation(e, menu);
         idle_activate(e, manager, sequence);
         if side == 0 {
-            caravan_menu_select_deck_card(e, this, 1);
+            e.call(0x0074_e480, &engine_core::args![this, 1u8]);
         }
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, CONFIRM_ADD_TO_TRACK_SOUND);
     }
@@ -7600,9 +8049,15 @@ fn idle_place_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let manager = selected_track_manager(e, menu);
     let sequence = selected_track_animation(e, menu);
     idle_deactivate(e, manager, sequence);
-    let setup = u32::from(caravan_menu_has_flag(e, this, CAF_TRACK_SETUP));
-    let player = u8::from(!caravan_menu_has_flag(e, this, CAF_AI));
-    caravan_menu_update_game_hand_textures(e, this, player, setup);
+    let setup = u32::from(
+        e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+            .bool(),
+    );
+    let player = u8::from(
+        !e.call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+            .bool(),
+    );
+    e.call(0x0074_d730, &engine_core::args![this, player, setup]);
     let manager = hand_manager(e, menu, side);
     let sequence = e.mem.u32(hand_animation(menu, side, 1));
     idle_activate(e, manager, sequence);
@@ -7709,9 +8164,12 @@ fn idle_redraw_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             play_sound(e, ADD_REMOVE_CARD_SOUND);
         }
         if side == 0 {
-            caravan_menu_select_deck_card(e, this, 1);
+            e.call(0x0074_e480, &engine_core::args![this, 1u8]);
         }
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
     }
     let bits = idle_time_bits(e);
@@ -7723,7 +8181,10 @@ fn idle_redraw_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     if !idle_sequence_reached(e, sequence) {
         return;
     }
-    caravan_menu_update_game_hand_textures(e, this, u8::from(side == 0), 0);
+    e.call(
+        0x0074_d730,
+        &engine_core::args![this, u8::from(side == 0), 0u32],
+    );
     let manager = hand_manager(e, menu, side);
     let selected = e.mem.u32(menu + 0xe2c);
     let sequence = e
@@ -7745,9 +8206,16 @@ fn idle_redraw_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let size = array_size(e, menu + PLAYER_HAND);
     e.mem.set_u32(menu + 0xe2c, size.wrapping_sub(1));
     idle_check_hand_card(e, this);
-    let opponent_side = side == 1 && !caravan_menu_has_flag(e, this, CAF_TRACK_SETUP);
-    if opponent_side || (side == 0 && caravan_menu_has_flag(e, this, CAF_TRACK_SETUP)) {
-        caravan_menu_select_deck_card(e, this, 0);
+    let opponent_side = side == 1
+        && !e
+            .call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+            .bool();
+    if opponent_side
+        || (side == 0
+            && e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+                .bool())
+    {
+        e.call(0x0074_e480, &engine_core::args![this, 0u8]);
     }
 }
 
@@ -7839,7 +8307,10 @@ fn idle_discard_track(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     if idle_time_is_zero(e) {
         e.mem.set_u32(menu + 0xe38, 4);
         idle_next_column_down(e, menu, 0, &mut count);
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
         e.mem.set_u32(menu + SELECTION_DELAY, 0);
         play_sound(e, REMOVE_CARD_SOUND);
     }
@@ -7864,13 +8335,21 @@ fn idle_discard_track(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         );
     }
     e.set(this, CaravanMenu::eGameState, 0x15);
-    if caravan_menu_has_flag(e, this, CAF_AI) {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_AI])
+        .bool()
+    {
         idle_select_last_hand_card(e, this);
     }
     let track = e.mem.u32(menu + 0xe30);
-    caravan_menu_update_track_value(e, this, track);
-    caravan_menu_set_flag(e, this, CAF_DESTROY_TRACK, 0);
-    caravan_menu_set_flag(e, this, CAF_SELECT_TRACK, 0);
+    e.call(0x0074_ee70, &engine_core::args![this, track]);
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_DESTROY_TRACK, 0u8],
+    );
+    e.call(
+        0x0073_bab0,
+        &engine_core::args![this, CAF_SELECT_TRACK, 0u8],
+    );
 }
 
 /// Moves the selected track's rows from `first` up by one (rows 0 to 5):
@@ -7896,7 +8375,10 @@ fn idle_shift_rows(e: &mut Engine, this: Ptr<CaravanMenu>, first: i32) {
                 &args![card_track(menu, track, row as u32), slot],
             );
             let track = e.mem.u32(menu + 0xe30);
-            fn_0074e220(e, this, track, row as u32, index);
+            e.call(
+                0x0074_e220,
+                &engine_core::args![this, track, row as u32, index],
+            );
             index = index.wrapping_add(1);
         }
         row += 1;
@@ -7920,7 +8402,10 @@ fn idle_remove_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     if idle_time_is_zero(e) {
         e.mem.set_u32(menu + 0xe38, 4);
         idle_next_column_down(e, menu, u32::MAX, &mut count);
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
     }
     let first = e.mem.u32(menu + 0xe34);
     idle_update_track_rows(e, menu, first, ebp - 0x474);
@@ -7938,7 +8423,10 @@ fn idle_remove_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         reset_idle_time(e);
         return;
     }
-    if !caravan_menu_has_flag(e, this, CAF_JOKER) {
+    if !e
+        .call(0x0074_0f10, &engine_core::args![this, CAF_JOKER])
+        .bool()
+    {
         let first = e.mem.i32(menu + 0xe34);
         idle_shift_rows(e, this, first);
         let track = e.mem.u32(menu + 0xe30);
@@ -8002,7 +8490,10 @@ fn idle_restore_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         if count == 0 {
             skip = true;
         }
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 1);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 1u8],
+        );
     }
     if !skip {
         let first = e.mem.u32(menu + 0xe34);
@@ -8025,15 +8516,17 @@ fn idle_restore_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             reset_idle_time(e);
         } else {
             let track = e.mem.u32(menu + 0xe30);
-            caravan_menu_update_track_value(e, this, track);
-            if caravan_menu_has_flag(e, this, CAF_JOKER) {
+            e.call(0x0074_ee70, &engine_core::args![this, track]);
+            if e.call(0x0074_0f10, &engine_core::args![this, CAF_JOKER])
+                .bool()
+            {
                 e.set(this, CaravanMenu::eGameState, 0x13);
             } else {
                 e.set(this, CaravanMenu::eGameState, 0x15);
             }
         }
     }
-    caravan_menu_update_caravan_flags(e, this);
+    e.call(0x0074_9740, &engine_core::args![this]);
 }
 
 /// State 19: the next track with joker locations (from `iSelectedTrack`)
@@ -8041,7 +8534,7 @@ fn idle_restore_row(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
 /// without one state 0x15 and `CAF_JOKER` cleared.
 fn idle_next_joker(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
-    caravan_menu_set_flag(e, this, CAF_JOKER, 1);
+    e.call(0x0073_bab0, &engine_core::args![this, CAF_JOKER, 1u8]);
     while e.mem.i32(menu + 0xe30) < 6 {
         let track = e.mem.u32(menu + 0xe30);
         let locations = menu.wrapping_add(track << 4) + JOKER_LOCATIONS;
@@ -8053,7 +8546,7 @@ fn idle_next_joker(e: &mut Engine, this: Ptr<CaravanMenu>) {
     }
     if e.mem.i32(menu + 0xe30) >= 6 {
         e.set(this, CaravanMenu::eGameState, 0x15);
-        caravan_menu_set_flag(e, this, CAF_JOKER, 0);
+        e.call(0x0073_bab0, &engine_core::args![this, CAF_JOKER, 0u8]);
     } else {
         let track = e.mem.u32(menu + 0xe30);
         let locations = menu.wrapping_add(track << 4) + JOKER_LOCATIONS;
@@ -8197,7 +8690,9 @@ fn idle_deck_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
                 e.set(this, CaravanMenu::iPrevValue, current);
                 e.mem.set_u8(menu + BYTE_E85, 1);
                 let interface = e.global::<u32>(CARAVAN_INTERFACE);
-                let position = fn_00747d00(e, Ptr::new(interface));
+                let position = e
+                    .call(0x0074_7d00, &engine_core::args![Ptr::<()>::new(interface)])
+                    .i32();
                 e.set(this, CaravanMenu::iPrevXLocation, position);
             }
         }
@@ -8246,9 +8741,11 @@ fn idle_meter_drag(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let total = f64::from(e.get(this, CaravanMenu::iTotalCards));
     let step = e.call(FTOL, &args![x87_div(width, total)]).i32();
     let interface = e.global::<u32>(CARAVAN_INTERFACE);
-    fn_00747d00(e, Ptr::new(interface));
+    e.call(0x0074_7d00, &engine_core::args![Ptr::<()>::new(interface)]);
     let interface = e.global::<u32>(CARAVAN_INTERFACE);
-    let position = fn_00747d00(e, Ptr::new(interface));
+    let position = e
+        .call(0x0074_7d00, &engine_core::args![Ptr::<()>::new(interface)])
+        .i32();
     let mut moved = position.wrapping_sub(e.get(this, CaravanMenu::iPrevXLocation));
     moved = moved.wrapping_div(step.wrapping_neg());
     if moved != 0 {
@@ -8305,7 +8802,10 @@ fn idle_game_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
         return;
     }
     e.mem.set_u32(menu + SELECTION_DELAY, idle_time_bits(e));
-    if !caravan_menu_has_flag(e, this, CAF_SELECT_TRACK) {
+    if !e
+        .call(0x0074_0f10, &engine_core::args![this, CAF_SELECT_TRACK])
+        .bool()
+    {
         let magnitude = e
             .call(
                 FLOAT_MAGNITUDE_00408840,
@@ -8326,23 +8826,33 @@ fn idle_game_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
             e.mem.set_u32(menu + 0xe2c, size.wrapping_sub(1) as u32);
         }
         play_sound(e, SWITCH_CARD_SOUND);
-        caravan_menu_select_deck_card(e, this, 0);
-        let high = caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) && {
-            let selected = e.mem.u32(menu + 0xe2c);
-            card_b4(e, menu + PLAYER_HAND, selected) as i32 > 10
-        };
-        caravan_menu_set_flag(e, this, CAF_DISABLE_A, u8::from(high));
-        caravan_menu_update_tile_alpha(e, this, -1);
+        e.call(0x0074_e480, &engine_core::args![this, 0u8]);
+        let high = e
+            .call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+            .bool()
+            && {
+                let selected = e.mem.u32(menu + 0xe2c);
+                card_b4(e, menu + PLAYER_HAND, selected) as i32 > 10
+            };
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_A, u8::from(high)],
+        );
+        e.call(0x0074_9a40, &engine_core::args![this, -1i32]);
         return;
     }
-    if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+        .bool()
+    {
         return;
     }
     let x_step = idle_stick_step(e, input.x_bits);
     let y_step = idle_stick_step(e, input.y_bits);
-    if caravan_menu_has_flag(e, this, CAF_DESTROY_TRACK) {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_DESTROY_TRACK])
+        .bool()
+    {
         let track = e.mem.u32(menu + 0xe30);
-        caravan_menu_deselect_whole_track(e, this, track);
+        e.call(0x0074_ed40, &engine_core::args![this, track]);
         let track = e.mem.i32(menu + 0xe30).wrapping_add(x_step);
         e.mem.set_u32(menu + 0xe30, track as u32);
         let track = e.mem.i32(menu + 0xe30);
@@ -8350,9 +8860,9 @@ fn idle_game_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
         e.mem.set_u32(menu + 0xe30, clamped as u32);
         play_sound(e, TOGGLE_TRACK_SOUND);
         let track = e.mem.u32(menu + 0xe30);
-        caravan_menu_select_whole_track(e, this, track);
+        e.call(0x0074_ecb0, &engine_core::args![this, track]);
     } else {
-        caravan_menu_handle_track_selection(e, this, x_step, y_step);
+        e.call(0x0074_f360, &engine_core::args![this, x_step, y_step]);
     }
 }
 
@@ -8373,8 +8883,8 @@ fn idle_game_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
 /// byte `011d9184` the package is printed.
 fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let menu = this.addr();
-    caravan_menu_set_flag(e, this, CAF_AI, 1);
-    if caravan_menu_is_game_over(e, this) {
+    e.call(0x0073_bab0, &engine_core::args![this, CAF_AI, 1u8]);
+    if e.call(0x0075_2e20, &engine_core::args![this]).bool() {
         e.set(this, CaravanMenu::eGameState, 0x16);
         return;
     }
@@ -8384,19 +8894,24 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         e.mem.set_u32(menu + 0xe30, 0);
         e.mem.set_u32(menu + SELECTED_CARD, 0);
         e.mem.set_u32(menu + SELECTED_OBJECT, 0);
-        caravan_menu_select_deck_card(e, this, 0);
+        e.call(0x0074_e480, &engine_core::args![this, 0u8]);
         let toggled = u8::from(e.mem.u8(menu + BYTE_E86) == 0);
         e.mem.set_u8(menu + BYTE_E86, toggled);
         e.set(this, CaravanMenu::eGameState, 0);
-        caravan_menu_set_flag(e, this, CAF_DISABLE_ALLCONTROLS, 0);
+        e.call(
+            0x0073_bab0,
+            &engine_core::args![this, CAF_DISABLE_ALLCONTROLS, 0u8],
+        );
         idle_refresh(e, this);
-        caravan_menu_set_flag(e, this, CAF_AI, 0);
+        e.call(0x0073_bab0, &engine_core::args![this, CAF_AI, 0u8]);
         return;
     }
     e.mem.set_u8(menu + BYTE_E86, 0);
     let package = ebp - 0x31c;
     fn_0074fdc0(e, this, package);
-    if caravan_menu_has_flag(e, this, CAF_TRACK_SETUP) {
+    if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
+        .bool()
+    {
         if array_size(e, package) == 6 {
             let card = e.call(WORD_AT_0X14, &args![package]).u32();
             e.mem.set_u32(menu + 0xe2c, card);
@@ -8417,7 +8932,7 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             let remaining = array_size(e, menu + NPC_DECK);
             let next = e.call(RANDOM_RANGE, &args![0u32, remaining]).u32();
             e.mem.set_u32(menu + NEXT_NPC_CARD, next);
-            fn_0074d190(e, this, 0);
+            e.call(0x0074_d190, &engine_core::args![this, 0u8]);
             e.mem.set_u8(menu + BYTE_E86, 1);
             e.set(this, CaravanMenu::eGameState, 0xc);
         } else {
@@ -8441,7 +8956,10 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             e.call(SET_WORD_AT_0XC, &args![package, track as u32]);
             e.call(SET_WORD_AT_0X10, &args![package, 0u32]);
             if e.global::<u8>(CREATE_BYTE) != 0 {
-                caravan_ai_package_print_what_is_he_thinking(e, Ptr::new(package), menu + NPC_HAND);
+                e.call(
+                    0x0073_b730,
+                    &engine_core::args![Ptr::<()>::new(package), menu + NPC_HAND],
+                );
             }
             let selected = e.mem.u32(menu + 0xe2c);
             let placed = array_element(e, menu + NPC_HAND, selected);
@@ -8473,7 +8991,7 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             let next = e.mem.u32(menu + NEXT_NPC_CARD);
             e.call(ARRAY_REMOVE_AT, &args![menu + NPC_DECK, next, 1u32]);
             idle_draw_next_npc_card(e, menu);
-            fn_0074d190(e, this, 0);
+            e.call(0x0074_d190, &engine_core::args![this, 0u8]);
         } else {
             let card = e.call(WORD_AT_0X14, &args![package]).u32();
             e.mem.set_u32(menu + 0xe2c, card);
@@ -8482,7 +9000,7 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             e.mem.set_u32(ebp - 0x338, discarded);
             let selected = e.mem.u32(menu + 0xe2c);
             e.call(ARRAY_REMOVE_AT, &args![menu + NPC_HAND, selected, 1u32]);
-            fn_0074d190(e, this, 0);
+            e.call(0x0074_d190, &engine_core::args![this, 0u8]);
         }
         e.set(this, CaravanMenu::eGameState, 0xe);
         return;
@@ -8507,7 +9025,10 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         e.call(ARRAY_REMOVE_AT, &args![menu + NPC_HAND, selected, 1u32]);
         e.call(ARRAY_APPEND, &args![menu + NPC_HAND, ebp - 0x340]);
         if e.global::<u8>(CREATE_BYTE) != 0 {
-            caravan_ai_package_print_what_is_he_thinking(e, Ptr::new(package), menu + NPC_HAND);
+            e.call(
+                0x0073_b730,
+                &engine_core::args![Ptr::<()>::new(package), menu + NPC_HAND],
+            );
         }
         let next = e.mem.u32(menu + NEXT_NPC_CARD);
         e.call(ARRAY_REMOVE_AT, &args![menu + NPC_DECK, next, 1u32]);
@@ -8518,7 +9039,7 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             ARRAY_APPEND,
             &args![card_track(menu, track, row), ebp - 0x33c],
         );
-        fn_0074d190(e, this, 0);
+        e.call(0x0074_d190, &engine_core::args![this, 0u8]);
     } else {
         let blocks = [ebp - 0x354, ebp - 0x360, ebp - 0x36c, ebp - 0x378];
         for (name, block) in NPC_DECK_OBJECTS.into_iter().zip(blocks) {
@@ -8537,7 +9058,10 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let selected = e.mem.u32(menu + 0xe2c);
         e.call(ARRAY_REMOVE_AT, &args![menu + NPC_HAND, selected, 1u32]);
         if e.global::<u8>(CREATE_BYTE) != 0 {
-            caravan_ai_package_print_what_is_he_thinking(e, Ptr::new(package), menu + NPC_HAND);
+            e.call(
+                0x0073_b730,
+                &engine_core::args![Ptr::<()>::new(package), menu + NPC_HAND],
+            );
         }
         let track = e.mem.u32(menu + 0xe30);
         let row = e.mem.u32(menu + 0xe34);

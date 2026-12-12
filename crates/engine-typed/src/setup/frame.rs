@@ -22,12 +22,10 @@ const TEXTURE_MANAGER: u32 = 0x011f_91a8;
 /// The manager's target creation (`00b6e110`), the target's note (`008731d0`) and its global
 /// (`011f9438`).
 const CREATE_TARGET: u32 = 0x00b6_e110;
-const NOTE_TARGET: u32 = 0x0087_31d0;
 const CURRENT_TARGET: u32 = 0x011f_9438;
 /// The ratio's scale (`double`, `01082d20`), its clamp (`008731a0`), the colour's constructor
 /// (`00414430`), the camera root (`011deb7c`) and the colour set (`00712e60`).
 const RATIO_SCALE: u32 = 0x0108_2d20;
-const RATIO_CLAMP: u32 = 0x0087_31a0;
 const COLOR_CTOR: u32 = 0x0041_4430;
 const CAMERA_ROOT: u32 = 0x011d_eb7c;
 /// The group calls: the target's group (`00b6b260`), make a group current (`00b6b8d0`), the default
@@ -74,7 +72,11 @@ fn ratio(e: &mut Engine, size: u32, target: u32) -> f32 {
     let ratio = (f64::from(size) * scale) / f64::from(target);
     #[allow(clippy::cast_possible_truncation)] // the exe's `FSTP dword`
     {
-        e.call(RATIO_CLAMP, &args![ratio, 1.0f32]).f64() as f32
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0087_31a0,
+            crate::main_unit::main_p2::fn_008731a0(e, ratio, 1.0f32)
+        ) as f32
     }
 }
 
@@ -102,7 +104,11 @@ pub fn frame_target(
                     &args![factory, renderer, 4u32, 0u32, 0u32, 0u32],
                 )
                 .u32();
-            e.call(NOTE_TARGET, &args![created]);
+            typed_call!(
+                crate::main_unit::FAMILY,
+                0x0087_31d0,
+                crate::main_unit::main_p2::fn_008731d0(e, crate::word_as(created))
+            );
             e.set_global(CURRENT_TARGET, created);
             let width = typed_call!(
                 scene::FAMILY,

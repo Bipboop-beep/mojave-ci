@@ -23,21 +23,9 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 /// `.?AV?$BSSimpleArray@UFollowerDist@@$0EAA@@` (read at the word before the vtable: its
 /// complete object locator, then the type descriptor).
 const FOLLOWER_DIST_ARRAY_VTABLE: u32 = 0x0104_f3e8;
-/// `008454f0` (unnamed in the engine map): `thiscall`, `this` plus one stack word (`RET 4`). When
-/// the buffer pointer (+4) is set it runs the instance's element destroy step; with the word
-/// non-zero it then calls the array's virtual slot +8 on the buffer and clears the buffer pointer
-/// and the reserved size (+0xc); finally it clears the size (+8).
-const ARRAY_RELEASE: u32 = 0x0084_54f0;
 
-/// `00403e20` (`thiscall` on a setting): the address of its value (+4), or of a zeroed scratch
-/// `float` without a setting.
-const SETTING_VALUE: u32 = 0x0040_3e20;
-/// `00406ce0` (`cdecl`, one `float`, result in ST0; no Xbox PDB name).
-const FIRST_SKILL_STEP: u32 = 0x0040_6ce0;
 /// `004e4450` (`cdecl`, one `float`, result in ST0; no Xbox PDB name).
 const SECOND_SKILL_STEP: u32 = 0x004e_4450;
-/// `0047f060` (`cdecl`, the actor value; returns a `bool` in AL; no Xbox PDB name).
-const ACCEPTS_ACTOR_VALUE: u32 = 0x0047_f060;
 /// `00643bf0` (`cdecl`: actor value, `int*`, `float*`; unit `(unplaced)/run_00642860`): a word
 /// from the table at `0119b144` and the value of the setting from the table at `0119b17c`, by
 /// actor value.
@@ -48,11 +36,6 @@ const GET_CLAMPED_ACTOR_FLOAT_VALUE: u32 = 0x0066_ef50;
 /// `ActorValue::ClampActorValue` (`0066f190`, engine map; `cdecl`: actor value, `float`; result
 /// in ST0).
 const CLAMP_ACTOR_VALUE: u32 = 0x0066_f190;
-/// `Actor::GetClass` (`00884350`, engine map; `thiscall`, no stack words).
-const ACTOR_GET_CLASS: u32 = 0x0088_4350;
-/// `005a5f40` (`thiscall` on the class, one word: the actor value; returns a `bool` in AL; no
-/// Xbox PDB name).
-const CLASS_ACCEPTS_ACTOR_VALUE: u32 = 0x005a_5f40;
 /// Settings by the names their static initializers give them:
 /// `fFollowSlowdownZoneWidth`, `fFollowStopZoneMinMult`, `fFollowWalkZoneMult`,
 /// `fFollowMatchSpeedZoneWidth`, `fFollowSpaceBetweenFollowers` and
@@ -63,16 +46,16 @@ const SETTING_FOLLOW_WALK_ZONE_MULT: u32 = 0x011c_e00c;
 const SETTING_FOLLOW_MATCH_SPEED_ZONE_WIDTH: u32 = 0x011c_d85c;
 const SETTING_FOLLOW_SPACE_BETWEEN_FOLLOWERS: u32 = 0x011c_d65c;
 const SETTING_DISTANCE_RADIUS_MIN_LOCATION: u32 = 0x011c_de98;
-/// `00404010` (`cdecl`, two `float`s, result in ST0; no Xbox PDB name).
-const FLOAT_MAX: u32 = 0x0040_4010;
 /// The `double` 0.5 at `01011588`.
 const HALF_DOUBLE: u32 = 0x0101_1588;
-/// `00558dd0` (`thiscall`, one word): the address of a `BSSimpleArray` element by index.
-const ARRAY_ELEMENT: u32 = 0x0055_8dd0;
 
 /// The address of a setting's value (`00403e20`).
 fn setting(e: &mut Engine, setting: u32) -> u32 {
-    e.call(SETTING_VALUE, &args![setting]).u32()
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(setting))
+    )
 }
 
 /// `FLD dword [address]`.
@@ -81,18 +64,16 @@ fn load(e: &Engine, address: u32) -> f64 {
 }
 
 // Typed from 006442e0
-/// Destructor of the `BSSimpleArray` instance with RTTI name
-/// `.?AV?$BSSimpleArray@UFollowerDist@@$0EAA@@` (`thiscall`): stores the instance's vtable at
-/// `this`, then calls `008454f0(this, 1)`.
 pub fn fn_006442e0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), FOLLOWER_DIST_ARRAY_VTABLE);
-    e.call(ARRAY_RELEASE, &args![this, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
+    );
 }
 
 // Typed from 00643c20
-/// `AiFormulas::CalculateDerivedSkillValue` (Xbox PDB, matched by the engine map; `cdecl`, result
-/// in ST0): `base + 00406ce0(first * s[11cdb30]) + 004e4450(second * s[11cdd84])`, each sum stored
-/// as a `float` (`s[..]` is the value of the setting at that address).
 pub fn ai_formulas_calculate_derived_skill_value(
     e: &mut Engine,
     base: f32,
@@ -105,7 +86,11 @@ pub fn ai_formulas_calculate_derived_skill_value(
         x87_load32(first.to_bits()),
         x87_m32(e.mem.u32(scale)),
     ));
-    let step = e.call(FIRST_SKILL_STEP, &args![x87_quiet_bits(term)]).f64();
+    let step = f64::from(typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6ce0,
+        crate::crt::game_wrappers::floor_float(e, crate::word_as(x87_quiet_bits(term)))
+    ));
     total = x87_store32(x87_add(step, x87_m32(total)));
     let scale = setting(e, 0x011c_dd84);
     let term = x87_store32(x87_mul(
@@ -120,21 +105,16 @@ pub fn ai_formulas_calculate_derived_skill_value(
 }
 
 // Typed from 00643c90
-/// `AiFormulas::AVDeriveSkill` (Xbox PDB, matched by the engine map; `cdecl`, result in ST0): 0
-/// unless `0047f060` accepts the actor value. Otherwise the actor value's entry (`00643bf0`: a
-/// word, initially -1, and a base `float`); when the word is not -1 it is read as an actor value
-/// and the result is [`ai_formulas_calculate_derived_skill_value`] of the base, that value and
-/// actor value 0xB, read clamped (`0066ef50`) or, with `use_virtual` set, as the owner's vtable
-/// +0x04 plus +0x18 values clamped by `ActorValue::ClampActorValue`; then the setting at
-/// `011ccf5c` is added when the owner's vtable +0x24 object answers its +0xF0 and +0x100 slots and
-/// its class (`Actor::GetClass`, engine map) answers `005a5f40(index)`. Slot meanings are not
-/// confirmed; they are described by offset.
 pub fn ai_formulas_av_derive_skill(e: &mut Engine, owner: u32, index: u32, use_virtual: u8) -> f32 {
     e.with_stack(8, |e, locals| {
         let entry_word = locals.addr();
         let result = locals.addr() + 4;
         e.mem.set_u32(result, x87_store32(0.0));
-        if !e.call(ACCEPTS_ACTOR_VALUE, &args![index]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_f060,
+            crate::forms::ai_form::is_skill(e, crate::word_as(index))
+        ) {
             return f32::from_bits(e.mem.u32(result));
         }
         e.mem.set_u32(entry_word, 0xffff_ffff);
@@ -172,12 +152,26 @@ pub fn ai_formulas_av_derive_skill(e: &mut Engine, owner: u32, index: u32, use_v
         if object != 0
             && e.vcall(object, 0xf0, &args![]).bool()
             && e.vcall(object, 0x100, &args![]).bool()
-            && e.call(ACTOR_GET_CLASS, &args![object]).u32() != 0
+            && typed_call!(
+                crate::ai::FAMILY,
+                0x0088_4350,
+                crate::ai::actor_core_packages::class(e, crate::word_as(object))
+            ) != 0
         {
-            let class = e.call(ACTOR_GET_CLASS, &args![object]).u32();
-            if e.call(CLASS_ACCEPTS_ACTOR_VALUE, &args![class, index])
-                .bool()
-            {
+            let class = typed_call!(
+                crate::ai::FAMILY,
+                0x0088_4350,
+                crate::ai::actor_core_packages::class(e, crate::word_as(object))
+            );
+            if typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_5f40,
+                crate::scripts::conditions_p2b::fn_005a5f40(
+                    e,
+                    crate::word_as(class),
+                    crate::word_as(index)
+                )
+            ) {
                 let bonus = setting(e, 0x011c_cf5c);
                 let sum = x87_add(x87_load32(e.mem.u32(result)), x87_m32(e.mem.u32(bonus)));
                 e.mem.set_u32(result, x87_store32(sum));
@@ -211,9 +205,6 @@ fn scaled_value_7(e: &mut Engine, owner: u32, add: u32, scale: u32) -> u32 {
 }
 
 // Typed from 00643e40
-/// Actor value derivation callback (`cdecl`: owner, actor value; result in ST0; no Xbox PDB
-/// name): for actor value 0x13 `(clamped value 7 + s[11cdf78]) * s[11cdf44]`, for 0x14
-/// `(clamped value 7 + s[11cde50]) * s[11cdce8]`, else 0.
 pub fn fn_00643e40(e: &mut Engine, owner: u32, index: u32) -> f32 {
     let result = match index {
         0x13 => scaled_value_7(e, owner, 0x011c_df78, 0x011c_df44),
@@ -224,8 +215,6 @@ pub fn fn_00643e40(e: &mut Engine, owner: u32, index: u32) -> f32 {
 }
 
 // Typed from 00643ed0
-/// Actor value derivation callback (`cdecl`: owner, actor value; result in ST0; no Xbox PDB
-/// name): for actor value 0x38 `s[11cd3a8] + owner vtable +0x0C(0x2D) * s[11cdaac]`, else 0.
 pub fn fn_00643ed0(e: &mut Engine, owner: u32, index: u32) -> f32 {
     let mut result = x87_store32(0.0);
     if index == 0x38 {
@@ -239,9 +228,6 @@ pub fn fn_00643ed0(e: &mut Engine, owner: u32, index: u32) -> f32 {
 }
 
 // Typed from 00643f20
-/// Unnamed in the engine map (cdecl, one `float`): `00404010` of
-/// `radius * fFollowStopZoneMinMult` and `radius - fFollowSlowdownZoneWidth` (each stored as a
-/// `float` and pushed; the difference is computed first), its `ST0` passed on.
 pub fn fn_00643f20(e: &mut Engine, radius: f32) -> f64 {
     let width = setting(e, SETTING_FOLLOW_SLOWDOWN_ZONE_WIDTH);
     let difference = x87_store32(x87_sub(
@@ -253,12 +239,14 @@ pub fn fn_00643f20(e: &mut Engine, radius: f32) -> f64 {
         x87_load32(radius.to_bits()),
         x87_m32(e.mem.u32(multiplier)),
     ));
-    e.call(FLOAT_MAX, &args![product, difference]).f64()
+    f64::from(typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4010,
+        crate::draw_f::helpers::float_max(e, crate::word_as(product), crate::word_as(difference))
+    ))
 }
 
 // Typed from 00643f70
-/// `AiFormulas::GetFollowRadiusWalk` (engine map), cdecl: `radius * fFollowWalkZoneMult`, rounded
-/// to a `float`.
 pub fn ai_formulas_get_follow_radius_walk(e: &mut Engine, radius: f32) -> f32 {
     let multiplier = setting(e, SETTING_FOLLOW_WALK_ZONE_MULT);
     let product = x87_mul(x87_load32(radius.to_bits()), x87_m32(e.mem.u32(multiplier)));
@@ -272,8 +260,6 @@ pub fn fn_00643f90(_e: &mut Engine, radius: f32) -> f64 {
 }
 
 // Typed from 00643fa0
-/// Unnamed in the engine map (cdecl): `fFollowMatchSpeedZoneWidth * 0.5 (the double at
-/// 01011588) + radius`, rounded to a `float`.
 pub fn fn_00643fa0(e: &mut Engine, radius: f32) -> f32 {
     let width = setting(e, SETTING_FOLLOW_MATCH_SPEED_ZONE_WIDTH);
     let half = f64::from_bits(e.mem.u64(HALF_DOUBLE));
@@ -283,8 +269,6 @@ pub fn fn_00643fa0(e: &mut Engine, radius: f32) -> f32 {
 }
 
 // Typed from 00643fd0
-/// `AiFormulas::GetFollowRadiusMatchSpeed` (engine map), cdecl: `radius +
-/// fFollowMatchSpeedZoneWidth`, rounded to a `float`.
 pub fn ai_formulas_get_follow_radius_match_speed(e: &mut Engine, radius: f32) -> f32 {
     let width = setting(e, SETTING_FOLLOW_MATCH_SPEED_ZONE_WIDTH);
     let sum = x87_add(x87_load32(radius.to_bits()), x87_m32(e.mem.u32(width)));
@@ -299,8 +283,20 @@ fn for_each_follower(e: &mut Engine, list: u32, mut each: impl FnMut(&mut Engine
     while node != 0 {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let actor = e.mem.u32(item);
-        let package = e.call(0x0093_44a0, &args![actor]).u32();
-        if package != 0 && e.call(0x0041_ca90, &args![package]).u32() == 1 {
+        let package = typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0093_44a0,
+            crate::ai_queries::queries::current_package(e, crate::word_as(actor))
+        );
+        if package != 0
+            && engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai_queries::FAMILY,
+                0x0041_ca90,
+                crate::ai_queries::queries::package_type(e, crate::word_as(package))
+            ))
+            .u32()
+                == 1
+        {
             each(e, actor, package);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -330,7 +326,12 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
     let mut answer = 0u32;
     let list = if leader != 0 {
         let process = e.call(0x005d_43c0, &args![leader]).u32();
-        e.call(0x0042_2700, &args![process]).u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0042_2700,
+            crate::dispatch::extra::followers(e, crate::word_as(process))
+        )
+        .addr()
     } else {
         0
     };
@@ -349,7 +350,16 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
         typed_call!(FAMILY, 0x0064_42b0, fn_006442b0(e, array, count));
         let mut index = 0u32;
         for_each_follower(e, list, |e, follower, package| {
-            let element = e.call(ARRAY_ELEMENT, &args![array, index]).u32();
+            let element = typed_call!(
+                crate::pathing::FAMILY,
+                0x0055_8dd0,
+                crate::pathing::navmesh::triangle_at(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(index)
+                )
+            )
+            .addr();
             e.mem.set_u32(element, follower);
             let follower_position = e.vcall(follower, 0x1f4, &args![]).u32();
             let leader_position = e.vcall(leader, 0x1f4, &args![]).u32();
@@ -360,7 +370,11 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
                         &args![leader_position, temporary, follower_position],
                     )
                     .u32();
-                e.call(0x004a_7290, &args![difference]).f64()
+                f64::from(typed_call!(
+                    crate::pathing::FAMILY,
+                    0x004a_7290,
+                    crate::pathing::point::length_squared(e, crate::word_as(difference))
+                ))
             });
             e.mem.set_u32(element + 4, x87_store32(distance));
             let minimum = e
@@ -368,9 +382,22 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
                 .u32();
             let minimum = e.mem.u32(minimum) as i32;
             e.mem.set_u32(element + 8, x87_store32(f64::from(minimum)));
-            let own = e.call(0x008b_e1b0, &args![follower]).f64();
+            let own = f64::from(typed_call!(
+                crate::ai::FAMILY,
+                0x008b_e1b0,
+                crate::ai::actor_p6b::radius(e, crate::word_as(follower))
+            ));
             e.mem.set_u32(element + 0xc, x87_store32(own));
-            let radius = e.call(0x0067_87e0, &args![package, actor, 0u32]).f64();
+            let radius = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0067_87e0,
+                crate::forms::package_place::radius_actor_to_ref_target(
+                    e,
+                    crate::word_as(package),
+                    crate::word_as(actor),
+                    0u8
+                )
+            ));
             e.mem.set_u32(element + 8, x87_store32(radius));
             index += 1;
         });
@@ -378,9 +405,27 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
         let mut sum = 0u32;
         let mut index = 0u32;
         while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array)) {
-            let element = e.call(ARRAY_ELEMENT, &args![array, index]).u32();
+            let element = typed_call!(
+                crate::pathing::FAMILY,
+                0x0055_8dd0,
+                crate::pathing::navmesh::triangle_at(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(index)
+                )
+            )
+            .addr();
             if index > 0 {
-                let previous = e.call(ARRAY_ELEMENT, &args![array, index - 1]).u32();
+                let previous = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0055_8dd0,
+                    crate::pathing::navmesh::triangle_at(
+                        e,
+                        crate::word_as(array),
+                        crate::word_as(index - 1)
+                    )
+                )
+                .addr();
                 let pair = x87_add(load(e, previous + 0xc), x87_m32(e.mem.u32(element + 0xc)));
                 let spacing = setting(e, SETTING_FOLLOW_SPACE_BETWEEN_FOLLOWERS);
                 let total = x87_add(load(e, spacing), pair);
@@ -388,10 +433,36 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
             }
             let radius = x87_quiet_bits(e.mem.u32(element + 8));
             let running = x87_quiet_bits(sum);
-            sum = x87_store32(e.call(FLOAT_MAX, &args![running, radius]).f64());
-            let element = e.call(ARRAY_ELEMENT, &args![array, index]).u32();
+            sum = x87_store32(f64::from(typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_4010,
+                crate::draw_f::helpers::float_max(
+                    e,
+                    crate::word_as(running),
+                    crate::word_as(radius)
+                )
+            )));
+            let element = typed_call!(
+                crate::pathing::FAMILY,
+                0x0055_8dd0,
+                crate::pathing::navmesh::triangle_at(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(index)
+                )
+            )
+            .addr();
             if e.mem.u32(element) == actor {
-                let element = e.call(ARRAY_ELEMENT, &args![array, index]).u32();
+                let element = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0055_8dd0,
+                    crate::pathing::navmesh::triangle_at(
+                        e,
+                        crate::word_as(array),
+                        crate::word_as(index)
+                    )
+                )
+                .addr();
                 answer = x87_store32(x87_sub(x87_load32(sum), x87_m32(e.mem.u32(element + 8))));
                 break;
             }
@@ -403,8 +474,6 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
 }
 
 // Typed from 006442b0
-/// Constructor of the `BSSimpleArray<FollowerDist>` instance (`RET 4`): its vtable
-/// (`0104f3e8`), then `00644400` with `count` twice. Returns `this`.
 pub fn fn_006442b0(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
     e.mem.set_u32(this.addr(), FOLLOWER_DIST_ARRAY_VTABLE);
     e.call(0x0064_4400, &args![this, count, count]);
@@ -412,9 +481,6 @@ pub fn fn_006442b0(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
 }
 
 // Typed from 00644300
-/// Unnamed in the engine map: the sort comparator (cdecl, two element addresses)
-/// [`fn_00644350`] gives: 1 when `first` goes before `second`, -1 when `second` goes before
-/// `first`, else 0.
 pub fn fn_00644300(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
     if typed_call!(FAMILY, 0x0064_4350, fn_00644350(e, first, second)) {
         1
@@ -426,9 +492,6 @@ pub fn fn_00644300(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
 }
 
 // Typed from 00644350
-/// Unnamed in the engine map (`RET 4`), on two `FollowerDist` elements: with equal +0x8
-/// (`FUCOMPP`), whether `other`'s +0x4 is below this one's; otherwise (NaN included) whether
-/// `other`'s +0x8 is below this one's (`FCOMPP`; false on NaN).
 pub fn fn_00644350(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let mine = load(e, this.addr() + 8);
     let theirs = load(e, other.addr() + 8);
@@ -440,12 +503,14 @@ pub fn fn_00644350(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 }
 
 // Typed from 006443d0
-/// `BSSimpleArray<FollowerDist,1024>` scalar deleting destructor (engine map): [`fn_006442e0`],
-/// then frees `this` (`00401030`) when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_006443d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0064_42e0, fn_006442e0(e, this));
     if flags & 1 != 0 {
-        e.call(0x0040_1030, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }

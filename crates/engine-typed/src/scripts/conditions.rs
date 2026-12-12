@@ -34,10 +34,6 @@ const TES: u32 = 0x011d_ea10;
 const CALENDAR: u32 = 0x011d_e7b8;
 /// The save/load global data object `GetSecondsPassed` falls back on.
 const SECONDS_PASSED_SOURCE: u32 = 0x011f_6394;
-/// `_ftol2_sse`: truncates the `f64` argument to an integer.
-const FTOL: u32 = 0x00ec_62c0;
-/// `operator delete`.
-const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 /// Value of virtual `IsActor` (vtable `+0x100`).
 const VSLOT_IS_ACTOR: u32 = 0x100;
@@ -56,23 +52,10 @@ const DOUBLE_ONE: u32 = 0x0101_2070;
 const WEATHER_RAIN_FROM: u32 = 0x0102_31e0;
 const WEATHER_RAIN_TO: u32 = 0x0101_7d00;
 
-/// `TESForm::cFormType` (byte at `+0x04`) of the form in ECX.
-const FORM_GET_TYPE: u32 = 0x0040_1170;
-/// `TESObjectREFR::HasContainer`: non-zero when the reference's base form holds items.
-const REF_HAS_CONTAINER: u32 = 0x0055_d310;
-/// `BGSListForm`'s list: returns `this + 0x18`.
-const FORM_LIST_GET_LIST: u32 = 0x0050_0940;
-
-/// `[this + 0x20]` of a reference: its base form.
-const ACTOR_GET_BASE_FORM: u32 = 0x0041_81e0;
-/// `ActorValue::GetActorValueScriptName`.
-const ACTOR_VALUE_SCRIPT_NAME: u32 = 0x0066_eac0;
 /// `TESObjectREFR::GetDistanceFromReference`: `this` and (other, flag, flag).
 const REF_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 /// `[this + 0x3c]` as a `float` (the reference's own scale).
 const REF_GET_OWN_SCALE: u32 = 0x0059_8040;
-/// `TESObjectREFR::GetScale`: the reference's scale with its base.
-const REF_GET_SCALE: u32 = 0x0056_7400;
 /// `TESObjectREFR::GetLock`: the reference's lock, or null.
 const REF_GET_LOCK: u32 = 0x0056_9160;
 /// `InventoryChanges::GetInventoryChanges`, one reference argument.
@@ -104,8 +87,6 @@ const FORM_TYPE_REFERENCE_EXTRA: u32 = 0x69;
 const FORM_TYPE_ACTOR_FIRST: u32 = 0x3b;
 const FORM_TYPE_ACTOR_LAST: u32 = 0x3c;
 
-/// `[this + 0x40]` of a reference: its parent cell.
-const REF_GET_PARENT_CELL: u32 = 0x008d_6f30;
 /// `TESObjectREFR::GetWorldSpace`.
 const REF_GET_WORLDSPACE: u32 = 0x0057_5d70;
 /// `this + 0x44`: the reference's `ExtraDataList`.
@@ -114,8 +95,6 @@ const REF_GET_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const EXTRA_DATA_LIST_GET_REFERENCE_POINTER: u32 = 0x0041_c8d0;
 /// `TESObjectREFR::GetInventoryItem`: `this` and (base form, item id).
 const REF_GET_INVENTORY_ITEM: u32 = 0x0057_6260;
-/// `TESObjectREFR::GetScriptVariables`.
-const REF_GET_SCRIPT_VARIABLES: u32 = 0x0056_73e0;
 /// `ItemChange::GetScriptLocals`.
 const ITEM_CHANGE_GET_SCRIPT_LOCALS: u32 = 0x004b_dea0;
 /// Destructor with a delete flag: `this` the `ItemChange`, flag 1.
@@ -125,12 +104,6 @@ const SCRIPT_LOCALS_GET_VARIABLE: u32 = 0x005a_9140;
 /// True when the singly linked list starting at `this` holds the item whose address is the argument.
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 
-/// `Sky::GetInstance`.
-const SKY_GET_INSTANCE: u32 = 0x0046_dd00;
-/// `Sky::pCurrentWeather` (`+0x10`).
-const SKY_GET_CURRENT_WEATHER: u32 = 0x0044_edb0;
-/// `Sky::pLastWeather` (`+0x14`).
-const SKY_GET_LAST_WEATHER: u32 = 0x0082_5c00;
 /// `Sky::fCurrentWeatherPct` (`+0xf4`), returned as a `float` in ST0.
 const SKY_GET_WEATHER_PERCENT: u32 = 0x0064_47d0;
 /// `TESWeather`: true when flag `4` of the byte at `+0xeb` is set.
@@ -162,33 +135,21 @@ const VSLOT_FORM_GET_NAME: u32 = 0x130;
 /// Virtual `+0x68` of the component at `+0x30` of an `NPC_` / `CREA` base form: its voice type.
 const VSLOT_BASE_COMPONENT_VOICE_TYPE: u32 = 0x68;
 
-/// `Actor::GetShouldAttackActor`: `this` the actor and (target, 0, out struct, 0), byte result.
-const ACTOR_GET_SHOULD_ATTACK_ACTOR: u32 = 0x008b_06d0;
-/// Byte at `+0x104` of the target.
-const TARGET_GET_FLAG: u32 = 0x0049_3bb0;
 /// The attack test of the combat manager: `this` the manager and (actor, target), byte result.
 const COMBAT_MANAGER_CHECK: u32 = 0x0099_2640;
 const COMBAT_MANAGER: u32 = 0x011f_1958;
 /// `TESActorBaseData::GetFactionRank` on `base + 0x30`: (faction, is the player), -1 when not a
 /// member.
 const ACTOR_BASE_DATA_GET_FACTION_RANK: u32 = 0x0047_d680;
-/// The entry of a string table that `GetAlarmed` compares with "Alarm", or null.
-const ACTOR_GET_PROCEDURE_NAME: u32 = 0x0088_b7f0;
 /// `_stricmp` and `_strnicmp`.
 const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const STRING_COMPARE_N_NO_CASE: u32 = 0x00ec_7ec0;
 /// Number of characters of a cell's name to compare.
 const CELL_GET_NAME_LENGTH: u32 = 0x0047_4cb0;
-/// `TESQuest` accessors: running test, current stage, stage-done test (with a byte argument),
-/// and `this + 0x3c`: the address of a quest's flag byte.
-const QUEST_IS_RUNNING: u32 = 0x0045_5620;
 const QUEST_GET_CURRENT_STAGE: u32 = 0x0060_d700;
 const QUEST_IS_STAGE_DONE: u32 = 0x0060_d600;
-const QUEST_GET_FLAGS_ADDRESS: u32 = 0x005a_8080;
 /// `NPC_` accessors: the race, the class and the sex.
 const NPC_GET_RACE: u32 = 0x004a_c110;
-const NPC_GET_CLASS: u32 = 0x0050_2430;
-const NPC_GET_SEX: u32 = 0x005f_0cc0;
 /// `[this + 0x94]`: the voice type of a voice-source form.
 const FORM_GET_VOICE_TYPE: u32 = 0x0091_85e0;
 
@@ -203,13 +164,13 @@ const VOICE_TYPE_CACHE_REFERENCE: u32 = 0x011c_ab18;
 // ---- Shared helpers --------------------------------------------------------------------
 
 /// The byte at `TLS + 0x268`: whether the debug lines print.
-fn trace_enabled(e: &mut Engine) -> bool {
+pub(super) fn trace_enabled(e: &mut Engine) -> bool {
     let tls = e.tls();
     e.mem.u8(tls + TLS_TRACE_FLAG) != 0
 }
 
 /// The debug line `format(*result)`.
-fn trace_result(e: &mut Engine, format: u32, result: Ptr) {
+pub(super) fn trace_result(e: &mut Engine, format: u32, result: Ptr) {
     let value = e.mem.f64(result.addr());
     e.call(DEBUG_PRINT, &args![format, value]);
 }
@@ -220,12 +181,12 @@ fn trace_labeled_result(e: &mut Engine, format: u32, label: u32, result: Ptr) {
     e.call(DEBUG_PRINT, &args![format, label, value]);
 }
 
-fn set_result(e: &mut Engine, result: Ptr, value: f64) {
+pub(super) fn set_result(e: &mut Engine, result: Ptr, value: f64) {
     e.mem.set_f64(result.addr(), value);
 }
 
 /// `ref` when it is non-null and virtual `IsActor` says so, else null.
-fn actor_of(e: &mut Engine, reference: Ptr) -> Ptr {
+pub(super) fn actor_of(e: &mut Engine, reference: Ptr) -> Ptr {
     if !reference.is_null() && e.vcall(reference.addr(), VSLOT_IS_ACTOR, &args![]).bool() {
         reference
     } else {
@@ -241,7 +202,12 @@ fn npc_base_form_of(e: &mut Engine, reference: Ptr) -> Ptr {
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
         .into_ret()
         .ptr::<()>();
-    if e.call(FORM_GET_TYPE, &args![base]).u32() == FORM_TYPE_NPC {
+    if u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+    )) == FORM_TYPE_NPC
+    {
         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
             .into_ret()
             .ptr()
@@ -252,7 +218,13 @@ fn npc_base_form_of(e: &mut Engine, reference: Ptr) -> Ptr {
 
 /// `form` when it is non-null and has the given `TESForm::cFormType`, else null.
 fn form_of_type(e: &mut Engine, form: Ptr, form_type: u32) -> Ptr {
-    if !form.is_null() && e.call(FORM_GET_TYPE, &args![form]).u32() == form_type {
+    if !form.is_null()
+        && u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) == form_type
+    {
         form
     } else {
         Ptr::NULL
@@ -264,7 +236,11 @@ fn placed_reference_of(e: &mut Engine, form: Ptr) -> Ptr {
     if form.is_null() {
         return Ptr::NULL;
     }
-    let form_type = e.call(FORM_GET_TYPE, &args![form]).u32();
+    let form_type = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ));
     if (FORM_TYPE_REFERENCE_FIRST..=FORM_TYPE_REFERENCE_LAST).contains(&form_type)
         || form_type == FORM_TYPE_REFERENCE_EXTRA
     {
@@ -282,7 +258,12 @@ fn base_form_of_type(e: &mut Engine, reference: Ptr, form_type: u32) -> Ptr {
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
         .into_ret()
         .ptr::<()>();
-    if e.call(FORM_GET_TYPE, &args![base]).u32() == form_type {
+    if u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+    )) == form_type
+    {
         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
             .into_ret()
             .ptr()
@@ -362,7 +343,12 @@ pub fn script_get_in_zone_condition_function(
     set_result(e, result, 0.0);
     if !reference.is_null() && !zone.is_null() {
         let mut found = Ptr::NULL;
-        let parent_cell = e.call(0x008d_6f30, &args![reference]).ptr::<()>();
+        let parent_cell = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+        ))
+        .ptr::<()>();
         if !parent_cell.is_null() {
             found = e.call(0x0054_6c20, &args![parent_cell]).ptr();
         }
@@ -370,7 +356,12 @@ pub fn script_get_in_zone_condition_function(
             // TESObjectREFR::GetWorldSpace
             let worldspace = e.call(0x0057_5d70, &args![reference]).ptr::<()>();
             if !worldspace.is_null() {
-                found = e.call(0x0045_8400, &args![worldspace]).ptr();
+                found = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_8400,
+                    crate::cell_refs::tes_p2::fn_00458400(e, crate::word_as(worldspace))
+                ))
+                .ptr();
             }
         }
         if found == zone {
@@ -428,7 +419,11 @@ pub fn script_get_angle_condition_function(
     result: Ptr,
 ) -> bool {
     if !reference.is_null() {
-        let rotation = e.call(0x0043_0830, &args![reference]).u32();
+        let rotation = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0043_0830,
+            crate::extra_data::objects::angles_of(e, crate::word_as(reference))
+        );
         let angles = [
             e.mem.f32(rotation),
             e.mem.f32(rotation + 4),
@@ -531,7 +526,11 @@ pub fn script_get_seconds_passed_condition_function(
 ) -> bool {
     let mut from_source = false;
     if !source.is_null() {
-        let record = e.call(FORM_LIST_GET_LIST, &args![source]).u32();
+        let record = typed_call!(
+            crate::scripts::FAMILY,
+            0x0050_0940,
+            crate::scripts::run::plus_18(e, crate::word_as(source))
+        );
         // Byte at +0x10 of the object 00500940 returns (source + 0x18).
         if e.mem.u8(record + 0x10) != 0 {
             let value = e.call(REF_GET_OWN_SCALE, &args![source]).f64();
@@ -544,7 +543,11 @@ pub fn script_get_seconds_passed_condition_function(
         }
     }
     if !from_source {
-        let value = e.call(0x0084_d030, &args![SECONDS_PASSED_SOURCE]).f64();
+        let value = typed_call!(
+            crate::scripts::FAMILY,
+            0x0084_d030,
+            crate::scripts::run::float_at_c(e, crate::word_as(SECONDS_PASSED_SOURCE))
+        );
         set_result(e, result, value);
     }
     if trace_enabled(e) {
@@ -555,8 +558,6 @@ pub fn script_get_seconds_passed_condition_function(
 }
 
 // Typed from 0059c4c0
-/// Condition function without debug line: 1.0 when virtual `+0x1d0` of the reference returns
-/// non-null, else 0.0.
 pub fn fn_0059c4c0(
     e: &mut Engine,
     reference: Ptr,
@@ -572,10 +573,6 @@ pub fn fn_0059c4c0(
 }
 
 // Typed from 0059c4f0
-/// The `GetActorValue` condition function: the actor's current value of actor value
-/// `actor_value`, read through the `ActorValueOwner` embedded at `+0xa4` of the actor (virtual
-/// `+0xc`), or of its base form's owner at `+0x100` when the actor has form flag `0x800`.
-/// Writes nothing for a non-actor.
 pub fn fn_0059c4f0(
     e: &mut Engine,
     reference: Ptr,
@@ -589,13 +586,24 @@ pub fn fn_0059c4f0(
             // ActorValueOwner at Actor+0xa4
             e.vcall(actor.addr() + 0xa4, 0xc, &args![actor_value]).f64()
         } else {
-            let base = e.call(ACTOR_GET_BASE_FORM, &args![actor]).u32();
+            let base = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_81e0,
+                crate::extra_data::access::save_form(e, crate::word_as(actor))
+            );
             // ActorValueOwner at TESActorBase+0x100
             e.vcall(base + 0x100, 0xc, &args![actor_value]).f64()
         };
         set_result(e, result, value);
         if trace_enabled(e) {
-            let name = e.call(ACTOR_VALUE_SCRIPT_NAME, &args![actor_value]).u32();
+            let name = typed_call!(
+                crate::forms::FAMILY,
+                0x0066_eac0,
+                crate::forms::actorvalue::actor_value_get_actor_value_script_name(
+                    e,
+                    crate::word_as(actor_value)
+                )
+            );
             // "GetActorValue: %s >> %0.2f"
             trace_labeled_result(e, 0x0103_4dd4, name, result);
         }
@@ -619,7 +627,14 @@ pub fn script_get_base_actor_value_condition_function(
         let value = e.vcall(actor.addr() + 0xa4, 0, &args![actor_value]).i32();
         set_result(e, result, value as f64);
         if trace_enabled(e) {
-            let name = e.call(ACTOR_VALUE_SCRIPT_NAME, &args![actor_value]).u32();
+            let name = typed_call!(
+                crate::forms::FAMILY,
+                0x0066_eac0,
+                crate::forms::actorvalue::actor_value_get_actor_value_script_name(
+                    e,
+                    crate::word_as(actor_value)
+                )
+            );
             // "GetBaseActorValue: %s >> %0.2f"
             trace_labeled_result(e, 0x0103_4df0, name, result);
         }
@@ -628,8 +643,6 @@ pub fn script_get_base_actor_value_condition_function(
 }
 
 // Typed from 0059c680
-/// The `GetPermanentActorValue` condition function: the same as [`fn_0059c4f0`] through
-/// virtual `+0x20` of the `ActorValueOwner` (and with the same `GetActorValue` debug line).
 pub fn fn_0059c680(
     e: &mut Engine,
     reference: Ptr,
@@ -643,12 +656,23 @@ pub fn fn_0059c680(
             e.vcall(actor.addr() + 0xa4, 0x20, &args![actor_value])
                 .f64()
         } else {
-            let base = e.call(ACTOR_GET_BASE_FORM, &args![actor]).u32();
+            let base = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_81e0,
+                crate::extra_data::access::save_form(e, crate::word_as(actor))
+            );
             e.vcall(base + 0x100, 0x20, &args![actor_value]).f64()
         };
         set_result(e, result, value);
         if trace_enabled(e) {
-            let name = e.call(ACTOR_VALUE_SCRIPT_NAME, &args![actor_value]).u32();
+            let name = typed_call!(
+                crate::forms::FAMILY,
+                0x0066_eac0,
+                crate::forms::actorvalue::actor_value_get_actor_value_script_name(
+                    e,
+                    crate::word_as(actor_value)
+                )
+            );
             // "GetActorValue: %s >> %0.2f"
             trace_labeled_result(e, 0x0103_4dd4, name, result);
         }
@@ -668,7 +692,11 @@ pub fn script_get_fatigue_percentage_condition_function(
 ) -> bool {
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        let value = e.call(0x0089_3530, &args![actor]).f64();
+        let value = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0089_3530,
+            crate::ai::actor_p3::actor_get_fatigue_percentage(e, crate::word_as(actor))
+        ));
         set_result(e, result, value);
         if trace_enabled(e) {
             // "GetFatiguePercentage >> %0.2f"
@@ -690,7 +718,11 @@ pub fn script_get_health_percentage_condition_function(
 ) -> bool {
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        let value = e.call(0x0089_3590, &args![actor]).f64();
+        let value = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0089_3590,
+            crate::ai::actor_p3::actor_get_health_percentage(e, crate::word_as(actor))
+        ));
         set_result(e, result, value);
         if trace_enabled(e) {
             // "GetHealthPercentage >> %0.2f"
@@ -712,7 +744,11 @@ pub fn script_get_walk_speed_condition_function(
 ) -> bool {
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        let value = e.call(0x0088_4dc0, &args![actor]).f64();
+        let value = typed_call!(
+            crate::ai::FAMILY,
+            0x0088_4dc0,
+            crate::ai::actor_p2_speed::walk_speed(e, crate::word_as(actor))
+        );
         set_result(e, result, value);
         if trace_enabled(e) {
             // "GetWalkSpeed >> %0.2f"
@@ -732,7 +768,11 @@ pub fn script_get_current_time_condition_function(
     _param2: u32,
     result: Ptr,
 ) -> bool {
-    let hour = e.call(0x0086_7da0, &args![CALENDAR]).f64();
+    let hour = f64::from(typed_call!(
+        crate::save::FAMILY,
+        0x0086_7da0,
+        crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+    ));
     set_result(e, result, hour);
     if trace_enabled(e) {
         // "GetCurrentTime >> %0.2f"
@@ -755,7 +795,11 @@ pub fn script_get_scale_condition_function(
         let scale = e.call(REF_GET_OWN_SCALE, &args![reference]).f64();
         set_result(e, result, scale);
         if trace_enabled(e) {
-            let with_base = e.call(REF_GET_SCALE, &args![reference]).f64();
+            let with_base = f64::from(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_7400,
+                crate::cell_refs::refr_ownership::scale(e, crate::word_as(reference))
+            ));
             let shown = e.mem.f64(result.addr());
             // "GetScale >> %0.2f (with base %0.2f)"
             e.call(DEBUG_PRINT, &args![0x0103_4e80u32, shown, with_base]);
@@ -773,11 +817,27 @@ pub fn script_get_scale_condition_function(
 /// and this keeps them there so that the blocks are as far apart as the game lays them out.
 fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
     let mut visible = false;
-    let tes_singleton = e.call(0x0045_c670, &args![]).u32();
-    let tes_cell = e.call(0x0055_8310, &args![tes_singleton]).u32();
-    let tes_singleton = e.call(0x0045_c670, &args![]).u32();
+    let tes_singleton = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_c670,
+        crate::game_update::readers::world_root(e)
+    );
+    let tes_cell = typed_call!(
+        crate::game_update::FAMILY,
+        0x0055_8310,
+        crate::game_update::readers::first_child(e, crate::word_as(tes_singleton))
+    );
+    let tes_singleton = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_c670,
+        crate::game_update::readers::world_root(e)
+    );
     // BSFaceGenNiNode::GetAnimationData on that object.
-    let animation_data = e.call(0x0066_29f0, &args![tes_singleton]).u32();
+    let animation_data = typed_call!(
+        crate::multibound::FAMILY,
+        0x0066_29f0,
+        crate::multibound::getters::multibound_of(e, crate::word_as(tes_singleton))
+    );
 
     let bound_owner = if e.vcall(target.addr(), 0x1d0, &args![]).u32() != 0 {
         let owner = e.vcall(target.addr(), 0x1d0, &args![]).u32();
@@ -786,8 +846,15 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         0
     };
     if bound_owner != 0
-        && e.call(0x004b_5fc0, &args![bound_owner, animation_data])
-            .bool()
+        && typed_call!(
+            crate::dispatch::FAMILY,
+            0x004b_5fc0,
+            crate::dispatch::scene::bound_in_frustum(
+                e,
+                crate::word_as(bound_owner),
+                crate::word_as(animation_data)
+            )
+        )
     {
         visible = true;
     } else if e.call(0x0044_4ed0, &args![target]).bool() {
@@ -797,7 +864,15 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
             let position = e.vcall(target.addr(), VSLOT_GET_POSITION, &args![]).u32();
             e.call(0x0098_ddd0, &args![bound, position]);
             e.call(0x0063_f790, &args![bound, 1.0f32]);
-            if e.call(0x004b_5ff0, &args![bound, animation_data]).bool() {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x004b_5ff0,
+                crate::dispatch::scene::in_frustum(
+                    e,
+                    crate::word_as(bound),
+                    crate::word_as(animation_data)
+                )
+            ) {
                 visible = true;
             }
         });
@@ -848,8 +923,20 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
             e.mem.set_u32(ray_end + 4 * i, word);
         }
         e.call(0x004a_3da0, &args![pick_data, ray_origin]);
-        e.call(0x0093_1ed0, &args![player, filter_bits]);
-        e.call(0x008c_71b0, &args![filter_info, 0u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0093_1ed0,
+            crate::ai::movement::controller_word(
+                e,
+                crate::word_as(player),
+                crate::word_as(filter_bits)
+            )
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x008c_71b0,
+            crate::dispatch::refs::store_word(e, crate::word_as(filter_info), 0u32)
+        );
         e.call(0x004a_39f0, &args![filter_info, 0x25u32]);
         let high_bits = e.call(0x004a_3a20, &args![filter_bits]).u32();
         typed_call!(
@@ -879,9 +966,21 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         for height in heights {
             e.mem.set_f32(ray_end_z, height);
             e.call(0x004a_3eb0, &args![pick_data, ray_end]);
-            let picked = e.call(0x0045_8420, &args![tes, pick_data]).u32();
+            let picked = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_8420,
+                crate::cell_refs::tes_p2::tes_pick(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(pick_data)
+                )
+            );
             let picked_reference = if picked != 0 {
-                e.call(0x0056_f930, &args![picked]).u32()
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0056_f930,
+                    crate::scene::helpers::reference_for_3d(e, crate::word_as(picked))
+                )
             } else {
                 0
             };
@@ -956,8 +1055,6 @@ pub fn script_get_los_condition_function(
 }
 
 // Typed from 0059ce80
-/// Sets the upper 16 bits of the word at `this` (the pick filter's collision-group field),
-/// keeping the lower 16.
 pub fn fn_0059ce80(e: &mut Engine, this: Ptr, high: u32) {
     let low = e.mem.u32(this.addr()) & 0xffff;
     e.mem.set_u32(this.addr(), low);
@@ -965,8 +1062,6 @@ pub fn fn_0059ce80(e: &mut Engine, this: Ptr, high: u32) {
 }
 
 // Typed from 0059ceb0
-/// Gives the pick data (`this`) its ray-hit collector: stores the collector at `+0xa4` and
-/// clears `+0xa8`.
 pub fn fn_0059ceb0(e: &mut Engine, this: Ptr, collector: Ptr) {
     e.mem.set_u32(this.addr() + 0xa4, collector.addr());
     e.mem.set_u32(this.addr() + 0xa8, 0);
@@ -979,20 +1074,20 @@ pub fn fn_0059cee0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0059cf00
-/// The collector's destructor body: puts back the vtable of its own class (`01034ec4`, the table
-/// with `addRayHit`) and runs the base destructor (`004a3ae0`).
 pub fn fn_0059cf00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0103_4ec4);
     e.call(0x004a_3ae0, &args![this]);
 }
 
 // Typed from 0059cf20
-/// The collector's scalar deleting destructor: destroys it, and frees the memory when bit 0 of
-/// `flags` is set. Returns `this`.
 pub fn fn_0059cf20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x0059_cf00, fn_0059cf00(e, this));
     if flags & 1 != 0 {
-        e.call(OPERATOR_DELETE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1011,8 +1106,22 @@ pub fn script_get_disabled_condition_function(
     if !reference.is_null() {
         set_result(e, result, 0.0);
         let disabled = (typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, reference))
-            && !e.call(0x005a_a680, &args![reference]).bool())
-            || e.call(0x005a_a630, &args![reference]).bool();
+            && !typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_a680,
+                crate::scripts::tesscript::script_is_pending_enabled_reference(
+                    e,
+                    crate::word_as(reference)
+                )
+            ))
+            || typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_a630,
+                crate::scripts::tesscript::script_is_pending_disabled_reference(
+                    e,
+                    crate::word_as(reference)
+                )
+            );
         if disabled {
             set_result(e, result, 1.0);
         }
@@ -1043,7 +1152,11 @@ pub fn script_get_locked_condition_function(
         let lock = e.call(REF_GET_LOCK, &args![reference]).ptr::<()>();
         if !lock.is_null() {
             // REFR_LOCK::IsBroken
-            if e.call(0x0043_0ae0, &args![lock]).bool() {
+            if typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_0ae0,
+                crate::extra_data::objects::lock_is_broken(e, crate::word_as(lock))
+            ) {
                 let two: f64 = e.global(0x0101_1590);
                 set_result(e, result, two);
             } else if e.call(0x0050_21a0, &args![lock]).bool() {
@@ -1053,10 +1166,23 @@ pub fn script_get_locked_condition_function(
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
                 .into_ret()
                 .ptr::<()>();
-            if e.call(FORM_GET_TYPE, &args![base]).u32() == FORM_TYPE_TERMINAL {
+            if u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+            )) == FORM_TYPE_TERMINAL
+            {
                 // PlayerCharacter::GetTerminalAccess
                 let player: u32 = e.global(PLAYER);
-                let access = e.call(0x0096_6c60, &args![player, reference]).u32();
+                let access = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_6c60,
+                    crate::ai::playercharacter_p3::player_character_get_terminal_access(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(reference)
+                    )
+                );
                 if access == 2 {
                     let two: f64 = e.global(0x0101_1590);
                     set_result(e, result, two);
@@ -1098,13 +1224,26 @@ pub fn script_get_lock_level_condition_function(
         let lock = e.call(REF_GET_LOCK, &args![reference]).ptr::<()>();
         if !lock.is_null() {
             // REFR_LOCK::GetLevel, with the reference
-            let level = e.call(0x0043_0a10, &args![lock, reference]).i32();
+            let level = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_0a10,
+                crate::extra_data::objects::lock_base_level(
+                    e,
+                    crate::word_as(lock),
+                    crate::word_as(reference)
+                )
+            );
             set_result(e, result, level as f64);
         } else {
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
                 .into_ret()
                 .ptr::<()>();
-            if e.call(FORM_GET_TYPE, &args![base]).u32() == FORM_TYPE_TERMINAL {
+            if u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+            )) == FORM_TYPE_TERMINAL
+            {
                 let terminal =
                     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
                 // BGSTerminal::IsUnlocked
@@ -1141,7 +1280,11 @@ pub fn script_get_is_lock_broken_condition_function(
         let lock = e.call(REF_GET_LOCK, &args![reference]).ptr::<()>();
         if !lock.is_null() {
             // REFR_LOCK::IsBroken
-            let broken = e.call(0x0043_0ae0, &args![lock]).u8();
+            let broken = u8::from(typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_0ae0,
+                crate::extra_data::objects::lock_is_broken(e, crate::word_as(lock))
+            ));
             set_result(e, result, broken as f64);
         }
     }
@@ -1182,7 +1325,13 @@ pub fn script_get_vampire_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
-    if !actor.is_null() && e.call(0x0047_c850, &args![actor]).bool() {
+    if !actor.is_null()
+        && typed_call!(
+            crate::draw::FAMILY,
+            0x0047_c850,
+            crate::draw::shapes::answers_false(e, crate::word_as(actor))
+        )
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -1208,12 +1357,21 @@ pub fn script_get_clothing_value_condition_function(
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
             .into_ret()
             .ptr::<()>();
-        if e.call(FORM_GET_TYPE, &args![base]).u32() == FORM_TYPE_NPC {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+        )) == FORM_TYPE_NPC
+        {
             character = reference;
         }
     }
     if !character.is_null() {
-        let value = e.call(0x008d_3110, &args![character]).f64();
+        let value = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x008d_3110,
+            crate::ai::character::clothing_value(e, crate::word_as(character))
+        ));
         set_result(e, result, value);
     }
     if trace_enabled(e) {
@@ -1224,8 +1382,6 @@ pub fn script_get_clothing_value_condition_function(
 }
 
 // Typed from 0059d3a0
-/// `SameFaction` against the player: calls [`script_same_faction_condition_function`] with the
-/// player as the second reference.
 pub fn fn_0059d3a0(
     e: &mut Engine,
     reference: Ptr,
@@ -1242,7 +1398,6 @@ pub fn fn_0059d3a0(
 }
 
 // Typed from 0059d3c0
-/// `SameRace` against the player (wrapper around [`script_same_race_condition_function`]).
 pub fn fn_0059d3c0(
     e: &mut Engine,
     reference: Ptr,
@@ -1259,7 +1414,6 @@ pub fn fn_0059d3c0(
 }
 
 // Typed from 0059d3e0
-/// `SameSex` against the player (wrapper around [`script_same_sex_condition_function`]).
 pub fn fn_0059d3e0(
     e: &mut Engine,
     reference: Ptr,
@@ -1292,8 +1446,16 @@ pub fn script_same_faction_condition_function(
     if actor.is_null() || other.is_null() {
         return true;
     }
-    let actor_base = e.call(ACTOR_GET_BASE_FORM, &args![actor]).u32();
-    let other_base = e.call(ACTOR_GET_BASE_FORM, &args![other]).u32();
+    let actor_base = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(actor))
+    );
+    let other_base = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(other))
+    );
     if actor_base != 0 && other_base != 0 {
         // The faction list of the actor's base data (+0x30).
         let mut node = e.call(0x005d_8a70, &args![actor_base + 0x30]).ptr::<()>();
@@ -1368,8 +1530,16 @@ pub fn script_same_sex_condition_function(
     let first = npc_base_form_of(e, reference);
     let second = npc_base_form_of(e, other);
     if !first.is_null() && !second.is_null() {
-        let first_sex = e.call(0x005f_0cc0, &args![first]).i32();
-        let second_sex = e.call(0x005f_0cc0, &args![second]).i32();
+        let first_sex = typed_call!(
+            crate::forms::FAMILY,
+            0x005f_0cc0,
+            crate::forms::actor_base::get_sex(e, crate::word_as(first))
+        );
+        let second_sex = typed_call!(
+            crate::forms::FAMILY,
+            0x005f_0cc0,
+            crate::forms::actor_base::get_sex(e, crate::word_as(second))
+        );
         if first_sex == second_sex {
             set_result(e, result, 1.0);
         }
@@ -1413,22 +1583,49 @@ pub fn script_get_detected_condition_function(
         // in-combat out flag at +2.
         detection_level = e.with_stack(4, |e, out| {
             let in_combat = if subject.addr() == player {
-                e.call(0x0095_3c50, &args![player, out.byte_add(2)]).u8()
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_3c50,
+                    crate::ai::actor_steps::player_in_combat(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(out.byte_add(2))
+                    )
+                )
             } else {
-                e.call(0x0049_3bb0, &args![subject]).u8()
+                typed_call!(
+                    crate::ai_queries::FAMILY,
+                    0x0049_3bb0,
+                    crate::ai_queries::queries::byte_at_104(e, crate::word_as(subject))
+                )
             };
-            e.call(
+            typed_call!(
+                crate::ai::FAMILY,
                 0x008a_0d10,
-                &args![detector, 0u32, subject, out, 0u32, in_combat, 0u32, 0u32],
+                crate::ai::actor_p3::actor_get_detection_level_against_actor(
+                    e,
+                    crate::word_as(detector),
+                    0u8,
+                    crate::word_as(subject),
+                    crate::word_as(out),
+                    0u8,
+                    crate::word_as(in_combat),
+                    0u32,
+                    engine_core::Ptr::new(0)
+                )
             )
-            .i32()
         });
         if detection_level > 0 {
             set_result(e, result, 1.0);
         }
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, subject));
         let light = e.vcall(process, 0x734, &args![]).f64();
-        light_level = e.call(FTOL, &args![light]).i32();
+        light_level = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, light)
+        ))
+        .i32();
     }
     if trace_enabled(e) {
         // "GetDetected >> %i and light %i"
@@ -1474,7 +1671,12 @@ pub fn script_get_item_count_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    if e.call(REF_HAS_CONTAINER, &args![reference]).u32() == 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_d310,
+        crate::cell_refs::script::has_container(e, crate::word_as(reference))
+    ) == 0
+    {
         if trace_enabled(e) {
             // "Calling Reference is not a Container Object ..."
             e.call(DEBUG_PRINT, &args![0x0103_5004u32]);
@@ -1498,9 +1700,18 @@ pub fn script_get_item_count_condition_function(
             let count = e.call(ITEM_COUNT_FILTER, &args![count]).i32();
             set_result(e, result, count as f64);
         } else if !form.is_null()
-            && e.call(FORM_GET_TYPE, &args![form]).u32() == FORM_TYPE_FORM_LIST
+            && u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+            )) == FORM_TYPE_FORM_LIST
         {
-            let mut node = e.call(FORM_LIST_GET_LIST, &args![form]).ptr::<()>();
+            let mut node = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::scripts::FAMILY,
+                0x0050_0940,
+                crate::scripts::run::plus_18(e, crate::word_as(form))
+            ))
+            .ptr::<()>();
             while !node.is_null()
                 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             {
@@ -1542,8 +1753,18 @@ pub fn script_get_equipped_condition_function(
     let mut item = form;
     if !actor.is_null() && !item.is_null() {
         let mut node: Ptr = Ptr::NULL;
-        if e.call(FORM_GET_TYPE, &args![item]).u32() == FORM_TYPE_FORM_LIST {
-            node = e.call(FORM_LIST_GET_LIST, &args![item]).ptr();
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(item))
+        )) == FORM_TYPE_FORM_LIST
+        {
+            node = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::scripts::FAMILY,
+                0x0050_0940,
+                crate::scripts::run::plus_18(e, crate::word_as(item))
+            ))
+            .ptr();
             let item_address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             item = Ptr::new(e.mem.u32(item_address));
         }
@@ -1589,10 +1810,19 @@ pub fn script_get_gold_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    let gold = e.call(0x0048_39c0, &args![0xfu32]).ptr::<()>();
+    let gold = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, 0xfu32)
+    ))
+    .ptr::<()>();
     if !reference.is_null()
         && !gold.is_null()
-        && e.call(REF_HAS_CONTAINER, &args![reference]).u32() != 0
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d310,
+            crate::cell_refs::script::has_container(e, crate::word_as(reference))
+        ) != 0
     {
         let inventory = e.call(GET_INVENTORY_CHANGES, &args![reference]).ptr::<()>();
         if !inventory.is_null() {
@@ -1750,18 +1980,33 @@ pub fn script_is_current_furniture_obj_condition_function(
                 .ptr::<()>(),
         };
         if !furniture.is_null() {
-            if e.call(FORM_GET_TYPE, &args![form]).u32() == FORM_TYPE_FURNITURE {
+            if u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+            )) == FORM_TYPE_FURNITURE
+            {
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, furniture))
                     .into_ret()
                     .ptr::<()>();
                 if base == form {
                     set_result(e, result, 1.0);
                 }
-            } else if e.call(FORM_GET_TYPE, &args![form]).u32() == FORM_TYPE_FORM_LIST {
+            } else if u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+            )) == FORM_TYPE_FORM_LIST
+            {
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, furniture));
                 let listed = e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), base);
-                    let list = e.call(FORM_LIST_GET_LIST, &args![form]).ptr::<()>();
+                    let list = engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::scripts::FAMILY,
+                        0x0050_0940,
+                        crate::scripts::run::plus_18(e, crate::word_as(form))
+                    ))
+                    .ptr::<()>();
                     e.call(LIST_CONTAINS, &args![list, local]).bool()
                 });
                 if listed {
@@ -1805,17 +2050,17 @@ pub fn script_get_talked_to_pc_condition_function(
 }
 
 // Typed from 0059e1a0
-/// The `GetVariable` condition (no Xbox name; no debug line): the value of the script
-/// variable `variable` in the script locals of the given reference (placed reference types:
-/// its own, or those of the matching inventory item when it is a carried item) or quest
-/// (`QUST`, `+0x5c`).
 pub fn fn_0059e1a0(e: &mut Engine, _reference: Ptr, form: Ptr, variable: u32, result: Ptr) -> bool {
     set_result(e, result, 0.0);
     if form.is_null() {
         return true;
     }
     let mut locals: Ptr = Ptr::NULL;
-    let form_type = e.call(FORM_GET_TYPE, &args![form]).u32();
+    let form_type = u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ));
     if (FORM_TYPE_REFERENCE_FIRST..=FORM_TYPE_REFERENCE_LAST).contains(&form_type)
         || form_type == FORM_TYPE_REFERENCE_EXTRA
     {
@@ -1824,7 +2069,12 @@ pub fn fn_0059e1a0(e: &mut Engine, _reference: Ptr, form: Ptr, variable: u32, re
             .call(EXTRA_DATA_LIST_GET_REFERENCE_POINTER, &args![extra_list])
             .ptr::<()>();
         if carried_by.is_null() {
-            locals = e.call(REF_GET_SCRIPT_VARIABLES, &args![form]).ptr();
+            locals = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_73e0,
+                crate::cell_refs::refr_ownership::script_variables(e, crate::word_as(form))
+            ))
+            .ptr();
         } else {
             let extra_list = e.call(REF_GET_EXTRA_DATA_LIST, &args![form]).ptr::<()>();
             let owner = e
@@ -1875,7 +2125,13 @@ pub fn script_get_quest_running_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    if !quest.is_null() && e.call(QUEST_IS_RUNNING, &args![quest]).bool() {
+    if !quest.is_null()
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_5620,
+            crate::cell_refs::tes::fn_00455620(e, crate::word_as(quest))
+        )
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -1909,7 +2165,11 @@ pub fn script_get_quest_completed_condition_function(
 // Typed from 0059e400
 /// True when bit 2 of the quest's flag byte (at `this + 0x3c`) is set.
 pub fn fn_0059e400(e: &mut Engine, this: Ptr) -> bool {
-    let flags = e.call(QUEST_GET_FLAGS_ADDRESS, &args![this]).u32();
+    let flags = typed_call!(
+        crate::multibound::FAMILY,
+        0x005a_8080,
+        crate::multibound::getters::address_3c(e, crate::word_as(this))
+    );
     e.mem.u8(flags) & 2 != 0
 }
 
@@ -1974,8 +2234,18 @@ pub fn script_get_faction_rank_difference_condition_function(
     if actor.is_null() || other.is_null() {
         return true;
     }
-    let actor_base = e.call(ACTOR_GET_BASE_FORM, &args![actor]).ptr::<()>();
-    let other_base = e.call(ACTOR_GET_BASE_FORM, &args![other]).ptr::<()>();
+    let actor_base = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(actor))
+    ))
+    .ptr::<()>();
+    let other_base = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(other))
+    ))
+    .ptr::<()>();
     let faction = form_of_type(e, faction, FORM_TYPE_FACTION);
     if !actor_base.is_null() && !other_base.is_null() && !faction.is_null() {
         let player = e.global::<u32>(PLAYER);
@@ -2016,8 +2286,18 @@ pub fn script_get_alarmed_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
-    if !actor.is_null() && e.call(ACTOR_GET_PROCEDURE_NAME, &args![actor]).u32() != 0 {
-        let name = e.call(ACTOR_GET_PROCEDURE_NAME, &args![actor]).u32();
+    if !actor.is_null()
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x0088_b7f0,
+            crate::ai::actor_p2_sight::procedure_name(e, crate::word_as(actor))
+        ) != 0
+    {
+        let name = typed_call!(
+            crate::ai::FAMILY,
+            0x0088_b7f0,
+            crate::ai::actor_p2_sight::procedure_name(e, crate::word_as(actor))
+        );
         // "Alarm"
         if e.call(STRING_COMPARE_NO_CASE, &args![name, 0x0103_519cu32])
             .i32()
@@ -2042,15 +2322,30 @@ fn sky_weather_flag_share(
     weather_test: fn(&mut Engine, Ptr) -> bool,
     format: u32,
 ) {
-    let sky = e.call(SKY_GET_INSTANCE, &args![]).ptr::<()>();
-    let current = e.call(SKY_GET_CURRENT_WEATHER, &args![sky]).ptr::<()>();
+    let sky = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::game_update::FAMILY,
+        0x0046_dd00,
+        crate::game_update::cell_frame::sky_instance(e)
+    ))
+    .ptr::<()>();
+    let current = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(sky))
+    ))
+    .ptr::<()>();
     let current_share = if !current.is_null() && weather_test(e, current) {
         e.call(SKY_GET_WEATHER_PERCENT, &args![sky]).f32() as f64
     } else {
         0.0
     };
     set_result(e, result, current_share);
-    let last = e.call(SKY_GET_LAST_WEATHER, &args![sky]).ptr::<()>();
+    let last = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(sky))
+    ))
+    .ptr::<()>();
     let last_share = if !last.is_null() && weather_test(e, last) {
         1.0 - e.call(SKY_GET_WEATHER_PERCENT, &args![sky]).f32() as f64
     } else {
@@ -2114,7 +2409,12 @@ pub fn script_get_is_raining_condition_function(
     _param2: u32,
     result: Ptr,
 ) -> bool {
-    let sky = e.call(SKY_GET_INSTANCE, &args![]).ptr::<()>();
+    let sky = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::game_update::FAMILY,
+        0x0046_dd00,
+        crate::game_update::cell_frame::sky_instance(e)
+    ))
+    .ptr::<()>();
     let raining = typed_call!(super::FAMILY, 0x0059_e950, fn_0059e950(e, sky));
     set_result(e, result, if raining { 1.0 } else { 0.0 });
     if trace_enabled(e) {
@@ -2160,8 +2460,6 @@ fn sky_precipitation_active(
 }
 
 // Typed from 0059e950
-/// The rain test of a `Sky` (`this`): [`sky_precipitation_active`] with the precipitation flag
-/// (`004ed270`) as the weather test.
 pub fn fn_0059e950(e: &mut Engine, sky: Ptr) -> bool {
     sky_precipitation_active(e, sky, |e, weather| {
         e.call(WEATHER_HAS_FLAG_PRECIPITATION, &args![weather])
@@ -2178,7 +2476,12 @@ pub fn script_get_is_snowing_condition_function(
     _param2: u32,
     result: Ptr,
 ) -> bool {
-    let sky = e.call(SKY_GET_INSTANCE, &args![]).ptr::<()>();
+    let sky = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::game_update::FAMILY,
+        0x0046_dd00,
+        crate::game_update::cell_frame::sky_instance(e)
+    ))
+    .ptr::<()>();
     let snowing = typed_call!(super::FAMILY, 0x0059_ea80, fn_0059ea80(e, sky));
     set_result(e, result, if snowing { 1.0 } else { 0.0 });
     if trace_enabled(e) {
@@ -2189,8 +2492,6 @@ pub fn script_get_is_snowing_condition_function(
 }
 
 // Typed from 0059ea80
-/// The snow test of a `Sky` (`this`): [`sky_precipitation_active`] with [`fn_0059eb40`]
-/// (flag 8 of the weather) as the weather test.
 pub fn fn_0059ea80(e: &mut Engine, sky: Ptr) -> bool {
     sky_precipitation_active(e, sky, fn_0059eb40)
 }
@@ -2210,7 +2511,12 @@ pub fn script_get_weather_percent_condition_function(
     _param2: u32,
     result: Ptr,
 ) -> bool {
-    let sky = e.call(SKY_GET_INSTANCE, &args![]).ptr::<()>();
+    let sky = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::game_update::FAMILY,
+        0x0046_dd00,
+        crate::game_update::cell_frame::sky_instance(e)
+    ))
+    .ptr::<()>();
     let percent = e.call(SKY_GET_WEATHER_PERCENT, &args![sky]).f32();
     set_result(e, result, percent as f64);
     if trace_enabled(e) {
@@ -2232,8 +2538,18 @@ pub fn script_get_is_current_weather_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let weather = form_of_type(e, weather, FORM_TYPE_WEATHER);
-    let sky = e.call(SKY_GET_INSTANCE, &args![]).ptr::<()>();
-    let current = e.call(SKY_GET_CURRENT_WEATHER, &args![sky]).ptr::<()>();
+    let sky = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::game_update::FAMILY,
+        0x0046_dd00,
+        crate::game_update::cell_frame::sky_instance(e)
+    ))
+    .ptr::<()>();
+    let current = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::facegen::FAMILY,
+        0x0044_edb0,
+        crate::facegen::keyframe::word_at_10(e, crate::word_as(sky))
+    ))
+    .ptr::<()>();
     if weather == current {
         set_result(e, result, 1.0);
     }
@@ -2280,7 +2596,12 @@ pub fn script_get_is_creature_condition_function(
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
             .into_ret()
             .ptr::<()>();
-        if e.call(FORM_GET_TYPE, &args![base]).u32() == FORM_TYPE_CREATURE {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+        )) == FORM_TYPE_CREATURE
+        {
             set_result(e, result, 1.0);
         }
     }
@@ -2306,14 +2627,22 @@ pub fn script_get_should_attack_condition_function(
     let mut verdict = 0u32;
     let mut attack_target = Ptr::NULL;
     if !target.is_null() {
-        let target_type = e.call(FORM_GET_TYPE, &args![target]).u32();
+        let target_type = u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(target))
+        ));
         if (FORM_TYPE_ACTOR_FIRST..=FORM_TYPE_ACTOR_LAST).contains(&target_type) {
             attack_target = target;
         }
     }
     let actor = actor_of(e, reference);
     if !actor.is_null() && !attack_target.is_null() {
-        let flagged = e.call(TARGET_GET_FLAG, &args![attack_target]).bool();
+        let flagged = (typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0049_3bb0,
+            crate::ai_queries::queries::byte_at_104(e, crate::word_as(attack_target))
+        ) != 0);
         e.vcall(
             actor.addr(),
             VSLOT_ACTOR_PREPARE_ATTACK_CHECK,
@@ -2333,11 +2662,18 @@ pub fn script_get_should_attack_condition_function(
         }
         // The out structure on the game's stack: 16 bytes, zeroed.
         let should_attack = e.with_stack(16, |e, out| {
-            e.call(
-                ACTOR_GET_SHOULD_ATTACK_ACTOR,
-                &args![actor, attack_target, 0u32, out, 0u32],
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_06d0,
+                crate::ai::actor_reactions::should_attack_actor(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(attack_target),
+                    false,
+                    crate::word_as(out),
+                    false
+                )
             )
-            .bool()
         });
         if should_attack {
             verdict = 100;
@@ -2366,12 +2702,22 @@ pub fn script_get_in_same_cell_condition_function(
     let reference_cell = if reference.is_null() {
         Ptr::NULL
     } else {
-        e.call(REF_GET_PARENT_CELL, &args![reference]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
+        ))
+        .ptr::<()>()
     };
     let other_cell = if other.is_null() {
         Ptr::NULL
     } else {
-        e.call(REF_GET_PARENT_CELL, &args![other]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(other))
+        ))
+        .ptr::<()>()
     };
     if !reference_cell.is_null() && !other_cell.is_null() && reference_cell == other_cell {
         set_result(e, result, 1.0);
@@ -2407,7 +2753,12 @@ pub fn script_get_in_cell_condition_function(
             let cached = e.global::<f32>(IN_CELL_CACHE_RESULT);
             set_result(e, result, cached as f64);
         } else {
-            let parent_cell = e.call(REF_GET_PARENT_CELL, &args![subject]).ptr::<()>();
+            let parent_cell = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai_queries::FAMILY,
+                0x008d_6f30,
+                crate::ai_queries::queries::word_at_40(e, crate::word_as(subject))
+            ))
+            .ptr::<()>();
             if !parent_cell.is_null() && !cell.is_null() {
                 let length = e.call(CELL_GET_NAME_LENGTH, &args![cell]).u32();
                 let cell_name = e.vcall(cell.addr(), VSLOT_FORM_GET_NAME, &args![]).u32();
@@ -2477,7 +2828,15 @@ pub fn script_get_is_class_condition_function(
     set_result(e, result, 0.0);
     let npc = npc_base_form_of(e, reference);
     let class = form_of_type(e, class, FORM_TYPE_CLASS);
-    if !npc.is_null() && !class.is_null() && e.call(NPC_GET_CLASS, &args![npc]).ptr::<()>() == class
+    if !npc.is_null()
+        && !class.is_null()
+        && engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0050_2430,
+            crate::ai::actor_step::fire_node(e, crate::word_as(npc))
+        ))
+        .ptr::<()>()
+            == class
     {
         set_result(e, result, 1.0);
     }
@@ -2553,7 +2912,15 @@ pub fn script_get_is_sex_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let npc = npc_base_form_of(e, reference);
-    if !npc.is_null() && e.call(NPC_GET_SEX, &args![npc]).u32() == sex {
+    if !npc.is_null()
+        && engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x005f_0cc0,
+            crate::forms::actor_base::get_sex(e, crate::word_as(npc))
+        ))
+        .u32()
+            == sex
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -2582,7 +2949,11 @@ pub fn script_get_is_voice_type_condition_function(
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
                 .into_ret()
                 .ptr::<()>();
-            let base_type = e.call(FORM_GET_TYPE, &args![base]).i32();
+            let base_type = i32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+            ));
             if base_type == FORM_TYPE_VOICE_SOURCE as i32 {
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
                     .into_ret()
@@ -2657,26 +3028,16 @@ const VSLOT_PLAYER_SANDMAN: u32 = 0x36c;
 const VSLOT_PLAYER_CANNIBAL: u32 = 0x364;
 const VSLOT_BASE_FORM_BODY_PART_DATA: u32 = 0x180;
 
-/// Callees of the condition functions.
-const ACTOR_IS_IN_FACTION: u32 = 0x008b_8e90;
 const ACTOR_IS_UNCONSCIOUS: u32 = 0x0043_7bd0;
 const ACTOR_IS_RESTRAINED: u32 = 0x0043_7bf0;
-const ACTOR_IS_WAITING: u32 = 0x008a_6210;
-const ACTOR_IS_WEAPON_DRAWN: u32 = 0x008a_16d0;
-const ACTOR_GET_ALERT: u32 = 0x008a_5e80;
 const ACTOR_GET_CRIT_STAGE: u32 = 0x005a_29b0;
 const ACTOR_GET_DETECTION_LEVEL: u32 = 0x008a_81e0;
 const ACTOR_GET_FACTION_RANK: u32 = 0x008b_8290;
-const ACTOR_GET_LEVEL: u32 = 0x0087_f9f0;
 const ACTOR_GET_PACKAGE_SET_AS_CURRENT: u32 = 0x0088_1510;
 const ACTOR_HAS_BEEN_EATEN: u32 = 0x008a_8170;
 const ACTOR_IS_CONTINUING_PACKAGE_FOR_PC: u32 = 0x008a_69d0;
-const ACTOR_IS_TALKING: u32 = 0x008a_67f0;
 const ANIMATION_SPECIAL_IDLE_DONE_PLAYING: u32 = 0x0049_85f0;
-const ACTION_IS_ATTACK: u32 = 0x0066_dde0;
 const BODY_PART_DATA_GET_BODY_PART: u32 = 0x005e_5130;
-const BODY_PART_GET_NODE_NAME: u32 = 0x0043_b230;
-const CALENDAR_GET_DAY_OF_WEEK: u32 = 0x0086_7ef0;
 const CELL_IS_OWNED_BY: u32 = 0x0054_6ca0;
 const CLASS_IS_GUARD: u32 = 0x005f_6e60;
 const COMBAT_CONTROLLER_IS_FLEEING: u32 = 0x0098_1990;
@@ -2684,8 +3045,6 @@ const COLLISION_GET_FACE_UP: u32 = 0x00c6_b7b0;
 const COLLISION_GET_LEFT_UP: u32 = 0x00c6_b860;
 const EXTRA_DATA_CAST: u32 = 0x0065_3270;
 const EXTRA_DATA_LIST_GET_LEV_CREA_ORIGINAL_BASE: u32 = 0x0042_16f0;
-const EXTRA_DATA_LIST_GET_PACKAGE_EXTRA: u32 = 0x0041_cb10;
-const FACTION_TEST_EXPELLED: u32 = 0x0047_d720;
 const FLAMES_EXTRA_DATA_NAME: u32 = 0x0044_8a80;
 const FLAMES_EXTRA_DATA_TEST: u32 = 0x0044_8a40;
 const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
@@ -2694,36 +3053,21 @@ const IDLE_MANAGER_GET_USED_ITEM: u32 = 0x0060_08f0;
 const IDLE_MANAGER_GET_USED_ITEM_ACTIVATE: u32 = 0x0060_0930;
 const IDLE_MANAGER_GET_USED_ITEM_LEVEL: u32 = 0x0060_0910;
 const MAGIC_TARGET_GET_USAGE_MONITOR_MAGNITUDE: u32 = 0x0082_2eb0;
-const MAGIC_TARGET_HAS_EFFECT: u32 = 0x0082_2d80;
-const MAGIC_TARGET_IS_SPELL_TARGET: u32 = 0x0082_2b90;
-const MOBILE_GET_CURRENT_PACKAGE: u32 = 0x0093_44a0;
-const MOBILE_OBJECT_IS_TALKING: u32 = 0x0092_f160;
 const NODE_FIND_BY_NAME: u32 = 0x004a_ae30;
-const NODE_GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
 const NODE_GET_WORLD_POSITION: u32 = 0x0045_bb80;
 const OPEN_CLOSE_GET_OPEN_STATE: u32 = 0x0047_b250;
-const PACKAGE_GET_IS_CREATED: u32 = 0x0067_4d40;
 const PACKAGE_GET_NUMBER: u32 = 0x004f_d3c0;
-const PACKAGE_GET_PROCEDURE_GROUP: u32 = 0x0096_11e0;
-const PACKAGE_GET_TYPE: u32 = 0x0041_ca90;
 const PLAYER_IS_A_MURDERER: u32 = 0x0095_3f60;
-const POINT3_SUBTRACT: u32 = 0x0043_9ef0;
-const PROCESS_LISTS_CRIME_TEST: u32 = 0x0097_2600;
 const RANDOM_GET_INSTANCE: u32 = 0x0047_6c00;
 const RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
-const REF_EXTRA_DATA_LIST_TEST: u32 = 0x0057_2d30;
 const REF_FIND_NODE: u32 = 0x0057_1530;
 const REF_FIND_NODE_BY_NAME: u32 = 0x0049_0310;
 const REF_GET_MOBILE_OBJECT_EXTRA: u32 = 0x0057_8970;
-const REF_GET_NODE_KEY: u32 = 0x0043_fcd0;
 const REF_HAS_ADDON_NODES: u32 = 0x0057_8400;
 const REF_TEST_DESTROYED: u32 = 0x0047_7ba0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-const SKY_GET_WIND_SPEED: u32 = 0x0045_36e0;
-const TES_GET_DEAD_COUNT: u32 = 0x0045_9000;
 const VATS_GET_CURRENT_ACTION: u32 = 0x009c_71c0;
 const WEAPON_GET_ANIM_TYPE_INDEX: u32 = 0x0044_6390;
-const WEAPON_GET_SKILL: u32 = 0x008d_85e0;
 
 /// Globals and exe data the condition functions read.
 const ACTOR_MAGIC_TARGET_OFFSET: u32 = 0x94;
@@ -2889,7 +3233,12 @@ fn equipped_weapon_of(e: &mut Engine, process: Ptr) -> Ptr {
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, data))
             .into_ret()
             .ptr::<()>();
-        if e.call(FORM_GET_TYPE, &args![form]).u32() == FORM_TYPE_WEAPON {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+        )) == FORM_TYPE_WEAPON
+        {
             weapon = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, data))
                 .into_ret()
                 .ptr();
@@ -2941,9 +3290,6 @@ pub fn fn_0059f610(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 0059f630
-/// `Script::GetInFactionConditionFunction` (Xbox PDB): 1.0 when the actor is in the faction. The
-/// last (reference, faction, answer) is cached in globals and answers first. A reference that is
-/// not an actor returns without a debug line (and without caching).
 pub fn script_get_in_faction_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -2963,7 +3309,11 @@ pub fn script_get_in_faction_condition_function(
         if actor.is_null() {
             return true;
         }
-        if e.call(ACTOR_IS_IN_FACTION, &args![actor, faction]).bool() {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008b_8e90,
+            crate::ai::movement::is_in_faction(e, crate::word_as(actor), crate::word_as(faction))
+        ) {
             set_result(e, result, 1.0);
         }
         e.set_global::<u32>(IN_FACTION_CACHE_REFERENCE, reference.addr());
@@ -2979,7 +3329,6 @@ pub fn script_get_in_faction_condition_function(
 }
 
 // Typed from 0059f730
-/// `GetIsClass` with the player as the reference (the reference argument is ignored).
 pub fn fn_0059f730(e: &mut Engine, _reference: u32, class: Ptr, param2: u32, result: Ptr) -> bool {
     let player = Ptr::new(e.global::<u32>(PLAYER));
     typed_call!(
@@ -2990,7 +3339,6 @@ pub fn fn_0059f730(e: &mut Engine, _reference: u32, class: Ptr, param2: u32, res
 }
 
 // Typed from 0059f750
-/// `GetIsRace` with the player as the reference (the reference argument is ignored).
 pub fn fn_0059f750(e: &mut Engine, _reference: u32, race: Ptr, param2: u32, result: Ptr) -> bool {
     let player = Ptr::new(e.global::<u32>(PLAYER));
     typed_call!(
@@ -3001,7 +3349,6 @@ pub fn fn_0059f750(e: &mut Engine, _reference: u32, race: Ptr, param2: u32, resu
 }
 
 // Typed from 0059f770
-/// `GetIsSex` with the player as the reference (the reference argument is ignored).
 pub fn fn_0059f770(e: &mut Engine, _reference: u32, sex: u32, param2: u32, result: Ptr) -> bool {
     let player = Ptr::new(e.global::<u32>(PLAYER));
     typed_call!(
@@ -3012,7 +3359,6 @@ pub fn fn_0059f770(e: &mut Engine, _reference: u32, sex: u32, param2: u32, resul
 }
 
 // Typed from 0059f790
-/// `GetInFaction` with the player as the reference (the reference argument is ignored).
 pub fn fn_0059f790(
     e: &mut Engine,
     _reference: u32,
@@ -3029,9 +3375,6 @@ pub fn fn_0059f790(
 }
 
 // Typed from 0059f7b0
-/// `Script::GetIsIDConditionFunction` (Xbox PDB): 1.0 when the reference's original base form
-/// (the leveled creature's original base, else its base form) is the given bound object. The
-/// last (reference, base) is cached in globals.
 pub fn script_get_is_id_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3076,8 +3419,6 @@ pub fn script_get_is_id_condition_function(
 }
 
 // Typed from 0059f890
-/// `Script::IsInListConditionFunction` (Xbox PDB): 1.0 when the reference's original base form
-/// (as in `GetIsID`) is in the form list.
 pub fn script_is_in_list_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3102,7 +3443,12 @@ pub fn script_is_in_list_condition_function(
         if base != 0 {
             let listed = e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), base);
-                let list = e.call(FORM_LIST_GET_LIST, &args![list_form]).ptr::<()>();
+                let list = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::scripts::FAMILY,
+                    0x0050_0940,
+                    crate::scripts::run::plus_18(e, crate::word_as(list_form))
+                ))
+                .ptr::<()>();
                 e.call(LIST_CONTAINS, &args![list, local]).bool()
             });
             if listed {
@@ -3118,8 +3464,6 @@ pub fn script_is_in_list_condition_function(
 }
 
 // Typed from 0059f940
-/// `Script::GetIsChildConditionFunction` (Xbox PDB): 1.0 when the reference's virtual at
-/// `+0x1a0` (called with 0) says so.
 pub fn script_get_is_child_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3142,8 +3486,6 @@ pub fn script_get_is_child_condition_function(
 }
 
 // Typed from 0059f9b0
-/// `Script::GetIsUsedItemConditionFunction` (Xbox PDB): 1.0 when the form is the idle manager's
-/// used item, or a form list that holds it. The debug line names the form ("UNKNOWN" for none).
 pub fn script_get_is_used_item_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -3161,11 +3503,22 @@ pub fn script_get_is_used_item_condition_function(
             set_result(e, result, 1.0);
             matched = true;
         }
-        if !matched && e.call(FORM_GET_TYPE, &args![form]).u32() == FORM_TYPE_FORM_LIST {
+        if !matched
+            && u32::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+            )) == FORM_TYPE_FORM_LIST
+        {
             let used = e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32();
             let listed = e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), used);
-                let list = e.call(FORM_LIST_GET_LIST, &args![form]).ptr::<()>();
+                let list = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::scripts::FAMILY,
+                    0x0050_0940,
+                    crate::scripts::run::plus_18(e, crate::word_as(form))
+                ))
+                .ptr::<()>();
                 e.call(LIST_CONTAINS, &args![list, local]).bool()
             });
             if listed {
@@ -3186,8 +3539,6 @@ pub fn script_get_is_used_item_condition_function(
 }
 
 // Typed from 0059fa90
-/// `Script::GetIsUsedItemTypeConditionFunction` (Xbox PDB): 1.0 when the idle manager has a used
-/// item whose form type is the given number.
 pub fn script_get_is_used_item_type_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -3198,7 +3549,12 @@ pub fn script_get_is_used_item_type_condition_function(
     set_result(e, result, 0.0);
     if form_type != 0 && e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32() != 0 {
         let used = e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).ptr::<()>();
-        if e.call(FORM_GET_TYPE, &args![used]).u32() == form_type {
+        if u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, crate::word_as(used))
+        )) == form_type
+        {
             set_result(e, result, 1.0);
         }
     }
@@ -3210,7 +3566,6 @@ pub fn script_get_is_used_item_type_condition_function(
 }
 
 // Typed from 0059fb00
-/// `Script::GetUsedItemLevelConditionFunction` (Xbox PDB): the used item's level (an `int`).
 pub fn script_get_used_item_level_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -3228,8 +3583,6 @@ pub fn script_get_used_item_level_condition_function(
 }
 
 // Typed from 0059fb50
-/// `Script::GetUsedItemActivateConditionFunction` (Xbox PDB): 1.0 when the used item is being
-/// activated.
 pub fn script_get_used_item_activate_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -3249,8 +3602,6 @@ pub fn script_get_used_item_activate_condition_function(
 }
 
 // Typed from 0059fbb0
-/// `Script::GetIsRefConditionFunction` (Xbox PDB): 1.0 when the parameter is a placed reference
-/// (types `0x3a` to `0x40`, `0x69`) and is the reference itself.
 pub fn script_get_is_ref_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3271,9 +3622,6 @@ pub fn script_get_is_ref_condition_function(
 }
 
 // Typed from 0059fc50
-/// `Script::GetFactionRankConditionFunction` (Xbox PDB): the actor's rank in the faction (-1.0
-/// when it is not one, or the parameter is no faction). A reference that is not an actor returns
-/// without a debug line.
 pub fn script_get_faction_rank_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3288,7 +3636,11 @@ pub fn script_get_faction_rank_condition_function(
         return true;
     }
     // The actor's base form is fetched and not used.
-    e.call(ACTOR_GET_BASE_FORM, &args![actor]);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_81e0,
+        crate::extra_data::access::save_form(e, crate::word_as(actor))
+    );
     let faction = form_of_type(e, faction_form, FORM_TYPE_FACTION);
     if !faction.is_null() {
         let is_player = actor.addr() == e.global::<u32>(PLAYER);
@@ -3308,8 +3660,6 @@ pub fn script_get_faction_rank_condition_function(
 }
 
 // Typed from 0059fd30
-/// `Script::GetGlobalValueConditionFunction` (Xbox PDB): the value of the `GLOB` form (-1.0 when
-/// the parameter is not one).
 pub fn script_get_global_value_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -3332,9 +3682,6 @@ pub fn script_get_global_value_condition_function(
 }
 
 // Typed from 0059fdb0
-/// `Script::GetDispositionConditionFunction` (Xbox PDB): the first actor's disposition toward
-/// the second (virtual `+0x344`). The last (actor, target, answer) is cached in globals. Nothing
-/// is printed unless both are actors.
 pub fn script_get_disposition_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3380,8 +3727,6 @@ pub fn script_get_disposition_condition_function(
 }
 
 // Typed from 0059fee0
-/// `Script::GetUnconsciousConditionFunction` (Xbox PDB): 1.0 when the actor is unconscious. The
-/// debug line says which, and only exists for actors.
 pub fn script_get_unconscious_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3409,8 +3754,6 @@ pub fn script_get_unconscious_condition_function(
 }
 
 // Typed from 0059ff90
-/// `Script::GetRestrainedConditionFunction` (Xbox PDB): 1.0 when the actor is restrained. The
-/// debug line says which, and only exists for actors.
 pub fn script_get_restrained_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3457,8 +3800,6 @@ pub fn script_get_random_percent_condition_function(
 }
 
 // Typed from 005a00a0
-/// A random number up to `maximum` from the random generator singleton
-/// (`BSRandom::UnsignedInt`, Xbox PDB).
 pub fn fn_005a00a0(e: &mut Engine, maximum: u32) -> u32 {
     let generator = e.call(RANDOM_GET_INSTANCE, &args![]).u32();
     e.call(RANDOM_UNSIGNED_INT, &args![generator, maximum])
@@ -3477,7 +3818,11 @@ pub fn script_get_level_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        let level = e.call(ACTOR_GET_LEVEL, &args![actor]).u32() & 0xffff;
+        let level = typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f9f0,
+            crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(actor))
+        ) & 0xffff;
         set_result(e, result, level as f64);
     }
     if trace_enabled(e) {
@@ -3488,9 +3833,6 @@ pub fn script_get_level_condition_function(
 }
 
 // Typed from 005a0150
-/// `Script::GetArmorRatingConditionFunction` (Xbox PDB): the actor's armor rating, the `float`
-/// returned by virtual `+0x0c` of the object at actor `+0xa4` (called with 0x12). The debug line
-/// only exists for actors.
 pub fn script_get_armor_rating_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3513,8 +3855,6 @@ pub fn script_get_armor_rating_condition_function(
 }
 
 // Typed from 005a01f0
-/// `Script::GetDeadCountConditionFunction` (Xbox PDB): how many of the form are dead (a
-/// `short`, from the `TES` global). The debug line only exists when the parameter is not null.
 pub fn script_get_dead_count_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -3525,7 +3865,11 @@ pub fn script_get_dead_count_condition_function(
     set_result(e, result, 0.0);
     if !form.is_null() {
         let tes = e.global::<u32>(TES);
-        let count = low_i16(e.call(TES_GET_DEAD_COUNT, &args![tes, form]).u32());
+        let count = low_i16(u32::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_9000,
+            crate::cell_refs::tes_p2::fn_00459000(e, crate::word_as(tes), crate::word_as(form))
+        )));
         set_result(e, result, count as f64);
         if trace_enabled(e) {
             // "Dead Count: %0.2f"
@@ -3536,8 +3880,6 @@ pub fn script_get_dead_count_condition_function(
 }
 
 // Typed from 005a0260
-/// `Script::GetAlertConditionFunction` (Xbox PDB): the actor's alert byte. The debug line only
-/// exists for actors.
 pub fn script_get_alert_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3548,7 +3890,11 @@ pub fn script_get_alert_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        let alert = e.call(ACTOR_GET_ALERT, &args![actor]).u32() & 0xff;
+        let alert = u32::from(typed_call!(
+            crate::ai::FAMILY,
+            0x008a_5e80,
+            crate::ai::actor_alert::get_alert(e, crate::word_as(actor))
+        )) & 0xff;
         set_result(e, result, alert as f64);
         if trace_enabled(e) {
             // "GetIsAlerted: %0.2f"
@@ -3559,9 +3905,6 @@ pub fn script_get_alert_condition_function(
 }
 
 // Typed from 005a02f0
-/// `Script::GetPlayerControlsDisabledConditionFunction` (Xbox PDB): 1.0 when the player has any
-/// of the control flags in the parameter disabled. The debug lines list each of the seven
-/// controls as enabled or disabled.
 pub fn script_get_player_controls_disabled_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -3602,9 +3945,6 @@ pub fn script_get_player_controls_disabled_condition_function(
 }
 
 // Typed from 005a0410
-/// `Script::GetHeadingAngleConditionFunction` (Xbox PDB): the angle in degrees (-180 to 180)
-/// from the reference's facing to the direction of the target reference. Needs a mobile object
-/// and a target.
 pub fn script_get_heading_angle_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3618,9 +3958,15 @@ pub fn script_get_heading_angle_condition_function(
         let direction_angle = e.with_stack(12, |e, offset| {
             let own_position = e.vcall(mobile.addr(), VSLOT_GET_POSITION, &args![]).u32();
             let target_position = e.vcall(target.addr(), VSLOT_GET_POSITION, &args![]).u32();
-            e.call(
-                POINT3_SUBTRACT,
-                &args![target_position, offset, own_position],
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9ef0,
+                crate::pathing::point::subtract(
+                    e,
+                    crate::word_as(target_position),
+                    crate::word_as(offset),
+                    crate::word_as(own_position)
+                )
             );
             to_float(e.call(GET_Z_ANGLE_FROM_VECTOR, &args![offset]).f64())
         });
@@ -3648,7 +3994,6 @@ pub fn script_get_heading_angle_condition_function(
 }
 
 // Typed from 005a0550
-/// `Script::IsWeaponOutConditionFunction` (Xbox PDB): 1.0 when the actor has its weapon drawn.
 pub fn script_is_weapon_out_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3658,7 +4003,13 @@ pub fn script_is_weapon_out_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
-    if !actor.is_null() && e.call(ACTOR_IS_WEAPON_DRAWN, &args![actor]).bool() {
+    if !actor.is_null()
+        && (typed_call!(
+            crate::ai::FAMILY,
+            0x008a_16d0,
+            crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(actor))
+        ) != 0)
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -3669,9 +4020,6 @@ pub fn script_is_weapon_out_condition_function(
 }
 
 // Typed from 005a05e0
-/// `Script::IsWeaponInListConditionFunction` (Xbox PDB): 1.0 when the actor's equipped weapon
-/// (else the fallback weapon global) is in the form list. Needs an actor with a process and a
-/// list.
 pub fn script_is_weapon_in_list_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3695,7 +4043,12 @@ pub fn script_is_weapon_in_list_condition_function(
         if !weapon.is_null() {
             let listed = e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), weapon.addr());
-                let list = e.call(FORM_LIST_GET_LIST, &args![list_form]).ptr::<()>();
+                let list = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::scripts::FAMILY,
+                    0x0050_0940,
+                    crate::scripts::run::plus_18(e, crate::word_as(list_form))
+                ))
+                .ptr::<()>();
                 e.call(LIST_CONTAINS, &args![list, local]).bool()
             });
             if listed {
@@ -3711,8 +4064,6 @@ pub fn script_is_weapon_in_list_condition_function(
 }
 
 // Typed from 005a0710
-/// `Script::IsFacingUpConditionFunction` (Xbox PDB): 1.0 when the actor's node (looked up by the
-/// node key, else "Bip01 Spine0") is facing up, or when no node is found.
 pub fn script_is_facing_up_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3723,7 +4074,12 @@ pub fn script_is_facing_up_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        let key = e.call(REF_GET_NODE_KEY, &args![actor]).u32();
+        let key = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_fcd0,
+            crate::dispatch::scene::reference_3d(e, crate::word_as(actor))
+        )
+        .addr();
         let suffix = typed_call!(super::FAMILY, 0x005a_07f0, fn_005a07f0(e));
         let mut node = e
             .call(REF_FIND_NODE, &args![actor, key, suffix])
@@ -3745,15 +4101,11 @@ pub fn script_is_facing_up_condition_function(
 }
 
 // Typed from 005a07f0
-/// The `int` global at `0x011c61b4` (the second argument of the node lookups of `IsFacingUp` and
-/// `IsLeftUp`).
 pub fn fn_005a07f0(e: &mut Engine) -> u32 {
     e.global::<u32>(0x011c_61b4)
 }
 
 // Typed from 005a0800
-/// `Script::IsLeftUpConditionFunction` (Xbox PDB): 1.0 when the actor's node (looked up by the
-/// node key) is left up, or when no node is found.
 pub fn script_is_left_up_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3764,7 +4116,12 @@ pub fn script_is_left_up_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        let key = e.call(REF_GET_NODE_KEY, &args![actor]).u32();
+        let key = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_fcd0,
+            crate::dispatch::scene::reference_3d(e, crate::word_as(actor))
+        )
+        .addr();
         let suffix = typed_call!(super::FAMILY, 0x005a_07f0, fn_005a07f0(e));
         let node = e
             .call(REF_FIND_NODE, &args![actor, key, suffix])
@@ -3781,9 +4138,6 @@ pub fn script_is_left_up_condition_function(
 }
 
 // Typed from 005a08c0
-/// `Script::GetKnockedStateConditionFunction` (Xbox PDB): the actor's process cast to the class
-/// with the knocked state; states 3 and 4 give 1.0, 0, 5 and 6 give 0.0, and 1, 2 (or above 6)
-/// leave the 0.0 as is.
 pub fn script_get_knocked_state_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3824,9 +4178,6 @@ pub fn script_get_knocked_state_condition_function(
 }
 
 // Typed from 005a09b0
-/// `Script::GetWeaponAnimTypeConditionFunction` (Xbox PDB): the animation type of the actor's
-/// equipped weapon (from the table in the exe's data), or 1.0 when the actor has a process but no
-/// weapon.
 pub fn script_get_weapon_anim_type_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3859,9 +4210,6 @@ pub fn script_get_weapon_anim_type_condition_function(
 }
 
 // Typed from 005a0ab0
-/// `Script::IsWeaponSkillTypeConditionFunction` (Xbox PDB): 1.0 when the reference's base weapon
-/// has the given skill (a reference whose base is no weapon matches skill `0x2d`). Returns false
-/// (no debug line) when the base is no weapon and the skill is not `0x2d`.
 pub fn script_is_weapon_skill_type_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3874,7 +4222,12 @@ pub fn script_is_weapon_skill_type_condition_function(
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
         .into_ret()
         .ptr::<()>();
-    if e.call(FORM_GET_TYPE, &args![base]).u32() == FORM_TYPE_WEAPON {
+    if u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
+    )) == FORM_TYPE_WEAPON
+    {
         weapon = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
             .into_ret()
             .ptr();
@@ -3885,7 +4238,12 @@ pub fn script_is_weapon_skill_type_condition_function(
         } else {
             return false;
         }
-    } else if e.call(WEAPON_GET_SKILL, &args![weapon]).u32() == skill {
+    } else if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_85e0,
+        crate::ai::actor_steps::word_15c(e, crate::word_as(weapon))
+    ) == skill
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -3896,9 +4254,6 @@ pub fn script_is_weapon_skill_type_condition_function(
 }
 
 // Typed from 005a0b60
-/// `Script::GetCurrentAIPackageConditionFunction` (Xbox PDB): a number for the type of the
-/// actor's current package (a switch of `double` constants in the exe's data: 0.0, 1.0, 2.0,
-/// 3.0, ... up to 37.0; -1.0 for a type without a case). Stays 0.0 without a process or package.
 pub fn script_get_current_ai_package_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3910,12 +4265,24 @@ pub fn script_get_current_ai_package_condition_function(
     let actor = actor_of(e, reference);
     if !actor.is_null()
         && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0
-        && e.call(MOBILE_GET_CURRENT_PACKAGE, &args![actor]).u32() != 0
+        && typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0093_44a0,
+            crate::ai_queries::queries::current_package(e, crate::word_as(actor))
+        ) != 0
     {
-        let package = e
-            .call(MOBILE_GET_CURRENT_PACKAGE, &args![actor])
-            .ptr::<()>();
-        let kind = e.call(PACKAGE_GET_TYPE, &args![package]).u32();
+        let package = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0093_44a0,
+            crate::ai_queries::queries::current_package(e, crate::word_as(actor))
+        ))
+        .ptr::<()>();
+        let kind = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0041_ca90,
+            crate::ai_queries::queries::package_type(e, crate::word_as(package))
+        ))
+        .u32();
         let value = match kind {
             0 => 0.0,
             1 => 1.0,
@@ -3934,7 +4301,6 @@ pub fn script_get_current_ai_package_condition_function(
 }
 
 // Typed from 005a0e80
-/// `Script::IsWaitingConditionFunction` (Xbox PDB): 1.0 when the actor is waiting.
 pub fn script_is_waiting_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -3944,7 +4310,13 @@ pub fn script_is_waiting_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
-    if !actor.is_null() && e.call(ACTOR_IS_WAITING, &args![actor]).bool() {
+    if !actor.is_null()
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x008a_6210,
+            crate::ai::actor_alert::is_waiting(e, crate::word_as(actor))
+        )
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -3955,8 +4327,6 @@ pub fn script_is_waiting_condition_function(
 }
 
 // Typed from 005a0f10
-/// `Script::IsIdlePlayingConditionFunction` (Xbox PDB): 1.0 when the reference has an animation
-/// (virtual `+0x1e4`) whose special idle is not done playing.
 pub fn script_is_idle_playing_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4004,20 +4374,20 @@ pub fn script_get_crime_condition_function(
         } else {
             0xffff_ffff
         };
-        if e.call(
-            PROCESS_LISTS_CRIME_TEST,
-            &args![
-                PROCESS_LISTS,
-                actor,
-                target,
-                actor,
-                crime_number,
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x0097_2600,
+            crate::ai::process_lists::crime_matches(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(actor),
+                crate::word_as(target),
+                crate::word_as(actor),
+                crate::word_as(crime_number),
                 0u32,
-                0xffff_ffffu32
-            ],
-        )
-        .bool()
-        {
+                crate::word_as(0xffff_ffffu32)
+            )
+        ) {
             set_result(e, result, 1.0);
         }
     }
@@ -4029,8 +4399,6 @@ pub fn script_get_crime_condition_function(
 }
 
 // Typed from 005a10b0
-/// `Script::IsGuardConditionFunction` (Xbox PDB): 1.0 when the reference is an `NPC_` whose
-/// class says it is a guard.
 pub fn script_is_guard_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4041,8 +4409,19 @@ pub fn script_is_guard_condition_function(
     set_result(e, result, 0.0);
     if !reference.is_null() {
         let npc = npc_base_form_of(e, reference);
-        if !npc.is_null() && e.call(NPC_GET_CLASS, &args![npc]).u32() != 0 {
-            let class = e.call(NPC_GET_CLASS, &args![npc]).ptr::<()>();
+        if !npc.is_null()
+            && typed_call!(
+                crate::ai::FAMILY,
+                0x0050_2430,
+                crate::ai::actor_step::fire_node(e, crate::word_as(npc))
+            ) != 0
+        {
+            let class = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai::FAMILY,
+                0x0050_2430,
+                crate::ai::actor_step::fire_node(e, crate::word_as(npc))
+            ))
+            .ptr::<()>();
             if e.call(CLASS_IS_GUARD, &args![class]).bool() {
                 set_result(e, result, 1.0);
             }
@@ -4056,8 +4435,6 @@ pub fn script_is_guard_condition_function(
 }
 
 // Typed from 005a1150
-/// `Script::IsTalkingConditionFunction` (Xbox PDB): 1.0 when the actor is talking; a reference
-/// that is not an actor is asked as a mobile object (null when it has none).
 pub fn script_is_talking_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4071,10 +4448,20 @@ pub fn script_is_talking_condition_function(
         let mobile = e
             .call(REF_GET_MOBILE_OBJECT_EXTRA, &args![reference])
             .ptr::<()>();
-        if !mobile.is_null() && e.call(MOBILE_OBJECT_IS_TALKING, &args![mobile]).bool() {
+        if !mobile.is_null()
+            && (typed_call!(
+                crate::ai::FAMILY,
+                0x0092_f160,
+                crate::ai::mobile_object::is_talking(e, crate::word_as(mobile))
+            ) != 0)
+        {
             set_result(e, result, 1.0);
         }
-    } else if e.call(ACTOR_IS_TALKING, &args![actor]).bool() {
+    } else if typed_call!(
+        crate::ai::FAMILY,
+        0x008a_67f0,
+        crate::ai::actor_packages::is_talking(e, crate::word_as(actor))
+    ) {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -4085,11 +4472,6 @@ pub fn script_is_talking_condition_function(
 }
 
 // Typed from 005a1210
-/// Condition function without Xbox PDB name, debug line "Procedure": a number for the actor's
-/// current procedure. The procedure number comes from a table indexed by the current package's
-/// group and the process's procedure index (10 for a fleeing combat package), and a switch maps
-/// it to a `double` in the exe's data (-1.0 for a number without a case). Stays 0.0 without a
-/// process or package.
 pub fn fn_005a1210(
     e: &mut Engine,
     reference: Ptr,
@@ -4101,15 +4483,26 @@ pub fn fn_005a1210(
     let actor = actor_of(e, reference);
     if !actor.is_null()
         && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0
-        && e.call(MOBILE_GET_CURRENT_PACKAGE, &args![actor]).u32() != 0
+        && typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0093_44a0,
+            crate::ai_queries::queries::current_package(e, crate::word_as(actor))
+        ) != 0
     {
-        let package = e
-            .call(MOBILE_GET_CURRENT_PACKAGE, &args![actor])
-            .ptr::<()>();
+        let package = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0093_44a0,
+            crate::ai_queries::queries::current_package(e, crate::word_as(actor))
+        ))
+        .ptr::<()>();
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
             .into_ret()
             .ptr::<()>();
-        let group = e.call(PACKAGE_GET_PROCEDURE_GROUP, &args![package]).u32();
+        let group = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_11e0,
+            crate::ai::actor_frame::word_at_18(e, crate::word_as(package))
+        );
         let index = e
             .vcall(process.addr(), VSLOT_PROCESS_PROCEDURE_INDEX, &args![])
             .u32();
@@ -4117,7 +4510,13 @@ pub fn fn_005a1210(
             .mem
             .u32(PROCEDURE_TABLES.wrapping_add(group.wrapping_mul(4)));
         let mut procedure = e.mem.u32(table.wrapping_add(index.wrapping_mul(4)));
-        if e.call(PACKAGE_GET_TYPE, &args![package]).u32() == PACKAGE_TYPE_COMBAT
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0041_ca90,
+            crate::ai_queries::queries::package_type(e, crate::word_as(package))
+        ))
+        .u32()
+            == PACKAGE_TYPE_COMBAT
             && e.call(COMBAT_CONTROLLER_IS_FLEEING, &args![package]).bool()
         {
             procedure = PROCEDURE_FLEEING;
@@ -4166,9 +4565,6 @@ pub fn fn_005a1210(
 }
 
 // Typed from 005a1770
-/// Condition function without Xbox PDB name, debug line "Procedure": -1.0 unless the actor's
-/// current package has type `0x0e` (the `+0x0c` of the object at virtual `+0x274` of its
-/// process) or type `0x17` (the package's own number at `+0x84`).
 pub fn fn_005a1770(
     e: &mut Engine,
     reference: Ptr,
@@ -4180,11 +4576,19 @@ pub fn fn_005a1770(
     set_result(e, result, start);
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        let package = e
-            .call(MOBILE_GET_CURRENT_PACKAGE, &args![actor])
-            .ptr::<()>();
+        let package = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x0093_44a0,
+            crate::ai_queries::queries::current_package(e, crate::word_as(actor))
+        ))
+        .ptr::<()>();
         if !package.is_null() {
-            let kind = e.call(PACKAGE_GET_TYPE, &args![package]).u32();
+            let kind = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai_queries::FAMILY,
+                0x0041_ca90,
+                crate::ai_queries::queries::package_type(e, crate::word_as(package))
+            ))
+            .u32();
             if kind == PACKAGE_TYPE_WITH_PROCESS_OBJECT {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
                     .into_ret()
@@ -4214,8 +4618,6 @@ pub fn fn_005a1770(
 }
 
 // Typed from 005a1880
-/// `Script::GetWindSpeedConditionFunction` (Xbox PDB): the wind speed of the sky. Returns false
-/// (no debug line) when the `TES` global or its sky is null; the result is then 0.0.
 pub fn script_get_wind_speed_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4231,7 +4633,11 @@ pub fn script_get_wind_speed_condition_function(
     let sky = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, tes))
         .into_ret()
         .ptr::<()>();
-    let speed = e.call(SKY_GET_WIND_SPEED, &args![sky]).f64();
+    let speed = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_36e0,
+        crate::cell_refs::tes::fn_004536e0(e, crate::word_as(sky))
+    ));
     set_result(e, result, speed);
     if trace_enabled(e) {
         // "GetWindSpeed >> %0.2f"
@@ -4241,8 +4647,6 @@ pub fn script_get_wind_speed_condition_function(
 }
 
 // Typed from 005a1900
-/// `Script::IsTrespassingConditionFunction` (Xbox PDB): 1.0 when the actor's trespassing flag
-/// (virtual `+0x448`) is set.
 pub fn script_is_trespassing_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4277,8 +4681,19 @@ pub fn script_is_in_my_owned_cell_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
-    if !actor.is_null() && e.call(REF_GET_PARENT_CELL, &args![actor]).u32() != 0 {
-        let cell = e.call(REF_GET_PARENT_CELL, &args![actor]).ptr::<()>();
+    if !actor.is_null()
+        && typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
+        ) != 0
+    {
+        let cell = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
+        ))
+        .ptr::<()>();
         if e.call(CELL_IS_OWNED_BY, &args![cell, actor]).bool() {
             set_result(e, result, 1.0);
         }
@@ -4291,8 +4706,6 @@ pub fn script_is_in_my_owned_cell_condition_function(
 }
 
 // Typed from 005a1a40
-/// `Script::IsContinuingPackagePCNearConditionFunction` (Xbox PDB): the byte
-/// `Actor::IsContinuingPackageforPC` (Xbox PDB) returns, as the result.
 pub fn script_is_continuing_package_pc_near_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4332,7 +4745,12 @@ pub fn script_can_have_flames_condition_function(
         let node = e
             .vcall(reference.addr(), VSLOT_REF_GET_NODE, &args![])
             .ptr::<()>();
-        let extra = e.call(NODE_GET_EXTRA_DATA, &args![node, name]).ptr::<()>();
+        let extra = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_bdd0,
+            crate::scene::extra::get_extra_data(e, crate::word_as(node), crate::word_as(name))
+        ))
+        .ptr::<()>();
         if !extra.is_null() {
             let converted = e
                 .call(EXTRA_DATA_CAST, &args![FLAMES_EXTRA_DATA_TYPE, extra])
@@ -4349,9 +4767,6 @@ pub fn script_can_have_flames_condition_function(
 }
 
 // Typed from 005a1b80
-/// `Script::HasFlamesConditionFunction` (Xbox PDB): 1.0 when `TESObjectREFR::HasAddonNodes`
-/// (Xbox PDB) says yes for the value of virtual `+0x0c` of the reference's node, else 0.0; stays
-/// 0.0 without a node.
 pub fn script_has_flames_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4384,8 +4799,6 @@ pub fn script_has_flames_condition_function(
 }
 
 // Typed from 005a1c30
-/// `Script::GetOpenStateConditionFunction` (Xbox PDB): the open state
-/// `BGSOpenCloseForm::GetOpenState` (Xbox PDB) gives for the reference.
 pub fn script_get_open_state_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4406,9 +4819,6 @@ pub fn script_get_open_state_condition_function(
 }
 
 // Typed from 005a1c90
-/// `Script::GetIsCurrentPackageConditionFunction` (Xbox PDB): 1.0 when the package form
-/// parameter is the package the actor was set to run; a package created at run time is compared
-/// by the one in the reference's extra data.
 pub fn script_get_is_current_package_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4423,16 +4833,27 @@ pub fn script_get_is_current_package_condition_function(
         let mut current = e
             .call(ACTOR_GET_PACKAGE_SET_AS_CURRENT, &args![actor])
             .ptr::<()>();
-        if !current.is_null() && e.call(PACKAGE_GET_IS_CREATED, &args![current]).bool() {
+        if !current.is_null()
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x0067_4d40,
+                crate::forms::package::is_created(e, crate::word_as(current))
+            )
+        {
             let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).ptr::<()>();
-            if e.call(EXTRA_DATA_LIST_GET_PACKAGE_EXTRA, &args![list])
-                .u32()
-                != 0
+            if typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_cb10,
+                crate::extra_data::packages::package(e, crate::word_as(list))
+            ) != 0
             {
                 let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).ptr::<()>();
-                current = e
-                    .call(EXTRA_DATA_LIST_GET_PACKAGE_EXTRA, &args![list])
-                    .ptr::<()>();
+                current = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_cb10,
+                    crate::extra_data::packages::package(e, crate::word_as(list))
+                ))
+                .ptr::<()>();
             }
         }
         if current == wanted {
@@ -4447,7 +4868,6 @@ pub fn script_get_is_current_package_condition_function(
 }
 
 // Typed from 005a1d80
-/// `Script::GetDayOfWeekConditionFunction` (Xbox PDB): the calendar's day of the week.
 pub fn script_get_day_of_week_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4456,7 +4876,12 @@ pub fn script_get_day_of_week_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    let day = e.call(CALENDAR_GET_DAY_OF_WEEK, &args![CALENDAR]).i32();
+    let day = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7ef0,
+        crate::dispatch::misc_018::fn_00867ef0(e, crate::word_as(CALENDAR))
+    ))
+    .i32();
     set_result(e, result, day as f64);
     if trace_enabled(e) {
         // "GetDayOfWeek >> %0.2f"
@@ -4466,8 +4891,6 @@ pub fn script_get_day_of_week_condition_function(
 }
 
 // Typed from 005a1de0
-/// `Script::IsPCSleepingConditionFunction` (Xbox PDB): 1.0 when the byte at `+0x658` of the
-/// player is set.
 pub fn script_is_pc_sleeping_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4512,9 +4935,6 @@ pub fn script_is_pca_murderer_condition_function(
 }
 
 // Typed from 005a1ee0
-/// `Script::GetDetectionLevelConditionFunction` (Xbox PDB): the level at which the actor (the
-/// reference) detects the target (the parameter). Does nothing for a null reference, and its
-/// debug line only appears when the level was computed.
 pub fn script_get_detection_level_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4547,8 +4967,6 @@ pub fn script_get_detection_level_condition_function(
 }
 
 // Typed from 005a1fa0
-/// `Script::IsSwimmingConditionFunction` (Xbox PDB): 1.0 when the actor's swimming byte
-/// (`+0x14d`) is set.
 pub fn script_is_swimming_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4575,8 +4993,6 @@ pub fn script_is_swimming_condition_function(
 }
 
 // Typed from 005a2050
-/// `Script::GetAmountStolenSoldConditionFunction` (Xbox PDB): the `int` at `+0x6dc` of the
-/// player.
 pub fn script_get_amount_stolen_sold_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4602,9 +5018,6 @@ pub fn fn_005a20b0(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 005a20d0
-/// `Script::GetPCExpelledConditionFunction` (Xbox PDB): 1.0 when the faction (the form
-/// parameter) has the player expelled; the debug line is one of two fixed sentences instead of
-/// the value.
 pub fn script_get_pc_expelled_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4613,7 +5026,13 @@ pub fn script_get_pc_expelled_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    if !faction.is_null() && e.call(FACTION_TEST_EXPELLED, &args![faction]).bool() {
+    if !faction.is_null()
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0047_d720,
+            crate::forms::actor_base_data::faction_flag_8(e, crate::word_as(faction))
+        )
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -4629,9 +5048,6 @@ pub fn script_get_pc_expelled_condition_function(
 }
 
 // Typed from 005a2150
-/// `Script::GetPCFactionMurderConditionFunction` (Xbox PDB): 1.0 when the faction (the form
-/// parameter) has the "player murdered a member" flag (`0x40` of `+0x34`); the debug line is one
-/// of two fixed sentences.
 pub fn script_get_pc_faction_murder_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4662,9 +5078,6 @@ pub fn fn_005a21d0(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 005a21f0
-/// `Script::GetPlayerEnemyofFactionConditionFunction` (Xbox PDB): 1.0 when the faction (the form
-/// parameter) has the "player is an enemy" flag (`0x10` of `+0x34`); the debug line is one of two
-/// fixed sentences.
 pub fn script_get_player_enemyof_faction_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4695,9 +5108,6 @@ pub fn fn_005a2270(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 005a2290
-/// `Script::GetPCFactionAttackConditionFunction` (Xbox PDB): 1.0 when the faction (the form
-/// parameter) has the "player attacked a member" flag (`0x20` of `+0x34`); the debug line is one
-/// of two fixed sentences.
 pub fn script_get_pc_faction_attack_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4728,8 +5138,6 @@ pub fn fn_005a2310(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 005a2330
-/// `Script::GetDestroyedConditionFunction` (Xbox PDB): 1.0 when the reference's form flags have
-/// bit `0x00800000` set.
 pub fn script_get_destroyed_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4749,8 +5157,6 @@ pub fn script_get_destroyed_condition_function(
 }
 
 // Typed from 005a2390
-/// `Script::HasMagicEffectConditionFunction` (Xbox PDB): 1.0 when the actor's magic target has
-/// the effect (the form parameter).
 pub fn script_has_magic_effect_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4764,9 +5170,15 @@ pub fn script_has_magic_effect_condition_function(
         let magic_target = e
             .vcall(actor.addr(), VSLOT_ACTOR_GET_MAGIC_TARGET, &args![])
             .ptr::<()>();
-        if e.call(MAGIC_TARGET_HAS_EFFECT, &args![magic_target, effect])
-            .bool()
-        {
+        if typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2d80,
+            crate::magic::magic_target::has_setting(
+                e,
+                crate::word_as(magic_target),
+                crate::word_as(effect)
+            )
+        ) {
             set_result(e, result, 1.0);
         }
     }
@@ -4778,8 +5190,6 @@ pub fn script_has_magic_effect_condition_function(
 }
 
 // Typed from 005a2440
-/// `Script::IsSpellTargetConditionFunction` (Xbox PDB): 1.0 when `MagicTarget::IsSpellTarget`
-/// (Xbox PDB) says the actor's magic target is a target of the spell (the form parameter).
 pub fn script_is_spell_target_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4793,12 +5203,16 @@ pub fn script_is_spell_target_condition_function(
         let magic_target = e
             .vcall(actor.addr(), VSLOT_ACTOR_GET_MAGIC_TARGET, &args![])
             .ptr::<()>();
-        if e.call(
-            MAGIC_TARGET_IS_SPELL_TARGET,
-            &args![magic_target, spell, 1u32],
-        )
-        .bool()
-        {
+        if typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2b90,
+            crate::magic::magic_target::is_spell_target(
+                e,
+                crate::word_as(magic_target),
+                crate::word_as(spell),
+                true
+            )
+        ) {
             set_result(e, result, 1.0);
         }
     }
@@ -4810,8 +5224,6 @@ pub fn script_is_spell_target_condition_function(
 }
 
 // Typed from 005a24f0
-/// `Script::GetSpellUsageNumberConditionFunction` (Xbox PDB): the usage monitor magnitude of the
-/// effect (the form parameter) in the magic target at `actor + 0x94`.
 pub fn script_get_spell_usage_number_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4838,7 +5250,6 @@ pub fn script_get_spell_usage_number_condition_function(
 }
 
 // Typed from 005a2590
-/// `Script::GetVATSModeConditionFunction` (Xbox PDB): the VATS object's mode (`+0x08`).
 pub fn script_get_vats_mode_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4859,10 +5270,6 @@ pub fn script_get_vats_mode_condition_function(
 }
 
 // Typed from 005a25f0
-/// `Script::GetVATSTargetHeightConditionFunction` (Xbox PDB): while VATS is in mode 4 with an
-/// attack action, the height of the action's target above the player: the Z of the targeted body
-/// part's node when the target is an actor and the part exists, else the Z of the target's node
-/// bound center, else the Z of its position, minus the Z of the player's position.
 pub fn script_get_vats_target_height_condition_function(
     e: &mut Engine,
     _reference: u32,
@@ -4875,7 +5282,14 @@ pub fn script_get_vats_target_height_condition_function(
         let action = e.call(VATS_GET_CURRENT_ACTION, &args![VATS]).ptr::<()>();
         if !action.is_null() {
             let action_type = e.mem.u32(action.addr());
-            if e.call(ACTION_IS_ATTACK, &args![action_type]).bool() {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0066_dde0,
+                crate::forms::actionpoints::action_points_is_attack_action(
+                    e,
+                    crate::word_as(action_type)
+                )
+            ) {
                 let target = Ptr::<()>::new(e.mem.u32(action.addr() + 0xc));
                 let body_part = e.mem.u32(action.addr() + 0x10);
                 if !target.is_null() {
@@ -4889,7 +5303,12 @@ pub fn script_get_vats_target_height_condition_function(
                     if body_part != 0xffff_ffff
                         && e.vcall(target.addr(), VSLOT_IS_ACTOR, &args![]).bool()
                     {
-                        let base = e.call(ACTOR_GET_BASE_FORM, &args![target]).ptr::<()>();
+                        let base = engine_core::abi::RetVal::into_ret(typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0041_81e0,
+                            crate::extra_data::access::save_form(e, crate::word_as(target))
+                        ))
+                        .ptr::<()>();
                         let body_part_data = e
                             .vcall(base.addr(), VSLOT_BASE_FORM_BODY_PART_DATA, &args![])
                             .ptr::<()>();
@@ -4901,7 +5320,15 @@ pub fn script_get_vats_target_height_condition_function(
                                 )
                                 .ptr::<()>();
                             if !part.is_null() {
-                                let name = e.call(BODY_PART_GET_NODE_NAME, &args![part]).u32();
+                                let name = typed_call!(
+                                    crate::dispatch::FAMILY,
+                                    0x0043_b230,
+                                    crate::dispatch::scene::first_controller(
+                                        e,
+                                        crate::word_as(part)
+                                    )
+                                )
+                                .addr();
                                 let target_node = e
                                     .vcall(target.addr(), VSLOT_REF_GET_NODE, &args![])
                                     .ptr::<()>();
@@ -4953,9 +5380,6 @@ pub fn script_get_vats_target_height_condition_function(
 }
 
 // Typed from 005a27e0
-/// Condition function without Xbox PDB name and debug line: returns false (leaving the result
-/// alone) for a null reference; otherwise 1.0 when the reference's extra data list test with 8
-/// says yes, else 0.0.
 pub fn fn_005a27e0(
     e: &mut Engine,
     reference: Ptr,
@@ -4967,17 +5391,17 @@ pub fn fn_005a27e0(
         return false;
     }
     set_result(e, result, 0.0);
-    if e.call(REF_EXTRA_DATA_LIST_TEST, &args![reference, 8u32])
-        .bool()
-    {
+    if typed_call!(
+        crate::game_update::FAMILY,
+        0x0057_2d30,
+        crate::game_update::script_blocks::has_action(e, crate::word_as(reference), 8u32)
+    ) {
         set_result(e, result, 1.0);
     }
     true
 }
 
 // Typed from 005a2810
-/// `Script::GetSandmanConditionFunction` (Xbox PDB): for the player only, the byte of the
-/// player's virtual `+0x36c`; 0.0 for any other reference.
 pub fn script_get_sandman_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -4999,8 +5423,6 @@ pub fn script_get_sandman_condition_function(
 }
 
 // Typed from 005a2890
-/// `Script::GetCannibalConditionFunction` (Xbox PDB): for the player only, the byte of the
-/// player's virtual `+0x364`; 0.0 for any other reference.
 pub fn script_get_cannibal_condition_function(
     e: &mut Engine,
     reference: Ptr,
@@ -5022,9 +5444,6 @@ pub fn script_get_cannibal_condition_function(
 }
 
 // Typed from 005a2910
-/// `Script::IsInCritStageConditionFunction` (Xbox PDB): 1.0 when the actor's crit stage number
-/// equals the parameter. The reference is not checked for null (the virtual `IsActor` is called
-/// on it directly). The debug line says "IS" or "IS NOT" and names the stage from a table.
 pub fn script_is_in_crit_stage_condition_function(
     e: &mut Engine,
     reference: Ptr,

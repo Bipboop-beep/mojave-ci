@@ -89,9 +89,6 @@ const DATA_PREFIX_UPPER: u32 = 0x010a_4820;
 const DATA_PREFIX_LOWER: u32 = 0x010a_4828;
 const DATA_PREFIX_LEN: u32 = 5;
 
-/// `BSSystemFile`'s wrapped calls (thiscall on the same object): the size (`00aff000`), the read
-/// (`00afecd0`), the write (`00afede0`) and the seek (`00afeef0`). The answer is kept at +0.
-const SYSTEM_FILE_GET_SIZE: u32 = 0x00af_f000;
 const SYSTEM_FILE_READ: u32 = 0x00af_ecd0;
 const SYSTEM_FILE_WRITE: u32 = 0x00af_ede0;
 const SYSTEM_FILE_SEEK: u32 = 0x00af_eef0;
@@ -435,7 +432,11 @@ fn keep(e: &mut Engine, this: u32, answer: u32) -> u32 {
 // Typed from 0065c290
 /// `BSSystemFile::DoGetSize` (`thiscall`, `RET 4`): `00aff000(size)`, its answer kept at +0.
 pub fn system_file_do_get_size(e: &mut Engine, this: u32, size: u32) -> u32 {
-    let answer = e.call(SYSTEM_FILE_GET_SIZE, &args![this, size]).u32();
+    let answer = typed_call!(
+        crate::main_unit::FAMILY,
+        0x00af_f000,
+        crate::main_unit::misc_018::get_file_size_ex(e, crate::word_as(this), crate::word_as(size))
+    );
     keep(e, this, answer)
 }
 

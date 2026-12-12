@@ -105,8 +105,6 @@ const STRRCHR: u32 = 0x00ec_6e30;
 const STRRCHR_WRAPPER: u32 = 0x0040_ab30;
 const STRSTR: u32 = 0x00ec_7750;
 const SPRINTF: u32 = 0x00ec_623a;
-const ANIMATION_UPDATE: u32 = 0x0049_1180;
-const ANIMATION_CONSTRUCT: u32 = 0x0048_f810;
 const ANIMATION_SIZE: u32 = 0x13c;
 /// The reference's slots: its biped (0x1e8), the two actor tests of the weapon step (0x218, 0x21c),
 /// the 1st-person test (0x22c), the child test (0x1a0); a base form's name (0x130); a node's
@@ -153,7 +151,6 @@ const BASE_VALUE: u32 = 0x0056_8ad0;
 const ANIMATION_SET: u32 = 0xc4;
 const ANIMATION_SET_HAS_KF: u32 = 0x0047_fd90;
 const ANIMATION_SET_PACKAGE: u32 = 0x0071_7e50;
-const ADD_SPECIAL_ANIMATIONS: u32 = 0x0049_0330;
 const CREATURE_SET_3D: u32 = 0x005f_bdd0;
 const PATH_SIZE: u32 = 0x104;
 /// The doubles and floats the exe reads: `0.0`, `-1.0` and `FLT_MAX`.
@@ -169,7 +166,6 @@ const OPEN_CLOSE_TEST: u32 = 0x0047_a490;
 const ACTION_OPEN: u32 = 8;
 const DEFAULT_OPEN: u32 = 0x0056_1d90;
 const CHANGE_FLAG_OPEN: u32 = 0x80_0000;
-const LOADING_CHANGE_TEST: u32 = 0x0084_a6d0;
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
 const NAME_IDLE_A: u32 = 0x0119_77d8;
 const NAME_IDLE_B: u32 = 0x0119_7820;
@@ -177,7 +173,6 @@ const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const MANAGER_FIND_SEQUENCE: u32 = 0x0047_a520;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
 const SEQUENCE_NOT_LOOPING: u32 = 0x0059_bb30;
 const SEQUENCE_SET_OFFSET: u32 = 0x0098_adb0;
 const SEQUENCE_OFFSET_TIME: u32 = 0x0075_9450;
@@ -194,7 +189,6 @@ const LOADING_POINTER: u32 = 0x011d_df38;
 const INVENTORY_WORN: u32 = 0x004c_8c10;
 const WORN_SLOT: u32 = 5;
 const PLAYER_REFERENCE: u32 = 0x0047_b200;
-const MANAGER_ATTACH_WEAPON: u32 = 0x0087_b360;
 const ACTOR_ATTACH_WEAPON: u32 = 0x0057_1760;
 const ACTOR_NAME_TEXT: u32 = 0x0055_d520;
 const PLAYER_BIPED: u32 = 0x0095_0b00;
@@ -624,7 +618,17 @@ pub fn init_animation(e: &mut Engine, this: u32) {
     }
     if animation != 0 {
         let minus_one = x87_quiet(e.global::<f32>(MINUS_ONE_FLOAT));
-        e.call(ANIMATION_UPDATE, &args![animation, this, 0.0f32, minus_one]);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1180,
+            crate::animation::anim_object::update(
+                e,
+                crate::word_as(animation),
+                crate::word_as(this),
+                0.0f32,
+                crate::word_as(minus_one)
+            )
+        );
     }
     if actor != 0 {
         actor_state(e, this, actor, biped, animation, node);
@@ -676,7 +680,12 @@ fn character_animation(
     )
     .addr();
     let object = if block != 0 {
-        e.call(ANIMATION_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0048_f810,
+            crate::animation::anim_object::animation_construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -726,7 +735,16 @@ fn character_animation(
                         &args![base.wrapping_add(ANIMATION_SET)],
                     )
                     .u32();
-                e.call(ADD_SPECIAL_ANIMATIONS, &args![animation, package, path]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_0330,
+                    crate::animation::anim_object::add_special_animations(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(package),
+                        crate::word_as(path)
+                    )
+                );
             }
         });
     }
@@ -778,7 +796,11 @@ fn start_sequence(e: &mut Engine, manager: u32, sequence: u32) -> f32 {
 
 /// The manager's deactivation of every sequence, with a blend of 0.
 fn deactivate_all(e: &mut Engine, manager: u32) {
-    e.call(MANAGER_DEACTIVATE_ALL, &args![manager, 0.0f32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0048_fef0,
+        crate::animation::anim_object::deactivate_all(e, crate::word_as(manager), 0.0f32)
+    );
 }
 
 /// The manager switched on or off (`0047aa40`).
@@ -838,8 +860,16 @@ fn controller_manager(e: &mut Engine, this: u32, node: u32) {
                 );
                 let flags = e.mem.u32(flags.addr());
                 let loader = e.global::<u32>(LOADING_POINTER);
-                e.call(LOADING_CHANGE_TEST, &args![loader, this, flags])
-                    .bool()
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_a6d0,
+                    crate::save::game::bgssaveloadgame_get_change(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(this),
+                        crate::word_as(flags)
+                    )
+                )
             });
             open = u8::from(default_open != u8::from(changed));
         }
@@ -972,7 +1002,16 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
                 let flags = form_flags(e, worn);
                 let manager =
                     typed_call!(ai::FAMILY, 0x0045_37b0, ai::actor_update::current_object(e));
-                e.call(MANAGER_ATTACH_WEAPON, &args![manager, this, flags]);
+                typed_call!(
+                    crate::task_queue::FAMILY,
+                    0x0087_b360,
+                    crate::task_queue::interface::task_queue_interface_queue_attach_weapon(
+                        e,
+                        crate::word_as(manager),
+                        crate::word_as(this),
+                        crate::word_as(flags)
+                    )
+                );
             } else if !lily {
                 let flags = form_flags(e, worn);
                 e.call(ACTOR_ATTACH_WEAPON, &args![this, flags]);

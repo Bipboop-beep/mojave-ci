@@ -10,6 +10,8 @@
 //! [`Threads::Both`] as the family. **Floats.** The radius is moved as a word through the x87
 //! stack ([`x87_quiet_bits`]); the viewer string multiplies it by a scale in one `f32` multiply.
 
+use super::bhk_constraint::enter_scope;
+use super::bhk_constraint::leave_scope;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
@@ -29,7 +31,6 @@ const VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 /// The string array's grow (`0096ad30`) and store (`0096ae90`).
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 /// The vtable the destructor writes, the live-object count it lowers, the global holding the
 /// class text and the float constants of the radius string.
 const CONVEX_SHAPE_VTABLE: u32 = 0x0103_0a24;
@@ -38,25 +39,8 @@ const CLASS_TEXT: u32 = 0x0126_8254;
 const DEFAULT_RADIUS: u32 = 0x010c_72bc;
 const RADIUS_SCALE: u32 = 0x011b_15c0;
 const RADIUS_NAME: u32 = 0x0101_5a9c;
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-
-/// Raises the per-thread allocation word to 0x10 and answers the old value.
-fn enter_scope(e: &mut Engine) -> u32 {
-    let word = e.tls() + SCOPE_WORD;
-    let old = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    old
-}
-
-/// Puts the per-thread allocation word back.
-fn leave_scope(e: &mut Engine, old: u32) {
-    let word = e.tls() + SCOPE_WORD;
-    e.mem.set_u32(word, old);
-}
-
 /// The Cinfo of `this`: virtual slot `0xB4` fills a flag byte and answers it.
-fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
     e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]))
         .u32()
 }
@@ -88,7 +72,16 @@ fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     }
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), text);
-        e.call(STRING_ARRAY_SET_AT, &args![list, index, value]);
+        engine_core::typed_call!(
+            crate::process::FAMILY,
+            0x0096_ae90,
+            crate::process::array::set_element(
+                e,
+                crate::word_as(list),
+                crate::word_as(index),
+                crate::word_as(value)
+            )
+        );
     });
 }
 

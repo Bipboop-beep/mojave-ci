@@ -9,6 +9,9 @@
 //! and every other call the exe makes stays a call by address, in the exe's order. The
 //! exception frames (`FS:[0]`) are not translated, as in the translation.
 
+use super::conversation::node_is_empty as list_is_empty;
+use super::conversation::node_next;
+use super::menu_manager::empty_list as list_construct;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
@@ -30,9 +33,6 @@ layout! {
     }
 }
 
-/// The list destructor `0046ffb0` and the add `00905820` (thiscall, one word: the address of
-/// the item); the removal of the head `0063f7b0`.
-const LIST_DESTRUCTOR: u32 = 0x0046_ffb0;
 const LIST_ADD: u32 = 0x0090_5820;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 /// The response-list iterator constructor `0044dee0` and destructor `0061f440`
@@ -42,9 +42,6 @@ const ITERATOR_DESTRUCTOR: u32 = 0x0061_f440;
 /// `TESTopicInfo::CloneResponseList` (engine map, `0061e760`, `thiscall`, one word: the
 /// iterator to fill).
 const CLONE_RESPONSE_LIST: u32 = 0x0061_e760;
-/// The allocator `00401000` and the free `00401030` (`cdecl`, one word).
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
 /// The `BSStringT<char>` destructor `004037d0` (`thiscall`).
 const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
 /// `00579200` (`thiscall`), `TESTopicInfo::AddTopicList` (`0061f150`, `thiscall`) and
@@ -57,13 +54,6 @@ const RUN_RESULT: u32 = 0x0061_f170;
 const REPORT_MESSAGE: u32 = 0x005b_5e40;
 const MISSING_RESPONSE_MESSAGE: u32 = 0x0107_dba8;
 const INDEX_TOO_LARGE_MESSAGE: u32 = 0x0107_dc20;
-/// `BGSSaveGameBuffer` writers (`thiscall`): `StartVariableSizedValue` (`00865f20`),
-/// `SaveVariableSizedValue_ov2` (`00865ff0`, two words), the raw write `00865e50` (three
-/// words: address, size, 0) and `SaveFormID_ov2` (`00865df0`, two words).
-const START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
-const SAVE_VARIABLE_SIZED_VALUE: u32 = 0x0086_5ff0;
-const SAVE_DATA: u32 = 0x0086_5e50;
-const SAVE_FORM_ID: u32 = 0x0086_5df0;
 /// The save/load singleton holder (`011de45c`) and its `thiscall` helpers: `00825c00` (the
 /// address the next byte goes to), `008579b0` (write: address, size), `00857a10`
 /// (`TESSaveLoadGame::SaveNumericID`: address, size), `008579e0` (read: address, size) and
@@ -73,17 +63,6 @@ const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_READ: u32 = 0x0085_79e0;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-/// `BGSLoadGameBuffer` readers (`thiscall` on the buffer): `LoadVariableSizedValue`
-/// (`00864a60`), the raw read `00864980` (address, size), `LoadFormID` (`008648a0`) and
-/// `LoadFormID_ov2` (`008648e0`, one word: where the form goes).
-const LOAD_VARIABLE_SIZED_VALUE: u32 = 0x0086_4a60;
-const LOAD_DATA: u32 = 0x0086_4980;
-const LOAD_FORM_ID: u32 = 0x0086_48a0;
-const LOAD_FORM_ID_INTO: u32 = 0x0086_48e0;
-/// `004839c0` (`cdecl`, one word: a form) and `__RTDynamicCast` (`00ec43fb`, `cdecl`: object,
-/// 0, source type, target type, 0).
-const FORM_CAST_SOURCE: u32 = 0x0048_39c0;
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The type descriptors the casts use: the source `01183028` and the targets for `pInfo`
 /// (`01184738`), `pTopic` (`01184720`), `pQuest` (`01186500`) and `pSpeaker` (`011841cc`).
 const FORM_TYPE: u32 = 0x0118_3028;
@@ -92,29 +71,13 @@ const TOPIC_TYPE: u32 = 0x0118_4720;
 const QUEST_TYPE: u32 = 0x0118_6500;
 const SPEAKER_TYPE: u32 = 0x0118_41cc;
 
-/// The `BSSimpleList` constructor (`0096a2d0`, thiscall: clears item and next).
-fn list_construct(e: &mut Engine, at: u32) {
-    e.mem.set_u32(at, 0);
-    e.mem.set_u32(at.wrapping_add(4), 0);
-}
-
 /// The item of a list node (`006815c0`: the node itself).
 fn node_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(node)
 }
 
-/// The next node (`00726070`: the word at +4).
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    e.mem.u32(node.wrapping_add(4))
-}
-
-/// Whether a list node is empty (`008256d0`: both words zero, +4 read first).
-fn list_is_empty(e: &mut Engine, node: u32) -> bool {
-    e.mem.u32(node.wrapping_add(4)) == 0 && e.mem.u32(node) == 0
-}
-
 /// The word at +0 (`00559450`), with JIP LN NVSE's null check.
-fn word_at_0(e: &mut Engine, at: u32) -> u32 {
+pub(super) fn word_at_0(e: &mut Engine, at: u32) -> u32 {
     if at == 0 {
         return leaf::word_at_0_of_null(e);
     }
@@ -122,7 +85,7 @@ fn word_at_0(e: &mut Engine, at: u32) -> u32 {
 }
 
 /// The word at +0x28 (`0045cd60`).
-fn word_at_28(e: &mut Engine, at: u32) -> u32 {
+pub(super) fn word_at_28(e: &mut Engine, at: u32) -> u32 {
     e.mem.u32(at.wrapping_add(0x28))
 }
 
@@ -143,16 +106,27 @@ fn save_position(e: &mut Engine) -> u32 {
 }
 
 /// `__RTDynamicCast(004839c0(form), 0, 01183028, target, 0)`.
-fn cast_form(e: &mut Engine, form: u32, target: u32) -> u32 {
-    let object = e.call(FORM_CAST_SOURCE, &args![form]).u32();
-    e.call(DYNAMIC_CAST, &args![object, 0u32, FORM_TYPE, target, 0u32])
-        .u32()
+pub(super) fn cast_form(e: &mut Engine, form: u32, target: u32) -> u32 {
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(form))
+    );
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(
+            e,
+            crate::word_as(object),
+            0u32,
+            crate::word_as(FORM_TYPE),
+            crate::word_as(target),
+            0u32
+        )
+    )
 }
 
 // Typed from 0083c4d0
-/// `DialogueItem::DialogueItem` (engine map; `thiscall`): constructs the response list
-/// (`0096a2d0`) and clears `pInfo`, `pTopic`, `pQuest`, `pSpeaker` and `pCurrentResponse`.
-/// Returns `this`.
 pub fn dialogue_item_default_constructor(
     e: &mut Engine,
     this: Ptr<DialogueItem>,
@@ -167,14 +141,6 @@ pub fn dialogue_item_default_constructor(
 }
 
 // Typed from 0083c520
-/// `DialogueItem::DialogueItem_ov2` (engine map; `thiscall`, `RET 0x10`: quest, topic,
-/// info, speaker): constructs the response list and clears `pCurrentResponse` and `pInfo`.
-/// With a topic, an info and a quest it keeps all four and makes one `DialogueResponse`
-/// (0x2c bytes, `0083d280` with the four and the info's response node; null when the
-/// allocation fails) for each response of the info (an iterator on the stack filled by
-/// `TESTopicInfo::CloneResponseList`), adding each to the list. Returns `this`.
-///
-/// The exception frame (`FS:[0]`) is not translated.
 pub fn dialogue_item_constructor(
     e: &mut Engine,
     this: Ptr<DialogueItem>,
@@ -200,7 +166,12 @@ pub fn dialogue_item_constructor(
         e.call(CLONE_RESPONSE_LIST, &args![info, iterator]);
         let mut node = word_at_0(e, iterator);
         while node != 0 {
-            let block = e.call(ALLOCATE, &args![0x2cu32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0x2cu32)
+            )
+            .addr();
             let response = if block != 0 {
                 typed_call!(
                     super::FAMILY,
@@ -229,11 +200,6 @@ pub fn dialogue_item_constructor(
 }
 
 // Typed from 0083c670
-/// `DialogueItem::~DialogueItem` (engine map; `thiscall`): while the response list is not
-/// empty, deletes its first response ([`fn_0083c720`] with 1, when not null) and removes
-/// it (`0063f7b0`); then destroys the list (`0046ffb0`).
-///
-/// The exception frame (`FS:[0]`) is not translated.
 pub fn dialogue_item_destructor(e: &mut Engine, this: Ptr<DialogueItem>) {
     let list = this.addr();
     while list != 0 && !list_is_empty(e, list) {
@@ -247,34 +213,33 @@ pub fn dialogue_item_destructor(e: &mut Engine, this: Ptr<DialogueItem>) {
         }
         e.call(LIST_REMOVE_HEAD, &args![list]);
     }
-    e.call(LIST_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0083c720
-/// The `DialogueResponse` scalar deleting destructor (unnamed in the engine map;
-/// `thiscall`, `RET 4`: the flags): runs [`fn_0083c750`] and frees the response
-/// (`00401030`) when bit 0 of the flags is set. Returns `this`.
 pub fn fn_0083c720(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(super::FAMILY, 0x0083_c750, fn_0083c750(e, this));
     if flags & 1 != 0 {
-        e.call(FREE, &args![this]);
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 0083c750
-/// The `DialogueResponse` destructor body (unnamed in the engine map; `thiscall`):
-/// destroys `cVoice` (+0x10) and then `cText` (+0) (`BSStringT<char>`, `004037d0`).
-///
-/// The exception frame (`FS:[0]`) is not translated.
 pub fn fn_0083c750(e: &mut Engine, this: Ptr) {
     e.call(STRING_DESTRUCTOR, &args![this.addr().wrapping_add(0x10)]);
     e.call(STRING_DESTRUCTOR, &args![this]);
 }
 
 // Typed from 0083c7b0
-/// `DialogueItem::FirstResponse` (engine map; `thiscall`): points `pCurrentResponse` at
-/// the list's first node and answers whether it holds a response.
 pub fn dialogue_item_first_response(e: &mut Engine, this: Ptr<DialogueItem>) -> bool {
     e.set(this, DialogueItem::pCurrentResponse, this.addr());
     let current = e.get(this, DialogueItem::pCurrentResponse);
@@ -282,8 +247,6 @@ pub fn dialogue_item_first_response(e: &mut Engine, this: Ptr<DialogueItem>) -> 
 }
 
 // Typed from 0083c7e0
-/// `DialogueItem::NextResponse` (engine map; `thiscall`): moves `pCurrentResponse` to the
-/// next node (when it is set) and answers whether it is still set.
 pub fn dialogue_item_next_response(e: &mut Engine, this: Ptr<DialogueItem>) -> bool {
     let current = e.get(this, DialogueItem::pCurrentResponse);
     if current != 0 {
@@ -294,8 +257,6 @@ pub fn dialogue_item_next_response(e: &mut Engine, this: Ptr<DialogueItem>) -> b
 }
 
 // Typed from 0083c820
-/// `DialogueItem::GetCurrentResponse` (engine map; `thiscall`): the response of
-/// `pCurrentResponse`, or null when it is not set.
 pub fn dialogue_item_get_current_response(e: &mut Engine, this: Ptr<DialogueItem>) -> u32 {
     let current = e.get(this, DialogueItem::pCurrentResponse);
     if current == 0 {
@@ -305,10 +266,6 @@ pub fn dialogue_item_get_current_response(e: &mut Engine, this: Ptr<DialogueItem
 }
 
 // Typed from 0083c850
-/// `DialogueItem::RunResult` (engine map; `thiscall`, `RET 4`: a word passed on): when there
-/// is an info and its `00579200` answers false, adds its topic list
-/// (`TESTopicInfo::AddTopicList`) and runs its result script (`TESTopicInfo::RunResult`
-/// with the word and `pSpeaker`).
 pub fn dialogue_item_run_result(e: &mut Engine, this: Ptr<DialogueItem>, value: u32) {
     let info = e.get(this, DialogueItem::pInfo);
     if info == 0 || e.call(INFO_TEST, &args![info]).u8() != 0 {
@@ -321,10 +278,6 @@ pub fn dialogue_item_run_result(e: &mut Engine, this: Ptr<DialogueItem>, value: 
 }
 
 // Typed from 0083c900
-/// `DialogueItem::GetDialogueResponseIndex` (engine map; `thiscall`, `RET 4`: a response):
-/// the 16-bit index of the response in the list, counting from 0 until the list ends or
-/// an empty node is reached. A response not found reports the message at `0107dba8`
-/// (`005b5e40`) and answers 0.
 pub fn dialogue_item_get_dialogue_response_index(
     e: &mut Engine,
     this: Ptr<DialogueItem>,
@@ -344,9 +297,6 @@ pub fn dialogue_item_get_dialogue_response_index(
 }
 
 // Typed from 0083c8a0
-/// `DialogueItem::SetCurrentResponse` (engine map; `thiscall`, `RET 4`: a response): points
-/// `pCurrentResponse` at the first node holding the response, searching until the list ends or
-/// an empty node is reached; unchanged when not found.
 pub fn dialogue_item_set_current_response(e: &mut Engine, this: Ptr<DialogueItem>, response: u32) {
     let mut node = this.addr();
     while node != 0 && !list_is_empty(e, node) {
@@ -359,10 +309,6 @@ pub fn dialogue_item_set_current_response(e: &mut Engine, this: Ptr<DialogueItem
 }
 
 // Typed from 0083c970
-/// `DialogueItem::GetDialogueResponseByIndex` (engine map; `thiscall`, `RET 4`: a 16-bit index,
-/// compared sign-extended): the response at the index, counting from 0 until the list ends or
-/// an empty node is reached; past the end it reports the message at `0107dc20` (`005b5e40`) and
-/// answers 0.
 pub fn dialogue_item_get_dialogue_response_by_index(
     e: &mut Engine,
     this: Ptr<DialogueItem>,
@@ -384,9 +330,6 @@ pub fn dialogue_item_get_dialogue_response_by_index(
 }
 
 // Typed from 0083c9e0
-/// Unnamed (`thiscall`): the item's save size as a 16-bit value: 1, plus each response's size
-/// (`0083d420`, `AX`) until the list ends or an empty node is reached, plus 1 and four times 4,
-/// all in 16 bits (`AX`).
 pub fn fn_0083c9e0(e: &mut Engine, this: Ptr<DialogueItem>) -> u16 {
     let mut size = 1u16;
     let mut node = this.addr();
@@ -408,14 +351,6 @@ pub fn fn_0083c9e0(e: &mut Engine, this: Ptr<DialogueItem>) -> u16 {
 }
 
 // Typed from 0083ca90
-/// `DialogueItem::SaveGame` (engine map; named `_ov1` here because [`dialogue_item_save_game`]
-/// is the translation of `SaveGame_ov2`; `thiscall`; the older save path through the
-/// `TESSaveLoadGame` at `011de45c`): a count byte is written (`008579b0`) and its place kept
-/// (`00825c00`); every response until the list ends or an empty node is reached saves itself
-/// (`0083d490`) and is counted; the count goes into its place. Then the index byte of the
-/// current response ([`dialogue_item_get_dialogue_response_index`], `0xff` without one) and the
-/// save ids (`0084e3a0`, 0 for none) of `pInfo`, `pTopic`, `pQuest` and `pSpeaker`
-/// (`SaveNumericID`, 4 bytes each).
 pub fn dialogue_item_save_game_ov1(e: &mut Engine, this: Ptr<DialogueItem>) {
     e.with_stack(0x10, |e, locals| {
         let count_at = locals.addr();
@@ -492,7 +427,12 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
         e.call(LOAD_READ, &args![loader, count_at, 1u32]);
         let mut index = 0u32;
         while index < u32::from(e.mem.u8(count_at)) {
-            let block = e.call(ALLOCATE, &args![0x2cu32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0x2cu32)
+            )
+            .addr();
             let response = if block != 0 {
                 typed_call!(
                     super::FAMILY,
@@ -554,8 +494,6 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
 }
 
 // Typed from 0083cdf0
-/// Unnamed (`thiscall`): with a speaker, casts it (`004839c0`, `__RTDynamicCast` to the type
-/// `011841cc`) and keeps the result in `pSpeaker`.
 pub fn fn_0083cdf0(e: &mut Engine, this: Ptr<DialogueItem>) {
     let speaker = e.get(this, DialogueItem::pSpeaker);
     if speaker != 0 {
@@ -575,13 +513,22 @@ pub fn fn_0083cdf0(e: &mut Engine, this: Ptr<DialogueItem>) {
 ///
 /// The exception frame (`FS:[0]`) is not translated.
 pub fn dialogue_item_load_game_ov2(e: &mut Engine, this: Ptr<DialogueItem>, buffer: u32) {
-    let count = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let count = typed_call!(
+        crate::save::FAMILY,
+        0x0086_4a60,
+        crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+    );
     e.with_stack(8, |e, locals| {
         let response_at = locals.addr();
         let index_at = locals.addr() + 4;
         let mut index = 0u32;
         while index < count {
-            let block = e.call(ALLOCATE, &args![0x2cu32]).u32();
+            let block = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0x2cu32)
+            )
+            .addr();
             let response = if block != 0 {
                 typed_call!(
                     super::FAMILY,
@@ -609,7 +556,16 @@ pub fn dialogue_item_load_game_ov2(e: &mut Engine, this: Ptr<DialogueItem>, buff
             index = index.wrapping_add(1);
         }
         e.mem.set_u16(index_at, 0xffff);
-        e.call(LOAD_DATA, &args![buffer, index_at, 2u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(index_at),
+                2u32
+            )
+        );
         let current = e.mem.u16(index_at);
         if current as i16 != -1 {
             let response = typed_call!(
@@ -629,19 +585,26 @@ pub fn dialogue_item_load_game_ov2(e: &mut Engine, this: Ptr<DialogueItem>, buff
         (DialogueItem::pTopic, TOPIC_TYPE),
         (DialogueItem::pQuest, QUEST_TYPE),
     ] {
-        let form = e.call(LOAD_FORM_ID, &args![buffer]).u32();
+        let form = typed_call!(
+            crate::save::FAMILY,
+            0x0086_48a0,
+            crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
+        );
         let cast = cast_form(e, form, target);
         e.set(this, field, cast);
     }
-    e.call(
-        LOAD_FORM_ID_INTO,
-        &args![buffer, this.addr() + DialogueItem::pSpeaker.off],
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_48e0,
+        crate::save::load_game_buffer::load_form_id_into(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(this.addr() + DialogueItem::pSpeaker.off)
+        )
     );
 }
 
 // Typed from 0083d0d0
-/// `DialogueItem::InitLoadGame` (engine map; `thiscall`, `RET 4`: one word it does not read):
-/// `pSpeaker` becomes its cast (`004839c0`, `__RTDynamicCast` to the type `011841cc`), or 0.
 pub fn dialogue_item_init_load_game(e: &mut Engine, this: Ptr<DialogueItem>, _unused_1: u32) {
     let speaker = e.get(this, DialogueItem::pSpeaker);
     let cast = if speaker != 0 {
@@ -653,13 +616,13 @@ pub fn dialogue_item_init_load_game(e: &mut Engine, this: Ptr<DialogueItem>, _un
 }
 
 // Typed from 0083ce40
-/// `DialogueItem::SaveGame_ov2` (engine map; `thiscall`, `RET 4`: the save buffer): saves
-/// every non-null response (`DialogueResponse::SaveGame`) as one variable-sized value of
-/// their count, then the 16-bit index of the current response (-1 without one; two bytes)
-/// and the form ids of `pInfo`, `pTopic`, `pQuest` and `pSpeaker`.
 pub fn dialogue_item_save_game(e: &mut Engine, this: Ptr<DialogueItem>, buffer: u32) {
     let mut count = 0u32;
-    let mark = e.call(START_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
+    let mark = typed_call!(
+        crate::save::FAMILY,
+        0x0086_5f20,
+        crate::save::savegame_buffer::start_variable_value(e, crate::word_as(buffer))
+    );
     let mut node = this.addr();
     while node != 0 {
         let response = node_item(e, node);
@@ -677,7 +640,16 @@ pub fn dialogue_item_save_game(e: &mut Engine, this: Ptr<DialogueItem>, buffer: 
         }
         node = node_next(e, node);
     }
-    e.call(SAVE_VARIABLE_SIZED_VALUE, &args![buffer, count, mark]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5ff0,
+        crate::save::savegame_buffer::finish_variable_value(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(count),
+            crate::word_as(mark)
+        )
+    );
     let current = e.get(this, DialogueItem::pCurrentResponse);
     let index = if current != 0 {
         let response = node_item(e, current);
@@ -693,7 +665,17 @@ pub fn dialogue_item_save_game(e: &mut Engine, this: Ptr<DialogueItem>, buffer: 
     e.with_stack(4, |e, word| {
         #[allow(clippy::cast_possible_truncation)]
         e.mem.set_u16(word.addr(), index as u16);
-        e.call(SAVE_DATA, &args![buffer, word, 2u32, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(word),
+                2u32,
+                0u32
+            )
+        );
     });
     for field in [
         DialogueItem::pInfo,
@@ -702,7 +684,11 @@ pub fn dialogue_item_save_game(e: &mut Engine, this: Ptr<DialogueItem>, buffer: 
         DialogueItem::pSpeaker,
     ] {
         let form = e.get(this, field);
-        e.call(SAVE_FORM_ID, &args![buffer, form, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5df0,
+            crate::save::refs::save_form_id(e, crate::word_as(buffer), crate::word_as(form), 0u32)
+        );
     }
 }
 

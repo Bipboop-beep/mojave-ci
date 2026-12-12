@@ -269,7 +269,7 @@ pub fn fn_00ccf890(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00ccf7c0(e, Ptr::new(block))
+    e.call(0x00cc_f7c0, &engine_core::args![Ptr::<()>::new(block)]).ptr()
 }
 
 // Translated from 00ccf900 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -408,7 +408,7 @@ pub fn bhk_convex_list_shape_create_clone(e: &mut Engine, this: Ptr, process: u3
     e.call(CLONE_LOCK, &args![]);
     let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
     let clone = if block != 0 {
-        fn_00ccf7c0(e, Ptr::new(block))
+        e.call(0x00cc_f7c0, &engine_core::args![Ptr::<()>::new(block)]).ptr()
     } else {
         Ptr::NULL
     };
@@ -464,9 +464,9 @@ pub fn fn_00ccfd40(e: &mut Engine, this: Ptr) {
 /// the same word.
 pub fn bhk_convex_list_shape_link(e: &mut Engine, this: Ptr, flag: u32) {
     if flag as u8 != 0 {
-        fn_00ccfa00(e, this);
+        e.call(0x00cc_fa00, &engine_core::args![this]);
     } else {
-        fn_00ccfd40(e, this);
+        e.call(0x00cc_fd40, &engine_core::args![this]);
     }
     e.call(SHAPE_LINK, &args![this, flag]);
 }
@@ -555,7 +555,7 @@ pub fn bhk_convex_list_shape_create_cinfo(e: &mut Engine, this: Ptr, created: Pt
         let has_list = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_list {
-            bhk_convex_list_shape_copy_cinfo(e, this, cinfo);
+            e.call(0x00cc_fe50, &engine_core::args![this, cinfo]);
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

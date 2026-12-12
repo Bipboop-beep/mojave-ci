@@ -70,7 +70,6 @@ const VIEW_RAY_FLAG: u32 = 0x011e_07b8;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const TES: u32 = 0x011d_ea10;
 
-const IS_ACTOR_PERCEIVED: u32 = 0x0096_7090;
 const LISTS: u32 = 0x0071_7e50;
 const COUNT: u32 = 0x005b_e5c0;
 const PROCESS_TYPE: u32 = 0x0093_1850;
@@ -78,8 +77,6 @@ const BOUND_TO_SCREEN: u32 = 0x00a7_05f0;
 const SET_FLOAT_C: u32 = 0x0063_f790;
 const PICK_DATA_NEW: u32 = 0x004a_3c20;
 const FILTER_NEW: u32 = 0x0062_a190;
-const FILTER_ADD: u32 = 0x0059_ceb0;
-const FILTER_FREE: u32 = 0x0059_cee0;
 const LIFT: u32 = 0x0070_c3b0;
 const Z_ROTATION: u32 = 0x004a_0c90;
 const LOOKING: u32 = 0x0093_1d70;
@@ -92,10 +89,8 @@ const PICK_TO: u32 = 0x004a_3eb0;
 const LAYER_OF: u32 = 0x0093_1ed0;
 const LAYER_SET: u32 = 0x004a_39f0;
 const LAYER_FILTER: u32 = 0x004a_3a20;
-const LAYER_APPLY: u32 = 0x0059_ce80;
 const PICK_LAYER: u32 = 0x004a_3f70;
 const SET_PICK_COUNT: u32 = 0x00c6_6230;
-const PICK: u32 = 0x0045_8420;
 const REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const ASSIGN: u32 = 0x0066_b0d0;
 const SCREEN_Y: u32 = 0x0079_2760;
@@ -103,11 +98,7 @@ const WINDOW_RAY: u32 = 0x00a7_1080;
 const CAST_RAY: u32 = 0x008c_fbc0;
 const SET_AIMED_PART: u32 = 0x007f_3b40;
 const BASE_FORM: u32 = 0x0041_81e0;
-const BODY_PART: u32 = 0x005e_50f0;
-const BODY_PART_BYTE: u32 = 0x005e_5190;
 const CURRENT_WEAPON: u32 = 0x008a_1710;
-const IRONSIGHTS: u32 = 0x0096_50a0;
-const VATS_IMAGE_SPACE: u32 = 0x0096_5270;
 const JIP_SET_PC_TARGET: u32 = 0x0096_4675;
 
 #[derive(Clone, Copy)]
@@ -184,7 +175,16 @@ fn world_translate(e: &mut Engine, object: u32) -> u32 {
 /// `PlayerCharacter::IsActorPerceived` (`00967090`, the AI family's area: by address): the entry of
 /// `actor` in the player's perceived list, or 0.
 fn perceived(e: &mut Engine, player: u32, actor: u32) -> u32 {
-    e.call(IS_ACTOR_PERCEIVED, &args![player, actor]).u32()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_7090,
+        crate::ai::playercharacter_p3::player_character_is_actor_perceived(
+            e,
+            crate::word_as(player),
+            crate::word_as(actor)
+        )
+    )
+    .addr()
 }
 
 /// One actor of the scan: a living, not sneaking, high-process actor with 3D the player perceives,
@@ -396,7 +396,15 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
     e.call(PICK_DATA_NEW, &args![f.at(0xffff_fea0)]);
     e.call(FILTER_NEW, &args![f.at(0xffff_fe20), 0x25u32, best]);
     if best != 0 {
-        e.call(FILTER_ADD, &args![f.at(0xffff_fea0), f.at(0xffff_fe20)]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_ceb0,
+            crate::scripts::conditions::fn_0059ceb0(
+                e,
+                crate::word_as(f.at(0xffff_fea0)),
+                crate::word_as(f.at(0xffff_fe20))
+            )
+        );
     }
     let position = e.vcall(this, 0x1f4, &args![]).u32();
     copy_words(e, position, f.at(0xffff_fe14), 3);
@@ -470,7 +478,15 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
     );
     e.call(LAYER_SET, &args![f.at(0xffff_fd10), 0x25u32]);
     let filter = e.call(LAYER_FILTER, &args![f.at(0xffff_fd14)]).u32();
-    e.call(LAYER_APPLY, &args![f.at(0xffff_fd10), filter]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0059_ce80,
+        crate::scripts::conditions::fn_0059ce80(
+            e,
+            crate::word_as(f.at(0xffff_fd10)),
+            crate::word_as(filter)
+        )
+    );
     let word = e.mem.u32(f.at(0xffff_fd10));
     e.call(PICK_LAYER, &args![f.at(0xffff_fea0), word]);
     let previous = typed_call!(
@@ -480,7 +496,15 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
     );
     e.call(SET_PICK_COUNT, &args![1u32]);
     let tes = e.mem.u32(TES);
-    let picked = e.call(PICK, &args![tes, f.at(0xffff_fea0)]).u32();
+    let picked = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8420,
+        crate::cell_refs::tes_p2::tes_pick(
+            e,
+            crate::word_as(tes),
+            crate::word_as(f.at(0xffff_fea0))
+        )
+    );
     e.call(SET_PICK_COUNT, &args![u32::from(previous)]);
     let picked_reference = if picked != 0 {
         e.call(REFERENCE_FOR_3D, &args![picked]).u32()
@@ -578,9 +602,21 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
                 let base = e.call(BASE_FORM, &args![reference]).u32();
                 let parts = e.vcall(base, 0x180, &args![]).u32();
                 if parts != 0 {
-                    let found = e.call(BODY_PART, &args![parts, piece]).u32();
+                    let found = typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_50f0,
+                        crate::forms::bgsbodypartdata::bgs_body_part_data_get_body_part(
+                            e,
+                            crate::word_as(parts),
+                            crate::word_as(piece)
+                        )
+                    );
                     if found != 0 {
-                        let byte = e.call(BODY_PART_BYTE, &args![found]).u8();
+                        let byte = typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_5190,
+                            crate::forms::bgsbodypartdata::fn_005e5190(e, crate::word_as(found))
+                        );
                         e.mem.set_u32(AIMED_BODY_PART, i32::from(byte as i8) as u32);
                     }
                 }
@@ -613,7 +649,25 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
     };
     e.mem
         .set_u8(this.wrapping_add(TARGET_DISTANT), u8::from(distant));
-    e.call(IRONSIGHTS, &args![this]);
-    e.call(VATS_IMAGE_SPACE, &args![this]);
-    e.call(FILTER_FREE, &args![f.at(0xffff_fe20)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_50a0,
+        crate::ai::playercharacter_p3::player_character_update_image_space_ironsights(
+            e,
+            crate::word_as(this)
+        )
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_5270,
+        crate::ai::playercharacter_p3::player_character_update_image_space_vats(
+            e,
+            crate::word_as(this)
+        )
+    );
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0059_cee0,
+        crate::scripts::conditions::fn_0059cee0(e, crate::word_as(f.at(0xffff_fe20)))
+    );
 }

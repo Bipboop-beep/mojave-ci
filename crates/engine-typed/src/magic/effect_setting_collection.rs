@@ -31,7 +31,6 @@ const EFFECT_SETTING_CONSTRUCT: u32 = 0x0040_7020;
 /// (`004078a0`).
 const SET_FLAGS: u32 = 0x005a_8060;
 const SET_BASE_COST: u32 = 0x004e_e4b0;
-const SET_ACTOR_VALUE: u32 = 0x0081_0570;
 const SET_WORD_64: u32 = 0x008d_8500;
 const SET_WORD_68: u32 = 0x0040_7800;
 /// Adds an effect setting to the list (`cdecl(effect)`).
@@ -184,7 +183,15 @@ pub fn create_effect(
         SET_BASE_COST,
         &args![setting, x87_quiet_bits(value.to_bits())],
     );
-    e.call(SET_ACTOR_VALUE, &args![setting, word_6]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_0570,
+        crate::magic::magic_ball_projectile::fn_00810570(
+            e,
+            crate::word_as(setting),
+            crate::word_as(word_6)
+        )
+    );
     e.call(SET_WORD_64, &args![setting, word_4]);
     e.call(SET_WORD_68, &args![setting, word_8]);
     typed_call!(

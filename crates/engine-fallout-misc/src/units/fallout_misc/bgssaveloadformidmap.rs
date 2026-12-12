@@ -91,7 +91,7 @@ pub fn bgssaveloadformidmap_save(e: &mut Engine, this: Ptr<BGSSaveLoadFormIDMap>
 /// the reverse map (as the translation, so 0 for a lost form), advancing the
 /// index.
 pub fn bgssaveloadformidmap_load(e: &mut Engine, this: Ptr<BGSSaveLoadFormIDMap>, file: Ptr) {
-    fn_00846c50(e, this);
+    e.call(0x0084_6c50, &engine_core::args![this]);
     e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), 0);
         e.call(LOAD_DATA_FROM_FILE, &args![file, word, 4u32]);
@@ -101,7 +101,7 @@ pub fn bgssaveloadformidmap_load(e: &mut Engine, this: Ptr<BGSSaveLoadFormIDMap>
             e.mem.set_u32(word.addr(), 0);
             e.call(LOAD_DATA_FROM_FILE, &args![file, word, 4u32]);
             let saved = e.mem.u32(word.addr());
-            let form_id = fn_00846d80(e, this, saved);
+            let form_id = e.call(0x0084_6d80, &engine_core::args![this, saved]).u32();
             let index = e.get(this, BGSSaveLoadFormIDMap::iCurrentIndex);
             if form_id != 0 {
                 e.call(MAP_SET, &args![this, form_id, index]);

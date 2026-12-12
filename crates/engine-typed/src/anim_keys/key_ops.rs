@@ -45,9 +45,6 @@ pub(crate) const ROT_KEY_VALUE: u32 = 0x00a2_89b0;
 /// `00a3d5d0` (`cdecl`, (time, keys, count, &index, size byte)): the index a key at `time` goes to;
 /// false when a key has that time already.
 pub(crate) const INSERT_POSITION: u32 = 0x00a3_d5d0;
-/// `_memcpy` (`cdecl`, (destination, source, size)).
-pub(crate) const MEMCPY: u32 = 0x00ec_44d0;
-
 /// The byte count of `count` keys of `size` bytes with the count word: `count * size + 4`, all ones
 /// when either step overflows.
 pub(crate) fn key_array_bytes(count: u32, size: u32) -> u32 {
@@ -69,9 +66,16 @@ pub(crate) fn alloc_keys(e: &mut Engine, count: u32, size: u32, constructor: Opt
     }
     e.mem.set_u32(block, count);
     if let Some(constructor) = constructor {
-        e.call(
-            VECTOR_CONSTRUCT,
-            &args![block + 4, size, count, constructor],
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1050,
+            crate::dispatch::math::construct_array(
+                e,
+                crate::word_as(block + 4),
+                crate::word_as(size),
+                crate::word_as(count),
+                crate::word_as(constructor)
+            )
         );
     }
     block + 4
@@ -177,16 +181,27 @@ pub(crate) fn insert_key(
         let new = alloc_keys(e, grown, size, constructor);
         let index = e.mem.u32(index_at);
         let before = index.wrapping_mul(size);
-        e.call(MEMCPY, &args![new, old, before]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(
+                e,
+                crate::word_as(new),
+                crate::word_as(old),
+                crate::word_as(before)
+            )
+        );
         let count = e.mem.u32(count_at.addr());
         if count > index {
-            e.call(
-                MEMCPY,
-                &args![
-                    new.wrapping_add(before).wrapping_add(size),
-                    old.wrapping_add(before),
-                    (count - index).wrapping_mul(size)
-                ],
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_44d0,
+                crate::crt::mem::memcpy(
+                    e,
+                    crate::word_as(new.wrapping_add(before).wrapping_add(size)),
+                    crate::word_as(old.wrapping_add(before)),
+                    crate::word_as((count - index).wrapping_mul(size))
+                )
             );
         }
         let count = e.mem.u32(count_at.addr());

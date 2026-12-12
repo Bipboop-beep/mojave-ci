@@ -48,8 +48,6 @@ const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
 /// `ECX` = location, stack (flag): `PathingLocation::ResolveNavMeshInfo` (Xbox PDB), returns
 /// whether the location has navmesh info.
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
-/// `ECX` = the holder (a `NiPointer` to a navmesh): the navmesh pointer it holds.
-const NAV_HOLDER_GET: u32 = 0x0045_8b50;
 /// `cdecl (navmesh list)`: fills the list.
 const NAVMESH_LIST_FILL: u32 = 0x006d_91d0;
 /// `ECX` = request (to construct): `PathingRequest::PathingRequest` (Xbox PDB).
@@ -367,7 +365,11 @@ pub fn fn_006d3b40(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr, _unus
             return false;
         }
         let start = at(-0x24);
-        let navmesh = e.call(NAV_HOLDER_GET, &args![start_holder]).u32();
+        let navmesh = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(start_holder))
+        );
         e.mem.set_u32(start, navmesh);
         let triangle = e.mem.u16(start_triangle);
         e.mem.set_u16(start + 4, triangle);
@@ -413,7 +415,11 @@ pub fn fn_006d3b40(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr, _unus
             return false;
         }
         let goal = at(-0x2158);
-        let navmesh = e.call(NAV_HOLDER_GET, &args![goal_holder]).u32();
+        let navmesh = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(goal_holder))
+        );
         e.mem.set_u32(goal, navmesh);
         let triangle = e.mem.u16(goal_triangle);
         e.mem.set_u16(goal + 4, triangle);
@@ -938,7 +944,11 @@ pub fn fn_006d4570(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool
         let start = at(-0x3c);
         e.call(TRIANGLE_RECORD_CONSTRUCT, &args![start]);
         let start_triangle = e.mem.u16(triangle);
-        let navmesh = e.call(NAV_HOLDER_GET, &args![holder]).u32();
+        let navmesh = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8b50,
+            crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(holder))
+        );
         let reference = typed_call!(
             FAMILY,
             0x0069_a660,

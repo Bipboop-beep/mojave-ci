@@ -17,25 +17,26 @@
 //! source's; the plane-equation product is the x87 multiply of two floats rounded once to
 //! `f32` ([`x87_mul`], [`x87_store32`]).
 
+use super::bhk_constraint::allocate_havok;
+use super::bhk_constraint::enter_scope;
+use super::bhk_constraint::leave_scope;
+use super::convex_list_shape::add_viewer_string;
+use super::convex_list_shape::array_allocator;
+use super::convex_list_shape::increment_count;
+use super::convex_shape::cinfo_of;
+use super::convex_transform_shape::copy_bytes;
+use super::convex_transform_shape::mulps_lane;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
-const SCOPE_WORD: u32 = 0x2b4;
-/// `hkMemoryRouter` lookup (`00c85750`): its `+0x10` is the allocator.
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
-/// `operator new` (`00aa13e0`, cdecl, size).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 /// The pooled allocator object at `011f6238` and its allocate `(size)` (`00aa3e40`) and
 /// release `(block)` (`00aa4060`) methods.
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_RELEASE: u32 = 0x00aa_4060;
-/// `hkArrayUtil::_reserve` (`00c908c0`, cdecl `(allocator, array, capacity, element size)`).
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// `bhkStream::SwapHKArray` (`00cf0930`, cdecl `(cinfo, size, array)`), `bhkStream::LoadBinary`
 /// (`00cf0f40`, cdecl `(stream, array)`) and `bhkStream::SaveBinary` (`00cf0cf0`, cdecl
 /// `(stream, array)`).
@@ -62,8 +63,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` for a text (`00a7d330`, cdecl) and the string array's grow
 /// (`0096ad30`) and store (`0096ae90`).
 const VIEWER_STRING: u32 = 0x00a7_d330;
-const STRINGS_GROW: u32 = 0x0096_ad30;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed), and their
 /// live-object counts.
 const VTABLE_SHAPE: u32 = 0x0103_0bf4;
@@ -83,23 +82,6 @@ const GEOMETRY_NAME: u32 = 0x010c_405c;
 /// owned.
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const NOT_OWNED: u32 = 0x8000_0000;
-
-fn increment_count(e: &mut Engine, counter: u32) {
-    let value = e.global::<u32>(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
-/// The construction info of `this`: virtual slot `0xB4` fills a flag byte and answers it.
-fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
-    e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]))
-        .u32()
-}
-
-/// The `hkArray` allocator: the memory router's allocator (`router + 0x10`).
-fn array_allocator(e: &mut Engine) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
-    e.mem.u32(router + 0x10)
-}
 
 /// Gives the array an empty state: no data, no size, not owned.
 fn init_empty_array(e: &mut Engine, array: u32) {
@@ -139,7 +121,17 @@ fn reserve_array(e: &mut Engine, array: u32, wanted: u32) {
         } else {
             wanted as i32
         };
-        e.call(ARRAY_RESERVE, &args![allocator, array, grow_to, 0x10u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_08c0,
+            crate::havok::world::reserve(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(array),
+                crate::word_as(grow_to),
+                crate::word_as(0x10u32)
+            )
+        );
     }
 }
 
@@ -150,69 +142,7 @@ fn x87_mul_bits(first: u32, second: u32) -> u32 {
     x87_store32(x87_mul(x87_load32(first), x87_load32(second)))
 }
 
-/// One lane of `MULPS dest, source`: a NaN in the destination operand wins (quieted), then a
-/// NaN in the source operand, otherwise the product.
-fn mulps_lane(dest: u32, source: u32) -> u32 {
-    let quiet_bit = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet_bit
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet_bit
-    } else {
-        (f32::from_bits(dest) * f32::from_bits(source)).to_bits()
-    }
-}
-
-/// Copies `len` bytes.
-fn copy_bytes(e: &mut Engine, to: u32, from: u32, len: u32) {
-    let data = e.mem.bytes(from, len);
-    e.mem.write(to, &data);
-}
-
-/// Raises the per-thread allocation word to 0x10 and answers the old value.
-fn enter_scope(e: &mut Engine) -> u32 {
-    let word = e.tls() + SCOPE_WORD;
-    let old = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    old
-}
-
-/// Puts the per-thread allocation word back.
-fn leave_scope(e: &mut Engine, old: u32) {
-    let word = e.tls() + SCOPE_WORD;
-    e.mem.set_u32(word, old);
-}
-
-/// Allocates `size` bytes from the current Havok allocator (router `+0x10`, slot `+4`) and
-/// stores the size in the 16-bit word at block `+4`.
-#[allow(clippy::cast_possible_truncation)] // The exe stores the size's low 16 bits.
-fn allocate_havok(e: &mut Engine, size: u32) -> u32 {
-    let router = e.call(MEMORY_ROUTER, &args![]).u32();
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![size]).u32();
-    e.mem.set_u16(block + 4, size as u16);
-    block
-}
-
-/// Appends `text` to the viewer-string list: grows it by its grow-by when the count (`+0xA`)
-/// has reached the capacity (`+8`), then stores at the count's index.
-fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
-    let index = u32::from(e.mem.u16(list + 0xa));
-    let capacity = u32::from(e.mem.u16(list + 8));
-    if index >= capacity {
-        let grow_by = u32::from(e.mem.u16(list + 0xe));
-        e.call(STRINGS_GROW, &args![list, grow_by + index]);
-    }
-    e.with_stack(4, |e, value| {
-        e.mem.set_u32(value.addr(), text);
-        e.call(STRINGS_SET_AT, &args![list, index, value]);
-    });
-}
-
 // Typed from 00ccbb40
-/// `QCinfoSize` of the convex vertices shape (the address is shared with other classes'
-/// identical code, so the name is unconfirmed): takes no arguments and answers 0x20, the
-/// size of the construction info this class builds.
 pub fn fn_00ccbb40(_e: &mut Engine) -> u32 {
     0x20
 }
@@ -294,7 +224,11 @@ pub fn fn_00ccdc90(e: &mut Engine, this: Ptr, scale: f32) {
 /// Allocates a 0x14-byte block (`operator new`) and constructs a `bhkConvexVerticesShape` in
 /// it with `00ccdc40`. Answers the object, or 0 when the allocation fails.
 pub fn fn_00ccdd00(e: &mut Engine) -> Ptr {
-    let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
     if block == 0 {
         return Ptr::NULL;
     }
@@ -655,14 +589,17 @@ pub fn bhk_convex_vertices_shape_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const SIZED_DELETE: u32 = 0x00aa_1460;
     typed_call!(
         FAMILY,
         0x00cc_dbc0,
         bhk_convex_vertices_shape_destructor(e, this)
     );
     if flags & 1 != 0 {
-        e.call(SIZED_DELETE, &args![this, 0x14u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), 0x14u32)
+        );
     }
     this
 }

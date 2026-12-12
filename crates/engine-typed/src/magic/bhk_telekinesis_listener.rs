@@ -42,23 +42,12 @@ const BS_FADE_NODE_SET_LOD_MULT_TYPE: u32 = 0x00b4_dec0;
 const BODY_SET_FILTER: u32 = 0x0062_6cb0;
 /// `00807cb0` (cdecl: the listener, one word; unnamed).
 const FINISH_HELPER: u32 = 0x0080_7cb0;
-/// `004ae750` (thiscall, returns a pointer; the map's name `bhkCharacterProxy::operatorP`
-/// may come from folded code).
-const OWNER: u32 = 0x004a_e750;
-/// `0096a350` (thiscall on the listener array, returns its count; unnamed).
-const ARRAY_COUNT: u32 = 0x0096_a350;
-/// `00629ab0` (thiscall on the listener array: index; returns the address of the element).
-const ARRAY_ELEMENT: u32 = 0x0062_9ab0;
 /// `00807bf0` (cdecl: size; an allocator).
 const ALLOCATE: u32 = 0x0080_7bf0;
 /// `00807c50` (thiscall on a new 0x10-byte block; unnamed constructor).
 const CONSTRUCTOR: u32 = 0x0080_7c50;
 
 // Typed from 00807a10
-/// `bhkTelekinesisListener::Finish` (Xbox PDB): with a reference, its slot +0x1d0 object,
-/// when it is a `BSFadeNode` (`__RTDynamicCast` from `NiAVObject`), gets LOD mult type 2;
-/// the body gets the default filter back (`00626cb0`); `00807cb0` runs with `this` and
-/// `argument`; then the listener destroys itself (slot +0xc with 1; skipped for null).
 pub fn bhk_telekinesis_listener_finish(
     e: &mut Engine,
     this: Ptr<BhkTelekinesisListener>,
@@ -94,15 +83,35 @@ pub fn bhk_telekinesis_listener_finish(
 /// (`__RTDynamicCast` from `hkpEntityActivationListener`) is finished (`Finish` with that
 /// object); the index then goes back to 0 and the step makes it 1.
 pub fn bhk_telekinesis_listener_remove_telekinesis_listeners(e: &mut Engine, argument: u32) {
-    let owner = e.call(OWNER, &args![argument]).u32();
+    let owner = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_e750,
+        crate::dispatch::scene::character_proxy(e, crate::word_as(argument))
+    );
     let mut index = 0i32;
     loop {
         let array = typed_call!(FAMILY, 0x0080_7b50, fn_00807b50(e, owner));
-        if index >= e.call(ARRAY_COUNT, &args![array]).i32() {
+        if index
+            >= engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai::FAMILY,
+                0x0096_a350,
+                crate::ai::playercharacter_p4::fn_0096a350(e, crate::word_as(array))
+            ))
+            .i32()
+        {
             break;
         }
         let array = typed_call!(FAMILY, 0x0080_7b50, fn_00807b50(e, owner));
-        let slot = e.call(ARRAY_ELEMENT, &args![array, index]).u32();
+        let slot = typed_call!(
+            crate::env::FAMILY,
+            0x0062_9ab0,
+            crate::env::loadedareabound::fn_00629ab0(
+                e,
+                crate::word_as(array),
+                crate::word_as(index)
+            )
+        )
+        .addr();
         let element = e.mem.u32(slot);
         let listener = e
             .call(

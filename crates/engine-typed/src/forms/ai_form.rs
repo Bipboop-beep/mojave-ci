@@ -95,8 +95,6 @@ const SAVE_LOAD_READ: u32 = 0x0085_79e0;
 /// A save buffer's change flags (+0x17, `00428110`), its write (data, size, 0) and a load
 /// buffer's read (data, size).
 const BUFFER_CHANGE_FLAGS: u32 = 0x17;
-const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
-const LOAD_BUFFER_READ: u32 = 0x0086_4980;
 
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
@@ -588,9 +586,16 @@ fn buffer_has_ai_data(e: &mut Engine, buffer: u32) -> bool {
 /// from +4 written.
 pub fn save_to_buffer(e: &mut Engine, this: u32, buffer: u32) {
     if buffer_has_ai_data(e, buffer) {
-        e.call(
-            SAVE_BUFFER_WRITE,
-            &args![buffer, at(this, AI_DATA), AI_DATA_SIZE, 0u32],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            crate::save::savegame_buffer::save_bytes(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(this, AI_DATA)),
+                crate::word_as(AI_DATA_SIZE),
+                0u32
+            )
         );
     }
 }
@@ -600,9 +605,15 @@ pub fn save_to_buffer(e: &mut Engine, this: u32, buffer: u32) {
 /// from +4 read.
 pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: u32) {
     if buffer_has_ai_data(e, buffer) {
-        e.call(
-            LOAD_BUFFER_READ,
-            &args![buffer, at(this, AI_DATA), AI_DATA_SIZE],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_4980,
+            crate::save::load_game_buffer::load_raw(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(at(this, AI_DATA)),
+                crate::word_as(AI_DATA_SIZE)
+            )
         );
     }
 }

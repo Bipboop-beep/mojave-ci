@@ -327,7 +327,7 @@ pub fn bhk_capsule_shape_create_clone(
 ) -> Ptr {
     let scope = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let clone = bhk_capsule_shape_create_object(e);
+    let clone = e.call(0x00ca_ae30, &[]).ptr();
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
     e.call(CLONE_UNLOCK, &args![]);
     leave_scope(e, scope);
@@ -364,7 +364,7 @@ pub fn bhk_capsule_shape_create_cinfo(
         }
         e.set(this, BhkCapsuleShape::pInfo, Ptr::new(block));
         if e.get(this, BhkCapsuleShape::phkObject).addr() != 0 {
-            bhk_capsule_shape_copy_cinfo(e, this, Ptr::new(block));
+            e.call(0x00ca_ade0, &engine_core::args![this, Ptr::<()>::new(block)]);
         }
     }
     let cinfo = e.get(this, BhkCapsuleShape::pInfo);
@@ -589,13 +589,7 @@ pub fn bhk_capsule_shape_constructor_with_points(
     e.with_stack(0x20, |e, vertices| {
         store_vec(e, vertices.addr(), vertex_a);
         store_vec(e, vertices.addr() + 0x10, vertex_b);
-        bhk_capsule_shape_init(
-            e,
-            this,
-            Ptr::new(vertices.addr()),
-            Ptr::new(vertices.addr() + 0x10),
-            scaled_radius,
-        );
+        e.call(0x00ca_b0e0, &engine_core::args![this, Ptr::<()>::new(vertices.addr()), Ptr::<()>::new(vertices.addr() + 0x10), scaled_radius]);
     });
     this.cast()
 }
@@ -614,13 +608,7 @@ pub fn bhk_capsule_shape_init_from_cinfo(
     e.with_stack(0x20, |e, vertices| {
         copy_words(e, cinfo.addr() + CINFO_VERTEX_A, vertices.addr(), 4);
         copy_words(e, cinfo.addr() + CINFO_VERTEX_B, vertices.addr() + 0x10, 4);
-        bhk_capsule_shape_init(
-            e,
-            this,
-            Ptr::new(vertices.addr()),
-            Ptr::new(vertices.addr() + 0x10),
-            radius,
-        );
+        e.call(0x00ca_b0e0, &engine_core::args![this, Ptr::<()>::new(vertices.addr()), Ptr::<()>::new(vertices.addr() + 0x10), radius]);
     });
     e.vcall(this.addr(), 0xbc, &args![cinfo]);
 }

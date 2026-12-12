@@ -219,7 +219,15 @@ pub fn step(e: &mut Engine, this: Ptr, delta: f32, _unused: u32) {
     }
     if controller != 0 {
         let flag = e.call(0x0052_5420, &[]).u8();
-        e.call(0x0081_0610, &args![controller, u32::from(flag)]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_0610,
+            crate::magic::magic_ball_projectile::fn_00810610(
+                e,
+                crate::word_as(controller),
+                crate::word_as(u32::from(flag))
+            )
+        );
     }
     if e.mem.u8(actor.wrapping_add(DEAD_FLAG)) != 0 && e.mem.u32(actor.wrapping_add(PROCESS)) != 0 {
         let collision = typed_call!(
@@ -282,7 +290,18 @@ fn follow_path(e: &mut Engine, actor: u32, player: u32, delta: f32) {
                     actor_frame::actor_animation(e, Ptr::new(actor))
                 );
                 if animation != 0 {
-                    e.call(0x0049_4390, &args![animation, vector, actor, 0u32, 1u32]);
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x0049_4390,
+                        crate::animation::anim_object::movement(
+                            e,
+                            crate::word_as(animation),
+                            crate::word_as(vector),
+                            crate::word_as(actor),
+                            0u8,
+                            1u8
+                        )
+                    );
                 }
             }
         }
@@ -470,9 +489,17 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
             e.mem.set_u32(direction + 8, 0);
             let turned = rotate(e, matrix, scratch, direction);
             copy3(e, direction, turned);
-            e.call(
+            typed_call!(
+                crate::havok::FAMILY,
                 0x00c9_b670,
-                &args![collision, direction, 1u32, 0.0f32, 0u32],
+                crate::havok::blend_controller::bhk_blend_controller_do_knock_down(
+                    e,
+                    crate::word_as(collision),
+                    crate::word_as(direction),
+                    1u32,
+                    0.0f32,
+                    0u32
+                )
             );
         });
         e.vcall(actor, 0x48, &args![4u32]);
@@ -480,18 +507,64 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
         e.vcall(process, 0x28, &[]);
     } else {
         let animation = actor_frame::animation_of(e, actor);
-        if animation != 0 && e.call(0x0049_4710, &args![animation, 0xe0u32]).bool() {
-            e.call(
+        if animation != 0
+            && typed_call!(
+                crate::animation::FAMILY,
+                0x0049_4710,
+                crate::animation::anim_object::group_loaded(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(0xe0u32)
+                )
+            )
+        {
+            typed_call!(
+                crate::animation::FAMILY,
                 0x0049_55c0,
-                &args![animation, 0x14u32, 0xe0u32, u32::MAX, 0.0f32, u32::MAX],
+                crate::animation::anim_object::force_section(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(0x14u32),
+                    crate::word_as(0xe0u32),
+                    crate::word_as(u32::MAX),
+                    0.0f32,
+                    crate::word_as(u32::MAX)
+                )
             );
-            let entry = e.call(0x0049_1040, &args![animation, 1u32]).u32();
+            let entry = typed_call!(
+                crate::animation::FAMILY,
+                0x0049_1040,
+                crate::animation::anim_object::current_sequence_of_group(
+                    e,
+                    crate::word_as(animation),
+                    1u32
+                )
+            )
+            .addr();
             if entry != 0 {
                 let value = e.call(0x0050_8100, &args![entry]).f32();
                 e.call(0x0098_adb0, &args![entry, value]);
                 let value = e.call(0x0050_8100, &args![entry]).f32();
-                e.call(0x0049_1180, &args![animation, actor, 0.0f32, value]);
-                e.call(0x0049_3900, &args![animation, actor]);
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_1180,
+                    crate::animation::anim_object::update(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(actor),
+                        0.0f32,
+                        crate::word_as(value)
+                    )
+                );
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0049_3900,
+                    crate::animation::anim_object::update_movement(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(actor)
+                    )
+                );
             }
             typed_call!(
                 FAMILY,
@@ -631,7 +704,16 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
         super::actor_update::thread_is_special(e)
     ) {
         let queue = typed_call!(FAMILY, 0x0045_37b0, super::actor_update::current_object(e));
-        e.call(0x0087_ab50, &args![queue, actor, collision]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_ab50,
+            crate::task_queue::interface::fn_0087ab50(
+                e,
+                crate::word_as(queue),
+                crate::word_as(actor),
+                crate::word_as(collision)
+            )
+        );
     } else {
         e.call(0x00c6_c3d0, &args![collision, 2u32]);
     }
@@ -677,7 +759,16 @@ pub fn bip_step(e: &mut Engine, this: Ptr, vector: u32) -> bool {
         dispatch::scene::reference_3d(e, this)
     )
     .addr();
-    e.call(0x00c8_21b0, &args![blend, vector, not_in_state]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_21b0,
+        crate::havok::blend::bhk_blend_collision_object_set_bip_transform(
+            e,
+            crate::word_as(blend),
+            crate::word_as(vector),
+            crate::word_as(not_in_state)
+        )
+    );
     let controller = typed_call!(FAMILY, 0x0093_06d0, mobile_object::char_controller(e, this));
     if controller != 0 {
         typed_call!(

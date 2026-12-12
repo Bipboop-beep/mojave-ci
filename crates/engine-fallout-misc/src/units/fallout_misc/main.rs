@@ -2722,7 +2722,7 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
     engine_core::stage_time::point(engine_core::stage_time::Point::Idle);
     engine_core::draw_thread::idle(e);
     let frame_budget = e.global::<u32>(0x011a_3010);
-    fn_0086a830(e, this.addr(), frame_budget);
+    e.call(0x0086_a830, &engine_core::args![this.addr(), frame_budget]);
     // Alt+Tab: skip the whole update.
     if key_is_down(e, 9) && key_is_down(e, 0x12) {
         return;
@@ -2800,7 +2800,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
     }
     if !byte_flag(e, IN_MENU_FLAG) && !main_flag(e, this, MAIN_FREEZE_TIME) {
         let tes = e.global::<u32>(TES_OBJECT);
-        if e.call(0x0045_1530, &args![tes]).u8() != 0 && fn_0086ef70(e, Ptr::new(tes)) == 0 {
+        if e.call(0x0045_1530, &args![tes]).u8() != 0
+            && e.call(0x0086_ef70, &engine_core::args![Ptr::<()>::new(tes)])
+                .u8()
+                == 0
+        {
             e.call(0x0045_56d0, &args![tes, 0u32]);
         }
         let scene = typed_call!(

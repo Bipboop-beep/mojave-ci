@@ -83,13 +83,7 @@ const ARRAY_OBJECT: u32 = 0x0096_8670;
 /// (`bTaskletActorSceneGraphUpdates:General`).
 const SETTING_VALUE: u32 = 0x0040_8d60;
 const TASKLET_SETTING: u32 = 0x011f_1260;
-/// The scrap array of animations: constructor, destructor, push (`BSSimpleArray::AddUninitialized`).
-const SCRAP_CONSTRUCT: u32 = 0x0097_89e0;
-const SCRAP_DESTRUCT: u32 = 0x0097_8a80;
 const SCRAP_PUSH: u32 = 0x007c_b2e0;
-/// The task's build (`0087cf10`), the parallel task manager (global `01202df4`), its run of a split
-/// task (`00c44c90`) and the task body (`0096cb20`).
-const TASK_BUILD: u32 = 0x0087_cf10;
 const TASK_MANAGER: u32 = 0x0120_2df4;
 const TASK_RUN: u32 = 0x00c4_4c90;
 const TASK_BODY: u32 = 0x0096_cb20;
@@ -433,17 +427,38 @@ pub fn parallel_update_animation_scenegraph(e: &mut Engine, this: Ptr) {
         let scrap = frame.addr();
         let slot = scrap + 0x14;
         let task = scrap + 0x20;
-        e.call(SCRAP_CONSTRUCT, &args![scrap]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0097_89e0,
+            crate::ai::process_lists::bs_scrap_array_animation_constructor(
+                e,
+                crate::word_as(scrap)
+            )
+        );
         if tasklets || mode() == 1 || !parallel(e, array, first, last) {
             serial_loop(e, array, first, last, tasklets, scrap, slot);
         }
         if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, scrap)) != 0 {
             let queued = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, scrap));
-            e.call(TASK_BUILD, &args![task, TASK_BODY, scrap, queued]);
+            typed_call!(
+                crate::task_queue::FAMILY,
+                0x0087_cf10,
+                crate::task_queue::interface::fn_0087cf10(
+                    e,
+                    crate::word_as(task),
+                    crate::word_as(TASK_BODY),
+                    crate::word_as(scrap),
+                    crate::word_as(queued)
+                )
+            );
             let manager: u32 = e.global(TASK_MANAGER);
             e.call(TASK_RUN, &args![manager, task]);
         }
-        e.call(SCRAP_DESTRUCT, &args![scrap]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0097_8a80,
+            crate::ai::process_lists::fn_00978a80(e, crate::word_as(scrap))
+        );
     });
 }
 

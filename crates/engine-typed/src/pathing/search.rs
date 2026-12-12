@@ -114,14 +114,10 @@ const SL_POINT_SEARCH_VTABLE: u32 = 0x0106_b96c;
 const LOS_MAP_VTABLE: u32 = 0x0106_cf5c;
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const SMOOTHER_EDGE_NEW: u32 = 0x006a_eb70;
-const OPEN_LIST_NEW: u32 = 0x006a_8380;
 /// The hash table clean-up (`00438af0`) and the block release (`00aa10f0`).
 const TABLE_CLEAN_UP: u32 = 0x0043_8af0;
 const RELEASE_BLOCK: u32 = 0x00aa_10f0;
-/// The `AStarSearch` destructor and `operator delete` (`00401030`).
-const A_STAR_DTOR: u32 = 0x006a_7bc0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const NEXT_EDGE_SLOT: u32 = 0x0097_8bc0;
 const EDGE_ASSIGN: u32 = 0x006d_bbb0;
 const SOLUTION_NODE: u32 = 0x006e_8f40;
 /// The curve segment's parameter setter (`006e7c20`).
@@ -870,7 +866,11 @@ pub fn max_cost_search_new(e: &mut Engine, this: Ptr<MaxCostSearch>) -> Ptr<MaxC
 /// the vtable, the open list (`006a8380`), the slots, the queue, three words and a flag cleared.
 pub fn search_new(e: &mut Engine, this: Ptr<AStarSearch>) -> Ptr<AStarSearch> {
     e.set(this, AStarSearch::vtable, SEARCH_VTABLE);
-    e.call(OPEN_LIST_NEW, &args![this.byte_add(4)]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_8380,
+        crate::pathing::navmesh_search::node_heap_new(e, crate::word_as(this.byte_add(4)))
+    );
     typed_call!(FAMILY, 0x006b_3de0, slots_new(e, this.byte_add(0x14)));
     typed_call!(
         FAMILY,
@@ -918,7 +918,11 @@ pub fn flee_search_new(e: &mut Engine, this: Ptr) -> Ptr {
 /// `AStarSearch` destructor (`006a7bc0`).
 pub fn flee_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), FLEE_SEARCH_VTABLE);
-    e.call(A_STAR_DTOR, &args![this]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7bc0,
+        crate::pathing::navmesh_search::search_dtor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006a9290
@@ -1471,7 +1475,11 @@ pub fn edges_equal(e: &mut Engine, this: Ptr<MeshEdge>, other: Ptr<MeshEdge>) ->
 /// Appends an edge (`thiscall(array, edge)`): the next slot (`00978bc0`), constructed
 /// (`0069b9d0`), assigned (`006dbbb0`); the index.
 pub fn append_edge(e: &mut Engine, this: Ptr<SimpleArray>, item: u32) -> u32 {
-    let i = e.call(NEXT_EDGE_SLOT, &args![this]).u32();
+    let i = typed_call!(
+        crate::ai::FAMILY,
+        0x0097_8bc0,
+        crate::ai::process_lists::fn_00978bc0(e, crate::word_as(this))
+    );
     let slot = i
         .wrapping_mul(0xc)
         .wrapping_add(e.get(this, SimpleArray::data));

@@ -126,7 +126,16 @@ pub fn sync_controller_flag(e: &mut Engine, this: Ptr) {
     }
     let value = typed_call!(FAMILY, 0x0087_f9c0, actor_core_values::value_15(e, this));
     let is_zero = value == zero_double(e);
-    e.call(0x0062_9670, &args![state, 0x4000u32, u32::from(is_zero)]);
+    typed_call!(
+        crate::env::FAMILY,
+        0x0062_9670,
+        crate::env::loadedareabound::fn_00629670(
+            e,
+            crate::word_as(state),
+            0x4000u32,
+            crate::word_as(u32::from(is_zero))
+        )
+    );
 }
 
 // Typed from 008b0190
@@ -149,7 +158,17 @@ pub fn do_death_stuff(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     let animation = e.vcall(actor, 0x1e4, &args![]).u32();
     if animation != 0
-        && e.call(0x0049_1040, &args![animation, 0u32]).u32() != 0
+        && typed_call!(
+            crate::animation::FAMILY,
+            0x0049_1040,
+            crate::animation::anim_object::current_sequence_of_group(
+                e,
+                crate::word_as(animation),
+                0u32
+            )
+        )
+        .addr()
+            != 0
         && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, actor))
     {
         return;
@@ -828,7 +847,16 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
                 let list = e.call(EXTRA_DATA_LIST, &args![holder]).u32();
                 remove_talking_actor(e, list);
             }
-            e.call(0x0096_d470, &args![PROCESS_LISTS, reference, 0u32]);
+            typed_call!(
+                FAMILY,
+                0x0096_d470,
+                super::process_lists::remove_reference(
+                    e,
+                    crate::word_as(PROCESS_LISTS),
+                    crate::word_as(reference),
+                    0u32
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0096_e870,

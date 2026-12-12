@@ -96,7 +96,6 @@ const SCOPE_KIND: u32 = 0x15;
 const SOURCE_FILE: u32 = 0x0103_6d58;
 const SCOPE_LINE: u32 = 300;
 const ALLOCATE: u32 = 0x0040_1000;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// The console command table (opcodes 0x100 to 0x1cc, 0x28 bytes each).
 const CONSOLE_COMMANDS: u32 = 0x0118_e8e0;
@@ -585,7 +584,12 @@ pub fn add_event(e: &mut Engine, this: u32, form: u32) {
             let list = if block == 0 {
                 0
             } else {
-                e.call(LIST_CONSTRUCT, &args![block]).u32()
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_a2d0,
+                    crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
+                )
+                .addr()
             };
             e.mem.set_u32(actions, list);
         }

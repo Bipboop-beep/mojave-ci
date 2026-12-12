@@ -106,25 +106,14 @@ const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// (`008a08c0`) and word +0x230 (`005224e0`), and its counter bumps for the packages of type 0x23
 /// (`00966e50`) and 0x22 (`00966e00`).
 const REWARD_KARMA: u32 = 0x0094_fd30;
-const GET_PLAYER_ACTION: u32 = 0x0096_4100;
 const PLAYER_WORD_AT_0X230: u32 = 0x0052_24e0;
 const PLAYER_COUNTER_23: u32 = 0x0096_6e50;
 const PLAYER_COUNTER_22: u32 = 0x0096_6e00;
 /// `BGSEntryPoint::HandleEntryPoint` (Xbox PDB, `cdecl`).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-/// The alarm record's byte +0x10 (`00833c20`).
-const RECORD_BYTE_AT_0X10: u32 = 0x0083_3c20;
-/// A list's clear (`00470470`) and deleting destructor (`004702f0`, one word: 1).
-/// The process lists' actor lookups (`ProcessLists::GetActorRefInHigh`, `00970b30`), the crime's
-/// witnesses (`00970f60`), the entry of a reference and package type (`00971c30`) and its count
-/// (`005ae380`), the crime's registration (`009721f0`), the actor array (`00871a30`) and its
-/// count (`00472380`).
-const PROCESS_LISTS_GET_ACTOR_REF_IN_HIGH: u32 = 0x0097_0a20;
-const PROCESS_LISTS_FIND_ACTOR_REF: u32 = 0x0097_0b30;
 const PROCESS_LISTS_WITNESSES: u32 = 0x0097_0f60;
 const PROCESS_LISTS_FIND_ENTRY: u32 = 0x0097_1c30;
 const ENTRY_COUNT: u32 = 0x005a_e380;
-const PROCESS_LISTS_ADD_CRIME: u32 = 0x0097_21f0;
 const PROCESS_LISTS_ACTOR_ARRAY: u32 = 0x0087_1a30;
 const PROCESS_LISTS_ACTOR_COUNT: u32 = 0x0047_2380;
 /// The actor's level toward another (`008a8230`).
@@ -154,21 +143,8 @@ const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const SET_LOC_REFERENCE: u32 = 0x0067_f3c0;
 const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_0b30;
 const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
-/// The reference's script variables (`005673e0`) and `Script::FindVariable` (Xbox PDB).
-const SCRIPT_FIND_VARIABLE: u32 = 0x005a_c6a0;
-/// `Calendar::GetMonth` and `GetHour` (Xbox PDB) and the calendar's year (`00867c60`).
-const CALENDAR_GET_MONTH: u32 = 0x0086_7d20;
-const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
-const CALENDAR_GET_YEAR: u32 = 0x0086_7c60;
-/// The major crime count (`005a4c00`), the cached values owner's refresh (`008676d0`).
-const MAJOR_CRIME_COUNT: u32 = 0x005a_4c00;
-const CACHED_VALUES_OWNER_REFRESH: u32 = 0x0086_76d0;
 /// The comparison `008c1680` searches the member array with.
 const ARRAY_COMPARE_CALLBACK: u32 = 0x009a_3830;
-/// `NiPointer<HitData>`'s reference bump and release, `BSSimpleArray<Actor *, 1024>`'s destructor
-/// body (`008c1cb0`) and vtable.
-const HIT_DATA_ADD_REFERENCE: u32 = 0x0087_adf0;
-const HIT_DATA_RELEASE: u32 = 0x0087_cea0;
 const SIMPLE_ARRAY_DESTRUCTOR_BODY: u32 = 0x008c_1cb0;
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0108_4fec;
 /// The combat controller's flag (`00981420`) and group (`004fb070`), and the group's fills of the
@@ -267,7 +243,11 @@ fn is_fleeing(e: &mut Engine, actor: u32) -> bool {
 
 /// The calendar's hour as the float the exe pushes.
 fn calendar_hour(e: &mut Engine) -> f32 {
-    e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f32()
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_7da0,
+        crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+    )
 }
 
 /// The calendar's day as the exe reads it: `AL`, sign-extended.
@@ -282,9 +262,19 @@ fn calendar_day(e: &mut Engine) -> i32 {
 
 /// The theft stamp of today: the month shifted by 9, the day, the year shifted by 13.
 fn theft_date_stamp(e: &mut Engine) -> u32 {
-    let month = e.call(CALENDAR_GET_MONTH, &args![CALENDAR]).u32();
+    let month = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::save::FAMILY,
+        0x0086_7d20,
+        crate::save::calendar::calendar_get_month(e, crate::word_as(CALENDAR))
+    ))
+    .u32();
     let day = unsigned(calendar_day(e));
-    let year = e.call(CALENDAR_GET_YEAR, &args![CALENDAR]).u32();
+    let year = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::save::FAMILY,
+        0x0086_7c60,
+        crate::save::calendar::fn_00867c60(e, crate::word_as(CALENDAR))
+    ))
+    .u32();
     (month << 9) | day | (year << 13)
 }
 
@@ -694,7 +684,12 @@ pub fn start_alarm(
     }
     if busy && flag {
         if !e.vcall(actor, 0x22c, &args![0u32]).bool()
-            && !e.call(RECORD_BYTE_AT_0X10, &args![record]).bool()
+            && !engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::audio::FAMILY,
+                0x0083_3c20,
+                crate::audio::radio::fn_00833c20(e, crate::word_as(record))
+            ))
+            .bool()
         {
             let target = record_reference(e, record);
             let own = process_field(e, actor);
@@ -1010,11 +1005,17 @@ pub fn steal_alarm(
         ) {
             karma_penalty = true;
         }
-        e.call(
-            PROCESS_LISTS_FIND_ACTOR_REF,
-            &args![PROCESS_LISTS, owner, 1u32, 0u32],
+        typed_call!(
+            FAMILY,
+            0x0097_0b30,
+            super::process_lists::pick_actor_in_faction(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(owner),
+                1u8,
+                0u8
+            )
         )
-        .u32()
     } else if owner != 0 {
         let karma = e
             .vcall(owner.wrapping_add(0x100), 0xc, &args![0x17u32])
@@ -1027,11 +1028,16 @@ pub fn steal_alarm(
         if alignment != 2 && alignment != 4 {
             karma_penalty = true;
         }
-        e.call(
-            PROCESS_LISTS_GET_ACTOR_REF_IN_HIGH,
-            &args![PROCESS_LISTS, owner, 1u32],
+        typed_call!(
+            FAMILY,
+            0x0097_0a20,
+            super::process_lists::get_actor_ref_in_high(
+                e,
+                crate::word_as(PROCESS_LISTS),
+                crate::word_as(owner),
+                1u32
+            )
         )
-        .u32()
     } else {
         0
     };
@@ -1072,10 +1078,24 @@ pub fn steal_alarm(
         0x008b_7c00,
         actor_factions::add_faction_minor_crime(e, word_as(witness), 1u32, 1u8)
     );
-    e.call(PROCESS_LISTS_ADD_CRIME, &args![PROCESS_LISTS, crime]);
+    typed_call!(
+        FAMILY,
+        0x0097_21f0,
+        super::process_lists::file_crime(e, crate::word_as(PROCESS_LISTS), crate::word_as(crime))
+    );
     e.call(CRIME_ADD_WITNESS, &args![crime, witness]);
     let stamp_when = e.mem.u8(actor.wrapping_add(ATTACK_ON_NEXT_THEFT)) != 0
-        || e.call(GET_PLAYER_ACTION, &args![player, 5u32]).u32() == 0;
+        || typed_call!(
+            FAMILY,
+            0x0096_4100,
+            super::playercharacter_p3::player_character_get_player_action(
+                e,
+                crate::word_as(player),
+                5u32
+            )
+        )
+        .addr()
+            == 0;
     if theft_step(e, actor, witness, stamp_when) {
         return;
     }
@@ -1217,7 +1237,11 @@ pub fn alarm_crime_1(e: &mut Engine, this: Ptr, victim: Ptr, first: u32, second:
     e.vcall(victim_process, 0x114, &args![1u32]);
     add_to_crime_list(e, victim, crime);
     e.call(CRIME_ADD_WITNESS, &args![crime, actor]);
-    e.call(PROCESS_LISTS_ADD_CRIME, &args![PROCESS_LISTS, crime]);
+    typed_call!(
+        FAMILY,
+        0x0097_21f0,
+        super::process_lists::file_crime(e, crate::word_as(PROCESS_LISTS), crate::word_as(crime))
+    );
     typed_call!(FAMILY, 0x008b_ff50, add_minor_crime(e, Ptr::new(victim)));
     typed_call!(
         FAMILY,
@@ -1315,7 +1339,11 @@ pub fn attack_alarm(e: &mut Engine, this: Ptr, attacker: Ptr, minor: bool, _unre
         .u32();
     add_to_crime_list(e, actor, crime);
     e.call(CRIME_ADD_WITNESS, &args![crime, actor]);
-    e.call(PROCESS_LISTS_ADD_CRIME, &args![PROCESS_LISTS, crime]);
+    typed_call!(
+        FAMILY,
+        0x0097_21f0,
+        super::process_lists::file_crime(e, crate::word_as(PROCESS_LISTS), crate::word_as(crime))
+    );
     let mut node = witnesses;
     if witnesses != 0 {
         while let Some(witness) = witness_at(e, node) {
@@ -1404,7 +1432,11 @@ pub fn attack_alarm(e: &mut Engine, this: Ptr, attacker: Ptr, minor: bool, _unre
 /// One more major crime: the count (`005a4c00`, the low 30 bits of `iMajorCrimes`) plus one, the
 /// two flag bits kept.
 pub fn add_major_crime(e: &mut Engine, this: Ptr) {
-    let count = e.call(MAJOR_CRIME_COUNT, &args![this]).u32();
+    let count = typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_4c00,
+        crate::scripts::conditions_p2b::fn_005a4c00(e, crate::word_as(this))
+    );
     let at = this.addr().wrapping_add(MAJOR_CRIMES);
     let flags = e.mem.u32(at) & 0xc000_0000;
     e.mem.set_u32(at, count.wrapping_add(1) | flags);
@@ -1437,7 +1469,11 @@ pub fn alarm_crime_4(e: &mut Engine, this: Ptr, other: Ptr) {
         add_to_counter(e, Ptr::new(player), 4, 1)
     );
     add_to_crime_list(e, actor, crime);
-    e.call(PROCESS_LISTS_ADD_CRIME, &args![PROCESS_LISTS, crime]);
+    typed_call!(
+        FAMILY,
+        0x0097_21f0,
+        super::process_lists::file_crime(e, crate::word_as(PROCESS_LISTS), crate::word_as(crime))
+    );
     e.call(CRIME_ADD_WITNESS, &args![crime, actor]);
     typed_call!(
         FAMILY,
@@ -1726,9 +1762,13 @@ pub fn list_holds_faction(e: &mut Engine, node: Ptr, actor: Ptr, _name: u32) -> 
 pub fn refresh_process_values(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     if process_field(e, actor) != 0 {
-        e.call(
-            CACHED_VALUES_OWNER_REFRESH,
-            &args![actor.wrapping_add(CACHED_OWNER)],
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_76d0,
+            crate::save::run_00867510::fn_008676d0(
+                e,
+                crate::word_as(actor.wrapping_add(CACHED_OWNER))
+            )
         );
     }
     e.vcall(actor, 0x20c, &[]);
@@ -1900,7 +1940,16 @@ fn script_variable_of(e: &mut Engine, reference: u32, variable: u32) -> Option<(
     }
     let found = e.with_stack(4, |e, out| {
         e.mem.set_u32(out.addr(), 0);
-        e.call(SCRIPT_FIND_VARIABLE, &args![script, variable, out]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_c6a0,
+            crate::scripts::tesscript::script_find_variable(
+                e,
+                crate::word_as(script),
+                crate::word_as(variable),
+                crate::word_as(out)
+            )
+        );
         e.mem.u32(out.addr())
     });
     (found != 0).then_some((variables, found))
@@ -2111,7 +2160,11 @@ pub fn construct_actor_array(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn construct_hit_data_pointer(e: &mut Engine, this: Ptr, pointer: u32) -> Ptr {
     e.mem.set_u32(this.addr(), pointer);
     if pointer != 0 {
-        e.call(HIT_DATA_ADD_REFERENCE, &args![pointer]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_adf0,
+            crate::task_queue::interface::fn_0087adf0(e, crate::word_as(pointer))
+        );
     }
     this
 }
@@ -2122,7 +2175,11 @@ pub fn construct_hit_data_pointer(e: &mut Engine, this: Ptr, pointer: u32) -> Pt
 pub fn release_hit_data_pointer(e: &mut Engine, this: Ptr) {
     let held = e.mem.u32(this.addr());
     if held != 0 {
-        e.call(HIT_DATA_RELEASE, &args![held]);
+        typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_cea0,
+            crate::task_queue::interface::fn_0087cea0(e, crate::word_as(held))
+        );
     }
 }
 

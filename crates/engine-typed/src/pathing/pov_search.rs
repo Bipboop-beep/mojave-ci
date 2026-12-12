@@ -211,7 +211,6 @@ const NAVMESH_INFO: u32 = 0x0068_efb0;
 const LINK_AT: u32 = 0x006b_30e0;
 const START_NODE: u32 = 0x006b_32f0;
 const NODE_FOR_KEY: u32 = 0x006b_3420;
-const ROOT_TEST: u32 = 0x0052_aa80;
 const PATH_MANAGER_INSTANCE: u32 = 0x0047_d0b0;
 const PATH_MANAGER_DEBUG: u32 = 0x006e_bbd0;
 const NODE_CTOR: u32 = 0x00a5_ecb0;
@@ -1835,7 +1834,12 @@ pub fn run_pov_search(
         e.mem.set_u32(base + REQUEST, request);
         e.mem.set_u32(base + SOLUTION, solution);
         if debug_draw(e) {
-            if e.call(ROOT_TEST, &args![DEBUG_ROOT, 0u32]).u8() != 0 {
+            if u8::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0052_aa80,
+                crate::forms::fallout_shared::word_differs(e, crate::word_as(DEBUG_ROOT), 0u32)
+            )) != 0
+            {
                 let manager = e.call(PATH_MANAGER_INSTANCE, &args![]).u32();
                 e.call(PATH_MANAGER_DEBUG, &args![manager, DEBUG_ROOT, 0u32]);
             }
@@ -2488,7 +2492,6 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: Ptr, connections: P
 use engine_core::typed::leaf;
 /// The vtable of `BSScrapArray<AStarNode<...>*,1024>` (`0106b438`).
 const SCRAP_ARRAY_VTABLE: u32 = 0x0106_b438;
-const ARRAY_RESERVE: u32 = 0x0084_5460;
 const FREE_BUFFER: u32 = 0x006a_8500;
 const MOVE_2480: u32 = 0x0069_2480;
 const MEMMOVE: u32 = 0x00ec_7230;
@@ -2596,7 +2599,11 @@ pub fn find_from(e: &mut Engine, this: Ptr, key: u32, start: u32, compare: u32) 
 /// index.
 pub fn append_value(e: &mut Engine, this: Ptr, value: Ptr) -> u32 {
     let base = this.addr();
-    let index = e.call(ARRAY_RESERVE, &args![this]).u32();
+    let index = typed_call!(
+        crate::save::FAMILY,
+        0x0084_5460,
+        crate::save::run_00845230::fn_00845460(e, crate::word_as(this))
+    );
     let place = e.mem.u32(base + BUFFER).wrapping_add(index.wrapping_mul(8));
     e.call(CONSTRUCT_WORDS, &args![this, place, 1u32]);
     let low = e.mem.u32(value.addr());

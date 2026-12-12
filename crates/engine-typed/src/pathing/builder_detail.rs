@@ -54,7 +54,6 @@ const PORTAL_ARRAY_DESTRUCT: u32 = 0x006c_fbc0;
 const INFO_LIST_CONSTRUCT: u32 = 0x005e_0510;
 const INFO_LIST_DESTRUCT: u32 = 0x005e_0540;
 const NAVMESH_SEARCH_RUN: u32 = 0x006a_6b70;
-const NAVMESH_SEARCH_DESTRUCT: u32 = 0x006a_6b00;
 const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7350;
 const SETTING_BOOL_ADDRESS: u32 = 0x0040_8d60;
 const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
@@ -378,7 +377,11 @@ pub fn run_navmesh_search(
                 ],
             )
             .bool();
-        e.call(NAVMESH_SEARCH_DESTRUCT, &args![search]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_6b00,
+            crate::pathing::navmesh_search::nav_search_dtor(e, crate::word_as(search))
+        );
         e.call(NAV_HOLDER_RELEASE, &args![goal_holder]);
         e.call(NAV_HOLDER_RELEASE, &args![start_holder]);
         found

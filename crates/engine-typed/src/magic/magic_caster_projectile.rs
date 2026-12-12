@@ -10,6 +10,7 @@
 //! helpers), each stored as a float where the exe stores one.
 
 use super::magic_caster::actor_of;
+use super::magic_caster_explosion::put_point;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -22,29 +23,15 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const DEFAULT_POINT: u32 = 0x011f_426c;
 /// The player reference pointer.
 const PLAYER: u32 = 0x011d_ea3c;
-/// `00430830` (`thiscall`): the address of the reference's angles (three `float`s).
-const ANGLES: u32 = 0x0043_0830;
-/// The magic node's position (`0045bb80`, `ECX` = node): `NiPoint3*`.
-const MAGIC_NODE_POSITION: u32 = 0x0045_bb80;
-/// The `MagicLight` deleting destructor (`0080fcc0`, `this`; 1).
-const MAGIC_LIGHT_DELETE: u32 = 0x0080_fcc0;
 /// `MagicLight`'s update (`0081c320`, `RET 4`).
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 
-/// `0x0063c8a0` (`RET 4`): adds a point; `CombatUtilities::GetAngleToProjectedTarget`
-/// (`009a86e0`, `cdecl`, six words) and its `_ov2` (`009a87f0`, `cdecl`, eight words);
-/// `MobileObject::GetLooking` (`00931d70`, `ST0`); `00981920` (a combat controller's
-/// word); `MagicProjectile::Launch` (`0081e040`, `cdecl`, twelve words).
-const POINT_ADD: u32 = 0x0063_c8a0;
 const ANGLE_TO_TARGET: u32 = 0x009a_86e0;
 const ANGLE_TO_TARGET_OV2: u32 = 0x009a_87f0;
-const GET_LOOKING: u32 = 0x0093_1d70;
 const COMBAT_SEGMENT: u32 = 0x0098_1920;
 const PROJECTILE_LAUNCH: u32 = 0x0081_e040;
 const PROJECTILE_SPEED: u32 = 0x009b_0bd0;
 const SPEED_SETTING: u32 = 0x011d_16f8;
-/// `00403e20` (`thiscall`): the address of a `float` setting's value.
-const SETTING_VALUE: u32 = 0x0040_3e20;
 /// The costliest effect of an effect list (`004064d0`, three words).
 const GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 /// `MagicItem::GetAVEffect` (`0040a300`, `this`; 0).
@@ -62,28 +49,17 @@ fn point_words(e: &mut Engine, point: u32) -> [u32; 3] {
     ]
 }
 
-fn put_point(e: &mut Engine, point: u32, words: [u32; 3]) {
-    for (i, word) in words.iter().enumerate() {
-        let at = u32::try_from(i).expect("three words");
-        e.mem.set_u32(point.wrapping_add(4 * at), *word);
-    }
-}
-
 /// The `float` value of a setting (its address from `00403e20`), loaded (`FLD`).
-fn setting_load(e: &mut Engine, setting: u32) -> f64 {
-    let value = e.call(SETTING_VALUE, &args![setting]).u32();
+pub(super) fn setting_load(e: &mut Engine, setting: u32) -> f64 {
+    let value = typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(setting))
+    );
     x87_load32(e.mem.u32(value))
 }
 
 // Typed from 00818610
-/// `MagicCaster::FireProjectile` (Xbox PDB): with a current spell, a caster reference and a
-/// target-range costliest effect, launches the projectile (`MagicProjectile::Launch`) from
-/// the caster's position (an actor's raised by 0.7 of its height through `0063c8a0`, aimed by
-/// its slot +0x2BC and its looking angle; others by `009a86e0` toward the desired target at
-/// the effect's projectile speed, raised by half their height), or from the magic node
-/// (slot +0x30); an actor caster other than the player's with a desired target aims with
-/// `009a87f0` (its combat controller's segment, or 1). The light (+4) goes with the
-/// projectile; any light left is deleted.
 pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.vcall(base, 0x34, &[]).u32() == 0 {
@@ -123,7 +99,11 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
         if actor != 0 {
             let z = x87_store32(e.vcall(actor, 0x2bc, &args![0u32]).f64());
             e.mem.set_u32(angles.wrapping_add(8), z);
-            let x = x87_store32(e.call(GET_LOOKING, &args![actor]).f64());
+            let x = x87_store32(typed_call!(
+                crate::ai::FAMILY,
+                0x0093_1d70,
+                crate::ai::movement::looking(e, crate::word_as(actor))
+            ));
             e.mem.set_u32(angles, x);
             let source = e.vcall(reference, 0x1f4, &[]).u32();
             let words = point_words(e, source);
@@ -136,7 +116,11 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
             ));
             let lift = x87_store32(x87_mul(x87_load32(height), e.mem.f64(SEVEN_TENTHS)));
             e.mem.set_u32(offset.wrapping_add(8), lift);
-            e.call(POINT_ADD, &args![position, offset]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0063_c8a0,
+                crate::pathing::point::add_to(e, crate::word_as(position), crate::word_as(offset))
+            );
         } else {
             let speed = e.call(PROJECTILE_SPEED, &args![setting]).f64();
             let speed = x87_store32(x87_mul(setting_load(e, SPEED_SETTING), speed));
@@ -146,8 +130,22 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
                     &args![at(0x7c), reference, target, speed, 0.0f32, 2u32],
                 )
                 .u32();
-            let own = e.call(ANGLES, &args![reference]).u32();
-            let summed = e.call(0x0043_9e90, &args![own, at(0x88), aim]).u32();
+            let own = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0043_0830,
+                crate::extra_data::objects::angles_of(e, crate::word_as(reference))
+            );
+            let summed = typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9e90,
+                crate::pathing::point::add(
+                    e,
+                    crate::word_as(own),
+                    crate::word_as(at(0x88)),
+                    crate::word_as(aim)
+                )
+            )
+            .addr();
             let words = point_words(e, summed);
             put_point(e, angles, words);
             let source = e.vcall(reference, 0x1f4, &[]).u32();
@@ -169,7 +167,11 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
         }
         let node = e.vcall(base, 0x30, &[]).u32();
         if node != 0 {
-            let source = e.call(MAGIC_NODE_POSITION, &args![node]).u32();
+            let source = typed_call!(
+                crate::draw::FAMILY,
+                0x0045_bb80,
+                crate::draw::packet::world_translate(e, crate::word_as(node))
+            );
             let words = point_words(e, source);
             put_point(e, position, words);
         }
@@ -218,16 +220,17 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
     if light != 0 {
         let object = e.mem.u32(base.wrapping_add(4));
         if object != 0 {
-            e.call(MAGIC_LIGHT_DELETE, &args![object, 1u32]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0080_fcc0,
+                crate::magic::magic_ball_projectile::fn_0080fcc0(e, crate::word_as(object), 1u32)
+            );
         }
         e.mem.set_u32(base.wrapping_add(4), 0);
     }
 }
 
 // Typed from 00818b10
-/// Unnamed in the engine map (`thiscall`, `RET 4`: the elapsed time): updates the light
-/// (+4, `0081c320`); without a current spell and once the light has faded
-/// ([`fn_00818ba0`] false), deletes it and clears +4.
 pub fn fn_00818b10(e: &mut Engine, this: Ptr, time: f32) {
     let base = this.addr();
     let light = e.mem.u32(base.wrapping_add(4));
@@ -248,14 +251,16 @@ pub fn fn_00818b10(e: &mut Engine, this: Ptr, time: f32) {
     let light = e.mem.u32(base.wrapping_add(4));
     let object = light;
     if object != 0 {
-        e.call(MAGIC_LIGHT_DELETE, &args![object, 1u32]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0080_fcc0,
+            crate::magic::magic_ball_projectile::fn_0080fcc0(e, crate::word_as(object), 1u32)
+        );
     }
     e.mem.set_u32(base.wrapping_add(4), 0);
 }
 
 // Typed from 00818ba0
-/// Unnamed in the engine map (`thiscall`, a `MagicLight`): true when its `float` at +0x14 is
-/// above `0.0` (the `double` at `01012060`; not when unordered).
 pub fn fn_00818ba0(e: &mut Engine, this: Ptr) -> bool {
     x87_load32(e.mem.u32(this.addr().wrapping_add(0x14))) > e.mem.f64(ZERO)
 }

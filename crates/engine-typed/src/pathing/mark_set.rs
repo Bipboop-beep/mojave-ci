@@ -15,8 +15,6 @@ const BYTE_MAP: u32 = 0x006e_1610;
 const INDEX_ARRAY: u32 = 0x0069_11f0;
 /// `0076b610` (`thiscall` on the array at `+4`): a byte.
 const ARRAY_CHECK: u32 = 0x0076_b610;
-/// `006a62f0` (`thiscall` on the array at `+4`, `RET 4`: index): the address of byte `index`.
-const BYTE_ELEMENT: u32 = 0x006a_62f0;
 /// `006e10c0` (`thiscall` on the array at `+4`, `RET 8`: count, 1): sizes the array.
 const ARRAY_SIZE: u32 = 0x006e_10c0;
 
@@ -107,7 +105,15 @@ fn index_at(e: &mut Engine, indices: u32, index: u32) -> u32 {
 
 /// The address of byte `index` of the array at `+4`.
 fn byte_at(e: &mut Engine, this: u32, index: u32) -> u32 {
-    e.call(BYTE_ELEMENT, &args![this + 4, index]).u32()
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_62f0,
+        crate::pathing::navmeshrender::byte_array_at(
+            e,
+            crate::word_as(this + 4),
+            crate::word_as(index)
+        )
+    )
 }
 
 /// The other object's 16-bit index (`006df760`).

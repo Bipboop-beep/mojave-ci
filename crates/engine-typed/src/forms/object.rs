@@ -104,8 +104,6 @@ const SCALE_INVALID_MESSAGE: u32 = 0x0102_9798;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The model's scale (`ST0`).
 const MODEL_SCALE: u32 = 0x009c_dae0;
-/// The model loader's register, find and add (`thiscall` on the loader).
-const LOADER_REGISTER: u32 = 0x0045_a5e0;
 const LOADER_FIND: u32 = 0x0044_72a0;
 const LOADER_ADD: u32 = 0x0044_7010;
 /// A model holder's constructor, destructor and set.
@@ -731,7 +729,17 @@ pub fn bound_object_clone_3d(e: &mut Engine, this: u32, reference: u32, flag: u8
         e.call(PROCESS_CONSTRUCT, &args![process, pushed(scale)]);
         if flag != 0 {
             let helper = e.mem.u32(CLONE_HELPER);
-            let copy = e.call(0x0045_7ba0, &args![helper, source, process]).u32();
+            let copy = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_7ba0,
+                crate::cell_refs::tes_p2::tes_create_deep_copy_same_textures(
+                    e,
+                    crate::word_as(helper),
+                    crate::word_as(source),
+                    crate::word_as(process)
+                )
+            )
+            .addr();
             if copy != 0 && e.vcall(copy, 0xc, &[]).u32() != 0 {
                 clone = e.vcall(copy, 0xc, &[]).u32();
             } else {
@@ -798,7 +806,11 @@ pub fn model_path_slot(e: &mut Engine, this: u32) -> u32 {
 pub fn register_model(e: &mut Engine, this: u32, _unused: u32) -> bool {
     let model = e.call(FORM_MODEL_PATH, &args![this]).u32();
     let loader = e.mem.u32(MODEL_LOADER);
-    e.call(LOADER_REGISTER, &args![loader, model]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_a5e0,
+        crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(model))
+    );
     let node = e.vcall(this, SLOT_MODEL_NODE, &args![0u32]).u32();
     e.call(0x00a5_a040, &args![node]);
     e.with_stack(12, |e, origin| {
@@ -1018,7 +1030,15 @@ pub fn register_form_model(e: &mut Engine, this: u32, reference: u32) {
                 0x0050_fdf0,
                 scaled_model_file_name(e, this, reference, name)
             );
-            e.call(LOADER_REGISTER, &args![loader, name]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_a5e0,
+                crate::cell_refs::tes_p2::fn_0045a5e0(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(name)
+                )
+            );
             let model = e.mem.alloc(4);
             e.call(HOLDER_CONSTRUCT, &args![model, 0u32]);
             let mut held = false;
@@ -1031,7 +1051,15 @@ pub fn register_form_model(e: &mut Engine, this: u32, reference: u32) {
                 let counter = e.mem.u32(COUNTER_B);
                 e.mem.set_u32(COUNTER_B, counter.wrapping_sub(1));
             } else {
-                e.call(LOADER_REGISTER, &args![loader, path]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_a5e0,
+                    crate::cell_refs::tes_p2::fn_0045a5e0(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(path)
+                    )
+                );
                 let counter = e.mem.u32(COUNTER_A);
                 e.mem.set_u32(COUNTER_A, counter.wrapping_sub(1));
             }
@@ -1039,7 +1067,15 @@ pub fn register_form_model(e: &mut Engine, this: u32, reference: u32) {
             e.mem.free(model);
             e.mem.free(name);
         } else {
-            e.call(LOADER_REGISTER, &args![loader, path]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_a5e0,
+                crate::cell_refs::tes_p2::fn_0045a5e0(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(path)
+                )
+            );
         }
     }
     if form_type(e, this) == 0x2a {
