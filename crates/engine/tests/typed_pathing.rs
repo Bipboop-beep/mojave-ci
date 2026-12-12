@@ -19913,6 +19913,7 @@ fn hide_copy_new() {
         requests::hide_copy_new(Ptr<_>, Ptr) -> Ptr<_>
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(&[0x0088_5bd0])
     .common()
     .plain(0x006e_5640)
     .inputs(&[Input::Word, Input::Word])
@@ -46626,6 +46627,7 @@ fn big_vtable(e: &mut Engine) -> u32 {
 fn req_fill_from_actor() {
     Diff::new(entry!(0x006e_29f0, requests::fill_from_actor(Ptr, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
+        .goes_by_address(&[0x008b_e280, 0x0087_f390])
         .common()
         .plain(0x006e_29f0)
         .inputs(&[Input::Word, Input::Flag, Input::Flag, Input::F32])

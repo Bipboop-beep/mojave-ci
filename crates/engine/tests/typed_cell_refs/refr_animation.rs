@@ -85,7 +85,14 @@ use Kind::{Bits, Fixed, Float};
 
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[0x0040_1170, 0x0040_6d30, 0x0040_6d50];
+const BATCH_NATIVES: &[u32] = &[
+    0x008a_1760,
+    0x008a_16d0,
+    0x008a_6970,
+    0x0040_1170,
+    0x0040_6d30,
+    0x0040_6d50,
+];
 
 const NONE: &[Pick] = &[Word(0)];
 const MAYBE_OBJECT: &[Pick] = &[Word(0), Object, Object];

@@ -480,6 +480,7 @@ impl Common for Diff {
             .family(&leaf::LEAVES)
             .ignore_calls(READ_IN_PLACE)
             .goes_by_address(&[0x00ba_0110, 0x00a5_9c60])
+            .goes_by_address(&[0x0087_f200, 0x008b_bc10, 0x008c_51c0])
             // The lights family's shadow-light calls (the fade restart, the position, the camera, the
             // slot, the fence, the light update, the end of the update), the shader family's shadow
             // maps and the scene node family's list add at the head and move (batch 5).

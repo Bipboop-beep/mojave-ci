@@ -23,7 +23,7 @@ use engine_typed::cell_refs::{refr_ownership, CELL_REFS};
 
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[0x0040_1170, 0x0040_6d30, 0x0040_6d50];
+const BATCH_NATIVES: &[u32] = &[0x0087_f9f0, 0x0040_1170, 0x0040_6d30, 0x0040_6d50];
 
 const R_VT_FN: u32 = 0x00ff_c800;
 const R_CONTROL: u32 = 0x0341_0000;

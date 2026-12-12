@@ -47,13 +47,12 @@ const LAST_ERROR: u32 = 0x00fd_f094;
 /// What the translations call and the typed versions do in place: the family's own id getters and
 /// tests, the point's constructor (a leaf that does nothing), `_isnan`, and what the C runtime
 /// family's `sqrt` does in place under the point's length (`__fload_withFB` and the shared body).
-const IN_PLACE: [u32; 11] = [
+const IN_PLACE: [u32; 10] = [
     0x005f_2440,
     0x005f_23c0,
     0x005f_2400,
     0x005f_2610,
     0x005f_26b0,
-    0x005f_25a0,
     0x005f_2750,
     0x0068_15c0,
     0x00ec_75b1,
@@ -265,7 +264,11 @@ impl Common for Diff {
     }
 
     fn common_but(self, tested: u32) -> Diff {
-        let in_place: Vec<u32> = IN_PLACE.into_iter().filter(|a| *a != tested).collect();
+        let calls_type = matches!(tested, 0x005f_2540 | 0x005f_2630);
+        let in_place: Vec<u32> = IN_PLACE
+            .into_iter()
+            .filter(|&address| address != tested && !(calls_type && address == 0x005f_2440))
+            .collect();
         self.family(&animation::ANIMATION)
             .family(&crt::CRT)
             .family(&dispatch::DISPATCH)

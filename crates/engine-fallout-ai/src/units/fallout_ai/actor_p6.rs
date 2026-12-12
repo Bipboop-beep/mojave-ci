@@ -4114,8 +4114,8 @@ pub fn fn_008beb50(e: &mut Engine, this: Ptr, owner: Ptr) -> u32 {
 // Translated from 008bebb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Like `Actor::GetRadius` for virtual `+0x14`
 /// (`CalculateCachedMedicineEffectivenessMult`) through `008bec20`.
-pub fn fn_008bebb0(e: &mut Engine, this: Ptr<Actor>) -> f32 {
-    cached_getter(e, this, 0x14, 0x008b_ec20).f32()
+pub fn fn_008bebb0(e: &mut Engine, this: Ptr<Actor>) -> f64 {
+    cached_getter(e, this, 0x14, 0x008b_ec20).f64()
 }
 
 fn process_medicine(e: &mut Engine, process: Ptr, owner: Ptr) -> Ret {
@@ -4295,7 +4295,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x008bea80, fn_008bea80(Ptr, Ptr) -> u32),
         entry!(0x008beae0, actor_get_actor_assistance(Ptr<Actor>) -> u32),
         entry!(0x008beb50, fn_008beb50(Ptr, Ptr) -> u32),
-        entry!(0x008bebb0, fn_008bebb0(Ptr<Actor>) -> f32),
+        entry!(0x008bebb0, fn_008bebb0(Ptr<Actor>) -> f64),
         entry!(0x008bec20, fn_008bec20(Ptr, Ptr) -> f32),
     ]
 }

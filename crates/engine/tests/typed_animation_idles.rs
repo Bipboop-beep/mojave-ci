@@ -353,12 +353,25 @@ pub fn runtime_stand_ins(e: &mut Engine) {
     });
     e.mem.set_u8(0x011d_fa18, 0);
     e.mem.set_u8(ENABLED_FLAG, 1);
-    // The actor's anim action set (`008a73e0`): writes the cell the getter's slot answers.
-    e.register(0x008a_73e0, |e, a| {
-        log_call(e, 0x008a_73e0, a);
+    e.register(VT_FN + SLOT_PROCESS_SET_ACTION, |e, a| {
+        log_call(e, VT_FN + SLOT_PROCESS_SET_ACTION, a);
         e.mem.set_u32(ANIM_ACTION, a[1]);
         ret(0)
     });
+    e.register(VT_FN + SLOT_PROCESS_WEAPON_DRAWN, |e, a| {
+        log_call(e, VT_FN + SLOT_PROCESS_WEAPON_DRAWN, a);
+        ret(e.mem.u32(a[0] + WEAPON_DRAWN))
+    });
+    for slot in [
+        SLOT_PROCESS_ANIMATION,
+        SLOT_PROCESS_GROUP,
+        SLOT_PROCESS_GROUP_DONE,
+    ] {
+        e.register_double(VT_FN + slot, move |e, a| {
+            log_call(e, VT_FN + slot, a);
+            ret(0)
+        });
+    }
     // The idle form's animation objects (`0046fd50`) and the add-on load (`004aeed0`).
     e.register(0x0046_fd50, |e, a| {
         log_call(e, 0x0046_fd50, a);
@@ -477,6 +490,13 @@ pub const SLOT_ACTOR_ANIMATION: u32 = 0x1e4;
 /// The process's slot the anim action getter vcalls (+0x3e4) and the held object's (+0x3e8).
 pub const SLOT_PROCESS_ACTION: u32 = 0x3e4;
 pub const SLOT_PROCESS_HELD_OBJECT: u32 = 0x3e8;
+const SLOT_PROCESS_ANIMATION: u32 = 0x1b8;
+const SLOT_PROCESS_SET_ACTION: u32 = 0x3ec;
+const SLOT_PROCESS_GROUP: u32 = 0x424;
+const SLOT_PROCESS_GROUP_DONE: u32 = 0x428;
+const SLOT_PROCESS_WEAPON_DRAWN: u32 = 0x454;
+const PROCESS_VTABLE_SIZE: u32 = SLOT_PROCESS_WEAPON_DRAWN + 4;
+const WEAPON_DRAWN: u32 = 0x1f0;
 /// The name slot of an `NiObjectNET` (+0x14) and a parent's detach child (+0xe8).
 pub const SLOT_MODEL_NAME: u32 = 0x14;
 pub const SLOT_DETACH_CHILD: u32 = 0xe8;
@@ -531,7 +551,7 @@ pub fn vtable_answers(e: &mut Engine) {
 /// whose vtable answers the anim action slot.
 pub fn actor_at(e: &mut Engine, animation: u32) -> u32 {
     let vt = vtable(e, 0x240);
-    let process_vt = vtable(e, 0x400);
+    let process_vt = vtable(e, PROCESS_VTABLE_SIZE);
     let actor = e.mem.alloc(0x240);
     e.mem.set_u32(actor, vt);
     e.mem.set_u32(actor + 0x1e8, animation);

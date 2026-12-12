@@ -615,7 +615,7 @@ fn cached_case(e: &mut Engine, w: &World, case: u32) {
 
 #[test]
 fn actor_p7_cached_value_from_the_process_or_the_owner() {
-    Diff::new(entry!(0x008b_ec80, actor_p7::cached_value(Ptr<_>) -> f32))
+    Diff::new(entry!(0x008b_ec80, actor_p7::cached_value(Ptr<_>) -> f64))
         .on_world(FOUR, |e, w, case| {
             cached_case(e, w, case);
             vec![w.actor]

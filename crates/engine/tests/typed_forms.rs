@@ -2955,6 +2955,8 @@ fn actor_cases(d: Diff) -> Diff {
             0x0041_0220,
             0x0041_8520,
             0x0041_21b0,
+            0x0087_f9f0,
+            0x0088_4f80,
         ])
 }
 
@@ -12060,6 +12062,10 @@ const PL_OWN_IN_PLACE: &[u32] = &[0x0067_2dd0, 0x0067_5670, 0x0067_4d40];
 /// (the record the reference's start location's world, cell and position come from), package and
 /// pointer, the interface's picked reference, the current package.
 const PL_BY_ADDRESS: &[u32] = &[
+    0x0093_16c0,
+    0x008b_c790,
+    0x008b_c7d0,
+    0x008b_e940,
     0x0041_8b70,
     0x0041_cb10,
     0x0041_c8d0,

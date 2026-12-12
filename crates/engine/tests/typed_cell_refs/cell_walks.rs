@@ -849,6 +849,8 @@ impl WalksCase for Diff {
             .family(&leaf::LEAVES)
             // The other families' functions run as their translations or stand in.
             .goes_by_address(&[
+                0x0088_1c90,
+                0x0087_f4a0,
                 0x0054_1ac0,
                 0x0054_1ae0,
                 0x0042_5fd0,

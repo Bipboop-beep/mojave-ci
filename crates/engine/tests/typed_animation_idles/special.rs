@@ -18,10 +18,6 @@ use engine_typed::pathing::PATHING;
 const SEQUENCE_OF_GROUP: u32 = 0x0048_f7f0;
 /// The byte speed of a group, at +0x14 of it: the blend-out reads it as a word.
 const GROUP_BYTE_SPEED: u32 = 0x0049_5520;
-/// The weapon drawn flag of an actor, at +0x1f0 of it.
-const ACTOR_IS_WEAPON_DRAWN: u32 = 0x008a_16d0;
-/// Starting an animation on an actor: the queued and started idles call it.
-const ACTOR_START_ANIMATION: u32 = 0x008b_28c0;
 /// Clearing the animation group of an actor at a slot, standing in for the
 /// `clear group` function under test elsewhere.
 const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
@@ -79,16 +75,6 @@ fn world_for(e: &mut Engine) {
     e.register(GROUP_BYTE_SPEED, |e, a| {
         log_call(e, GROUP_BYTE_SPEED, a);
         ret(e.mem.u32(a[0] + 0x14) & 0xff)
-    });
-    // The weapon drawn flag of an actor, at +0x1f0 of it.
-    e.register(ACTOR_IS_WEAPON_DRAWN, |e, a| {
-        log_call(e, ACTOR_IS_WEAPON_DRAWN, a);
-        ret(e.mem.u32(a[0] + 0x1f0))
-    });
-    // Starting an animation on an actor answers 0.
-    e.register(ACTOR_START_ANIMATION, |e, a| {
-        log_call(e, ACTOR_START_ANIMATION, a);
-        ret(0)
     });
     // Clearing the group answers 0.
     e.register(ANIMATION_CLEAR_GROUP, |e, a| {

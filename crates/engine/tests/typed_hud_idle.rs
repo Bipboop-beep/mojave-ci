@@ -492,6 +492,7 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
 fn do_idle_diff() {
     Diff::new(engine_core::entry!(0x0077_0430, hud::idle::do_idle(Ptr<_>)))
         .families()
+        .goes_by_address(&[0x008b_c700])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2]),

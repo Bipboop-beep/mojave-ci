@@ -218,6 +218,8 @@ impl Common for Diff {
                 0x0093_44a0,
                 0x008a_6650,
                 0x0088_15a0,
+                // MobileObject process update, covered in typed_ai_actor.
+                0x0092_f190,
                 // The animation family's actor add-on flag (`typed_animation_idles` runs it).
                 0x0049_6960,
             ])
