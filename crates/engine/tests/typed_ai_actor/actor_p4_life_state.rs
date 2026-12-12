@@ -642,6 +642,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
 /// The other families' typed callees, by address in these tests (stand-ins, or their translations:
 /// the point maths, `_ftol2`, `0040ebd0`, the byte setting and the `NiPointer` assignment).
 const BY_ADDRESS: &[u32] = &[
+    0x0048_3710,
     0x006d_2c00,
     0x0040_1170,
     0x0040_3550,

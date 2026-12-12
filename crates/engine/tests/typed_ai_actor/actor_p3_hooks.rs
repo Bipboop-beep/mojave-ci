@@ -169,7 +169,7 @@ fn kill_event_on_early_return() {
 
 #[test]
 fn kill_challenge_for_player_attacker() {
-    compare_sites(kill(), &[CHALLENGE, ON_KILL], |e| {
+    compare_sites(kill(), &[CHALLENGE, LIFE_STATE, LIFE_STATE, ON_KILL], |e| {
         e.mem.set_u32(PLAYER, OTHER);
         answer_slot(e, OTHER, ACTOR_KIND, eax(1));
         vec![ACTOR, OTHER, 1.0_f32.to_bits()]

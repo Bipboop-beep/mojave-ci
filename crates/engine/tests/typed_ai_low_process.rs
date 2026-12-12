@@ -393,12 +393,10 @@ const STEP_DOUBLES: &[(u32, u32)] = &[
     (0x0097_f2f0, 0),           // the actor's mover test: no
     (0x0067_a480, 0),           // the package's flag 0x2000: off
     (0x0067_8670, 0),           // its radius to its location
-    (0x008a_0b10, 0x3f80_0000), // the actor's speed: 1.0
     (0x0045_7990, 0),           // NiPoint3::Length
     (0x006d_cd70, 0),           // a pathing location from a reference
     (0x006d_4eb0, 0x4120_0000), // the door path's length: 10.0
     (0x004f_f7e0, 0),           // the pathing location's destructor
-    (0x008a_d910, 0),           // the actor's move to a reference
     (0x006d_61e0, 0),           // the pathing goal's avoid nodes (`Actor::SetPathfindingGoal`'s)
 ];
 /// The slots the fourth part's functions call, stand-ins unless the seed gives the exe's body.

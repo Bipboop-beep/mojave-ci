@@ -417,6 +417,14 @@ fn block(k: usize) -> u32 {
     CONTROL + 0x40 * k as u32
 }
 
+/// Real callees keep a row so their removal from the script does not renumber later seeds.
+fn scripted_calls() -> impl Iterator<Item = (u32, u32, Kind)> {
+    DOUBLES
+        .iter()
+        .enumerate()
+        .filter_map(|(k, &(addr, _, kind))| (kind != Kind::Typed).then(|| (addr, block(k), kind)))
+}
+
 /// The index of the double at `addr`: the first list's, then the second's.
 fn double(addr: u32) -> usize {
     match DOUBLES.iter().position(|(a, _, _)| *a == addr) {
@@ -534,12 +542,7 @@ impl World {
                 e.mem.set_u32(block + 4 + 4 * i, answer);
             }
         }
-        for (k, &(addr, _, kind)) in DOUBLES
-            .iter()
-            .enumerate()
-            .filter(|(_, row)| row.2 != Kind::Typed)
-        {
-            let block = block(k);
+        for (addr, block, kind) in scripted_calls() {
             register(e, addr, block, kind);
         }
         // The imports `InterlockedIncrement` and `InterlockedDecrement`, which the counts reach.
