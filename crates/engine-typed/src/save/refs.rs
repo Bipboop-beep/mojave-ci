@@ -357,7 +357,7 @@ pub fn form_id_map_save(e: &mut Engine, this: Ptr, file: Ptr) {
 
 // Typed from 00846e70
 pub fn form_id_map_load(e: &mut Engine, this: Ptr, file: Ptr) {
-    clear_form_id_map(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_6c50, clear_form_id_map(e, this));
     e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), 0);
         typed_call!(
@@ -385,7 +385,11 @@ pub fn form_id_map_load(e: &mut Engine, this: Ptr, file: Ptr) {
                 )
             );
             let saved = e.mem.u32(word.addr());
-            let form_id = translate_form_id(e, this, saved);
+            let form_id = engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_6d80,
+                translate_form_id(e, this, saved)
+            );
             let index = e.mem.u32(this.addr().wrapping_add(0x20));
             if form_id != 0 {
                 typed_call!(

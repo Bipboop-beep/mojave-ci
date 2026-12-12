@@ -281,6 +281,7 @@ fn structs_00854b80() {
     Diff::new(entry!(0x00854b80, structs::fn_00854b80(Ptr, Ptr)))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0044_a670])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -310,6 +311,7 @@ fn structs_00854ce0() {
     Diff::new(entry!(0x00854ce0, structs::fn_00854ce0(Ptr, u32) -> Ptr))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -362,6 +364,7 @@ fn structs_00854c80() {
     Diff::new(entry!(0x00854c80, structs::fn_00854c80(Ptr, u32) -> Ptr))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -379,6 +382,7 @@ fn structs_00854cb0() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -400,6 +404,7 @@ fn structs_00854de0() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -418,6 +423,7 @@ fn structs_008535e0() {
     Diff::new(entry!(0x008535e0, structs::fn_008535e0()))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_3d30])
         .setup(|e, _| {
             world(e);
             for i in 0..0x37u32 {
@@ -456,6 +462,7 @@ fn structs_00853670() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0046_12b0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -482,6 +489,7 @@ fn structs_00854c10() {
     Diff::new(entry!(0x00854c10, structs::fn_00854c10(Ptr, u32, u32, u32)))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1000, 0x0040_6d30, 0x007a_7eb0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -555,6 +563,14 @@ fn structs_008539e0() {
 fn structs_00854b10() {
     Diff::new(entry!(0x00854b10, structs::fn_00854b10(Ptr, Ptr, u32, Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1170,
+            0x0050_f9c0,
+            0x0084_7db0,
+            0x0084_eb80,
+            0x0085_1110,
+            0x0086_5ad0,
+        ])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -586,6 +602,7 @@ fn structs_008536d0() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1170, 0x0040_6d30, 0x0044_a670])
     .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 9, 0xe, 0xf, 0x10, 0x12, 0x16])])
     .setup(|e, c| {
         world(e);
@@ -649,6 +666,7 @@ fn structs_00853810() {
     Diff::new(entry!(0x00853810, structs::fn_00853810(Ptr) -> Ptr))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_3d30, 0x0096_a2d0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             world(e);
@@ -688,6 +706,7 @@ fn structs_008538b0() {
     Diff::new(entry!(0x008538b0, structs::fn_008538b0(Ptr)))
         .family(&save::SAVE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x004b_9ba0, 0x006b_7f20])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             world(e);
@@ -705,6 +724,7 @@ fn structs_00853880() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x004b_9ba0, 0x006b_7f20])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -724,6 +744,7 @@ fn structs_008549b0() {
     .family(&save::SAVE)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x007a_7eb0, 0x0096_a2d0])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -774,6 +795,13 @@ fn structs_00853a30() {
             0x0085_3e10,
             0x0085_39e0,
             0x0085_38b0,
+        ])
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_6d30,
+            0x0040_6d50,
+            0x00b0_0260,
+            0x00ec_bf05,
         ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -937,6 +965,13 @@ fn structs_00853e10() {
     ))
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0044_1110,
+        0x0044_a670,
+        0x004b_9ba0,
+        0x0062_0b80,
+    ])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         world(e);

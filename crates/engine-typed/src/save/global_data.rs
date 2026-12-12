@@ -98,7 +98,11 @@ pub fn bgs_save_load_global_data_save_global_data(e: &mut Engine, kind: u32, buf
         0 => {
             e.call(MISC_STATS_SAVE, &args![buffer]);
         }
-        1 => bgs_save_load_global_data_save_location_data(e, buffer),
+        1 => engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_c490,
+            bgs_save_load_global_data_save_location_data(e, buffer)
+        ),
         2 => {
             let tes: u32 = e.global(TES);
             typed_call!(
@@ -111,7 +115,11 @@ pub fn bgs_save_load_global_data_save_global_data(e: &mut Engine, kind: u32, buf
                 )
             );
         }
-        3 => bgs_save_load_global_data_save_globals(e, buffer),
+        3 => engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_cc90,
+            bgs_save_load_global_data_save_globals(e, buffer)
+        ),
         4 => {
             typed_call!(
                 crate::ai::FAMILY,
@@ -134,7 +142,7 @@ pub fn bgs_save_load_global_data_save_global_data(e: &mut Engine, kind: u32, buf
                 crate::interface::interface_cpp_p2::fn_007066d0(e, crate::word_as(buffer))
             );
         }
-        7 => fn_0084cf30(e, buffer),
+        7 => engine_core::typed_call!(crate::save::FAMILY, 0x0084_cf30, fn_0084cf30(e, buffer)),
         8 => {
             let sky = typed_call!(
                 crate::game_update::FAMILY,
@@ -191,7 +199,11 @@ pub fn bgs_save_load_global_data_save_location_data(e: &mut Engine, buffer: u32)
     e.with_stack(0x1c, |e, locals| {
         let base = locals.addr();
         let handler: u32 = e.global(DATA_HANDLER);
-        let word = fn_0084c580(e, Ptr::new(handler));
+        let word = engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_c580,
+            fn_0084c580(e, Ptr::new(handler))
+        );
         e.mem.set_u32(base + 8, word);
         typed_call!(
             crate::save::FAMILY,
@@ -376,7 +388,13 @@ pub fn fn_0084cf30(e: &mut Engine, buffer: u32) {
         while node != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-            if object != 0 && !fn_0084d050(e, Ptr::new(object)) {
+            if object != 0
+                && !engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_d050,
+                    fn_0084d050(e, Ptr::new(object))
+                )
+            {
                 let inner = e.vcall(object, 0x94, &args![]).u32();
                 if inner != 0 {
                     let first = typed_call!(
@@ -515,7 +533,7 @@ pub fn bgs_save_load_global_data_load_global_data(e: &mut Engine, kind: u32, buf
         0 => {
             e.call(MISC_STATS_LOAD_GAME, &args![buffer]);
         }
-        1 => fn_0084c5a0(e, buffer),
+        1 => engine_core::typed_call!(crate::save::FAMILY, 0x0084_c5a0, fn_0084c5a0(e, buffer)),
         2 => {
             let tes: u32 = e.global(TES);
             typed_call!(
@@ -528,7 +546,11 @@ pub fn bgs_save_load_global_data_load_global_data(e: &mut Engine, kind: u32, buf
                 )
             );
         }
-        3 => bgs_save_load_global_data_load_globals(e, buffer),
+        3 => engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_cd40,
+            bgs_save_load_global_data_load_globals(e, buffer)
+        ),
         4 => {
             typed_call!(
                 crate::ai::FAMILY,
@@ -551,7 +573,11 @@ pub fn bgs_save_load_global_data_load_global_data(e: &mut Engine, kind: u32, buf
                 crate::interface::interface_cpp_p2::interface_load_game(e, crate::word_as(buffer))
             );
         }
-        7 => bgs_save_load_global_data_load_effects(e, buffer),
+        7 => engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_d070,
+            bgs_save_load_global_data_load_effects(e, buffer)
+        ),
         8 => {
             let sky = typed_call!(
                 crate::game_update::FAMILY,
@@ -626,7 +652,11 @@ fn for_each_type(e: &mut Engine, first: u32, end: u32, per_type: impl Fn(&mut En
 /// `cdecl`): `0084c030` on each with a `BGSLoadGameBuffer` local.
 pub fn fn_0084bfb0(e: &mut Engine, first: u32, end: u32) {
     for_each_type(e, first, end, |e, kind, buffer| {
-        fn_0084c030(e, kind, buffer);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_c030,
+            fn_0084c030(e, kind, buffer)
+        );
     });
 }
 
@@ -685,7 +715,11 @@ pub fn fn_0084c030(e: &mut Engine, kind: u32, buffer: u32) -> bool {
 /// `cdecl`): `0084c190` on each with a `BGSLoadGameBuffer` local.
 pub fn fn_0084c110(e: &mut Engine, first: u32, end: u32) {
     for_each_type(e, first, end, |e, kind, buffer| {
-        fn_0084c190(e, kind, buffer);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_c190,
+            fn_0084c190(e, kind, buffer)
+        );
     });
 }
 
@@ -731,7 +765,11 @@ pub fn fn_0084c190(e: &mut Engine, kind: u32, buffer: u32) -> bool {
 /// zero-extended.
 pub fn fn_0084c2a0(e: &mut Engine, first: u32, end: u32, flag: u8) {
     for_each_type(e, first, end, |e, kind, buffer| {
-        fn_0084c330(e, kind, buffer, flag);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_c330,
+            fn_0084c330(e, kind, buffer, flag)
+        );
     });
 }
 
@@ -752,7 +790,7 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
         }
         3 => {
             if flag != 0 {
-                fn_0084ced0(e);
+                engine_core::typed_call!(crate::save::FAMILY, 0x0084_ced0, fn_0084ced0(e));
                 true
             } else {
                 false
@@ -780,7 +818,11 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
             true
         }
         7 => {
-            bgs_save_load_global_data_revert_effects(e);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_d160,
+                bgs_save_load_global_data_revert_effects(e)
+            );
             true
         }
         9 => {
@@ -1130,12 +1172,20 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                 }
                 if cell != 0 {
                     let save_load: u32 = e.global(SAVE_LOAD_GAME);
-                    fn_0084cbf0(e, Ptr::new(save_load), 1);
+                    engine_core::typed_call!(
+                        crate::save::FAMILY,
+                        0x0084_cbf0,
+                        fn_0084cbf0(e, Ptr::new(save_load), 1)
+                    );
                     let player: u32 = e.global(PLAYER);
                     let p = saved_position(e);
                     position_player_at(e, POSITION_PLAYER, player, p, cell, 0);
                     let save_load: u32 = e.global(SAVE_LOAD_GAME);
-                    fn_0084cbf0(e, Ptr::new(save_load), 0);
+                    engine_core::typed_call!(
+                        crate::save::FAMILY,
+                        0x0084_cbf0,
+                        fn_0084cbf0(e, Ptr::new(save_load), 0)
+                    );
                 } else {
                     placed = false;
                 }
@@ -1145,7 +1195,11 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
         }
         if !placed {
             let save_load: u32 = e.global(SAVE_LOAD_GAME);
-            fn_0084cc40(e, Ptr::new(save_load), 1);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_cc40,
+                fn_0084cc40(e, Ptr::new(save_load), 1)
+            );
             let handler: u32 = e.global(DATA_HANDLER);
             let mut node = typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1375,7 +1429,11 @@ pub fn bgs_save_load_global_data_load_globals(e: &mut Engine, buffer: u32) {
         let position_at = ebp - 0x10;
         let key_at = ebp - 0x44;
         let byte_at = ebp - 0x3d;
-        fn_0084d240(e, Ptr::new(map), 0x25);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_d240,
+            fn_0084d240(e, Ptr::new(map), 0x25)
+        );
         let handler: u32 = e.global(DATA_HANDLER);
         let mut node = typed_call!(
             crate::forms::FAMILY,
@@ -1386,7 +1444,11 @@ pub fn bgs_save_load_global_data_load_globals(e: &mut Engine, buffer: u32) {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let global = e.mem.u32(slot);
             if global != 0 {
-                fn_0084d310(e, Ptr::new(map), global, 1);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_d310,
+                    fn_0084d310(e, Ptr::new(map), global, 1)
+                );
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -1467,7 +1529,11 @@ pub fn bgs_save_load_global_data_load_globals(e: &mut Engine, buffer: u32) {
                 e.call(RECONSTRUCT_ADD_FORM, &args![reconstruct, global, 0u32]);
             }
         }
-        fn_0084d3f0(e, Ptr::new(map));
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_d3f0,
+            fn_0084d3f0(e, Ptr::new(map))
+        );
     });
 }
 
@@ -1605,7 +1671,13 @@ pub fn bgs_save_load_global_data_revert_effects(e: &mut Engine) {
         while node != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-            if object != 0 && !fn_0084d050(e, Ptr::new(object)) {
+            if object != 0
+                && !engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_d050,
+                    fn_0084d050(e, Ptr::new(object))
+                )
+            {
                 typed_call!(
                     crate::animation::FAMILY,
                     0x0063_3c90,
@@ -1643,7 +1715,11 @@ pub fn bgs_save_load_global_data_revert_effects(e: &mut Engine) {
 /// The `NiTMap<TESGlobal *, bool>` constructor (`RET 4`): `0084d2a0(count)`, then the vtable.
 /// Answers `this`.
 pub fn fn_0084d240(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
-    fn_0084d2a0(e, this, bucket_count);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_d2a0,
+        fn_0084d2a0(e, this, bucket_count)
+    );
     e.mem.set_u32(this.addr(), GLOBAL_MAP_VTABLE);
     this
 }
@@ -1654,7 +1730,7 @@ pub fn ni_t_map_global_bool_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0084d3f0(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_d3f0, fn_0084d3f0(e, this));
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -1698,7 +1774,7 @@ pub fn fn_0084d2a0(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
 pub fn fn_0084d3f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), GLOBAL_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_0084d450(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_d450, fn_0084d450(e, this));
 }
 
 // Typed from 0084d450
@@ -1717,7 +1793,7 @@ pub fn ni_t_map_base_global_bool_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0084d450(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_d450, fn_0084d450(e, this));
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

@@ -27,7 +27,7 @@ const REMOVE_FLAGS: u32 = 0x0056_2210;
 /// `BGSSaveLoadChangesMap::_scalar_deleting_destructor_` (Xbox PDB): the destructor `008455b0`,
 /// then `operator delete` on `this` when bit 0 of `flags` is set. Answers `this`.
 pub fn changes_map_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_008455b0(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_55b0, fn_008455b0(e, this));
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -43,8 +43,8 @@ pub fn changes_map_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// vtable, deletes the records and destroys the base map.
 pub fn fn_008455b0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0107_ed68);
-    fn_00845610(e, this);
-    fn_00845c00(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_5610, fn_00845610(e, this));
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_5c00, fn_00845c00(e, this));
 }
 
 // Typed from 00845610
@@ -73,7 +73,11 @@ pub fn fn_00845610(e: &mut Engine, this: Ptr) {
             );
             let record = e.mem.u32(temporary.addr() + 8);
             if record != 0 {
-                fn_00845690(e, Ptr::new(record), 1);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_5690,
+                    fn_00845690(e, Ptr::new(record), 1)
+                );
             }
         }
     });
@@ -83,7 +87,7 @@ pub fn fn_00845610(e: &mut Engine, this: Ptr) {
 // Typed from 00845690
 /// Delete the eight-byte change record, optionally releasing its storage.
 pub fn fn_00845690(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_008456c0(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_56c0, fn_008456c0(e, this));
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -271,7 +275,11 @@ pub fn remove_changes(e: &mut Engine, this: Ptr, key: u32) -> bool {
     if record == 0 {
         return false;
     }
-    fn_00845690(e, Ptr::new(record), 1);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_5690,
+        fn_00845690(e, Ptr::new(record), 1)
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0040_5430,
@@ -310,7 +318,11 @@ pub fn fn_00845a80(e: &mut Engine, this: Ptr, key: u32, flags: u32) -> bool {
         ) {
             return false;
         }
-        fn_00845690(e, Ptr::new(record), 1);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_5690,
+            fn_00845690(e, Ptr::new(record), 1)
+        );
         typed_call!(
             crate::ai::FAMILY,
             0x0040_5430,
@@ -323,14 +335,18 @@ pub fn fn_00845a80(e: &mut Engine, this: Ptr, key: u32, flags: u32) -> bool {
 // Typed from 00845b30
 /// Construct the pointer-map specialization and install its vtable.
 pub fn fn_00845b30(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
-    fn_00845b90(e, this, buckets);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_5b90,
+        fn_00845b90(e, this, buckets)
+    );
     e.mem.set_u32(this.addr(), 0x0107_ed88);
     this
 }
 
 // Typed from 00845b60
 pub fn pointer_map_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00845c00(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_5c00, fn_00845c00(e, this));
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -371,7 +387,7 @@ pub fn fn_00845b90(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
 pub fn fn_00845c00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0107_ed88);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00845c60(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_5c60, fn_00845c60(e, this));
 }
 
 // Typed from 00845c60
@@ -386,7 +402,7 @@ pub fn fn_00845c60(e: &mut Engine, this: Ptr) {
 /// `NiTMapBase<NiTPointerAllocator<unsigned int>, unsigned int, BGSFormChanges*>::_scalar_deleting_destructor_`
 /// (Xbox PDB): the base destructor, then `operator delete` on `this` when bit 0 of `flags` is set.
 pub fn map_base_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00845c60(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_5c60, fn_00845c60(e, this));
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

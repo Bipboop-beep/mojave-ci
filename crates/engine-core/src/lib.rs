@@ -74,6 +74,7 @@ mod engine;
 pub mod estimate;
 pub mod exe;
 pub mod extend;
+pub mod grid_steps;
 pub mod hitch;
 pub mod mem;
 pub mod mod_files;

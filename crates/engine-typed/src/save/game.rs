@@ -2,11 +2,6 @@
 //! reads the body of a save file - its constructor and destructor, the plugin list, the header,
 //! `SaveGame`, `LoadGame`, the unload pass, the changed-form bookkeeping and the small map classes it
 //! owns.
-//!
-//! Each function keeps the translation's body and call structure: a callee the translation calls
-//! with a plain Rust call is called plainly here, one it calls by address with `e.call`, one of the
-//! leaf family with `typed_call!`. The objects stay in guest memory, as in the translation.
-//! Integer and pointer work only: every function is exact.
 
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -472,14 +467,14 @@ pub fn bgssaveloadgame_create(e: &mut Engine) {
 pub fn fn_00847500(e: &mut Engine) {
     let game: Ptr = Ptr::new(e.global::<u32>(SAVE_LOAD_GAME));
     if !game.is_null() {
-        fn_00847540(e, game, 1);
+        engine_core::typed_call!(crate::save::FAMILY, 0x0084_7540, fn_00847540(e, game, 1));
     }
     e.set_global(SAVE_LOAD_GAME, 0u32);
 }
 
 // Typed from 00847540
 pub fn fn_00847540(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_008471f0(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_71f0, fn_008471f0(e, this));
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -719,14 +714,18 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr, file: Ptr) {
             1u32
         )
     );
-    bgssaveloadgame_save_plugin_list(e, this, file);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_7590,
+        bgssaveloadgame_save_plugin_list(e, this, file)
+    );
     let header_position = typed_call!(
         crate::save::FAMILY,
         0x0084_6400,
         crate::save::save_file::get_file_position(e, crate::word_as(file))
     );
     let header: Ptr = Ptr::new(e.mem.alloc(0x6e));
-    fn_00847d50(e, header);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_7d50, fn_00847d50(e, header));
     typed_call!(
         crate::save::FAMILY,
         0x0084_6330,
@@ -746,7 +745,8 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr, file: Ptr) {
         header.addr().wrapping_add(HEADER_FORMS_POSITION),
         forms_position,
     );
-    let first_block = fn_00847d70(e, file);
+    let first_block =
+        engine_core::typed_call!(crate::save::FAMILY, 0x0084_7d70, fn_00847d70(e, file));
     e.mem.set_u32(header.addr().wrapping_add(0x14), first_block);
     let after_first_block = typed_call!(
         crate::save::FAMILY,
@@ -872,11 +872,15 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr, file: Ptr) {
                 crate::word_as(word_slot)
             )
         );
-        fn_00847cd0(
-            e,
-            Ptr::new(header_flags),
-            Ptr::new(old_flags_slot),
-            value_flags,
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_7cd0,
+            fn_00847cd0(
+                e,
+                Ptr::new(header_flags),
+                Ptr::new(old_flags_slot),
+                value_flags,
+            )
         );
         if read_word(e, old_flags_slot) != 0 {
             let map = e.mem.u32(this.addr().wrapping_add(GAME_CHANGES_MAP));
@@ -903,7 +907,11 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr, file: Ptr) {
             )
         );
         let header_flags = read_word(e, header_flags);
-        fn_00847cd0(e, Ptr::new(value), Ptr::new(known_flags_slot), header_flags);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_7cd0,
+            fn_00847cd0(e, Ptr::new(value), Ptr::new(known_flags_slot), header_flags)
+        );
         if read_word(e, known_flags_slot) != 0 {
             let map = e.mem.u32(this.addr().wrapping_add(GAME_CHANGES_MAP));
             let flags = e.mem.u32(known_flags_slot);
@@ -955,7 +963,8 @@ pub fn bgssaveloadgame_save_game(e: &mut Engine, this: Ptr, file: Ptr) {
     );
     e.mem
         .set_u32(header.addr().wrapping_add(0x10), before_second_block);
-    let second_block = fn_00847d90(e, file);
+    let second_block =
+        engine_core::typed_call!(crate::save::FAMILY, 0x0084_7d90, fn_00847d90(e, file));
     e.mem
         .set_u32(header.addr().wrapping_add(0x18), second_block);
     let maps_position = typed_call!(
@@ -1104,13 +1113,10 @@ pub fn fn_00847d90(e: &mut Engine, file: Ptr) -> u32 {
 /// (`00848e70`); then the second pass loads each form's data (`0084f330`, then
 /// `TESForm::LoadGame`); the trailing global block, the unload pass (`008492b0`) and the closing
 /// notes follow.
-///
-/// The "cell borders in steps" row's `grid_steps_finish` (a helper of engine-fallout-cell, above
-/// this crate) has no native call; with the row on, the cells it left pending come up at the next
-/// grid update instead.
 pub fn bgssaveloadgame_load_game(e: &mut Engine, this: Ptr, file: Ptr, quiet: bool) -> bool {
     engine_core::hitch::one(engine_core::hitch::Count::Loads);
     engine_core::draw_thread::save_or_load(e, 0x0084_7df0);
+    crate::cell_refs::tes::grid_steps_finish(e);
     let name = e.mem.alloc(0x104);
     let version = e.mem.alloc(0x104);
     let save_name = e.mem.alloc(0x104);
@@ -1188,22 +1194,34 @@ fn load_game_body(
             1u32
         )
     );
-    let plugins_found = bgssaveloadgame_load_plugin_list(e, this, file);
+    let plugins_found = engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_7660,
+        bgssaveloadgame_load_plugin_list(e, this, file)
+    );
     if !plugins_found && !quiet {
         let history = e.mem.u32(this.addr().wrapping_add(GAME_HISTORY));
         if history != 0 {
-            fn_00847450(e, Ptr::new(history), 1);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_7450,
+                fn_00847450(e, Ptr::new(history), 1)
+            );
         }
         e.mem
             .set_u32(this.addr().wrapping_add(GAME_HISTORY), previous_history);
         e.mem
             .set_u8(this.addr().wrapping_add(GAME_CURRENT_MINOR_VERSION), 0xff);
-        fn_00848e40(e, 1);
+        engine_core::typed_call!(crate::save::FAMILY, 0x0084_8e40, fn_00848e40(e, 1));
         return false;
     }
 
     if previous_history != 0 {
-        fn_00847450(e, Ptr::new(previous_history), 1);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_7450,
+            fn_00847450(e, Ptr::new(previous_history), 1)
+        );
     }
     let references_map = e.mem.u32(this.addr().wrapping_add(GAME_REFERENCES_MAP));
     typed_call!(
@@ -1221,9 +1239,13 @@ fn load_game_body(
     );
     let io_manager = e.global::<u32>(IO_MANAGER);
     e.call(IO_MANAGER_PAUSE, &args![io_manager]);
-    fn_00848ca0(e, this, true);
-    fn_00848e10(e, Ptr::new(player));
-    fn_00847d50(e, header);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_8ca0, fn_00848ca0(e, this, true));
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_8e10,
+        fn_00848e10(e, Ptr::new(player))
+    );
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_7d50, fn_00847d50(e, header));
     typed_call!(
         crate::save::FAMILY,
         0x0084_6300,
@@ -1289,7 +1311,11 @@ fn load_game_body(
         )
     );
     if previous_history != 0 {
-        fn_00847450(e, Ptr::new(previous_history), 1);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_7450,
+            fn_00847450(e, Ptr::new(previous_history), 1)
+        );
     }
 
     typed_call!(
@@ -1310,7 +1336,11 @@ fn load_game_body(
         0x0084_c270,
         crate::save::global_data::fn_0084c270(e, 0u8)
     );
-    fn_00848df0(e, Ptr::new(data_handler), 1);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_8df0,
+        fn_00848df0(e, Ptr::new(data_handler), 1)
+    );
     let first_block = e.mem.u32(header.addr().wrapping_add(0x14));
     typed_call!(
         crate::save::FAMILY,
@@ -1495,7 +1525,11 @@ fn load_game_body(
                         crate::word_as(form_id)
                     )
                 ) {
-                    bgssaveloadgame_clear_form(e, this, Ptr::new(form));
+                    engine_core::typed_call!(
+                        crate::save::FAMILY,
+                        0x0084_a880,
+                        bgssaveloadgame_clear_form(e, this, Ptr::new(form))
+                    );
                     typed_call!(
                         crate::dispatch::FAMILY,
                         0x0070_37c0,
@@ -1527,7 +1561,11 @@ fn load_game_body(
                             saved_type,
                         );
                     }
-                    fn_00848d90(e, buffer, true);
+                    engine_core::typed_call!(
+                        crate::save::FAMILY,
+                        0x0084_8d90,
+                        fn_00848d90(e, buffer, true)
+                    );
                 }
             } else {
                 e.vcall(form, FORM_SLOT_REVERT, &args![buffer]);
@@ -1589,16 +1627,28 @@ fn load_game_body(
         index += 1;
     }
 
-    fn_00848e70(e, this, new_map, Ptr::new(previous_form_id_map));
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_8e70,
+        fn_00848e70(e, this, new_map, Ptr::new(previous_form_id_map))
+    );
     typed_call!(
         crate::lights::FAMILY,
         0x00b6_0040,
         crate::lights::queue::drain_scene_nodes(e)
     );
     if previous_form_id_map != 0 {
-        fn_008473c0(e, Ptr::new(previous_form_id_map), 1);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_73c0,
+            fn_008473c0(e, Ptr::new(previous_form_id_map), 1)
+        );
     }
-    fn_00848df0(e, Ptr::new(data_handler), 0);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_8df0,
+        fn_00848df0(e, Ptr::new(data_handler), 0)
+    );
     typed_call!(
         crate::save::FAMILY,
         0x0084_a5b0,
@@ -1623,7 +1673,7 @@ fn load_game_body(
             crate::pathing::search::element(e, crate::word_as(array), crate::word_as(index))
         );
         let buffer = Ptr::new(e.mem.u32(element));
-        if fn_00848dd0(e, buffer) {
+        if engine_core::typed_call!(crate::save::FAMILY, 0x0084_8dd0, fn_00848dd0(e, buffer)) {
             let form_id = typed_call!(
                 crate::facegen::FAMILY,
                 0x0044_edb0,
@@ -1759,7 +1809,9 @@ fn load_game_body(
             let loaded = e
                 .call(LOAD_FORM_BUFFER_LOAD_DATA, &args![buffer, file])
                 .i32();
-            if loaded < 0 || fn_00848cf0(e, this) {
+            if loaded < 0
+                || engine_core::typed_call!(crate::save::FAMILY, 0x0084_8cf0, fn_00848cf0(e, this))
+            {
                 typed_call!(
                     crate::save::FAMILY,
                     0x0086_4580,
@@ -1778,7 +1830,11 @@ fn load_game_body(
                 );
                 e.vcall(player, PLAYER_SLOT_RESET, &args![0u32]);
                 e.call(GAME_SET_FLAG_ONE, &args![this, 1u32]);
-                fn_00848ca0(e, this, false);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_8ca0,
+                    fn_00848ca0(e, this, false)
+                );
                 return false;
             }
             let word_ptr = typed_call!(
@@ -1802,12 +1858,18 @@ fn load_game_body(
                 )
             );
             let loaded_form = e.vcall(buffer.addr(), BUFFER_SLOT_GET_FORM, &args![]).u32();
-            if loaded_form != 0 && !fn_00848cf0(e, this) {
+            if loaded_form != 0
+                && !engine_core::typed_call!(crate::save::FAMILY, 0x0084_8cf0, fn_00848cf0(e, this))
+            {
                 e.call(FORM_MARK_LOADED, &args![form, 1u32]);
                 e.vcall(form, FORM_SLOT_LOAD, &args![buffer]);
             }
         }
-        bgsloadgamebuffer_delete_buffer(e, buffer);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_8d50,
+            bgsloadgamebuffer_delete_buffer(e, buffer)
+        );
         index += 1;
     }
 
@@ -1821,10 +1883,10 @@ fn load_game_body(
             crate::word_as(trailer_offset)
         )
     );
-    fn_00848d10(e);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_8d10, fn_00848d10(e));
     // By address: the half-loaded actor row (crates/host) wraps the second pass.
     e.call(0x0084_92b0, &args![this, 1u32]);
-    fn_00848d30(e);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_8d30, fn_00848d30(e));
     let second_block = e.mem.u32(header.addr().wrapping_add(0x18));
     typed_call!(
         crate::save::FAMILY,
@@ -1853,7 +1915,11 @@ fn load_game_body(
         0x0086_7a20,
         crate::save::calendar::fn_00867a20(e, crate::word_as(CALENDAR))
     );
-    fn_00848ca0(e, this, false);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_8ca0,
+        fn_00848ca0(e, this, false)
+    );
     true
 }
 
@@ -2010,7 +2076,11 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr, changes_map: Ptr, form_id_map: Ptr
                     crate::word_as(key)
                 )
             ) {
-                bgssaveloadgame_clear_form(e, this, Ptr::new(form));
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_a880,
+                    bgssaveloadgame_clear_form(e, this, Ptr::new(form))
+                );
                 typed_call!(
                     crate::save::FAMILY,
                     0x0084_5a20,
@@ -2042,7 +2112,11 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr, changes_map: Ptr, form_id_map: Ptr
                     crate::word_as(stored_flags)
                 )
             );
-            fn_00849240(e, Ptr::new(buffer), true);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_9240,
+                fn_00849240(e, Ptr::new(buffer), true)
+            );
             e.vcall(form, FORM_SLOT_REVERT, &args![buffer]);
             let form_type = u32::from(typed_call!(
                 crate::dispatch::FAMILY,
@@ -2107,7 +2181,11 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr, changes_map: Ptr, form_id_map: Ptr
             e.mem.set_u32(entry_word_slot, stored_buffer);
             if read_word(e, entry_word_slot) != 0 {
                 let stored_flags = e.mem.u32(value);
-                let inner = fn_00849220(e, Ptr::new(entry_word_slot));
+                let inner = engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_9220,
+                    fn_00849220(e, Ptr::new(entry_word_slot))
+                );
                 let kind = e
                     .call(INITIAL_DATA_KIND, &args![key, inner, stored_flags])
                     .u32();
@@ -2128,7 +2206,11 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr, changes_map: Ptr, form_id_map: Ptr
                             crate::word_as(key)
                         )
                     );
-                    fn_00849280(e, Ptr::new(initial_data));
+                    engine_core::typed_call!(
+                        crate::save::FAMILY,
+                        0x0084_9280,
+                        fn_00849280(e, Ptr::new(initial_data))
+                    );
                     let advanced = e
                         .call(UNLOADED_FORM_BUFFER_ADVANCED, &args![entry_out_slot])
                         .u32();
@@ -2243,7 +2325,11 @@ pub fn bgssaveloadgame_load_form(e: &mut Engine, this: Ptr, form: Ptr) {
     if entry == 0 || read_word(e, entry.wrapping_add(4)) == 0 {
         return;
     }
-    let stored_type = fn_00849220(e, Ptr::new(entry + 4));
+    let stored_type = engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_9220,
+        fn_00849220(e, Ptr::new(entry + 4))
+    );
     if u32::from(typed_call!(
         crate::dispatch::FAMILY,
         0x0040_1170,
@@ -2306,7 +2392,11 @@ pub fn bgssaveloadgame_load_form(e: &mut Engine, this: Ptr, form: Ptr) {
         )
     );
     e.vcall(form.addr(), FORM_SLOT_LOAD, &args![load_buffer]);
-    bgsloadgamebuffer_delete_buffer(e, Ptr::new(load_buffer));
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_8d50,
+        bgsloadgamebuffer_delete_buffer(e, Ptr::new(load_buffer))
+    );
     let slot = e.mem.alloc(4);
     e.mem.set_u32(slot, load_buffer);
     e.call(
@@ -2451,7 +2541,11 @@ fn unload_form_body(e: &mut Engine, this: Ptr, form: Ptr, force: bool) {
         )
     );
     let header_flags = read_word(e, header_flags);
-    fn_00847cd0(e, Ptr::new(entry), Ptr::new(flags_slot), header_flags);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_7cd0,
+        fn_00847cd0(e, Ptr::new(entry), Ptr::new(flags_slot), header_flags)
+    );
     if read_word(e, flags_slot) != 0 {
         let map = e.mem.u32(this.addr().wrapping_add(GAME_CHANGES_MAP));
         let flags = e.mem.u32(flags_slot);
@@ -2514,9 +2608,17 @@ fn unload_form_body(e: &mut Engine, this: Ptr, form: Ptr, force: bool) {
             )
         {
             let cell_word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, cell));
-            fn_00849a70(e, Ptr::new(references_map), cell_word, form_id);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_9a70,
+                fn_00849a70(e, Ptr::new(references_map), cell_word, form_id)
+            );
             if kind == 6 {
-                fn_00849a50(e, Ptr::new(references_map), form_id);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_9a50,
+                    fn_00849a50(e, Ptr::new(references_map), form_id)
+                );
             }
         } else if world_space != 0 {
             let place = e.vcall(form.addr(), REFERENCE_SLOT_PLACE, &args![]).u32();
@@ -2534,7 +2636,11 @@ fn unload_form_body(e: &mut Engine, this: Ptr, form: Ptr, force: bool) {
                 )
             );
             if kind == 6 {
-                fn_00849a50(e, Ptr::new(references_map), form_id);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_9a50,
+                    fn_00849a50(e, Ptr::new(references_map), form_id)
+                );
             }
         } else {
             let name = e.vcall(form.addr(), FORM_SLOT_NAME, &args![]).u32();
@@ -2613,7 +2719,11 @@ pub fn bgssaveloadgame_load_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
     ) {
         return;
     }
-    bgssaveloadgame_load_form(e, this, cell);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_95d0,
+        bgssaveloadgame_load_form(e, this, cell)
+    );
     e.with_stack(0x34, |e, pending| {
         e.call(RECONSTRUCT_FORMS_CONSTRUCT, &args![pending]);
         let references = e.mem.u32(this.addr().wrapping_add(GAME_REFERENCES_MAP));
@@ -2627,13 +2737,26 @@ pub fn bgssaveloadgame_load_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
                 crate::word_as(pending)
             )
         );
-        fn_00849c00(e, this, true);
+        engine_core::typed_call!(crate::save::FAMILY, 0x0084_9c00, fn_00849c00(e, this, true));
         e.call(RECONSTRUCT_FINISH_A, &args![pending]);
-        fn_00849c00(e, this, false);
-        let count = fn_00849c80(e, pending);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_9c00,
+            fn_00849c00(e, this, false)
+        );
+        let count =
+            engine_core::typed_call!(crate::save::FAMILY, 0x0084_9c80, fn_00849c80(e, pending));
         for index in 0..count {
-            let reference = fn_00849ca0(e, pending, index);
-            bgssaveloadgame_load_form(e, this, Ptr::new(reference));
+            let reference = engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_9ca0,
+                fn_00849ca0(e, pending, index)
+            );
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_95d0,
+                bgssaveloadgame_load_form(e, this, Ptr::new(reference))
+            );
         }
         e.call(RECONSTRUCT_DESTRUCT, &args![pending]);
     });
@@ -2663,7 +2786,11 @@ pub fn fn_00849ca0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// `00849ce0` on the references map (`[+0x10]`).
 pub fn fn_00849cc0(e: &mut Engine, this: Ptr, id: u32) -> bool {
     let references = e.mem.u32(this.addr().wrapping_add(GAME_REFERENCES_MAP));
-    fn_00849ce0(e, Ptr::new(references), id)
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_9ce0,
+        fn_00849ce0(e, Ptr::new(references), id)
+    )
 }
 
 // Typed from 00849ce0
@@ -2763,7 +2890,11 @@ fn check_initial_data_body(
         .call(INITIAL_DATA_KIND, &args![id, form_type, header_flags])
         .u32();
     if kind == 5 || kind == 6 {
-        fn_00849280(e, Ptr::new(init));
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_9280,
+            fn_00849280(e, Ptr::new(init))
+        );
         result = e
             .call(LOAD_INITIAL_DATA_FROM_FILE, &args![file, kind, init])
             .u32();
@@ -2783,7 +2914,11 @@ fn check_initial_data_body(
                 }
             }
             if mismatch {
-                bgssaveloadgame_clear_form(e, this, Ptr::new(form));
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_a880,
+                    bgssaveloadgame_clear_form(e, this, Ptr::new(form))
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0070_37c0,
@@ -2846,7 +2981,11 @@ fn check_initial_data_body(
                         )
                     );
                     if read_word(e, combined) != 0 {
-                        bgssaveloadgame_delete_form(e, this, Ptr::new(form));
+                        engine_core::typed_call!(
+                            crate::save::FAMILY,
+                            0x0084_a9f0,
+                            bgssaveloadgame_delete_form(e, this, Ptr::new(form))
+                        );
                         form = 0;
                         let none = change_flags(e, 0);
                         typed_call!(
@@ -2882,7 +3021,11 @@ fn check_initial_data_body(
                         )
                     );
                 } else {
-                    fn_00848d90(e, buffer, true);
+                    engine_core::typed_call!(
+                        crate::save::FAMILY,
+                        0x0084_8d90,
+                        fn_00848d90(e, buffer, true)
+                    );
                 }
             } else if kind == 6 && form == 0 {
                 // The slots are not cleared again, so `0084e6a0` starts from the cell and world
@@ -2909,7 +3052,11 @@ fn check_initial_data_body(
                     0x0042_ce50,
                     crate::extra_data::classes::set_flag_8_of_28(e, crate::word_as(buffer), 1u8)
                 );
-                fn_0084a360(e, buffer, true);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_a360,
+                    fn_0084a360(e, buffer, true)
+                );
             }
             return result;
         }
@@ -2932,9 +3079,17 @@ fn check_initial_data_body(
                 crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
             )
         {
-            fn_00849a70(e, Ptr::new(references), first_word, id);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_9a70,
+                fn_00849a70(e, Ptr::new(references), first_word, id)
+            );
             if kind == 6 {
-                fn_00849a50(e, Ptr::new(references), id);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_9a50,
+                    fn_00849a50(e, Ptr::new(references), id)
+                );
             }
         } else if e.mem.u32(world_slot) != 0 {
             typed_call!(
@@ -2949,7 +3104,11 @@ fn check_initial_data_body(
                 )
             );
             if kind == 6 {
-                fn_00849a50(e, Ptr::new(references), id);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_9a50,
+                    fn_00849a50(e, Ptr::new(references), id)
+                );
             }
         } else {
             let name = if kind == 5 { TEXT_CREATED } else { TEXT_MOVED };
@@ -2957,7 +3116,11 @@ fn check_initial_data_body(
                 SAVE_GAME_WARNING,
                 &args![MISSING_PLACE_WARNING, first_word, name],
             );
-            fn_00848d90(e, buffer, true);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_8d90,
+                fn_00848d90(e, buffer, true)
+            );
         }
         if owner != 0 {
             let parent = typed_call!(
@@ -2973,7 +3136,11 @@ fn check_initial_data_body(
                 );
                 e.call(CELL_REMOVE_REFERENCE, &args![parent, owner]);
             }
-            bgssaveloadgame_delete_form(e, this, Ptr::new(form));
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_a9f0,
+                bgssaveloadgame_delete_form(e, this, Ptr::new(form))
+            );
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0070_37c0,
@@ -3006,7 +3173,11 @@ fn check_initial_data_body(
             let saved_map = e.mem.u32(this.addr().wrapping_add(GAME_FORM_ID_MAP));
             e.mem
                 .set_u32(this.addr().wrapping_add(GAME_FORM_ID_MAP), id_map.addr());
-            fn_00849280(e, Ptr::new(second_init));
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_9280,
+                fn_00849280(e, Ptr::new(second_init))
+            );
             let advanced = e
                 .call(UNLOADED_FORM_BUFFER_ADVANCED, &args![entry_slot])
                 .u32();
@@ -3046,7 +3217,11 @@ fn check_initial_data_body(
                     0x0042_ce50,
                     crate::extra_data::classes::set_flag_8_of_28(e, crate::word_as(buffer), 1u8)
                 );
-                fn_0084a360(e, buffer, true);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_a360,
+                    fn_0084a360(e, buffer, true)
+                );
             }
             e.mem
                 .set_u32(this.addr().wrapping_add(GAME_FORM_ID_MAP), saved_map);
@@ -3108,7 +3283,11 @@ fn check_initial_data_body(
             }
         }
         if remove {
-            bgssaveloadgame_delete_form(e, this, Ptr::new(form));
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0084_a9f0,
+                bgssaveloadgame_delete_form(e, this, Ptr::new(form))
+            );
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0070_37c0,
@@ -3175,7 +3354,11 @@ pub fn bgssaveloadgame_handle_unrevertible_changes(
                 if read_word(e, flag_slot.addr()) == 0
                     && e.vcall(form, FORM_SLOT_IS_ACTOR, &args![]).bool()
                 {
-                    bgssaveloadgame_queue_init_package_locations(e, this, Ptr::new(form));
+                    engine_core::typed_call!(
+                        crate::save::FAMILY,
+                        0x0084_a520,
+                        bgssaveloadgame_queue_init_package_locations(e, this, Ptr::new(form))
+                    );
                 }
             } else if !delete_unpersistent
                 || typed_call!(
@@ -3198,7 +3381,11 @@ pub fn bgssaveloadgame_handle_unrevertible_changes(
                     &args![REVERT_LOCATION_WARNING, name, id, type_name, flags_now],
                 );
             } else {
-                bgssaveloadgame_delete_form(e, this, Ptr::new(form));
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_a9f0,
+                    bgssaveloadgame_delete_form(e, this, Ptr::new(form))
+                );
                 e.mem.set_u32(form_slot.addr(), 0);
             }
         }
@@ -3340,7 +3527,7 @@ pub fn fn_0084a740(e: &mut Engine, this: Ptr, form: Ptr) -> bool {
 
 // Typed from 0084a780
 pub fn fn_0084a780(e: &mut Engine, this: Ptr, form: Ptr, flags: u32) {
-    if fn_0084a740(e, this, form) {
+    if engine_core::typed_call!(crate::save::FAMILY, 0x0084_a740, fn_0084a740(e, this, form)) {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
         let changes = e.mem.u32(this.addr().wrapping_add(GAME_CHANGES_MAP));
         typed_call!(
@@ -3399,15 +3586,23 @@ pub fn bgssaveloadgame_queue_sub_buffer(e: &mut Engine, this: Ptr, a: u32, b: u3
 
 // Typed from 0084a840
 pub fn fn_0084a840(e: &mut Engine, this: Ptr) {
-    fn_00848ca0(e, this, true);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_8ca0, fn_00848ca0(e, this, true));
     typed_call!(
         crate::save::FAMILY,
         0x0084_c270,
         crate::save::global_data::fn_0084c270(e, 1u8)
     );
-    fn_00848e70(e, this, Ptr::NULL, Ptr::NULL);
-    fn_0084a5b0(e, this);
-    fn_00848ca0(e, this, false);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_8e70,
+        fn_00848e70(e, this, Ptr::NULL, Ptr::NULL)
+    );
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_a5b0, fn_0084a5b0(e, this));
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_8ca0,
+        fn_00848ca0(e, this, false)
+    );
 }
 
 // Typed from 0084a880
@@ -3421,7 +3616,11 @@ pub fn bgssaveloadgame_clear_form(e: &mut Engine, this: Ptr, form: Ptr) {
         crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
     ));
     match form_type {
-        0x3a..=0x40 | 0x49 | 0x69 => bgssaveloadgame_delete_form(e, this, form),
+        0x3a..=0x40 | 0x49 | 0x69 => engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_a9f0,
+            bgssaveloadgame_delete_form(e, this, form)
+        ),
         0x04 | 0x11 | 0x12 | 0x2a | 0x2b | 0x39 | 0x42 | 0x43 => renumber_form(e, form),
         _ => {
             let type_name = typed_call!(
@@ -3456,7 +3655,11 @@ pub fn bgssaveloadgame_clear_form_id(e: &mut Engine, this: Ptr, id: u32) {
         crate::forms::tesform::form_by_id(e, crate::word_as(id))
     ))
     .ptr();
-    bgssaveloadgame_clear_form(e, this, form);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_a880,
+        bgssaveloadgame_clear_form(e, this, form)
+    );
 }
 
 // Typed from 0084a9f0
@@ -3624,7 +3827,7 @@ pub fn fn_0084b490(e: &mut Engine, this: Ptr, a: u32, b: u32) {
 
 // Typed from 0084b4b0
 pub fn fn_0084b4b0(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
-    fn_0084b650(e, this, size);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_b650, fn_0084b650(e, this, size));
     e.mem.set_u32(this.addr(), PACKAGE_LOCATION_MAP_VTABLE);
     this
 }
@@ -3748,7 +3951,7 @@ pub fn fn_0084b990(e: &mut Engine, _this: Ptr, item: u32, key_low: u32, key_high
 pub fn fn_0084b9c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), EXPIRY_QUEUE_VTABLE);
     e.call(MAP_CLEAR_ITEMS, &args![this]);
-    fn_0084ba20(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_ba20, fn_0084ba20(e, this));
 }
 
 // Typed from 0084ba20
@@ -3761,7 +3964,11 @@ pub fn fn_0084ba20(e: &mut Engine, this: Ptr) {
 
 // Typed from 0084ba50
 pub fn fn_0084ba50(e: &mut Engine, this: Ptr) -> u32 {
-    fn_0084bb30(e, this.byte_add(0xc))
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_bb30,
+        fn_0084bb30(e, this.byte_add(0xc))
+    )
 }
 
 // Typed from 0084ba70
@@ -3790,7 +3997,7 @@ pub fn fn_0084bad0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 0084bb00
 pub fn fn_0084bb00(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0084ba20(e, this);
+    engine_core::typed_call!(crate::save::FAMILY, 0x0084_ba20, fn_0084ba20(e, this));
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

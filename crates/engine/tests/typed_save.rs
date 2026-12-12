@@ -396,6 +396,7 @@ fn save_numeric_form_id() {
         refs::save_numeric_form_id(Ptr<_>, u32, u32)
     ))
     .families()
+    .goes_by_address(&[0x0040_1460, 0x0042_4940])
     .inputs(&[Input::Of(LOOKED_UP), Input::Of(&[0, 9]), Input::Word])
     .setup(|e, case| {
         let buffer = save_form_id_world(e, case);
@@ -409,6 +410,7 @@ fn save_numeric_form_id() {
 fn save_form_id() {
     Diff::new(entry!(0x0086_5df0, refs::save_form_id(Ptr<_>, Ptr<_>, u32)))
         .families()
+        .goes_by_address(&[0x0040_1460, 0x0042_4940])
         .inputs(&[
             Input::Of(&[0, 1, 37, 2, 0xff00_0000, 0xffff_ffff]),
             Input::Of(&[0, 9]),
@@ -511,6 +513,7 @@ fn many_form_ids_through_one_map() {
     Diff::new(entry!(0x00ff_4000, save_loop_typed(Ptr<_>, u32)))
         .translation(entry!(0x00ff_4000, save_loop_translated(Ptr<_>, u32)).1)
         .families()
+        .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0042_4940])
         .inputs(&[Input::Of(&[37, 1]), Input::Of(&[0, 4])])
         .setup(|e, case| {
             stand_ins(e);
@@ -1328,6 +1331,14 @@ mod references_map_tests {
             changes(e);
             vec![dirty(e, 0x40), case.word(0), case.word(1)]
         })
+        .goes_by_address(&[
+            0x0084_9280,
+            0x0084_95d0,
+            0x0084_e730,
+            0x0084_e930,
+            0x0084_f8e0,
+            0x0086_6390,
+        ])
         .run()
         .assert_same();
     }
@@ -1390,6 +1401,7 @@ mod references_map_tests {
             ],
             load_references_words,
         )
+        .goes_by_address(&[0x0085_3240])
         .run()
         .assert_same();
     }
@@ -1455,6 +1467,7 @@ fn save_world(e: &mut Engine) {
 #[test]
 fn defines_00845cc0_save_game_warning() {
     Diff::new((0x0084_5cc0, save::defines::save_game_warning as AbiFn))
+        .goes_by_address(&[0x0084_ab00])
         .inputs(&[Input::Flag, Input::Word, Input::Word])
         .setup(|e, case| {
             e.map(LOG, 0x100);
@@ -1479,6 +1492,7 @@ fn defines_00845cc0_save_game_warning() {
 #[test]
 fn global_data_0084cbd0_print_entry() {
     Diff::new((0x0084_cbd0, save::global_data::print_entry as AbiFn))
+        .goes_by_address(&[0x00ec_be60])
         .inputs(&[Input::Of(&[0x0107_0000, 0xffff_ffff])])
         .setup(|e, case| {
             e.map(LOG, 0x100);
@@ -1519,6 +1533,7 @@ fn game_0084ab00_save_game_warning_function() {
         0x0084ab00,
         save::game::bgssaveloadgame_save_game_warning_function(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0084_e020])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);
@@ -1540,6 +1555,7 @@ fn game_0084a580_cancel_init_package_locations() {
         save::game::bgssaveloadgame_cancel_init_package_locations(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_5430])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);
@@ -1560,6 +1576,7 @@ fn game_0084a810_queue_sub_buffer() {
         0x0084a810,
         save::game::bgssaveloadgame_queue_sub_buffer(Ptr, u32, u32, u32)
     ))
+    .goes_by_address(&[0x0086_52f0])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);
@@ -1580,6 +1597,7 @@ fn game_0084aa30_add_changed_form_id() {
         0x0084aa30,
         save::game::bgssaveloadgame_add_changed_form_id(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0084_4700, 0x0085_3130])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);
@@ -1612,6 +1630,7 @@ fn game_0084a520_queue_init_package_locations() {
         save::game::bgssaveloadgame_queue_init_package_locations(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_81e0, 0x0084_4700])
     .inputs(&[Input::Of(&[
         0,
         0x3ff0_0000,
@@ -1654,6 +1673,14 @@ fn game_00847590_save_plugin_list() {
         0x00847590,
         save::game::bgssaveloadgame_save_plugin_list(Ptr, Ptr)
     ))
+    .goes_by_address(&[
+        0x0086_5bd0,
+        0x0086_5c10,
+        0x0086_5c40,
+        0x0086_5e50,
+        0x0086_5e70,
+        0x0089_1170,
+    ])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Word])
     .setup(|e, case| {
         e.map(LOG, 0x100);

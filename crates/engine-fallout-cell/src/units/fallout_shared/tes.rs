@@ -2833,97 +2833,11 @@ pub fn tes_all_cells_in_grid_loaded(e: &mut Engine, this: Ptr<TES>) -> bool {
 /// exe's single pass.
 pub const GRID_STEPS_PER_FRAME: usize = 2;
 
-/// One pending cell, by the place the loop found it, never by its pointer: a cell can be unloaded while it waits
-/// (the game's unload of every cell, `004539a0`, from `ClearCellsIfTargetNotLoaded`: a door, a `coc` or a teleport to
-/// an unloaded place, which a player can start right after a border, or with the console or a menu open, while the
-/// grid update waits), and [`grid_steps_cell`] finds it again as the loop found it.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct GridStepsCell {
-    tes: u32,
-    world_space: u32,
-    x: i32,
-    y: i32,
-    /// The `0054bcf0` flag the loop would pass (1: the loading menu is not up).
-    flag: u8,
-}
-
-/// A run's pending cells, in the loop's order. Keyed by the run's kernel (the same in every real thread's engine of
-/// a run); a run is in the list once the row is on for it.
-struct GridStepsRun {
-    id: usize,
-    pending: std::collections::VecDeque<GridStepsCell>,
-}
-
-static GRID_STEPS_RUNS: std::sync::Mutex<Vec<GridStepsRun>> = std::sync::Mutex::new(Vec::new());
-
-/// How many runs have the row on (changed under [`GRID_STEPS_RUNS`]'s lock): with none, each call of the row's
-/// entries is this one load, with no lock taken.
-static GRID_STEPS_ON: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-fn with_grid_steps<R>(e: &Engine, f: impl FnOnce(&mut GridStepsRun) -> R) -> Option<R> {
-    if GRID_STEPS_ON.load(std::sync::atomic::Ordering::Relaxed) == 0 {
-        return None;
-    }
-    let id = e.kernel.id();
-    let mut runs = GRID_STEPS_RUNS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    runs.iter_mut().find(|r| r.id == id).map(f)
-}
-
-/// Turns the row on for `e`'s run (the host's fixes row installs it).
-pub fn grid_steps_turn_on(e: &Engine) {
-    let id = e.kernel.id();
-    let mut runs = GRID_STEPS_RUNS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if !runs.iter().any(|r| r.id == id) {
-        runs.push(GridStepsRun {
-            id,
-            pending: std::collections::VecDeque::new(),
-        });
-        GRID_STEPS_ON.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    }
-}
-
-/// Turns the row off for `e`'s run and drops what it had pending. A run is keyed by its kernel's address, which a
-/// later engine can get again (a test binary makes many), so an engine that turned the row on turns it off before
-/// it goes.
-pub fn grid_steps_turn_off(e: &Engine) {
-    let id = e.kernel.id();
-    let mut runs = GRID_STEPS_RUNS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let before = runs.len();
-    runs.retain(|r| r.id != id);
-    if runs.len() < before {
-        GRID_STEPS_ON.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
-    }
-}
-
-/// Leaves the cell at `(x, y)` of `world_space` pending as a shift in play does (flag 1), when the row is on for
-/// `e`'s run: for the tests, in other crates, of the entries that finish pending cells (a save's, a load's).
-#[doc(hidden)]
-pub fn grid_steps_leave_pending(e: &Engine, tes: u32, world_space: u32, x: i32, y: i32) {
-    let pending = GridStepsCell {
-        tes,
-        world_space,
-        x,
-        y,
-        flag: 1,
-    };
-    with_grid_steps(e, |r| r.pending.push_back(pending));
-}
-
-/// Whether the row is on for `e`'s run.
-pub fn grid_steps_on(e: &Engine) -> bool {
-    with_grid_steps(e, |_| ()).is_some()
-}
-
-/// How many cells `e`'s run has pending.
-pub fn grid_steps_pending(e: &Engine) -> usize {
-    with_grid_steps(e, |r| r.pending.len()).unwrap_or(0)
-}
+use engine_core::grid_steps::{self, GridStepsCell};
+pub use engine_core::grid_steps::{
+    grid_steps_leave_pending, grid_steps_on, grid_steps_pending, grid_steps_turn_off,
+    grid_steps_turn_on,
+};
 
 /// Brings up every pending cell now: the save's and the load's entries call it before they start.
 pub fn grid_steps_finish(e: &mut Engine) {
@@ -2945,7 +2859,7 @@ fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
     }
     let mut done = 0;
     while done < limit {
-        let Some(pending) = with_grid_steps(e, |r| r.pending.pop_front()).flatten() else {
+        let Some(pending) = grid_steps::take_next(e) else {
             break;
         };
         if let Some(cell) = grid_steps_cell(e, pending) {
@@ -3194,7 +3108,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                                     y: origin_y.wrapping_add(y as i32),
                                     flag,
                                 };
-                                with_grid_steps(e, |r| r.pending.push_back(pending));
+                                grid_steps::enqueue(e, pending);
                             } else {
                                 grid_bring_up_cell(e, this, cell, flag);
                             }

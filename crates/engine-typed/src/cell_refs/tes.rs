@@ -9,11 +9,6 @@
 //! threads (`Threads::Both`), so a float result is rounded the way the exe's x87 store rounds it
 //! (the translation's own steps are copied: `x87` helpers where it uses them, `native::to_float`
 //! for a `double` stored as a `float`).
-//!
-//! The "cell borders in steps" row (`NV_GRID_STEPS`) keeps its pending cells here, in this
-//! family's own queue: the row is off by default and the host's switch is the translation
-//! crate's, so with the row on and this family on the native code brings every cell up at once,
-//! as the row off does. The rest of the row's logic is ported as the translation has it.
 
 use super::{CELL_LOAD_3D, CELL_RUN_SCRIPTS, FAMILY};
 use crate::culling::layout::NiPoint3;
@@ -336,45 +331,7 @@ pub fn fn_00452540(e: &mut Engine, _this: Ptr<TES>) -> u8 {
 /// How many pending cells the "cell borders in steps" row brings up per grid update.
 const GRID_STEPS_PER_FRAME: usize = 2;
 
-/// One pending cell, by the place the loop found it, never by its pointer.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct GridStepsCell {
-    tes: u32,
-    world_space: u32,
-    x: i32,
-    y: i32,
-    /// The `0054bcf0` flag the loop would pass (1: the loading menu is not up).
-    flag: u8,
-}
-
-struct GridStepsRun {
-    id: usize,
-    pending: std::collections::VecDeque<GridStepsCell>,
-}
-
-static GRID_STEPS_RUNS: std::sync::Mutex<Vec<GridStepsRun>> = std::sync::Mutex::new(Vec::new());
-static GRID_STEPS_ON: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-fn with_grid_steps<R>(e: &Engine, f: impl FnOnce(&mut GridStepsRun) -> R) -> Option<R> {
-    if GRID_STEPS_ON.load(std::sync::atomic::Ordering::Relaxed) == 0 {
-        return None;
-    }
-    let id = e.kernel.id();
-    let mut runs = GRID_STEPS_RUNS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    runs.iter_mut().find(|r| r.id == id).map(f)
-}
-
-/// Whether the row is on for `e`'s run.
-fn grid_steps_on(e: &Engine) -> bool {
-    with_grid_steps(e, |_| ()).is_some()
-}
-
-/// How many cells `e`'s run has pending.
-fn grid_steps_pending(e: &Engine) -> usize {
-    with_grid_steps(e, |r| r.pending.len()).unwrap_or(0)
-}
+use engine_core::grid_steps::{self, grid_steps_on, grid_steps_pending, GridStepsCell};
 
 /// Brings up every pending cell now.
 pub(crate) fn grid_steps_finish(e: &mut Engine) {
@@ -393,7 +350,7 @@ fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
     }
     let mut done = 0;
     while done < limit {
-        let Some(pending) = with_grid_steps(e, |r| r.pending.pop_front()).flatten() else {
+        let Some(pending) = grid_steps::take_next(e) else {
             break;
         };
         if let Some(cell) = grid_steps_cell(e, pending) {
@@ -1366,7 +1323,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                                     y: origin_y.wrapping_add(y as i32),
                                     flag,
                                 };
-                                with_grid_steps(e, |r| r.pending.push_back(pending));
+                                grid_steps::enqueue(e, pending);
                             } else {
                                 grid_bring_up_cell(e, this, cell, flag);
                             }
