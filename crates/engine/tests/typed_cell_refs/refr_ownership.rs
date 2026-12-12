@@ -92,9 +92,6 @@ const BY_ADDRESS: &[u32] = &[
     0x0047_c850,
 ];
 
-/// Read in place: the reference's extra data list.
-const IN_PLACE: &[u32] = &[0x005d_43c0];
-
 fn list_word<const AT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     ret(e.mem.u32(a[0] + AT))
 }
@@ -326,7 +323,6 @@ impl OwnershipCase for Diff {
         self.family(&CELL_REFS)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
-            .ignore_calls(IN_PLACE)
     }
 
     fn on_reference(self) -> Diff {

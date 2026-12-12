@@ -721,6 +721,7 @@ fn facegen_morph_extra_data() {
         morph::extra_data_construct(Ptr<_>, u32, u32, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x0053_4550])
     .inputs(&[
         Input::Of(&[3, 0, 1, 2]),
         Input::Of(&[1, 0]),

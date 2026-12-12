@@ -117,9 +117,14 @@ fn rot_keys_of(e: &mut Engine, case: &Case, first: usize, size: u32, spread: f32
 /// What every test adds to its comparison: the family and the float sweep.
 trait Common {
     fn common(self) -> Diff;
+    fn inserting_keys(self) -> Diff;
 }
 
 impl Common for Diff {
+    fn inserting_keys(self) -> Diff {
+        self.common().family(&engine_typed::crt::CRT)
+    }
+
     fn common(self) -> Diff {
         self.family(&anim_keys::ANIM_KEYS).float_sweep(FLOAT_SWEEP)
     }
@@ -1775,8 +1780,8 @@ fn bd_key_inserts() {
         0x00a2_c1b0,
         run_00a2bde0::tcb_rot_key_insert(f32, u32, u32) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x0040_1050, 0x00ec_44d0])
+    .inserting_keys()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x40, 0x00a2_89b0, 7))
     .run()
@@ -1785,8 +1790,7 @@ fn bd_key_inserts() {
         0x00a2_c890,
         run_00a2bde0::tcb_float_key_insert(f32, u32, u32) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x00ec_44d0])
+    .inserting_keys()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x1c, 0x00a2_6d70, 4))
     .run()
@@ -1795,8 +1799,7 @@ fn bd_key_inserts() {
         0x00a2_ccd0,
         run_00a2bde0::byte_key_insert(f32, u32, u32) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x00ec_44d0])
+    .inserting_keys()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(8, 0x00a2_9470, 1))
     .run()
@@ -1806,8 +1809,8 @@ fn bd_key_inserts() {
         0x00a2_d000,
         run_00a2bde0::colour_key_insert(f32, u32, u32) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x0040_1050, 0x00ec_44d0])
+    .inserting_keys()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x14, 0, 0))
     .run()
@@ -1816,8 +1819,7 @@ fn bd_key_inserts() {
         0x00a2_d260,
         run_00a2bde0::float_key_insert(f32, u32, u32) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x00ec_44d0])
+    .inserting_keys()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(8, 0x00a2_6d70, 4))
     .run()
@@ -1826,7 +1828,7 @@ fn bd_key_inserts() {
         0x00a2_d4a0,
         run_00a2bde0::position_key_insert(f32, u32, u32) -> bool
     ))
-    .common()
+    .inserting_keys()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x10, 0x00a2_76a0, 3))
     .run()
@@ -1835,7 +1837,8 @@ fn bd_key_inserts() {
         0x00a2_d6c0,
         run_00a2bde0::rot_key_insert(f32, u32, u32) -> bool
     ))
-    .common()
+    .inserting_keys()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x14, 0x00a2_89b0, 4))
     .run()
@@ -2236,8 +2239,8 @@ fn anim_colour_key_insert() {
         0x00a2_a390,
         anim_keys::colour_keys::insert(f32, Ptr, Ptr) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x0040_1050, 0x00a2_96c0, 0x00ec_44d0])
+    .inserting_keys()
+    .goes_by_address(&[0x0040_1050, 0x00a2_96c0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(BD_INSERT_TIMES),
@@ -2434,8 +2437,7 @@ fn anim_key_ops_inserts() {
         0x00a2_a620,
         anim_keys::key_ops::insert_float_key(f32, Ptr, Ptr) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x00ec_44d0])
+    .inserting_keys()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(8, 0x00a2_6d70, 4))
     .run()
@@ -2444,8 +2446,7 @@ fn anim_key_ops_inserts() {
         0x00a2_a940,
         anim_keys::key_ops::insert_position_key(f32, Ptr, Ptr) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x00ec_44d0])
+    .inserting_keys()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x10, 0x00a2_76a0, 3))
     .run()
@@ -2454,8 +2455,8 @@ fn anim_key_ops_inserts() {
         0x00a2_ac30,
         anim_keys::key_ops::insert_rotation_key(f32, Ptr, Ptr) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x0040_1050, 0x00ec_44d0])
+    .inserting_keys()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x14, 0x00a2_89b0, 4))
     .run()
@@ -2774,8 +2775,7 @@ fn anim_tcb_keys_insert() {
         0x00a2_b850,
         anim_keys::tcb_keys::insert(f32, Ptr, Ptr) -> bool
     ))
-    .common()
-    .goes_by_address(&[0x00ec_44d0])
+    .inserting_keys()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x4c, 0x00a2_76a0, 3))
     .run()

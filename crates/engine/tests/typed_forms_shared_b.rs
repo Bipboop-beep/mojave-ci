@@ -279,6 +279,7 @@ fn actor_data_save_to_buffer() {
         actor_data_factions::save_to_buffer(u32, u32)
     ))
     .b()
+    .goes_by_address(&[0x0086_5e50])
     .inputs(&[Input::Of(SAVE_KINDS), Input::Of(BASE_FLAGS)])
     .setup(|e, case| {
         world(e);
@@ -298,6 +299,7 @@ fn actor_data_load_from_buffer() {
         actor_data_factions::load_from_buffer(u32, u32)
     ))
     .b()
+    .goes_by_address(&[0x0086_4980])
     .inputs(&[
         Input::Of(SAVE_KINDS),
         Input::Of(BASE_FLAGS),

@@ -164,7 +164,7 @@ pub fn fn_00626870(e: &mut Engine, this: Ptr) {
     let block = e.mem.u32(this.addr());
     let count = e.mem.u32(this.addr().wrapping_add(4));
     // The third pushed word (a zero byte) is one `00626790` never reads.
-    e.call(0x0062_6790, &args![block, count]);
+    e.call(0x0062_6790, &args![block, count, 0u32]);
     e.mem.set_u32(this.addr().wrapping_add(4), 0);
 }
 

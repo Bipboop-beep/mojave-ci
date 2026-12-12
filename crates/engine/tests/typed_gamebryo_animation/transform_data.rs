@@ -391,6 +391,7 @@ fn is_equal_compares_fields_then_every_key() {
 fn destructor_body_deletes_every_key_list() {
     // Whether each list has keys, and its type (rotation type 4: Euler keys).
     Diff::new(entry!(0x00a4_e270, transform_data::destructor_body(Ptr<_>)))
+        .goes_by_address(&[0x00a2_9ad0])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 1, 4]),
@@ -425,6 +426,7 @@ fn set_rotation_keys_deletes_and_takes_or_empties() {
         0x00a4_e2e0,
         transform_data::set_rotation_keys(Ptr<_>, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00a2_9ad0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 4]),

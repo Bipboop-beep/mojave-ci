@@ -231,8 +231,8 @@ fn stand_ins(e: &mut Engine) {
     macro_rules! slots {
         ($($s:literal)*) => { $( e.register(VT_FN + $s, slot::<$s>); )* };
     }
-    slots!(0x0 0x10 0x20 0x24 0x48 0x70 0xc8 0xd8 0x100 0x160 0x1cc 0x1d0 0x1e4 0x1fc 0x20c 0x220 0x224 0x22c 0x25c 0x268 0x27c 0x280 0x288 0x28c 0x2a8 0x2b0 0x2b8 0x2d8 0x2f8 0x348 0x350 0x360 0x3ac 0x434 0x4bc 0x5f8 0x5fc
-        0x4 0xc 0x14 0x30 0x34 0x40 0x144 0x148 0x3d8 0x3dc 0x3e8 0x37c 0xfc 0x230 0x4b8 0x700);
+    slots!(0x0 0x10 0x20 0x24 0x28 0x48 0x70 0xc8 0xd8 0x100 0x130 0x160 0x1c0 0x1cc 0x1d0 0x1e4 0x1fc 0x20c 0x220 0x224 0x228 0x22c 0x25c 0x268 0x27c 0x280 0x288 0x28c 0x2a8 0x2b0 0x2b8 0x2d8 0x2f8 0x348 0x350 0x360 0x3ac 0x434 0x44c 0x4bc 0x5f8 0x5fc
+        0x4 0xc 0x14 0x30 0x34 0x40 0x144 0x148 0x3d8 0x3dc 0x3e8 0x424 0x37c 0xfc 0x230 0x4b8 0x700);
     e.register(VT_FN + 0x2b4, slot_float::<0x2b4>);
     e.register(VT_FN + 0x4b0, slot_float::<0x4b0>);
     e.register(VT_FN + 0x610, slot::<0x610>);
@@ -450,11 +450,20 @@ fn package(e: &mut Engine, procedure: u32) -> u32 {
     p
 }
 
+fn moving_actor(e: &mut Engine, size: u32) -> u32 {
+    const MOVER: u32 = 0x190;
+    const ACTOR_BYTES: u32 = MOVER + 4;
+    let actor = object(e, ACTOR_BYTES.max(size));
+    let mover = object(e, 0x100);
+    e.mem.set_u32(actor + MOVER, mover);
+    actor
+}
+
 /// An actor of the seed: form flags, its slots' answers (a character or not, a 3D node, its
 /// process's slot 0x24), a parent cell (passing its test or not), `bProcessMe`, a process object of
 /// a level (or none); with `followers`, a followers extra whose list holds them.
 fn actor(e: &mut Engine, r: &mut Rng, followers: &[u32]) -> u32 {
-    let a = object(e, 0x190);
+    let a = moving_actor(e, 0);
     // The magic caster (+0x88), target (+0x94) and actor value owner (+0xa4), embedded objects: the
     // actor's own vtable will do. The cached values' owner (+0xa8) has its own, whose slot 0x30
     // (the aggression) [`seed_passes`] answers.
@@ -474,8 +483,10 @@ fn actor(e: &mut Engine, r: &mut Rng, followers: &[u32]) -> u32 {
     let cell = match r.pick(&[0, 1, 2, 2]) {
         0 => 0,
         test => {
-            let c = e.mem.alloc(8);
-            e.mem.set_u32(c, test - 1);
+            const CELL_BYTES: u32 = 0xe0;
+            const CELL_FLAGS: u32 = 0x24;
+            let c = object(e, CELL_BYTES);
+            e.mem.set_u8(c + CELL_FLAGS, u8::from(test == 2));
             c
         }
     };
@@ -502,9 +513,9 @@ fn actor(e: &mut Engine, r: &mut Rng, followers: &[u32]) -> u32 {
 /// A follower of the seed: a process of a level (or none), its current package (the process's slot
 /// 0x22c) and extra package (procedure 1, 7 or another, or none).
 fn follower(e: &mut Engine, r: &mut Rng) -> u32 {
-    let f = object(e, 0x130);
+    let f = moving_actor(e, 0);
     let vt = e.mem.u32(f);
-    for at in [0x88, 0x94, 0xa4, 0xa8] {
+    for at in [0x18, 0x88, 0x94, 0xa4, 0xa8] {
         e.mem.set_u32(f + at, vt);
     }
     let level = r.pick(&[0, 1, 2, 0xffff_ffff]);
@@ -534,9 +545,10 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     stand_ins(e);
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ ((u64::from(seed) << 20) | u64::from(seed)));
     const PLAYER_BYTES: u32 = 0xd48 + 4;
-    let player = object(e, PLAYER_BYTES);
+    let player = moving_actor(e, PLAYER_BYTES);
     e.mem.set_u32(PLAYER, player);
     let vt = e.mem.u32(player);
+    e.mem.set_u32(player + 0x18, vt);
     e.mem.set_u32(player + 0xa8, vt);
     // The player's sleep time (`0094df60`: sleeping or resting while above 0).
     e.mem.set_u32(player + 0x654, u32::from(seed % 4 == 0));
@@ -2477,20 +2489,56 @@ fn process_lists_p2_pick_actor_in_faction() {
     .assert_same();
 }
 
+fn data_handler(e: &mut Engine) {
+    const DATA_HANDLER: u32 = 0x011c_3f2c;
+    const HANDLER_FLAG: u32 = 0x61f;
+    map(e, DATA_HANDLER);
+    let handler = e.mem.alloc(HANDLER_FLAG + 1);
+    e.mem.set_u32(DATA_HANDLER, handler);
+}
+
 #[test]
 fn process_lists_p2_publish_calendar() {
     Diff::new(entry!(0x0097_0d50, process_lists::publish_calendar(Ptr)))
         .common()
         .goes_by_address(&[0x00ec_62c0])
+        .goes_by_address(&[
+            0x0040_1170,
+            0x0041_8520,
+            0x0041_8940,
+            0x0041_a090,
+            0x0041_a250,
+            0x0042_16f0,
+            0x0043_d4d0,
+            0x0043_fcd0,
+            0x0045_3a70,
+            0x0048_3710,
+            0x0048_f810,
+            0x004f_1540,
+            0x006d_2c00,
+            0x0086_7c60,
+            0x0086_7d20,
+            0x00ad_8570,
+        ])
         .inputs(&[Input::Of(&SEEDS[..16])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
             p2_callees(e);
 
+            data_handler(e);
+            const AUDIO_GLOBAL: u32 = 0x011f_6d98;
+            const ENABLED: u32 = 5;
+            map(e, AUDIO_GLOBAL);
+            let audio = e.mem.alloc(ENABLED + 1);
+            e.mem.set_u32(AUDIO_GLOBAL, audio);
+            e.mem.set_u8(audio + ENABLED, 0);
             let entries = e.mem.u32(lists + 8);
             for i in 0..8 {
                 let actor = e.mem.u32(entries + 4 * i);
                 if actor != 0 {
+                    const BASE_FORM: u32 = 0x20;
+                    let base = object(e, 0x40);
+                    e.mem.set_u32(actor + BASE_FORM, base);
                     let process = e.mem.u32(actor + 0x68);
                     if process != 0 {
                         let face = if i % 2 == 0 { 0 } else { object(e, 0x10) };
@@ -2796,10 +2844,6 @@ fn p2_more(e: &mut Engine) {
     e.register(0x0056_8e50, |e, a| {
         log_words(e, 0xc5, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x44) })
-    });
-    e.register(0x0042_5fd0, |e, a| {
-        log_words(e, 0xc6, a);
-        ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0]) })
     });
     e.register(0x009f_3390, logged::<0xc9>);
     e.register(0x0067_f390, |e, a| {
@@ -3168,6 +3212,20 @@ fn process_lists_p2_process_slots() {
         process_lists::end_interrupt_for_reference(Ptr, u32)
     ))
     .common()
+    .goes_by_address(&[
+        0x0042_1c30,
+        0x0042_1c60,
+        0x0042_5fd0,
+        0x0043_0830,
+        0x0043_d4d0,
+        0x0048_3710,
+        0x0048_4e60,
+        0x0055_b980,
+        0x0066_b0d0,
+        0x006c_6a60,
+        0x006d_2c00,
+        0x008d_6f30,
+    ])
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3178,6 +3236,32 @@ fn process_lists_p2_process_slots() {
             ret(8)
         });
         let reference = e.mem.u32(e.mem.u32(lists + 8));
+        const SET_PARENT_CELL: u32 = 0x228;
+        const PARENT_CELL: u32 = 0x40;
+        const DYNAMIC_CAST: u32 = 0x00ec_43fb;
+        const UNLOAD_3D: u32 = 0x1c4;
+        e.register(VT_FN + SET_PARENT_CELL, |e, a| {
+            e.mem.set_u32(a[0] + PARENT_CELL, a[1]);
+            slot::<SET_PARENT_CELL>(e, a)
+        });
+        e.register(VT_FN + UNLOAD_3D, slot::<UNLOAD_3D>);
+        e.register(DYNAMIC_CAST, generic::<0x10c>);
+        data_handler(e);
+        const EXCLUDED_OWNER: u32 = 0x011c_9520;
+        map(e, EXCLUDED_OWNER);
+        const QUEUED_ATTACH_MAP: u32 = 0x011c_a0f4;
+        const HASH_SLOT: u32 = 4;
+        const HASH_WORD: u32 = 0x006c_6a60;
+        const BUCKET_COUNT: u32 = 4;
+        const BUCKETS: u32 = 8;
+        const WORD: u32 = 4;
+        map(e, QUEUED_ATTACH_MAP);
+        let table = e.mem.alloc(HASH_SLOT + WORD);
+        let bucket = e.mem.alloc(WORD);
+        e.mem.set_u32(table + HASH_SLOT, HASH_WORD);
+        e.mem.set_u32(QUEUED_ATTACH_MAP, table);
+        e.mem.set_u32(QUEUED_ATTACH_MAP + BUCKET_COUNT, 1);
+        e.mem.set_u32(QUEUED_ATTACH_MAP + BUCKETS, bucket);
         const POSITION: u32 = 0x30;
         const POSITION_SLOT: u32 = 0x1f4;
         if reference != 0 {
@@ -4166,6 +4250,7 @@ fn process_lists_p3_actor_loops() {
     // 00975f90: every level-0 actor whose slot 0x22c(0) is false.
     Diff::new(entry!(0x0097_5f90, process_lists::fn_00975f90(Ptr)))
         .common()
+        .goes_by_address(&[0x0048_3710])
         .inputs(&[Input::Of(&SEEDS[..8])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));

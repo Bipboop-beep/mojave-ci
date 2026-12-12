@@ -393,7 +393,10 @@ pub fn interface_is_top_menu_faded_in(e: &mut Engine) -> bool {
 /// manager, 0 when it is not ready.
 pub fn interface_get_menu_mode_type(e: &mut Engine) -> u32 {
     match ready_manager(e) {
-        Some(manager) => e.call(GET_ENTER_STACK, &args![manager, 0u32]).u32(),
+        Some(_) => {
+            let manager = e.call(GET_MANAGER, &[]).u32();
+            e.call(GET_ENTER_STACK, &args![manager, 0u32]).u32()
+        }
         None => 0,
     }
 }

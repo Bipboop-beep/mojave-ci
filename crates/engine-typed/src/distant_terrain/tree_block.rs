@@ -7,17 +7,16 @@ use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
 use super::calls::{
-    ADDITIONAL_DATA_CONSTRUCT, ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT,
-    ADDITIONAL_DATA_SET_STREAM, ALPHA_SET_BLENDING, ALPHA_SET_TESTING, ALPHA_SET_TEST_FUNCTION,
-    ALPHA_SET_THRESHOLD, ARRAY_APPEND_WORD, BOUND_CONSTRUCT, BS_FILE_READ,
-    CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE,
-    FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, MAP_REMOVE_ALL,
-    NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT,
-    PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE,
-    QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-    QUEUED_FILE_ENTRY_SET_FILE_NAME, RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD,
-    SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT, SET_TREE_SHADER_INSTANCE,
-    SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SPRINTF_S, TES_CREATE_TEXTURE_IMAGE,
+    ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
+    ALPHA_SET_BLENDING, ALPHA_SET_TESTING, ALPHA_SET_TEST_FUNCTION, ALPHA_SET_THRESHOLD,
+    ARRAY_APPEND_WORD, BOUND_CONSTRUCT, BS_FILE_READ, CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS,
+    DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2,
+    GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, MAP_REMOVE_ALL, NI_ALPHA_PROPERTY_CONSTRUCT,
+    NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_CANCEL,
+    QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT,
+    QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
+    RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT,
+    SET_TREE_SHADER_INSTANCE, SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SPRINTF_S,
     TWO_SIDED_PROPERTY_CONSTRUCT, TWO_SIDED_SET_MODE,
 };
 use super::layout::*;
@@ -1164,8 +1163,15 @@ pub fn allocate_static_data_for_tree_type(e: &mut Engine, tree_type: Ptr<TreeTyp
             let additional = if block == 0 {
                 0
             } else {
-                e.call(ADDITIONAL_DATA_CONSTRUCT, &args![block, vertex_count])
-                    .u32()
+                typed_call!(
+                    cell_refs::FAMILY,
+                    0x0053_7bf0,
+                    cell_refs::tesland::ni_additional_geometry_data_ni_additional_geometry_data(
+                        e,
+                        block,
+                        crate::word_as(vertex_count)
+                    )
+                )
             };
             e.call(ADDITIONAL_DATA_SET_BLOCK_COUNT, &args![additional, 1u32]);
             e.call(SET_DATA_STREAM_COUNT, &args![additional, 1u32]);
@@ -1289,9 +1295,17 @@ pub fn allocate_static_data(e: &mut Engine, world: u32) {
             &args![atlas, MAX_PATH, TREE_ATLAS_PATH_FORMAT, name],
         );
         let tes = e.global::<u32>(TES);
-        e.call(
-            TES_CREATE_TEXTURE_IMAGE,
-            &args![tes, atlas, TREE_ATLAS_TEXTURE, 1u32, 1u32],
+        typed_call!(
+            cell_refs::FAMILY,
+            0x0045_68c0,
+            cell_refs::tes::tes_create_texture_image(
+                e,
+                Ptr::new(tes),
+                Ptr::new(atlas),
+                Ptr::new(TREE_ATLAS_TEXTURE),
+                1u8,
+                1u8
+            )
         );
     });
     let atlas = Ptr::new(TREE_ATLAS_TEXTURE);

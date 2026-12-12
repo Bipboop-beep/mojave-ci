@@ -409,7 +409,6 @@ fn reload_targets_reaims_the_manager_sequences() {
 fn blend_out_without_a_sequence_clears_the_slot() {
     Diff::new(entry!(0x0049_94f0, clear::blend_out(Ptr<_>, i32, u8)))
         .runtime()
-        .goes_by_address(&[0x0070_2640])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0x14]), Input::Of(&[0])])
         .setup(|e, case| {
             world_for(e);

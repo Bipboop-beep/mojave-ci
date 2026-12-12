@@ -843,3 +843,11 @@ pub fn free_allocation(e: &mut Engine, a: &[u32]) -> Ret {
     e.mem.free(a[1]);
     Ret::default()
 }
+
+pub const GET_TEXTURE_BY_PATH: u32 = 0x00a6_1b90;
+
+pub fn no_texture_files(e: &mut Engine) {
+    const FILE_FINDER: u32 = 0x011f_81dc;
+    e.map(FILE_FINDER, 4);
+    e.mem.set_u32(FILE_FINDER, 0);
+}

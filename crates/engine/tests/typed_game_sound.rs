@@ -405,6 +405,7 @@ fn game_sound_00aed660() {
         game_sound::sound::set_volume(Ptr, f32) -> u8
     ))
     .sound()
+    .goes_by_address(&[0x00ad_9060, 0x00ad_ac30])
     .inputs(&[
         Input::F32,
         Input::Of(&[0, 1, 5, 7]),

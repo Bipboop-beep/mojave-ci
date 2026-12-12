@@ -483,7 +483,6 @@ fn reset_of_an_animation_clears_the_idles() {
         save_game::fn_0049a920(Ptr<Animation>, u32)
     ))
     .runtime()
-    .goes_by_address(&[0x0070_2640])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);

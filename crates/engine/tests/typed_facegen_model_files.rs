@@ -487,6 +487,7 @@ fn facegen_model_files_apply_weighted() {
         .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0065_3300, 0x0065_3340])
+        .goes_by_address(&[0x0053_4550])
         .inputs(&[
             // The geometry's form (see `form`); then its data refusing the lock, or no vertices.
             Input::Of(&[0, 1, 4, 5, 15, 25]),

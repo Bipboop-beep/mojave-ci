@@ -1747,15 +1747,19 @@ const RUN_MAIN_TYPED: &[u32] = &[
 ];
 
 /// The simple globals and settings of the idle batch, each compared on its own.
-fn compare_byte_setting(diff: Diff) {
-    diff.family(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_8d60])
-        .setup(|e, _| {
-            world(e);
-            Vec::new()
-        })
-        .run()
-        .assert_same();
+trait MainSetting {
+    fn with_byte_setting(self) -> Diff;
+}
+
+impl MainSetting for Diff {
+    fn with_byte_setting(self) -> Diff {
+        self.family(&main_unit::MAIN)
+            .goes_by_address(&[0x0040_8d60])
+            .setup(|e, _| {
+                world(e);
+                Vec::new()
+            })
+    }
 }
 
 #[test]
@@ -1869,13 +1873,34 @@ fn idle_globals_and_settings() {
         })
         .run()
         .assert_same();
-    compare_byte_setting(Diff::new(entry!(0x0086e540, unit::fn_0086e540() -> u8)));
-    compare_byte_setting(Diff::new(entry!(0x0086e560, unit::fn_0086e560() -> u8)));
-    compare_byte_setting(Diff::new(entry!(0x0086e580, unit::fn_0086e580() -> u8)));
-    compare_byte_setting(Diff::new(entry!(0x0086e5a0, unit::fn_0086e5a0() -> u8)));
-    compare_byte_setting(Diff::new(entry!(0x0086e5c0, unit::fn_0086e5c0() -> u8)));
-    compare_byte_setting(Diff::new(entry!(0x0086e5e0, unit::fn_0086e5e0() -> u8)));
-    compare_byte_setting(Diff::new(entry!(0x0086e600, unit::fn_0086e600() -> u8)));
+    Diff::new(entry!(0x0086e540, unit::fn_0086e540() -> u8))
+        .with_byte_setting()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086e560, unit::fn_0086e560() -> u8))
+        .with_byte_setting()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086e580, unit::fn_0086e580() -> u8))
+        .with_byte_setting()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086e5a0, unit::fn_0086e5a0() -> u8))
+        .with_byte_setting()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086e5c0, unit::fn_0086e5c0() -> u8))
+        .with_byte_setting()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086e5e0, unit::fn_0086e5e0() -> u8))
+        .with_byte_setting()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086e600, unit::fn_0086e600() -> u8))
+        .with_byte_setting()
+        .run()
+        .assert_same();
     // The byte and word globals of the idle update.
     Diff::new(entry!(0x0086ef30, unit::fn_0086ef30()))
         .family(&main_unit::MAIN)

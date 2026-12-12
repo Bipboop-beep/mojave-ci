@@ -1,6 +1,5 @@
 //! Engine call targets used by distant terrain.
 
-pub const ADDITIONAL_DATA_CONSTRUCT: u32 = 0x0053_7bf0;
 pub const ADDITIONAL_DATA_SET_BLOCK: u32 = 0x00a7_2bb0;
 pub const ADDITIONAL_DATA_SET_BLOCK_COUNT: u32 = 0x00a7_2ca0;
 pub const ADDITIONAL_DATA_SET_STREAM: u32 = 0x00a7_26a0;
@@ -106,7 +105,6 @@ pub const STREAM_ROOT_COUNT: u32 = 0x0043_b1e0;
 pub const TASK_MANAGER_CANCEL_TASK: u32 = 0x0044_ac40;
 pub const TASK_POINTER_CONSTRUCT: u32 = 0x0052_8cb0;
 pub const TASK_PRIORITY: u32 = 0x0043_cc60;
-pub const TES_CREATE_TEXTURE_IMAGE: u32 = 0x0045_68c0;
 pub const TEXTURE_PALETTE_PURGE_UNUSED: u32 = 0x00a6_1cd0;
 pub const TREES_CONSTRUCT: u32 = 0x006f_7540;
 pub const TREES_DESTRUCT: u32 = 0x006f_76b0;
@@ -115,5 +113,4 @@ pub const TWO_SIDED_SET_MODE: u32 = 0x0049_ee30;
 pub const WORD_AT_24: u32 = 0x0059_bb30;
 pub const WORLD_GET_CELL: u32 = 0x0058_75a0;
 pub const WORLD_GET_CELL_FROM_WORLD_COORD: u32 = 0x0058_7550;
-pub const WORLD_SPACE_WATER_HEIGHT: u32 = 0x0045_36e0;
 pub const WORLD_USES_PARENT: u32 = 0x0058_6340;

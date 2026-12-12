@@ -342,10 +342,12 @@ pub fn flags_masked(e: &mut Engine, this: u32, mask: u32) -> u32 {
 }
 
 // Typed from 00626870
-/// Empties a list's count (no map name; `fastcall`): the loop over its entries that `00626790`
-/// makes has an empty body, so only the count (+4) is cleared.
 pub fn clear_count(e: &mut Engine, this: Ptr) {
-    e.mem.set_u32(this.addr().wrapping_add(4), 0);
+    const COUNT: u32 = 4;
+    let count = e.mem.u32(this.addr().wrapping_add(COUNT));
+    let block = e.mem.u32(this.addr());
+    typed_call!(FAMILY, 0x0062_6790, empty_loop(e, block, count as i32); words block, count, 0u32);
+    e.mem.set_u32(this.addr().wrapping_add(COUNT), 0);
 }
 
 // Typed from 00626790

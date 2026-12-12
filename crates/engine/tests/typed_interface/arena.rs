@@ -785,6 +785,12 @@ const OTHER_FAMILIES: &[u32] = &[
 
 /// The world's settings for a Diff of the family.
 pub trait InArena {
+    fn with_menu_manager(
+        self,
+        args: &'static [Arg],
+        callees: &'static [u32],
+        plain: &[u32],
+    ) -> Diff;
     /// The family named, the seeds and `args`'s values as the cases, the world built with stand-ins
     /// at `callees`; `plain`: the family's functions the translation reaches with a plain Rust call.
     /// What the family does in place is left out of the translation's calls.
@@ -823,6 +829,31 @@ pub trait InArena {
 }
 
 impl InArena for Diff {
+    fn with_menu_manager(
+        self,
+        args: &'static [Arg],
+        callees: &'static [u32],
+        plain: &[u32],
+    ) -> Diff {
+        const MANAGER: u32 = 0x004b_7210;
+        const READY: u32 = 0x0093_73f0;
+        const ENTER_STACK: u32 = 0x0071_4f70;
+        let in_place = engine_typed::interface::interface_cpp::in_place::ADDRESSES
+            .iter()
+            .copied()
+            .filter(|a| !matches!(*a, MANAGER | READY | ENTER_STACK))
+            .collect::<Vec<_>>();
+        arena_with_calls(
+            self.goes_by_address(&[MANAGER, READY]),
+            args,
+            callees,
+            plain,
+            &[],
+            None,
+            &in_place,
+        )
+    }
+
     fn in_arena(self, args: &'static [Arg], callees: &'static [u32], plain: &[u32]) -> Diff {
         self.in_arena_without(args, callees, plain, &[])
     }
@@ -873,6 +904,26 @@ fn arena_diff(
     without: &'static [u32],
     extra: Option<Extra>,
 ) -> Diff {
+    arena_with_calls(
+        diff,
+        args,
+        callees,
+        plain,
+        without,
+        extra,
+        engine_typed::interface::interface_cpp::in_place::ADDRESSES,
+    )
+}
+
+fn arena_with_calls(
+    diff: Diff,
+    args: &'static [Arg],
+    callees: &'static [u32],
+    plain: &[u32],
+    without: &'static [u32],
+    extra: Option<Extra>,
+    in_place: &[u32],
+) -> Diff {
     let mut inputs = vec![Input::Of(SEEDS)];
     inputs.extend(args.iter().map(|a| Input::Of(&INDEX[..values(*a).len()])));
     if let Some((list, _)) = extra {
@@ -880,7 +931,7 @@ fn arena_diff(
     }
     diff.family(&engine_typed::interface::INTERFACE)
         .translation_calls_plainly(plain)
-        .ignore_calls(engine_typed::interface::interface_cpp::in_place::ADDRESSES)
+        .ignore_calls(in_place)
         .ignore_calls(engine_typed::interface::interface_cpp_p2::IN_PLACE)
         .ignore_calls(engine_typed::interface::menu_manager::IN_PLACE)
         .ignore_calls(engine_typed::interface::menu_manager_p2::IN_PLACE)

@@ -625,6 +625,13 @@ const BY_ADDRESS: &[u32] = &[
     // The animation family's working test and done-playing (`typed_animation_idles` runs them).
     0x0049_85f0,
     0x0049_8f80,
+    0x0045_87d0,
+    0x0048_f7f0,
+    0x0059_f3a0,
+    0x0066_dda0,
+    0x0081_8b10,
+    0x0086_7950,
+    0x0086_7da0,
 ];
 
 /// The common part of every test here, and the world every Diff runs over.

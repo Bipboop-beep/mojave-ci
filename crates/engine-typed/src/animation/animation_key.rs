@@ -29,9 +29,6 @@ const COPY_FUNCTIONS: u32 = 0x011f_39c0;
 /// HeapReplacer row may replace it, so it is called by address).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-/// `NiQuaternion`'s constructor from four floats (`00a6db50`, `thiscall`, `RET 0x10`).
-const QUATERNION_CONSTRUCTOR: u32 = 0x00a6_db50;
-
 /// `NiEulerRotKey` (Xbox PDB, 0x48 bytes; the PC code uses the same offsets): `m_quat` +4 (the
 /// `NiRotKey` part), `m_uiNumKeys[3]` +0x14, `m_eType[3]` +0x20, `m_ucSizes[3]` +0x2c,
 /// `m_apkKeys[3]` +0x30, `m_uiLastIdx[3]` +0x3c.
@@ -192,9 +189,17 @@ pub fn copy_sequence(
             } else {
                 let key = block + 4;
                 e.mem.set_u32(block, 1);
-                e.call(
-                    QUATERNION_CONSTRUCTOR,
-                    &args![key + EULER_QUATERNION, 0u32, 0u32, 0u32, 0u32],
+                engine_core::typed_call!(
+                    crate::anim_keys::FAMILY,
+                    0x00a6_db50,
+                    crate::anim_keys::quaternion::from_floats(
+                        e,
+                        Ptr::new(key + EULER_QUATERNION),
+                        0.0f32,
+                        0.0f32,
+                        0.0f32,
+                        0.0f32
+                    )
                 );
                 for offset in [
                     EULER_NUM_KEYS,

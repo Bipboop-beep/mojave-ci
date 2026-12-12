@@ -52,7 +52,6 @@ const SEQUENCE_SAVE_SIZE: u32 = 0x004e_fb10;
 const SEQUENCE_SAVE: u32 = 0x004e_fb20;
 const SEQUENCE_LOAD: u32 = 0x004e_fbc0;
 const SEQUENCE_SAVE_BASE_SIZE: u32 = 0x004e_faa0;
-const ANIMATION_START_GROUP_OV2: u32 = 0x0049_49a0;
 
 // Typed from 00497100
 /// The bytes an idle's state takes in a save: 13 (state, play type, section, flag byte) plus
@@ -181,12 +180,18 @@ pub fn idle_load_state(e: &mut Engine, this: Ptr<AnimIdle>, time: f32, animation
                     let group_type = low_16(group_kind(e, group));
                     let wanted = e.mem.u8(selector) as u32;
                     let sequence = e.vcall(entry, 0x10, &args![wanted]).u32();
-                    let started = e
-                        .call(
-                            ANIMATION_START_GROUP_OV2,
-                            &args![animation, sequence, group_type, slot],
+                    let started = typed_call!(
+                        FAMILY,
+                        0x0049_49a0,
+                        super::anim_object::start_group_ov2(
+                            e,
+                            animation.cast(),
+                            Ptr::new(sequence),
+                            group_type,
+                            crate::word_as(slot)
                         )
-                        .u32();
+                    )
+                    .addr();
                     typed_call!(
                         crate::scene::FAMILY,
                         0x0066_b0d0,

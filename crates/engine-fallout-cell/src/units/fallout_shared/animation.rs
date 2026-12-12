@@ -3585,7 +3585,7 @@ pub fn fn_00493860(e: &mut Engine, this: Ptr<Animation>, value: u8) {
 /// for `actor`, then `UpdateSceneGraphNoController`.
 pub fn animation_update_movement(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
     e.call(0x0049_39d0, &engine_core::args![this, actor]);
-    animation_update_scene_graph_no_controller(e, this);
+    e.call(0x0049_3bd0, &args![this]);
 }
 
 // Translated from 00493930 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3596,7 +3596,7 @@ pub fn animation_update_queued_scenegraph(e: &mut Engine, this: Ptr<Animation>) 
     if !e.call(0x0049_3970, &engine_core::args![this]).bool() {
         return false;
     }
-    animation_update_scene_graph_no_controller(e, this);
+    e.call(0x0049_3bd0, &args![this]);
     e.call(0x0049_39b0, &args![this, 0u32]);
     true
 }

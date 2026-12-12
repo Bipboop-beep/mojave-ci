@@ -952,6 +952,7 @@ fn facegen_model_load_model_mesh() {
     .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0049_02f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[1, 0, 2]),

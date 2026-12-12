@@ -24,7 +24,7 @@ use engine_typed::distant_terrain::calls::BYTE_AT_29;
 use engine_typed::distant_terrain::calls::{
     BYTE_AT_20, CELL_ALL_3D_FADING_IN, CLEAR_TREES_QUEUED_TO_HIDE, FILE_FINDER_GET_FILE,
     LIGHTING_DIFFUSE_TEXTURE, MODEL_LOADER_QUEUE_TEXTURE, PRINT_WARNING, TASK_MANAGER_CANCEL_TASK,
-    TES_CREATE_TEXTURE_IMAGE, WORLD_GET_CELL,
+    WORLD_GET_CELL,
 };
 
 /// The file finder (`011f81dc`).
@@ -1806,10 +1806,8 @@ fn update_trees_seed(e: &mut Engine, case: u32) -> Vec<u32> {
         e.set_global(TREE_STATIC_DATA_LOADED, 0u8);
         e.map(0x0106_ddf0, 4);
         e.mem.write(0x0106_ddf0, b"DLC4");
-        e.register(TES_CREATE_TEXTURE_IMAGE, |e, a| {
-            e.mem.set_u32(a[2], 0);
-            Ret::default()
-        });
+        super::world::no_texture_files(e);
+        e.register(super::world::GET_TEXTURE_BY_PATH, |_, _| false.into_ret());
         e.register(PRINT_WARNING, |_, _| Ret::default());
     }
     let root = if case == 8 {
@@ -1837,6 +1835,7 @@ fn update_trees_compares_distance_and_refreshes_in_order() {
         terrain_node::update_trees(Ptr<BGSTerrainNode>, Ptr<NiPoint3>)
     ))
     .with_node_cases(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], update_trees_seed)
+    .goes_by_address(&[super::world::GET_TEXTURE_BY_PATH])
     .ignore_calls(&[0x00ec_6054])
     .run()
     .assert_same();

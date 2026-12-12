@@ -522,6 +522,7 @@ fn tes_settings_renderer_destructors_and_singleton() {
         tes_settings::renderer_collection_destruct(Ptr)
     ))
     .families()
+    .goes_by_address(&[0x0087_7a10])
     .setup(|e, _| {
         settings_world(e, true);
         vec![junk(e, 0x114)]

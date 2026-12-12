@@ -256,6 +256,7 @@ fn load_buffer_reads_the_fields_and_starts_a_state_2_idle() {
         idle_save::idle_load_buffer(Ptr<AnimIdle>, Ptr, Ptr<Animation>)
     ))
     .runtime()
+    .goes_by_address(&[LOAD_BUFFER_FIELD])
     .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world_for(e);

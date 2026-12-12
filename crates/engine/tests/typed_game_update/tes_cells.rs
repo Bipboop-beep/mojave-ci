@@ -105,6 +105,7 @@ fn cleanup_uses_both_purge_gates() {
         cells::clean_up_unused_textures(u32, u8)
     ))
     .pass(cleanup)
+    .goes_by_address(&[0x005d_4a40])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(BYTES), Input::Flag])
     .setup(|e, case| {
         cleanup_world(e, case.word(0), case.word(1));
@@ -118,6 +119,7 @@ fn cleanup_uses_both_purge_gates() {
 fn purge_permitted() {
     Diff::new(entry!(0x0045_2540, cells::purge_permitted(u32) -> u8))
         .pass(cleanup)
+        .goes_by_address(&[0x005d_4a40])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             cleanup_world(e, case.word(0), case.word(1));

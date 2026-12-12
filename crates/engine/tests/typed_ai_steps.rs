@@ -349,6 +349,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0041_ca90,
     0x008d_6f30,
     0x0067_a480,
+    0x0049_1040,
 ];
 
 /// The common part of every test here, and the world every Diff runs over.
