@@ -1757,6 +1757,7 @@ fn move_grab_entries_moves() {
 #[test]
 fn grab_thunk_moves_this_back() {
     Diff::new(entry!(0x005e_ffb0, run_005e::grab_thunk(Ptr, u32) -> u32))
+        .goes_by_address(&[0x005e_dac0])
         .inputs(&[Input::Of(&[0x2000, 0x2018]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(0x005e_dac0, |_, a| ret(a[0] ^ a[1]));

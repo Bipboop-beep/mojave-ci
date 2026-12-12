@@ -100,6 +100,7 @@ fn fs_0051b650_differs_from_a_static() {
 #[test]
 fn fs_0051b6d0_thunk_to_the_deleting_destructor() {
     Diff::new(entry!(0x0051_b6d0, fallout_shared::thunk_to_deleting_destructor_1(u32, u32) -> u32))
+        .goes_by_address(&[0x0051_b1d0])
         .cases()
         .inputs(&[Input::Of(&[0x30, 0x1000]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
