@@ -388,7 +388,11 @@ fn piece_in_frame(
                     0x008b_6290,
                     hide_dismembered_limb(e, Ptr::new(this), part_index, limb, node, hide_only)
                 );
-                e.call(0x0043_81b0, &args![name]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_81b0,
+                    crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+                );
                 return;
             }
         }
@@ -416,7 +420,11 @@ fn piece_in_frame(
         )
     );
     let mut parent = e.vcall(root, 0x9c, &args![second_name]).u32();
-    e.call(0x0043_81b0, &args![second_name]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_81b0,
+        crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(second_name))
+    );
     if parent == 0 {
         parent = limb;
     }
@@ -464,7 +472,11 @@ fn piece_in_frame(
         if flags.explosion != 0 {
             explosion_and_debris(e, this, part_data, transform_b);
         }
-        e.call(0x004a_d270, &args![cloning]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d270,
+            crate::cell_refs::operations::ni_cloning_process_destructor(e, crate::word_as(cloning))
+        );
         clone
     } else {
         typed_call!(
@@ -581,7 +593,11 @@ fn piece_in_frame(
         let actor_root = e.vcall(this, 0x1d0, &args![]).u32();
         e.call(0x00ca_2ad0, &args![sibling, actor_root, value]);
     }
-    e.call(0x0043_81b0, &args![name]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_81b0,
+        crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+    );
 }
 
 /// [`limb_piece`]'s clone of the limb (`NiObject::Clone` with the cloning process at `cloning`);
@@ -589,7 +605,11 @@ fn piece_in_frame(
 /// (its inventory changes' items, slot `0x1e8`, `004aaf30`'s byte +0xc), that node drops it (slot
 /// `0xe8`).
 fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
-    e.call(0x004a_d050, &args![cloning, 1.0f32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_d050,
+        crate::cell_refs::operations::bipedanim_query_argument(e, crate::word_as(cloning), 1.0f32)
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_d240,
@@ -986,7 +1006,15 @@ pub fn hide_dismembered_limb(
             } else {
                 e.with_stack(0x40, |e, cloning| {
                     let cloning = cloning.addr();
-                    e.call(0x004a_d050, &args![cloning, 1.0f32]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_d050,
+                        crate::cell_refs::operations::bipedanim_query_argument(
+                            e,
+                            crate::word_as(cloning),
+                            1.0f32
+                        )
+                    );
                     let clone = e.call(0x00a5_d2c0, &args![node, cloning]).u32();
                     typed_call!(
                         crate::forms::FAMILY,
@@ -1033,7 +1061,14 @@ pub fn hide_dismembered_limb(
                     e.vcall(world, 0xdc, &args![clone, 1u32]);
                     let skeleton = e.vcall(owner, 0xc, &args![]).u32();
                     e.call(0x004a_de40, &args![skeleton, clone, 0u32, 0u32]);
-                    e.call(0x004a_d270, &args![cloning]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_d270,
+                        crate::cell_refs::operations::ni_cloning_process_destructor(
+                            e,
+                            crate::word_as(cloning)
+                        )
+                    );
                 });
             }
         }
@@ -1171,7 +1206,11 @@ pub fn update_dismembered_limb_vel(e: &mut Engine, this: Ptr) {
             if found != 0 {
                 add_limb_velocity(e, nodes, found, burst);
             }
-            e.call(0x0043_81b0, &args![name]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+            );
         }
     });
 }
@@ -1382,7 +1421,14 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                             crate::word_as(name)
                         )
                     );
-                    e.call(0x0043_81b0, &args![name]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_81b0,
+                        crate::cell_refs::operations::fixed_string_destruct(
+                            e,
+                            crate::word_as(name)
+                        )
+                    );
                     if present {
                         continue;
                     }
@@ -1522,7 +1568,12 @@ pub fn is_skinned_to_limb(e: &mut Engine, this: Ptr, node: u32, limb: u32) -> bo
     if skinned == 0 || e.vcall(skinned, 0x18, &args![]).u32() == 0 {
         return false;
     }
-    let skin = e.call(0x0043_fad0, &args![skinned]).u32();
+    let skin = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fad0,
+        crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(skinned))
+    )
+    .addr();
     if skin == 0 {
         return false;
     }

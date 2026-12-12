@@ -26,7 +26,6 @@ const WORLD_ADD: u32 = 0x00c6_b3c0;
 /// the global error handler object at `01268360` whose virtual slot `0xC` takes `(1, id,
 /// text, file, line)`.
 const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
-const OSTREAM_APPEND: u32 = 0x00cc_01c0;
 const ERROR_HANDLER: u32 = 0x0126_8360;
 /// The message text, the source file name and the error id of the warning `ProcessEntity` logs
 /// (the line is 200).
@@ -198,7 +197,15 @@ pub fn process_entity(e: &mut Engine, this: Ptr, world: u32) {
                         let stream = memory.addr();
                         let buffer = stream + 0x10;
                         e.call(OSTREAM_CONSTRUCT, &args![stream, buffer, 0x200u32, 1u32]);
-                        e.call(OSTREAM_APPEND, &args![stream, WARNING_TEXT]);
+                        engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x00cc_01c0,
+                            crate::havok::operations::hkostream_query_offset(
+                                e,
+                                crate::word_as(stream),
+                                crate::word_as(WARNING_TEXT)
+                            )
+                        );
                         let handler = e.global::<u32>(ERROR_HANDLER);
                         e.vcall(
                             handler,

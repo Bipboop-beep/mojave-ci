@@ -877,7 +877,13 @@ pub fn findenv(e: &mut Engine, length: u32, name: Ptr) -> i32 {
             let start = e.mem.u32(ENVIRON);
             return ((slot.wrapping_sub(start) as i32) >> 2).wrapping_neg();
         }
-        if mbsnbicoll(e, name, Ptr::new(entry), length) == 0 {
+        if e.call(
+            0x00ee_63a9,
+            &engine_core::args![name, Ptr::<()>::new(entry), length],
+        )
+        .i32()
+            == 0
+        {
             let next = e.mem.u8(length.wrapping_add(e.mem.u32(slot)));
             if next == b'=' || next == 0 {
                 let start = e.mem.u32(ENVIRON);
@@ -1015,7 +1021,12 @@ pub fn crtsetenv(e: &mut Engine, option: Ptr, primary: u32) -> i32 {
     if string == 0 {
         return setenv_invalid(e);
     }
-    let equal = mbschr(e, Ptr::new(string), u32::from(b'=')).addr();
+    let equal = e
+        .call(
+            0x00ee_6d2c,
+            &engine_core::args![Ptr::<()>::new(string), u32::from(b'=')],
+        )
+        .u32();
     if equal == 0 || string == equal {
         return setenv_invalid(e);
     }

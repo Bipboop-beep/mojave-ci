@@ -107,15 +107,12 @@ const INFO_ARRAY_34: u32 = 0x34;
 // Callees outside this unit.
 /// `TESFile`: whether the file's data must be byte-swapped (`+0x299`).
 /// `TESFile::GetTESForm` (engine map): the form type byte of the record.
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
 /// `TESFile::GetTESChunk` (engine map): the current chunk's type.
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 /// `TESFile`: moves to the next chunk, false at the end of the record.
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData` (engine map, `_ov3`): `(buffer, size)`.
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// `TESFile::GetMaster` (engine map).
-const FILE_GET_MASTER: u32 = 0x0047_1c20;
 /// Byte-swaps the `u16` at the address (cdecl, second word unused).
 const SWAP_U16: u32 = 0x0040_7a90;
 /// Byte-swaps three `u32` (a point).
@@ -660,7 +657,11 @@ fn load_chunk(
     unresolved: &mut bool,
 ) {
     let mesh = this.addr();
-    let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
+    let chunk = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    );
     let version = e.mem.i32(frame.version);
     let swap = |e: &mut Engine| {
         (typed_call!(
@@ -1019,7 +1020,12 @@ fn load_record(e: &mut Engine, this: Ptr<NavMesh>, file: Ptr, frame: &LoadFrame)
             return false;
         }
         let check = e.call(LOAD_CHECK, &args![LOAD_CHECK_OBJECT]).u32();
-        let checked = e.mem.u8(check) != 0 || !e.call(FILE_GET_MASTER, &args![file]).bool();
+        let checked = e.mem.u8(check) != 0
+            || !typed_call!(
+                crate::forms::FAMILY,
+                0x0047_1c20,
+                crate::forms::operations::tes_file_get_master(e, crate::word_as(file))
+            );
         if checked && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, mesh)) {
             e.call(MESH_CHECK, &args![mesh, false]);
         }
@@ -1059,7 +1065,14 @@ pub fn nav_mesh_load(e: &mut Engine, this: Ptr<NavMesh>, file: Ptr) -> bool {
         let result = if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, mesh)) {
             e.call(REF_OBJECT_ENTRY_CALL, &args![mesh + MESH_REF_OBJECT_BASE]);
             false
-        } else if e.call(FILE_GET_FORM_TYPE, &args![file]).u8() != NAV_MESH_FORM_TYPE {
+        } else if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2660,
+            crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+        ))
+        .u8()
+            != NAV_MESH_FORM_TYPE
+        {
             false
         } else {
             load_record(e, this, file, &frame)
@@ -1251,7 +1264,14 @@ pub fn set_flag_20(e: &mut Engine, this: Ptr<NavMesh>, value: u8) {
     if value != current {
         let mut altered = 1u8;
         let source = e.call(FORM_GET_FILE, &args![mesh, 0u32]).u32();
-        if value != 0 && (source == 0 || !e.call(FILE_GET_MASTER, &args![source]).bool()) {
+        if value != 0
+            && (source == 0
+                || !typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_1c20,
+                    crate::forms::operations::tes_file_get_master(e, crate::word_as(source))
+                ))
+        {
             altered = 0;
         }
         e.call(FORM_SET_DELETE, &args![mesh, value]);

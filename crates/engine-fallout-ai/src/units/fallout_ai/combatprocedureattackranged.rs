@@ -370,7 +370,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
             can_fire = false;
         }
         if e.get(this, CombatProcedureAttackRanged::eState) != 0 && !can_fire {
-            stop_firing(e, this);
+            e.call(0x009d_1c30, &engine_core::args![this]);
             e.set(this, CombatProcedureAttackRanged::eState, 0);
         }
         if can_fire {
@@ -467,7 +467,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
                         if e.call(TIMER_RUNNING, &args![t + FIRING_TIMER]).bool()
                             && e.call(TIMER_EXPIRED, &args![t + FIRING_TIMER]).bool()
                         {
-                            stop_firing(e, this);
+                            e.call(0x009d_1c30, &engine_core::args![this]);
                             let cooldown =
                                 setting_bits(e, SETTING_AUTOMATIC_WEAPON_BURST_COOLDOWN_TIME);
                             e.call(
@@ -481,13 +481,13 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
                 2 => {
                     if e.call(TIMER_EXPIRED, &args![t + COOLDOWN_TIMER]).bool() {
                         fn_009d1b90(e, combat_state);
-                        fn_009d1bc0(e, this, automatic);
+                        e.call(0x009d_1bc0, &engine_core::args![this, automatic]);
                         e.set(this, CombatProcedureAttackRanged::eState, 1);
                     }
                 }
                 _ => {
                     e.call(TIMER_CLEAR, &args![t + SUPPRESSIVE_FIRE_TIMER]);
-                    fn_009d1bc0(e, this, automatic);
+                    e.call(0x009d_1bc0, &engine_core::args![this, automatic]);
                     e.set(this, CombatProcedureAttackRanged::eState, 1);
                 }
             }
@@ -500,19 +500,19 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
                             .call(TIMER_EXPIRED, &args![t + SUPPRESSIVE_FIRE_TIMER])
                             .bool()
                     {
-                        fn_009d1bc0(e, this, automatic);
+                        e.call(0x009d_1bc0, &engine_core::args![this, automatic]);
                         e.set(this, CombatProcedureAttackRanged::eState, 3);
                     }
                 }
                 1 => {
-                    fn_009d1bc0(e, this, automatic);
+                    e.call(0x009d_1bc0, &engine_core::args![this, automatic]);
                     e.set(this, CombatProcedureAttackRanged::eState, 3);
                     let two = x87_quiet_bits(e.global::<u32>(TWO_FLOAT));
                     e.call(TIMER_START, &args![t + SUPPRESSIVE_FIRE_TIMER, two]);
                 }
                 2 => {
                     if e.call(TIMER_EXPIRED, &args![t + COOLDOWN_TIMER]).bool() {
-                        fn_009d1bc0(e, this, automatic);
+                        e.call(0x009d_1bc0, &engine_core::args![this, automatic]);
                         e.set(this, CombatProcedureAttackRanged::eState, 3);
                         let two = x87_quiet_bits(e.global::<u32>(TWO_FLOAT));
                         e.call(TIMER_START, &args![t + SUPPRESSIVE_FIRE_TIMER, two]);
@@ -522,7 +522,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
                     if e.call(TIMER_EXPIRED, &args![t + SUPPRESSIVE_FIRE_TIMER])
                         .bool()
                     {
-                        stop_firing(e, this);
+                        e.call(0x009d_1c30, &engine_core::args![this]);
                         e.set(this, CombatProcedureAttackRanged::eState, 0);
                     }
                 }
@@ -752,7 +752,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
                     }
                     if !clear {
                         e.set(this, CombatProcedureAttackRanged::eState, 0);
-                        stop_firing(e, this);
+                        e.call(0x009d_1c30, &engine_core::args![this]);
                         e.call(TIMER_CLEAR, &args![t + SUPPRESSIVE_FIRE_TIMER]);
                         return;
                     }

@@ -49,8 +49,6 @@ const NAVMESH_FIND_PORTAL_TRIANGLES: u32 = 0x0069_7590;
 const NAVMESH_CELL: u32 = 0x0059_bb30;
 const PORTAL_ARRAY_CONSTRUCT: u32 = 0x006c_fb20;
 const PORTAL_ARRAY_DESTRUCT: u32 = 0x006c_fbc0;
-const INFO_LIST_CONSTRUCT: u32 = 0x005e_0510;
-const INFO_LIST_DESTRUCT: u32 = 0x005e_0540;
 const NAVMESH_SEARCH_RUN: u32 = 0x006a_6b70;
 const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7350;
 const SETTING_BOOL_ADDRESS: u32 = 0x0040_8d60;
@@ -572,7 +570,11 @@ pub fn closest_triangle_point(
         let mut best_triangle = 0xffffu16;
         copy_point(e, f.at(-0x38), POINT);
         let list = f.at(-0x2c);
-        e.call(INFO_LIST_CONSTRUCT, &args![list]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005e_0510,
+            crate::scripts::operations::tesscriptfunctions_construct_7(e, crate::word_as(list))
+        );
         e.call(LOCATION_GET_NAVMESH_INFOS, &args![location, list]);
         let count = array_size(e, list);
         let req = request(e, this);
@@ -714,7 +716,11 @@ pub fn closest_triangle_point(
             index += 1;
         }
         if best == -1 {
-            e.call(INFO_LIST_DESTRUCT, &args![list]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005e_0540,
+                crate::scripts::operations::bs_simple_array_destruct_2(e, crate::word_as(list))
+            );
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
@@ -740,7 +746,11 @@ pub fn closest_triangle_point(
             0x004f_f7e0,
             crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
         );
-        e.call(INFO_LIST_DESTRUCT, &args![list]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005e_0540,
+            crate::scripts::operations::bs_simple_array_destruct_2(e, crate::word_as(list))
+        );
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,

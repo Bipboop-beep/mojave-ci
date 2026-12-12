@@ -68,9 +68,7 @@ const CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
 /// The save/load game's `SaveNumericID`, byte writer, `LoadNumericID` (a byte answer) and byte
 /// reader (`thiscall`, an address and a size).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const WRITE_BYTES: u32 = 0x0085_79b0;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-const READ_BYTES: u32 = 0x0085_79e0;
 /// `BGSSaveLoadGame::AddChangedFormID` (`thiscall`, two ids) and the changed id's lookup
 /// (`thiscall`, one id).
 const ADD_CHANGED_FORM_ID: u32 = 0x0084_aa30;
@@ -357,16 +355,28 @@ pub fn save(e: &mut Engine, this: Ptr, _word: u32) {
         e.call(SAVE_NUMERIC_ID, &args![save_load, id_at, 4u32]);
         if e.mem.u32(id_at) != 0 {
             let save_load = save_load_game(e);
-            e.call(
-                WRITE_BYTES,
-                &args![save_load, field(this, PROCEDURE_INDEX), 4u32],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(field(this, PROCEDURE_INDEX)),
+                    4u32
+                )
             );
         }
     });
     let save_load = save_load_game(e);
-    e.call(
-        WRITE_BYTES,
-        &args![save_load, field(this, START_TIME), 4u32],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(field(this, START_TIME)),
+            4u32
+        )
     );
 }
 
@@ -405,9 +415,15 @@ pub fn load_game(e: &mut Engine, this: Ptr, _word: u32, _unused: u32) {
                 e.call(CALCULATE_PROCEDURE_TYPE, &args![package, target]);
             }
             let save_load = save_load_game(e);
-            e.call(
-                READ_BYTES,
-                &args![save_load, field(this, PROCEDURE_INDEX), 4u32],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(field(this, PROCEDURE_INDEX)),
+                    4u32
+                )
             );
             failed
         } else if answer != 0 {
@@ -429,7 +445,16 @@ pub fn load_game(e: &mut Engine, this: Ptr, _word: u32, _unused: u32) {
         }
     });
     let save_load = save_load_game(e);
-    e.call(READ_BYTES, &args![save_load, field(this, START_TIME), 4u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(field(this, START_TIME)),
+            4u32
+        )
+    );
 }
 
 // Typed from 008c64d0

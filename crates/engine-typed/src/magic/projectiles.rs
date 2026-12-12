@@ -257,7 +257,6 @@ pub fn magic_fog_projectile_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr
 }
 
 const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
-const SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
 
 /// The `BGSLoadGameBuffer` destructor body on `this`.
 fn load_game_buffer_destruct(e: &mut Engine, this: Ptr) {
@@ -329,7 +328,15 @@ pub fn magic_projectile_construct(e: &mut Engine, this: Ptr) -> Ptr {
     };
     e.mem.set_u32(base + 0x68, process);
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-    e.call(SET_OBJECT_REFERENCE, &args![this, form]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5690,
+        crate::cell_refs::operations::tes_object_refr_set_object_reference(
+            e,
+            crate::word_as(this),
+            crate::word_as(form)
+        )
+    );
     this
 }
 

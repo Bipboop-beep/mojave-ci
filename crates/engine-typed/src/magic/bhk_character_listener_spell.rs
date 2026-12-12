@@ -15,7 +15,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// it `bhkCharacterProxy::UnMarkRead`.
 const THUNK_SLOT_94: u32 = 0x00c8_9720;
 /// `004b59f0` (cdecl, one word; unnamed, `globalfunc`).
-const WORD_TEST: u32 = 0x004b_59f0;
 /// `004a3f10` (thiscall, one word; unnamed).
 const SET_VALUE: u32 = 0x004a_3f10;
 /// `005532a0` (thiscall on a stack block, four `float`s; returns a pointer; unnamed,
@@ -106,7 +105,11 @@ pub fn fn_00806f20(e: &mut Engine, this: Ptr, source: u32, table: u32) {
                 )
             );
             let word = e.mem.u32(object + 0x48);
-            let test = e.call(WORD_TEST, &args![word]).u32();
+            let test = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_59f0,
+                crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(word))
+            );
             let word = e.mem.u32(object + 0x48);
             let value = typed_call!(
                 crate::dispatch::FAMILY,

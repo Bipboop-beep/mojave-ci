@@ -113,14 +113,11 @@ const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
 const FORMAT: u32 = 0x0040_6d00;
 const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
 const ROUND_FLOAT: u32 = 0x004b_d510;
-const ARMOR_RATING: u32 = 0x004b_e060;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_INDEX: u32 = 0x011d_a7d8;
-const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 const GET_REPAIR_ITEM_GROUP: u32 = 0x004d_4bd0;
 const ROUND_NEAREST: u32 = 0x0047_6b20;
-const GET_FULL_NAME: u32 = 0x004b_e2d0;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
@@ -880,7 +877,11 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
                 crate::word_as(x87_quiet_bits(fraction))
             )
         );
-        e.call(MISC_STAT_INCREMENT, &args![0x22u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004d_5c60,
+            crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x22u32))
+        );
         let broken = broken_item(e);
         let lists = e.mem.u32(broken);
         typed_call!(
@@ -1248,7 +1249,7 @@ fn set_line_alpha(e: &mut Engine, this: Ptr, alpha: u32) {
 
 /// An armour form's two ratings at `fraction`, as `float`s.
 fn armor_ratings(e: &mut Engine, form: u32, fraction: u32) -> (u32, u32) {
-    let base = e.call(ARMOR_RATING, &args![form]).f64();
+    let base = typed_call!(crate::forms::FAMILY, 0x004b_e060, crate::forms::operations::inventorychanges_query(e, crate::word_as(form)); registers form).f64();
     let base = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
@@ -1707,7 +1708,11 @@ fn update_entry(e: &mut Engine, node: u32) {
         if !skip {
             if index == 0 {
                 let item = node_item(e, node);
-                let name = e.call(GET_FULL_NAME, &args![item]).u32();
+                let name = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_e2d0,
+                    crate::forms::operations::item_change_get_full_name(e, crate::word_as(item))
+                );
                 let list = me(e) + REPAIR_LIST;
                 let tile = typed_call!(
                     crate::interface::FAMILY,
@@ -1825,7 +1830,11 @@ fn update_entry(e: &mut Engine, node: u32) {
                     e.call(LIST_APPEND, &args![lists, slot]);
                     extra_node = e.mem.u32(extra_node.wrapping_add(4));
                 }
-                let name = e.call(GET_FULL_NAME, &args![item]).u32();
+                let name = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_e2d0,
+                    crate::forms::operations::item_change_get_full_name(e, crate::word_as(item))
+                );
                 let list = me(e) + REPAIR_LIST;
                 typed_call!(
                     crate::interface::FAMILY,

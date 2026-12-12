@@ -124,17 +124,14 @@ const NI_FREE: u32 = 0x00aa_1460;
 /// The class's constructor (`00649680`), the lists' destructor (`004a1a30`), `NiExtraData`'s
 /// destructor (`00a7b300`).
 const CONSTRUCT: u32 = 0x0064_9680;
-const LIST_DESTRUCT: u32 = 0x004a_1a30;
 const EXTRA_DATA_DESTRUCT: u32 = 0x00a7_b300;
 const LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const LIST_ADD_TAIL: u32 = 0x004e_d8c0;
 /// `00653dc0` (cdecl `(values, count, flag)`): fills a float array.
 const FILL_VALUES: u32 = 0x0065_3dc0;
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const RANDOM_CHANCE: u32 = 0x004d_ff00;
 /// The points' equality (`004390c0`) and inequality (`00439090`).
 const POINT_EQUAL: u32 = 0x0043_90c0;
-const POINT_NOT_EQUAL: u32 = 0x0043_9090;
 
 /// The class's vtable, its tag (`pTag`) and the tag's text, the eye-tracking switch, the quaternion
 /// the rotation is compared with, the head-track rest point.
@@ -254,7 +251,13 @@ fn setting_float(e: &mut Engine, which: u32) -> u32 {
 
 /// `RandomFloat(min, max)`, stored to a float.
 fn random_float(e: &mut Engine, min: u32, max: u32) -> u32 {
-    x87_store32(e.call(RANDOM_FLOAT, &args![min, max]).st0)
+    x87_store32(
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_6b70,
+            crate::forms::operations::random_float(e, crate::word_as(min), crate::word_as(max)); registers min, max)
+        .st0,
+    )
 }
 
 /// The chance test (`004dff00`) on the float constant at `constant`.
@@ -415,7 +418,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     ] {
         let member = at(this, offset);
         if list {
-            e.call(LIST_DESTRUCT, &args![member]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_1a30,
+                crate::cell_refs::operations::bgsdecalmanager_destruct(e, crate::word_as(member))
+            );
         } else {
             typed_call!(FAMILY, 0x0064_ed00, keyframe::destroy(e, Ptr::new(member)));
         }
@@ -1362,8 +1369,15 @@ pub fn set_head_track_vector(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32, 
         let current = at(this, HEAD_TRACK_VECTOR);
         if e.call(POINT_EQUAL, &args![current, HEAD_TRACK_ZERO_POINT])
             .bool()
-            && e.call(POINT_NOT_EQUAL, &args![vector, HEAD_TRACK_ZERO_POINT])
-                .bool()
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9090,
+                crate::cell_refs::operations::multi_bound_marker_data_differs(
+                    e,
+                    crate::word_as(vector),
+                    crate::word_as(HEAD_TRACK_ZERO_POINT)
+                )
+            )
         {
             e.mem.set_u32(at(this, TRACKING_STATE), 1);
             e.mem.set_u32(at(this, JUST_ACQUIRED_TIMER), FLOAT_ZERO);

@@ -68,7 +68,6 @@ const FORM_LIST_CLEAR: u32 = 0x0086_3db0;
 const EDITOR_ID_MAP_CONSTRUCT: u32 = 0x0048_6ab0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
 const DATA_HANDLER_REMOVE_ID: u32 = 0x0046_96f0;
-const SAVE_LOAD_REMOVE_CHANGES: u32 = 0x0085_6c70;
 const SAVE_LOAD_REMOVE_FORM: u32 = 0x0085_a410;
 const BGS_ADD_CHANGE: u32 = 0x0084_a690;
 const FILE_START_FORM: u32 = 0x0047_2e60;
@@ -84,8 +83,6 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-const SAVE_LOAD_SAVE_DATA: u32 = 0x0085_79b0;
-const SAVE_LOAD_LOAD_DATA: u32 = 0x0085_79e0;
 const SAVE_LOAD_SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const SAVE_LOAD_LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The form-type table's name pointer of an entry (+4): what `00440e30` answers for a form.
@@ -93,7 +90,6 @@ const FORM_ENUM_NAME: u32 = 4;
 /// The form's name key (JohnnyGuitar NVSE may replace it).
 const FORM_NAME_KEY: u32 = 0x0047_4cb0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
-const FILE_LOAD_FORM: u32 = 0x0047_2f60;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
@@ -383,7 +379,7 @@ pub fn destructor(e: &mut Engine, this: u32) {
     );
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
     if !is_temporary(e, this) && save_load != 0 {
-        e.call(SAVE_LOAD_REMOVE_CHANGES, &args![save_load, this, 0u32]);
+        typed_call!(crate::forms::FAMILY, 0x0085_6c70, crate::forms::operations::tes_save_load_game_remove_changes(e, crate::word_as(save_load), crate::word_as(this), 0u8); words save_load, this, 0u32);
         e.call(SAVE_LOAD_REMOVE_FORM, &args![save_load, this]);
     }
     let bgs = e.mem.u32(BGS_SAVE_LOAD_GAME);
@@ -641,7 +637,7 @@ pub fn set_temporary(e: &mut Engine, this: u32) {
     e.site(0x0048_449a, &[this]);
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
     if save_load != 0 {
-        e.call(SAVE_LOAD_REMOVE_CHANGES, &args![save_load, this, 0u32]);
+        typed_call!(crate::forms::FAMILY, 0x0085_6c70, crate::forms::operations::tes_save_load_game_remove_changes(e, crate::word_as(save_load), crate::word_as(this), 0u8); words save_load, this, 0u32);
     }
     let bgs = e.mem.u32(BGS_SAVE_LOAD_GAME);
     if bgs != 0 {
@@ -906,14 +902,32 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32) {
 /// `TESForm::SaveGameDataOLD` (Xbox PDB): `(buffer, size)` to `TESSaveLoadGame`'s.
 pub fn save_game_data_old(e: &mut Engine, _this: u32, buffer: u32, size: u32) {
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(SAVE_LOAD_SAVE_DATA, &args![save_load, buffer, size]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(buffer),
+            crate::word_as(size)
+        )
+    );
 }
 
 // Typed from 00484d00
 /// `TESForm::LoadGameDataOLD` (Xbox PDB): `(buffer, size)` to `TESSaveLoadGame`'s.
 pub fn load_game_data_old(e: &mut Engine, _this: u32, buffer: u32, size: u32) {
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(SAVE_LOAD_LOAD_DATA, &args![save_load, buffer, size]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(buffer),
+            crate::word_as(size)
+        )
+    );
 }
 
 // Typed from 00484d20
@@ -1115,7 +1129,11 @@ pub fn set_file(e: &mut Engine, this: u32, file: u32) {
 // Typed from 00485110
 /// `TESForm::LoadForm` (Xbox PDB): `file.LoadForm(this)`.
 pub fn load_form(e: &mut Engine, this: u32, file: u32) {
-    e.call(FILE_LOAD_FORM, &args![file, this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2f60,
+        crate::forms::operations::tes_file_load_form(e, crate::word_as(file), crate::word_as(this))
+    );
 }
 
 /// The base `Copy`/`Compare`'s log line for `other`: its type's name, then its name (slot 0x130).

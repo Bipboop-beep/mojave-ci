@@ -168,7 +168,6 @@ const GET_DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 const ACTOR_SLOT_218: u32 = 0x008e_ea60;
 /// A float's rounding (`004e4450`) and `GetZAngleFromVector`.
 const FLOAT_ROUND: u32 = 0x004e_4450;
-const Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 /// The debug print (overridable).
 const PRINT_LINE: u32 = 0x005b_5e40;
 /// `ActorPathingMessage`'s constructor and destructor.
@@ -1716,7 +1715,11 @@ pub fn request_rotate_to_point(
         e.mem.set_f32(point + 8, z);
         e.mem.set_u8(point + 0xc, flag);
         subtract(e, point, difference, position);
-        e.call(Z_ANGLE_FROM_VECTOR, &args![difference]).f32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_13c0,
+            crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(difference))
+        )
     });
     typed_call!(FAMILY, 0x009d_ce80, request_rotate(e, this, angle, flag))
 }

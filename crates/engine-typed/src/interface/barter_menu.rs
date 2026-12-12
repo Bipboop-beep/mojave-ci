@@ -767,7 +767,6 @@ const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 /// The print function a missing vendor or menu is reported with (`005b5e40`, cdecl).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `DialogMenu::ServiceStart` (`00763ff0`) and `ServiceEnd` (`007640a0`, cdecl).
-const DIALOG_SERVICE_START: u32 = 0x0076_3ff0;
 const DIALOG_SERVICE_END: u32 = 0x0076_40a0;
 /// The tutorial message shower (`00718630`, `this` = interface + 0x4d4, `RET 0xc`).
 const SHOW_TUTORIAL: u32 = 0x0071_8630;
@@ -783,7 +782,6 @@ const GET_BARTER_MULTIPLIERS: u32 = 0x0064_9050;
 /// (`00706f30`, cdecl).
 const MANAGER_PLAY_MENU_SOUND: u32 = 0x0071_7280;
 /// `PlayerCharacter::UpdatePlayer3d` (`00950030`).
-const UPDATE_PLAYER_3D: u32 = 0x0095_0030;
 /// `TESTopic::GetTopic` (`0061a2d0`, cdecl, two words).
 const GET_TOPIC: u32 = 0x0061_a2d0;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
@@ -799,7 +797,6 @@ const GET_ITEM_GROUP: u32 = 0x004d_4b00;
 /// `ItemChange::GetFullName` (`004be2d0`), the item's object (`0044ddc0`),
 /// `ItemChange::ItemChange` (`004bc550`, `RET 8`), `ItemChange::GetItemValue`
 /// (`004bd400`, `ST0`).
-const ITEM_FULL_NAME: u32 = 0x004b_e2d0;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const ITEM_GET_VALUE: u32 = 0x004b_d400;
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the word at the given address to a list.
@@ -822,9 +819,7 @@ const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 /// `00567ad0`, `TESObjectREFR::SetGlobal` (`00567b50`), `00567bd0`,
 /// `TESObjectREFR::SetObjectReference` (`00575690`), and `TESObjectREFR::IsAnOwner`
 /// (`005785e0`, `RET 8`).
-const REFERENCE_CONSTRUCT: u32 = 0x0055_a2f0;
 const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
-const REFERENCE_SET_OBJECT: u32 = 0x0057_5690;
 const REFERENCE_IS_AN_OWNER: u32 = 0x0057_85e0;
 /// `00905330` (`thiscall`, `RET 4`) on the item's extra list: removes an entry.
 const EXTRA_REMOVE: u32 = 0x0090_5330;
@@ -1203,7 +1198,11 @@ fn finish_barter_create(
             )
         );
     }
-    e.call(DIALOG_SERVICE_START, &args![]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0076_3ff0,
+        crate::interface::operations::dialog_menu_service_start(e)
+    );
     let class = typed_call!(super::FAMILY, 0x0072_d6c0, fn_0072d6c0(e));
     e.call(
         SHOW_TUTORIAL,
@@ -1319,7 +1318,11 @@ pub fn fn_0072d6d0(e: &mut Engine) {
     let process = actor_process(e, player);
     if e.vcall(process, 0x474, &args![1u32]).bool() {
         let player = e.global::<u32>(PLAYER);
-        e.call(UPDATE_PLAYER_3D, &args![player]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0095_0030,
+            crate::ai::operations::player_character_update_player_3d(e, crate::word_as(player))
+        );
     }
     let mut topic = 0;
     if e.get(barter_menu(e), BarterMenu::bItemsTraded) != 0 {
@@ -1628,7 +1631,11 @@ fn refresh_group(
         };
         if !filtered {
             let item = node_item(e, node);
-            let name = e.call(ITEM_FULL_NAME, &args![item]).u32();
+            let name = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e2d0,
+                crate::forms::operations::item_change_get_full_name(e, crate::word_as(item))
+            );
             let item = node_item(e, node);
             typed_call!(
                 crate::interface::FAMILY,
@@ -1709,7 +1716,11 @@ fn readd_transaction_items(
                     e.call(LOCAL_LIST_ADD, &args![list, local]);
                 }
             });
-            let name = e.call(ITEM_FULL_NAME, &args![change]).u32();
+            let name = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e2d0,
+                crate::forms::operations::item_change_get_full_name(e, crate::word_as(change))
+            );
             let tile = typed_call!(
                 crate::interface::FAMILY,
                 0x0071_a320,
@@ -2272,7 +2283,14 @@ pub fn barter_menu_remove_stolen_items(e: &mut Engine, _unused_1: u32, item: u32
                     crate::extra_data::access::ownership(e, crate::word_as(entry))
                 ) != 0
             {
-                e.call(REFERENCE_CONSTRUCT, &args![reference]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_a2f0,
+                    crate::cell_refs::operations::tes_object_refr_tes_object_refr(
+                        e,
+                        crate::word_as(reference)
+                    )
+                );
                 let owner = typed_call!(
                     crate::extra_data::FAMILY,
                     0x0041_8660,
@@ -2317,7 +2335,15 @@ pub fn barter_menu_remove_stolen_items(e: &mut Engine, _unused_1: u32, item: u32
                     )
                 );
                 let object = item_object(e, item);
-                e.call(REFERENCE_SET_OBJECT, &args![reference, object]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5690,
+                    crate::cell_refs::operations::tes_object_refr_set_object_reference(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(object)
+                    )
+                );
                 if e.call(REFERENCE_IS_AN_OWNER, &args![reference, vendor, 1u32])
                     .bool()
                 {
@@ -2611,7 +2637,11 @@ pub fn barter_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         let named = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
             && e.site(0x0072_f33d, &[tile, item, count as u32]).is_some();
         if !named && count > 1 {
-            let name = e.call(ITEM_FULL_NAME, &args![item]).u32();
+            let name = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e2d0,
+                crate::forms::operations::item_change_get_full_name(e, crate::word_as(item))
+            );
             e.call(
                 FORMAT_TEXT,
                 &args![buffer, 0x80u32, NAME_COUNT_FORMAT, name, count],
@@ -2677,7 +2707,11 @@ pub fn barter_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         let value_trait = e.global::<u32>(VALUE_TRAIT);
         set_string(e, tile, value_trait, buffer);
     });
-    let name = e.call(ITEM_FULL_NAME, &args![item]).u32();
+    let name = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e2d0,
+        crate::forms::operations::item_change_get_full_name(e, crate::word_as(item))
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0070_7e10,

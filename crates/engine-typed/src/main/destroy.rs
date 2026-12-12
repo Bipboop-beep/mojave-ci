@@ -1,6 +1,6 @@
 //! Scalar deleting destructors.
 use crate::draw_f::memory::{release_after_destruction, Storage};
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{entry, AbiFn, Engine, Ptr};
 
 // Typed from 00802b50
 pub fn ni_t_map_debug_text_page_scalar_deleting_destructor(
@@ -8,7 +8,11 @@ pub fn ni_t_map_debug_text_page_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0080_2bf0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0080_2bf0,
+        crate::main_unit::operations::debugtextmanager_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -28,7 +32,11 @@ pub fn ni_t_map_base_debug_text_page_scalar_deleting_destructor(
 
 // Typed from 0082eeb0
 pub fn falloutaudio_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0082_ef50, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0082_ef50,
+        crate::main_unit::operations::falloutaudio_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -74,7 +82,11 @@ pub fn scalar_deleting_destructor_70(e: &mut Engine, this: Ptr, flags: u32) -> P
 
 // Typed from 0083b610
 pub fn ni_t_pointer_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0083_b6b0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0083_b6b0,
+        crate::main_unit::operations::impactmixer_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -94,7 +106,14 @@ pub fn bgs_reconstruct_forms_in_all_files_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_34d0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_34d0,
+        crate::main_unit::operations::bgs_reconstruct_forms_in_all_files_map_destructor(
+            e,
+            crate::word_as(this)
+        )
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

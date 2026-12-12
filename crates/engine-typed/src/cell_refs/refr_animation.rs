@@ -70,18 +70,15 @@ const FORM_TYPE_LIGHT: u8 = 0x28;
 const FORM_TYPE_NPC: u8 = 0x2a;
 const FORM_TYPE_CREATURE: u8 = 0x2b;
 const ACTOR_BASE_DATA: u32 = 0x30;
-const PERSIST_TEST_16: u32 = 0x004f_ede0;
 const PERSIST_TEST_1C_REFERENCE: u32 = 0x0056_8e50;
 const PERSIST_TEST_ACTOR: u32 = 0x0055_e200;
 /// `GetRefPersists`' tests: the data handler's two (`004516b0`, `004226e0`) and the file's
 /// (`00471c20`), and the globals they are asked of.
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 const SAVE_GAME_POINTER: u32 = 0x011d_e45c;
-const FILE_TEST: u32 = 0x0047_1c20;
 /// `SetRefPersists`' calls by address: the world space's add and remove (the world from the cell's
 /// `GetWorldSpace`, `0054ddd0`, after its persistent flag, `005516c0`, both this family's); the
 /// reference's slots 0x48 and 0xc8 (each with 1).
-const LIST_ADD: u32 = 0x0058_7ff0;
 const SLOT_SET_CHANGED: u32 = 0x48;
 const SLOT_C8: u32 = 0xc8;
 /// The map `00565670` removes a key from (`00405430`), a global object.
@@ -134,7 +131,6 @@ const BACKSLASH: u32 = 0x5c;
 const TYPE_NAME_TABLE: u32 = 0x0118_7004;
 const TYPE_NAME_STRIDE: u32 = 12;
 /// The skeleton of an actor (`008a1760`), the light test and set (`004c0bf0`, `005726e0`).
-const LIGHT_TEST: u32 = 0x004c_0bf0;
 /// The character path: the biped's part removal, the 3D's reset, the animation's load of the KF
 /// list, the base form's value and animation set (+0xc4) with its KF test, its package (`00717e50`)
 /// and the special animations, the creature's 3D.
@@ -161,7 +157,6 @@ const CHANGE_FLAG_OPEN: u32 = 0x80_0000;
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
 const NAME_IDLE_A: u32 = 0x0119_77d8;
 const NAME_IDLE_B: u32 = 0x0119_7820;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const MANAGER_FIND_SEQUENCE: u32 = 0x0047_a520;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const SEQUENCE_NOT_LOOPING: u32 = 0x0059_bb30;
@@ -325,7 +320,9 @@ pub fn must_ref_persist(e: &mut Engine, this: u32) -> bool {
     }
     match form_type(e, base) {
         FORM_TYPE_04 | FORM_TYPE_23 => true,
-        FORM_TYPE_16 => e.call(PERSIST_TEST_16, &args![base, 0u32]).bool(),
+        FORM_TYPE_16 => {
+            typed_call!(crate::forms::FAMILY, 0x004f_ede0, crate::forms::operations::bgs_talking_activator_is_radio_station(e, crate::word_as(base)); words base, 0u32)
+        }
         FORM_TYPE_1C => {
             typed_call!(
                 crate::forms::FAMILY,
@@ -371,7 +368,11 @@ pub fn get_ref_persists(e: &mut Engine, this: u32) -> bool {
                     0x0042_26e0,
                     extra_data::followers::clearing_data(e, handler)
                 ) == 0
-                    && !e.call(FILE_TEST, &args![file]).bool()
+                    && !typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_1c20,
+                        crate::forms::operations::tes_file_get_master(e, crate::word_as(file))
+                    )
                 {
                     return true;
                 }
@@ -423,7 +424,15 @@ pub fn set_ref_persists(e: &mut Engine, this: u32, persists: u8) {
                 0x0054_ddd0,
                 super::cell_members::world_space(e, cell)
             );
-            e.call(LIST_ADD, &args![world, this]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0058_7ff0,
+                crate::cell_refs::operations::tes_world_space_add_persistent_ref(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(this)
+                )
+            );
         }
     } else if cell != 0
         && typed_call!(
@@ -614,7 +623,14 @@ pub fn init_animation(e: &mut Engine, this: u32) {
         kind => {
             if kind == FORM_TYPE_LIGHT {
                 let light = e.mem.u32(this.wrapping_add(BASE_FORM));
-                if e.call(LIGHT_TEST, &args![light]).bool() {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x004c_0bf0,
+                    crate::forms::operations::inventorychanges_test_in_order(
+                        e,
+                        crate::word_as(light)
+                    )
+                ) {
                     typed_call!(
                         crate::refr_3d::FAMILY,
                         0x0057_26e0,
@@ -820,7 +836,11 @@ fn find_sequence(e: &mut Engine, manager: u32, name_global: u32) -> u32 {
         )
         .addr();
         let sequence = e.call(MANAGER_FIND_SEQUENCE, &args![manager, handle]).u32();
-        e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed))
+        );
         sequence
     })
 }

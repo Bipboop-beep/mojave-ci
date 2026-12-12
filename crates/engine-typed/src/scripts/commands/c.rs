@@ -62,7 +62,6 @@ const CHAR_CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CHECK_FOR_QUEST_TARGET_UPDATE: u32 = 0x0095_2c30;
 /// `PlayerCharacter::RequestPositionPlayer` (Xbox PDB), `thiscall`
 /// (`request`).
-const REQUEST_POSITION_PLAYER: u32 = 0x0093_be30;
 /// The error report of the unit (`005b5e40`, `cdecl`,
 /// format first).
 const SCRIPT_ERROR: u32 = 0x005b_5e40;
@@ -87,16 +86,13 @@ const GET_LOCK: u32 = 0x0056_9160;
 /// `TESObjectREFR::AddLock` (Xbox PDB), `thiscall`.
 const ADD_LOCK: u32 = 0x0056_90a0;
 /// `TESObjectREFR::AddLockChange` (Xbox PDB), `thiscall`.
-const ADD_LOCK_CHANGE: u32 = 0x0057_89b0;
 /// `thiscall` on a reference (unnamed, the unit): the door
 /// teleport data, or 0.
 const GET_DOOR_TELEPORT_DATA: u32 = 0x0056_8e50;
 /// `DoorTeleportData::SetConnectedCellsPublic` (Xbox PDB), `thiscall`
 /// (`reference, public`).
-const SET_CONNECTED_CELLS_PUBLIC: u32 = 0x0043_a210;
 /// `thiscall` (unnamed, the unit) on the terminal form (`reference,
 /// level`).
-const TERMINAL_SET_LEVEL: u32 = 0x0050_1a80;
 /// `BGSTerminal::LockOut` (Xbox PDB), `cdecl` (`reference, 0`).
 const TERMINAL_LOCK_OUT: u32 = 0x0050_1930;
 /// `thiscall` on a reference (unnamed, the unit): its full name.
@@ -460,7 +456,16 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
         {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
             let clamped = (level as i32).clamp(0, 5) as u32;
-            e.call(TERMINAL_SET_LEVEL, &args![form, this, clamped]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_1a80,
+                crate::forms::operations::bgsterminal_invoke_extra_data(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(this),
+                    crate::word_as(clamped)
+                )
+            );
             typed_call!(
                 crate::forms::FAMILY,
                 0x0050_18b0,
@@ -480,11 +485,15 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0043_0a90,
             crate::extra_data::objects::lock_set_locked(e, crate::word_as(lock), true)
         );
-        e.call(ADD_LOCK_CHANGE, &args![this]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_89b0,
+            crate::cell_refs::operations::tes_object_refr_add_lock_change(e, crate::word_as(this))
+        );
         if (connected as i32) > 0 {
             let teleport = e.call(GET_DOOR_TELEPORT_DATA, &args![this]).u32();
             if teleport != 0 {
-                e.call(SET_CONNECTED_CELLS_PUBLIC, &args![teleport, this, 0u32]);
+                typed_call!(crate::cell_refs::FAMILY, 0x0043_a210, crate::cell_refs::operations::door_teleport_data_set_connected_cells_public(e, crate::word_as(teleport), crate::word_as(this), 0u8); words teleport, this, 0u32);
             }
         }
         e.vcall(this, 0xc8, &args![1u32]);
@@ -512,11 +521,15 @@ pub fn script_unlock_function(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0043_0a90,
             crate::extra_data::objects::lock_set_locked(e, crate::word_as(lock), false)
         );
-        e.call(ADD_LOCK_CHANGE, &args![this]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_89b0,
+            crate::cell_refs::operations::tes_object_refr_add_lock_change(e, crate::word_as(this))
+        );
         if (connected as i32) > 0 {
             let teleport = e.call(GET_DOOR_TELEPORT_DATA, &args![this]).u32();
             if teleport != 0 {
-                e.call(SET_CONNECTED_CELLS_PUBLIC, &args![teleport, this, 1u32]);
+                typed_call!(crate::cell_refs::FAMILY, 0x0043_a210, crate::cell_refs::operations::door_teleport_data_set_connected_cells_public(e, crate::word_as(teleport), crate::word_as(this), 1u8); words teleport, this, 1u32);
             }
         }
         e.vcall(this, 0xc8, &args![1u32]);
@@ -1073,7 +1086,15 @@ pub fn script_move_to_function_base(
             e.mem.set_u32(request + 4, cell);
         }
         e.mem.set_u32(request + 0x2c, target);
-        e.call(REQUEST_POSITION_PLAYER, &args![player, request]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0093_be30,
+            crate::ai::operations::player_character_request_position_player(
+                e,
+                crate::word_as(player),
+                crate::word_as(request)
+            )
+        );
         typed_call!(
             crate::interface::FAMILY,
             0x0070_3da0,

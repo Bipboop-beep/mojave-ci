@@ -111,7 +111,11 @@ pub fn frame_begin(e: &mut Engine, _this: Ptr) {
                 crate::geometry::nimain_lifecycle::flush_interface_object(e)
             );
         }
-        e.call(0x0071_4960, &args![3u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_4960,
+            crate::interface::operations::interfacemanager_query_worker_object(e, 3u32)
+        );
     }
 }
 
@@ -529,7 +533,12 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
             )
         });
         let held_set = typed_call!(FAMILY, 0x0087_1260, pass::held_7810_set(e));
-        if (held_set || e.call(0x005b_ac20, &args![]).bool())
+        if (held_set
+            || typed_call!(
+                crate::scripts::FAMILY,
+                0x005b_ac20,
+                crate::scripts::operations::ni_pointer_read_global(e)
+            ))
             && !e.call(0x0070_5a00, &args![]).bool()
         {
             timed(Column::InterfaceEnd, || {

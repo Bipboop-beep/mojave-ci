@@ -860,7 +860,7 @@ pub fn model_init_model(
     let root = ni_pointer_get(e, object_3d);
     let property: Ptr = e.call(GET_PROPERTY, &args![root, property_type]).ptr();
     if !property.is_null() {
-        let shared = fn_0043b2a0(e);
+        let shared: Ptr = e.call(0x0043_b2a0, &[]).ptr();
         if e.call(0x0043_b260, &engine_core::args![property, shared])
             .bool()
         {
@@ -874,7 +874,7 @@ pub fn model_init_model(
     let root = ni_pointer_get(e, object_3d);
     let property: Ptr = e.call(GET_PROPERTY, &args![root, property_type]).ptr();
     if !property.is_null() {
-        let shared = fn_0043b250(e);
+        let shared: Ptr = e.call(0x0043_b250, &[]).ptr();
         if e.call(0x0043_b260, &engine_core::args![property, shared])
             .bool()
         {
@@ -1245,7 +1245,7 @@ pub fn fn_0043b7e0(e: &mut Engine, this: Ptr<KFModel>, name: u32) {
                         .call(FIXED_STRING_CONSTRUCT, &args![temporary, buffer])
                         .ptr();
                     let sequence = ni_pointer_get(e, sequence_slot);
-                    fn_0043b9f0(e, sequence, prefix);
+                    e.call(0x0043_b9f0, &engine_core::args![sequence, prefix]);
                     e.call(FIXED_STRING_DESTRUCT, &args![temporary]);
                 });
             });
@@ -1269,7 +1269,7 @@ pub fn fn_0043b7e0(e: &mut Engine, this: Ptr<KFModel>, name: u32) {
             .call(FIXED_STRING_CONSTRUCT, &args![temporary, name])
             .ptr();
         let sequence = ni_pointer_get(e, sequence_slot);
-        fn_0043b9f0(e, sequence, full_name);
+        e.call(0x0043_b9f0, &engine_core::args![sequence, full_name]);
         e.call(FIXED_STRING_DESTRUCT, &args![temporary]);
     });
 }
@@ -1596,12 +1596,12 @@ pub fn queued_texture_queue_me(e: &mut Engine, this: Ptr<QueuedTexture>) {
         let added = e
             .call(FILE_MAP_ADD_QUEUED_TEXTURE, &args![owner, file_entry, this])
             .u8();
-        fn_0043c100(e, this, added);
+        e.call(0x0043_c100, &engine_core::args![this, added]);
     }
     // 0043c093: ECX is the model loader (`011c3b3c`).
     let loader = e.global::<u32>(FILE_MAP_OWNER);
     if fn_0043c130(e, Ptr::new(loader)) != 0 {
-        fn_0043c0d0(e, this, 1);
+        e.call(0x0043_c0d0, &engine_core::args![this, 1u8]);
     }
     let queue = e.global::<u32>(TASK_QUEUE);
     e.vcall(queue, 0x48, &args![this]);
@@ -1663,7 +1663,7 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
     let slot = texture_pointer(this);
     if queued_file_entry(e, this) != 0 {
         let file_entry = queued_file_entry(e, this);
-        bs_texture_palette_get_texture(e, file_entry, slot);
+        e.call(0x0043_c4c0, &engine_core::args![file_entry, slot]);
     } else if queued_file_name(e, this) != 0 {
         let name = queued_file_name(e, this);
         e.call(TEXTURE_PALETTE_GET_TEXTURE_BY_NAME, &args![name, slot]);
@@ -1852,7 +1852,7 @@ pub fn queued_texture_finish(e: &mut Engine, this: Ptr<QueuedTexture>) {
 /// is in the map of queued textures (flag bit 4) is removed from it.
 pub(crate) fn leave_texture_map(e: &mut Engine, this: Ptr<QueuedTexture>) {
     if queued_file_entry(e, this) != 0 && e.call(0x0043_c630, &engine_core::args![this]).bool() {
-        fn_0043c100(e, this, 0);
+        e.call(0x0043_c100, &engine_core::args![this, 0u8]);
         let file_entry = queued_file_entry(e, this);
         let owner = e.global::<u32>(FILE_MAP_OWNER);
         e.call(FILE_MAP_REMOVE_QUEUED_TEXTURE, &args![owner, file_entry]);
@@ -2144,7 +2144,7 @@ pub fn queued_model_queue_me_ov2(e: &mut Engine, this: Ptr<QueuedModel>, block: 
             }
         }
     }
-    fn_0043ccc0(e, this, 1);
+    e.call(0x0043_ccc0, &engine_core::args![this, 1u8]);
     e.vcall(this.addr(), 0x28, &args![]);
 }
 
@@ -2215,7 +2215,7 @@ pub(crate) fn queued_model_run_in_context(e: &mut Engine, this: Ptr<QueuedModel>
     let owner = e.global::<u32>(FILE_MAP_OWNER);
     e.call(MODEL_LOADER_FIND_MODEL, &args![owner, name, slot]);
     if !ni_pointer_get(e, slot).is_null() {
-        fn_0043cf60(e, this, 1);
+        e.call(0x0043_cf60, &engine_core::args![this, 1u8]);
         return;
     }
 
@@ -2238,7 +2238,18 @@ pub(crate) fn queued_model_run_in_context(e: &mut Engine, this: Ptr<QueuedModel>
                 let force = e.call(0x0043_cfb0, &engine_core::args![this]).bool();
                 let prepare = e.call(0x0043_cf40, &engine_core::args![this]).bool();
                 let name = model_file_name(e, this);
-                model = model_model(e, Ptr::new(block), name, stream, prepare as u8, force as u8)
+                model = e
+                    .call(
+                        0x0043_aaf0,
+                        &engine_core::args![
+                            Ptr::<()>::new(block),
+                            name,
+                            stream,
+                            prepare as u8,
+                            force as u8
+                        ],
+                    )
+                    .ptr::<()>()
                     .addr();
             }
             e.call(MODEL_POINTER_ASSIGN, &args![slot, model]);
@@ -2248,7 +2259,7 @@ pub(crate) fn queued_model_run_in_context(e: &mut Engine, this: Ptr<QueuedModel>
             e.call(LOG, &args![MODEL_ERROR_MESSAGE, verb, name]);
         }
         e.set_global(LOADING_FILE_NAME, 0u32);
-        bs_stream_destructor(e, stream.cast());
+        e.call(0x0043_d090, &engine_core::args![stream.cast::<()>()]);
     });
 }
 
@@ -3500,7 +3511,7 @@ pub(crate) fn queued_kf_run_in_context(e: &mut Engine, this: Ptr<QueuedKF>) {
             let name = kf_file_name(e, this);
             e.call(LOG, &args![MODEL_ERROR_MESSAGE, verb, name]);
         }
-        bs_stream_destructor(e, stream.cast());
+        e.call(0x0043_d090, &engine_core::args![stream.cast::<()>()]);
     });
 }
 
@@ -4504,7 +4515,7 @@ pub fn queued_helmet_queue_me(e: &mut Engine, this: Ptr<QueuedHelmet>) {
             );
         }
     }
-    fn_0043f1f0(e, this, 1);
+    e.call(0x0043_f1f0, &engine_core::args![this, 1u8]);
     e.vcall(this.addr(), 0x28, &args![]);
 }
 
@@ -4723,7 +4734,10 @@ pub(crate) fn helmet_clone_has_marked_child(e: &mut Engine, clone_slot: Ptr) -> 
         let child = fn_0043b4a0(e, clone, child_index);
         if !child.is_null()
             && e.vcall(child.addr(), 0x18, &args![]).u32() != 0
-            && !fn_0043fad0(e, child).is_null()
+            && !e
+                .call(0x0043_fad0, &engine_core::args![child])
+                .ptr::<()>()
+                .is_null()
         {
             return true;
         }

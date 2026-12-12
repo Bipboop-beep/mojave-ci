@@ -65,7 +65,6 @@ const GAME_PLAYER_TEST: u32 = 0x0063_ef00;
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 /// Creates a reference and sets its object and persistence.
 const REFERENCE_CREATE: u32 = 0x0056_4480;
-const REFERENCE_SET_OBJECT: u32 = 0x0057_5690;
 /// The reference type to create for a bound object of form type 0x33.
 const BOUND_OBJECT_REFERENCE_TYPE: u32 = 0x004f_e1d0;
 const EXPLOSION_CONSTRUCT: u32 = 0x009a_bf30;
@@ -1560,7 +1559,15 @@ pub fn bgs_save_load_initial_data_create_reference(
                     .call(REFERENCE_CREATE, &args![u32::from(type_byte), 1u32])
                     .u32();
             }
-            e.call(REFERENCE_SET_OBJECT, &args![created, bound]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5690,
+                crate::cell_refs::operations::tes_object_refr_set_object_reference(
+                    e,
+                    crate::word_as(created),
+                    crate::word_as(bound)
+                )
+            );
             e.vcall(created, 0x128, &args![form_id, 1u32]);
             reference = created;
         } else {

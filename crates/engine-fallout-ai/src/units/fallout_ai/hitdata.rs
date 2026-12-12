@@ -1280,12 +1280,12 @@ pub fn fn_009b4fe0(e: &mut Engine, command: Ptr) -> f32 {
     }
     e.with_stack(0x70, |e, frame| {
         let hit: Ptr<HitData> = Ptr::new(frame.addr());
-        hit_data_constructor(e, hit);
+        e.call(0x009b_4d90, &engine_core::args![hit]);
         set_flag(e, hit, 0x800, 1);
         set_flag(e, hit, 0x1000, 1);
         let saved = e.mem.u8(command.addr() + 4);
         e.mem.set_u8(command.addr() + 4, 1);
-        hit_data_initialize_hit_data(e, hit, command);
+        e.call(0x009b_5050, &engine_core::args![hit, command]);
         e.mem.set_u8(command.addr() + 4, saved);
         f32::from_bits(x87_quiet_bits(e.get(hit, HitData::fHealthDamage)))
     })
@@ -1917,7 +1917,7 @@ fn limb_ray(e: &mut Engine, hit: Ptr<HitData>, parts: u32, ebp: u32) -> Option<u
     e.call(0x0045_bb20, &args![eye_vector, ebp - 0x84, length]);
     let length = x87_quiet_bits(e.mem.u32(LIMB_RAY_LENGTH));
     let mut found = false;
-    fn_009b7870(e, random);
+    e.call(0x009b_7870, &engine_core::args![random]);
     let aggressor = e.get(hit, HitData::pAggressor);
     let caster = e.call(0x008d_6f30, &args![aggressor]).u32();
     if caster != 0 {
@@ -1993,7 +1993,7 @@ fn limb_ray(e: &mut Engine, hit: Ptr<HitData>, parts: u32, ebp: u32) -> Option<u
     } else {
         None
     };
-    fn_009b78e0(e, random);
+    e.call(0x009b_78e0, &engine_core::args![random]);
     picked
 }
 

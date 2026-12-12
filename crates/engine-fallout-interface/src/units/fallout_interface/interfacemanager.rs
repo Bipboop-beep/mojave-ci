@@ -1634,7 +1634,7 @@ pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
     }
     e.set(this, InterfaceManager::pTargetReticle, 0);
     fn_0070ad30(e);
-    fn_0070acb0(e);
+    e.call(0x0070_acb0, &[]);
     e.call(DEBUG_TEXT_SHUTDOWN, &args![]);
     e.call(FONT_MANAGER_SHUTDOWN, &args![]);
     for member in [base + 0x4, base + 0x8] {
@@ -5697,7 +5697,7 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
             if !e.call(MENU_MODE_IS_NOT_ONE, &args![this]).bool()
                 && !e.call(IS_IN_GAME_LOADING_MENU_OPEN, &args![]).bool()
             {
-                fn_00713c70(e, this);
+                e.call(0x0071_3c70, &engine_core::args![this]);
             }
             if e.call(MENU_PREDICATE_007079F0, &args![this]).bool()
                 && !e.call(IS_IN_GAME_LOADING_MENU_OPEN, &args![]).bool()
@@ -6222,7 +6222,7 @@ fn render_menus_in(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     if e.call(0x0071_4a00, &[]).bool() {
                         e.call(WORKER_FLUSH, &args![]);
                     }
-                    fn_00714960(e, 0xffff_ffff);
+                    e.call(0x0071_4960, &engine_core::args![0xffff_ffffu32]);
                 }
                 let topmost = setting_flag(e, SETTING_HOLDER_011DB2CC)
                     && (e.get(this, InterfaceManager::field_4bc) == 2
@@ -6234,7 +6234,7 @@ fn render_menus_in(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     reset_render_pass(e);
                 }
                 if e.call(WORKER_GET, &args![]).u32() != 0 {
-                    fn_00714900(e);
+                    e.call(0x0071_4900, &[]);
                 }
                 e.call(NI_POINTER_DESTROY, &args![holder]);
             });

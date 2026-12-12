@@ -135,7 +135,11 @@ pub fn reset_contacts(e: &mut Engine, this: Ptr, source: u32, list: u32) {
                 )
             );
             let body = e.mem.u32(contact + 0x48);
-            let owner = e.call(0x004b_59f0, &args![body]).u32();
+            let owner = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_59f0,
+                crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(body))
+            );
             let body = e.mem.u32(contact + 0x48);
             let word = typed_call!(
                 crate::dispatch::FAMILY,
@@ -203,7 +207,12 @@ pub fn contact_hit(e: &mut Engine, arrow: u32, body: u32, point: u32, normal: u3
             &args![reference, 0u32, 0x0118_41ccu32, 0x0118_46d4u32, 0u32],
         )
         .u32();
-    if e.call(0x004b_5950, &args![body]).u32() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5950,
+        crate::forms::operations::globalfunc_query_limit(e, crate::word_as(body))
+    ) != 0
+    {
         if actor == 0 || e.vcall(actor, 0x22c, &args![0u32]).bool() {
             return;
         }
@@ -311,8 +320,16 @@ pub fn contact_hit(e: &mut Engine, arrow: u32, body: u32, point: u32, normal: u3
             return;
         }
         if actor == 0 {
-            let owner = e.call(0x004b_59f0, &args![body]).u32();
-            let object = e.call(0x004b_5a80, &args![owner]).u32();
+            let owner = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_59f0,
+                crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(body))
+            );
+            let object = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_5a80,
+                crate::forms::operations::globalfunc_query_3(e, crate::word_as(owner))
+            );
             typed_call!(
                 super::FAMILY,
                 0x008c_c730,

@@ -214,7 +214,6 @@ const ROOT_SET: u32 = 0x0066_b0d0;
 const COLOUR: u32 = 0x0041_4430;
 const CREATE_SPHERE: u32 = 0x00c5_6680;
 const SET_TRANSLATE: u32 = 0x0044_0460;
-const PROPERTY_CTOR: u32 = 0x0043_91c0;
 const ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NO_LIGHTING: u32 = 0x004b_6e90;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -1779,7 +1778,12 @@ fn draw_pov(e: &mut Engine, ebp: u32, lists: u32, list: u32, index: u32) {
         crate::crt::ni_file::allocate(e, 0x1cu32)
     );
     let property = if block != 0 {
-        e.call(PROPERTY_CTOR, &args![block]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_91c0,
+            crate::cell_refs::operations::ni_alpha_property_construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };

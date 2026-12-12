@@ -365,7 +365,7 @@ pub fn fac_tidy(e: &mut Engine) {
             }
             let next = e.mem.u32(node);
             e.mem.set_u32(FACET_LIST_0126FB94, next);
-            fac_node_scalar_deleting_dtor(e, Ptr::new(node), 1);
+            e.call(0x00ec_3466, &engine_core::args![Ptr::<()>::new(node), 1u32]);
         }
         e.call(0x00ec_330b, &engine_core::args![lock]);
     });

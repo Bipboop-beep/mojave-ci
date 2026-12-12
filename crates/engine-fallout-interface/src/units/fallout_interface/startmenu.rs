@@ -1235,7 +1235,7 @@ fn start_menu_create_inner_body(
     }
 
     if menu_flag(e, this.cast(), 4) {
-        fn_007d0680(e);
+        e.call(0x007d_0680, &[]);
     }
     if e.call(XUI_IS_UP, &args![]).bool() {
         e.call(CLOSE_PAUSE_HELPER, &args![0u32]);
@@ -1883,7 +1883,7 @@ pub fn start_menu_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile
         }
     } else if code == 1 {
         e.call(HIDE_OPTIONS_CONTAINER, &args![this]);
-        start_menu_choose_settings(e);
+        e.call(0x007d_0700, &[]);
     } else if code == 0 && !menu_flag(e, this.cast(), 0x10_0000) {
         e.call(HIDE_OPTIONS_CONTAINER, &args![this]);
         let pending = start_menu_global(e);
@@ -3754,7 +3754,7 @@ pub fn start_menu_choose_back(e: &mut Engine) {
     if hide_options {
         let menu = start_menu_global(e);
         e.call(HIDE_OPTIONS_CONTAINER, &args![menu]);
-        start_menu_choose_settings(e);
+        e.call(0x007d_0700, &[]);
         return;
     }
     match back_stage(e) {
@@ -3869,8 +3869,8 @@ pub fn fn_007d1260(e: &mut Engine, option: Ptr) {
         let value = e.mem.u32(option.addr() + 0x14);
         e.mem.set_u32(slot, value);
         let value = e.mem.u32(slot);
-        let object = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
-        fn_007d12d0(e, object, value);
+        let object: Ptr = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
+        e.call(0x007d_12d0, &engine_core::args![object, value]);
     } else {
         let object: Ptr = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
         let value = e.call(0x007d_1340, &engine_core::args![object]).u32();

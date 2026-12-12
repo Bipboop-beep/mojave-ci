@@ -1522,7 +1522,7 @@ pub fn changes_map_scalar_deleting_destructor(
     this: Ptr<ChangesMap>,
     flags: u32,
 ) -> Ptr<ChangesMap> {
-    fn_00854f00(e, this);
+    e.call(0x0085_4f00, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1617,7 +1617,7 @@ pub fn fn_00855150(e: &mut Engine, this: Ptr<ChangesMap>, form: Ptr, flags: u32)
     if singleton_unavailable(e) {
         return false;
     }
-    let change_data = fn_00855130(e, this, form);
+    let change_data = e.call(0x0085_5130, &engine_core::args![this, form]).ptr();
     if change_data.is_null() {
         return false;
     }
@@ -3093,7 +3093,10 @@ pub(crate) fn save_sized_block(
         }
         let buffer = tes_save_load_game_create_buffer(e, game, size as u32);
         fill(e);
-        tes_save_load_game_write_file(e, game, file, buffer, size as u32);
+        e.call(
+            0x0085_86a0,
+            &engine_core::args![game, file, buffer, size as u32],
+        );
         fn_00858700(e, game, buffer);
     }
 }
@@ -3194,7 +3197,10 @@ pub fn tes_save_load_game_save_globals(e: &mut Engine, this: Ptr<TESSaveLoadGame
     let buffer = tes_save_load_game_create_buffer(e, this, size as u32);
     let cell = e.mem.alloc(8);
     e.mem.set_u16(cell, count);
-    fn_008579b0(e, this, Ptr::new(cell), 2);
+    e.call(
+        0x0085_79b0,
+        &engine_core::args![this, Ptr::<()>::new(cell), 2u32],
+    );
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let variable = e.mem.u32(slot);
@@ -3204,12 +3210,18 @@ pub fn tes_save_load_game_save_globals(e: &mut Engine, this: Ptr<TESSaveLoadGame
             e.mem.set_u32(cell, id);
             tes_save_load_game_save_numeric_id(e, this, Ptr::new(cell), 4);
             e.mem.set_f32(cell + 4, value);
-            fn_008579b0(e, this, Ptr::new(cell + 4), 4);
+            e.call(
+                0x0085_79b0,
+                &engine_core::args![this, Ptr::<()>::new(cell + 4), 4u32],
+            );
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     e.mem.free(cell);
-    tes_save_load_game_write_file(e, this, file, buffer, size as u32);
+    e.call(
+        0x0085_86a0,
+        &engine_core::args![this, file, buffer, size as u32],
+    );
     fn_00858700(e, this, buffer);
     let stats = e.get(this, TESSaveLoadGame::m_pSaveLoadStats);
     if !stats.is_null() {
@@ -3231,7 +3243,7 @@ pub fn tes_save_load_game_save_final_data(e: &mut Engine, this: Ptr<TESSaveLoadG
         }
         let buffer = tes_save_load_game_create_buffer(e, this, size);
         e.call(TEMP_EFFECTS_SAVE, &args![PROCESS_LISTS]);
-        tes_save_load_game_write_file(e, this, file, buffer, size);
+        e.call(0x0085_86a0, &engine_core::args![this, file, buffer, size]);
         fn_00858700(e, this, buffer);
     }
 }
@@ -3317,7 +3329,9 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
         return false;
     }
     let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-    let change_data = fn_00855130(e, changes, form);
+    let change_data: Ptr = e
+        .call(0x0085_5130, &engine_core::args![changes, form])
+        .ptr();
     if change_data.is_null() {
         return false;
     }
@@ -3329,7 +3343,10 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
     e.set(this, TESSaveLoadGame::m_pBuffer, Ptr::new(buffer));
     let frame = e.mem.alloc(FRAME);
     let game = game_singleton(e);
-    fn_008579e0(e, game, Ptr::new(frame + SOURCE), 4);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![game, Ptr::<()>::new(frame + SOURCE), 4u32],
+    );
     let saved_type = e.mem.u8(frame + SOURCE + 2);
     let form_type = e.call(FORM_TYPE, &args![form]).u32();
     if form_type != saved_type as u32 {
@@ -3347,7 +3364,7 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
             ],
         );
         let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-        fn_008551f0(e, changes, form, 1);
+        e.call(0x0085_51f0, &engine_core::args![changes, form, 1u8]);
         e.set(this, TESSaveLoadGame::m_pBuffer, Ptr::NULL);
         e.call(SECTION_LEAVE, &args![LOAD_SECTION]);
         e.mem.free(frame);
@@ -3887,7 +3904,7 @@ pub fn fn_00859690(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cell: Ptr) -> boo
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let id = e.mem.u32(slot);
             if id != 0 {
-                fn_008598d0(e, this, id);
+                e.call(0x0085_98d0, &engine_core::args![this, id]);
                 result = true;
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -3916,7 +3933,7 @@ pub fn fn_00859690(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cell: Ptr) -> boo
             e.mem.set_u32(item_slot, item);
             if item != 0 && cell_x == e.mem.i32(item + 4) && cell_y == e.mem.i32(item + 8) {
                 let form_id = e.mem.u32(item);
-                fn_008598d0(e, this, form_id);
+                e.call(0x0085_98d0, &engine_core::args![this, form_id]);
                 result = true;
                 if previous != 0 {
                     e.call(LIST_REMOVE, &args![previous, item_slot]);
@@ -4223,7 +4240,7 @@ pub fn tes_save_load_game_delete_form(e: &mut Engine, this: Ptr<TESSaveLoadGame>
         e.call(LOG_ERROR, &args![MSG_DELETE_FORM_NOT_LOADING]);
     }
     let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-    fn_008551f0(e, changes, form, 1);
+    e.call(0x0085_51f0, &engine_core::args![changes, form, 1u8]);
     let cell = dynamic_cast(e, form.addr(), RTTI_FORM, RTTI_CELL);
     if e.call(FORM_IS_DELETED, &args![form]).bool() || cell != 0 {
         let handler: u32 = e.global(DATA_HANDLER);
@@ -4359,7 +4376,10 @@ pub fn tes_save_load_game_save_initial_data(
     e.mem.write(record.addr() + 0x10, &words);
     if flags & 6 != 0 {
         let game = game_singleton(e);
-        fn_008579b0(e, game, record.cast(), 0x1C);
+        e.call(
+            0x0085_79b0,
+            &engine_core::args![game, record.cast::<()>(), 0x1Cu32],
+        );
     }
     e.mem.free(record.addr());
 }
@@ -4402,7 +4422,10 @@ pub fn fn_0085ac30(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr, flags:
     let data = e.mem.alloc(0x1C);
     e.call(0x0085_72f0, &engine_core::args![Ptr::<()>::new(data)]);
     let singleton = game_singleton(e);
-    fn_008579e0(e, singleton, Ptr::new(data), 0x1C);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![singleton, Ptr::<()>::new(data), 0x1Cu32],
+    );
     let location_id = e.mem.u32(data);
     let location_id = e.call(RESOLVE_NUMERIC_ID, &args![this, location_id]).u32();
     e.mem.set_u32(data, location_id);
@@ -5129,7 +5152,10 @@ pub fn fn_0085ef80(e: &mut Engine, _this: Ptr, size: u16) -> Ptr {
 /// block (`fn_0085ef80`) and stores it in the pointer map under `key`.
 pub fn fn_0085efc0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, map: Ptr, key: u32, size: u16) {
     let block = fn_0085ef80(e, this.cast(), size);
-    fn_008579e0(e, this, block.byte_add(2), size as u32);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![this, block.byte_add(2), size as u32],
+    );
     e.call(MAP_SET_AT, &args![map, key, block]);
 }
 
@@ -5214,7 +5240,10 @@ pub fn fn_0085f150(
     e.set(this, TESSaveLoadGame::m_pBuffer, buffer);
     let skipped = e.mem.alloc(4);
     let singleton = game_singleton(e);
-    fn_008579e0(e, singleton, Ptr::new(skipped), 2);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![singleton, Ptr::<()>::new(skipped), 2u32],
+    );
     e.mem.free(skipped);
     if animation != 0 {
         e.call(ANIMATION_LOAD, &args![animation, reference]);
@@ -5287,7 +5316,10 @@ pub fn fn_0085f3d0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, reference: Ptr, b
     e.set(this, TESSaveLoadGame::m_pBuffer, buffer);
     let skipped = e.mem.alloc(4);
     let singleton = game_singleton(e);
-    fn_008579e0(e, singleton, Ptr::new(skipped), 2);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![singleton, Ptr::<()>::new(skipped), 2u32],
+    );
     e.mem.free(skipped);
     e.call(SET_LOADING_STATE, &args![reference, 0u32]);
     e.set(this, TESSaveLoadGame::m_pBuffer, saved);
@@ -5323,7 +5355,10 @@ pub fn fn_0085f450(e: &mut Engine, this: Ptr<TESSaveLoadGame>) {
                 e.set(this, TESSaveLoadGame::m_pBuffer, Ptr::new(block));
                 let skipped = e.mem.alloc(4);
                 let singleton = game_singleton(e);
-                fn_008579e0(e, singleton, Ptr::new(skipped), 2);
+                e.call(
+                    0x0085_79e0,
+                    &engine_core::args![singleton, Ptr::<()>::new(skipped), 2u32],
+                );
                 e.mem.free(skipped);
                 if e.vcall(process_object, PROCESS_SLOT_28C, &args![]).u32() != 0 {
                     e.call(LOAD_CHAR_CONTROLLER, &args![process_object, mobile]);
@@ -5391,7 +5426,10 @@ pub fn fn_0085f6c0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, reference: Ptr, b
     e.set(this, TESSaveLoadGame::m_pBuffer, buffer);
     let value = e.mem.alloc(4);
     let singleton = game_singleton(e);
-    fn_008579e0(e, singleton, Ptr::new(value), 2);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![singleton, Ptr::<()>::new(value), 2u32],
+    );
     let value_read = e.mem.u16(value) as u32;
     e.mem.free(value);
     e.call(REFERENCE_APPLY_HAVOK_BLOCK, &args![reference, value_read]);
@@ -5982,12 +6020,15 @@ pub fn tes_save_load_game_read_save_game_data_old(
 ) -> u32 {
     let scratch = e.mem.alloc(0x40);
     let buffer = tes_save_load_game_create_buffer(e, this, size);
-    fn_008586d0(e, this, file, buffer, size);
+    e.call(0x0085_86d0, &engine_core::args![this, file, buffer, size]);
     let singleton: Ptr<TESSaveLoadGame> = game_singleton(e);
     let version = |e: &mut Engine| e.call(CURRENT_VERSION, &args![singleton]).u8();
 
     if version(e) >= 0x38 {
-        fn_008579e0(e, this, Ptr::new(scratch), 4);
+        e.call(
+            0x0085_79e0,
+            &engine_core::args![this, Ptr::<()>::new(scratch), 4u32],
+        );
         if !value_out.is_null() {
             e.mem.set_u32(value_out.addr(), e.mem.u32(scratch));
         }
@@ -5995,26 +6036,41 @@ pub fn tes_save_load_game_read_save_game_data_old(
     if version(e) < 0x38 && !value_out.is_null() {
         e.mem.set_u32(value_out.addr(), 0);
     }
-    fn_008579e0(e, this, Ptr::new(scratch + 4), 1);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![this, Ptr::<()>::new(scratch + 4), 1u32],
+    );
     let name_length = e.mem.u8(scratch + 4) as u32;
     if !name_out.is_null() {
-        fn_008579e0(e, this, name_out, name_length);
+        e.call(
+            0x0085_79e0,
+            &engine_core::args![this, name_out, name_length],
+        );
     } else {
         e.call(0x0085_7bd0, &engine_core::args![this, name_length]);
     }
     e.mem.set_u16(scratch + 8, 0);
     if version(e) >= 0x34 {
-        fn_008579e0(e, this, Ptr::new(scratch + 8), 2);
+        e.call(
+            0x0085_79e0,
+            &engine_core::args![this, Ptr::<()>::new(scratch + 8), 2u32],
+        );
     }
     if !save_number_out.is_null() {
         e.mem
             .set_u16(save_number_out.addr(), e.mem.u16(scratch + 8));
     }
-    fn_008579e0(e, this, Ptr::new(scratch + 4), 1);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![this, Ptr::<()>::new(scratch + 4), 1u32],
+    );
     let location_length = e.mem.u8(scratch + 4) as u32;
     if !location_out.is_null() {
         if location_length != 0 {
-            fn_008579e0(e, this, location_out, location_length);
+            e.call(
+                0x0085_79e0,
+                &engine_core::args![this, location_out, location_length],
+            );
         } else {
             let text = e.call(PATH_OBJECT_GET, &args![DEFAULT_LOCATION_TEXT]).u32();
             e.call(STRING_COPY, &args![location_out, 300u32, text]);
@@ -6022,13 +6078,19 @@ pub fn tes_save_load_game_read_save_game_data_old(
     } else if location_length != 0 {
         e.call(0x0085_7bd0, &engine_core::args![this, location_length]);
     }
-    fn_008579e0(e, this, Ptr::new(scratch + 0xC), 4);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![this, Ptr::<()>::new(scratch + 0xC), 4u32],
+    );
     if !level_out.is_null() {
         e.mem.set_f32(level_out.addr(), e.mem.f32(scratch + 0xC));
     }
     e.mem.set_u32(scratch + 0x10, 0);
     if version(e) >= 0x1D {
-        fn_008579e0(e, this, Ptr::new(scratch + 0x10), 4);
+        e.call(
+            0x0085_79e0,
+            &engine_core::args![this, Ptr::<()>::new(scratch + 0x10), 4u32],
+        );
     }
     if !play_time_out.is_null() {
         e.mem
@@ -6038,7 +6100,10 @@ pub fn tes_save_load_game_read_save_game_data_old(
     let date = scratch + 0x14;
     e.call(MEMSET, &args![date, 0u32, 0x10u32]);
     if version(e) >= 0x38 {
-        fn_008579e0(e, this, Ptr::new(date), 0x10);
+        e.call(
+            0x0085_79e0,
+            &engine_core::args![this, Ptr::<()>::new(date), 0x10u32],
+        );
     }
     if version(e) < 0x38 {
         let out = e.mem.alloc(0x10);
@@ -6055,12 +6120,21 @@ pub fn tes_save_load_game_read_save_game_data_old(
         }
     }
     let mut texture = 0u32;
-    fn_008579e0(e, this, Ptr::new(scratch + 4), 4);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![this, Ptr::<()>::new(scratch + 4), 4u32],
+    );
     let screenshot_size = e.mem.u32(scratch + 4);
     if screenshot_size != 0 {
         if !height_out.is_null() {
-            fn_008579e0(e, this, Ptr::new(scratch + 0x24), 4);
-            fn_008579e0(e, this, Ptr::new(scratch + 0x28), 4);
+            e.call(
+                0x0085_79e0,
+                &engine_core::args![this, Ptr::<()>::new(scratch + 0x24), 4u32],
+            );
+            e.call(
+                0x0085_79e0,
+                &engine_core::args![this, Ptr::<()>::new(scratch + 0x28), 4u32],
+            );
             let first = e.mem.u32(scratch + 0x24);
             let second = e.mem.u32(scratch + 0x28);
             e.mem.set_u32(height_out.addr(), second);
@@ -6086,7 +6160,10 @@ pub fn tes_save_load_game_read_save_game_data_old(
             };
             let bytes = first.wrapping_mul(second).wrapping_mul(3);
             let pixels = e.call(IMAGE_PIXELS, &args![image, 0u32, 0u32]).u32();
-            fn_008579e0(e, this, Ptr::new(pixels), bytes);
+            e.call(
+                0x0085_79e0,
+                &engine_core::args![this, Ptr::<()>::new(pixels), bytes],
+            );
             let preferences = e.mem.alloc(12);
             e.call(FORMAT_PREFS_CONSTRUCT, &args![preferences]);
             e.mem.set_u32(preferences, 2);

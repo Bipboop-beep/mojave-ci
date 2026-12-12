@@ -663,7 +663,11 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
         distant_terrain::runs::held_at_10(e, Ptr::new(entry))
     );
     let mut list = e.call(0x007d_6bb0, &args![body]).u32();
-    let shape = e.call(0x0051_7630, &args![body]).u32();
+    let shape = typed_call!(
+        crate::forms::FAMILY,
+        0x0051_7630,
+        crate::forms::operations::query_object_proxy(e, crate::word_as(body))
+    );
     let in_world = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), shape);
         typed_call!(

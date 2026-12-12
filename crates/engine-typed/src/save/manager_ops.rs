@@ -132,7 +132,6 @@ const FILE_DESTRUCT: u32 = 0x00b0_0950;
 const COPY_DONE_CALLBACK: u32 = 0x0085_2740;
 const DEBUG_PRINT: u32 = 0x0084_cbd0;
 const COPY_GUARD_OBJECT: u32 = 0x011d_e308;
-const GUARD_SET: u32 = 0x004d_e2d0;
 const SETTING_PLAYER_NAME: u32 = 0x011d_3954;
 const SETTING_CELL_NAME: u32 = 0x011d_4f78;
 const SETTING_LEVEL_LABEL: u32 = 0x011d_3b2c;
@@ -993,7 +992,7 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
     e.call(0x00aa_4db0, &args![TIMER, 1.0f32, 1u32]);
     let player = e.global::<u32>(PLAYER);
     if player != 0 {
-        e.call(0x0093_e770, &args![player, 2u32, 1u32]);
+        typed_call!(crate::ai::FAMILY, 0x0093_e770, crate::ai::operations::playercharacter_update_game_timer(e, crate::word_as(player), crate::word_as(2u32), true); words player, 2u32, 1u32);
     }
     let world = e.global::<u32>(WORLD);
     typed_call!(
@@ -1103,15 +1102,27 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
             )
         );
     }
-    let start_menu = e.call(0x00a2_5920, &args![]).u32();
+    let start_menu = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_5920,
+        crate::dispatch::operations::initialize_globals_3(e)
+    );
     if start_menu != 0 {
-        let start_menu = e.call(0x00a2_5920, &args![]).u32();
+        let start_menu = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_5920,
+            crate::dispatch::operations::initialize_globals_3(e)
+        );
         typed_call!(
             crate::interface::FAMILY,
             0x007d_0bd0,
             crate::interface::fields::startmenu_write_u8_at_88(e, crate::word_as(start_menu), 1u8)
         );
-        let start_menu = e.call(0x00a2_5920, &args![]).u32();
+        let start_menu = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_5920,
+            crate::dispatch::operations::initialize_globals_3(e)
+        );
         typed_call!(
             crate::interface::FAMILY,
             0x007d_0bb0,
@@ -1126,7 +1137,11 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
     let fade_seconds = e.mem.f32(fade);
     let faders = e.global::<u32>(FADER_MANAGER);
     e.call(0x0070_0960, &args![faders, 1u32, fade_seconds, 1u32]);
-    e.call(0x0078_cfc0, &args![]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0078_cfc0,
+        crate::interface::operations::loading_menu_suspend_background_thread(e)
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_7d70,
@@ -1857,7 +1872,7 @@ pub fn bgssaveloadmanager_copy_save_games(e: &mut Engine, this: Ptr, _unused_1: 
         crate::game_update::readers::setting_byte(e, crate::word_as(COPY_GUARD_OBJECT))
     );
     let saved_byte = e.mem.u8(guard_data);
-    e.call(GUARD_SET, &args![COPY_GUARD_OBJECT, 0u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x004d_e2d0, crate::cell_refs::operations::renderer_query(e, crate::word_as(COPY_GUARD_OBJECT), 0u8); words COPY_GUARD_OBJECT, 0u32);
 
     e.with_stack(0x6a0, |e, block| {
         let walker = block.addr();
@@ -1930,7 +1945,7 @@ pub fn bgssaveloadmanager_copy_save_games(e: &mut Engine, this: Ptr, _unused_1: 
             }
             e.call(FILE_DESTRUCT, &args![file]);
         }
-        e.call(GUARD_SET, &args![COPY_GUARD_OBJECT, saved_byte as u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004d_e2d0, crate::cell_refs::operations::renderer_query(e, crate::word_as(COPY_GUARD_OBJECT), crate::word_as(saved_byte as u32)); words COPY_GUARD_OBJECT, saved_byte as u32);
         e.call(DIRECTORY_DESTRUCT, &args![walker]);
     });
 }

@@ -29,10 +29,8 @@ const MISSING_ITEM_LIST_FORMAT: u32 = 0x0102_4780;
 const MISSING_CREATED_ITEM_FORMAT: u32 = 0x0102_4728;
 
 /// `TESFile::GetTESChunk`, `NextChunk`, the chunk size and the chunk data readers.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
 /// `TESModel::LoadModelChunk`.
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
@@ -159,7 +157,15 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
 fn read_chunk_word(e: &mut Engine, file: Ptr) -> u32 {
     e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), 0);
-        e.call(GET_CHUNK_WORD, &args![file, word]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(word)
+            )
+        );
         e.mem.u32(word.addr())
     })
 }
@@ -184,7 +190,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     );
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, object, false));
     loop {
-        let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }

@@ -102,7 +102,6 @@ const ALCHEMY_9C: u32 = 0x9c;
 
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// An effect item's actor value (thiscall), [`NO_ACTOR_VALUE`] without one.
-const ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 /// `SpellDispelData`'s constructor (thiscall).
 /// Lists (thiscall): the removal of an item (its address), and the address `+4`.
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -114,7 +113,6 @@ const TYPE_IMAGE_SPACE_MODIFIER: u32 = 0x0118_62b8;
 /// The HUD message (cdecl: text, word, word, sound, seconds, byte), which an extender may replace.
 const SHOW_HUD_MESSAGE: u32 = 0x0070_52f0;
 /// Cdecl: the random number and the count of a misc stat.
-const COUNT_MISC_STAT: u32 = 0x004d_5c60;
 const MODIFIER_TRIGGER: u32 = 0x0052_99a0;
 const MODIFIER_TRIGGER_IF_NOT_ACTIVE: u32 = 0x0052_9ae0;
 
@@ -216,7 +214,12 @@ fn setting_has(e: &mut Engine, effect: u32, mask: u32) -> bool {
 
 fn actor_value_of(e: &mut Engine, effect: u32) -> u32 {
     let item = item_of(e, effect);
-    e.call(ITEM_ACTOR_VALUE, &args![item]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3ea0,
+        crate::magic::operations::effectitem_query_i_actor_value(e, crate::word_as(item))
+    ))
+    .u32()
 }
 
 /// An active effect's spell type (`+0x2c`).
@@ -1145,7 +1148,11 @@ fn addict(e: &mut Engine, this: Ptr<MagicTarget>, item: u32, actor: u32, monitor
     if !is_new {
         return false;
     }
-    e.call(COUNT_MISC_STAT, &args![STAT_ADDICTIONS]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_5c60,
+        crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(STAT_ADDICTIONS))
+    );
     let form = form_by_id(e, ADDICTED_MODIFIER_ID);
     let modifier = cast(e, form, TYPE_TES_FORM, TYPE_IMAGE_SPACE_MODIFIER);
     e.with_stack(TEXT_SIZE, |e, buffer| {

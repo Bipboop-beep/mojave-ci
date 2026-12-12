@@ -831,7 +831,12 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         let mark = e.mark_caller(Hook::RemoveAmmo, 0x008a_86b0);
         let should = e.call(SHOULD_USE_AMMO, &args![actor, weapon]).bool();
         drop(mark);
-        let uses_ammo = should || e.call(0x004c_0bf0, &args![weapon]).bool();
+        let uses_ammo = should
+            || typed_call!(
+                crate::forms::FAMILY,
+                0x004c_0bf0,
+                crate::forms::operations::inventorychanges_test_in_order(e, crate::word_as(weapon))
+            );
         let take_rounds = !uses_ammo
             || (e.call(CLIP_ROUNDS, &args![weapon, u32::from(flag)]).i32()) < count as i32;
         let count = if take_rounds {
@@ -869,7 +874,14 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
             }
             let group = anim_group(e, actor, group_id);
             if group_type(e, group) == group_id {
-                if e.call(0x0052_4b40, &args![weapon]).bool() {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_4b40,
+                    crate::forms::operations::tesobjectweap_address_of_data(
+                        e,
+                        crate::word_as(weapon)
+                    )
+                ) {
                     typed_call!(
                         crate::animation::FAMILY,
                         0x0049_94f0,

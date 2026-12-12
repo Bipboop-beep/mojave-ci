@@ -37,8 +37,6 @@ const SLOT_33C: u32 = 0x33c;
 /// The save/load singleton (pointer global) and its block write (`008579b0`) and read
 /// (`008579e0`), thiscall (address, size), `RET 8`.
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
-const SAVE_LOAD_READ: u32 = 0x0085_79e0;
 
 /// The target and caster actors of an effect, each 0 when the effect has none (`0059bb30`/
 /// `00822b40` and `0045cd60`/`00815410`, the getters called twice as the exe does).
@@ -269,7 +267,16 @@ pub fn turn_undead_save_game(e: &mut Engine, this: Ptr, word: u32) {
         )
     );
     let game = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(SAVE_LOAD_WRITE, &args![game, this.addr() + TURNED, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(game),
+            crate::word_as(this.addr() + TURNED),
+            1u32
+        )
+    );
 }
 
 // Typed from 0082b780
@@ -284,7 +291,16 @@ pub fn turn_undead_load_game(e: &mut Engine, this: Ptr, word: u32) {
         )
     );
     let game = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(SAVE_LOAD_READ, &args![game, this.addr() + TURNED, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(game),
+            crate::word_as(this.addr() + TURNED),
+            1u32
+        )
+    );
 }
 
 /// This module's functions, by exe address.

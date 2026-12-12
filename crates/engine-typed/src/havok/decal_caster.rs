@@ -27,12 +27,10 @@ const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
 /// `0056e090` (unnamed in the engine map): `thiscall`, plain `RET`; constructs the 0x60-byte
 /// record `00622d60` keeps on its stack.
 /// `0056e120` (unnamed in the engine map): `thiscall`, plain `RET`; run on `record + 0x20`.
-const RECORD_MEMBER_CONSTRUCT: u32 = 0x0056_e120;
 /// `0056e2d0` (Ghidra names it `bhkSimpleShapePhantom::bhkSimpleShapePhantom`, unconfirmed):
 /// `thiscall`, `RET 4`.
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 /// `00cb0c10` (unnamed in the engine map): `thiscall`, `RET 4`; run on `object + 0x74`.
-const NAME_ASSIGN: u32 = 0x00cb_0c10;
 /// `006219f0` (unnamed in the engine map): `thiscall`, `RET 4`.
 const RECORD_CONSUME: u32 = 0x0062_19f0;
 /// `00cabb00` (Ghidra names it `hkColor::rgbFromChars`, unconfirmed): cdecl, four words.
@@ -112,7 +110,14 @@ pub fn decal_caster_init(e: &mut Engine, this: Ptr, radius: f32, source: u32) {
             crate::dispatch::scene::character_proxy(e, crate::word_as(shape))
         );
         e.mem.set_u32(record.wrapping_add(4), shape_pointer);
-        e.call(RECORD_MEMBER_CONSTRUCT, &args![record.wrapping_add(0x20)]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e120,
+            crate::cell_refs::operations::tesobjectrefr_invoke_offset_2(
+                e,
+                crate::word_as(record.wrapping_add(0x20))
+            )
+        );
         let phantom_block = typed_call!(
             crate::crt::FAMILY,
             0x00aa_13e0,
@@ -178,7 +183,15 @@ pub fn name_phantom(e: &mut Engine, this: Ptr, name: u32) {
 
 // Typed from 00622f60
 pub fn assign_phantom_name(e: &mut Engine, this: Ptr, value: u32) {
-    e.call(NAME_ASSIGN, &args![this.addr().wrapping_add(0x74), value]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c10,
+        crate::havok::operations::hk_string_ptr_operator_assign(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x74)),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 00623070

@@ -98,12 +98,10 @@ const SET_3D_FLAGGED: u32 = 0x0044_1780;
 const FLAGGED_DONE: u32 = 0x0044_17c0;
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
-const FLAGGED_NODE_STEP: u32 = 0x0047_6ab0;
 const DESTRUCTION_DATA: u32 = 0x0047_5400;
 const DESTRUCTION_SET_FORM: u32 = 0x0047_7780;
 const NODE_HAVOK_TEST: u32 = 0x0047_7560;
 const DESTRUCTION_STAGE_TEST: u32 = 0x0047_6f50;
-const DESTRUCTION_STEP: u32 = 0x0057_a3c0;
 const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
 const BASE_NODE_STEP: u32 = 0x004b_7660;
 const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
@@ -456,7 +454,14 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
         refr_members::form_flag_8000000(e, this)
     ) {
         let node = held(e, slot);
-        e.call(FLAGGED_NODE_STEP, &args![node]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_6ab0,
+            crate::forms::operations::bgsdestructibleobjectform_update_offset(
+                e,
+                crate::word_as(node)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0056_c780,
@@ -559,7 +564,7 @@ fn set_up_destruction(e: &mut Engine, this: u32, slot: u32) {
     if e.call(DESTRUCTION_STAGE_TEST, &args![destruction, this, 0u32])
         .bool()
     {
-        e.call(DESTRUCTION_STEP, &args![this, 0u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0057_a3c0, crate::cell_refs::operations::tes_object_refr_update_addon_node_sounds(e, crate::word_as(this), 0u8); words this, 0u32);
     }
 }
 

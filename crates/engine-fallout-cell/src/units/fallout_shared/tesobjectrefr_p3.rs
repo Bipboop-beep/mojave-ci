@@ -2192,7 +2192,7 @@ pub fn tes_object_refr_init_havok_for_primitive_trigger(e: &mut Engine, this: Pt
         };
         let slot = phantom_slot(e, this);
         e.call(NI_POINTER_ASSIGN, &args![slot, phantom]);
-        fn_0056d730(e, Ptr::new(cinfo));
+        e.call(0x0056_d730, &engine_core::args![Ptr::<()>::new(cinfo)]);
     } else {
         if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, primitive)) == 1 {
             let bounds = locals.alloc(e, 12);
@@ -2627,7 +2627,7 @@ pub fn fn_0056e800(_e: &mut Engine, _this: Ptr) -> u32 {
 /// virtual `+0xb0` of `this` with the record.
 pub fn fn_0056e810(e: &mut Engine, this: Ptr, half_extents: Ptr) {
     e.with_stack(0x20, |e, cinfo| {
-        fn_0056e860(e, cinfo);
+        e.call(0x0056_e860, &engine_core::args![cinfo]);
         e.call(0x004b_4db0, &args![cinfo.addr() + 0x10, half_extents]);
         e.vcall(this.addr(), SLOT_INIT_FROM_CINFO, &args![cinfo]);
     });

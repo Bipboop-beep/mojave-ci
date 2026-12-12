@@ -2645,7 +2645,6 @@ const REGION_LIST_CONTAINS: u32 = 0x005f_65d0;
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
 const CELL_GET_COC_PLACEMENT_INFO: u32 = 0x0054_cfd0;
-const PLAYER_REQUEST_POSITION: u32 = 0x0093_be30;
 const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
 const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
@@ -3095,7 +3094,15 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
         e.mem.set_u32(request, world_space);
     }
     let player: u32 = e.global(PLAYER_CHARACTER);
-    e.call(PLAYER_REQUEST_POSITION, &args![player, request]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0093_be30,
+        crate::ai::operations::player_character_request_position_player(
+            e,
+            crate::word_as(player),
+            crate::word_as(request)
+        )
+    );
     let player: u32 = e.global(PLAYER_CHARACTER);
     e.call(PLAYER_HANDLE_POSITION_REQUEST, &args![player]);
     let io_manager: u32 = e.global(IO_MANAGER);
@@ -3531,7 +3538,14 @@ pub fn tes_create_texture_image(
                     crate::word_as(texture)
                 )
             );
-            e.call(0x0043_81b0, &args![fixed_string]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(
+                    e,
+                    crate::word_as(fixed_string)
+                )
+            );
         });
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, out)) != 0 {
             let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, out));

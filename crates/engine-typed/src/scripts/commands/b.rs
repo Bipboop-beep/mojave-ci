@@ -40,7 +40,6 @@ const IS_IDLE_PLAYING_CONDITION: u32 = 0x005a_0f10;
 /// to the byte at `+0x680` of the player (when `set` is non-zero) or removes
 /// them (when zero) and passes the result to
 /// `PlayerCharacter::SetControlsDisabled` (Xbox PDB).
-const PLAYER_CHANGE_CONTROL_BITS: u32 = 0x0095_f530;
 /// `VATS::GetCount` (the engine map's name; the body walks a node list and
 /// counts the nodes whose data pointer is non-null).
 const LIST_COUNT_NON_EMPTY: u32 = 0x005a_e380;
@@ -304,7 +303,7 @@ pub fn fn_005cad20(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let player = e.mem.u32(PLAYER);
-    e.call(PLAYER_CHANGE_CONTROL_BITS, &args![player, 0u32, mask]);
+    typed_call!(crate::ai::FAMILY, 0x0095_f530, crate::ai::operations::playercharacter_invoke_uc_controls_disabled(e, crate::word_as(player), 0u8, crate::word_as(mask)); words player, 0u32, mask);
     true
 }
 
@@ -314,7 +313,7 @@ pub fn fn_005cae30(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let player = e.mem.u32(PLAYER);
-    e.call(PLAYER_CHANGE_CONTROL_BITS, &args![player, 1u32, mask]);
+    typed_call!(crate::ai::FAMILY, 0x0095_f530, crate::ai::operations::playercharacter_invoke_uc_controls_disabled(e, crate::word_as(player), 1u8, crate::word_as(mask)); words player, 1u32, mask);
     true
 }
 

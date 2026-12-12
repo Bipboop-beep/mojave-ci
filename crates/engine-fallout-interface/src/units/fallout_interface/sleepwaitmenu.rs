@@ -606,7 +606,7 @@ pub fn sleep_wait_menu_do_click(e: &mut Engine, this: Ptr, id: i32, _tile: u32) 
             e.call(INTERFACE_MANAGER_PLAY_MENU_SOUND, &args![2u32]);
             let player: u32 = e.global(PLAYER);
             e.call(PLAYER_WAIT_005C1A00, &args![player, 0u32, 0u32]);
-            sleep_wait_menu_close(e);
+            e.call(0x007c_01b0, &[]);
         }
         _ => {}
     }

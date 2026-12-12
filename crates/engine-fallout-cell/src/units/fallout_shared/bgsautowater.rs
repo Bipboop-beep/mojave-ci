@@ -335,7 +335,7 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
         let normal: Ptr = Ptr::new(scratch.addr() + 80);
         let plane: Ptr = Ptr::new(scratch.addr() + 92);
         let intersection: Ptr = Ptr::new(scratch.addr() + 108);
-        fn_0049f640(e, boundaries);
+        e.call(0x0049_f640, &engine_core::args![boundaries]);
         for side in 0..4 {
             e.call(0x0049_f1c0, &args![temporary]);
             fn_0049f690(e, boundaries, side, temporary.addr());
@@ -485,7 +485,13 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
                     e.mem.set_f32(vertex.addr() + 8, height);
                     for side in sides {
                         let array = e.call(0x0055_8dd0, &args![boundaries, side]).u32();
-                        if !fn_0049f190(e, Ptr::new(array), vertex.addr()) {
+                        if !e
+                            .call(
+                                0x0049_f190,
+                                &engine_core::args![Ptr::<()>::new(array), vertex.addr()],
+                            )
+                            .bool()
+                        {
                             let array = e.call(0x0055_8dd0, &args![boundaries, side]).u32();
                             e.call(0x0049_f210, &args![array, vertex]);
                         }
@@ -585,10 +591,11 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                     let object = e.call(0x0056_c7f0, &args![polygon]).u32();
                     e.call(0x00b5_7e30, &args![object, 0, 0]);
                     let allocation = e.call(0x00aa_13e0, &args![0x24]).u32();
-                    let stencil = if allocation == 0 {
+                    let stencil: Ptr = if allocation == 0 {
                         Ptr::new(0)
                     } else {
-                        fn_0049ec80(e, Ptr::new(allocation))
+                        e.call(0x0049_ec80, &engine_core::args![Ptr::<()>::new(allocation)])
+                            .ptr()
                     };
                     e.call(0x0049_ee30, &engine_core::args![stencil, 3u16]);
                     let mesh = e.call(0x004a_8a90, &args![polygon]).u32();
@@ -602,7 +609,7 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                     } else {
                         e.call(0x00b4_e150, &args![allocation]).u32()
                     };
-                    fn_0049ee60(e, Ptr::new(fade), 1);
+                    e.call(0x0049_ee60, &engine_core::args![Ptr::<()>::new(fade), 1u8]);
                     e.vcall(reference, 0x1cc, &args![fade, 1]);
                     e.call(0x0044_0460, &args![fade, offset]);
                     fn_0049eea0(e, Ptr::new(reference), offset);

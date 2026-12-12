@@ -30,7 +30,6 @@ const BASE_SOLVER_RUN: u32 = 0x006c_8e10;
 const BASE_SOLVER_RUN_WITH_WORDS: u32 = 0x006c_9170;
 const BASE_SOLVER_RUN_NO_WORDS: u32 = 0x006c_93d0;
 const NAVMESH_LIST_DESTRUCT: u32 = 0x0042_f830;
-const BASE_SOLVER_MEMBER_DESTRUCT: u32 = 0x005e_0540;
 
 /// The request's base destructor, and the search vertex constructor.
 const REQUEST_COPY_DESTRUCT: u32 = 0x006e_2620;
@@ -105,7 +104,14 @@ pub fn solve_base(e: &mut Engine, request: Ptr<PathingRequest>, solution: Ptr) -
 /// Destructor of the base solver: destroys its members at +0x24 and +0x14, in that order.
 pub fn base_solver_destruct(e: &mut Engine, this: Ptr) {
     e.call(NAVMESH_LIST_DESTRUCT, &args![this.addr() + 0x24]);
-    e.call(BASE_SOLVER_MEMBER_DESTRUCT, &args![this.addr() + 0x14]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0540,
+        crate::scripts::operations::bs_simple_array_destruct_2(
+            e,
+            crate::word_as(this.addr() + 0x14)
+        )
+    );
 }
 
 // Typed from 006d3b20

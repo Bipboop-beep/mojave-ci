@@ -48,7 +48,6 @@ const EXTRA_LIST_CLEAR_A: u32 = 0x0041_aeb0;
 const EXTRA_LIST_CLEAR_B: u32 = 0x0041_af50;
 const TLS_FLAG_ONE_SET: u32 = 0x0046_23f0;
 const CREATE_FORM_OF_TYPE: u32 = 0x0046_5110;
-const TES_CONTAINER_DESTRUCT: u32 = 0x0048_1680;
 const TES_CONTAINER_SIZE: u32 = 0x0c;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const ATEXIT: u32 = 0x00ec_658f;
@@ -57,11 +56,9 @@ const LIST_TAKE_HEAD: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x0090_5820;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-const SAVE_BYTES: u32 = 0x0085_79b0;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const SAVE_DEBUG_SWITCH: u32 = 0x011d_e4e8;
 const SOURCE_FILE_PATH: u32 = 0x0101_b210;
-const LOAD_BYTES: u32 = 0x0085_79e0;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 const TEXT_LOAD_HEADER_PLAIN: u32 = 0x0101_56a8;
 const TEXT_LOAD_HEADER_FORM: u32 = 0x0101_5718;
@@ -70,7 +67,6 @@ const TEXT_LOAD_OVERRUN_FORM: u32 = 0x0101_5588;
 const TEXT_LOAD_UNDERRUN_PLAIN: u32 = 0x0101_5440;
 const TEXT_LOAD_UNDERRUN_FORM: u32 = 0x0101_5500;
 const LEVEL_SOURCE_OBJECT: u32 = 0x011d_ea3c;
-const SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const INVENTORY_CHANGES_STEP_A: u32 = 0x004d_1440;
 const INVENTORY_CHANGES_STEP_B: u32 = 0x004d_1610;
@@ -610,7 +606,15 @@ pub fn apply_template(e: &mut Engine, this: u32, actor: u32) {
             0x0056_b020,
             cell_refs::refr_members::set_leveled_creature(e, actor, saved_form, first_entry_word)
         );
-        e.call(SET_OBJECT_REFERENCE, &args![actor, template_base]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5690,
+            crate::cell_refs::operations::tes_object_refr_set_object_reference(
+                e,
+                crate::word_as(actor),
+                crate::word_as(template_base)
+            )
+        );
         typed_call!(
             cell_refs::FAMILY,
             0x0056_5730,
@@ -626,7 +630,11 @@ pub fn apply_template(e: &mut Engine, this: u32, actor: u32) {
             let extra_list = actor.wrapping_add(0x44);
             e.call(EXTRA_LIST_CLEAR_A, &args![extra_list]);
         }
-        e.call(TES_CONTAINER_DESTRUCT, &args![container]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1680,
+            crate::forms::operations::tescontainer_destruct(e, crate::word_as(container))
+        );
     });
 }
 
@@ -1452,7 +1460,16 @@ pub fn save_size(e: &mut Engine, this: u32, flags: u32) -> u16 {
 /// `bytes` bytes of the stack word holding `value` written to the save buffer.
 fn save_word(e: &mut Engine, save_load: u32, value: u32, bytes: u32) {
     with_item(e, value, |e, slot| {
-        e.call(SAVE_BYTES, &args![save_load, slot, bytes]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(slot),
+                crate::word_as(bytes)
+            )
+        );
     });
 }
 
@@ -1473,16 +1490,43 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32) {
         save_word(e, save_load, TAG_KOBL, 4);
         block_size_slot = buffer_position(e, save_load);
         e.with_stack(4, |e, size| {
-            e.call(SAVE_BYTES, &args![save_load, size, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(size),
+                    2u32
+                )
+            );
         });
     }
     if flags & 2 != 0 {
-        e.call(SAVE_BYTES, &args![save_load, at(this, BASE_FLAGS), 0x18u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(at(this, BASE_FLAGS)),
+                0x18u32
+            )
+        );
     }
     let mut count = 0u16;
     let count_slot = buffer_position(e, save_load);
     e.with_stack(4, |e, zero| {
-        e.call(SAVE_BYTES, &args![save_load, zero, 2u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(zero),
+                2u32
+            )
+        );
     });
     let mut node = faction_list_head(this);
     while node != 0 {
@@ -1496,7 +1540,16 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32) {
             });
             e.with_stack(4, |e, rank_slot| {
                 e.mem.set_u8(rank_slot.addr(), rank);
-                e.call(SAVE_BYTES, &args![save_load, rank_slot, 1u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_79b0,
+                    crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                        e,
+                        crate::word_as(save_load),
+                        crate::word_as(rank_slot),
+                        1u32
+                    )
+                );
             });
             count = count.wrapping_add(1);
         }
@@ -1570,7 +1623,16 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32) {
     let mut block_start = 0u32;
     if e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool() {
         let tag = e.with_stack(4, |e, tag| {
-            e.call(LOAD_BYTES, &args![save_load, tag, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(tag),
+                    4u32
+                )
+            );
             e.mem.u32(tag.addr())
         });
         if tag != TAG_KOBL {
@@ -1587,23 +1649,59 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32) {
         block_start = buffer_position(e, save_load);
         block_size = e.with_stack(4, |e, size| {
             e.mem.set_u16(size.addr(), 0);
-            e.call(LOAD_BYTES, &args![save_load, size, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(size),
+                    2u32
+                )
+            );
             e.mem.u16(size.addr())
         });
     }
     if flags & 2 != 0 {
-        e.call(LOAD_BYTES, &args![save_load, at(this, BASE_FLAGS), 0x18u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(at(this, BASE_FLAGS)),
+                0x18u32
+            )
+        );
     }
     typed_call!(FAMILY, 0x0047_c9d0, clear_faction_list(e, this));
     let count = e.with_stack(4, |e, count| {
-        e.call(LOAD_BYTES, &args![save_load, count, 2u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(count),
+                2u32
+            )
+        );
         e.mem.u16(count.addr())
     });
     for _ in 0..count {
         let (id, rank) = e.with_stack(8, |e, slot| {
             let slot = slot.addr();
             e.call(LOAD_NUMERIC_ID, &args![save_load, slot, 4u32]);
-            e.call(LOAD_BYTES, &args![save_load, slot + 4, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(slot + 4),
+                    1u32
+                )
+            );
             (e.mem.u32(slot), e.mem.u8(slot + 4))
         });
         let faction = typed_call!(FAMILY, 0x0048_39c0, tesform::form_by_id(e, id));

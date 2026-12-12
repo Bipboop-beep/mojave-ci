@@ -62,7 +62,6 @@ const RIGID_BODY_MEMBER: u32 = 0x14;
 const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const RIGID_BODY_COUNT: u32 = 0x0126_81bc;
 const RIGID_BODY_RTTI: u32 = 0x0126_81c0;
-const RIGID_BODY_DESTRUCT: u32 = 0x00c8_e9c0;
 const RIGID_BODY_SIZE: u32 = 0x1c;
 /// `bhkCollisionObject`: its base's constructor for a node (`bhkNiCollisionObject`, `00c6b950`), its
 /// vtable, `NiRTTI` and size.
@@ -298,7 +297,11 @@ pub fn rigid_body_cinfo_size(_e: &mut Engine, _this: Ptr) -> u32 {
 // Typed from 0056d550
 /// `bhkRigidBody`'s scalar deleting destructor (`thiscall(this, flags)`, `RET 4`).
 pub fn rigid_body_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(RIGID_BODY_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_e9c0,
+        crate::havok::operations::bhk_rigid_body_destruct(e, crate::word_as(this))
+    );
     free_if_asked(e, this, flags, RIGID_BODY_SIZE)
 }
 

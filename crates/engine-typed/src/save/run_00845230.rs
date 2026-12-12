@@ -17,13 +17,16 @@ const PLACEMENT: u32 = 0x006e_6da0;
 /// The `BSSimpleArray<OffsetData,1024>` vtable stored by `00845430`.
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0107_ed50;
 /// The destructor `00845230` runs.
-const SCRAP_ARRAY_DESTRUCTOR: u32 = 0x0084_4ff0;
 
 // Typed from 00845230
 /// The scalar deleting destructor of the `BSScrapArray<OffsetData,1024>` vtable: runs the
 /// destructor and frees on bit 0. Answers `this`.
 pub fn fn_00845230(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(SCRAP_ARRAY_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4ff0,
+        crate::dispatch::operations::bs_scrap_array_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

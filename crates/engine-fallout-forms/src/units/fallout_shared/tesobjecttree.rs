@@ -282,8 +282,8 @@ pub fn fn_0051cf00(e: &mut Engine, this: Ptr) -> Ptr {
     // FLDZ; FSTP float.
     e.mem
         .set_u32(field_addr(this, BILLBOARD_FLOAT_OFFSET), x87_store32(0.0));
-    fn_0051d000(e, this, 1);
-    fn_0051d060(e, this, 1);
+    e.call(0x0051_d000, &engine_core::args![this, 1u16]);
+    e.call(0x0051_d060, &engine_core::args![this, 1u8]);
     this
 }
 
@@ -981,7 +981,8 @@ pub fn tes_object_tree_build_distant_3d(e: &mut Engine, this: Ptr, upright: u8) 
         tes_object_tree_get_billboard_texture_filename(e, this, Ptr::new(name));
         let block = e.call(NI_NEW, &args![0x38u32]).u32();
         let set = if block != 0 {
-            bs_shader_texture_set_bs_shader_texture_set(e, Ptr::new(block)).addr()
+            e.call(0x0051_d0d0, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };
@@ -1002,7 +1003,7 @@ pub fn tes_object_tree_build_distant_3d(e: &mut Engine, this: Ptr, upright: u8) 
             } else {
                 0
             };
-            fn_0051d000(e, Ptr::new(node), 5);
+            e.call(0x0051_d000, &engine_core::args![Ptr::<()>::new(node), 5u16]);
             e.vcall(node, 0xdc, &args![shape, 1u32]);
             node
         };

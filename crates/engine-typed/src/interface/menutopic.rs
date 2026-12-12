@@ -102,7 +102,6 @@ const CHALLENGE_CHANCE: u32 = 0x0064_8ea0;
 const CHALLENGE_VALUE: u32 = 0x0064_8f60;
 const EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 /// `004d5c60`: increments a misc stat.
-const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 /// The no-failure-info message (`0107dd28`), `0061f220`, `0061aef0` and `00935920`.
 const NO_FAILURE_INFO_MESSAGE: u32 = 0x0107_dd28;
 const INFO_CHALLENGE_DONE: u32 = 0x0061_f220;
@@ -113,9 +112,7 @@ const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// (`00825c00`), the loading form (`004fd3c0`), the version byte (`008df040`) and the memset
 /// wrapper (`00403d30`) are done in place, as this family does them.
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const LOAD_READ: u32 = 0x0085_79e0;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 /// The setting at `011de4e8` (its value's address through `00408d60`, done in place).
@@ -1149,7 +1146,11 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         return e.get(this, MenuTopicManager::bSpeechChallengeLoss);
     }
     e.set(this, MenuTopicManager::bSpeechChallengeLoss, 1);
-    e.call(MISC_STAT_INCREMENT, &args![0x1fu32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004d_5c60,
+        crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x1fu32))
+    );
     let failure = e.call(GET_TOPIC, &args![0u32, 0xbu32]).u32();
     e.with_stack(0x10, |e, locals| {
         let found = locals.addr();
@@ -1340,10 +1341,28 @@ pub fn fn_0083f3e0(e: &mut Engine, this: Ptr<MenuTopic>) {
         if e.call(USE_SAVE_GAME_BLOCKS, &args![saver]).u8() != 0 {
             e.mem.set_u32(tag_at, BLOCK_TAG);
             let saver = save_load(e);
-            e.call(SAVE_WRITE, &args![saver, tag_at, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(saver),
+                    crate::word_as(tag_at),
+                    4u32
+                )
+            );
             place = save_position(e, save_load(e));
             let saver = save_load(e);
-            e.call(SAVE_WRITE, &args![saver, size_at, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(saver),
+                    crate::word_as(size_at),
+                    2u32
+                )
+            );
         }
         let text = word_at_0(e, base);
         let length = low_u8(typed_call!(
@@ -1353,15 +1372,42 @@ pub fn fn_0083f3e0(e: &mut Engine, this: Ptr<MenuTopic>) {
         ));
         e.mem.set_u8(length_at, length);
         let saver = save_load(e);
-        e.call(SAVE_WRITE, &args![saver, length_at, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(saver),
+                crate::word_as(length_at),
+                1u32
+            )
+        );
         let length = e.mem.u8(length_at);
         if length != 0 {
             let saver = save_load(e);
-            e.call(SAVE_WRITE, &args![saver, text, u32::from(length)]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(saver),
+                    crate::word_as(text),
+                    u32::from(length)
+                )
+            );
         }
         for offset in [8u32, 0x24, 0x25] {
             let saver = save_load(e);
-            e.call(SAVE_WRITE, &args![saver, base + offset, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(saver),
+                    crate::word_as(base + offset),
+                    1u32
+                )
+            );
         }
         for offset in [0x14u32, 0x28, 0x18] {
             e.mem.set_u32(id_at, 0);
@@ -1419,26 +1465,71 @@ pub fn menu_topic_load_game(e: &mut Engine, this: Ptr<MenuTopic>, _unused_1: u32
         let loader = save_load(e);
         if e.call(USE_SAVE_GAME_BLOCKS, &args![loader]).u8() != 0 {
             let loader = save_load(e);
-            e.call(LOAD_READ, &args![loader, tag_at, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(tag_at),
+                    4u32
+                )
+            );
             if e.mem.u32(tag_at) != BLOCK_TAG {
                 report_load(e, 0x305, HEADER_FORM_MESSAGE, HEADER_MESSAGE);
             }
             start = save_position(e, save_load(e));
             let loader = save_load(e);
-            e.call(LOAD_READ, &args![loader, size_at, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(size_at),
+                    2u32
+                )
+            );
         }
         zero_bytes(e, text, 0x104);
         let loader = save_load(e);
-        e.call(LOAD_READ, &args![loader, length_at, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(loader),
+                crate::word_as(length_at),
+                1u32
+            )
+        );
         let length = e.mem.u8(length_at);
         if length != 0 {
             let loader = save_load(e);
-            e.call(LOAD_READ, &args![loader, text, u32::from(length)]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(text),
+                    u32::from(length)
+                )
+            );
             e.call(STRING_SET_WITH_LENGTH, &args![base, text, 0u32]);
         }
         for offset in [8u32, 0x24, 0x25] {
             let loader = save_load(e);
-            e.call(LOAD_READ, &args![loader, base + offset, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(base + offset),
+                    1u32
+                )
+            );
         }
         for (offset, target) in [(0x14u32, QUEST_TYPE), (0x28, TOPIC_TYPE), (0x18, INFO_TYPE)] {
             let loader = save_load(e);

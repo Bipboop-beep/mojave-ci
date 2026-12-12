@@ -61,7 +61,6 @@ const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const RANDOM_UNSIGNED: u32 = 0x00aa_5230;
 const GET_FORCE_LOCK_CHANCE: u32 = 0x0064_8d30;
 const GET_LOCK: u32 = 0x0056_9160;
-const ADD_LOCK_CHANGE: u32 = 0x0057_89b0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
@@ -120,7 +119,6 @@ const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const PRINT_FORMATTED: u32 = 0x0040_6d00;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const GET_LOCK_LEVEL: u32 = 0x0056_91b0;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`), the sound lookup and play.
 const AUDIO_OBJECT: u32 = 0x011f_6d98;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -168,7 +166,6 @@ const MATRIX_ROTATION_4A0C90: u32 = 0x004a_0c90;
 const NODE_SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 const GET_CONTROLLER: u32 = 0x00a5_c570;
 const CONTROLLER_MANAGER_TYPE: u32 = 0x011f_36ac;
-const FIXED_STRING_DESTROY: u32 = 0x0043_81b0;
 const GET_SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
@@ -196,10 +193,8 @@ const SWEET_SPOT: u32 = 0x84;
 const PICK_ANIM_MANAGER: u32 = 0xa4;
 // The render's callees and data.
 const RENDERER_SETTING: u32 = 0x011f_4748;
-const CULLING_PROCESS: u32 = 0x008d_80e0;
 const CULLING_SET_C4F270: u32 = 0x00c4_f270;
 const RENDER_FOV: u32 = 0x0103_0ff4;
-const RENDERED_TEXTURE_7FD640: u32 = 0x007f_d640;
 const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const CULLING_RESET_C4F2D0: u32 = 0x00c4_f2d0;
 // The pick's turn and the sweet spot's read.
@@ -229,18 +224,15 @@ const LOOP_SOUND_EXIT: u32 = 0x00fd_8000;
 const TUTORIAL_SEEN: u32 = 0x0071_8840;
 const TUTORIAL_SHOW: u32 = 0x0071_8630;
 const INTERFACE_MANAGER_TUTORIALS: u32 = 0x4d4;
-const INTERFACE_UPDATE_718930: u32 = 0x0071_8930;
 const UNLOCK_SOUND: u32 = 0x0102_b13c;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const SOUND_FADE_OUT: u32 = 0x00ad_8da0;
 const CONTROL_RUMBLE: u32 = 0x00a2_55b0;
 const CONTROL_STOP_RUMBLE: u32 = 0x00a2_5810;
-const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 const GET_EXPERIENCE: u32 = 0x0067_05b0;
 const PLAYER_SLOT_REWARD_XP: u32 = 0x488;
 const ALIGNMENT_FOR_KARMA: u32 = 0x0047_e040;
 const REWARD_KARMA: u32 = 0x0094_fd30;
-const UNLOCK: u32 = 0x0056_92a0;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const ACTIVATE: u32 = 0x0057_3170;
 const PLAYER_SLOT_REMOVE_ITEM: u32 = 0x17c;
@@ -967,7 +959,14 @@ fn lock_pick_menu_force(e: &mut Engine, base: u32) {
         let tries = e.mem.u32(lock + 0xc).wrapping_add(1);
         e.mem.set_u32(lock + 0xc, tries);
         let target = e.mem.u32(base + LOCK_TARGET);
-        e.call(ADD_LOCK_CHANGE, &args![target]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_89b0,
+            crate::cell_refs::operations::tes_object_refr_add_lock_change(
+                e,
+                crate::word_as(target)
+            )
+        );
         let seconds = x87_quiet_bits(e.mem.u32(MESSAGE_SECONDS));
         let text = in_place::setting_text(e, FORCE_FAIL_SETTING);
         e.call(
@@ -990,7 +989,11 @@ pub fn lock_pick_menu_create(e: &mut Engine, target: u32, level: u32, flag: u32)
     let existing = in_place::menu_by_class(e, LOCK_PICK_MENU_CLASS as i32);
     let interface = in_place::manager(e);
     let level = if target != 0 {
-        let value = e.call(GET_LOCK_LEVEL, &args![target]).u32();
+        let value = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_91b0,
+            crate::cell_refs::operations::tes_object_refr_get_lock_level(e, crate::word_as(target))
+        );
         engine_core::abi::RetVal::into_ret(typed_call!(
             crate::extra_data::FAMILY,
             0x0043_0b40,
@@ -1539,7 +1542,11 @@ fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
         )
         .addr();
         let sequence = e.call(GET_SEQUENCE_BY_NAME, &args![manager, fixed]).u32();
-        e.call(FIXED_STRING_DESTROY, &args![text]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(text))
+        );
         sequence
     })
 }
@@ -2015,7 +2022,15 @@ fn render_menu_3d(e: &mut Engine) {
         0x0045_c670,
         crate::game_update::readers::world_root(e)
     );
-    let culling = e.call(CULLING_PROCESS, &args![scene]).u32();
+    let culling = typed_call!(
+        crate::ai::FAMILY,
+        0x008d_80e0,
+        crate::ai::operations::dialogue_package_get_target_of_conversation(
+            e,
+            crate::word_as(scene)
+        )
+    )
+    .addr();
     e.call(CULLING_SET_C4F270, &args![culling, 1u32]);
     let camera = e.mem.u32(CAMERA);
     let fov = x87_quiet_bits(e.global::<u32>(RENDER_FOV));
@@ -2029,7 +2044,11 @@ fn render_menu_3d(e: &mut Engine) {
         )
     );
     let interface = in_place::manager(e);
-    let texture = e.call(RENDERED_TEXTURE_7FD640, &args![interface]).u32();
+    let texture = typed_call!(
+        crate::interface::FAMILY,
+        0x007f_d640,
+        crate::interface::operations::ni_pointer_get_offset(e, crate::word_as(interface))
+    );
     e.with_stack(4, |e, held| {
         // The texture pointer's constructor (`00633c90`, in place): the texture held, one
         // reference more.
@@ -2854,7 +2873,11 @@ fn idle_turning(e: &mut Engine, idle: &mut Idle) {
 
 /// The unlocking of state 3 with a target.
 fn open_lock(e: &mut Engine, base: u32) {
-    e.call(MISC_STAT_INCREMENT, &args![4u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004d_5c60,
+        crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(4u32))
+    );
     let target = e.mem.u32(base + LOCK_TARGET);
     let lock = e.call(GET_LOCK, &args![target]).u32();
     if e.mem.u32(lock + 0x10) == 0 {
@@ -2867,7 +2890,14 @@ fn open_lock(e: &mut Engine, base: u32) {
         let count = e.mem.u32(lock + 0x10).wrapping_add(1);
         e.mem.set_u32(lock + 0x10, count);
         let target = e.mem.u32(base + LOCK_TARGET);
-        e.call(ADD_LOCK_CHANGE, &args![target]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_89b0,
+            crate::cell_refs::operations::tes_object_refr_add_lock_change(
+                e,
+                crate::word_as(target)
+            )
+        );
     }
     let target = e.mem.u32(base + LOCK_TARGET);
     if typed_call!(
@@ -2962,7 +2992,11 @@ fn open_lock(e: &mut Engine, base: u32) {
     let target = e.mem.u32(base + LOCK_TARGET);
     // The seam at this call (`0x0078F8E5`, ADR-0016): the script extender's OnLockPickSuccess.
     e.site(0x0078_f8e5, &[target]);
-    e.call(UNLOCK, &args![target]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_92a0,
+        crate::cell_refs::operations::tes_object_refr_un_lock(e, crate::word_as(target))
+    );
     let target = e.mem.u32(base + LOCK_TARGET);
     if e.mem.u8(target.wrapping_add(4)) == 0x1c {
         let player = e.global::<u32>(PLAYER);
@@ -3348,7 +3382,7 @@ fn idle_closing(e: &mut Engine, idle: &Idle) {
     }
     set_root_alpha(e);
     let interface = in_place::manager(e);
-    e.call(INTERFACE_UPDATE_718930, &args![interface, 1u32]);
+    typed_call!(crate::interface::FAMILY, 0x0071_8930, crate::interface::operations::interfacemanager_invoke_object(e, crate::word_as(interface), 1u8); words interface, 1u32);
     // `00726070` (in place): the menu's tile at +4.
     let tile = e.mem.u32(base.wrapping_add(4));
     typed_call!(

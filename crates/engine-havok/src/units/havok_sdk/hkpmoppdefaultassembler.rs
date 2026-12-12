@@ -1576,14 +1576,17 @@ pub fn hkp_mopp_default_assembler_assemblesub_node(
         if !allowed {
             return -1;
         }
-        return hkp_mopp_default_assembler_assemble_cut_and_terminal_command(
-            e, this, node, second, info,
-        );
+        return e
+            .call(0x00e0_7c50, &engine_core::args![this, node, second, info])
+            .i32();
     }
     e.with_stack(0x14, |e, commands| {
         e.mem.set_u8(commands.addr(), 0);
         e.mem.set_i32(commands.addr() + 4, -1);
-        hkp_mopp_default_assembler_init_top_down(e, this, node, second, info, commands);
+        e.call(
+            0x00e0_7510,
+            &engine_core::args![this, node, second, info, commands],
+        );
         let later = e.mem.u32(node_addr + 0x74);
         let mut later_result = -1;
         if later != 0 {
@@ -1834,7 +1837,7 @@ pub fn hkp_mopp_default_assembler_assemble_jump_chunk_command(
     let generator = e.mem.u32(this_addr + 0x10);
     let start = e.mem.u32(generator + 0xc);
     let target = e.mem.u32(node_addr + 0x40);
-    fn_00e06c20(e, this, target);
+    e.call(0x00e0_6c20, &engine_core::args![this, target]);
     let generator = e.mem.u32(this_addr + 0x10);
     let used = e.mem.u32(generator + 0xc);
     e.mem.set_u32(node_addr + 0x5c, used);
@@ -1949,7 +1952,7 @@ pub fn hkp_mopp_default_assembler_calc_chunk_points(
             e.mem.set_u32(info_addr + 0x34, first);
         }
         let start = generator_used(e, this_addr);
-        hkp_mopp_default_assembler_assemble_cut_and_terminal_command(e, this, node, second, info);
+        e.call(0x00e0_7c50, &engine_core::args![this, node, second, info]);
         let size = generator_used(e, this_addr).wrapping_sub(start) as i32;
         let terminals = e.mem.u32(node_addr + 0x60);
         array_push_word_from(e, out, terminals);
@@ -1973,7 +1976,10 @@ pub fn hkp_mopp_default_assembler_calc_chunk_points(
         let commands = Ptr::new(frame.addr() + 0x6c);
         e.mem.set_u8(commands.addr(), 0);
         e.mem.set_i32(commands.addr() + 4, -1);
-        hkp_mopp_default_assembler_init_top_down(e, this, node, second, info, commands);
+        e.call(
+            0x00e0_7510,
+            &engine_core::args![this, node, second, info, commands],
+        );
         let carried = e.mem.u32(second_addr + 0x34);
         e.mem.set_u32(info_addr + 0x34, carried);
         for list in [later_list, earlier_list, merged] {
@@ -2181,7 +2187,7 @@ pub fn hkp_mopp_default_assembler_assemble_sub_node_into_chunks(
         return;
     }
     if e.mem.u8(node_addr + 4) != 0 {
-        hkp_mopp_default_assembler_assemble_cut_and_terminal_command(e, this, node, second, info);
+        e.call(0x00e0_7c50, &engine_core::args![this, node, second, info]);
         let terminals = e.mem.u32(node_addr + 0x60);
         array_push_word_from(e, list.addr(), terminals + 0x10);
         return;
@@ -2189,7 +2195,10 @@ pub fn hkp_mopp_default_assembler_assemble_sub_node_into_chunks(
     e.with_stack(0x14, |e, commands| {
         e.mem.set_u8(commands.addr(), 0);
         e.mem.set_i32(commands.addr() + 4, -1);
-        hkp_mopp_default_assembler_init_top_down(e, this, node, second, info, commands);
+        e.call(
+            0x00e0_7510,
+            &engine_core::args![this, node, second, info, commands],
+        );
         for child_offset in [0x74u32, 0x70] {
             let child = Ptr::new(e.mem.u32(node_addr + child_offset));
             e.with_stack(0x48, |e, copy| {

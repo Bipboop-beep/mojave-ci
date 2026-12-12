@@ -130,22 +130,20 @@ pub fn forward_to_member_2(e: &mut Engine, this: Ptr) {
 // Typed from 0040a110
 pub fn ret_adjust_and_forward(e: &mut Engine, this: Ptr, argument: u32) {
     const BASE_ADJUSTMENT: u32 = 0x30;
-    const RET_ADJUST_AND_FORWARD_TARGET: u32 = 0x0040_9a70;
-    e.call(
-        RET_ADJUST_AND_FORWARD_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), argument],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_9a70, crate::magic::operations::invoke(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(argument)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), argument);
 }
 
 // Typed from 0040a120
 pub fn adjust_and_forward_2(e: &mut Engine, this: Ptr) -> bool {
     const BASE_ADJUSTMENT: u32 = 0x30;
-    const ADJUST_AND_FORWARD_2_TARGET: u32 = 0x0040_9a50;
-    e.call(
-        ADJUST_AND_FORWARD_2_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT)],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_9a50,
+        crate::magic::operations::test(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT))
+        )
     )
-    .bool()
 }
 
 // Typed from 0040a130
@@ -568,9 +566,11 @@ pub fn bs_string_t_forward_to_member_summary_set(e: &mut Engine, this: Ptr, text
 
 // Typed from 00469880
 pub fn tesdatahandler_forward_mbscmp(e: &mut Engine, first: u32, second: u32) -> i32 {
-    const TESDATAHANDLER_FORWARD_MBSCMP_TARGET: u32 = 0x00ec_8244;
-    e.call(TESDATAHANDLER_FORWARD_MBSCMP_TARGET, &args![first, second])
-        .i32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_8244,
+        crate::dispatch::operations::mbscmp(e, crate::word_as(first), crate::word_as(second))
+    )
 }
 
 // Typed from 0046e850
@@ -593,9 +593,11 @@ pub fn tesdatahandler_forward_make_path_s(
 
 // Typed from 0046fd30
 pub fn tesdatahandler_forward_mbsicmp(e: &mut Engine, first: u32, second: u32) -> i32 {
-    const TESDATAHANDLER_FORWARD_MBSICMP_TARGET: u32 = 0x00ec_858a;
-    e.call(TESDATAHANDLER_FORWARD_MBSICMP_TARGET, &args![first, second])
-        .i32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_858a,
+        crate::dispatch::operations::mbsicmp(e, crate::word_as(first), crate::word_as(second))
+    )
 }
 
 // Typed from 00476b00
@@ -866,8 +868,11 @@ pub fn forward_to_member_allocate_node(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 0049fe00
 pub fn forward(e: &mut Engine, this: Ptr) {
-    const FORWARD_TARGET: u32 = 0x004a_44a0;
-    e.call(FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_44a0,
+        crate::forms::operations::destruct_2(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004a19f0
@@ -950,8 +955,11 @@ pub fn bgsprimitive_forward_ni_object_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 004a7220
 pub fn bgsprimitive_forward(e: &mut Engine, this: Ptr) {
-    const BGSPRIMITIVE_FORWARD_TARGET: u32 = 0x004a_4bd0;
-    e.call(BGSPRIMITIVE_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4bd0,
+        crate::forms::operations::bgs_primitive_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004a95b0
@@ -2111,8 +2119,11 @@ pub fn tesobjectweap_forward(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00527ce0
 pub fn exteriorcellloader_forward(e: &mut Engine, this: Ptr) {
-    const EXTERIORCELLLOADER_FORWARD_TARGET: u32 = 0x0043_d690;
-    e.call(EXTERIORCELLLOADER_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_d690,
+        crate::cell_refs::operations::iomanager_add_post_process_task(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00527e30
@@ -2629,9 +2640,11 @@ pub fn forward_8(e: &mut Engine, this: Ptr, reference: u32, flag: u8) -> u32 {
 
 // Typed from 005b9e80
 pub fn tesscriptfunctions_forward(e: &mut Engine, value: f32) -> f32 {
-    const TESSCRIPTFUNCTIONS_FORWARD_TARGET: u32 = 0x004e_4470;
-    e.call(TESSCRIPTFUNCTIONS_FORWARD_TARGET, &args![value])
-        .f32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_4470,
+        crate::cell_refs::operations::teswater_query_2(e, crate::word_as(value))
+    )
 }
 
 // Typed from 005bbc10
@@ -2647,11 +2660,7 @@ pub fn tesscriptfunctions_forward_to_member(e: &mut Engine, this: Ptr) {
 // Typed from 005bf840
 pub fn tesscriptfunctions_forward_renderer_set_byte(e: &mut Engine, value: u8) {
     const RENDERER_OBJECT: u32 = 0x011c_75a4;
-    const TESSCRIPTFUNCTIONS_FORWARD_RENDERER_SET_BYTE_TARGET: u32 = 0x004d_e2d0;
-    e.call(
-        TESSCRIPTFUNCTIONS_FORWARD_RENDERER_SET_BYTE_TARGET,
-        &args![RENDERER_OBJECT, value],
-    );
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004d_e2d0, crate::cell_refs::operations::renderer_query(e, crate::word_as(RENDERER_OBJECT), crate::word_as(value)); words RENDERER_OBJECT, value);
 }
 
 // Typed from 005c0880
@@ -2672,9 +2681,11 @@ pub fn tesscriptfunctions_forward_to_member_controller_part_value(
 
 // Typed from 005c53d0
 pub fn tesscriptfunctions_forward_ring_y(e: &mut Engine, angle: f32) -> f32 {
-    const TESSCRIPTFUNCTIONS_FORWARD_RING_Y_TARGET: u32 = 0x004e_44b0;
-    e.call(TESSCRIPTFUNCTIONS_FORWARD_RING_Y_TARGET, &args![angle])
-        .f32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_44b0,
+        crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle))
+    )
 }
 
 // Typed from 005ce040
@@ -2760,28 +2771,28 @@ pub fn tesscriptfunctions_forward_4(e: &mut Engine, x: f32) -> f32 {
 
 // Typed from 005dd7b0
 pub fn tesscriptfunctions_forward_array_94_destruct(e: &mut Engine, this: Ptr) {
-    const TESSCRIPTFUNCTIONS_FORWARD_ARRAY_94_DESTRUCT_TARGET: u32 = 0x005e_0340;
-    e.call(
-        TESSCRIPTFUNCTIONS_FORWARD_ARRAY_94_DESTRUCT_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0340,
+        crate::scripts::operations::ni_t_array_destruct(e, crate::word_as(this))
     );
 }
 
 // Typed from 005dd7d0
 pub fn tesscriptfunctions_forward_array_a4_destruct(e: &mut Engine, this: Ptr) {
-    const TESSCRIPTFUNCTIONS_FORWARD_ARRAY_A4_DESTRUCT_TARGET: u32 = 0x005e_03a0;
-    e.call(
-        TESSCRIPTFUNCTIONS_FORWARD_ARRAY_A4_DESTRUCT_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03a0,
+        crate::scripts::operations::ni_t_array_destruct_2(e, crate::word_as(this))
     );
 }
 
 // Typed from 005dd7f0
 pub fn tesscriptfunctions_forward_array_b4_destruct(e: &mut Engine, this: Ptr) {
-    const TESSCRIPTFUNCTIONS_FORWARD_ARRAY_B4_DESTRUCT_TARGET: u32 = 0x005e_0460;
-    e.call(
-        TESSCRIPTFUNCTIONS_FORWARD_ARRAY_B4_DESTRUCT_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0460,
+        crate::scripts::operations::ni_t_array_destruct_3(e, crate::word_as(this))
     );
 }
 
@@ -3470,8 +3481,11 @@ pub fn packagedatapatrol_forward_to_member_action_release(e: &mut Engine, this: 
 
 // Typed from 006825e0
 pub fn run_forward_2(e: &mut Engine, this: Ptr) {
-    const RUN_FORWARD_2_TARGET: u32 = 0x0068_2600;
-    e.call(RUN_FORWARD_2_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_2600,
+        crate::magic::operations::destruct_2(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00682680
@@ -3601,8 +3615,11 @@ pub fn interfacemanager_forward_to_member(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00718c70
 pub fn interfacemanager_forward(e: &mut Engine, this: Ptr) {
-    const INTERFACEMANAGER_FORWARD_TARGET: u32 = 0x004a_1a30;
-    e.call(INTERFACEMANAGER_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_1a30,
+        crate::cell_refs::operations::bgsdecalmanager_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007687b0
@@ -3671,8 +3688,11 @@ pub fn loadingmenu_forward_try_enter_critical_section(e: &mut Engine, section: P
 
 // Typed from 007cb560
 pub fn startmenu_forward_list_box_base_destroy(e: &mut Engine, this: Ptr) {
-    const STARTMENU_FORWARD_LIST_BOX_BASE_DESTROY_TARGET: u32 = 0x007d_6f80;
-    e.call(STARTMENU_FORWARD_LIST_BOX_BASE_DESTROY_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_6f80,
+        crate::interface::operations::list_box_option_ptr_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007d1b30
@@ -3954,10 +3974,10 @@ pub fn forward_to_member_10(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00843220
 pub fn bgsreconstructformsinallfilesmap_forward(e: &mut Engine, this: Ptr) {
-    const BGSRECONSTRUCTFORMSINALLFILESMAP_FORWARD_TARGET: u32 = 0x0084_4ff0;
-    e.call(
-        BGSRECONSTRUCTFORMSINALLFILESMAP_FORWARD_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4ff0,
+        crate::dispatch::operations::bs_scrap_array_destruct(e, crate::word_as(this))
     );
 }
 
@@ -4183,8 +4203,15 @@ pub fn middle_high_process_add_to_run_once_procedure_index(e: &mut Engine, this:
 
 // Typed from 008d98c0
 pub fn highprocess_forward(e: &mut Engine, this: Ptr) {
-    const HIGHPROCESS_FORWARD_TARGET: u32 = 0x0044_afe0;
-    e.call(HIGHPROCESS_FORWARD_TARGET, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_afe0,
+        crate::cell_refs::operations::modelloader_construct_14(
+            e,
+            crate::word_as(this),
+            engine_core::Ptr::new(0)
+        )
+    );
 }
 
 // Typed from 008daef0
@@ -5069,10 +5096,10 @@ pub fn explosion_forward_3(e: &mut Engine, this: Ptr) {
 
 // Typed from 009cafc0
 pub fn combat_procedure_attack_grenade_shutdown(e: &mut Engine, this: Ptr) {
-    const COMBAT_PROCEDURE_ATTACK_GRENADE_SHUTDOWN_TARGET: u32 = 0x0099_6ea0;
-    e.call(
-        COMBAT_PROCEDURE_ATTACK_GRENADE_SHUTDOWN_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_6ea0,
+        crate::ai::operations::combat_procedure_clear_look_at_target(e, crate::word_as(this))
     );
 }
 
@@ -5232,12 +5259,16 @@ pub fn forward_26(e: &mut Engine, this: Ptr, arg: Ptr) -> u32 {
 // Typed from 009fdd50
 pub fn adjust_and_forward_29(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
     const BASE_ADJUSTMENT: u32 = 8;
-    const ADJUST_AND_FORWARD_29_TARGET: u32 = 0x009f_ddd0;
-    e.call(
-        ADJUST_AND_FORWARD_29_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), flags],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_ddd0,
+        crate::dispatch::operations::c_async_output_pin_destruct_2(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
+            crate::word_as(flags)
+        )
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 00a22640
@@ -5599,10 +5630,14 @@ pub fn hkp_motion_set_position(e: &mut Engine, this: Ptr, position: u32) {
 // Typed from 00c863c0
 pub fn hkp_motion_set_rotation(e: &mut Engine, this: Ptr, rotation: u32) {
     const OFFSET: u32 = 0x10;
-    const HKP_MOTION_SET_ROTATION_TARGET: u32 = 0x00cf_2160;
-    e.call(
-        HKP_MOTION_SET_ROTATION_TARGET,
-        &args![rotation, this.addr().wrapping_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_2160,
+        crate::havok::operations::hk_swept_transform_util_warp_to_rotation(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(this.addr().wrapping_add(OFFSET))
+        )
     );
 }
 
@@ -6182,10 +6217,17 @@ pub fn hkaskeletonutils_forward_array_insert(
     index: u32,
     source: u32,
 ) {
-    const HKASKELETONUTILS_FORWARD_ARRAY_INSERT_TARGET: u32 = 0x00cd_e920;
-    e.call(
-        HKASKELETONUTILS_FORWARD_ARRAY_INSERT_TARGET,
-        &args![this, allocator, index, source, 1u32],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_e920,
+        crate::havok::operations::invoke(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator),
+            crate::word_as(index),
+            crate::word_as(source),
+            crate::word_as(1u32)
+        )
     );
 }
 
@@ -6300,10 +6342,17 @@ pub fn hkpcontinuoussimulation_forward_array_insert_at(
     second: u32,
     third: u32,
 ) {
-    const HKPCONTINUOUSSIMULATION_FORWARD_ARRAY_INSERT_AT_TARGET: u32 = 0x00cd_1e20;
-    e.call(
-        HKPCONTINUOUSSIMULATION_FORWARD_ARRAY_INSERT_AT_TARGET,
-        &args![this, first, second, third, 1u32],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_1e20,
+        crate::havok::operations::hkvisualdebugger_invoke(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third),
+            crate::word_as(1u32)
+        )
     );
 }
 
@@ -7013,11 +7062,7 @@ pub fn hkp_packfile_writer_get_current_version(e: &mut Engine, buffer: u32, size
 // Typed from 00dccb10
 pub fn jmp_forward_to_member(e: &mut Engine, object: Ptr) -> u32 {
     const OFFSET: u32 = 4;
-    const JMP_FORWARD_TO_MEMBER_TARGET: u32 = 0x00cb_0c00;
-    e.call(
-        JMP_FORWARD_TO_MEMBER_TARGET,
-        &args![object.addr().wrapping_add(OFFSET)],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c00, crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(object.addr().wrapping_add(OFFSET))); registers object.addr().wrapping_add(OFFSET))
     .u32()
 }
 
@@ -7039,11 +7084,7 @@ pub fn hkdisplayserializeostream_forward_write_array_float32(
     vector: u32,
 ) -> u32 {
     const ARGUMENT_3: u32 = 3;
-    const HKDISPLAYSERIALIZEOSTREAM_FORWARD_WRITE_ARRAY_FLOAT32_TARGET: u32 = 0x00d6_0b00;
-    e.call(
-        HKDISPLAYSERIALIZEOSTREAM_FORWARD_WRITE_ARRAY_FLOAT32_TARGET,
-        &args![this, vector, ARGUMENT_3],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0b00, crate::havok::operations::hk_oarchive_write_array_float32(e, crate::word_as(this), crate::word_as(vector), crate::word_as(ARGUMENT_3)); registers this, vector, ARGUMENT_3)
     .u32()
 }
 
@@ -7126,18 +7167,13 @@ pub fn forward_42(e: &mut Engine, object: Ptr) -> u32 {
 
 // Typed from 00dfbc20
 pub fn jmp_forward_2(e: &mut Engine, object: Ptr) -> u32 {
-    const JMP_FORWARD_2_TARGET: u32 = 0x00cb_0c00;
-    e.call(JMP_FORWARD_2_TARGET, &args![object.addr()]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c00, crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(object.addr())); registers object.addr()).u32()
 }
 
 // Typed from 00dfbc70
 pub fn jmp_forward_to_member_2(e: &mut Engine, object: Ptr) -> u32 {
     const OFFSET: u32 = 4;
-    const JMP_FORWARD_TO_MEMBER_2_TARGET: u32 = 0x00cb_0c00;
-    e.call(
-        JMP_FORWARD_TO_MEMBER_2_TARGET,
-        &args![object.addr().wrapping_add(OFFSET)],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c00, crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(object.addr().wrapping_add(OFFSET))); registers object.addr().wrapping_add(OFFSET))
     .u32()
 }
 
@@ -7174,18 +7210,20 @@ pub fn forward_43(e: &mut Engine, object: Ptr) {
 // Typed from 00dfd7c0
 pub fn forward_to_member_12(e: &mut Engine, object: Ptr) {
     const OFFSET: u32 = 4;
-    const FORWARD_TO_MEMBER_12_TARGET: u32 = 0x00cb_0c00;
-    e.call(
-        FORWARD_TO_MEMBER_12_TARGET,
-        &args![object.addr().wrapping_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c00,
+        crate::havok::operations::hk_string_ptr_dtor(
+            e,
+            crate::word_as(object.addr().wrapping_add(OFFSET))
+        )
     );
 }
 
 // Typed from 00dfdb40
 pub fn forward_to_member_13(e: &mut Engine, object: Ptr) -> u32 {
     const OFFSET: u32 = 4;
-    const FORWARD_TO_MEMBER_13_TARGET: u32 = 0x00cb_0c00;
-    e.call(FORWARD_TO_MEMBER_13_TARGET, &args![object.byte_add(OFFSET)])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c00, crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(object.byte_add(OFFSET))); registers object.byte_add(OFFSET))
         .u32()
 }
 
@@ -7201,19 +7239,22 @@ pub fn hkx_attribute_group_cleanup_loaded_object(e: &mut Engine, object: Ptr) {
 // Typed from 00dfdf90
 pub fn hk_monitor_stream_string_map_string_map_cleanup_loaded_object(e: &mut Engine, object: Ptr) {
     const OFFSET: u32 = 8;
-    const HK_MONITOR_STREAM_STRING_MAP_STRING_MAP_CLEANUP_LOADED_OBJECT_TARGET: u32 = 0x00cb_0c00;
-    e.call(
-        HK_MONITOR_STREAM_STRING_MAP_STRING_MAP_CLEANUP_LOADED_OBJECT_TARGET,
-        &args![object.addr().wrapping_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c00,
+        crate::havok::operations::hk_string_ptr_dtor(
+            e,
+            crate::word_as(object.addr().wrapping_add(OFFSET))
+        )
     );
 }
 
 // Typed from 00dfdfa0
 pub fn hk_monitor_stream_color_table_color_pair_cleanup_loaded_object(e: &mut Engine, object: Ptr) {
-    const HK_MONITOR_STREAM_COLOR_TABLE_COLOR_PAIR_CLEANUP_LOADED_OBJECT_TARGET: u32 = 0x00cb_0c00;
-    e.call(
-        HK_MONITOR_STREAM_COLOR_TABLE_COLOR_PAIR_CLEANUP_LOADED_OBJECT_TARGET,
-        &args![object],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c00,
+        crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(object))
     );
 }
 
@@ -7274,12 +7315,16 @@ pub fn call_slot_0_9(e: &mut Engine, object: u32) -> u32 {
 // Typed from 00e2df10
 pub fn hk_memory_resource_handle_set_name(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     const OFFSET: u32 = 0xc;
-    const HK_MEMORY_RESOURCE_HANDLE_SET_NAME_TARGET: u32 = 0x00cb_0c10;
-    e.call(
-        HK_MEMORY_RESOURCE_HANDLE_SET_NAME_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), name],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c10,
+        crate::havok::operations::hk_string_ptr_operator_assign(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(name)
+        )
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 00e2df20

@@ -114,9 +114,7 @@ const WHEEL_NODE_NAME: u32 = 0x0107_6348;
 /// `004aae30` (`cdecl`: a child by name).
 const ROTATION: u32 = 0x004a_0c90;
 const SET_ROTATION: u32 = 0x0043_fa80;
-const CULLING_ACCUMULATOR: u32 = 0x008d_80e0;
 const CULLING_PUSH: u32 = 0x00c4_f270;
-const INTERFACE_TEXTURE: u32 = 0x007f_d640;
 const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const CULLING_POP: u32 = 0x00c4_f2d0;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
@@ -183,14 +181,12 @@ const SHOW_MESSAGE_FN: u32 = 0x0070_52f0;
 /// `RET 0xc`), give (`004821a0`, `RET 8`) and destructor (`00481680`).
 const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_GIVE: u32 = 0x0048_21a0;
-const CONTAINER_DESTRUCT: u32 = 0x0048_1680;
 /// The `BSString` helpers: destroy (`004037d0`) and format (`00406f60`, `cdecl`).
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The controller manager's sequence start (`0047aab0`, `RET 0x18`) and stop (`0047b220`,
 /// `RET 8`), a sequence's length (`00508100`, `ST0`), whether a node is culled (`00456610`,
 /// `AL`) and the app-culled setter (`00450f90`, `RET 4`).
 const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
-const FIXED_STRING_DESTROY: u32 = 0x0043_81b0;
 /// The message box's icon (`01049638`) and the float it is given (`010162c0`).
 const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_VALUE: u32 = 0x0101_62c0;
@@ -316,8 +312,6 @@ const CURSOR_FADE_LEAVE: u32 = 0x0104_ef80;
 const RESTING_HEIGHT: u32 = 0x0102_caf8;
 /// `00944460` (`cdecl`, two words: a random number in a range) and
 /// `MiscStatManager::Increment` (`004d5c60`, `cdecl`).
-const RANDOM: u32 = 0x0094_4460;
-const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 
 /// `pTiles[index]`.
 fn tile(e: &Engine, this: u32, index: u32) -> u32 {
@@ -779,10 +773,26 @@ pub fn roulette_menu_do_leave(e: &mut Engine, _this: Ptr, _unused_1: u32, _unuse
 // Typed from 007bf670
 pub fn fn_007bf670(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let spin = e.call(RANDOM, &args![0u32, 3u32]).i32();
+    let spin = typed_call!(
+        crate::ai::FAMILY,
+        0x0094_4460,
+        crate::ai::operations::playercharacter_query_in_order(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(3u32)
+        )
+    );
     e.mem
         .set_u32(base.wrapping_add(SPIN_ANIM_INDEX), spin as u32);
-    let result = e.call(RANDOM, &args![0u32, 0x26u32]).i32();
+    let result = typed_call!(
+        crate::ai::FAMILY,
+        0x0094_4460,
+        crate::ai::operations::playercharacter_query_in_order(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(0x26u32)
+        )
+    );
     e.mem
         .set_u32(base.wrapping_add(RESULT_VALUE), result as u32);
     let luck = e.mem.u32(base.wrapping_add(LUCK_VALUE)).wrapping_sub(5) as i32;
@@ -1321,7 +1331,15 @@ fn roulette_render_draw(e: &mut Engine) {
         0x0045_c670,
         crate::game_update::readers::world_root(e)
     );
-    let accumulator = e.call(CULLING_ACCUMULATOR, &args![source]).u32();
+    let accumulator = typed_call!(
+        crate::ai::FAMILY,
+        0x008d_80e0,
+        crate::ai::operations::dialogue_package_get_target_of_conversation(
+            e,
+            crate::word_as(source)
+        )
+    )
+    .addr();
     e.call(CULLING_PUSH, &args![accumulator, 1u32]);
     let camera = e.mem.u32(CAMERA_NODE);
     let value = x87_quiet_bits(e.global::<u32>(CAMERA_VALUE));
@@ -1331,7 +1349,11 @@ fn roulette_render_draw(e: &mut Engine) {
         super::interface_cpp_p3::fn_00709d50(e, camera, f32::from_bits(value))
     );
     let interface = in_place::manager(e);
-    let target = e.call(INTERFACE_TEXTURE, &args![interface]).u32();
+    let target = typed_call!(
+        crate::interface::FAMILY,
+        0x007f_d640,
+        crate::interface::operations::ni_pointer_get_offset(e, crate::word_as(interface))
+    );
     e.with_stack(4, |e, local| {
         in_place::pointer_init(e, local.addr(), target);
         let pointer = e.mem.u32(local.addr());
@@ -1512,7 +1534,11 @@ pub fn roulette_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: u32
                 tile_alpha(e, index, HIDDEN_ALPHA);
             }
             e.mem.set_u32(base.wrapping_add(STATE), 1);
-            e.call(MISC_STAT_INCREMENT, &args![0x28u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004d_5c60,
+                crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x28u32))
+            );
         }
         3 => {
             let previous = e.mem.u32(base.wrapping_add(CURRENT_BET)) as i32;
@@ -1999,7 +2025,11 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
                     );
                 });
             }
-            e.call(CONTAINER_DESTRUCT, &args![container]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_1680,
+                crate::forms::operations::tescontainer_destruct(e, crate::word_as(container))
+            );
         });
     }
     if e.mem.u8(base.wrapping_add(RUN_SCRIPT_ON_EXIT)) != 0 {
@@ -2556,7 +2586,14 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
                     let grid = e.mem.u32(base.wrapping_add(GRID_GEOMETRY));
                     let found = e.vcall(grid, 0x9c, &args![made]).u32();
                     e.mem.set_u32(base.wrapping_add(CURRENT_BET_FACE), found);
-                    e.call(FIXED_STRING_DESTROY, &args![fixed]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_81b0,
+                        crate::cell_refs::operations::fixed_string_destruct(
+                            e,
+                            crate::word_as(fixed)
+                        )
+                    );
                 });
             }
             let message = e.mem.u32(base.wrapping_add(0x50));
@@ -2872,7 +2909,11 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                     base.wrapping_add(TABLE_ANIMATIONS + 4 * super::word(index)),
                     sequence,
                 );
-                e.call(FIXED_STRING_DESTROY, &args![fixed]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_81b0,
+                    crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed))
+                );
             });
         }
         let manager = e.mem.u32(base.wrapping_add(TABLE_ANIM_MANAGER));
@@ -3247,7 +3288,14 @@ pub fn roulette_menu_prepare_bet_tiles(e: &mut Engine, this: Ptr) {
                     .addr();
                     let grid = e.mem.u32(base.wrapping_add(GRID_GEOMETRY));
                     let found = e.vcall(grid, 0x9c, &args![made]).u32();
-                    e.call(FIXED_STRING_DESTROY, &args![fixed]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_81b0,
+                        crate::cell_refs::operations::fixed_string_destruct(
+                            e,
+                            crate::word_as(fixed)
+                        )
+                    );
                     found
                 });
             }

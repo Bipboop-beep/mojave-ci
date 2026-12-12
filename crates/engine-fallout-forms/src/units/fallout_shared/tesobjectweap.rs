@@ -457,7 +457,7 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
     let id = e.call(GET_PROJECTILE, &args![this, 0u32]).u32();
     if id != 0 {
         let (form, id) = resolve_form_reference(e, this, id, TYPE_BGS_PROJECTILE);
-        fn_0051f4b0(e, this, form);
+        e.call(0x0051_f4b0, &engine_core::args![this, form]);
         if e.call(GET_PROJECTILE, &args![this, 0u32]).u32() == 0 {
             report_missing_reference(e, this, id, MESSAGE_PROJECTILE);
         }
@@ -514,7 +514,7 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
         .call(SETTING_VALUE_POINTER, &args![SETTING_FORCE_NPCS_USE_AMMO])
         .u32();
     if e.mem.u8(setting) != 0 {
-        fn_0051f590(e, this, true);
+        e.call(0x0051_f590, &engine_core::args![this, true]);
     }
     e.set(this, TesObjectWeap::bIsLoopingReload, 0);
     if e.get(data, ObjWeap::cReloadAnim) >= 0x13 {
@@ -1971,7 +1971,7 @@ pub fn tes_object_weap_load(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr)
     if tes_object_weap_get_num_projectiles(e, this, false, true, Ptr::NULL) == 0
         && e.call(GET_PROJECTILE, &args![this, 0u32]).u32() != 0
     {
-        fn_00521580(e, this, 1);
+        e.call(0x0052_1580, &engine_core::args![this, 1u8]);
     }
     if e.get(data, ObjWeap::eType) as i32 >= 0xE {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
@@ -3572,9 +3572,9 @@ fn fire_one_shot(
                 || e.mem.u8(vats_action + VATS_ACTION_AP_SHOTS) != 0)
             && vats_action_is_attack(e, vats_action)
             && !ap_shot
-            && (!fn_00524b40(e, shot.this)
+            && (!e.call(0x0052_4b40, &engine_core::args![shot.this]).bool()
                 || (e.call(VATS_GET_WORLDSPACE, &args![VATS_OBJECT]).u32() == 0
-                    && fn_00524b40(e, shot.this)))
+                    && e.call(0x0052_4b40, &engine_core::args![shot.this]).bool()))
         {
             e.call(VATS_RECORD_SHOT, &args![VATS_OBJECT, projectile]);
         }
@@ -3850,7 +3850,7 @@ fn fire_after_shots(e: &mut Engine, shot: &mut Fire, fired: i32) {
             &args![item, value, 0u32],
         );
     }
-    if fn_00524b40(e, shot.this) {
+    if e.call(0x0052_4b40, &engine_core::args![shot.this]).bool() {
         tes_object_weap_expel_shell_casing(e, shot.this, shot.reference);
     }
     e.call(NI_POINTER_DESTRUCT, &args![frame + FIRE_SHOT_POINTER]);

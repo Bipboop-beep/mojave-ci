@@ -517,9 +517,11 @@ pub fn clamp_angle(e: &mut Engine, angle: f32) -> f32 {
     let full_turn_float: f32 = e.global(FULL_TURN_FLOAT);
     if angle < 0.0 {
         let shifted = (angle as f64 + full_turn) as f32;
-        fn_004b1500(e, shifted, full_turn_float)
+        e.call(0x004b_1500, &engine_core::args![shifted, full_turn_float])
+            .f32()
     } else if angle as f64 >= full_turn {
-        fn_004b1500(e, angle, full_turn_float)
+        e.call(0x004b_1500, &engine_core::args![angle, full_turn_float])
+            .f32()
     } else {
         angle
     }
@@ -2212,14 +2214,16 @@ pub fn get_av_object_for_collidable(e: &mut Engine, collidable: Ptr) -> u32 {
         return 0;
     }
     let mut result = 0u32;
-    let body = fn_004b59f0(e, collidable);
+    let body = e.call(0x004b_59f0, &engine_core::args![collidable]).u32();
     let phantom = if body == 0 {
-        fn_004b5950(e, collidable)
+        e.call(0x004b_5950, &engine_core::args![collidable]).u32()
     } else {
         0
     };
     if body != 0 {
-        let from_body = fn_004b5a20(e, Ptr::new(body));
+        let from_body = e
+            .call(0x004b_5a20, &engine_core::args![Ptr::<()>::new(body)])
+            .u32();
         if from_body != 0 {
             return typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, from_body));
         }
@@ -2242,12 +2246,16 @@ pub fn get_av_object_for_collidable(e: &mut Engine, collidable: Ptr) -> u32 {
         }
         return result;
     }
-    let candidate = fn_004b5ad0(e, Ptr::new(phantom));
+    let candidate = e
+        .call(0x004b_5ad0, &engine_core::args![Ptr::<()>::new(phantom)])
+        .u32();
     if candidate != 0 {
         result = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, candidate));
     }
     if result == 0 {
-        let world_object = fn_004b5a80(e, Ptr::new(phantom));
+        let world_object = e
+            .call(0x004b_5a80, &engine_core::args![Ptr::<()>::new(phantom)])
+            .u32();
         if world_object != 0 {
             result = e.call(GET_AV_OBJECT, &args![world_object, 0u32]).u32();
         }

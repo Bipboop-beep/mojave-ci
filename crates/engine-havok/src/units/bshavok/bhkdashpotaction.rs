@@ -229,7 +229,7 @@ pub fn bhk_dashpot_action_kill_cinfo(e: &mut Engine, this: Ptr, kill: u32) {
 pub fn bhk_dashpot_action_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let old = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let clone = fn_00cc3b30(e);
+    let clone = e.call(0x00cc_3b30, &[]).ptr();
     e.vcall(this.addr(), 0xd0, &args![clone, process]);
     e.call(CLONE_UNLOCK, &args![]);
     leave_scope(e, old);

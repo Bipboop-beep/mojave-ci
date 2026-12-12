@@ -885,7 +885,6 @@ const STRSTR: u32 = 0x00ec_7750;
 const QUEST_DEBUG_FORMAT: u32 = 0x0107_f6e4;
 const PATCH_DEBUG_TEXT: u32 = 0x0107_f6d4;
 const PLAYER_QUEST_WORD: u32 = 0xe4c;
-const PLAYER_POSITION: u32 = 0x0095_f530;
 const START_REFERENCE_SETTING: u32 = 0x011d_e25c;
 const DEFAULT_WORLD_SPACE_ID: u32 = 0x000d_a726;
 const WORLD_CELL_AT: u32 = 0x0058_75a0;
@@ -1274,7 +1273,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }
             let player: u32 = e.global(PLAYER);
-            e.call(PLAYER_POSITION, &args![player, 0u32, 0xffu32]);
+            typed_call!(crate::ai::FAMILY, 0x0095_f530, crate::ai::operations::playercharacter_invoke_uc_controls_disabled(e, crate::word_as(player), 0u8, crate::word_as(0xffu32)); words player, 0u32, 0xffu32);
             let text = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3df0,

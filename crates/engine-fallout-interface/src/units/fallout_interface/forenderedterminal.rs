@@ -500,7 +500,7 @@ pub fn fn_007ffba0(
                     let button =
                         typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0xe4));
                     if object == button {
-                        fn_007ffd50(e, this);
+                        e.call(0x007f_fd50, &engine_core::args![this]);
                         hit = true;
                     }
                 }

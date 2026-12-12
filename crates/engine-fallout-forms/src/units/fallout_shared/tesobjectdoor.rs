@@ -1273,7 +1273,7 @@ pub fn fn_005195e0(e: &mut Engine, this: Ptr, reference: u32, _unused_2: u32) ->
             let player = e.global::<u32>(PLAYER_REFERENCE);
             e.call(PLAYER_SET_DOOR_CHOICE, &args![player, this, index & 0xff]);
         }
-        fn_00519bf0(e, Ptr::new(map));
+        e.call(0x0051_9bf0, &engine_core::args![Ptr::<()>::new(map)]);
     });
     found
 }
@@ -1306,7 +1306,13 @@ fn place_teleport(
         let sum = vectors.addr() + 0xc;
         let rotation = vectors.addr() + 0x18;
         e.call(DELTA_FOR_ANGLE, &args![target, delta, angle]);
-        let scale = if fn_00517fa0(e, Ptr::new(target_door)) {
+        let scale = if e
+            .call(
+                0x0051_7fa0,
+                &engine_core::args![Ptr::<()>::new(target_door)],
+            )
+            .bool()
+        {
             load_distance
         } else {
             distance

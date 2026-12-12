@@ -243,17 +243,13 @@ pub fn fn_005e96b0(e: &mut Engine, this: Ptr, header: Ptr) {
 /// [`fn_005e9bd0`]), 2 an entry point entry (0x14 bytes, [`fn_005e9f60`]);
 /// null for any other type or when the allocation fails.
 pub fn fn_005e96e0(e: &mut Engine, entry_type: u32) -> Ptr {
-    let (size, construct): (u32, fn(&mut Engine, Ptr) -> Ptr) = match entry_type {
-        0 => (0x10, fn_005e9800),
-        1 => (0xc, fn_005e9bd0),
-        2 => (0x14, fn_005e9f60),
+    let (size, construct): (u32, u32) = match entry_type {
+        0 => (0x10, 0x005e_9800),
+        1 => (0xc, 0x005e_9bd0),
+        2 => (0x14, 0x005e_9f60),
         _ => return Ptr::NULL,
     };
-    let block = e.call(OPERATOR_NEW, &args![size]).u32();
-    if block == 0 {
-        return Ptr::NULL;
-    }
-    construct(e, Ptr::new(block))
+    Ptr::new(new_entry(e, size, construct))
 }
 
 // Translated from 005e9800 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1352,12 +1348,12 @@ fn save_swapped_block(e: &mut Engine, signature: u32, data: u32, size: u32) {
 /// The start of the entries' `Duplicate`s: a new entry of `size` bytes
 /// (`00401000`, built by `construct`; a failed allocation leaves it null as
 /// the exe does).
-fn new_entry(e: &mut Engine, size: u32, construct: fn(&mut Engine, Ptr) -> Ptr) -> u32 {
+fn new_entry(e: &mut Engine, size: u32, construct: u32) -> u32 {
     let block = e.call(OPERATOR_NEW, &args![size]).u32();
     if block == 0 {
         0
     } else {
-        construct(e, Ptr::new(block)).addr()
+        e.call(construct, &args![block]).u32()
     }
 }
 
@@ -1406,7 +1402,7 @@ pub fn fn_005e9690(e: &mut Engine, _this: Ptr) {
 /// (`fn_005e9800`) with this one's quest (+8) and stage (+0xC), then its
 /// vtable slot 0x20 with `this`; returns it.
 pub fn bgs_quest_perk_entry_duplicate(e: &mut Engine, this: Ptr) -> u32 {
-    let copy = new_entry(e, 0x10, fn_005e9800);
+    let copy = new_entry(e, 0x10, 0x005e_9800);
     let quest = e.mem.u32(this.addr() + 8);
     e.mem.set_u32(copy.wrapping_add(8), quest);
     let stage = e.mem.u8(this.addr() + 0xc);
@@ -1475,7 +1471,7 @@ pub fn bgs_quest_perk_entry_apply_perk_entry(
 /// (`fn_005e9bd0`) with this one's ability (+8), then its vtable slot 0x20
 /// with `this`; returns it.
 pub fn bgs_ability_perk_entry_duplicate(e: &mut Engine, this: Ptr) -> u32 {
-    let copy = new_entry(e, 0xc, fn_005e9bd0);
+    let copy = new_entry(e, 0xc, 0x005e_9bd0);
     let ability = e.mem.u32(this.addr() + 8);
     e.mem.set_u32(copy.wrapping_add(8), ability);
     e.vcall(copy, 0x20, &args![this]);
@@ -1538,7 +1534,7 @@ pub fn bgs_ability_perk_entry_remove_perk_entry(
 /// `this`. Returns it.
 pub fn bgs_entry_point_perk_entry_duplicate(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
-    let copy = new_entry(e, 0x14, fn_005e9f60);
+    let copy = new_entry(e, 0x14, 0x005e_9f60);
     for field in [8u32, 9, 0xa] {
         let byte = e.mem.u8(base + field);
         e.mem.set_u8(copy.wrapping_add(field), byte);

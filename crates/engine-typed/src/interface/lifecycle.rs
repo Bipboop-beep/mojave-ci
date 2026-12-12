@@ -300,7 +300,7 @@ pub fn creditsmenu_initialize_empty_fixed_string(e: &mut Engine, this: Ptr) -> P
 pub fn bs_simple_array_destruct(e: &mut Engine, this: Ptr) {
     const ARRAY_VTABLE: u32 = 0x0107_2514;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    e.call(0x0076_15d0, &args![this, 1u32]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0076_15d0, crate::interface::operations::creditsmenu_update_array_free_buffer(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 007642f0
@@ -804,7 +804,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bs_simple_array_destruct_3(e: &mut Engine, this: Ptr) {
     const ARRAY_VTABLE: u32 = 0x0107_7200;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    e.call(0x007d_8e20, &args![this, 1u32]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_8e20, crate::interface::operations::startmenu_update_array_buffer_release(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 007da240

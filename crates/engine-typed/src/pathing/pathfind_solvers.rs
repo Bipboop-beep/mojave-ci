@@ -141,9 +141,7 @@ const NAVMESH_LIST_FILL: u32 = 0x006d_91d0;
 const COVERED_MOVE_CHECK: u32 = 0x0099_d480;
 /// `cdecl (angle)`, `float` in `ST0`: one of the two trigonometric functions of an angle in
 /// radians; `004e44d0` applies the same one.
-const ANGLE_SINF: u32 = 0x004e_44b0;
 /// `cdecl (angle)`, `float` in `ST0`: the other one; `004e4490` applies it.
-const ANGLE_COSF: u32 = 0x004e_4470;
 
 /// `double` `2.0`.
 const TWO: u32 = 0x0101_1590;
@@ -786,7 +784,7 @@ pub fn fn_006d12a0(
         } else {
             copy_words(e, push, position, 3);
             let angle = typed_call!(FAMILY, 0x006d_1600, super::pathfind::random_angle(e));
-            let first_scale = e.call(ANGLE_SINF, &args![angle]).f64();
+            let first_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle)); registers angle).f64();
             let distance = f64::from(typed_call!(
                 FAMILY,
                 0x006d_2c20,
@@ -805,7 +803,7 @@ pub fn fn_006d12a0(
                 )
             )
             .addr();
-            let second_scale = e.call(ANGLE_COSF, &args![angle]).f64();
+            let second_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(angle)); registers angle).f64();
             let distance = f64::from(typed_call!(
                 FAMILY,
                 0x006d_2c20,

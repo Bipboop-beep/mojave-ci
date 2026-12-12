@@ -253,7 +253,14 @@ pub fn ray_hit_value(
                     0x004a_e750,
                     dispatch::scene::character_proxy(e, Ptr::new(hit))
                 );
-                let owner = e.call(0x004b_5a20, &args![proxy]).u32();
+                let owner = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_5a20,
+                    crate::forms::operations::globalfunc_query_dynamic_cast(
+                        e,
+                        crate::word_as(proxy)
+                    )
+                );
                 if owner != 0 {
                     found = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, owner));
                 }
@@ -412,7 +419,15 @@ pub fn spawn_part_model(
             let second_transform = first_transform + 0x40;
             let scratch = first_transform + 0x80;
             let cloning = first_transform + 0xc0;
-            e.call(0x004a_d050, &args![cloning, 1.0f32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_d050,
+                crate::cell_refs::operations::bipedanim_query_argument(
+                    e,
+                    crate::word_as(cloning),
+                    1.0f32
+                )
+            );
             let clone = e.call(0x00a5_d2c0, &args![model, cloning]).u32();
             for transform in [first_transform, second_transform] {
                 typed_call!(
@@ -476,7 +491,14 @@ pub fn spawn_part_model(
                 0x0044_0490,
                 animation::bone::set_scale(e, Ptr::new(clone), f32::from_bits(tracked))
             );
-            e.call(0x004a_d270, &args![cloning]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_d270,
+                crate::cell_refs::operations::ni_cloning_process_destructor(
+                    e,
+                    crate::word_as(cloning)
+                )
+            );
             clone
         });
     }

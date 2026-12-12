@@ -256,10 +256,14 @@ pub fn ai_linear_task_thread_manager_add_thread(
         return;
     }
     let block = e.call(OPERATOR_NEW, &args![0x78u32]).u32();
-    let thread = if block == 0 {
+    let thread: Ptr = if block == 0 {
         Ptr::NULL
     } else {
-        ai_linear_task_thread_construct(e, Ptr::new(block), task)
+        e.call(
+            0x008c_7630,
+            &engine_core::args![Ptr::<()>::new(block), task],
+        )
+        .ptr()
     };
     e.mem.set_u32(slot, thread.addr());
     let thread = e.mem.u32(slot);

@@ -23,7 +23,6 @@ const LIST_COUNT: u32 = 0x005a_e380;
 /// Other units' savers, constructors and string calls.
 const RAGDOLL_DATA_SAVE: u32 = 0x004d_93c0;
 const TELEPORT_DATA_SAVE: u32 = 0x0043_a420;
-const MULTIBOUND_MARKER_DATA_SAVE: u32 = 0x0043_8f90;
 const PLANE_HALF_EXTENTS: u32 = 0x007d_6bb0;
 const MATRIX_TO_AXIS_ANGLE: u32 = 0x00a5_8550;
 
@@ -300,7 +299,14 @@ fn save_one(e: &mut Engine, list: u32, extra: u32, kind: u8) {
         0x61 => put_empty(e, tag(b"XMBP")),
         0x62 => {
             if value != 0 {
-                e.call(MULTIBOUND_MARKER_DATA_SAVE, &args![value]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_8f90,
+                    crate::cell_refs::operations::multi_bound_marker_data_save(
+                        e,
+                        crate::word_as(value)
+                    )
+                );
             }
         }
         0x63 => put_form_if_any(e, tag(b"XMBR"), value),

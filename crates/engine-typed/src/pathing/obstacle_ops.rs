@@ -19,7 +19,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
-const IS_SLIDING_DOOR: u32 = 0x0051_8080;
 const FORM_LOOKUP_BY_ID: u32 = 0x0048_39c0;
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
 /// The obstacle setting at `011d73e4` (a byte); the queues do nothing while it is zero.
@@ -233,7 +232,11 @@ fn is_ordinary_door(e: &mut Engine, reference: u32) -> Option<bool> {
         crate::dispatch::form_words::byte_at_4(e, Ptr::new(form))
     )) == DOOR_FORM_TYPE
     {
-        return Some(!e.call(IS_SLIDING_DOOR, &args![form]).bool());
+        return Some(!typed_call!(
+            crate::forms::FAMILY,
+            0x0051_8080,
+            crate::forms::operations::tes_object_door_is_sliding_door(e, crate::word_as(form))
+        ));
     }
     Some(false)
 }

@@ -39,7 +39,6 @@ const BASE_GET_VIEWER_STRINGS: u32 = 0x00a5_8200;
 /// `NiColorA::operator!=` (`004a4c90`).
 const COLOR_LOAD_BINARY: u32 = 0x00a6_9800;
 const COLOR_SAVE_BINARY: u32 = 0x00a6_98a0;
-const COLOR_NOT_EQUAL: u32 = 0x004a_4c90;
 /// `NiBSplineInterpolator::GetControlPointCount` (vtable +0xE0, Xbox PDB slot name).
 const SLOT_GET_CONTROL_POINT_COUNT: u32 = 0xe0;
 /// `NiGetViewerString` (`00a7d330`) and its unsigned overload (`00a7d510`); the viewer-string
@@ -314,13 +313,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
         return false;
     }
-    if e.call(
-        COLOR_NOT_EQUAL,
-        &args![
-            this.addr().wrapping_add(COLOR_VALUE),
-            other.addr().wrapping_add(COLOR_VALUE)
-        ],
-    )
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4c90,
+        crate::cell_refs::operations::bgsprimitive_query(
+            e,
+            crate::word_as(this.addr().wrapping_add(COLOR_VALUE)),
+            crate::word_as(other.addr().wrapping_add(COLOR_VALUE))
+        )
+    ))
     .bool()
     {
         return false;

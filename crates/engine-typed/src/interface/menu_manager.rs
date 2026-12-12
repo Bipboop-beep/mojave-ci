@@ -125,7 +125,6 @@ const BOOK_MENU_TYPE: u32 = 0x0119_f400;
 const BOUND_OBJECT_TYPE: u32 = 0x0118_3108;
 const BOOK_TYPE: u32 = 0x0118_a650;
 /// The flag `ReloadMenu` reads first (`004a4040`: the object at `011daac0` asked through `004a4080`).
-const RELOAD_FLAG: u32 = 0x004a_4040;
 /// `InterfaceManager::NewTimer` (cdecl: menu, float).
 const NEW_TIMER: u32 = 0x0071_64c0;
 /// The menus' creators `ReloadMenu` calls that no family types.
@@ -1195,7 +1194,7 @@ fn delete_menu(e: &mut Engine, menu: u32) {
 /// deleted, then made again).
 pub fn menu_manager_reload_menu(e: &mut Engine, _this: Ptr, class: u32) -> u32 {
     let open = menu_by_class(e, class as i32);
-    let flag = e.call(RELOAD_FLAG, &args![]).u8();
+    let flag = typed_call!(crate::cell_refs::FAMILY, 0x004a_4040, crate::cell_refs::operations::interface_manager_read_global(e); registers ).u8();
     if open != 0 {
         delete_menu(e, open);
     }

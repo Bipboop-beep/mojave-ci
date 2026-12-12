@@ -20,7 +20,6 @@ const CONTEXT_FLAGS: u32 = 0x244;
 const KEEP_CURRENT_GRID: u32 = 0x20;
 const GRID_LOADING: u32 = 0x10;
 const EXTERIOR_LOADER: u32 = 0x011c_9618;
-const CANCEL_ALL_LOADS: u32 = 0x0052_8540;
 const LISTENER: u32 = 0x011c_c224;
 const LISTENER_SIZE: u32 = 0xc;
 const CONSTRUCT_LISTENER: u32 = 0x0062_3430;
@@ -154,7 +153,14 @@ pub fn keeps_current_grid(e: &mut Engine, context: u32) -> bool {
 // Typed from 00452eb0
 pub fn cancel_exterior_loads(e: &mut Engine, _tes: u32) {
     let loader = e.global::<u32>(EXTERIOR_LOADER);
-    e.call(CANCEL_ALL_LOADS, &args![loader]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_8540,
+        crate::cell_refs::operations::exterior_cell_loader_cancel_all_cell_loads(
+            e,
+            crate::word_as(loader)
+        )
+    );
 }
 
 // Typed from 00453500

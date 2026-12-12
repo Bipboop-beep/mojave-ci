@@ -47,10 +47,7 @@ const TEXT_SPECIAL_IDLE_AREA_EFFECT: u32 = 0x0102_054c;
 const GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 const GET_ASSOCIATED_SKILL: u32 = 0x0040_65e0;
 const IS_VALID_EFFECT_FOR_ENCHANTMENT: u32 = 0x0040_9720;
-const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
-const EFFECT_ITEM_IS_HOSTILE: u32 = 0x0040_4710;
 const EFFECT_ITEM_GET_RAW_COST: u32 = 0x0040_3f00;
-const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const MAGNITUDE_AND_DURATION: u32 = 0x0064_82f0;
@@ -193,7 +190,14 @@ fn alchemy_adjust(e: &mut Engine, actor: u32, effect: u32, scale: u32, effective
         e.mem.set_u32(slot.addr(), value);
         if e.vcall(actor, 0x360, &[]).bool() {
             let item = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, effect));
-            if e.call(EFFECT_ITEM_ACTOR_VALUE, &args![item]).u32() == 0x10 {
+            if engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::magic::FAMILY,
+                0x0040_3ea0,
+                crate::magic::operations::effectitem_query_i_actor_value(e, crate::word_as(item))
+            ))
+            .u32()
+                == 0x10
+            {
                 e.call(HANDLE_ENTRY_POINT, &args![0xcu32, actor, slot]);
             }
         }
@@ -472,7 +476,14 @@ pub fn magic_caster_find_targets(
                         } else {
                             let item =
                                 typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, active));
-                            e.call(EFFECT_ITEM_IS_HOSTILE, &args![item]).bool()
+                            typed_call!(
+                                crate::magic::FAMILY,
+                                0x0040_4710,
+                                crate::magic::operations::effect_item_is_hostile(
+                                    e,
+                                    crate::word_as(item)
+                                )
+                            )
                         };
                         if apply {
                             let modifier = e
@@ -512,7 +523,17 @@ pub fn magic_caster_find_targets(
                                     0x0084_e3a0,
                                     leaf::word_at_c(e, active)
                                 );
-                                if e.call(EFFECT_ITEM_ACTOR_VALUE, &args![item]).u32() != 0x36 {
+                                if engine_core::abi::RetVal::into_ret(typed_call!(
+                                    crate::magic::FAMILY,
+                                    0x0040_3ea0,
+                                    crate::magic::operations::effectitem_query_i_actor_value(
+                                        e,
+                                        crate::word_as(item)
+                                    )
+                                ))
+                                .u32()
+                                    != 0x36
+                                {
                                     alchemy_adjust(
                                         e,
                                         actor,
@@ -527,7 +548,17 @@ pub fn magic_caster_find_targets(
                         if alchemy != 0 && e.call(ALCHEMY_HAS_FLAG, &args![alchemy, 2u32]).bool() {
                             let item =
                                 typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, active));
-                            if e.call(EFFECT_ITEM_ACTOR_VALUE, &args![item]).u32() == 0x36 {
+                            if engine_core::abi::RetVal::into_ret(typed_call!(
+                                crate::magic::FAMILY,
+                                0x0040_3ea0,
+                                crate::magic::operations::effectitem_query_i_actor_value(
+                                    e,
+                                    crate::word_as(item)
+                                )
+                            ))
+                            .u32()
+                                == 0x36
+                            {
                                 let factor = e.with_stack(4, |e, slot| {
                                     e.mem.set_u32(slot.addr(), 1.0f32.to_bits());
                                     e.call(HANDLE_ENTRY_POINT, &args![0x2cu32, actor, slot]);
@@ -683,7 +714,14 @@ pub fn magic_caster_find_targets(
                         {
                             hit = true;
                         }
-                        if e.call(EFFECT_ITEM_GET_AREA, &args![effect_item]).i32() > 0
+                        if typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_4420,
+                            crate::magic::operations::effect_item_get_area(
+                                e,
+                                crate::word_as(effect_item)
+                            )
+                        ) > 0
                             && target_ref != 0
                             && find_in_area(e, this, spell, active, target_ref, touch_target, list)
                         {
@@ -700,7 +738,14 @@ pub fn magic_caster_find_targets(
                                 0x80u32
                             )
                         )
-                        && e.call(EFFECT_ITEM_GET_AREA, &args![effect_item]).i32() > 0
+                        && typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_4420,
+                            crate::magic::operations::effect_item_get_area(
+                                e,
+                                crate::word_as(effect_item)
+                            )
+                        ) > 0
                         && actor != 0
                         && find_in_area(e, this, spell, active, actor, touch_target, list)
                     {
@@ -988,7 +1033,11 @@ fn area_effect_shader(
         .addr()
             != 0
         {
-            let area = e.call(EFFECT_ITEM_GET_AREA, &args![explosion]).i32();
+            let area = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_4420,
+                crate::magic::operations::effect_item_get_area(e, crate::word_as(explosion))
+            );
             let scale = setting_value(e, AREA_SCALE);
             let mut size = x87_store32(x87_mul(x87_load32(scale), f64::from(area)));
             let maximum = setting_value(e, AREA_SCALE_MAX);
@@ -1038,7 +1087,11 @@ pub fn magic_caster_find_targets_in_area(
         return;
     }
     let item = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, effect));
-    let mut area = e.call(EFFECT_ITEM_GET_AREA, &args![item]).i32();
+    let mut area = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4420,
+        crate::magic::operations::effect_item_get_area(e, crate::word_as(item))
+    );
     if area <= 0 {
         return;
     }
@@ -1224,7 +1277,14 @@ pub fn magic_caster_find_targets_ov2(
                         ) & 0xff
                             != 0
                         {
-                            let caster = e.call(PROJECTILE_CASTER, &args![projectile]).u32();
+                            let caster = typed_call!(
+                                crate::ai::FAMILY,
+                                0x0091_85e0,
+                                crate::ai::operations::middlehighprocess_get_u32(
+                                    e,
+                                    crate::word_as(projectile)
+                                )
+                            );
                             let actor = if caster != 0 {
                                 actor_of(e, Ptr::new(caster))
                             } else {
@@ -1378,7 +1438,6 @@ pub fn magic_caster_find_targets_ov2(
 
 /// `009185e0` (`thiscall`): the projectile's magic caster; `004fd400` its base form;
 /// `004086a0` (`thiscall`): the projectile form's kind.
-const PROJECTILE_CASTER: u32 = 0x0091_85e0;
 
 /// [`magic_caster_get_touch_target`]'s test of one candidate against the best so far.
 #[allow(clippy::too_many_arguments)]
@@ -1574,9 +1633,17 @@ pub fn fn_00818ce0(
         let item = e.mem.u32(item_slot);
         if item != 0
             && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item)) == range
-            && e.call(EFFECT_ITEM_GET_AREA, &args![item]).i32() > largest
+            && typed_call!(
+                crate::magic::FAMILY,
+                0x0040_4420,
+                crate::magic::operations::effect_item_get_area(e, crate::word_as(item))
+            ) > largest
         {
-            largest = e.call(EFFECT_ITEM_GET_AREA, &args![item]).i32();
+            largest = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_4420,
+                crate::magic::operations::effect_item_get_area(e, crate::word_as(item))
+            );
         }
         let next = typed_call!(
             leaf::FAMILY,

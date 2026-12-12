@@ -373,8 +373,6 @@ pub fn fn_0084bb50(e: &mut Engine, file: Ptr, first: u32, end: u32) -> u32 {
 pub fn fn_00840f70(e: &mut Engine, this: Ptr, form: Ptr) -> bool {
     /// The data handler and its form id test.
     const DATA_HANDLER: u32 = 0x011c_3f2c;
-    /// Whether the form's cell is loaded.
-    const REFERENCE_CELL_LOADED: u32 = 0x0057_b790;
     let form_type = u32::from(typed_call!(
         crate::dispatch::FAMILY,
         0x0040_1170,
@@ -419,7 +417,14 @@ pub fn fn_00840f70(e: &mut Engine, this: Ptr, form: Ptr) -> bool {
                 ) {
                     high_id = true;
                 }
-                if e.call(REFERENCE_CELL_LOADED, &args![form]).bool() {
+                if typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_b790,
+                    crate::cell_refs::operations::tesobjectrefr_test_offset(
+                        e,
+                        crate::word_as(form)
+                    )
+                ) {
                     copy_bits(e, 0x1000_0000);
                     copy_bits(e, 0x0800_0000);
                 }

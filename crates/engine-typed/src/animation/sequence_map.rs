@@ -23,7 +23,6 @@ const ARRAY_FREE: u32 = 0x00aa_10f0;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// The list helpers `0049c0b0` runs on the map's node lists: `NiTList::Find` (`0049c680`, the
 /// dispatch family's) and `NiTList::Remove` (`0049c5d0`, not native).
-const LIST_REMOVE_NODE: u32 = 0x0049_c5d0;
 
 // Typed from 0049c050
 /// The constructor of `NiTPointerMap<unsigned short, AnimSequenceBase*>` (`pAnimSequenceMap`'s
@@ -72,7 +71,15 @@ pub fn list_remove_item(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
     if node != 0 {
         e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), node);
-            e.call(LIST_REMOVE_NODE, &args![this, cell]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0049_c5d0,
+                crate::forms::operations::update_free_node(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(cell)
+                )
+            )
         })
     } else {
         e.mem.u32(item.addr())

@@ -21,8 +21,6 @@ use engine_core::{args, typed_call, Engine};
 /// written or read (`004fd3e0`, `004fd3c0`), the byte at +0x80 of the save (`008df040`), the
 /// diagnostics setting's byte address (`00408d60` of `011de4e8`), the runtime cast (`00ec43fb`)
 /// with the form and idle form type descriptors, and the log (`005b5e40`).
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const SAVE_READ: u32 = 0x0085_79e0;
 const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
@@ -107,14 +105,32 @@ pub fn idle_save_state(e: &mut Engine, this: Ptr<AnimIdle>, time: f32, animation
     let a = this.addr();
     let save = e.global::<u32>(SAVE_GAME_OBJECT);
     for (offset, size) in [(0x8u32, 4u32), (0xc, 4), (0x14, 4)] {
-        e.call(SAVE_WRITE, &args![save, a + offset, size]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save),
+                crate::word_as(a + offset),
+                crate::word_as(size)
+            )
+        );
     }
     e.with_stack(4, |e, cells| {
         let flag = cells.addr();
         let selector = cells.addr() + 1;
         let held = pointer_get(e, a + AnimIdle::pSeq.off) != 0;
         e.mem.set_u8(flag, held as u8);
-        e.call(SAVE_WRITE, &args![save, flag, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save),
+                crate::word_as(flag),
+                1u32
+            )
+        );
         if e.mem.u8(flag) != 0 {
             e.mem.set_u8(selector, 0xff);
             if let Some(entry) = idle_map_entry(e, this, animation) {
@@ -122,7 +138,16 @@ pub fn idle_save_state(e: &mut Engine, this: Ptr<AnimIdle>, time: f32, animation
                 let index = e.vcall(entry, 0x18, &args![sequence]).u8();
                 e.mem.set_u8(selector, index);
             }
-            e.call(SAVE_WRITE, &args![save, selector, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(selector),
+                    1u32
+                )
+            );
             let sequence = pointer_get(e, a + AnimIdle::pSeq.off);
             typed_call!(
                 crate::animation::FAMILY,
@@ -149,19 +174,46 @@ pub fn idle_load_state(e: &mut Engine, this: Ptr<AnimIdle>, time: f32, animation
     let a = this.addr();
     let save = e.global::<u32>(SAVE_GAME_OBJECT);
     for (offset, size) in [(0x8u32, 4u32), (0xc, 4), (0x14, 4)] {
-        e.call(SAVE_READ, &args![save, a + offset, size]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save),
+                crate::word_as(a + offset),
+                crate::word_as(size)
+            )
+        );
     }
     e.with_stack(4, |e, cells| {
         let flag = cells.addr();
         let selector = cells.addr() + 1;
-        e.call(SAVE_READ, &args![save, flag, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save),
+                crate::word_as(flag),
+                1u32
+            )
+        );
         if e.mem.u8(flag) == 0 {
             if e.get(this, AnimIdle::eFlags) == 0 {
                 e.set(this, AnimIdle::eFlags, 1u32);
             }
             return;
         }
-        e.call(SAVE_READ, &args![save, selector, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save),
+                crate::word_as(selector),
+                1u32
+            )
+        );
         let kf = pointer_get(e, a + AnimIdle::spKFModel.off);
         if typed_call!(
             crate::animation::FAMILY,
@@ -339,11 +391,29 @@ pub fn idle_save(
         let uses_blocks = e.call(SAVE_USES_BLOCKS, &args![save]).bool();
         if uses_blocks {
             e.mem.set_u32(tag, SAVE_BLOCK_TAG);
-            e.call(SAVE_WRITE, &args![save, tag, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(tag),
+                    4u32
+                )
+            );
             let save = e.global::<u32>(SAVE_GAME_OBJECT);
             block_start = word_at_14(e, save);
             e.mem.set_u16(length, 0);
-            e.call(SAVE_WRITE, &args![save, length, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(length),
+                    2u32
+                )
+            );
         }
         e.mem.set_u32(form_id, 0);
         if !idle.is_null() && word_at_2c(e, idle.addr()) != 0 {
@@ -357,7 +427,16 @@ pub fn idle_save(
             let size = typed_call!(FAMILY, 0x0049_7100, idle_save_size(e, idle));
             e.mem.set_u16(own_size, size);
             let save = e.global::<u32>(SAVE_GAME_OBJECT);
-            e.call(SAVE_WRITE, &args![save, own_size, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(own_size),
+                    2u32
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0049_7180,
@@ -394,7 +473,16 @@ pub fn idle_load(
             let form_id = cells.addr() + 8;
             let skip = cells.addr() + 12;
             if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
-                e.call(SAVE_READ, &args![save, tag, 4u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_79e0,
+                    crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                        e,
+                        crate::word_as(save),
+                        crate::word_as(tag),
+                        4u32
+                    )
+                );
                 if e.mem.u32(tag) != SAVE_BLOCK_TAG {
                     let record = typed_call!(
                         crate::forms::FAMILY,
@@ -432,12 +520,30 @@ pub fn idle_load(
                     }
                 }
                 block_start = word_at_14(e, save);
-                e.call(SAVE_READ, &args![save, size, 2u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_79e0,
+                    crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                        e,
+                        crate::word_as(save),
+                        crate::word_as(size),
+                        2u32
+                    )
+                );
                 length = e.mem.u16(size);
             }
             let found = e.call(LOAD_FORM_ID, &args![save, form_id, 4u32]).u8();
             if e.mem.u32(form_id) != 0 || found != 0 {
-                e.call(SAVE_READ, &args![save, skip, 2u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_79e0,
+                    crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                        e,
+                        crate::word_as(save),
+                        crate::word_as(skip),
+                        2u32
+                    )
+                );
                 let mut idle_form = 0u32;
                 if e.mem.u32(form_id) != 0 {
                     let form = form_by_id(e, e.mem.u32(form_id));

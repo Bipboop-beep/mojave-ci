@@ -37,7 +37,11 @@ pub fn scrap_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn scrap_array_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0108_4074);
     typed_call!(crate::magic::FAMILY, 0x006c_6200, crate::magic::methods::magicshaderhiteffect_update_array_destruct_items(e, crate::word_as(this), 1u8); words this, 1u32);
-    e.call(0x0082_25b0, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_25b0,
+        crate::magic::operations::bs_simple_array_ni_av_object_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0087d290

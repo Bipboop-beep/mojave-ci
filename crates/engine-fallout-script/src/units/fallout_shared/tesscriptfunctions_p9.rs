@@ -319,7 +319,7 @@ pub fn fn_005e0650(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 005e0680 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar deleting destructor around `005e0340`.
 pub fn fn_005e0680(e: &mut Engine, this: Ptr<NiTArray>, flags: u32) -> Ptr {
-    fn_005e0340(e, this);
+    e.call(0x005e_0340, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags)
 }
 
@@ -333,7 +333,7 @@ pub fn fn_005e06b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 005e06e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar deleting destructor around `005e03a0`.
 pub fn fn_005e06e0(e: &mut Engine, this: Ptr<NiTArray>, flags: u32) -> Ptr {
-    fn_005e03a0(e, this);
+    e.call(0x005e_03a0, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags)
 }
 
@@ -347,7 +347,7 @@ pub fn fn_005e0710(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 005e0740 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar deleting destructor around `005e0460`.
 pub fn fn_005e0740(e: &mut Engine, this: Ptr<NiTArray>, flags: u32) -> Ptr {
-    fn_005e0460(e, this);
+    e.call(0x005e_0460, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags)
 }
 
@@ -367,7 +367,7 @@ pub fn bs_simple_array_tes_object_refr_p_1024_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr {
-    fn_005e04f0(e, this);
+    e.call(0x005e_04f0, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags)
 }
 
@@ -380,7 +380,7 @@ pub fn bs_simple_array_nav_mesh_info_const_p_1024_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr {
-    fn_005e0540(e, this);
+    e.call(0x005e_0540, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags)
 }
 
@@ -392,7 +392,7 @@ pub fn bs_simple_array_tesnpc_p_1024_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr {
-    fn_005e0590(e, this);
+    e.call(0x005e_0590, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags)
 }
 

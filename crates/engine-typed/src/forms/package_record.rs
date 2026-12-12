@@ -78,10 +78,7 @@ const CHUNK_PKPT: u32 = 0x5450_4b50;
 
 /// The file's form type, chunk type, step to the next chunk (false when none is left), one-word
 /// read and read of `size` bytes (each `ECX` = the file).
-const FILE_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_READ_WORD: u32 = 0x0047_27f0;
 const FILE_READ: u32 = 0x0047_2890;
 /// The most the `EDID` read takes.
 const EDITOR_ID_ROOM: u32 = 0x200;
@@ -298,12 +295,23 @@ fn replace_data(
 /// (the idle collection made when missing) and the event actions (`POBA`, `POEA`, `POCA`: the next
 /// chunk read into +0x4c, +0x5c or +0x6c).
 pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
-    if e.call(FILE_FORM_TYPE, &args![file]).u8() != PACKAGE_FORM_TYPE {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8()
+        != PACKAGE_FORM_TYPE
+    {
         return false;
     }
     typed_call!(FAMILY, 0x0048_5110, tesform::load_form(e, this, file));
     loop {
-        let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         load_chunk(e, this, file, chunk);
         if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
             return true;
@@ -515,7 +523,15 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
                 let local = local.addr();
                 // Zeroed first, as the executable does: a read that fails leaves it 0.
                 e.mem.set_u32(local, 0);
-                e.call(FILE_READ_WORD, &args![file, local]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_27f0,
+                    crate::forms::operations::tes_file_get_chunk_data(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(local)
+                    )
+                );
                 e.mem.u32(local)
             });
             e.mem.set_u32(at(this, COMBAT_STYLE), value);

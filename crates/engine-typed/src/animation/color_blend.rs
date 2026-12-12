@@ -329,7 +329,17 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(0x00a3_7980, &args![this, stream]);
     let color = this.addr().wrapping_add(COLOR_VALUE);
     e.call(0x00a6_9800, &args![color, stream]);
-    if e.call(0x004a_4c90, &args![color, INVALID_COLOR]).bool() {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4c90,
+        crate::cell_refs::operations::bgsprimitive_query(
+            e,
+            crate::word_as(color),
+            crate::word_as(INVALID_COLOR)
+        )
+    ))
+    .bool()
+    {
         e.mem.set_u8(this.addr().wrapping_add(VALID_VALUE), 1);
     }
 }
@@ -341,13 +351,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if !e.call(0x00a3_6fd0, &args![this, other]).bool() {
         return false;
     }
-    !e.call(
+    !engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
         0x004a_4c90,
-        &args![
-            this.addr().wrapping_add(COLOR_VALUE),
-            other.addr().wrapping_add(COLOR_VALUE)
-        ],
-    )
+        crate::cell_refs::operations::bgsprimitive_query(
+            e,
+            crate::word_as(this.addr().wrapping_add(COLOR_VALUE)),
+            crate::word_as(other.addr().wrapping_add(COLOR_VALUE))
+        )
+    ))
     .bool()
 }
 

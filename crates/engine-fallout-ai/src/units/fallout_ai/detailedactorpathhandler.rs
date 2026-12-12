@@ -2807,7 +2807,9 @@ pub fn fn_009e3560(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             copy_point(e, position.addr(), actor_position);
             if controller != 0 {
                 let half_height = e.call(ACTOR_GET_HEIGHT, &args![actor]).f64() * double(e, HALF);
-                let factor = fn_009e3970(e, Ptr::new(controller)) as f64;
+                let factor = e
+                    .call(0x009e_3970, &engine_core::args![Ptr::<()>::new(controller)])
+                    .f32() as f64;
                 let z = (factor * half_height + e.mem.f32(position.addr() + 8) as f64) as f32;
                 e.mem.set_f32(position.addr() + 8, z);
                 e.call(POINT_SUBTRACT_ASSIGN, &args![point, position]);

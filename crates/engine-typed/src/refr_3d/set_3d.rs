@@ -671,7 +671,7 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
             )
         );
     }
-    e.call(0x0057_a3c0, &args![me, 1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0057_a3c0, crate::cell_refs::operations::tes_object_refr_update_addon_node_sounds(e, crate::word_as(me), 1u8); words me, 1u32);
 }
 
 /// A `BGSChangeFlags`-style by-value change mask.
@@ -941,7 +941,15 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
             if model != 0 {
                 let cloning = f.at(-0x180);
                 let scale = e.call(GET_SCALE, &args![me]).f32();
-                e.call(0x004a_d050, &args![cloning, scale]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_d050,
+                    crate::cell_refs::operations::bipedanim_query_argument(
+                        e,
+                        crate::word_as(cloning),
+                        crate::word_as(scale)
+                    )
+                );
                 let holder = f.at(-0x15c);
                 typed_call!(
                     crate::animation::FAMILY,
@@ -1002,7 +1010,14 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                     )
                     .addr();
                     let child = e.vcall(found, 0x9c, &args![key]).u32();
-                    e.call(0x0043_81b0, &args![fixed]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_81b0,
+                        crate::cell_refs::operations::fixed_string_destruct(
+                            e,
+                            crate::word_as(fixed)
+                        )
+                    );
                     if child != 0 {
                         e.vcall(child, 0xdc, &args![cloned, 1u32]);
                     } else {
@@ -1021,7 +1036,14 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                     0x0045_cec0,
                     crate::dispatch::refs::release_held(e, crate::word_as(holder))
                 );
-                e.call(0x004a_d270, &args![cloning]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_d270,
+                    crate::cell_refs::operations::ni_cloning_process_destructor(
+                        e,
+                        crate::word_as(cloning)
+                    )
+                );
             }
         });
         list = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, list));

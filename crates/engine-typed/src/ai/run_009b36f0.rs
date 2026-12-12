@@ -114,7 +114,6 @@ const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const PLAYER: u32 = 0x011d_ea3c;
 /// The array (`0x011f2250`) whose count (`0044ddc0`) is compared with 4.
 const COUNTED_ARRAY: u32 = 0x011f_2250;
-const BODY_WORD: u32 = 0x0051_7630;
 /// The float (`0x010177e8`, 0.9) and doubles (`0x01017a40`, 100.0; `0x0101ffa0`, 0.1)
 /// `grenade_impact` scales the vector with.
 const SCALE_FLOAT: u32 = 0x0101_77e8;
@@ -152,8 +151,6 @@ const SET_MOTION: u32 = 0x00c6_a350;
 /// `00624020` (unnamed): `thiscall`; a collidable's word.
 const COLLIDABLE_WORD: u32 = 0x0062_4020;
 /// `004b59f0` / `004b5a20` (unnamed, `globalfunc`): `cdecl`, one word each.
-const COLLIDABLE_OBJECT: u32 = 0x004b_59f0;
-const OBJECT_OWNER: u32 = 0x004b_5a20;
 
 /// `004a3c20` (unnamed): constructs the ray-cast input local (`ECX` only).
 const RAY_CONSTRUCT: u32 = 0x004a_3c20;
@@ -170,7 +167,6 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 /// `004a4240`, `009a7c40`, `00645ce0` (unnamed): floats in `ST0` (no stack words; the
 /// second on the shooter, the third on `this`).
-const RAY_VALUE: u32 = 0x004a_4240;
 const OWN_VALUE: u32 = 0x0064_5ce0;
 /// `004a3f70`, `004a3da0`, `007f68a0`, `004a3fb0` (unnamed): `thiscall`, one word each
 /// (`RET 4`); set the ray's filter, start, end and collector.
@@ -179,8 +175,6 @@ const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
 /// `hkpAllRayHitCollector`'s constructor (`004a3a70`) and destructor (`004a3bc0`), Xbox
 /// PDB (`ECX` only).
-const COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
-const COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
 /// `009c0d80` (unnamed, `projectile`): `cdecl`, six words; a word.
 const RAY_HIT_TEST: u32 = 0x009c_0d80;
 /// The float `FLT_MAX` (`0x01016970`).
@@ -388,7 +382,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
                 crate::word_as(NODE_ITEM)
             )
         );
-        let last = x87_store32(e.call(RAY_VALUE, &[]).f64());
+        let last = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004a_4240, crate::cell_refs::operations::query_elapsed_time_owner(e); registers ).f64());
         let shooter = typed_call!(
             crate::extra_data::FAMILY,
             0x0041_81e0,
@@ -467,7 +461,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
                 .u32();
             e.call(RAY_SET_END, &args![ray, target]);
             let collector = at(0x4f0);
-            e.call(COLLECTOR_CONSTRUCT, &args![collector]);
+            typed_call!(crate::cell_refs::FAMILY, 0x004a_3a70, crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(collector)));
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_3fb0,
@@ -561,7 +555,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
                     )
                 );
             }
-            e.call(COLLECTOR_DESTRUCT, &args![collector]);
+            typed_call!(crate::cell_refs::FAMILY, 0x004a_3bc0, crate::cell_refs::operations::bgsdecalmanager_destruct_2(e, crate::word_as(collector)));
             index += 1;
         }
         result
@@ -1172,7 +1166,7 @@ pub fn grenade_impact(
                 e.with_stack(0x40, |e, frame| {
                     let word_slot = frame.addr();
                     let vector = frame.addr() + 0x10;
-                    let word = e.call(BODY_WORD, &args![body]).u32();
+                    let word = typed_call!(crate::forms::FAMILY, 0x0051_7630, crate::forms::operations::query_object_proxy(e, crate::word_as(body)));
                     e.mem.set_u32(word_slot, word);
                     if typed_call!(crate::havok::FAMILY, 0x00c8_cce0, crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(word_slot)); registers word_slot).u8() != 0 {
                         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vector));
@@ -1517,9 +1511,17 @@ fn by_value_points(e: &mut Engine, words: [u32; 6], f: impl FnOnce(&mut Engine, 
 pub fn contact_callback(e: &mut Engine, this: Ptr, contact: u32) {
     let reference_of = |e: &mut Engine, collidable: u32| -> (u32, u32) {
         let word = e.call(COLLIDABLE_WORD, &args![collidable]).u32();
-        let object = e.call(COLLIDABLE_OBJECT, &args![word]).u32();
+        let object = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_59f0,
+            crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(word))
+        );
         let owner = if object != 0 {
-            e.call(OBJECT_OWNER, &args![object]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004b_5a20,
+                crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(object))
+            )
         } else {
             0
         };

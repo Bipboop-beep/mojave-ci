@@ -242,7 +242,7 @@ pub fn tes_class_load(e: &mut Engine, this: Ptr<TESClass>, file: Ptr) -> bool {
             break;
         }
     }
-    if !fn_005f6e20(e, this) {
+    if !e.call(0x005f_6e20, &engine_core::args![this]).bool() {
         let name = e.vcall(base, 0x130, &args![]).u32();
         e.call(PRINT_ERROR, &args![INVALID_CLASS_MESSAGE, name]);
     }

@@ -87,7 +87,6 @@ const SPECIAL_BOOK_MENU_CLOSE: u32 = 0x007c_6120;
 /// `007917a0`, no arguments: the close function for menu id `0x432`.
 const MENU_432_CLOSE: u32 = 0x0079_17a0;
 /// `004a4040`: returns a flag that decides whether menu `0x3f5` is closed.
-const CLOSE_MENU_3F5_ALLOWED: u32 = 0x004a_4040;
 /// Byte set to 1 while `CloseAllSupportMenus` runs.
 const CLOSING_SUPPORT_MENUS: u32 = 0x011d_8909;
 /// The loading menu object (0 when none).
@@ -97,7 +96,6 @@ const LOADING_MENU_CREATE: u32 = 0x0078_8cc0;
 /// The pointer to the game's save object (`011de45c`).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// Writes `(pointer, size)` bytes into the save game (`008579b0`).
-const SAVE_GAME_WRITE: u32 = 0x0085_79b0;
 /// The manager's sub-object at `+0x4d4`: `007187a0` writes a string into a
 /// buffer, `00718890` takes one.
 const MANAGER_SUBOBJECT: u32 = 0x4d4;
@@ -520,7 +518,11 @@ pub fn interface_close_all_support_menus(e: &mut Engine, _unused_0: u32) {
             match menu_id {
                 0x3ea | 0x3eb | 0x3ec | 0x3ef | 0x3ff | 0x40b | 0x425 => {}
                 0x3f5 => {
-                    if e.call(CLOSE_MENU_3F5_ALLOWED, &[]).bool() {
+                    if typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_4040,
+                        crate::cell_refs::operations::interface_manager_read_global(e)
+                    ) {
                         remove_tile_and_delete(e, list, tile_slot);
                     }
                 }
@@ -583,10 +585,28 @@ pub fn interface_save_game(e: &mut Engine) {
         }
         for byte in [first, second, third, fourth] {
             let owner = e.mem.u32(SAVE_LOAD_GAME);
-            e.call(SAVE_GAME_WRITE, &args![owner, byte, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(byte),
+                    1u32
+                )
+            );
         }
         let owner = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(SAVE_GAME_WRITE, &args![owner, base, 4u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(owner),
+                crate::word_as(base),
+                4u32
+            )
+        );
     });
 }
 
@@ -1568,7 +1588,12 @@ pub fn fn_007073d0(e: &mut Engine, name: u32, dest: u32) -> bool {
                     Ptr::new(LANGUAGE_SUFFIX)
                 )
             );
-            let owner = e.call(0x0044_f560, &[]).u32();
+            let owner = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_f560,
+                crate::cell_refs::operations::modelloader_read_global_5(e)
+            )
+            .addr();
             setting = e.call(0x005e_02b0, &args![owner, buffer]).u32();
         }
         if setting == 0 {
@@ -1693,7 +1718,7 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
         );
         let loaded = e.call(0x00c3_a8a0, &args![stream, path, 0u32]).bool();
         if !loaded {
-            e.call(0x0043_d090, &args![stream]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_d090, crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(stream)));
             return 0;
         }
         let previous = e.mem.u32(TEMP_MODEL);
@@ -1710,8 +1735,7 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
         }
         let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
         let model = if block != 0 {
-            e.call(0x0043_aaf0, &args![block, path, stream, 1u32, 0u32])
-                .u32()
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_aaf0, crate::cell_refs::operations::model_model(e, crate::word_as(block), crate::word_as(path), crate::word_as(stream), 1u8, 0u8); words block, path, stream, 1u32, 0u32).addr()
         } else {
             0
         };
@@ -1722,7 +1746,7 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
             dispatch::scene::first_controller(e, Ptr::new(model))
         )
         .addr();
-        e.call(0x0043_d090, &args![stream]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_d090, crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(stream)));
         result
     })
 }
@@ -1762,7 +1786,15 @@ pub fn fn_00707860(_e: &mut Engine) -> u32 {
 pub fn interface_copy_or_deep_copy_node(e: &mut Engine, node: u32) -> u32 {
     e.with_stack(CLONING_PROCESS_SIZE, |e, process| {
         let process = process.addr();
-        e.call(0x004a_d050, &args![process, 1.0f32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d050,
+            crate::cell_refs::operations::bipedanim_query_argument(
+                e,
+                crate::word_as(process),
+                1.0f32
+            )
+        );
         let copy = if e.call(0x004b_5bf0, &args![node]).bool() {
             let owner = e.mem.u32(DEEP_COPY_OWNER);
             typed_call!(
@@ -1779,7 +1811,11 @@ pub fn interface_copy_or_deep_copy_node(e: &mut Engine, node: u32) -> u32 {
         } else {
             e.call(0x00a5_d2c0, &args![node, process]).u32()
         };
-        e.call(0x004a_d270, &args![process]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d270,
+            crate::cell_refs::operations::ni_cloning_process_destructor(e, crate::word_as(process))
+        );
         copy
     })
 }
@@ -1787,7 +1823,6 @@ pub fn interface_copy_or_deep_copy_node(e: &mut Engine, node: u32) -> u32 {
 /// `InterfaceManager::IsInPipboyMenu` (Xbox PDB), static, returns a byte.
 const MANAGER_IS_IN_PIPBOY_MENU: u32 = 0x0071_78a0;
 /// `InterfaceManager::IsCurrentRenderedMenuTopmost` (Xbox PDB), static.
-const MANAGER_IS_CURRENT_RENDERED_MENU_TOPMOST: u32 = 0x0071_7990;
 /// Trait ids of a menu tile that `Interface::IsRenderedMenu` reads
 /// (truncated to integers): the first is compared with `0x70`, the second
 /// with `0x421`, `0x41f` and `0x40c`.
@@ -1922,7 +1957,6 @@ const ROUND_FLOAT: u32 = 0x0047_6b20;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 /// `004be060` and `004be180` on an armor form: the two values (`ST0`) whose
 /// truncation `CalcArmorRating` takes.
-const ARMOR_RATING_INPUT_A: u32 = 0x004b_e060;
 /// Source and target type descriptors of the armor cast, and the three
 /// pointer globals to the game settings that title the armor cell.
 const ARMOR_CAST_SOURCE: u32 = 0x0118_3108;
@@ -2187,7 +2221,7 @@ pub fn fn_00707af0(e: &mut Engine, this: u32) -> u32 {
 /// `InterfaceManager::IsCurrentRenderedMenuTopmost` (`00717990`, static).
 /// (The game first reads the manager and ignores it.)
 pub fn interface_is_current_rendered_menu_topmost(e: &mut Engine) -> bool {
-    e.call(MANAGER_IS_CURRENT_RENDERED_MENU_TOPMOST, &[]).u8() != 0
+    typed_call!(crate::interface::FAMILY, 0x0071_7990, crate::interface::operations::interface_manager_is_current_rendered_menu_topmost(e); registers ).u8() != 0
 }
 
 // Typed from 00707b40
@@ -2562,7 +2596,11 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
             tile_set_text(e, cells[5], title_trait, armor_text);
 
             let form = item_form(e, item);
-            let input = e.call(ARMOR_RATING_INPUT_A, &args![form]).f32();
+            let input = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e060,
+                crate::forms::operations::inventorychanges_query(e, crate::word_as(form))
+            );
             let input = float_to_int(e, input);
             let rating_a = e.call(CALC_ARMOR_RATING, &args![input, condition]).f32();
             let form = item_form(e, item);

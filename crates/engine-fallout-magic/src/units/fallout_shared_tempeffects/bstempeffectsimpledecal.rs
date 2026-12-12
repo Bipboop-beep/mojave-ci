@@ -1287,7 +1287,9 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
         let target = ni_pointer_get(e, t + Decal::spTargetNode.off);
         let first = e.call(TARGET_LINK_A, &args![target]).u32();
         let second = e.call(TARGET_LINK_B, &args![first]).u32();
-        if fn_0068c870(e, Ptr::new(second)) {
+        if e.call(0x0068_c870, &engine_core::args![Ptr::<()>::new(second)])
+            .bool()
+        {
             e.call(SHADER_SET_FLAG, &args![lighting, 0x35u32, 1u32]);
         }
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
@@ -1315,7 +1317,9 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
         let target = ni_pointer_get(e, t + Decal::spTargetNode.off);
         let first = e.call(TARGET_LINK_A, &args![target]).u32();
         let second = e.call(TARGET_LINK_B, &args![first]).u32();
-        if fn_0068c870(e, Ptr::new(second)) {
+        if e.call(0x0068_c870, &engine_core::args![Ptr::<()>::new(second)])
+            .bool()
+        {
             e.call(SHADER_SET_FLAG, &args![no_lighting, 0x35u32, 1u32]);
         }
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);

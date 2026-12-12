@@ -8862,7 +8862,10 @@ pub fn high_process_process_travel(
     }
     let package_type = e.call(PACKAGE_TYPE, &args![package]).u32();
     let animation = e.vcall(a, ACTOR_SLOT_ANIMATION, &args![]).u32();
-    if fn_008e7c00(e, this.cast()) && animation != 0 {
+    if e.call(0x008e_7c00, &engine_core::args![this.cast::<()>()])
+        .bool()
+        && animation != 0
+    {
         if e.call(ANIMATION_SPECIAL_IDLE_WORKING, &args![animation])
             .bool()
             || e.call(ANIMATION_SPECIAL_IDLE_PLAYING, &args![animation])
@@ -9915,7 +9918,10 @@ pub fn high_process_process_back_up(e: &mut Engine, this: Ptr<HighProcess>, acto
     // The package type is read and not used again.
     e.call(PACKAGE_TYPE, &args![package]);
     let animation = e.vcall(a, ACTOR_SLOT_ANIMATION, &args![]).u32();
-    if fn_008e7c00(e, this.cast()) && animation != 0 {
+    if e.call(0x008e_7c00, &engine_core::args![this.cast::<()>()])
+        .bool()
+        && animation != 0
+    {
         if e.call(ANIMATION_SPECIAL_IDLE_WORKING, &args![animation])
             .bool()
             || e.call(ANIMATION_SPECIAL_IDLE_PLAYING, &args![animation])

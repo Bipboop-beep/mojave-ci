@@ -31,7 +31,6 @@ const SET_ANGULAR_VELOCITY_OBJECT: u32 = 0x0056_1800;
 /// to matrix conversion (`004f0180`) and `NiQuaternion::FromRotation` (`00a6df40`).
 const BODY_GET_ROTATION: u32 = 0x0056_0c20;
 const BODY_GET_TRANSLATION: u32 = 0x0056_0bc0;
-const BODY_WORD: u32 = 0x0051_7630;
 const BODY_RTTI: u32 = 0x0126_81c0;
 /// The recursive lock (`01267b80`) and its acquire (`0040fbf0`).
 const LOCK: u32 = 0x0126_7b80;
@@ -51,7 +50,6 @@ const COLLISION_OBJECT_RTTI: u32 = 0x0120_43f8;
 const VIEWER_LABEL: u32 = 0x010c_3a30;
 /// The `bhkNiCollisionObject` methods the five binary/registration thunks jump to.
 const NI_COLLISION_OBJECT_LOAD_BINARY: u32 = 0x00c6_c330;
-const NI_COLLISION_OBJECT_LINK_OBJECT: u32 = 0x00c6_bb70;
 const NI_COLLISION_OBJECT_SAVE_BINARY: u32 = 0x00c6_c380;
 
 layout! {
@@ -100,7 +98,15 @@ pub fn bhk_collision_object_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
 /// `bhkCollisionObject::LinkObject`: a 5-byte jump to `bhkNiCollisionObject::LinkObject`
 /// (`00c6bb70`), passing on `this` and its one argument.
 pub fn bhk_collision_object_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_COLLISION_OBJECT_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_bb70,
+        crate::havok::operations::bhk_ni_collision_object_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00c65820
@@ -379,7 +385,11 @@ pub fn bhk_collision_object_set_motion_type(
     if !update_flag {
         return;
     }
-    let word = e.call(BODY_WORD, &args![body]).u32();
+    let word = typed_call!(
+        crate::forms::FAMILY,
+        0x0051_7630,
+        crate::forms::operations::query_object_proxy(e, crate::word_as(body))
+    );
     let active = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), word);
         typed_call!(

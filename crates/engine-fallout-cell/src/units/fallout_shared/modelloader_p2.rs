@@ -797,7 +797,11 @@ pub fn queued_reference_attach_distant_3d(e: &mut Engine, this: Ptr<QueuedRefere
     } else {
         let block = e.call(MEMORY_ALLOC, &args![0x20u32]).u32();
         let task = if block != 0 {
-            fn_004404c0(e, Ptr::new(block), reference, node).addr()
+            e.call(
+                0x0044_04c0,
+                &engine_core::args![Ptr::<()>::new(block), reference, node],
+            )
+            .u32()
         } else {
             0
         };
@@ -1012,7 +1016,7 @@ pub fn queued_reference_check_finished(e: &mut Engine, this: Ptr<QueuedReference
             &engine_core::args![Ptr::<()>::new(loader), this.cast::<()>()],
         );
     } else {
-        iomanager_add_post_process_task(e, this.cast());
+        e.call(0x0043_d690, &engine_core::args![this.cast::<()>()]);
     }
 }
 
@@ -1674,7 +1678,7 @@ pub fn queued_character_background_clone(e: &mut Engine, this: Ptr<QueuedCharact
             let node = e.call(GET_CLONED_3D, &args![this]).u32();
             let reference = e.get(this, QueuedCharacter::pRef);
             fn_00441780(e, reference, node);
-            fn_004418b0(e, this);
+            e.call(0x0044_18b0, &engine_core::args![this]);
             fn_004417c0(e);
         }
         cloned
@@ -1718,7 +1722,7 @@ pub fn queued_character_finish_attach(e: &mut Engine, this: Ptr<QueuedCharacter>
     in_context(e, context, CHARACTER_FINISH_ATTACH_SOURCE_LINE, |e| {
         e.call(FINISH_ATTACH_BASE, &args![this]);
         if e.call(GET_CLONED_3D, &args![this]).u32() == 0 {
-            fn_004418b0(e, this);
+            e.call(0x0044_18b0, &engine_core::args![this]);
         }
     });
 }
@@ -2723,7 +2727,10 @@ fn construct_object(e: &mut Engine, size: u32, build: impl FnOnce(&mut Engine, u
 /// as its parent task ([`fn_00443aa0`]).
 fn set_task_parent(e: &mut Engine, holder: Ptr, parent: Ptr) {
     let task = ni_pointer_value(e, holder);
-    fn_00443aa0(e, Ptr::new(task), parent);
+    e.call(
+        0x0044_3aa0,
+        &engine_core::args![Ptr::<()>::new(task), parent],
+    );
 }
 
 /// Virtual function `slot` of the task in `holder`.

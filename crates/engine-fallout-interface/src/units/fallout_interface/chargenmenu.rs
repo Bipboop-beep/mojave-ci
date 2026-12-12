@@ -768,7 +768,7 @@ pub fn char_gen_menu_do_click(e: &mut Engine, this: Ptr<CharGenMenu>, id: i32, t
             if !toggles {
                 return;
             }
-            fn_00754930(e, Ptr::new(list), tile);
+            e.call(0x0075_4930, &engine_core::args![Ptr::<()>::new(list), tile]);
             let bits = if list_box_actor_value_is_selected(e, Ptr::new(list), tile) {
                 let bonus = e
                     .call(SETTING_VALUE_ADDRESS, &args![TAG_BONUS_SETTING])

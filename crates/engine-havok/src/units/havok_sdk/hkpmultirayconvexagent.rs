@@ -544,7 +544,10 @@ pub fn hkp_symmetric_agent_linear_cast_multi_ray_convex_agent_get_penetrations(
         e.mem.set_u32(c + 8, a3);
         e.mem.set_u8(c + 4, 0);
         e.mem.set_u32(c, PENETRATION_COLLECTOR_VTABLE);
-        hkp_multi_ray_convex_agent_get_penetrations(e, this, a1, a0, a2, collector);
+        e.call(
+            0x00d3_7690,
+            &engine_core::args![this, a1, a0, a2, collector],
+        );
     });
 }
 

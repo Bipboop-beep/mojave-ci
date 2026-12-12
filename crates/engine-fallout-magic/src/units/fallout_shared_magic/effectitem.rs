@@ -137,9 +137,9 @@ pub fn effect_item_get_raw_cost(e: &mut Engine, this: Ptr<EffectItem>) -> f32 {
     let zero: f64 = e.global(0x0101_2060);
     if (cost as f64) < zero {
         let range_two = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this)) == 2;
-        let magnitude = effect_item_get_magnitude(e, this);
-        let duration = effect_item_get_duration(e, this);
-        let area = effect_item_get_area(e, this);
+        let magnitude = e.call(0x0040_4390, &engine_core::args![this]).i32();
+        let duration = e.call(0x0040_44d0, &engine_core::args![this]).i32();
+        let area = e.call(0x0040_4420, &engine_core::args![this]).i32();
         let setting = e.call(0x0082_5c00, &args![this]).ptr::<()>();
         let base_cost = e.call(0x0063_9b20, &args![setting]).f32();
         cost = e
@@ -396,13 +396,13 @@ pub fn fn_00404210(e: &mut Engine, this: Ptr<EffectItem>, source: Ptr<EffectItem
     e.set(this, EffectItem::pEffectSetting, setting);
     let range = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, source));
     fn_00404560(e, this, range);
-    let magnitude = effect_item_get_magnitude(e, source);
+    let magnitude = e.call(0x0040_4390, &engine_core::args![source]).i32();
     fn_004043d0(e, this, magnitude);
-    let area = effect_item_get_area(e, source);
+    let area = e.call(0x0040_4420, &engine_core::args![source]).i32();
     fn_00404470(e, this, area);
-    let duration = effect_item_get_duration(e, source);
+    let duration = e.call(0x0040_44d0, &engine_core::args![source]).i32();
     fn_00404510(e, this, duration);
-    let actor_value = fn_00403ea0(e, source);
+    let actor_value = e.call(0x0040_3ea0, &engine_core::args![source]).i32();
     e.call(0x0043_7730, &args![this, actor_value]);
     let conditions = e.call(0x0040_9140, &args![source]).ptr::<()>();
     fn_00404760(e, this, conditions);
@@ -415,20 +415,24 @@ pub fn fn_004042a0(e: &mut Engine, this: Ptr<EffectItem>, other: Ptr<EffectItem>
     let mut different =
         e.call(0x0082_5c00, &args![other]).u32() != e.call(0x0082_5c00, &args![this]).u32();
     if !different {
-        different = effect_item_get_magnitude(e, other) != effect_item_get_magnitude(e, this);
+        different = e.call(0x0040_4390, &engine_core::args![other]).i32()
+            != e.call(0x0040_4390, &engine_core::args![this]).i32();
     }
     if !different {
-        different = effect_item_get_area(e, other) != effect_item_get_area(e, this);
+        different = e.call(0x0040_4420, &engine_core::args![other]).i32()
+            != e.call(0x0040_4420, &engine_core::args![this]).i32();
     }
     if !different {
-        different = effect_item_get_duration(e, other) != effect_item_get_duration(e, this);
+        different = e.call(0x0040_44d0, &engine_core::args![other]).i32()
+            != e.call(0x0040_44d0, &engine_core::args![this]).i32();
     }
     if !different {
         different = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, other))
             != typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     }
     if !different {
-        different = fn_00403ea0(e, other) != fn_00403ea0(e, this);
+        different = e.call(0x0040_3ea0, &engine_core::args![other]).i32()
+            != e.call(0x0040_3ea0, &engine_core::args![this]).i32();
     }
     let left = e.call(0x0040_9140, &args![this]).ptr::<()>();
     if !left.is_null() {
@@ -1001,7 +1005,7 @@ pub fn fn_00405250(e: &mut Engine, this: Ptr) {
             bucket = bucket.wrapping_add(1);
         }
     }
-    fn_00405310(e, this);
+    e.call(0x0040_5310, &engine_core::args![this]);
 }
 
 // Translated from 00405310 (decompiled, FalloutNV.exe 1.4.0.525)

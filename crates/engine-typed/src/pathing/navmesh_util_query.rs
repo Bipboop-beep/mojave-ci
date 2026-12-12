@@ -34,7 +34,6 @@ const ARRAY_ADD_DWORD: u32 = 0x007c_b2e0;
 /// `NiPoint3::operator%` (`this`, out, other), not native anywhere.
 const POINT3_CROSS: u32 = 0x004b_3800;
 /// `RandomFloat(min, max)` (cdecl).
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
 
 /// `BSSimpleArray::iSize` (`0044ddc0`).
 #[inline(always)]
@@ -550,7 +549,15 @@ pub fn fn_00697c10(
         let mut found = false;
         let mut attempt = 0u32;
         while attempt < 8 && !found {
-            let x = e.call(RANDOM_FLOAT, &args![-radius, radius]).f32();
+            let x = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6b70,
+                crate::forms::operations::random_float(
+                    e,
+                    crate::word_as(-radius),
+                    crate::word_as(radius)
+                )
+            );
             // `FLD radius; FMUL; FLD x; FMUL; FSUB; FSTP`: a difference of products, stored, so at
             // the running thread's precision.
             let remaining = if float_precision() {
@@ -559,7 +566,15 @@ pub fn fn_00697c10(
                 to_float(f64::from(radius) * f64::from(radius) - f64::from(x) * f64::from(x))
             };
             let half_chord = typed_call!(FAMILY, 0x0040_19b0, super::point::root(e, remaining));
-            let y = e.call(RANDOM_FLOAT, &args![-half_chord, half_chord]).f32();
+            let y = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6b70,
+                crate::forms::operations::random_float(
+                    e,
+                    crate::word_as(-half_chord),
+                    crate::word_as(half_chord)
+                )
+            );
             e.mem.set_f32(offset.addr(), x);
             e.mem.set_f32(offset.addr() + 4, y);
             let candidate = typed_call!(

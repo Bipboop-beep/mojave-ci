@@ -510,10 +510,33 @@ fn end_cast(e: &mut Engine, conversation: u32) {
     if e.call(0x00ad_8ce0, &args![conversation.wrapping_add(0x80)])
         .bool()
     {
-        e.call(0x009e_f530, &args![conversation]);
+        typed_call!(
+            FAMILY,
+            0x009e_f530,
+            super::operations::dialoguepackage_invoke_talking_actor(
+                e,
+                crate::word_as(conversation)
+            )
+        );
     }
-    let starter = e.call(0x009e_e040, &args![conversation]).u32();
-    let target = e.call(0x008d_80e0, &args![conversation]).u32();
+    let starter = typed_call!(
+        FAMILY,
+        0x009e_e040,
+        super::operations::dialogue_package_get_actor_started_conversation(
+            e,
+            crate::word_as(conversation)
+        )
+    )
+    .addr();
+    let target = typed_call!(
+        FAMILY,
+        0x008d_80e0,
+        super::operations::dialogue_package_get_target_of_conversation(
+            e,
+            crate::word_as(conversation)
+        )
+    )
+    .addr();
     for actor in [starter, target] {
         if actor != 0 {
             if e.vcall(actor, 0x100, &[]).bool() {
@@ -1794,8 +1817,21 @@ fn show_dialogue(e: &mut Engine, this: u32) {
 /// (`00967730`), then, for the player's own conversation or with the dialogue shown, the
 /// subtitle of its dialogue item's response.
 fn show_conversation_item(e: &mut Engine, this: u32, package: u32) {
-    let first = e.call(0x008d_80e0, &args![package]).u32();
-    let second = e.call(0x009e_e040, &args![package]).u32();
+    let first = typed_call!(
+        FAMILY,
+        0x008d_80e0,
+        super::operations::dialogue_package_get_target_of_conversation(e, crate::word_as(package))
+    )
+    .addr();
+    let second = typed_call!(
+        FAMILY,
+        0x009e_e040,
+        super::operations::dialogue_package_get_actor_started_conversation(
+            e,
+            crate::word_as(package)
+        )
+    )
+    .addr();
     let player = e.mem.u32(PLAYER);
     typed_call!(
         FAMILY,

@@ -29,8 +29,6 @@ const INSTANCE_LOCK: u32 = 0x011d_5df8;
 /// `NiCloningProcess`, its constructor (with the scale) and destructor, and `NiObject::Clone` with one
 /// and without.
 const CLONING_PROCESS_SIZE: u32 = 0x34;
-const CLONING_PROCESS_CONSTRUCT: u32 = 0x004a_d050;
-const CLONING_PROCESS_DESTRUCT: u32 = 0x004a_d270;
 const CLONE_WITH: u32 = 0x00a5_d2c0;
 const CLONE: u32 = 0x00a5_d680;
 /// The byte that is set while a billboard is cloned.
@@ -202,11 +200,23 @@ fn clone_rigid_body(e: &mut Engine, to: u32, from: u32) {
         return;
     }
     e.with_stack(CLONING_PROCESS_SIZE, |e, process| {
-        e.call(CLONING_PROCESS_CONSTRUCT, &args![process, 1.0f32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d050,
+            crate::cell_refs::operations::bipedanim_query_argument(
+                e,
+                crate::word_as(process),
+                1.0f32
+            )
+        );
         let body = pointer(e, from);
         let clone = e.call(CLONE_WITH, &args![body, process]).u32();
         assign(e, to, clone);
-        e.call(CLONING_PROCESS_DESTRUCT, &args![process]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d270,
+            crate::cell_refs::operations::ni_cloning_process_destructor(e, crate::word_as(process))
+        );
     });
 }
 

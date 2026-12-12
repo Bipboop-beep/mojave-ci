@@ -4034,7 +4034,7 @@ pub fn fn_00589330(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 /// scalar deleting destructor` (Xbox PDB): the destructor, then the free
 /// when bit 0 of `flags` is set.
 pub fn fn_00589030(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr {
-    fn_00589130(e, this);
+    e.call(0x0058_9130, &engine_core::args![this]);
     delete_if_asked(e, this, flags)
 }
 
@@ -4042,7 +4042,7 @@ pub fn fn_00589030(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr 
 /// `NiTMap<TESFile *, TESWorldSpace::OFFSET_DATA *>::scalar deleting
 /// destructor` (Xbox PDB); see [`fn_00589030`].
 pub fn fn_00589060(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr {
-    fn_00589230(e, this);
+    e.call(0x0058_9230, &engine_core::args![this]);
     delete_if_asked(e, this, flags)
 }
 
@@ -4050,7 +4050,7 @@ pub fn fn_00589060(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr 
 /// `NiTPointerMap<int, TESObjectCELL *>::scalar deleting destructor` (Xbox
 /// PDB); see [`fn_00589030`].
 pub fn fn_00589090(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr {
-    fn_00589330(e, this);
+    e.call(0x0058_9330, &engine_core::args![this]);
     delete_if_asked(e, this, flags)
 }
 

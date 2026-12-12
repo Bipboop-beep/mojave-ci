@@ -25,9 +25,6 @@ const CONTACT_LISTENER_VTABLE: u32 = 0x0104_dd7c;
 /// (`TESObjectREFR::FindReferenceFor3D`, engine map): the steps from a
 /// collision body to the reference it belongs to; `004b5a80` gives the
 /// body's object.
-const BODY_FROM_ENTITY: u32 = 0x004b_59f0;
-const BODY_NODE: u32 = 0x004b_5a20;
-const BODY_OBJECT: u32 = 0x004b_5a80;
 /// Settings: `fMinSoundVel:Audio` (read through `00450410`) and
 /// `fPhysicsDamageSpeedMin` (through `00403e20`).
 const F_MIN_SOUND_VEL: u32 = 0x011c_c270;
@@ -157,7 +154,14 @@ pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
                 crate::dispatch::scene::character_proxy(e, crate::word_as(proxy))
             );
             let node = if entity != 0 {
-                e.call(BODY_NODE, &args![entity]).u32()
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_5a20,
+                    crate::forms::operations::globalfunc_query_dynamic_cast(
+                        e,
+                        crate::word_as(entity)
+                    )
+                )
             } else {
                 0
             };
@@ -355,7 +359,11 @@ fn queue_damage(
     } else {
         0
     };
-    let object = e.call(BODY_OBJECT, &args![object_body]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, crate::word_as(object_body))
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -488,9 +496,17 @@ pub fn clear_records(e: &mut Engine, this: Ptr) {
 /// only on a non-null result. Returns the body (`004b59f0`'s result) and
 /// the reference.
 fn entity_reference(e: &mut Engine, entity: u32) -> (u32, u32) {
-    let body = e.call(BODY_FROM_ENTITY, &args![entity]).u32();
+    let body = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_59f0,
+        crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(entity))
+    );
     let node = if body != 0 {
-        e.call(BODY_NODE, &args![body]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5a20,
+            crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(body))
+        )
     } else {
         0
     };
@@ -678,10 +694,29 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
             e.mem.set_u32(sound.wrapping_add(0x1c), 0);
             e.mem.set_u32(sound.wrapping_add(0x20), 0);
             for (root, offset) in [(first_root, 0x1c), (second_root, 0x20)] {
-                if root != 0 && e.call(0x004b_5980, &args![root]).u32() == 1 {
-                    let body = e.call(BODY_FROM_ENTITY, &args![root]).u32();
+                if root != 0
+                    && engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_5980,
+                        crate::forms::operations::globalfunc_query_step(e, crate::word_as(root))
+                    ))
+                    .u32()
+                        == 1
+                {
+                    let body = typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_59f0,
+                        crate::forms::operations::globalfunc_query_in_order(
+                            e,
+                            crate::word_as(root)
+                        )
+                    );
                     if body != 0 {
-                        let object = e.call(BODY_OBJECT, &args![body]).u32();
+                        let object = typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_5a80,
+                            crate::forms::operations::globalfunc_query_3(e, crate::word_as(body))
+                        );
                         e.mem.set_u32(sound.wrapping_add(offset), object);
                     }
                 }

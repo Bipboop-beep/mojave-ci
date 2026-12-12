@@ -102,10 +102,8 @@ const START_LOCATION_POSITION: u32 = 4;
 /// The visited set of `CheckEnableParentLoop` (16 bytes, built with `0x25`), its add of a link with
 /// 1, its test of a link (a flag byte it writes) and its destructor.
 const VISITED_SIZE: u32 = 0x10;
-const VISITED_BUILD: u32 = 0x0057_c470;
 const VISITED_ARGUMENT: u32 = 0x25;
 const VISITED_TEST: u32 = 0x0057_c850;
-const VISITED_DROP: u32 = 0x0057_c8d0;
 const SEEN_SIZE: u32 = 4;
 /// `__RTDynamicCast(object, 0, TESForm, TESObjectREFR, 0)`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -329,7 +327,15 @@ pub fn check_enable_parent_loop(e: &mut Engine, this: u32) -> bool {
             let visited = visited.addr();
             let seen = seen.addr();
             let mut acyclic = true;
-            e.call(VISITED_BUILD, &args![visited, VISITED_ARGUMENT]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_c470,
+                crate::cell_refs::operations::tesobjectrefr_construct_4(
+                    e,
+                    crate::word_as(visited),
+                    crate::word_as(VISITED_ARGUMENT)
+                )
+            );
             let mut link = typed_call!(FAMILY, 0x0056_a9f0, enable_state_parent(e, this));
             while link != 0 && acyclic {
                 if link == this {
@@ -377,7 +383,11 @@ pub fn check_enable_parent_loop(e: &mut Engine, this: u32) -> bool {
                     link = 0;
                 }
             }
-            e.call(VISITED_DROP, &args![visited]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_c8d0,
+                crate::cell_refs::operations::tesobjectrefr_destruct_5(e, crate::word_as(visited))
+            );
             acyclic
         })
     })

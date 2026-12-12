@@ -23,7 +23,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `00cb1fb0` (unnamed in the engine map): the base body the wrapper forwards to; `thiscall`,
 /// `this` plus one stack word (`RET 4`).
-const MAP_REMOVE_BODY: u32 = 0x00cb_1fb0;
 
 /// `strstr` (`00ec7750`), `hkString::strCasecmp` (`00cb0fe0`), `hkString::strRchr`
 /// (`00cb1150`) and `hkString::strDup` (`00cb1410`), all cdecl.
@@ -76,7 +75,6 @@ const MAP_CONSTRUCT: u32 = 0x0062_6560;
 const MAP_INSERT: u32 = 0x0062_65c0;
 const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const MAP_CLEAR: u32 = 0x00cb_1a60;
-const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
 /// The container allocator accessor (`004a4840`: `this` = a one-byte temporary, one stack word
 /// = the container) and the lock call the PC build compiled to a bare `RET` (`00a29680`).
 const ALLOCATOR_FREE: u32 = 0x00c8_56c0;
@@ -1180,7 +1178,15 @@ pub fn fn_006264f0(e: &mut Engine, this: Ptr) {
             )
         )
     });
-    e.call(MAP_CLEAR_AND_DEALLOCATE, &args![this, allocator]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1a90,
+        crate::havok::operations::hk_map_base_u32_clear_and_deallocate(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator)
+        )
+    );
     typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
 }
 
@@ -1226,7 +1232,15 @@ pub fn fn_00626760(e: &mut Engine, pointer: u32) {
 /// returns `EAX` = 0 (`MOV EAX,1` / `XOR EAX,EAX`, a full-register result). The wrapper returns
 /// it unchanged.
 pub fn fn_006264b0(e: &mut Engine, this: Ptr, count: u32) -> u32 {
-    e.call(MAP_REMOVE_BODY, &args![this, count]).u32()
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fb0,
+        crate::havok::operations::hkmap_query_m_hash_mod(
+            e,
+            crate::word_as(this),
+            crate::word_as(count)
+        )
+    )
 }
 
 /// This file's functions, by exe address.

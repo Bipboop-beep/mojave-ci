@@ -1439,7 +1439,7 @@ pub fn middle_high_process_destructor(e: &mut Engine, this: Ptr<MiddleHighProces
     e.call(QUEUED_FILE_POINTER_ASSIGN, &args![p + 0x11c, 0u32]);
     e.call(CLONE_RESERVER_ASSIGN, &args![p + 0x120, 0u32]);
     e.mem.set_u32(p + 0x140, 0);
-    middle_high_process_clear_reservation(e, this);
+    e.call(0x0091_4b40, &engine_core::args![this]);
     while !typed_call!(
         leaf::FAMILY,
         0x0082_56d0,
@@ -3518,9 +3518,9 @@ pub fn middle_high_process_process_pursue(
         }
         let zero = e.global::<f64>(ZERO_DOUBLE);
         let mut warn = true;
-        if fn_009185e0(e, trespass) != 0 {
+        if e.call(0x0091_85e0, &engine_core::args![trespass]).u32() != 0 {
             let warnings = e.call(PACKAGE_WORD_84, &args![trespass]).i32();
-            warn = warnings > fn_009185e0(e, trespass) as i32
+            warn = warnings > e.call(0x0091_85e0, &engine_core::args![trespass]).u32() as i32
                 && e.call(PACKAGE_FLOAT_80, &args![trespass]).f64() <= zero;
         }
         if warn && target != 0 {

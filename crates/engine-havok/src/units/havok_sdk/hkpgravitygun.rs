@@ -410,7 +410,10 @@ pub fn step_gun(
             notify_listeners(e, gun, f + 0x10, 0);
         } else if pull != 0 {
             if e.mem.u32(gun + 0x24) == e.mem.u32(gun + 0x2c) {
-                fn_00e45fb0(e, this, transform.addr(), body.addr(), world.addr());
+                e.call(
+                    0x00e4_5fb0,
+                    &engine_core::args![this, transform.addr(), body.addr(), world.addr()],
+                );
                 copy_words(e, body.addr() + 0x120, f + 0x20, 4);
                 notify_listeners(e, gun, f + 0x20, 0);
             } else {

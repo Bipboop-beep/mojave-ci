@@ -674,7 +674,7 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
         return;
     }
     if !e.get(this, CombatController::bFirstUpdate) {
-        fn_0097d990(e, this);
+        e.call(0x0097_d990, &engine_core::args![this]);
         e.set(this, CombatController::bFirstUpdate, true);
     }
     if e.vcall(attacker, 0x2e8, &[]).bool() {
@@ -727,7 +727,7 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
     }
 
     let mut replan = false;
-    if fn_00980470(e, this) {
+    if e.call(0x0098_0470, &engine_core::args![this]).bool() {
         replan = true;
         let action = e.get(this, CombatController::pActionProcedure);
         if !action.is_null() && e.call(0x0097_e310, &engine_core::args![action]).bool() {
@@ -792,7 +792,7 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
                 let plan = e.get(this, CombatController::pCombatPlan);
                 e.call(PLAN_START_00994050, &args![plan, this]);
             } else {
-                fn_00980250(e, this);
+                e.call(0x0098_0250, &engine_core::args![this]);
                 e.set(this, CombatController::pCurrentAction, Ptr::NULL);
             }
             movement_vcall(e, this, 0x30, &[]);
@@ -990,7 +990,7 @@ pub fn combat_controller_stop_combat(
             let chosen = e.call(GROUP_CHOOSE_TARGET, &args![group, attacker]).u32();
             e.call(SET_TARGET_00980830, &args![this, chosen]);
             if e.get(this, CombatController::pTarget).is_null() {
-                fn_00980250(e, this);
+                e.call(0x0098_0250, &engine_core::args![this]);
                 fn_00980550(e, this);
                 e.call(AFTER_TARGET_CHANGE_0097F200, &args![this]);
             }
@@ -1013,7 +1013,7 @@ pub fn combat_controller_stop_combat(
 /// attacker)`. The second word is never read.
 pub fn fn_0097f580(e: &mut Engine, this: Ptr<CombatController>, actor: Ptr, _unused_2: u32) {
     if !e.get(this, CombatController::bFirstUpdate) {
-        fn_0097d990(e, this);
+        e.call(0x0097_d990, &engine_core::args![this]);
         e.set(this, CombatController::bFirstUpdate, true);
     }
     if !e.get(this, CombatController::pCombatGroup).is_null() {

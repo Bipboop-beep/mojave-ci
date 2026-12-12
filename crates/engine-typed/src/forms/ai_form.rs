@@ -87,8 +87,6 @@ const SETTING_VALUE: u32 = 4;
 
 /// The save/load game and its byte write and read (`ECX` = it; data, size).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
-const SAVE_LOAD_READ: u32 = 0x0085_79e0;
 /// A save buffer's change flags (+0x17, `00428110`), its write (data, size, 0) and a load
 /// buffer's read (data, size).
 const BUFFER_CHANGE_FLAGS: u32 = 0x17;
@@ -564,7 +562,16 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32) {
     }
     for offset in AGGRESSION..=MOOD {
         let game = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(SAVE_LOAD_WRITE, &args![game, at(this, offset), 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(game),
+                crate::word_as(at(this, offset)),
+                1u32
+            )
+        );
     }
 }
 
@@ -577,7 +584,16 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32) {
     }
     for offset in AGGRESSION..=MOOD {
         let game = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(SAVE_LOAD_READ, &args![game, at(this, offset), 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(game),
+                crate::word_as(at(this, offset)),
+                1u32
+            )
+        );
     }
 }
 

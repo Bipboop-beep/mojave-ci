@@ -59,8 +59,6 @@ const GAME_TIME_OBJECT: u32 = 0x011d_e7b8;
 /// Stores the form type byte at +4 (JIP LN may replace it).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The file's form type, chunk, next chunk, chunk bytes, chunk size and byte-swap test.
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const SWAP_WORD: u32 = 0x0050_3210;
@@ -156,7 +154,14 @@ pub fn initialize_data(e: &mut Engine, this: Ptr) {
 /// The exe's stack cookie is not part of the body; the `alloca` buffer of `EDID` is a heap
 /// block here.
 pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if e.call(FILE_GET_FORM_TYPE, &args![file]).u8() as u32 != FORM_TYPE_ENCOUNTER_ZONE {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8() as u32
+        != FORM_TYPE_ENCOUNTER_ZONE
+    {
         return false;
     }
     typed_call!(
@@ -170,7 +175,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         tesform::set_flag_8(e, this.addr(), false)
     );
     loop {
-        let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }

@@ -116,7 +116,6 @@ const LOG: u32 = 0x005b_5e40;
 const MISSING_ADDICTION_ITEM: u32 = 0x0101_1dd0;
 const MISSING_CONSUMPTION_SOUND: u32 = 0x0101_1d80;
 const READ_CHUNK: u32 = 0x0047_2890;
-const READ_CHUNK_WORD: u32 = 0x0047_27f0;
 /// The components' chunk loads (cdecl: component, file): model, texture, message icon,
 /// destructible data; the texture swap list's unpack (thiscall: buffer, size, form version); a
 /// component's store of a form id (`006ecd40`, thiscall).
@@ -427,7 +426,15 @@ pub fn init_item(e: &mut Engine, this: Ptr<AlchemyItem>) {
 fn chunk_word(e: &mut Engine, file: u32) -> u32 {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), 0);
-        e.call(READ_CHUNK_WORD, &args![file, local]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(local)
+            )
+        );
         e.mem.u32(local.addr())
     })
 }

@@ -55,7 +55,6 @@ const COPY: u32 = 0x0040_1460;
 const RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 const CLOSED_DOOR_INFO: u32 = 0x0069_9af0;
 const CAN_UNLOCK: u32 = 0x0050_2450;
-const IS_MINIMAL_USE: u32 = 0x0051_8000;
 const ARRAY_PUSH: u32 = 0x007c_b2e0;
 /// `00401020` (unnamed in the engine map): the scrap-heap holder; `00aa42e0`: the heap of the holder.
 const CURRENT_THREAD_HEAP_HOLDER: u32 = 0x0040_1020;
@@ -677,7 +676,7 @@ fn max_cost_connection(
                 return;
             }
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, lock));
-            if e.call(IS_MINIMAL_USE, &args![form]).u8() != 0 {
+            if typed_call!(crate::forms::FAMILY, 0x0051_8000, crate::forms::operations::tes_object_door_is_minimal_use(e, crate::word_as(form)); registers form).u8() != 0 {
                 typed_call!(
                     crate::door_lock::FAMILY,
                     0x0050_1e50,

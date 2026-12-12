@@ -318,7 +318,6 @@ const PLAYER_MESSAGE: u32 = 0x0057_8870;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
-const TALKING_ACTIVATOR_TEST: u32 = 0x004f_ee60;
 const ARRAY_MOVE: u32 = 0x0069_2480;
 const OBJECTIVE_SHOWN: u32 = 0x005a_5e70;
 const STATION_NAME: u32 = 0x0055_d520;
@@ -996,7 +995,9 @@ pub fn fn_0079be30(e: &mut Engine, station: u32) -> u8 {
         return 1;
     }
     let form = e.mem.u32(station.wrapping_add(0x20));
-    u8::from(e.call(TALKING_ACTIVATOR_TEST, &args![form, 0u32]).bool())
+    u8::from(
+        typed_call!(crate::forms::FAMILY, 0x004f_ee60, crate::forms::operations::bgstalkingactivator_test_form_type(e, crate::word_as(form)); words form, 0u32),
+    )
 }
 
 // Typed from 0079be80

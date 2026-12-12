@@ -23,23 +23,16 @@ const VECTOR_SET: u32 = 0x004b_4d50;
 const VECTOR_COPY: u32 = 0x004a_3f10;
 const SIMPLE_ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `bhkAabbPhantom`: its construction info's constructor and destructor, its size and constructor.
-const INFO_CONSTRUCT: u32 = 0x0056_e4e0;
-const INFO_DESTRUCT: u32 = 0x0056_d730;
 const PHANTOM_SIZE: u32 = 0x18;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e550;
 /// `bhkWorld`'s `hkpWorld`, an island's bodies and a world's broad phase.
-const WORLD_HAVOK: u32 = 0x0054_1c80;
 const ISLAND_BODIES: u32 = 0x0062_4700;
 const TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
 const ARRAY_IS_EMPTY: u32 = 0x0062_e120;
 /// A collidable's rigid body, its phantom (both `cdecl`, null when it is the other), and a body's
 /// `bhkRigidBody`.
-const COLLIDABLE_BODY: u32 = 0x004b_59f0;
-const COLLIDABLE_PHANTOM: u32 = 0x004b_5950;
-const BODY_WRAPPER: u32 = 0x004b_5a80;
 /// `TESHavokUtilities::FindCollidableRef` and a body's motion type.
 const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
-const MOTION_TYPE: u32 = 0x0051_7670;
 /// `LoadedAreaBound`'s members outside this module.
 const AREA_ADD_WALLS: u32 = 0x0062_86f0;
 const AREA_REMOVE_WALLS: u32 = 0x0062_8da0;
@@ -307,7 +300,11 @@ fn touch_wall(
     );
     for index in 0..count {
         let overlapped = element(e, overlaps, index);
-        let body = e.call(COLLIDABLE_BODY, &args![overlapped]).u32();
+        let body = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_59f0,
+            crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(overlapped))
+        );
         let at = frame + local::OVERLAPPED_BODY;
         e.mem.set_u32(at, body);
         if body != 0 {
@@ -323,7 +320,11 @@ fn touch_wall(
             continue;
         }
         let overlapped = element(e, overlaps, index);
-        let phantom = e.call(COLLIDABLE_PHANTOM, &args![overlapped]).u32();
+        let phantom = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5950,
+            crate::forms::operations::globalfunc_query_limit(e, crate::word_as(overlapped))
+        );
         let at = frame + local::OVERLAPPED_PHANTOM;
         e.mem.set_u32(at, phantom);
         if phantom != 0 {
@@ -377,13 +378,21 @@ fn touch_wall(
         let of = collidable(e, body);
         e.call(FIND_COLLIDABLE_REF, &args![of]);
         if body == 0
-            || MOTIONS_LEFT_ALONE
-                .into_iter()
-                .any(|motion| e.call(MOTION_TYPE, &args![body]).u32() == motion)
+            || MOTIONS_LEFT_ALONE.into_iter().any(|motion| {
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_7670,
+                    crate::forms::operations::query_plus_e0(e, crate::word_as(body))
+                ) == motion
+            })
         {
             continue;
         }
-        let body = e.call(BODY_WRAPPER, &args![body]).u32();
+        let body = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5a80,
+            crate::forms::operations::globalfunc_query_3(e, crate::word_as(body))
+        );
         if moves {
             move_body(e, this, body, frame);
         } else {
@@ -749,7 +758,11 @@ pub fn build_walls(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, bounds
         for (wall, edges) in (0u32..).zip(CORNERS) {
             let pointer = wall_pointer(this, wall);
             assign(e, pointer, 0);
-            e.call(INFO_CONSTRUCT, &args![info]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_e4e0,
+                crate::cell_refs::operations::tesobjectrefr_construct_3(e, crate::word_as(info))
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_7c10,
@@ -811,7 +824,11 @@ pub fn build_walls(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, bounds
                 0x0056_d2c0,
                 cell_refs::havok_members::world_add(e, Ptr::new(world), Ptr::new(phantom))
             );
-            e.call(INFO_DESTRUCT, &args![info]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_d730,
+                crate::cell_refs::operations::tesobjectrefr_invoke(e, crate::word_as(info))
+            );
         }
     });
 }
@@ -862,7 +879,11 @@ pub fn loaded_bounds(
 ) -> bool {
     let world = match cell_world(e, cell) {
         0 => 0,
-        world => e.call(WORLD_HAVOK, &args![world]).u32(),
+        world => typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_1c80,
+            crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(world))
+        ),
     };
     if world == 0 {
         return false;

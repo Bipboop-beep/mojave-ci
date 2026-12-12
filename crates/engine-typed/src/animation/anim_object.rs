@@ -61,7 +61,6 @@ const STRRCHR: u32 = 0x00ec_6e30;
 const STRICMP: u32 = 0x0040_4dc0;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_LOADER_REMOVE: u32 = 0x0044_5370;
-const LIST_ADD_HEAD: u32 = 0x0055_97d0;
 const SUFFIX_KIND_5: u32 = 0x0101_d92c;
 const SUFFIX_KIND_6: u32 = 0x0101_d924;
 
@@ -373,7 +372,15 @@ pub fn multiple_set_sequence(e: &mut Engine, this: Ptr, sequence: Ptr, _unused_m
     let list = e.mem.u32(this.addr() + HELD);
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), sequence.addr());
-        e.call(LIST_ADD_HEAD, &args![list, cell]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_97d0,
+            crate::cell_refs::operations::add_tail_update_list_allocate_node(
+                e,
+                crate::word_as(list),
+                crate::word_as(cell)
+            )
+        );
     });
 }
 
@@ -2671,7 +2678,6 @@ pub fn reset_accum_root(e: &mut Engine, this: Ptr) {
 
 // ---- Model queue, cloning check and skinned-node search ----------------------------
 
-const NODE_SKIN: u32 = 0x0043_fad0;
 const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
 const MODEL_LOADER_LOAD_KF: u32 = 0x0044_71c0;
 const SOURCE_FILE: u32 = 0x0101_d930;
@@ -2870,7 +2876,18 @@ pub fn find_skinned_node(e: &mut Engine, node: Ptr) -> bool {
         return false;
     }
     let skin_owner = e.vcall(node, 0x18, &args![]).u32();
-    if skin_owner != 0 && e.call(NODE_SKIN, &args![skin_owner]).u32() != 0 {
+    if skin_owner != 0
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fad0,
+            crate::cell_refs::operations::ni_pointer_address_of_offset(
+                e,
+                crate::word_as(skin_owner)
+            )
+        )
+        .addr()
+            != 0
+    {
         return true;
     }
     let children = e.vcall(node, 0xc, &args![]).u32();
@@ -4084,7 +4101,6 @@ const RTTI_ANIM_GROUP_SEQUENCE: u32 = 0x011c_7d74;
 const ANIM_GROUP_SEQUENCE_CONSTRUCT: u32 = 0x004e_e9f0;
 const MANAGER_ADD_SEQUENCE: u32 = 0x00a2_f0c0;
 const ACCUM_ROOT_NAME: u32 = 0x011f_49e0;
-const FIXED_STRING_FREE: u32 = 0x0043_81b0;
 const LOG_SEQUENCE_TYPE_NOT_FOUND: u32 = 0x0101_da38;
 const LOG_UNABLE_TO_ADD: u32 = 0x0101_d9a8;
 const LOG_OBJECT_NOT_IN_SKELETON: u32 = 0x0101_d970;
@@ -4482,7 +4498,11 @@ fn add_animation_body(
                 )
             );
             let found = e.vcall(root, 0x9c, &args![fixed]).u32();
-            e.call(FIXED_STRING_FREE, &args![fixed]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed))
+            );
             found == 0
         });
         if missing {

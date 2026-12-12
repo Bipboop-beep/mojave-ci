@@ -47,7 +47,11 @@ pub fn bhk_world_update_debugger(e: &mut Engine, this: Ptr) {
         e.vcall(debugger.addr(), SLOT, &args![0.0f32]);
         let slot = e.mem.u32(GLOBAL);
         let stream = e.call(0x00fd_f044, &args![slot]).u32();
-        e.call(0x00cb_0da0, &args![stream]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_0da0,
+            crate::havok::lifecycle::hk_monitor_stream_reset(e, crate::word_as(stream))
+        );
         let system = e.mem.u32(GLOBAL_MULTITHREADED_SYSTEM);
         let monitor = e.mem.u32(system + FIELD_18);
         if monitor != 0 {
@@ -182,7 +186,16 @@ pub fn bhkutilfunctions_update(e: &mut Engine, this: Ptr) -> u32 {
         } else {
             capacity.wrapping_mul(STRIDE)
         };
-        e.call(0x00c7_f970, &args![this, bigger, count]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_f970,
+            crate::havok::methods::bhkutilfunctions_update_copy_elements(
+                e,
+                crate::word_as(this),
+                crate::word_as(bigger),
+                crate::word_as(count)
+            )
+        );
         e.mem.set_u32(me + FIELD_C, bigger);
     }
     let used = e.mem.u32(me + FIELD_8);
@@ -208,7 +221,11 @@ pub fn weapon_object_destructor(e: &mut Engine, this: u32) {
     const WEAPON_VTABLE: u32 = 0x010c_5c1c;
     e.mem.set_u32(this, WEAPON_VTABLE);
     e.call(0x00c8_86c0, &args![this]);
-    e.call(0x00c8_1550, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_1550,
+        crate::havok::lifecycle::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c894d0
@@ -222,7 +239,11 @@ pub fn weapon_object_weapon_object(
     last: u32,
 ) -> u32 {
     const WEAPON_VTABLE: u32 = 0x010c_5c1c;
-    e.call(0x00c8_1600, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_1600,
+        crate::havok::blend::fn_00c81600(e, crate::word_as(this))
+    );
     e.mem.set_u32(this, WEAPON_VTABLE);
     e.call(
         0x00c8_92c0,
@@ -238,7 +259,11 @@ pub fn bhk_list_shape_link(e: &mut Engine, this: Ptr, flag: u32) {
     } else {
         e.call(0x00c8_b310, &args![this]);
     }
-    e.call(0x00c8_4e50, &args![this, flag]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4e50,
+        crate::havok::methods::bhk_shape_link(e, crate::word_as(this), crate::word_as(flag))
+    );
 }
 
 // Typed from 00c8e9c0
@@ -250,8 +275,19 @@ pub fn bhk_rigid_body_destruct(e: &mut Engine, this: Ptr) {
     e.call(0x00c8_da40, &args![this]);
     let count = e.mem.u32(RIGID_BODY_COUNT);
     e.mem.set_u32(RIGID_BODY_COUNT, count.wrapping_sub(1));
-    e.call(0x004e_e840, &args![this.byte_add(ACTION_CONSTRAINT)]);
-    e.call(0x00c9_d620, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_e840,
+        crate::dispatch::decal_node::destroy_list(
+            e,
+            crate::word_as(this.byte_add(ACTION_CONSTRAINT))
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_d620,
+        crate::havok::methods::bhk_entity_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c8eb00
@@ -261,29 +297,128 @@ pub fn bhk_rigid_body_remove(e: &mut Engine, this: Ptr) -> u32 {
     let flags = e.mem.u32(this.byte_add(I_FLAGS).addr());
     e.mem.set_u32(this.byte_add(I_FLAGS).addr(), flags & MASK);
     e.call(0x00c8_e770, &args![this]);
-    e.call(0x00c9_d590, &args![this]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_d590, crate::havok::methods::bhk_entity_remove(e, crate::word_as(this)); registers this).u32()
 }
+
+const SHAPE_BYTES: u32 = 0x14;
+const SERIALIZABLE_BYTES: u32 = 0x10;
+
+#[derive(Clone, Copy)]
+struct Class {
+    vtable: u32,
+    counter: Option<u32>,
+}
+
+fn enter_class(e: &mut Engine, this: u32, class: Class, initialize: Option<u32>) {
+    const INFO: u32 = 0xc;
+    const MATERIAL: u32 = 0x10;
+    e.mem.set_u32(this, class.vtable);
+    if let Some(bytes) = initialize {
+        e.mem.set_u32(this + INFO, 0);
+        if bytes == SHAPE_BYTES {
+            e.mem.set_u32(this + MATERIAL, 0);
+        }
+    }
+    if let Some(counter) = class.counter {
+        super::actions::count_up(e, counter);
+    }
+}
+
+fn construct_classes(e: &mut Engine, this: Ptr, bytes: u32, classes: &[Class]) {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c8_7c30,
+        super::lifecycle::construct(e, this)
+    );
+    enter_class(e, this.addr(), classes[0], Some(bytes));
+    for &class in &classes[1..] {
+        enter_class(e, this.addr(), class, None);
+    }
+}
+
+fn new_serializable(e: &mut Engine, bytes: u32, classes: &[Class]) -> Ptr {
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, bytes)
+    );
+    let this = Ptr::new(block);
+    if !this.is_null() {
+        construct_classes(e, this, bytes, classes);
+    }
+    this
+}
+const SHAPE: Class = Class {
+    vtable: 0x0103_0bf4,
+    counter: Some(0x0126_80f8),
+};
+const TRI_STRIPS_BASE: Class = Class {
+    vtable: 0x010c_44e4,
+    counter: Some(0x0126_86d0),
+};
+const PACKED_TRI_STRIPS: Class = Class {
+    vtable: 0x010c_761c,
+    counter: Some(0x0126_82d8),
+};
+const TRI_STRIPS: Class = Class {
+    vtable: 0x010c_771c,
+    counter: Some(0x0126_82e4),
+};
+const ACTION: Class = Class {
+    vtable: 0x0102_016c,
+    counter: Some(0x0126_8154),
+};
+const HINGE_BASE: Class = Class {
+    vtable: 0x0102_009c,
+    counter: Some(0x0126_8118),
+};
+
+// The hinged action constructor installs its own table without incrementing its counter.
+const ORIENT_HINGED_BODY_ACTION: Class = Class {
+    vtable: 0x010c_8914,
+    counter: None,
+};
+const BINARY_ACTION: Class = Class {
+    vtable: 0x010c_5ef4,
+    counter: Some(0x0126_8194),
+};
+const DASHPOT_ACTION: Class = Class {
+    vtable: 0x010c_970c,
+    counter: Some(0x0126_85c4),
+};
+const CONSTRAINT: Class = Class {
+    vtable: 0x0108_febc,
+    counter: Some(0x0126_8188),
+};
+const PRISMATIC_CONSTRAINT: Class = Class {
+    vtable: 0x010c_9c84,
+    counter: Some(0x0126_8618),
+};
+const BV_TREE: Class = Class {
+    vtable: 0x0104_dbac,
+    counter: Some(0x0126_82cc),
+};
+const MOPP_BV_TREE: Class = Class {
+    vtable: 0x010c_a24c,
+    counter: Some(0x0126_8654),
+};
+const PLANE_BASE: Class = Class {
+    vtable: 0x010c_a5c4,
+    counter: Some(0x0126_8f8c),
+};
+const PLANE: Class = Class {
+    vtable: 0x010c_a4dc,
+    counter: Some(0x0126_866c),
+};
 
 // Typed from 00ca53b0
 pub fn bhkpackednitristripsshape_construct(e: &mut Engine) -> Ptr {
-    const ARGUMENT: u32 = 0x14;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).ptr::<()>();
-    if block.is_null() {
-        return Ptr::<()>::NULL;
-    }
-    e.call(0x00e3_6b20, &args![block]);
-    block
+    new_serializable(e, SHAPE_BYTES, &[SHAPE, TRI_STRIPS_BASE, PACKED_TRI_STRIPS])
 }
 
 // Typed from 00ca6670
 pub fn bhknitristripsshape_construct(e: &mut Engine) -> Ptr {
-    const ARGUMENT: u32 = 0x14;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).ptr::<()>();
-    if block.is_null() {
-        return Ptr::<()>::NULL;
-    }
-    e.call(0x00e3_6b20, &args![block]);
-    block
+    new_serializable(e, SHAPE_BYTES, &[SHAPE, TRI_STRIPS_BASE, TRI_STRIPS])
 }
 
 // Typed from 00cada70
@@ -414,9 +549,21 @@ pub fn hkstring_query_easy_alloc(e: &mut Engine, text: Ptr, allocator: u32) -> P
 // Typed from 00cb13c0
 pub fn hk_string_str_free(e: &mut Engine, block: Ptr) {
     const FIELD_10: u32 = 0x10;
-    let router = e.call(0x00c8_5750, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + FIELD_10);
-    e.call(0x00cb_1190, &args![block, allocator]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cb_1190,
+        crate::dispatch::forward::hkstring_forward_easy_free(
+            e,
+            crate::word_as(block),
+            crate::word_as(allocator)
+        )
+    );
 }
 
 // Typed from 00cb1a90
@@ -426,7 +573,11 @@ pub fn hk_map_base_u32_clear_and_deallocate(e: &mut Engine, this: Ptr, allocator
     const SLOT: u32 = 8;
     e.call(0x00cb_1a60, &args![this]);
     if (e.mem.u32(this.byte_add(M_NUM_ELEMS).addr()) & NOT_OWNED) == 0 {
-        let bytes = e.call(0x00cb_17e0, &args![this]).u32();
+        let bytes = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_17e0,
+            crate::havok::methods::hk_map_base_u32_get_mem_size(e, crate::word_as(this))
+        );
         let storage = e.mem.u32(this.addr());
         e.vcall(allocator.addr(), SLOT, &args![storage, bytes]);
     }
@@ -482,24 +633,30 @@ pub fn hk_quaternion_set(e: &mut Engine, this: Ptr, rotation: Ptr) {
 // Typed from 00cb2830
 pub fn hk_quaternion_set_and_normalize(e: &mut Engine, this: Ptr, rotation: Ptr) {
     e.call(0x00cb_2550, &args![rotation, this]);
-    e.call(0x0056_11c0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0056_11c0,
+        crate::havok::maths::normalize(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cb84f0
 pub fn bhkorienthingedbodyaction_construct(e: &mut Engine) -> Ptr {
-    const ARGUMENT: u32 = 0x10;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).u32();
-    if block == 0 {
-        return Ptr::<()>::NULL;
-    }
-    e.call(0x00e3_6b20, &args![block]);
-    Ptr::<()>::new(block)
+    new_serializable(
+        e,
+        SERIALIZABLE_BYTES,
+        &[ACTION, HINGE_BASE, ORIENT_HINGED_BODY_ACTION],
+    )
 }
 
 // Typed from 00cba2d0
 pub fn bhkragdolltemplate_query_operator_new(e: &mut Engine) -> Ptr {
     const ARGUMENT: u32 = 0x40;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
+    );
     if block == 0 {
         return Ptr::<()>::NULL;
     }
@@ -510,14 +667,26 @@ pub fn bhkragdolltemplate_query_operator_new(e: &mut Engine) -> Ptr {
 // Typed from 00cbf430
 pub fn setting_t_destruct(e: &mut Engine, this: Ptr) {
     e.call(0x00cb_f2f0, &args![this]);
-    e.call(0x0044_f4f0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f4f0,
+        crate::cell_refs::operations::modelloader_destruct_11(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00cc01c0
 pub fn hkostream_query_offset(e: &mut Engine, this: Ptr, text: Ptr) -> Ptr {
     const FIELD_8: u32 = 8;
     let writer = e.mem.u32(this.addr() + FIELD_8);
-    e.call(0x00cc_0080, &args![Ptr::<()>::new(writer), text]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0080,
+        crate::havok::methods::hkostream_query_string_length(
+            e,
+            crate::word_as(Ptr::<()>::new(writer)),
+            crate::word_as(text)
+        )
+    );
     this
 }
 
@@ -540,42 +709,28 @@ pub fn hkphavoksnapshot_query_physics_data_class(
 
 // Typed from 00cc3b30
 pub fn bhkdashpotaction_query_operator_new(e: &mut Engine) -> Ptr {
-    const ARGUMENT: u32 = 0x10;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).u32();
-    if block == 0 {
-        return Ptr::<()>::NULL;
-    }
-    e.call(0x00e3_6b20, &args![block]);
-    Ptr::<()>::new(block)
+    new_serializable(
+        e,
+        SERIALIZABLE_BYTES,
+        &[ACTION, BINARY_ACTION, DASHPOT_ACTION],
+    )
 }
 
 // Typed from 00cc7500
 pub fn bhkprismaticconstraint_construct(e: &mut Engine) -> Ptr {
-    const ARGUMENT: u32 = 0x10;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).u32();
-    if block == 0 {
-        return Ptr::<()>::NULL;
-    }
-    e.call(0x00e3_6b20, &args![block]);
-    Ptr::<()>::new(block)
+    new_serializable(e, SERIALIZABLE_BYTES, &[CONSTRAINT, PRISMATIC_CONSTRAINT])
 }
 
 // Typed from 00cca4e0
 pub fn bhk_mopp_bv_tree_shape_construct(e: &mut Engine, this: Ptr, shape: u32) -> Ptr {
-    e.call(0x00e3_6b20, &args![this.addr()]);
+    construct_classes(e, this, SHAPE_BYTES, &[SHAPE, BV_TREE, MOPP_BV_TREE]);
     e.call(0x00cc_a360, &args![this, shape]);
     this
 }
 
 // Typed from 00ccb200
 pub fn bhkplaneshape_construct(e: &mut Engine) -> Ptr {
-    const ARGUMENT: u32 = 0x14;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).u32();
-    if block == 0 {
-        return Ptr::<()>::NULL;
-    }
-    e.call(0x00e3_6b20, &args![block]);
-    Ptr::<()>::new(block)
+    new_serializable(e, SHAPE_BYTES, &[SHAPE, PLANE_BASE, PLANE])
 }
 
 // Typed from 00cd0c70
@@ -662,12 +817,20 @@ pub fn hkp_binary_action_construct(
     e.mem.set_u32(action, ACTION_VTABLE);
     e.mem.set_u32(action + WORLD, 0);
     e.mem.set_u32(action + FIELD_C, 0);
-    e.call(0x00cb_0a60, &args![action + NAME]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0a60,
+        crate::havok::methods::hk_string_ptr_hk_string_ptr(e, crate::word_as(action + NAME))
+    );
     e.mem.set_u32(action, BINARY_ACTION_VTABLE);
     e.mem.set_u32(action + ENTITY_A, entity_a);
     e.mem.set_u32(action + ENTITY_B, entity_b);
     if (entity_b != 0) || (entity_a != 0) {
-        e.call(0x00cf_4ca0, &args![this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_4ca0,
+            crate::havok::methods::hkpbinaryaction_invoke_add_reference(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -798,7 +961,11 @@ pub fn hkp_collision_dispatcher_scalar_deleting_destructor(
     e.call(0x00cf_c140, &args![this]);
     if (flags & 1) != 0 {
         let size = u32::from(e.mem.u16(this.byte_add(M_MEM_SIZE_AND_FLAGS).addr()));
-        let router = e.call(0x00c8_5750, &args![]).u32();
+        let router = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5750,
+            crate::havok::agents::memory_router(e)
+        );
         let allocator = e.mem.u32(router + FIELD_10);
         e.vcall(allocator, SLOT, &args![this, size]);
     }
@@ -841,7 +1008,14 @@ pub fn hkp_simple_constraint_contact_mgr_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + FIELD_5C, 0);
     e.mem.set_u32(base + FIELD_50, 0);
     e.call(0x00cf_40b0, &args![base + FIELD_44]);
-    e.call(0x00cf_da50, &args![Ptr::<()>::new(base + FIELD_14)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_da50,
+        crate::havok::methods::hkp_simple_contact_constraint_data_destructor(
+            e,
+            crate::word_as(Ptr::<()>::new(base + FIELD_14))
+        )
+    );
     e.mem.set_u32(base, RECORD_2);
 }
 
@@ -865,7 +1039,11 @@ pub fn hkp_simple_constraint_contact_mgr_factory_create_contact_mgr(
     let body_b = collidable_b.wrapping_add(u32::from_ne_bytes(
         i32::from(e.mem.i8(collidable_b + FIELD_10)).to_ne_bytes(),
     ));
-    let router = e.call(0x00c8_5750, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE);
@@ -881,20 +1059,44 @@ pub fn hkp_simple_constraint_contact_mgr_factory_create_contact_mgr(
 pub fn hkjobqueue_update_offset(e: &mut Engine, this: Ptr, flag: u32) {
     const FIELD_18: u32 = 0x18;
     const STEP: u32 = 0x1c;
-    let data = e.call(0x00d0_4400, &args![this, 0u32]).u32();
+    let data = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_4400,
+        crate::havok::lifecycle::hk_job_queue_lock_queue(e, crate::word_as(this), 0u32)
+    );
     let shared = e.mem.u32(this.addr() + FIELD_18);
     e.mem.set_u32(shared.wrapping_add(STEP), flag);
     if flag == 0 {
         e.call(0x00d0_44f0, &args![this, Ptr::<()>::new(data)]);
     }
-    e.call(0x00d0_4420, &args![this, data]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00d0_4420,
+        crate::dispatch::forward::hk_job_queue_unlock_queue(
+            e,
+            crate::word_as(this),
+            crate::word_as(data)
+        )
+    );
 }
 
 // Typed from 00d04b50
 pub fn hk_job_queue_add_job(e: &mut Engine, this: Ptr, job: Ptr, flag: u32) {
-    let data = e.call(0x00d0_4400, &args![this, 0u32]).u32();
+    let data = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_4400,
+        crate::havok::lifecycle::hk_job_queue_lock_queue(e, crate::word_as(this), 0u32)
+    );
     e.call(0x00d0_4b00, &args![this, Ptr::<()>::new(data), job, flag]);
-    e.call(0x00d0_4420, &args![this, data]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00d0_4420,
+        crate::dispatch::forward::hk_job_queue_unlock_queue(
+            e,
+            crate::word_as(this),
+            crate::word_as(data)
+        )
+    );
 }
 
 // Typed from 00d05190
@@ -918,7 +1120,15 @@ pub fn hk_statistics_collector_add_string_ptr(
         return;
     }
     let length = e.call(0x00cb_10d0, &args![text]).u32();
-    let allocated = e.call(0x00d0_6f80, &args![text, length]).u32();
+    let allocated = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_6f80,
+        crate::havok::methods::hk_statistics_collector_get_allocated_size(
+            e,
+            crate::word_as(text),
+            crate::word_as(length)
+        )
+    );
     e.vcall(
         this.addr(),
         SLOT,
@@ -1069,7 +1279,7 @@ pub fn hkp_continuous_simulation_reset_collision_information_for_entities(
     unused_3: u32,
     flags: u32,
 ) {
-    e.call(0x00cf_a430, &args![this, entities, count, unused_3, flags]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_a430, crate::havok::methods::hkp_simulation_reset_collision_information_for_entities(e, crate::word_as(this), crate::word_as(entities), crate::word_as(count), crate::word_as(unused_3), crate::word_as(flags)); words this, entities, count, unused_3, flags);
     if (flags & 1) != 0 {
         if count == 1 {
             let entity = e.mem.u32(entities);
@@ -1101,7 +1311,11 @@ pub fn hkp3axissweep_initialize(
     const ARGUMENT: u32 = 0xe0;
     const FIELD_4: u32 = 4;
     const VALUE: u16 = 0xe0;
-    let router = e.call(0x00c8_5750, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let heap = e.mem.u32(router + FIELD_10);
     let object = e.vcall(heap, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(object + FIELD_4, VALUE);
@@ -1119,7 +1333,11 @@ pub fn hkp_3_axis_sweep_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fl
     const SLOT: u32 = 8;
     e.call(0x00d1_82e0, &args![this]);
     if (flags & 1) != 0 {
-        let router = e.call(0x00c8_5750, &args![]).u32();
+        let router = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5750,
+            crate::havok::agents::memory_router(e)
+        );
         let size = u32::from(e.mem.u16(this.addr() + FIELD_4));
         let heap = e.mem.u32(router + FIELD_10);
         e.vcall(heap, SLOT, &args![this.addr(), size]);
@@ -1293,14 +1511,22 @@ pub fn hk_buffered_stream_writer_destructor(e: &mut Engine, this: Ptr) {
     const BASE_VTABLE: u32 = 0x0102_e388;
     let t = this.addr();
     e.mem.set_u32(t, VTABLE);
-    e.call(0x00d2_72e0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_72e0,
+        crate::havok::operations::hk_buffered_stream_writer_flush(e, crate::word_as(this))
+    );
     let stream = e.mem.u32(t + FIELD_8);
     if stream != 0 {
         e.call(0x00c9_05b0, &args![stream]);
     }
     if e.mem.u8(t + FIELD_18) != 0 {
         let buffer = e.mem.u32(t + FIELD_C);
-        let router = e.call(0x00c8_5750, &args![]).u32();
+        let router = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5750,
+            crate::havok::agents::memory_router(e)
+        );
         let allocator = e.mem.u32(router + FIELD_10);
         e.call(0x00c8_5660, &args![allocator, buffer]);
     }
@@ -1317,7 +1543,15 @@ pub fn construct_00d2bc30(e: &mut Engine, this: Ptr, stream: u32, size: u32) -> 
     e.mem.set_u32(t + FIELD_8, stream);
     e.mem.set_u16(t + FIELD_6, 1);
     e.mem.set_u32(t, VTABLE);
-    e.call(0x00d2_bbd0, &args![Ptr::<()>::new(t + FIELD_C), size]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_bbd0,
+        crate::havok::methods::construct_buffer_00d2bbd0(
+            e,
+            crate::word_as(Ptr::<()>::new(t + FIELD_C)),
+            crate::word_as(size)
+        )
+    );
     let stream = e.mem.u32(t + FIELD_8);
     e.call(0x00c9_0510, &args![stream]);
     this
@@ -1333,7 +1567,14 @@ pub fn destructor_00d2bc70(e: &mut Engine, this: Ptr) {
     let stream = e.mem.u32(t + FIELD_8);
     e.mem.set_u32(t, VTABLE);
     e.call(0x00c9_05b0, &args![stream]);
-    e.call(0x00d2_bc10, &args![Ptr::<()>::new(t + FIELD_C)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_bc10,
+        crate::havok::methods::destruct_buffer_00d2bc10(
+            e,
+            crate::word_as(Ptr::<()>::new(t + FIELD_C))
+        )
+    );
     e.mem.set_u32(t, BASE_VTABLE);
 }
 
@@ -1344,7 +1585,18 @@ pub fn hk_stdio_stream_writer_write(e: &mut Engine, this: Ptr, buffer: Ptr, size
     if file.is_null() {
         return 0;
     }
-    let written = e.call(0x00ec_b086, &args![buffer, 1u32, size, file]).i32();
+    let written = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_b086,
+        crate::crt::stdio::fwrite(
+            e,
+            crate::word_as(buffer),
+            1u32,
+            crate::word_as(size),
+            crate::word_as(file)
+        )
+    ))
+    .i32();
     if written < 1 {
         e.call(0x00d2_be50, &args![this]);
     }
@@ -1580,7 +1832,18 @@ pub fn hkp_list_agent_linear_cast(
     d: u32,
     f: u32,
 ) {
-    e.call(0x00d3_6930, &args![a, b, c, d, f]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00d3_6930,
+        crate::dispatch::forward::hkplistagent_forward_linear_cast_body(
+            e,
+            crate::word_as(a),
+            crate::word_as(b),
+            crate::word_as(c),
+            crate::word_as(d),
+            crate::word_as(f)
+        )
+    );
 }
 
 // Typed from 00d36cc0
@@ -1804,7 +2067,11 @@ pub fn hk_solver_allocator_scalar_deleting_destructor(
     this: Ptr,
     _unused_1: u32,
 ) -> Ptr {
-    e.call(0x00d5_e940, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_e940,
+        crate::havok::lifecycle::hksolverallocator_destruct(e, crate::word_as(this))
+    );
     this
 }
 
@@ -1903,9 +2170,13 @@ pub fn hkpmousepickingviewer_invoke_offset(e: &mut Engine, this: Ptr, world: u32
     const FIELD_8: u32 = 8;
     const STEP: u32 = 0x20;
     if world == (e.mem.u32(this.addr() + FIELD_8)) {
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00d6_6c10,
-            &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP))],
+            crate::havok::methods::hkp_mouse_picking_viewer_release_object(
+                e,
+                crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP)))
+            )
         );
     }
 }
@@ -1921,8 +2192,16 @@ pub fn hkpmousepickingviewer_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(viewer, VIEWER_VTABLE);
     e.mem.set_u32(viewer + FIELD_8, SECOND_VTABLE);
     e.mem.set_u32(viewer + FIELD_20, THIRD_VTABLE);
-    e.call(0x00d6_6c10, &args![this]);
-    e.call(0x00dd_cc60, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_6c10,
+        crate::havok::methods::hkp_mouse_picking_viewer_release_object(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_cc60,
+        crate::havok::methods::hkpworldviewerbase_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00d67150
@@ -1980,7 +2259,11 @@ pub fn hkgpconvexhull_invoke_implementation(e: &mut Engine, this: Ptr) {
     const IMPLEMENTATION: u32 = 8;
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
     e.call(0x00d7_ac40, &args![implementation, 0u8]);
-    e.call(0x00d7_4dd0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d7_4dd0,
+        crate::havok::methods::hkgpconvexhull_set_owned_object(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00d76100
@@ -2026,7 +2309,11 @@ pub fn hkgp_convex_hull_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), HULL_VTABLE);
     if !implementation.is_null() {
         e.call(0x00d7_ce20, &args![implementation]);
-        let router = e.call(0x00c8_5750, &args![]).u32();
+        let router = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5750,
+            crate::havok::agents::memory_router(e)
+        );
         let allocator = e.mem.u32(router + FIELD_10);
         e.vcall(allocator, SLOT, &args![implementation, ARGUMENT]);
     }
@@ -2051,7 +2338,11 @@ pub fn hkgp_convex_hull_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OWNED_OBJECT: u32 = 0x10;
     e.mem.set_u16(this.byte_add(REFERENCE_COUNT).addr(), 1);
     e.mem.set_u32(this.addr(), HULL_VTABLE);
-    let router = e.call(0x00c8_5750, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     let implementation = if block != 0 {
@@ -2080,16 +2371,29 @@ pub fn hkgp_convex_hull_clone(e: &mut Engine, this: Ptr) -> Ptr {
     const ARGUMENT_2: u32 = 0x1c0;
     const EXTRA_WORD: u32 = 0xc;
     const OWNED_OBJECT: u32 = 0x10;
-    let router = e.call(0x00c8_5750, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     let block = Ptr::<()>::new(block);
     e.mem.set_u16(block.byte_add(MEMORY_SIZE).addr(), VALUE);
-    let created = e.call(0x00d7_6ca0, &args![block]).ptr::<()>();
+    let created = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d7_6ca0,
+        crate::havok::operations::hkgp_convex_hull_construct(e, crate::word_as(block))
+    ))
+    .ptr::<()>();
     let old = Ptr::<()>::new(e.mem.u32(created.byte_add(IMPLEMENTATION).addr()));
     if !old.is_null() {
         e.call(0x00d7_ce20, &args![old]);
-        let router = e.call(0x00c8_5750, &args![]).u32();
+        let router = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5750,
+            crate::havok::agents::memory_router(e)
+        );
         let allocator = e.mem.u32(router + FIELD_10);
         e.vcall(allocator, SLOT_2, &args![old, ARGUMENT_2]);
     }
@@ -2191,7 +2495,11 @@ pub fn hkgp_abstract_mesh_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
     e.call(0x00d7_c850, &args![Ptr::<()>::new(at + FIELD_8)]);
     e.mem.set_u32(at, HULL_BASE_VTABLE);
     if (flags & 1) != 0 {
-        let router = e.call(0x00c8_5750, &args![]).u32();
+        let router = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5750,
+            crate::havok::agents::memory_router(e)
+        );
         let size = u32::from(e.mem.u16(at + FIELD_4));
         let allocator = e.mem.u32(router + FIELD_10);
         e.vcall(allocator, SLOT, &args![this, size]);
@@ -2206,7 +2514,16 @@ pub fn hk_class_member_accessor_construct(
     address: u32,
     member: Ptr,
 ) -> Ptr {
-    e.call(0x00d8_7130, &args![this, address, member]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7130,
+        crate::havok::methods::hkclassmemberaccessor_initialize_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(address),
+            crate::word_as(member)
+        )
+    );
     this
 }
 
@@ -2220,9 +2537,16 @@ pub fn hk_class_member_accessor_construct_ov2(
     const FIELD_4: u32 = 4;
     let address = e.mem.u32(source.addr());
     let class = e.mem.u32(source.addr() + FIELD_4);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d8_7150,
-        &args![this, address, Ptr::<()>::new(class), name],
+        crate::havok::methods::hkclassmemberaccessor_update_class_get_member_by_name(
+            e,
+            crate::word_as(this),
+            crate::word_as(address),
+            crate::word_as(Ptr::<()>::new(class)),
+            crate::word_as(name)
+        )
     );
     this
 }
@@ -2443,7 +2767,14 @@ pub fn hk_aabb_tree_aabb_uint_clear(e: &mut Engine, this: Ptr) {
     const NONE_WIDE: u32 = 0x7fff_ffff;
     const FIELD_18: u32 = 0x18;
     let me = this.addr();
-    e.call(0x00d9_be20, &args![Ptr::<()>::new(me + FIELD_1C)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d9_be20,
+        crate::havok::lifecycle::hkaabbtree_initialize_field_4(
+            e,
+            crate::word_as(Ptr::<()>::new(me + FIELD_1C))
+        )
+    );
     e.mem.set_u32(me + FIELD_10, 0);
     e.mem.set_u32(me + FIELD_14, NONE_WIDE);
     e.mem.set_u32(me + FIELD_18, 0);
@@ -2457,7 +2788,14 @@ pub fn hkaabbtree_clear(e: &mut Engine, this: Ptr) {
     const NONE_NARROW: u16 = 0x7fff;
     const FIELD_18: u32 = 0x18;
     let me = this.addr();
-    e.call(0x00d9_be20, &args![Ptr::<()>::new(me + FIELD_1C)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d9_be20,
+        crate::havok::lifecycle::hkaabbtree_initialize_field_4(
+            e,
+            crate::word_as(Ptr::<()>::new(me + FIELD_1C))
+        )
+    );
     e.mem.set_u32(me + FIELD_10, 0);
     e.mem.set_u16(me + FIELD_14, NONE_NARROW);
     e.mem.set_u32(me + FIELD_18, 0);
@@ -2500,8 +2838,15 @@ pub fn hk_kd_tree_building_utils_build_tree_ov2(e: &mut Engine, buffers: Ptr, jo
 // Typed from 00da2bc0
 pub fn hk_stack_tracer_create(e: &mut Engine) -> Ptr {
     const STACK_TRACER_OBJECT: u32 = 0x0126_9a90;
-    e.call(0x00da_2b90, &args![Ptr::<()>::new(STACK_TRACER_OBJECT)])
-        .ptr::<()>()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_2b90,
+        crate::havok::lifecycle::hk_stack_tracer_constructor(
+            e,
+            crate::word_as(Ptr::<()>::new(STACK_TRACER_OBJECT))
+        )
+    ))
+    .ptr::<()>()
 }
 
 // Typed from 00da3080
@@ -2512,7 +2857,11 @@ pub fn destructor_00da3080(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     let t = this.addr();
     e.mem.set_u32(t, VTABLE);
-    e.call(0x00da_2dc0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_2dc0,
+        crate::havok::methods::hk_bsd_socket_close(e, crate::word_as(this))
+    );
     e.mem.set_u32(t + FIELD_14, BASE_VTABLE);
     e.mem.set_u32(t + FIELD_8, BASE_VTABLE);
     e.mem.set_u32(t, BASE_VTABLE);
@@ -2526,7 +2875,11 @@ pub fn construct_00da30a0(e: &mut Engine, this: Ptr, handle: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE);
     e.mem.set_u32(this.addr() + HANDLE, handle);
     if handle == u32::MAX {
-        e.call(0x00da_2de0, &args![this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00da_2de0,
+            crate::havok::methods::open_socket_00da2de0(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -2552,16 +2905,27 @@ pub fn hkpgskfagent_update_memory_router(
     const VALUE: u16 = 0x80;
     const ARGUMENT_2: u32 = 0x30;
     const VALUE_2: u16 = 0x30;
-    let router = e.call(0x00c8_5750, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + FIELD_10);
     if fourth != 0 {
         let agent = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
         e.mem.set_u16(agent + FIELD_4, VALUE);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00da_cbd0,
-            &args![Ptr::<()>::new(agent), first, second, fourth],
+            crate::havok::lifecycle::hkp_gskf_agent_construct(
+                e,
+                crate::word_as(Ptr::<()>::new(agent)),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(fourth)
+            )
         )
-        .u32()
+        .addr()
     } else {
         let agent = e.vcall(allocator, SLOT, &args![ARGUMENT_2]).u32();
         e.mem.set_u16(agent + FIELD_4, VALUE_2);
@@ -2675,12 +3039,20 @@ pub fn hkversionpatchmanager_initialize(e: &mut Engine) -> Ptr {
     const ARGUMENT: u32 = 0x24;
     const STEP_2: u32 = 4;
     const VALUE: u16 = 0x24;
-    let router = e.call(0x00c8_5750, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router.wrapping_add(STEP));
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block.wrapping_add(STEP_2), VALUE);
-    e.call(0x00db_8540, &args![Ptr::<()>::new(block)])
-        .ptr::<()>()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00db_8540,
+        crate::havok::methods::hk_array_construct(e, crate::word_as(Ptr::<()>::new(block)))
+    ))
+    .ptr::<()>()
 }
 
 // Typed from 00dba320
@@ -2706,7 +3078,18 @@ pub fn hkversionpatchmanager_invoke_2(
     index: i32,
     source: u32,
 ) {
-    e.call(0x00db_a320, &args![this, allocator, index, source, 1i32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00db_a320,
+        crate::havok::operations::hkversionpatchmanager_invoke(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator),
+            crate::word_as(index),
+            crate::word_as(source),
+            crate::word_as(1i32)
+        )
+    );
 }
 
 // Typed from 00dbbfa0
@@ -2718,7 +3101,15 @@ pub fn hk_data_class_native_get_declared_member_info(
 ) -> u32 {
     const CLASS: u32 = 0xc;
     let class = (Ptr::<()>::new(e.mem.u32(this.byte_add(CLASS).addr()))).addr();
-    let member = e.call(0x00d4_6f80, &args![class, index]).u32();
+    let member = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_6f80,
+        crate::havok::methods::hk_class_get_declared_member(
+            e,
+            crate::word_as(class),
+            crate::word_as(index)
+        )
+    );
     e.call(0x00db_be80, &args![this, member, out]).u32()
 }
 
@@ -2744,7 +3135,11 @@ pub fn hkp_packfile_writer_add_section(e: &mut Engine, this: Ptr, tag: u32) -> u
 pub fn hkp_packfile_writer_set_section_for_class(e: &mut Engine, this: Ptr, class: u32, tag: u32) {
     const FIELD_A8: u32 = 0xa8;
     let index = e.call(0x00db_dd40, &args![this, tag]).u32();
-    let name = e.call(0x00d4_6d40, &args![class]).u32();
+    let name = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_6d40,
+        crate::havok::fields::hk_class_get_name(e, crate::word_as(class))
+    );
     e.call(0x00d8_74d0, &args![this.addr() + FIELD_A8, name, index]);
 }
 
@@ -2793,7 +3188,16 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
                 length >> SHIFT
             ],
         );
-        e.call(0x00d6_07b0, &args![this, string, length]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_07b0,
+            crate::havok::methods::hk_oarchive_write_raw(
+                e,
+                crate::word_as(this),
+                crate::word_as(string),
+                crate::word_as(length)
+            )
+        );
         let count = e.mem.u32(strings + FIELD_4);
         e.call(0x00d8_74d0, &args![strings, string, count.wrapping_add(1)]);
     } else {
@@ -2852,7 +3256,11 @@ pub fn hk_native_resource_destructor(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(base + FIELD_14, 0);
         e.mem.set_u32(base + FIELD_18, 0);
     }
-    let router = e.call(0x00c8_5750, &args![]).u32();
+    let router = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5750,
+        crate::havok::agents::memory_router(e)
+    );
     let allocator = e.mem.u32(router + FIELD_10);
     let capacity = e.mem.u32(base + FIELD_10);
     e.mem.set_u32(base + FIELD_C, 0);
@@ -3122,7 +3530,11 @@ pub fn hk_debug_display_process_ctor(e: &mut Engine, this: Ptr) -> Ptr {
         .set_u32(base.wrapping_add(STEP_3), PROCESS_VTABLE_OBJECT);
     e.mem.set_u32(handler, PROCESS_VTABLE_HANDLER);
     if e.mem.u32(PROCESS_ID) == 0 {
-        e.call(0x00dd_cbc0, &args![]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dd_cbc0,
+            crate::havok::methods::hk_debug_display_process_register_process(e)
+        );
     }
     let display = e.mem.u32(DEBUG_DISPLAY);
     e.call(0x00c9_9ce0, &args![display, handler]);
@@ -3139,16 +3551,24 @@ pub fn invoke_3(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u
 
 // Typed from 00ddecd0
 pub fn invoke_4(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u32) {
-    e.call(0x00dd_ecb0, &args![this, allocator, index, source, 1i32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ecb0,
+        crate::havok::operations::invoke_3(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator),
+            crate::word_as(index),
+            crate::word_as(source),
+            crate::word_as(1i32)
+        )
+    );
 }
 
 // Typed from 00df71b0
 pub fn deleting_destructor_00df71b0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const STEP: u32 = 0xc;
-    e.call(
-        0x00df_71d0,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags],
-    )
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::deleting_destructor_00df71d0(e, crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))), crate::word_as(flags)); words Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags))
     .ptr::<()>()
 }
 
@@ -3224,14 +3644,26 @@ pub fn hkp_mopp_bv_tree_shape_finish_loaded_object(e: &mut Engine, object: Ptr, 
 // Typed from 00dfc810
 pub fn invoke_5(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        e.call(0x00df_c850, &args![object, extra]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00df_c850,
+            crate::havok::lifecycle::hk_array_construct(
+                e,
+                crate::word_as(object),
+                crate::word_as(extra)
+            )
+        );
     }
 }
 
 // Typed from 00dfcf20
 pub fn invoke_6(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        e.call(0x00df_cf60, &args![object, extra]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00df_cf60,
+            crate::havok::methods::construct_7(e, crate::word_as(object), crate::word_as(extra))
+        );
     }
 }
 
@@ -3253,59 +3685,92 @@ pub fn hk_type_info_registry_release_3(e: &mut Engine, object: Ptr) {
 // Typed from 00dff460
 pub fn deleting_destructor_00dff460(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const STEP: u32 = 0x14;
-    e.call(
-        0x00df_f470,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags],
-    )
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))), crate::word_as(flags)); words Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags))
     .ptr::<()>()
 }
 
 // Typed from 00e00390
 pub fn invoke_7(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        e.call(0x00e0_03d0, &args![object, extra]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_03d0,
+            crate::havok::lifecycle::hk_array_construct_2(
+                e,
+                crate::word_as(object),
+                crate::word_as(extra)
+            )
+        );
     }
 }
 
 // Typed from 00e004b0
 pub fn invoke_8(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        e.call(0x00e0_04f0, &args![object, extra]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_04f0,
+            crate::havok::lifecycle::hk_array_construct_3(
+                e,
+                crate::word_as(object),
+                crate::word_as(extra)
+            )
+        );
     }
 }
 
 // Typed from 00e005d0
 pub fn invoke_9(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        e.call(0x00e0_0610, &args![object, extra]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_0610,
+            crate::havok::methods::construct_10(e, crate::word_as(object), crate::word_as(extra))
+        );
     }
 }
 
 // Typed from 00e00690
 pub fn invoke_10(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        e.call(0x00e0_06d0, &args![object, extra]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_06d0,
+            crate::havok::methods::construct_11(e, crate::word_as(object), crate::word_as(extra))
+        );
     }
 }
 
 // Typed from 00e00a40
 pub fn hkp_null_collision_filter_finish_loaded_object(e: &mut Engine, object: Ptr, flag: u32) {
     if !object.is_null() {
-        e.call(0x00e0_0a80, &args![object, flag]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_0a80,
+            crate::havok::methods::construct_14(e, crate::word_as(object), crate::word_as(flag))
+        );
     }
 }
 
 // Typed from 00e00b60
 pub fn hkp_group_filter_finish_loaded_object(e: &mut Engine, object: Ptr, flag: u32) {
     if !object.is_null() {
-        e.call(0x00e0_0ba0, &args![object, flag]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_0ba0,
+            crate::havok::methods::construct_15(e, crate::word_as(object), crate::word_as(flag))
+        );
     }
 }
 
 // Typed from 00e01210
 pub fn invoke_11(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        e.call(0x00e0_1250, &args![object, extra]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_1250,
+            crate::havok::methods::construct_17(e, crate::word_as(object), crate::word_as(extra))
+        );
     }
 }
 
@@ -3665,14 +4130,22 @@ pub fn hkpprojectilegun_destruct(e: &mut Engine, this: Ptr) {
     let object = this.addr();
     e.mem.set_u32(object, GUN_PARTS_VTABLE);
     e.mem.set_u32(object + FIELD_8, GUN_SECOND_BASE_VTABLE);
-    e.call(0x00e4_4cf0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e4_4cf0,
+        crate::havok::operations::hkpprojectilegun_update_remove_reference(e, crate::word_as(this))
+    );
     e.mem.set_u32(object + FIELD_8, SECOND_BASE_FINAL_VTABLE);
     e.mem.set_u32(object, BASE_OBJECT_VTABLE);
 }
 
 // Typed from 00e44ea0
 pub fn hkpprojectilegun_invoke(e: &mut Engine, this: Ptr) {
-    e.call(0x00e4_4cf0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e4_4cf0,
+        crate::havok::operations::hkpprojectilegun_update_remove_reference(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00e44f50
@@ -3859,7 +4332,18 @@ pub fn invoke_13(e: &mut Engine, this: Ptr, allocator: u32, index: u32, items: u
 
 // Typed from 00e5c440
 pub fn invoke_14(e: &mut Engine, this: Ptr, allocator: u32, index: u32, items: u32) {
-    e.call(0x00e5_c420, &args![this, allocator, index, items, 1u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e5_c420,
+        crate::havok::operations::invoke_13(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator),
+            crate::word_as(index),
+            crate::word_as(items),
+            1u32
+        )
+    );
 }
 
 // Typed from 00e5cec0

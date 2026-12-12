@@ -68,15 +68,12 @@ const VSLOT_PLAYER_PART_08: u32 = 0x08;
 const GET_DESTRUCTION_STAGE: u32 = 0x0047_7430;
 const ACTOR_CALCULATE_COMBAT_STRENGTH: u32 = 0x008a_cbe0;
 const REF_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
-const MAP_MARKER_GET_VISIBLE: u32 = 0x0043_8ed0;
-const MAP_MARKER_GET_TRAVEL_LOC: u32 = 0x0043_8ef0;
 const ITEM_CHANGE_GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
 const ACTOR_GET_VATS_AREA_FREE: u32 = 0x008b_d830;
 const ACTOR_GET_VATS_TARGET_VISIBLE: u32 = 0x008b_dbd0;
 const SETTING_GET_INT_ADDRESS: u32 = 0x0043_d4d0;
 const GET_REQUIRED_EXPERIENCE_POINTS: u32 = 0x0064_8b50;
 const FORM_QUERY_6155C0: u32 = 0x0061_55c0;
-const FORM_QUERY_616A60: u32 = 0x0061_6a60;
 const FORM_QUERY_616A90: u32 = 0x0061_6a90;
 const REF_GET_NAME: u32 = 0x0055_d520;
 
@@ -850,9 +847,22 @@ pub fn script_get_map_marker_visible_condition_function(
     set_result(e, result, 0.0);
     if !reference.is_null() {
         let data = e.call(REF_GET_MAP_MARKER_DATA, &args![reference]).u32();
-        if data != 0 && e.call(MAP_MARKER_GET_VISIBLE, &args![data]).bool() {
+        if data != 0
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8ed0,
+                crate::cell_refs::operations::map_marker_data_get_visible(e, crate::word_as(data))
+            )
+        {
             set_result(e, result, 1.0);
-            if e.call(MAP_MARKER_GET_TRAVEL_LOC, &args![data]).bool() {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8ef0,
+                crate::cell_refs::operations::map_marker_data_get_travel_loc(
+                    e,
+                    crate::word_as(data)
+                )
+            ) {
                 let two: f64 = e.global(DOUBLE_TWO);
                 set_result(e, result, two);
             }
@@ -1265,7 +1275,7 @@ pub fn fn_005a5bd0(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, resu
 // Typed from 005a5c40
 pub fn fn_005a5c40(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, result: Ptr) -> bool {
     if !form.is_null() {
-        let value = e.call(FORM_QUERY_616A60, &args![form, param2]).f64();
+        let value = typed_call!(crate::forms::FAMILY, 0x0061_6a60, crate::forms::operations::query_in_order_7(e, crate::word_as(form), crate::word_as(param2)); registers form, param2).f64();
         set_result(e, result, value);
         trace_form_value(e, form, result);
     }

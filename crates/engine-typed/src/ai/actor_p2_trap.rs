@@ -408,7 +408,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
                     scene::extra::get_extra_data(e, child, Ptr::new(name))
                 )
                 .addr();
-                e.call(0x0043_81b0, &args![at(0x16c)]);
+                typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(at(0x16c))));
             }
             if extra == 0 {
                 let name = typed_call!(
@@ -485,15 +485,15 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         }
         // The random byte, the angle and the decal's scale.
         let random_max = quiet(e.mem.u32(RANDOM_MAX));
-        let random = e.call(0x0047_6b70, &args![0.0f32, random_max]).f64();
+        let random = typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, 0.0f32, crate::word_as(random_max)); registers 0.0f32, random_max).f64();
         let random = f32::from_bits(x87_store32(random));
         let value = super::decal_random_floor(e, random);
         let whole = typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value));
         let random_byte = crt::low_word(whole).to_le_bytes()[0];
-        let angle = x87_store32(e.call(0x004a_4240, &args![]).f64());
-        let largest = f32::from_bits(x87_store32(e.call(0x004a_40c0, &args![entry]).f64()));
-        let smallest = f32::from_bits(x87_store32(e.call(0x004a_40a0, &args![entry]).f64()));
-        let scale = x87_store32(e.call(0x0047_6b70, &args![smallest, largest]).f64());
+        let angle = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004a_4240, crate::cell_refs::operations::query_elapsed_time_owner(e); registers ).f64());
+        let largest = f32::from_bits(x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004a_40c0, crate::cell_refs::operations::query_offset_2(e, crate::word_as(entry)); registers entry).f64()));
+        let smallest = f32::from_bits(x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004a_40a0, crate::cell_refs::operations::query_offset(e, crate::word_as(entry)); registers entry).f64()));
+        let scale = x87_store32(typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, crate::word_as(smallest), crate::word_as(largest)); registers smallest, largest).f64());
         new_vector(e, direction);
         if actor == player {
             set_vector_words(e, direction, vector_words(e, player_direction));
@@ -520,7 +520,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         e.mem.set_u32(record + 0x3c, x87_quiet_bits(scale));
         let record_float = x87_quiet_bits(e.mem.u32(RECORD_FLOAT));
         e.mem.set_u32(record + 0x40, record_float);
-        let value = x87_store32(e.call(0x004a_40e0, &args![entry]).f64());
+        let value = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004a_40e0, crate::cell_refs::operations::tes_actor_base_data_query_offset(e, crate::word_as(entry)); registers entry).f64());
         e.mem.set_u32(record + 0x54, value);
         e.mem.set_u8(record + 0x72, 0);
         let value = x87_store32(f64::from(typed_call!(
@@ -532,14 +532,14 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         let value = super::decal_float_at_38(e, entry).to_bits();
         e.mem.set_u32(record + 0x58, value);
         e.mem.set_u8(record + 0x77, 1);
-        let byte = e.call(0x004a_4180, &args![entry]).u8();
+        let byte = typed_call!(crate::cell_refs::FAMILY, 0x004a_4180, crate::cell_refs::operations::test_offset_3(e, crate::word_as(entry)); registers entry).u8();
         e.mem.set_u8(record + 0x74, byte);
-        let byte = e.call(0x004a_4140, &args![entry]).u8();
+        let byte = typed_call!(crate::cell_refs::FAMILY, 0x004a_4140, crate::cell_refs::operations::test_offset_2(e, crate::word_as(entry)); registers entry).u8();
         e.mem.set_u8(record + 0x75, byte);
         // Each colour byte `FILD`ed and divided by the double (`FDIV qword`), stored as a float.
         let colour_divisor = double_at(e, COLOUR_DIVISOR);
         let channel = |e: &mut Engine, shift: u32| {
-            let colour = e.call(0x004a_4220, &args![entry]).u32();
+            let colour = typed_call!(crate::cell_refs::FAMILY, 0x004a_4220, crate::cell_refs::operations::bgs_save_form_buffer_get_form(e, crate::word_as(entry)));
             let byte = (colour >> shift) & 0xff;
             quiet(x87_store32(x87_div(f64::from(byte), colour_divisor)))
         };
@@ -798,7 +798,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
         }
         let controller = typed_call!(FAMILY, 0x0093_06d0, mobile_object::char_controller(e, this));
         let trap_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, trap + 4));
-        let body = e.call(0x004b_59f0, &args![trap_form]).u32();
+        let body = typed_call!(crate::forms::FAMILY, 0x004b_59f0, crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(trap_form)));
         let velocity = at(0x80);
         let position = at(0x90);
         let direction = at(0xa0);
@@ -948,7 +948,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
         typed_call!(crate::cell_refs::FAMILY, 0x0045_8620, crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(derived), crate::word_as(position)));
         if layer(e) != HEALTH_LAYER {
             let hit = at(0x180);
-            e.call(0x009b_4d90, &args![hit]);
+            typed_call!(FAMILY, 0x009b_4d90, super::operations::hit_data_constructor(e, crate::word_as(hit)));
             e.mem.set_u32(hit + 8, 0);
             set_vector_words(e, hit + 0x38, vector_words(e, hit_position));
             let way = subtract(e, hit_position, at(0x18c), derived);
@@ -971,7 +971,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 let reach = typed_call!(crate::cell_refs::FAMILY, 0x0045_8620, crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(at(0x19c)), crate::word_as(position))).addr();
                 let reach = vector_words(e, reach);
                 set_vector_words(e, at(0x19c), reach);
-                let number = e.call(0x004b_5a80, &args![body]).u32();
+                let number = typed_call!(crate::forms::FAMILY, 0x004b_5a80, crate::forms::operations::globalfunc_query_3(e, crate::word_as(body)));
                 let record = at(0x1c4);
                 e.call(0x0062_40d0, &args![record]);
                 e.mem

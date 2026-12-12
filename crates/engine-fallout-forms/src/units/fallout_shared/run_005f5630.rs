@@ -356,7 +356,7 @@ pub fn fn_005f5950(
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             continue;
         }
-        let this = Ptr::new(form);
+        let this: Ptr = Ptr::new(form);
         if e.call(FORM_TEST_005A6150, &args![form]).u32() != 0
             && e.call(0x005f_5f60, &args![form]).u32() == 0
         {
@@ -441,7 +441,7 @@ pub fn fn_005f5950(
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             continue;
         }
-        fn_005f60e0(e, this, amount);
+        e.call(0x005f_60e0, &engine_core::args![this, amount]);
         let progress = e.call(FORM_PROGRESS, &args![form]).i32();
         let target = e.call(FORM_TARGET, &args![form]).i32();
         if progress < target {
@@ -492,7 +492,7 @@ pub fn fn_005f5950(
                 let excess = progress.wrapping_sub(target);
                 e.call(0x005f_5820, &args![form]);
                 e.call(0x005f_6060, &args![form, 1u32]);
-                fn_005f60e0(e, this, excess);
+                e.call(0x005f_60e0, &engine_core::args![this, excess]);
             } else {
                 e.call(0x005f_6000, &args![form, 1u32]);
                 completed = true;
@@ -702,7 +702,7 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             continue;
         }
-        fn_005f60e0(e, this, amount);
+        e.call(0x005f_60e0, &engine_core::args![this, amount]);
         let progress = e.call(FORM_PROGRESS, &args![challenge]).i32();
         let target = e.call(FORM_TARGET, &args![challenge]).i32();
         if progress < target {
@@ -761,7 +761,7 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
                 let excess = progress.wrapping_sub(target);
                 e.call(0x005f_5820, &engine_core::args![this]);
                 fn_005f6060(e, this, 1);
-                fn_005f60e0(e, this, excess);
+                e.call(0x005f_60e0, &engine_core::args![this, excess]);
             } else {
                 fn_005f6000(e, this, 1);
                 completed = true;

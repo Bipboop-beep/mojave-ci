@@ -40,7 +40,6 @@ const ARROW_PROJECTILE_TYPE: u32 = 0x011a_28e0;
 const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
 const MIDDLE_HIGH_PROCESS_CONSTRUCT: u32 = 0x0091_3fe0;
 
-const STRING_FREE: u32 = 0x0043_81b0;
 const SET_NODE_NAME: u32 = 0x00a5_b950;
 const ARROW_NAME: u32 = 0x0102_031c;
 
@@ -274,7 +273,11 @@ pub fn load_3d(e: &mut Engine, this: Ptr, flag: u32) -> u32 {
             )
             .addr();
             e.call(SET_NODE_NAME, &args![node, string]);
-            e.call(STRING_FREE, &args![name]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+            );
         });
     }
     node
@@ -569,8 +572,6 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, a: u32, b: u32) {
 // numeric ids (`00484ce0`, `00484d00`, `00484d20`, `00484d40`) and the debug setting `011de4e8`
 /// with `00408d60`.
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const SAVE_READ: u32 = 0x0085_79e0;
 const SAVE_DEBUG_SETTING: u32 = 0x011d_e4e8;
 /// The arrow projectile's source file name, as the save messages print it.
 const SOURCE_FILE: u32 = 0x0108_5d58;
@@ -708,7 +709,16 @@ pub fn save_game(e: &mut Engine, this: Ptr, flags: u32) {
         if uses_blocks(e) {
             e.mem.set_u32(tag, BLOCK_TAG);
             let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-            e.call(SAVE_WRITE, &args![save_load_game, tag, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save_load_game),
+                    crate::word_as(tag),
+                    4u32
+                )
+            );
             let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
             block = typed_call!(
                 crate::scene::FAMILY,
@@ -716,10 +726,28 @@ pub fn save_game(e: &mut Engine, this: Ptr, flags: u32) {
                 crate::scene::frame::word_at_14(e, crate::word_as(save_load_game))
             );
             let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-            e.call(SAVE_WRITE, &args![save_load_game, block_size, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save_load_game),
+                    crate::word_as(block_size),
+                    2u32
+                )
+            );
         }
         let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(SAVE_WRITE, &args![save_load_game, at + STATE, 4u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save_load_game),
+                crate::word_as(at + STATE),
+                4u32
+            )
+        );
         for offset in [0x90, 0x94, 0x98, 0x9c, 0xa0] {
             typed_call!(
                 crate::forms::FAMILY,
@@ -775,7 +803,16 @@ pub fn save_game(e: &mut Engine, this: Ptr, flags: u32) {
         if e.mem.u8(flag) != 0 {
             let record = e.mem.u32(at + COLLISION);
             let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-            e.call(SAVE_WRITE, &args![save_load_game, record, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save_load_game),
+                    crate::word_as(record),
+                    4u32
+                )
+            );
             for offset in [COLLISION_POINT, COLLISION_NORMAL, COLLISION_VELOCITY] {
                 let record = e.mem.u32(at + COLLISION);
                 typed_call!(
@@ -802,7 +839,16 @@ pub fn save_game(e: &mut Engine, this: Ptr, flags: u32) {
                     )
                 );
                 let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-                e.call(SAVE_WRITE, &args![save_load_game, quaternion, 0x10u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_79b0,
+                    crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                        e,
+                        crate::word_as(save_load_game),
+                        crate::word_as(quaternion),
+                        0x10u32
+                    )
+                );
             }
             let kind = e.mem.u32(e.mem.u32(at + COLLISION) + COLLISION_TYPE);
             if kind == 1 || kind == 0 {
@@ -1012,7 +1058,16 @@ pub fn load_game(e: &mut Engine, this: Ptr, first: u32, second: u32) {
         let mut block = 0u32;
         if uses_blocks(e) {
             let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-            e.call(SAVE_READ, &args![save_load_game, tag, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save_load_game),
+                    crate::word_as(tag),
+                    4u32
+                )
+            );
             if e.mem.u32(tag) != BLOCK_TAG {
                 report_load(e, None, 0x8f5, 0x0101_5718, 0x0101_56a8);
             }
@@ -1023,10 +1078,28 @@ pub fn load_game(e: &mut Engine, this: Ptr, first: u32, second: u32) {
                 crate::scene::frame::word_at_14(e, crate::word_as(save_load_game))
             );
             let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-            e.call(SAVE_READ, &args![save_load_game, block_size, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save_load_game),
+                    crate::word_as(block_size),
+                    2u32
+                )
+            );
         }
         let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(SAVE_READ, &args![save_load_game, at + STATE, 4u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save_load_game),
+                crate::word_as(at + STATE),
+                4u32
+            )
+        );
         for offset in [0x90, 0x94, 0x98, 0x9c, 0xa0] {
             typed_call!(
                 crate::forms::FAMILY,
@@ -1214,7 +1287,16 @@ fn load_record(e: &mut Engine, this: Ptr, quaternion: u32, matrix: u32, halves: 
     }
     let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
     let destination = record(e);
-    e.call(SAVE_READ, &args![save_load_game, destination, 4u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(save_load_game),
+            crate::word_as(destination),
+            4u32
+        )
+    );
     for offset in [COLLISION_POINT, COLLISION_NORMAL, COLLISION_VELOCITY] {
         let destination = record(e) + offset;
         typed_call!(
@@ -1231,7 +1313,16 @@ fn load_record(e: &mut Engine, this: Ptr, quaternion: u32, matrix: u32, halves: 
     if save_version(e) >= 0x50 {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, quaternion));
         let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(SAVE_READ, &args![save_load_game, quaternion, 0x10u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save_load_game),
+                crate::word_as(quaternion),
+                0x10u32
+            )
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         let destination = record(e) + COLLISION_ROTATION;
         typed_call!(

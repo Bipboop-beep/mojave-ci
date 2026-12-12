@@ -15,7 +15,6 @@ const CHUNK_SLSD: u32 = 0x4453_4c53;
 const SCRIPT_LOCAL_SIZE: u32 = 0x18;
 /// The file reader: chunk type (`004726b0`), chunk data (`00472890`: buffer, size) and its
 /// byte-swap flag (`00401680`).
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const SWAP_8_BYTES: u32 = 0x0047_17f0;
 /// The thread's console-echo byte.
@@ -134,7 +133,12 @@ pub fn script_variable_load(e: &mut Engine, this: Ptr, file: Ptr) {
     if file.is_null() {
         return;
     }
-    if e.call(FILE_CHUNK_TYPE, &args![file]).u32() != CHUNK_SLSD {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) != CHUNK_SLSD
+    {
         return;
     }
     e.call(FILE_GET_CHUNK_DATA, &args![file, this, SCRIPT_LOCAL_SIZE]);

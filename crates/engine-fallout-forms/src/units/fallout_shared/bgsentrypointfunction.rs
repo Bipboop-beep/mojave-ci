@@ -1115,7 +1115,8 @@ pub fn bgs_entry_point_function_data_activate_choice_duplicate(e: &mut Engine, t
     let copy = if block == 0 {
         Ptr::NULL
     } else {
-        fn_005e6540(e, Ptr::new(block))
+        e.call(0x005e_6540, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     };
     let label: Ptr = Ptr::new(e.mem.u32(this.addr() + 4));
     e.call(0x005e_6c60, &engine_core::args![copy, label]);

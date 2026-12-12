@@ -1188,7 +1188,10 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         let camera = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, camera_slot));
         let camera_frustum = fn_004a0d10(e, Ptr::new(camera));
         let global_object = e.call(GET_GLOBAL_OBJECT, &args![]).ptr::<()>();
-        fn_004a0dd0(e, global_object, camera_frustum.addr());
+        e.call(
+            0x004a_0dd0,
+            &engine_core::args![global_object, camera_frustum.addr()],
+        );
 
         let culling = f + CULLING;
         e.call(
@@ -1733,7 +1736,7 @@ fn add_decal_type_2(
             e.call(LIST_ADD_HEAD, &args![list, slot]);
         }
         e.call(LIST_REMOVE_ALL, &args![list]);
-        fn_004a1a30(e, Ptr::new(list));
+        e.call(0x004a_1a30, &engine_core::args![Ptr::<()>::new(list)]);
     });
 }
 
@@ -2571,7 +2574,7 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
         e.call(RAY_COMMAND_SET_FILTER, &args![command, filter_word]);
         e.call(RAY_COMMAND_SET_FROM, &args![command, position]);
         e.call(RAY_COMMAND_SET_TO, &args![command, ray_end]);
-        fn_004a3a70(e, Ptr::new(collector));
+        e.call(0x004a_3a70, &engine_core::args![Ptr::<()>::new(collector)]);
         e.call(RAY_COMMAND_SET_RESULTS, &args![command, collector]);
         // The result byte of the cast is not used.
         e.vcall(world, 0xc8, &args![command]);
@@ -2628,7 +2631,7 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
                 remaining.wrapping_sub(1),
             );
         }
-        fn_004a3bc0(e, Ptr::new(collector));
+        e.call(0x004a_3bc0, &engine_core::args![Ptr::<()>::new(collector)]);
     });
 }
 

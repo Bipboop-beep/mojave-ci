@@ -13,7 +13,6 @@ use engine_core::{args, typed_call, Engine};
 /// The object test (`0047b470`) and the motion type test (`00c8cce0`), by address. The hard
 /// keyframe (`00c8e160`), the quaternion's normalisation (`005611c0`), the body's velocities set
 /// (`00561690`, `005617c0`) and its world (`00c87a40`): the Havok family's, directly.
-const OBJECT_TEST: u32 = 0x0047_b470;
 /// The Havok lock (`01267b80`: owner, count), the zero vector (`01267e30`), the velocity epsilon
 /// (`01017d00`) and the absolute-value mask (`01017d10`).
 const LOCK: u32 = 0x0126_7b80;
@@ -212,13 +211,15 @@ pub fn ni_to_hk(e: &mut Engine, this: Ptr) {
                 return;
             }
         }
-        if e.call(OBJECT_TEST, &args![this]).bool()
-            || typed_call!(
-                crate::havok::FAMILY,
-                0x00c8_cce0,
-                crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(type_word))
-            )
-        {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0047_b470,
+            crate::forms::operations::test_step(e, crate::word_as(this))
+        ) || typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_cce0,
+            crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(type_word))
+        ) {
             let (body, at, rotation) =
                 (Ptr::new(body), Ptr::new(translation), Ptr::new(quaternion));
             typed_call!(

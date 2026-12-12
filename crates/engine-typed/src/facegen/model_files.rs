@@ -78,7 +78,6 @@ const MESHES_FORMAT: u32 = 0x0101_9710;
 const DETAIL_DDX: u32 = 0x0106_57c4;
 const DETAIL_DDS: u32 = 0x0106_57b0;
 const RENDERER_FINISH: u32 = 0x00e7_4120;
-const GEOMETRY_DECLINES: u32 = 0x0043_fad0;
 const GEOMETRY_SHADER: u32 = 0x0040_30b0;
 const GEOMETRY_PROPERTY: u32 = 0x00a5_9d30;
 const BODY_TEXTURE_NAME: u32 = 0x0061_47e0;
@@ -93,7 +92,6 @@ const SOURCE_FILE_NAME: u32 = 0x0106_5720;
 /// `TESRace::GetFaceGenData` (`thiscall`: NPC, data, sex, 1); the round (`00406ce0`, cdecl: a float,
 /// `ST0`) and `_ftol2`.
 const FACE_GEN_DATA_SIZE: u32 = 0xf0;
-const DATA_DESTRUCT: u32 = 0x005d_d6f0;
 const NPC_SEX: u32 = 0x005f_0cc0;
 const RACE_FACE_GEN_DATA: u32 = 0x0061_41f0;
 const FTOL2: u32 = 0x00ec_62c0;
@@ -644,7 +642,14 @@ pub fn precache_geometry(e: &mut Engine, object: u32, _unused: u32, a3: u32) {
     )
     .addr();
     e.call(SET_CONSISTENCY, &args![data, 0u32]);
-    if e.call(GEOMETRY_DECLINES, &args![geometry]).u32() != 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fad0,
+        crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(geometry))
+    )
+    .addr()
+        != 0
+    {
         return;
     }
     let shader = e.call(GEOMETRY_SHADER, &args![geometry]).u32();
@@ -721,7 +726,11 @@ pub fn queue_face(e: &mut Engine, npc: u32, a2: u32, a3: u32) {
             );
             e.call(RACE_FACE_GEN_DATA, &args![race, npc, data, sex, 1u32]);
             queue_from_data(e, npc, data, a2, a3);
-            e.call(DATA_DESTRUCT, &args![data]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_d6f0,
+                crate::scripts::operations::tesscriptfunctions_destruct(e, crate::word_as(data))
+            );
         });
         e.call(SCOPE_CLOSE, &args![scope]);
     });

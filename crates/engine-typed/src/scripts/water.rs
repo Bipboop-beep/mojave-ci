@@ -24,7 +24,6 @@ const WATER_SYSTEM_TOGGLE_LOD: u32 = 0x004e_6370;
 /// `BGSAutoWater::GeneratePlaceableWaterForCell` (Xbox PDB), `cdecl` (`cell`).
 const GENERATE_PLACEABLE_WATER_FOR_CELL: u32 = 0x0049_c860;
 /// `thiscall` (`004de2d0`, `value`): sets the value byte of a global object.
-const GLOBAL_VALUE_SET: u32 = 0x004d_e2d0;
 /// `thiscall` on a four-float colour (`red, green, blue, alpha`): fills the colour and returns it.
 const COLOUR_CONSTRUCT: u32 = 0x0041_4430;
 /// `__stricmp` through `00404dc0` (`cdecl`, `a, b`): 0 when the strings are equal ignoring case.
@@ -253,10 +252,10 @@ fn toggle_water_flag(
             crate::game_update::readers::setting_byte(e, crate::word_as(global_object))
         );
         if e.mem.u8(value_address) != 0 {
-            e.call(GLOBAL_VALUE_SET, &args![global_object, 0u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x004d_e2d0, crate::cell_refs::operations::renderer_query(e, crate::word_as(global_object), 0u8); words global_object, 0u32);
             console_print(e, &args![global_off]);
         } else {
-            e.call(GLOBAL_VALUE_SET, &args![global_object, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x004d_e2d0, crate::cell_refs::operations::renderer_query(e, crate::word_as(global_object), 1u8); words global_object, 1u32);
             console_print(e, &args![global_on]);
         }
     }

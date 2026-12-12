@@ -170,7 +170,6 @@ const TARGET_FLAGS: u32 = 0;
 const TARGET_REFERENCE: u32 = 0xc;
 /// The file reader: chunk type (`004726b0`), chunk data (`00472890`), byte-swap flag
 /// (`00401680`), the `memset` wrapper (`00403d30`) and the target data's swap (`00503210`).
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const SWAP_TARGET_DATA: u32 = 0x0050_3210;
 /// The `QSTA` chunk tag, as the little-endian word the file reader returns.
@@ -259,7 +258,13 @@ pub fn quest_target_init_item(e: &mut Engine, this: Ptr, quest: Ptr) {
 /// reference's form ID from its first word and the flags from its fifth byte. Anything else is
 /// ignored.
 pub fn quest_target_load(e: &mut Engine, this: Ptr, file: Ptr) {
-    if file.is_null() || e.call(FILE_CHUNK_TYPE, &args![file]).u32() != CHUNK_QSTA {
+    if file.is_null()
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        ) != CHUNK_QSTA
+    {
         return;
     }
     e.with_stack(8, |e, buffer| {

@@ -40,7 +40,6 @@ const RTTI_TES_VALUE_FORM: u32 = 0x0118_6b6c;
 /// `thiscall` on a reference: the name of the reference (the full name of its base form).
 const GET_REFERENCE_NAME: u32 = 0x0055_d520;
 /// `thiscall` on that slot: when it holds a non-null value, calls `0040c130` on it.
-const MODEL_KEY_DESTRUCT: u32 = 0x0040_c110;
 /// `ModelLoader::FindModel` (Xbox PDB), `thiscall` on the model loader (`path, key slot`): `AL`.
 const MODEL_LOADER_FIND_MODEL: u32 = 0x0044_72a0;
 /// `ModelLoader::QueueModel` (Xbox PDB), `thiscall` (`path, 5, 0, 0, 1, 0, 0`).
@@ -64,9 +63,7 @@ const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
 /// `cdecl` (`owner, 0x1156, reference, double`).
 const SEND_REFERENCE_EVENT: u32 = 0x0087_a8b0;
 /// `cdecl` (`object, block, callback`), `00c68ec0`.
-const FOR_EACH_ENTITY: u32 = 0x00c6_8ec0;
 /// `thiscall` (`state`) on a quest target.
-const QUEST_TARGET_SET_STATE: u32 = 0x005e_c5d0;
 /// `cdecl` (`float`; `004dc2d0`): the renderer's value set.
 const RENDERER_SET_VALUE: u32 = 0x004d_c2d0;
 /// `ImageSpaceEffectHDR::ClearAdaptedLight` (Xbox PDB), `cdecl`, no arguments.
@@ -434,7 +431,11 @@ pub fn script_preload_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
                 &args![loader, path, 5u32, 0u32, 0u32, 1u32, 0u32, 0u32],
             );
         }
-        e.call(MODEL_KEY_DESTRUCT, &args![key]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_c110,
+            crate::magic::operations::invoke_2(e, crate::word_as(key))
+        );
     });
     true
 }
@@ -720,7 +721,16 @@ pub fn fn_005d3c20(e: &mut Engine, reference: Ptr, value: f32) {
         let object = e
             .vcall(reference.addr(), REFR_GET_TARGET_SLOT, &args![])
             .u32();
-        e.call(FOR_EACH_ENTITY, &args![object, block, ENTITY_CALLBACK]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8ec0,
+            crate::havok::operations::bhkworld_test_offset(
+                e,
+                crate::word_as(object),
+                crate::word_as(block),
+                crate::word_as(ENTITY_CALLBACK)
+            )
+        );
     });
 }
 
@@ -1057,8 +1067,24 @@ pub fn script_complete_all_quest_stages(e: &mut Engine, a: ScriptArgs) -> bool {
                 break;
             }
             let target = list_item(e, target_node);
-            e.call(QUEST_TARGET_SET_STATE, &args![target, 1u32]);
-            e.call(QUEST_TARGET_SET_STATE, &args![target, 3u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005e_c5d0,
+                crate::forms::operations::player_character_update_quest_test(
+                    e,
+                    crate::word_as(target),
+                    1u32
+                )
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x005e_c5d0,
+                crate::forms::operations::player_character_update_quest_test(
+                    e,
+                    crate::word_as(target),
+                    3u32
+                )
+            );
             target_node = list_next(e, target_node);
         }
         quest_node = list_next(e, quest_node);

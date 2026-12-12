@@ -416,7 +416,12 @@ pub fn fn_0050e6c0(e: &mut Engine) -> bool {
         (MODE_SETTING_TWO, 2),
         (MODE_SETTING_FOUR, 4),
     ] {
-        if fn_0050e620(e, Ptr::new(setting), 1) {
+        if e.call(
+            0x0050_e620,
+            &engine_core::args![Ptr::<()>::new(setting), 1u8],
+        )
+        .bool()
+        {
             let bits = e.mem.u8(LIGHT_MODE_BITS);
             e.mem.set_u8(LIGHT_MODE_BITS, bits | bit);
         }

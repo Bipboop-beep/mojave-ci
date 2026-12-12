@@ -72,7 +72,6 @@ const OTHER_MASK: u32 = 0x011c_7ef8;
 const FIELD_WORD: u32 = 4;
 const WORD_MASK: u32 = 0xffff;
 const SHIFT_MASK: u32 = 0x1f;
-const GET_CHUNK: u32 = 0x0047_26b0;
 const READ_CHUNK: u32 = 0x0047_2890;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
@@ -162,7 +161,6 @@ const INVALID_POINTS: u32 = 0x0102_4180;
 const CAST_WORLD: u32 = 0x0118_3fd0;
 const INIT_ITEM_SLOT: u32 = 0xc;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const REGION_VALUE: u32 = 0x0052_6ae0;
 const SAVE_COUNT_SIZE: u32 = 2;
@@ -174,7 +172,6 @@ const GET_TEXTURE_SLOT: u32 = 0x28;
 const SET_TEXTURE_SLOT: u32 = 0x2c;
 const STRING_SIZE: u32 = 8;
 const PLAYER: u32 = 0x011d_ea3c;
-const GET_WORLD_LOCATION: u32 = 0x0057_5650;
 const LOCATION_CELL: u32 = 0x0052_7900;
 const CELL_REGION_LIST: u32 = 0x0054_7110;
 const WORLD_LOCATION_SIZE: u32 = 0x10;
@@ -194,13 +191,11 @@ const PIXEL_DATA_SIZE: u32 = 0x74;
 const MASK_SIDE: u32 = 64;
 const MASK_CHANNELS: u32 = 4;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const RANDOM_BYTE_MAX: u32 = 0x0102_3cd8;
 const MASK_PROPERTY_SIZE: u32 = 0x30;
 const MASK_PROPERTY_CONSTRUCT: u32 = 0x00a6_abb0;
 const MASK_NAME: u32 = 0x0102_3cbc;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const FORMAT_PREFS_SIZE: u32 = SECOND_WORD * 3;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const REGION_LIST_SIZE: u32 = 0x10;
@@ -209,11 +204,9 @@ const SOUND_RECORD_SIZE: u32 = SECOND_WORD * 3;
 const SOUND_RECORD_CONSTRUCT: u32 = 0x004f_4830;
 const SWAP_SOUND_RECORD: u32 = 0x005a_6b10;
 const SOUND_TYPE_CHUNK: u32 = 0x4f4d_4452;
-const READ_WORD: u32 = 0x0047_27f0;
 const CAST_MUSIC: u32 = 0x0118_40fc;
 const MISSING_MUSIC: u32 = 0x0102_3de0;
 const GET_SOUND: u32 = 0x0046_15d0;
-const FILE_FORM: u32 = 0x0047_2660;
 const REGION_FORM_TYPE: u8 = 0x37;
 const EDITOR_ID_CHUNK: u32 = 0x4449_4445;
 const BOUNDS_CHUNK: u32 = 0x444e_424f;
@@ -244,7 +237,6 @@ const CHANCE_FRAME_SIZE: u32 = 0x48;
 const HEIGHT_IN_FRAME: u32 = 0x28;
 const POINT_IN_FRAME: u32 = CHANCE_FRAME_SIZE - POINT_SIZE;
 const BATTLE_PICK_SITE: u32 = 0x004f_4f90;
-const RANDOM_INT: u32 = 0x0094_4460;
 const INCIDENTAL_ID_SITE: u32 = 0x004f_49ab;
 const BATTLE_ID_SITE: u32 = 0x004f_49d2;
 const VALIDATE_POINTS: u32 = 0x004f_81e0;
@@ -263,7 +255,16 @@ pub fn pick_battle_media(e: &mut Engine, this: Ptr) -> Ptr {
     e.with_stack(SECOND_WORD, |e, chosen| {
         let mut node = list;
         while node != 0 && node_item(e, node) != 0 {
-            let draw = e.call(RANDOM_INT, &args![0u32, 3u32]).u32();
+            let draw = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai::FAMILY,
+                0x0094_4460,
+                crate::ai::operations::playercharacter_query_in_order(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(3u32)
+                )
+            ))
+            .u32();
             if draw == 0 || e.mem.u32(chosen.addr()) == 0 {
                 let id = node_item(e, node);
                 e.mem.set_u32(chosen.addr(), id);
@@ -446,7 +447,14 @@ pub fn grass_generate_chance(e: &mut Engine, this: Ptr, point: Ptr, world: u32, 
 
 // Typed from 004f0b10
 pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if e.call(FILE_FORM, &args![file]).u8() != REGION_FORM_TYPE {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8()
+        != REGION_FORM_TYPE
+    {
         return false;
     }
     typed_call!(
@@ -460,7 +468,11 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         super::tesform::set_flag_8(e, this.addr(), false)
     );
     e.with_stack(SECOND_WORD, |e, current| loop {
-        let tag = e.call(GET_CHUNK, &args![file]).u32();
+        let tag = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if tag == 0 {
             break;
         }
@@ -487,14 +499,30 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             WORLD_CHUNK => {
                 let world = e.with_stack(SECOND_WORD, |e, word| {
-                    e.call(READ_WORD, &args![file, word]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(word)
+                        )
+                    );
                     e.mem.u32(word.addr())
                 });
                 typed_call!(FAMILY, 0x004f_1260, set_world_space(e, this, world));
             }
             POINT_INDEX_CHUNK => {
                 let value = e.with_stack(SECOND_WORD, |e, word| {
-                    e.call(READ_WORD, &args![file, word]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(word)
+                        )
+                    );
                     e.mem.u32(word.addr())
                 });
                 let block = allocate(e, POINT_LIST_SIZE);
@@ -691,7 +719,11 @@ pub fn save_sound_data(e: &mut Engine, this: Ptr) {
 
 // Typed from 004f4860
 pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    let chunk = e.call(GET_CHUNK, &args![file]).u32();
+    let chunk = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    );
     match chunk {
         SOUND_MUSIC_CHUNK => {
             e.with_stack(SECOND_WORD, |e, word| {
@@ -700,7 +732,15 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         SOUND_TYPE_CHUNK => {
             e.with_stack(SECOND_WORD * 2, |e, id| {
-                e.call(READ_WORD, &args![file, id]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_27f0,
+                    crate::forms::operations::tes_file_get_chunk_data(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(id)
+                    )
+                );
                 if e.mem.u32(id.addr()) == 0 {
                     return;
                 }
@@ -738,7 +778,15 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         SOUND_INCIDENTAL_CHUNK | SOUND_BATTLE_CHUNK => {
             e.with_stack(SECOND_WORD, |e, id| {
-                e.call(READ_WORD, &args![file, id]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_27f0,
+                    crate::forms::operations::tes_file_get_chunk_data(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(id)
+                    )
+                );
                 if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
                     if chunk == SOUND_INCIDENTAL_CHUNK {
                         e.site(INCIDENTAL_ID_SITE, &[file.addr(), id.addr()]);
@@ -1058,7 +1106,7 @@ pub fn default_full_mask(e: &mut Engine) -> Ptr {
         for column in 0..MASK_SIDE {
             for channel in 0..MASK_CHANNELS {
                 let max = x87_quiet_bits(e.global::<u32>(RANDOM_BYTE_MAX));
-                let value = e.call(RANDOM_FLOAT, &args![0.0f32, max]).f64();
+                let value = typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, 0.0f32, crate::word_as(max)); registers 0.0f32, max).f64();
                 let byte = engine_core::x87::fistp_chop(value).to_le_bytes()[0];
                 e.mem.set_u8(
                     bytes.wrapping_add((row * MASK_SIDE + column) * MASK_CHANNELS + channel),
@@ -1095,7 +1143,11 @@ pub fn default_full_mask(e: &mut Engine) -> Ptr {
             scene::helpers::pointer_assign(e, Ptr::new(FULL_MASK), Ptr::new(property))
         );
         if block != 0 {
-            e.call(FIXED_STRING_DESTRUCT, &args![name]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+            );
         }
     });
     let property = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, FULL_MASK));
@@ -1220,7 +1272,13 @@ pub fn load_grass_object(e: &mut Engine, this: Ptr, record: Ptr) -> Ptr {
 
 // Typed from 004f1980
 pub fn load_grass_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if file.is_null() || e.call(GET_CHUNK, &args![file]).u32() != GRASS_CHUNK {
+    if file.is_null()
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        ) != GRASS_CHUNK
+    {
         return false;
     }
     let size = typed_call!(
@@ -1288,7 +1346,16 @@ pub fn player_has_imposter(e: &mut Engine, form: u32) -> bool {
     if node == 0 || node_item(e, node) == 0 {
         let player = e.global::<u32>(PLAYER);
         let regions = e.with_stack(WORLD_LOCATION_SIZE, |e, location| {
-            let location = e.call(GET_WORLD_LOCATION, &args![player, location]).u32();
+            let location = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5650,
+                crate::cell_refs::operations::tes_object_refr_get_world_location(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(location)
+                )
+            )
+            .addr();
             let cell = e.call(LOCATION_CELL, &args![location]).u32();
             e.call(CELL_REGION_LIST, &args![cell, 1u32]).u32()
         });
@@ -1674,7 +1741,16 @@ pub fn save_region_game(e: &mut Engine) {
             scene::frame::word_at_14(e, Ptr::new(save))
         );
         let save = e.global::<u32>(SAVE_LOAD_GAME);
-        e.call(SAVE_WRITE, &args![save, frame, SAVE_COUNT_SIZE]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save),
+                crate::word_as(frame),
+                crate::word_as(SAVE_COUNT_SIZE)
+            )
+        );
         let tes = e.global::<u32>(TES);
         let owner = typed_call!(
             extra_data::FAMILY,
@@ -1702,7 +1778,16 @@ pub fn save_region_game(e: &mut Engine) {
             let save = e.global::<u32>(SAVE_LOAD_GAME);
             e.call(SAVE_NUMERIC_ID, &args![save, id, SECOND_WORD]);
             let save = e.global::<u32>(SAVE_LOAD_GAME);
-            e.call(SAVE_WRITE, &args![save, value, SECOND_WORD]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(value),
+                    crate::word_as(SECOND_WORD)
+                )
+            );
             e.mem
                 .set_u16(frame.addr(), e.mem.u16(frame.addr()).wrapping_add(1));
             node = next_node(e, node);
@@ -1814,7 +1899,13 @@ pub fn save_grass_data(e: &mut Engine, this: Ptr) {
 
 // Typed from 004f79f0
 pub fn load_points(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if file.is_null() || e.call(GET_CHUNK, &args![file]).u32() != POINTS_CHUNK {
+    if file.is_null()
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        ) != POINTS_CHUNK
+    {
         return false;
     }
     let size = typed_call!(
@@ -2016,7 +2107,13 @@ pub fn add_imposter(e: &mut Engine, this: Ptr, reference: u32) -> bool {
 
 // Typed from 004f2190
 pub fn load_imposter_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if file.is_null() || e.call(GET_CHUNK, &args![file]).u32() != IMPOSTER_CHUNK {
+    if file.is_null()
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        ) != IMPOSTER_CHUNK
+    {
         return false;
     }
     let size = typed_call!(
@@ -2193,7 +2290,11 @@ pub fn load_region_data(e: &mut Engine, this: Ptr, file: Ptr, region: Ptr) -> bo
     }
     e.mem
         .set_u32(this.addr().wrapping_add(LAST_LOADED_REGION), region.addr());
-    let tag = e.call(GET_CHUNK, &args![file]).u32();
+    let tag = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    );
     let cast_slot = match tag {
         DATA_CHUNK => {
             e.with_stack(HEADER_SIZE, |e, header| {
@@ -2921,7 +3022,12 @@ pub fn load_landscape_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if file.is_null() {
         return false;
     }
-    if e.call(GET_CHUNK, &args![file]).u32() == ICON {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) == ICON
+    {
         let texture = e.mem.u32(this.addr().wrapping_add(TEXTURE));
         e.call(LOAD_TEXTURE, &args![texture, file]);
     }
@@ -3046,7 +3152,13 @@ pub fn set_clamp_mode(e: &mut Engine, this: Ptr, mode: u32) {
 
 // Typed from 004f3e90
 pub fn load_map_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if file.is_null() || e.call(GET_CHUNK, &args![file]).u32() != MAP_CHUNK {
+    if file.is_null()
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        ) != MAP_CHUNK
+    {
         return false;
     }
     let size = typed_call!(

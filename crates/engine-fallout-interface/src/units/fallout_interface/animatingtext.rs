@@ -92,7 +92,9 @@ pub fn fn_006ffda0(e: &mut Engine, this: Ptr<AnimatingText>) {
 /// (`pVisTrait` set to 1.0) unless the text flashes, and hides it (0.0) when
 /// there is a string tile but no text.
 fn show_tiles(e: &mut Engine, this: Ptr<AnimatingText>) {
-    if e.get(this, AnimatingText::pVisTrait) != 0 && !fn_007000d0(e, this) {
+    if e.get(this, AnimatingText::pVisTrait) != 0
+        && !e.call(0x0070_00d0, &engine_core::args![this]).bool()
+    {
         let vis = e.get(this, AnimatingText::pVisTrait);
         set_float(e, vis, 1.0);
     }
@@ -118,7 +120,7 @@ fn show_tiles(e: &mut Engine, this: Ptr<AnimatingText>) {
 /// the visibility flips: from exactly 1.0 to 0.0 for the off duration,
 /// otherwise to 1.0 for the on duration.
 pub fn animating_text_update(e: &mut Engine, this: Ptr<AnimatingText>) {
-    if fn_007000b0(e, this)
+    if e.call(0x0070_00b0, &engine_core::args![this]).bool()
         && e.call(CURRENT_TIME, &args![]).u32() >= e.get(this, AnimatingText::dwNextDisplayUpdate)
         && e.get(this, AnimatingText::bDisplayFinished) == 0
     {
@@ -164,7 +166,7 @@ pub fn animating_text_update(e: &mut Engine, this: Ptr<AnimatingText>) {
         let next = now.wrapping_add(e.get(this, AnimatingText::dwDisplayInterval));
         e.set(this, AnimatingText::dwNextDisplayUpdate, next);
     }
-    if fn_007000d0(e, this)
+    if e.call(0x0070_00d0, &engine_core::args![this]).bool()
         && e.call(CURRENT_TIME, &args![]).u32() >= e.get(this, AnimatingText::dwNextFlashUpdate)
     {
         let vis = e.get(this, AnimatingText::pVisTrait);
@@ -212,7 +214,9 @@ pub fn fn_007000f0(e: &mut Engine, this: Ptr<AnimatingText>, mask: u32) -> bool 
 /// (`00401460` with its length, `0044a670`), sets it on the string tile and
 /// marks the display finished.
 pub fn animating_text_force_finish(e: &mut Engine, this: Ptr<AnimatingText>) {
-    if !fn_007000b0(e, this) || e.get(this, AnimatingText::bDisplayFinished) != 0 {
+    if !e.call(0x0070_00b0, &engine_core::args![this]).bool()
+        || e.get(this, AnimatingText::bDisplayFinished) != 0
+    {
         return;
     }
     show_tiles(e, this);

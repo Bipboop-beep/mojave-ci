@@ -1419,12 +1419,30 @@ pub fn movement_task_data_handle_end_message(
 /// Constructs the six embedded tasklet data objects and the thread manager.
 // open: compiler SEH cleanup path.
 pub fn ai_task_manager_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_008c82a0(e, this.cast(), this.addr() + 0x174);
-    fn_008c8830(e, Ptr::new(this.addr() + 0x40), this.addr() + 0x174);
-    fn_008c8ae0(e, Ptr::new(this.addr() + 0x78), this.addr() + 0x174);
-    fn_008c89a0(e, Ptr::new(this.addr() + 0xbc), this.addr() + 0x174);
-    fn_008c9020(e, Ptr::new(this.addr() + 0xf8), this.addr() + 0x174);
-    movement_task_data_constructor(e, Ptr::new(this.addr() + 0x138), this.addr() + 0x174);
+    e.call(
+        0x008c_82a0,
+        &engine_core::args![this.cast::<()>(), this.addr() + 0x174],
+    );
+    e.call(
+        0x008c_8830,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x40), this.addr() + 0x174],
+    );
+    e.call(
+        0x008c_8ae0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x78), this.addr() + 0x174],
+    );
+    e.call(
+        0x008c_89a0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0xbc), this.addr() + 0x174],
+    );
+    e.call(
+        0x008c_9020,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0xf8), this.addr() + 0x174],
+    );
+    e.call(
+        0x008c_9170,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x138), this.addr() + 0x174],
+    );
     e.call(0x008c_a680, &args![this.addr() + 0x174]);
     e.mem.set_u8(this.addr() + 0x10180, 0);
     this
@@ -2195,10 +2213,10 @@ pub fn mobile_message_queue_do_try_pop(e: &mut Engine, this: Ptr, out: Ptr) -> b
     e.call(MESSAGE_COPY, &args![out, source]);
     let next = e.mem.u32(node + 0x0c);
     e.mem.set_u32(this.addr() + 0x0c, next);
-    let pool = Ptr::new(e.mem.u32(this.addr() + 8));
+    let pool: Ptr = Ptr::new(e.mem.u32(this.addr() + 8));
     e.with_stack(4, |e, holder| {
         e.mem.set_u32(holder.addr(), node);
-        message_pool_release_node(e, pool, holder.cast());
+        e.call(0x008c_a770, &engine_core::args![pool, holder.cast::<()>()]);
     });
     true
 }

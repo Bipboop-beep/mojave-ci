@@ -46,19 +46,31 @@ pub fn interfacemanager_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, 
 
 // Typed from 00719290
 pub fn interfacemanager_scalar_deleting_destructor_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0071_92c0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_92c0,
+        crate::interface::operations::interfacemanager_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00719360
 pub fn interfacemanager_scalar_deleting_destructor_5(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0071_9390, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_9390,
+        crate::interface::operations::interfacemanager_destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00726f20
 pub fn recipe_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0072_6f50, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_6f50,
+        crate::interface::operations::recipe_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -84,7 +96,11 @@ pub fn animating_text_manager_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0075_97f0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_97f0,
+        crate::interface::operations::animating_text_manager_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -94,7 +110,11 @@ pub fn list_box_terminal_menu_item_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0075_a060, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_a060,
+        crate::interface::operations::computersmenu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -110,7 +130,11 @@ pub fn container_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flag
 
 // Typed from 0075f1d0
 pub fn credits_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0075_f200, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_f200,
+        crate::interface::operations::credits_menu_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -126,13 +150,21 @@ pub fn creditsmenu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 00761930
 pub fn dialog_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0076_1960, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0076_1960,
+        crate::interface::operations::dialog_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00764e10
 pub fn list_box_int_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0076_43c0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0076_43c0,
+        crate::interface::operations::dialogmenu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -176,13 +208,21 @@ pub fn inventory_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flag
 
 // Typed from 00784bc0
 pub fn level_up_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0078_4bf0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0078_4bf0,
+        crate::interface::operations::level_up_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 007879c0
 pub fn list_box_bgs_perk_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0078_6c80, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0078_6c80,
+        crate::interface::operations::levelupmenu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -328,7 +368,11 @@ pub fn start_menu_user_option_scalar_deleting_destructor(
 
 // Typed from 007d8e80
 pub fn startmenu_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007d_6f80, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_6f80,
+        crate::interface::operations::list_box_option_ptr_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -338,7 +382,11 @@ pub fn list_box_file_entry_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x007d_7d30, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_7d30,
+        crate::interface::operations::list_box_file_entry_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

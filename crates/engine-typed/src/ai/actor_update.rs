@@ -355,7 +355,7 @@ pub fn thread_is_special(e: &mut Engine) -> bool {
     );
     if e.mem.i32(gate) > 1 && typed_call!(FAMILY, 0x0071_3d90, enabled_flag(e)) != 0 {
         let object = typed_call!(FAMILY, 0x0045_37b0, current_object(e));
-        if e.call(0x0087_a730, &args![object]).u8() != 0 {
+        if typed_call!(crate::main_unit::FAMILY, 0x0087_a730, crate::main_unit::operations::test_queue_is_processing(e, crate::word_as(object)); registers object).u8() != 0 {
             b = true;
         }
         let thread = typed_call!(

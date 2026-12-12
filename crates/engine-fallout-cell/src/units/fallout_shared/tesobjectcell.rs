@@ -867,7 +867,7 @@ pub fn fn_00541c00(e: &mut Engine) {
     let object = e.global::<u32>(STATIC_OBJECT);
     if object != 0 {
         let pointer = slot_get(e, Ptr::new(STATIC_POINTER_SLOT));
-        let value = fn_00541c80(e, pointer);
+        let value = e.call(0x0054_1c80, &engine_core::args![pointer]).u32();
         e.call(
             STATIC_RELEASE_HELPER,
             &args![e.global::<u32>(STATIC_OBJECT), value],
@@ -3747,7 +3747,10 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         e.call(CELL_SET_STATE, &args![this, 3u32]);
     }
     let graph = fn_00545b30(e, this);
-    if fn_00546930(e, graph).is_null() {
+    if e.call(0x0054_6930, &engine_core::args![graph])
+        .ptr::<()>()
+        .is_null()
+    {
         let geometry = new_ni_node(e);
         e.with_stack(4, |e, name| {
             let name = e
@@ -3866,7 +3869,7 @@ pub fn fn_00546970(e: &mut Engine, this: Ptr<TESObjectCELL>) {
     let extra = e.call(EXTRA_LIST_GET_TYPE_1, &args![list]).ptr::<()>();
     let object: u32 = e.global(STATIC_OBJECT);
     if !extra.is_null() && object != 0 {
-        let value = fn_00541c80(e, extra);
+        let value = e.call(0x0054_1c80, &engine_core::args![extra]).u32();
         e.call(STATIC_RELEASE_HELPER, &args![object, value]);
     }
     e.call(CELL_SET_STATE, &args![this, 1u32]);
@@ -4056,7 +4059,7 @@ pub fn fn_00546da0(e: &mut Engine, this: Ptr<TESObjectCELL>, actor: Ptr) -> bool
         return false;
     }
     let owner = Ptr::new(tes_object_cell_get_owner(e, this));
-    if owner.is_null() || fn_005443e0(e, this) {
+    if owner.is_null() || e.call(0x0054_43e0, &engine_core::args![this]).bool() {
         return false;
     }
     if e.call(0x0054_6aa0, &engine_core::args![this]).u32() != 0

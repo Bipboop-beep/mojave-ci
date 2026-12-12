@@ -483,7 +483,16 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
 // Typed from 006442b0
 pub fn fn_006442b0(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
     e.mem.set_u32(this.addr(), FOLLOWER_DIST_ARRAY_VTABLE);
-    e.call(0x0064_4400, &args![this, count, count]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0064_4400,
+        crate::forms::operations::bs_simple_array_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(count),
+            crate::word_as(count)
+        )
+    );
     this
 }
 

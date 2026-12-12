@@ -217,8 +217,12 @@ pub fn tutorial_menu_do_click(
     _unused_1: u32,
 ) {
     match button {
-        1 => fn_007e8e20(e, this),
-        2 => fn_007e8e40(e, this),
+        1 => {
+            e.call(0x007e_8e20, &engine_core::args![this]);
+        }
+        2 => {
+            e.call(0x007e_8e40, &engine_core::args![this]);
+        }
         3 => tutorial_menu_close(e),
         _ => {}
     }

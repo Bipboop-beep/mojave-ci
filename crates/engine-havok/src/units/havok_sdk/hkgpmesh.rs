@@ -6322,12 +6322,28 @@ fn collapse_step(
         x87_load32(before.to_bits()),
         x87_m32(state.area_before),
     ));
-    fn_00e118e0(e, this, Ptr::new(triangle), Ptr::new(planes.0), 1);
+    e.call(
+        0x00e1_18e0,
+        &engine_core::args![
+            this,
+            Ptr::<()>::new(triangle),
+            Ptr::<()>::new(planes.0),
+            1u8
+        ],
+    );
     let vertex = e.mem.u32(triangle + TRIANGLE_VERTEX_0 + 4 * slot);
     let saved = load_vec(e, vertex + VERTEX_POSITION);
     store_vec(e, vertex + VERTEX_POSITION, target);
     let after = triangle_cross_length(e, triangle);
-    fn_00e118e0(e, this, Ptr::new(triangle), Ptr::new(planes.1), 1);
+    e.call(
+        0x00e1_18e0,
+        &engine_core::args![
+            this,
+            Ptr::<()>::new(triangle),
+            Ptr::<()>::new(planes.1),
+            1u8
+        ],
+    );
     store_vec(e, vertex + VERTEX_POSITION, saved);
     let condition = fcom_ah(
         x87_load32(after.to_bits()),
@@ -10668,7 +10684,12 @@ pub fn mesh_append_from_geometry(
         e.mem.set_u32(invalid + 8, 0x8000_0000);
         let mut triangle = e.mem.u32(t + MESH_TRIANGLE_HEAD);
         while triangle != 0 {
-            let made = fn_00e118e0(e, this, Ptr::new(triangle), Ptr::new(point), 1);
+            let made = e
+                .call(
+                    0x00e1_18e0,
+                    &engine_core::args![this, Ptr::<()>::new(triangle), Ptr::<()>::new(point), 1u8],
+                )
+                .u8();
             let tolerance = x87_quiet_bits(e.mem.u32(NORMALIZED_TOLERANCE));
             if made == 0 || !is_normalized_3(e, point, s + 0x6f, tolerance) {
                 array_push_word(e, invalid, triangle);

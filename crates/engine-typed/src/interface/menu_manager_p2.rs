@@ -1073,7 +1073,7 @@ pub(super) fn set_total_list_height(e: &mut Engine, of: Of, this: Ptr) {
             let total = e.mem.f32(at.wrapping_add(TOTAL_HEIGHT));
             let product = super::narrow(f64::from(count) * f64::from(total - visible));
             let ratio = product / total;
-            let rounded = e.call(ROUND_FLOAT, &args![ratio]).f64();
+            let rounded = typed_call!(crate::cell_refs::FAMILY, 0x004e_4430, crate::cell_refs::operations::teswater_query(e, crate::word_as(ratio)); registers ratio).f64();
             // `00647b70`: the larger (signed), done in place.
             steps = ftol2(e, rounded).wrapping_add(1).max(2);
         }

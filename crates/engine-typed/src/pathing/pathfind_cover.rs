@@ -39,9 +39,7 @@ const POINT3_DEFAULT_CONSTRUCTOR: u32 = 0x0068_15c0;
 /// `ECX` = array: constructs the `BSSimpleArray<PathingCoverLocation>`.
 const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// No arguments, `float` in `ST0`: a random angle.
-const RANDOM_ANGLE: u32 = 0x004a_4240;
 /// `cdecl (min, max)`, `float` in `ST0`: a random number in the range.
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
 /// `cdecl (angle)`, `float` in `ST0`: one of the two trigonometric functions of an angle in
 /// radians; `004e44b0` and `004e44d0` apply the same one.
 const ANGLE_SIN: u32 = 0x004e_44d0;
@@ -256,7 +254,11 @@ pub fn fn_006d33c0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) {
     if typed_call!(FAMILY, 0x006d_34d0, fn_006d34d0(e, request, out)) {
         return;
     }
-    let angle = e.call(RANDOM_ANGLE, &args![]).f32();
+    let angle = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4240,
+        crate::cell_refs::operations::query_elapsed_time_owner(e)
+    );
     let maximum = typed_call!(
         FAMILY,
         0x006d_2c40,
@@ -267,7 +269,11 @@ pub fn fn_006d33c0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) {
         0x006d_2c20,
         super::pathfind_accessors::min_distance(e, request.cast())
     );
-    let radius = e.call(RANDOM_FLOAT, &args![minimum, maximum]).f32();
+    let radius = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b70,
+        crate::forms::operations::random_float(e, crate::word_as(minimum), crate::word_as(maximum))
+    );
     // `FMUL` of the callee's `ST0` (a float widened, so the product is exact in an `f64`)
     // times the radius, stored as a float argument: the x87 model's on the main thread, the
     // plain product else, rounded to a float either way.

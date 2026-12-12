@@ -75,7 +75,6 @@ const INVENTORY_SOURCE: u32 = 0x0102_0778;
 const LINE_RUN_SCRIPTS: u32 = 0x264b;
 const REFERENCE_STORE_OWNER_WORD: u32 = 0x0049_eea0;
 const REFERENCE_SET_EXTRA: u32 = 0x0056_8bb0;
-const REFERENCE_SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
 /// The inventory's dirty count byte (+0x10) and the script form type.
 const INVENTORY_COUNT_DIRTY: u32 = 0x10;
 const FORM_TYPE_SCRIPT: u32 = 0x11;
@@ -361,7 +360,15 @@ pub fn inventory_run_scripts(e: &mut Engine, this: u32, owner: u32) -> bool {
             crate::task_queue::interface::fn_0087ce80(e, crate::word_as(scratch), 0u32)
         );
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
-        e.call(REFERENCE_SET_OBJECT_REFERENCE, &args![scratch, 0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5690,
+            crate::cell_refs::operations::tes_object_refr_set_object_reference(
+                e,
+                crate::word_as(scratch),
+                0u32
+            )
+        );
         e.call(SCOPE_END, &args![guard]);
     });
     unlock(e, INVENTORY_LOCK);
@@ -399,7 +406,15 @@ fn run_entry_script(
         e.call(REFERENCE_SET_EXTRA, &args![scratch, extra]);
         let form = e.mem.u32(entry.wrapping_add(ENTRY_FORM));
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
-        e.call(REFERENCE_SET_OBJECT_REFERENCE, &args![scratch, form]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5690,
+            crate::cell_refs::operations::tes_object_refr_set_object_reference(
+                e,
+                crate::word_as(scratch),
+                crate::word_as(form)
+            )
+        );
         let locals = typed_call!(
             extra_data::FAMILY,
             0x0041_8830,

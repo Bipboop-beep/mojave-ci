@@ -412,8 +412,11 @@ pub fn update_from_world(e: &mut Engine, this: Ptr, job_queue: Ptr, workers: Ptr
         e.mem.set_u32(array.addr() + 8, NOT_OWNED);
         gather_collidables_from_world(e, this, array);
         profile_record(e, LABEL_REBUILD);
-        let slot = Ptr::new(this.addr() + 0x10);
-        fn_00d0ac40(e, this, slot, array, job_queue, workers);
+        let slot: Ptr = Ptr::new(this.addr() + 0x10);
+        e.call(
+            0x00d0_ac40,
+            &engine_core::args![this, slot, array, job_queue, workers],
+        );
         e.mem.set_u8(this.addr() + 0x20, 0);
         profile_record(e, LABEL_END);
         let heap = router_field(e, 0x10);

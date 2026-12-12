@@ -6,13 +6,29 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 pub fn tesscriptfunctions_invoke_image_space_array_get(e: &mut Engine, this: Ptr, value: f32) {
     const ARGUMENT: u32 = 0xc;
     let element = e.call(0x004e_bbc0, &args![this, ARGUMENT]).u32();
-    e.call(0x005b_9f80, &args![Ptr::<()>::new(element), value]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9f80,
+        crate::scripts::methods::tesscriptfunctions_initialize_offset(
+            e,
+            crate::word_as(Ptr::<()>::new(element)),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 005ba690
 pub fn tesscriptfunctions_test_in_order(e: &mut Engine) -> bool {
-    if e.call(0x005b_9b00, &args![]).bool() {
-        e.call(0x005b_a6b0, &args![]);
+    if engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) {
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_a6b0,
+            crate::scripts::methods::tesscriptfunctions_initialize_globals_flag(e)
+        );
     }
     true
 }
@@ -33,7 +49,11 @@ pub fn ni_pointer_read_global(e: &mut Engine) -> bool {
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, SLOT_SPLATTER_SCENE)
     );
-    e.call(0x0045_3470, &args![scene]).u32() != 0
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_3470,
+        crate::dispatch::scene::esize_of_children(e, crate::word_as(scene))
+    ) != 0
 }
 
 // Typed from 005bac50
@@ -69,16 +89,32 @@ pub fn ni_pointer_read_global_slot_interface_3d_scene(e: &mut Engine) -> u32 {
 // Typed from 005c0860
 pub fn tesscriptfunctions_test_limit(e: &mut Engine, this: Ptr) -> bool {
     const LIMIT: u32 = 4;
-    e.call(0x005c_0880, &args![this]).u32() == LIMIT
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x005c_0880,
+        crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(
+            e,
+            crate::word_as(this)
+        )
+    ) == LIMIT
 }
 
 // Typed from 005d8570
 pub fn tesscriptfunctions_read_global(e: &mut Engine) -> bool {
     const PLAYER: u32 = 0x011d_ea3c;
     let player_object = e.mem.u32(PLAYER);
-    if e.call(0x008d_6f30, &args![player_object]).u32() != 0 {
+    if engine_core::typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(player_object))
+    ) != 0
+    {
         let player_object = e.mem.u32(PLAYER);
-        let cell = e.call(0x008d_6f30, &args![player_object]).u32();
+        let cell = engine_core::typed_call!(
+            crate::ai_queries::FAMILY,
+            0x008d_6f30,
+            crate::ai_queries::queries::word_at_40(e, crate::word_as(player_object))
+        );
         e.call(0x0055_78f0, &args![cell]);
     }
     true
@@ -87,7 +123,11 @@ pub fn tesscriptfunctions_read_global(e: &mut Engine) -> bool {
 // Typed from 005d8af0
 pub fn tesscriptfunctions_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FUNCTOR_VTABLE: u32 = 0x0103_cf54;
-    e.call(0x005d_8b10, &args![this]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_8b10,
+        crate::scripts::lifecycle::tesscriptfunctions_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), FUNCTOR_VTABLE);
     this
 }
@@ -96,7 +136,11 @@ pub fn tesscriptfunctions_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn tesscriptfunctions_read_global_2(e: &mut Engine) -> bool {
     const PLAYER: u32 = 0x011d_ea3c;
     let player_object = e.mem.u32(PLAYER);
-    e.call(0x0096_6d70, &args![player_object]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_6d70,
+        crate::ai::playercharacter_p3::fn_00966d70(e, crate::word_as(player_object))
+    );
     true
 }
 
@@ -108,7 +152,11 @@ pub fn script_exit_game(e: &mut Engine) -> bool {
     const PLAYER: u32 = 0x011d_ea3c;
     const SLOT: u32 = 0x4a0;
     const EXIT_GAME_GLOBAL: u32 = 0x011c_3f3c;
-    let form = e.call(0x0048_39c0, &args![EXIT_GAME_FORM_ID]).u32();
+    let form = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_39c0,
+        crate::forms::tesform::form_by_id(e, crate::word_as(EXIT_GAME_FORM_ID))
+    );
     let perk = e
         .call(
             0x00ec_43fb,
@@ -119,8 +167,20 @@ pub fn script_exit_game(e: &mut Engine) -> bool {
     let held = e.vcall(player_object, SLOT, &args![perk, 0u32]).bool();
     let global = e.mem.u32(EXIT_GAME_GLOBAL);
     let value = if held { 2.0f32 } else { 1.0f32 };
-    e.call(0x0046_dce0, &args![global, value]);
-    e.call(0x0070_3da0, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_dce0,
+        crate::forms::fields::tesdatahandler_write_f32_at_24(
+            e,
+            crate::word_as(global),
+            crate::word_as(value)
+        )
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3da0,
+        crate::interface::interface_cpp::interface_close_console(e)
+    );
     e.call(0x007d_0a70, &args![]);
     true
 }
@@ -141,15 +201,58 @@ pub fn tesscriptfunctions_destruct(e: &mut Engine, this: Ptr) {
     const ARGUMENT_2: u32 = 4;
     const ELEMENT_DESTRUCT: u32 = 0x0044_9680;
     let base = this.addr();
-    e.call(0x0047_0470, &args![base + FIELD_E4]);
-    e.call(0x0046_ffb0, &args![base + FIELD_E4]);
-    e.call(0x005d_d810, &args![base + FIELD_C4]);
-    e.call(0x005d_d7f0, &args![base + FIELD_B4]);
-    e.call(0x005d_d7d0, &args![Ptr::<()>::new(base + FIELD_A4)]);
-    e.call(0x005d_d7b0, &args![Ptr::<()>::new(base + FIELD_94)]);
-    e.call(
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, crate::word_as(base + FIELD_E4))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, crate::word_as(base + FIELD_E4))
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_d810,
+        crate::dispatch::forward::tesscriptfunctions_forward_array_c4_destruct(
+            e,
+            crate::word_as(base + FIELD_C4)
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_d7f0,
+        crate::dispatch::forward::tesscriptfunctions_forward_array_b4_destruct(
+            e,
+            crate::word_as(base + FIELD_B4)
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_d7d0,
+        crate::dispatch::forward::tesscriptfunctions_forward_array_a4_destruct(
+            e,
+            crate::word_as(Ptr::<()>::new(base + FIELD_A4))
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_d7b0,
+        crate::dispatch::forward::tesscriptfunctions_forward_array_94_destruct(
+            e,
+            crate::word_as(Ptr::<()>::new(base + FIELD_94))
+        )
+    );
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
         0x00ec_5fce,
-        &args![base, ARGUMENT, ARGUMENT_2, ELEMENT_DESTRUCT],
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            crate::word_as(base),
+            crate::word_as(ARGUMENT),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(ELEMENT_DESTRUCT)
+        )
     );
 }
 
@@ -172,7 +275,11 @@ pub fn ni_t_array_destruct(e: &mut Engine, this: Ptr) {
     const M_P_BASE: u32 = 4;
     e.mem.set_u32(this.addr(), VTABLE);
     let block = e.mem.u32(this.byte_add(M_P_BASE).addr());
-    e.call(0x004e_de70, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_de70,
+        crate::dispatch::forward::forward_free(e, crate::word_as(block))
+    );
 }
 
 // Typed from 005e0370
@@ -194,7 +301,11 @@ pub fn ni_t_array_destruct_2(e: &mut Engine, this: Ptr) {
     const M_P_BASE: u32 = 4;
     e.mem.set_u32(this.addr(), VTABLE);
     let block = e.mem.u32(this.byte_add(M_P_BASE).addr());
-    e.call(0x004e_de70, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_de70,
+        crate::dispatch::forward::forward_free(e, crate::word_as(block))
+    );
 }
 
 // Typed from 005e0430
@@ -216,7 +327,11 @@ pub fn ni_t_array_destruct_3(e: &mut Engine, this: Ptr) {
     const M_P_BASE: u32 = 4;
     e.mem.set_u32(this.addr(), VTABLE);
     let block = e.mem.u32(this.byte_add(M_P_BASE).addr());
-    e.call(0x004e_de70, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_de70,
+        crate::dispatch::forward::forward_free(e, crate::word_as(block))
+    );
 }
 
 // Typed from 005e0490
@@ -227,7 +342,7 @@ pub fn tesscriptfunctions_construct_5(
     grow_by: u16,
 ) -> Ptr {
     const VTABLE: u32 = 0x0103_d420;
-    e.call(0x005e_0a30, &args![this, max_size, grow_by]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_0a30, crate::forms::run_005e::construct_array(e, crate::word_as(this), crate::word_as(max_size), crate::word_as(grow_by)); words this, max_size, grow_by);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -236,7 +351,11 @@ pub fn tesscriptfunctions_construct_5(
 pub fn tesscriptfunctions_construct_6(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x0103_d428;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -244,14 +363,18 @@ pub fn tesscriptfunctions_construct_6(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bs_simple_array_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0103_d428;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 005e0510
 pub fn tesscriptfunctions_construct_7(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x0103_d43c;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -259,14 +382,18 @@ pub fn tesscriptfunctions_construct_7(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bs_simple_array_destruct_2(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0103_d43c;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 005e0560
 pub fn tesscriptfunctions_construct_8(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x0103_d450;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -274,7 +401,7 @@ pub fn tesscriptfunctions_construct_8(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bs_simple_array_destruct_3(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0103_d450;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 005e05d0
@@ -285,8 +412,24 @@ pub fn tesscriptfunctions_construct_9(
     _unused_1: u32,
 ) -> Ptr {
     e.call(0x0062_40d0, &args![this]);
-    let block = e.call(0x005e_0aa0, &args![block_count, 0u32]).u32();
-    e.call(0x0053_7e90, &args![this, block]);
+    let block = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0aa0,
+        crate::scripts::methods::tesscriptfunctions_query_block_pool(
+            e,
+            crate::word_as(block_count),
+            0u32
+        )
+    );
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0053_7e90,
+        crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+            e,
+            crate::word_as(this),
+            crate::word_as(block)
+        )
+    );
     this
 }
 

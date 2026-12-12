@@ -101,7 +101,6 @@ const HANDLE_UNREVERTIBLE_CHANGES: u32 = 0x0084_a3a0;
 /// `(id, a, flags)` returning the kind.
 const LOAD_INITIAL_DATA_FROM_FILE: u32 = 0x0084_e850;
 const RECONSTRUCT_ADD_REFERENCE_AT: u32 = 0x0084_38b0;
-const RECONSTRUCT_DESTRUCT: u32 = 0x0084_34d0;
 const FORM_LIST_ELEMENT: u32 = 0x0084_3330;
 const WORLD_SPACE_CELL_FROM_COORD: u32 = 0x0058_7550;
 /// Three words in `.data` the game copies into the position and rotation it passes to reference
@@ -2759,7 +2758,14 @@ pub fn bgssaveloadgame_load_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
         bgssaveloadgame_load_form(e, this, cell)
     );
     e.with_stack(0x34, |e, pending| {
-        e.call(RECONSTRUCT_FORMS_CONSTRUCT, &args![pending]);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_33d0,
+            crate::main_unit::operations::bgsreconstructformsinallfilesmap_constructor(
+                e,
+                crate::word_as(pending)
+            )
+        );
         let references = e.mem.u32(this.addr().wrapping_add(GAME_REFERENCES_MAP));
         typed_call!(
             crate::save::FAMILY,
@@ -2792,7 +2798,14 @@ pub fn bgssaveloadgame_load_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
                 bgssaveloadgame_load_form(e, this, Ptr::new(reference))
             );
         }
-        e.call(RECONSTRUCT_DESTRUCT, &args![pending]);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_34d0,
+            crate::main_unit::operations::bgs_reconstruct_forms_in_all_files_map_destructor(
+                e,
+                crate::word_as(pending)
+            )
+        );
     });
 }
 

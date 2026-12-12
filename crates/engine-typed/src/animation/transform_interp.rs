@@ -101,7 +101,6 @@ const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `00439090` (`thiscall` on a point, the other point): whether the points differ.
-const POINTS_DIFFER: u32 = 0x0043_9090;
 /// The interpolator's virtual slot the posed test asks first (`thiscall`, the channel word; a
 /// non-zero answer means the channel is not posed).
 const SLOT_CHANNEL_KEYED: u32 = 0xe0;
@@ -593,7 +592,15 @@ pub fn collapse(e: &mut Engine, this: Ptr) {
                 while i < count {
                     let size = u32::from(e.mem.u8(data.wrapping_add(TRANSLATE_SIZE)));
                     let value = size.wrapping_mul(i).wrapping_add(keys).wrapping_add(4);
-                    if e.call(POINTS_DIFFER, &args![value, f]).bool() {
+                    if engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_9090,
+                        crate::cell_refs::operations::multi_bound_marker_data_differs(
+                            e,
+                            crate::word_as(value),
+                            crate::word_as(f)
+                        )
+                    ) {
                         same = false;
                     }
                     i += 1;

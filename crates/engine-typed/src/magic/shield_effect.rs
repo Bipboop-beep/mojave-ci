@@ -24,9 +24,7 @@ const SPELL_TYPE: u32 = 0x2c;
 
 /// `00403ea0` (thiscall on an `EffectItem`): an actor value index (-1 when
 /// `00403ee0` says it has none).
-const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 /// `ValueModifierEffect::CopyData` (engine map, `0082bbe0`; thiscall, one word).
-const VALUE_MODIFIER_EFFECT_COPY_DATA: u32 = 0x0082_bbe0;
 /// `ValueModifierEffect::Start`, `::Update` (one float), `::Finish` (engine map, `0082c000`,
 /// `0082c660`, `0082c810`; thiscall).
 const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
@@ -57,8 +55,6 @@ const SLOT_COPY_DATA: u32 = 0x44;
 /// The save game object (`011de45c`), its version byte (`008df040`, +0x80) and its raw write
 /// (`008579b0`) and read (`008579e0`) (thiscall, two words: address, size).
 const SAVE_GAME: u32 = 0x011d_e45c;
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const SAVE_READ: u32 = 0x0085_79e0;
 /// The save version from which `eAdditionalActorValue` is saved.
 const VERSION_ADDITIONAL_VALUE: i32 = 0x6e;
 
@@ -108,7 +104,12 @@ pub fn shield_construct(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effe
         value_modifier_effect::value_modifier_effect_construct(e, this, caster, spell, effect)
     );
     e.mem.set_u32(this.addr(), SHIELD_EFFECT_VTABLE);
-    let value = e.call(EFFECT_ITEM_ACTOR_VALUE, &args![effect]).u32();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3ea0,
+        crate::magic::operations::effectitem_query_i_actor_value(e, crate::word_as(effect))
+    ))
+    .u32();
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0067_3400,
@@ -171,7 +172,15 @@ pub fn shield_copy(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00828050
 pub fn shield_copy_data(e: &mut Engine, this: Ptr, target: u32) {
-    e.call(VALUE_MODIFIER_EFFECT_COPY_DATA, &args![this, target]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_bbe0,
+        crate::magic::operations::value_modifier_effect_copy_data(
+            e,
+            crate::word_as(this),
+            crate::word_as(target)
+        )
+    );
     let cast = e
         .call(
             DYNAMIC_CAST,
@@ -321,9 +330,15 @@ pub fn shield_save_game(e: &mut Engine, this: Ptr, argument: u32) {
     );
     if save_version(e) >= VERSION_ADDITIONAL_VALUE {
         let shield_save_game: u32 = e.global(SAVE_GAME);
-        e.call(
-            SAVE_WRITE,
-            &args![shield_save_game, this.addr() + ADDITIONAL_ACTOR_VALUE, 4u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(shield_save_game),
+                crate::word_as(this.addr() + ADDITIONAL_ACTOR_VALUE),
+                4u32
+            )
         );
     }
 }
@@ -341,9 +356,15 @@ pub fn shield_load_game(e: &mut Engine, this: Ptr, argument: u32) {
     );
     if save_version(e) >= VERSION_ADDITIONAL_VALUE {
         let shield_save_game: u32 = e.global(SAVE_GAME);
-        e.call(
-            SAVE_READ,
-            &args![shield_save_game, this.addr() + ADDITIONAL_ACTOR_VALUE, 4u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(shield_save_game),
+                crate::word_as(this.addr() + ADDITIONAL_ACTOR_VALUE),
+                4u32
+            )
         );
     }
 }

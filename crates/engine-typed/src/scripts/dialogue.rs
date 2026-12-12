@@ -38,7 +38,6 @@ const SOUND_HANDLE_SIZE: u32 = 0x0c;
 
 /// `-1.0` (`float`), stored at +0x78 of the speaking actor.
 const MINUS_ONE: u32 = 0x0101_2054;
-const SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 
 /// `00952830` (the player character's; `ECX` = the player, three stack words).
@@ -617,7 +616,15 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                 0x0048_4490,
                 crate::forms::tesform::set_temporary(e, crate::word_as(temporary))
             );
-            e.call(SET_OBJECT_REFERENCE, &args![temporary, reference]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5690,
+                crate::cell_refs::operations::tes_object_refr_set_object_reference(
+                    e,
+                    crate::word_as(temporary),
+                    crate::word_as(reference)
+                )
+            );
             let location = e.vcall(this_obj, 0x1f4, &args![]).u32();
             e.call(SET_LOCATION_ON_REFERENCE, &args![temporary, location]);
             e.with_stack(SOUND_HANDLE_SIZE, |e, handle| {

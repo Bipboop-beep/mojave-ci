@@ -418,7 +418,10 @@ pub fn fn_00683310(e: &mut Engine, debris: u32) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), debris);
-        fn_006834e0(e, Ptr::new(DEBRIS_LIST_011D6A74), slot);
+        e.call(
+            0x0068_34e0,
+            &engine_core::args![Ptr::<()>::new(DEBRIS_LIST_011D6A74), slot],
+        );
     });
 }
 
@@ -437,7 +440,7 @@ pub fn fn_00683330(e: &mut Engine, debris: u32) {
     {
         return;
     }
-    let list = Ptr::new(DEBRIS_LIST_011D6A74);
+    let list: Ptr = Ptr::new(DEBRIS_LIST_011D6A74);
     e.with_stack(4, |e, node| {
         let mut done = false;
         let first = typed_call!(
@@ -452,7 +455,7 @@ pub fn fn_00683330(e: &mut Engine, debris: u32) {
                 .call(NODE_ITEM_006317A0, &args![DEBRIS_LIST_011D6A74, current])
                 .u32();
             if e.mem.u32(item) == debris {
-                fn_00683550(e, list, node);
+                e.call(0x0068_3550, &engine_core::args![list, node]);
                 done = true;
             } else {
                 e.call(0x0068_3520, &engine_core::args![list, node]);

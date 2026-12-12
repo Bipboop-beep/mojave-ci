@@ -1103,7 +1103,7 @@ pub fn fn_00446cb0(e: &mut Engine, this: Ptr) {
         return;
     }
     let references = e.call(0x0044_6c90, &engine_core::args![this]).u32();
-    let cloning = fn_00446dc0(e, this);
+    let cloning = e.call(0x0044_6dc0, &engine_core::args![this]).u32();
     let manager = e.global::<u32>(TASK_MANAGER);
     let tasks = e.call(TASK_MANAGER_TASK_COUNT, &args![manager]).u32();
     let post_processing = e

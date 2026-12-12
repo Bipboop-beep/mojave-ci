@@ -38,7 +38,6 @@ const MODIFIER_SAVE_BINARY: u32 = 0x00c3_1950;
 const MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_19e0;
 const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
-const POINT_DIFFERS: u32 = 0x0043_9090;
 /// `NiGetViewerString` (`00a7d330`) and its float (`00a7d550`) and bool (`00a7d370`)
 /// overloads, `NiPoint3::GetViewerString` (`00a59af0`), and the names.
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -208,11 +207,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     {
         return false;
     }
-    !e.call(
-        POINT_DIFFERS,
-        &args![other.addr() + AXIS, this.addr() + AXIS],
+    !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9090,
+        crate::cell_refs::operations::multi_bound_marker_data_differs(
+            e,
+            crate::word_as(other.addr() + AXIS),
+            crate::word_as(this.addr() + AXIS)
+        )
     )
-    .bool()
 }
 
 // Typed from 00c20ae0

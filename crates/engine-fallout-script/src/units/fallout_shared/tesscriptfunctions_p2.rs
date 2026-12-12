@@ -3021,7 +3021,11 @@ pub fn script_set_pos_base(e: &mut Engine, reference: Ptr, axis: u8, value: f32)
         .u32();
     if mobile != 0 {
         let controller = e.call(GET_CHAR_CONTROLLER, &args![mobile]).u32();
-        if controller != 0 && !fn_005c0860(e, Ptr::new(controller)) {
+        if controller != 0
+            && !e
+                .call(0x005c_0860, &engine_core::args![Ptr::<()>::new(controller)])
+                .bool()
+        {
             e.call(CONTROLLER_SET_POSITION, &args![controller, vector]);
         }
     }

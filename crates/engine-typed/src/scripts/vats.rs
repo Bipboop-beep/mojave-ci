@@ -16,7 +16,6 @@ const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const DEBUG_FORMAT: u32 = 0x0103_4044;
 /// `VATS::GetCurrentAction` (`009c71c0`) and the VATS menu's action data (`007f5280`).
 const VATS_CURRENT_ACTION: u32 = 0x009c_71c0;
-const MENU_ACTION: u32 = 0x007f_5280;
 /// The form list's contains test (`005f65d0`, `RET 4`).
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 /// `CombatUtilities::GetDistanceBetweenFacingActors` (`009a64d0`, cdecl: actor, other, 0).
@@ -80,7 +79,11 @@ pub fn get_vats_value_condition_function(
     } else if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) == 2
         || typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) == 3
     {
-        e.call(MENU_ACTION, &args![]).u32()
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007f_5280,
+            crate::interface::operations::vatsmenu_read_global_vats_menu(e)
+        )
     } else {
         0
     };

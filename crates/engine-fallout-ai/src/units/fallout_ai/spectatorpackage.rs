@@ -503,7 +503,10 @@ pub fn spectator_package_spectator_package(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(PACKAGE_CONSTRUCT, &args![this]);
     e.mem.set_u32(base, SPECTATOR_PACKAGE_VTABLE);
     copy_words(e, base + EVENT_CENTER, POINT_011F426C, 3);
-    fn_009f8ae0(e, Ptr::new(base + THREAT_INFO_LIST), 0x20, 0);
+    e.call(
+        0x009f_8ae0,
+        &engine_core::args![Ptr::<()>::new(base + THREAT_INFO_LIST), 0x20u32, 0u32],
+    );
     e.call(
         NI_POINTER_CONSTRUCT_00633C90,
         &args![base + DEBUG_GEOMETRY, 0u32],
@@ -821,7 +824,12 @@ pub fn fn_009f76e0(e: &mut Engine, this: Ptr) {
 /// The first threat's target (`009f8aa0`, then `00726070`) when it answers
 /// its virtual slot +0x100, else 0.
 fn watchable_target(e: &mut Engine, this: Ptr) -> u32 {
-    let first = fn_009f8aa0(e, Ptr::new(this.addr() + THREAT_INFO_LIST));
+    let first: Ptr = e
+        .call(
+            0x009f_8aa0,
+            &engine_core::args![Ptr::<()>::new(this.addr() + THREAT_INFO_LIST)],
+        )
+        .ptr();
     let target = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, first));
     if target != 0 && e.vcall(target, SLOT_TARGET_WATCHABLE, &args![]).u8() != 0 {
         target
@@ -1017,7 +1025,10 @@ pub fn fn_009f8020(e: &mut Engine, this: Ptr, actor: Ptr) {
         let thousand: f64 = e.global(THOUSAND);
         let deadline = x87_add(x87_mul(x87_load32(e.mem.u32(value)), thousand), last);
         if deadline < now {
-            fn_009f8c70(e, Ptr::new(list), index as u32, 1);
+            e.call(
+                0x009f_8c70,
+                &engine_core::args![Ptr::<()>::new(list), index as u32, 1u32],
+            );
             count = count.wrapping_sub(1);
             changed = true;
             // The index steps back one and the loop steps it on again.
@@ -1113,7 +1124,10 @@ pub fn fn_009f8420(e: &mut Engine, this: Ptr, actor: Ptr) {
     while index < count {
         let threat = threat_at(e, this, index as u32);
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, threat)) == actor.addr() {
-            fn_009f8c70(e, Ptr::new(list), index as u32, 1);
+            e.call(
+                0x009f_8c70,
+                &engine_core::args![Ptr::<()>::new(list), index as u32, 1u32],
+            );
             count = count.wrapping_sub(1);
             index = index.wrapping_sub(1);
         } else if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, threat)) == actor.addr()
@@ -1137,7 +1151,10 @@ pub fn fn_009f84d0(e: &mut Engine, this: Ptr, actor: Ptr) {
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, threat)) == actor.addr()
             || typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, threat)) == actor.addr()
         {
-            fn_009f8c70(e, Ptr::new(list), index as u32, 1);
+            e.call(
+                0x009f_8c70,
+                &engine_core::args![Ptr::<()>::new(list), index as u32, 1u32],
+            );
             count = count.wrapping_sub(1);
             index = index.wrapping_sub(1);
         }
@@ -1380,7 +1397,7 @@ pub fn fn_009f8ae0(e: &mut Engine, this: Ptr, alloc_size: u32, size: u32) -> Ptr
 pub fn fn_009f8b30(e: &mut Engine, this: Ptr, size: u32, shrink: u8) {
     let base = this.addr();
     if size == 0 {
-        fn_009f8d00(e, this, shrink);
+        e.call(0x009f_8d00, &engine_core::args![this, shrink]);
         return;
     }
     let item = |e: &Engine, index: u32| {

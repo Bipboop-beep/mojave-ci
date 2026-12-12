@@ -624,7 +624,11 @@ pub fn controller_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     );
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, base, false));
     loop {
-        let chunk = e.call(0x0047_26b0, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -638,7 +642,15 @@ pub fn controller_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             _ => None,
         };
         if let Some(list) = list {
-            e.call(0x0047_27f0, &args![file, id]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_27f0,
+                crate::forms::operations::tes_file_get_chunk_data(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(id)
+                )
+            );
             e.mem.set_u32(copy, e.mem.u32(id));
             e.call(0x005a_e3d0, &args![base + list, copy]);
         } else {
@@ -658,25 +670,81 @@ pub fn controller_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 }
                 // NAM1 .. NAM7
                 0x314d_414e => {
-                    e.call(0x0047_27f0, &args![file, base + 0x6c]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(base + 0x6c)
+                        )
+                    );
                 }
                 0x324d_414e => {
-                    e.call(0x0047_27f0, &args![file, base + 0x70]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(base + 0x70)
+                        )
+                    );
                 }
                 0x334d_414e => {
-                    e.call(0x0047_27f0, &args![file, base + 0x74]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(base + 0x74)
+                        )
+                    );
                 }
                 0x344d_414e => {
-                    e.call(0x0047_27f0, &args![file, base + 0x7c]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(base + 0x7c)
+                        )
+                    );
                 }
                 0x354d_414e => {
-                    e.call(0x0047_27f0, &args![file, base + 0x80]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(base + 0x80)
+                        )
+                    );
                 }
                 0x364d_414e => {
-                    e.call(0x0047_27f0, &args![file, base + 0x84]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(base + 0x84)
+                        )
+                    );
                 }
                 0x374d_414e => {
-                    e.call(0x0047_27f0, &args![file, base + 0x78]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(base + 0x78)
+                        )
+                    );
                 }
                 // EDID
                 0x4449_4445 => {
@@ -692,12 +760,28 @@ pub fn controller_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 }
                 // RNAM
                 0x4d41_4e52 => {
-                    e.call(0x0047_27f0, &args![file, id]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(id)
+                        )
+                    );
                     e.mem.set_u32(base + 0x60, e.mem.u32(id));
                 }
                 // FNAM
                 0x4d41_4e46 => {
-                    e.call(0x0047_27f0, &args![file, id]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(id)
+                        )
+                    );
                     e.mem.set_u32(base + 0x64, e.mem.u32(id));
                 }
                 _ => {}
@@ -1881,7 +1965,12 @@ pub fn ammo_effect_destruct(e: &mut Engine, this: Ptr) {
 /// 0x72; otherwise `LoadForm`, `00484ab0(0)` and each chunk: `EDID`, `OBND`, `FULL` and `DATA`
 /// (0xC bytes at +0x24, swapped by `005a6b10` when the file asks for swapped words). True.
 pub fn ammo_effect_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    let form_type = e.call(0x0047_2660, &args![file]).u8();
+    let form_type = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8();
     if form_type != 0x72 {
         return false;
     }
@@ -1893,7 +1982,11 @@ pub fn ammo_effect_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     );
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, base, false));
     loop {
-        let chunk = e.call(0x0047_26b0, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }

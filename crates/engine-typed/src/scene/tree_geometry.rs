@@ -26,8 +26,6 @@ const ALLOCATE_ARRAY: u32 = 0x00aa_1070;
 const POINT_CONSTRUCT: u32 = 0x0068_15c0;
 
 /// `NiTArray<u32>`: constructor (`this, size, growth`), `Add(&value)`, destructor.
-const WORDS_CONSTRUCT: u32 = 0x0047_4790;
-const WORDS_DESTRUCT: u32 = 0x0047_3f00;
 
 const SHAPE_DATA_CONSTRUCT: u32 = 0x00a7_b630;
 pub(super) const SHAPE_CONSTRUCT: u32 = 0x00a7_4480;
@@ -659,7 +657,11 @@ fn branch_level(e: &mut Engine, this: Ptr<BSTreeModel>, level: u16, locals: Bran
     let slot = level_slot(e, this, BSTreeModel::pspBranchShaderProperties, level);
     assign(e, slot, property);
     release_pointer(e, locals.wind);
-    e.call(WORDS_DESTRUCT, &args![used]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_3f00,
+        crate::forms::operations::tesfile_destruct(e, crate::word_as(used))
+    );
 }
 
 /// Lists the vertices the strip names, in the order of their numbers.
@@ -681,7 +683,11 @@ fn find_used_vertices(e: &mut Engine, indices: u32, length: u32, locals: BranchL
         let vertex = u32::from(e.mem.u16(indices.wrapping_add(index * 2)));
         e.mem.set_u8(marks.addr().wrapping_add(vertex), 1);
     }
-    e.call(WORDS_CONSTRUCT, &args![used, 0u32, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_4790,
+        crate::forms::operations::tesfile_construct(e, crate::word_as(used), 0u32, 1u32)
+    );
     let mut vertex = 0u16;
     while vertex < e.get(record, Indexed::m_usVertexCount) {
         let vertex_word = u32::from(vertex);

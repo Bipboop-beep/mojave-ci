@@ -16,7 +16,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `LimbConditionEffect`'s vtable (`0107a3fc`).
 const LIMB_CONDITION_EFFECT_VTABLE: u32 = 0x0107_a3fc;
 /// `ValueModifierEffect::CopyData` (`0082bbe0`, `thiscall`, `RET 4`).
-const VALUE_MODIFIER_EFFECT_COPY_DATA: u32 = 0x0082_bbe0;
 /// `ValueModifierEffect::ModifyActorValue` (`0082ca50`, `thiscall`, `RET 0xC`:
 /// actor, `float` value, actor value index).
 const VALUE_MODIFIER_EFFECT_MODIFY_ACTOR_VALUE: u32 = 0x0082_ca50;
@@ -79,7 +78,15 @@ pub fn limb_condition_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 0080f150
 pub fn limb_condition_effect_copy_data(e: &mut Engine, this: Ptr, target: u32) {
-    e.call(VALUE_MODIFIER_EFFECT_COPY_DATA, &args![this, target]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0082_bbe0,
+        crate::magic::operations::value_modifier_effect_copy_data(
+            e,
+            crate::word_as(this),
+            crate::word_as(target)
+        )
+    );
     let limb_effect = e
         .call(
             RT_DYNAMIC_CAST,

@@ -302,7 +302,7 @@ pub fn init_fields(e: &mut Engine, this: Ptr, add_to_lists: u8) {
         game_update::readers::setting_float(e, TARGET_DELAY_LOW)
     );
     let low = x87_quiet_bits(e.mem.u32(low));
-    let delay = e.call(0x0047_6b70, &args![low, high]).f64();
+    let delay = typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, crate::word_as(low), crate::word_as(high)); registers low, high).f64();
     e.mem.set_u32(at(0x74), x87_store32(delay));
     e.mem.set_u32(at(0x11c), 0);
     e.mem.set_u32(at(0x170), 0);
@@ -325,7 +325,11 @@ pub fn init_fields(e: &mut Engine, this: Ptr, add_to_lists: u8) {
     );
     e.mem.set_u8(at(0x14d), 0);
     e.mem.set_u32(at(RAGDOLL), 0);
-    let block = e.call(0x0055_3300, &args![0x30u32]).u32();
+    let block = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3300,
+        crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 0x30u32)
+    );
     let detection = if block != 0 {
         e.call(0x00ca_0dc0, &args![block]).u32()
     } else {
@@ -812,7 +816,11 @@ pub fn create_ragdoll_instance(
             &args![name, 0x104u32, NAME_FORMAT, name, actor, old],
         );
     }
-    let block = e.call(0x0055_3300, &args![0x2c0u32]).u32();
+    let block = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3300,
+        crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 0x2c0u32)
+    );
     let controller = if block != 0 {
         e.call(0x00c7_f060, &args![block, biped, loaded, name])
             .u32()
@@ -1117,7 +1125,11 @@ fn death_pose(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         0x0045_cec0,
         dispatch::refs::release_held(e, Ptr::new(held))
     );
-    e.call(0x0043_81b0, &args![pose_file]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_81b0,
+        crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(pose_file))
+    );
 }
 
 // Typed from 0087e920
@@ -1454,7 +1466,11 @@ pub fn add_default_inventory(e: &mut Engine, this: Ptr) {
                 add_default_entry(e, actor, node, entry);
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }
-            e.call(0x0048_1680, &args![snapshot]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_1680,
+                crate::forms::operations::tescontainer_destruct(e, crate::word_as(snapshot))
+            );
         });
     }
     let list = typed_call!(

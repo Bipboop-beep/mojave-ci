@@ -62,7 +62,6 @@ const ALLOCATE: u32 = 0x0040_1000;
 const SLOT_TASK_QUEUE: u32 = 0x20;
 /// A counter the teardown decrements once per attached mesh pair.
 const ATTACHED_BLOCKS: u32 = 0x011d_8514;
-const NODE_OWNER: u32 = 0x004e_a9c0;
 const SLOT_DETACH_CHILD: u32 = 0xe8;
 /// The task manager (`01202d98`) and `BSTaskManager<__int64>::CancelTask` (`0044ac40`).
 const TASK_MANAGER: u32 = 0x0120_2d98;
@@ -387,7 +386,14 @@ pub fn distant_block_new(
 fn detach_from_node(e: &mut Engine, base: u32, pointer: u32) {
     let node = e.mem.u32(base + DistantObjectBlock::node.off);
     let node_value = e.call(FIRST_WORD, &args![node]).u32();
-    let owner = e.call(NODE_OWNER, &args![node_value]).u32();
+    let owner = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_a9c0,
+        crate::cell_refs::operations::ni_pointer_get_terrain_pointer_b(
+            e,
+            crate::word_as(node_value)
+        )
+    );
     let child = e.call(FIRST_WORD, &args![pointer]).u32();
     e.vcall(owner, SLOT_DETACH_CHILD, &args![child]);
 }

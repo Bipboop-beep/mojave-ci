@@ -81,7 +81,6 @@ const INVENTORY_QUERY_BASE: u32 = 0x004c_6f60;
 const INVENTORY_GET_BEST_FOOD: u32 = 0x004c_afe0;
 const UPDATE_DAMAGE_STAGE_NODES: u32 = 0x0047_6ec0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-const FORM_FLAG_TEST: u32 = 0x004c_0bf0;
 const WEAPON_AMMO_FOR_ACTOR: u32 = 0x0052_5a90;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
@@ -89,7 +88,6 @@ const ITEM_SET_HEALTH: u32 = 0x004b_d030;
 const PRINT_LINE: u32 = 0x0070_3c00;
 const ARMOR_LOCATION_NAME: u32 = 0x0040_8da0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
-const VATS_QUIT_PLAYBACK: u32 = 0x009c_8a90;
 const MATRIX_TO_EULER_ZXY: u32 = 0x00a5_9400;
 const LAUNCH_PROJECTILE: u32 = 0x009a_c9c0;
 const COMBAT_CONTROLLER_STEP: u32 = 0x0097_f6d0;
@@ -168,14 +166,19 @@ fn ammo_of(e: &mut Engine, weapon: u32, actor: u32) -> u32 {
 /// Whether the weapon's form flag (`004c0bf0`) is set and its ammo for the actor (asked again) has
 /// its flag (`004fd360`): an explosive weapon.
 fn explosive(e: &mut Engine, weapon: u32, actor: u32) -> bool {
-    e.call(FORM_FLAG_TEST, &args![weapon]).bool() && ammo_of(e, weapon, actor) != 0 && {
-        let ammo = ammo_of(e, weapon, actor);
-        typed_call!(
-            crate::dispatch::FAMILY,
-            0x004f_d360,
-            crate::dispatch::forward::forward_4(e, crate::word_as(ammo))
-        )
-    }
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004c_0bf0,
+        crate::forms::operations::inventorychanges_test_in_order(e, crate::word_as(weapon))
+    ) && ammo_of(e, weapon, actor) != 0
+        && {
+            let ammo = ammo_of(e, weapon, actor);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004f_d360,
+                crate::dispatch::forward::forward_4(e, crate::word_as(ammo))
+            )
+        }
 }
 
 // ---- The trap record's helpers -----------------------------------------------------------------
@@ -470,7 +473,12 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
     }
     e.vcall(actor, SLOT_IS_PLAYER, &[]);
     let percentage = x87_store32(e.call(ITEM_GET_HEALTH, &args![entry, 1u32]).f64());
-    let keeps_health = weapon != 0 && e.call(FORM_FLAG_TEST, &args![weapon]).bool();
+    let keeps_health = weapon != 0
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x004c_0bf0,
+            crate::forms::operations::inventorychanges_test_in_order(e, crate::word_as(weapon))
+        );
     if !keeps_health {
         let extra = worn_entry_word(e, entry.addr());
         let changes = container_changes(e, actor);
@@ -582,7 +590,16 @@ fn remove_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32) {
     {
         let extra = worn_entry_word(e, entry.addr());
         let form = form_of(e, entry.addr());
-        e.call(VATS_QUIT_PLAYBACK, &args![VATS, form, extra]);
+        typed_call!(
+            FAMILY,
+            0x009c_8a90,
+            super::operations::vats_quit_vats_playback_ov2(
+                e,
+                crate::word_as(VATS),
+                crate::word_as(form),
+                crate::word_as(extra)
+            )
+        );
         return;
     }
     let extra = worn_entry_word(e, entry.addr());

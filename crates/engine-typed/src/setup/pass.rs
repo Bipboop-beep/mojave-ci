@@ -69,7 +69,6 @@ pub(super) const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const ACCUMULATE_SCENE_LIST: u32 = 0x00b6_bfc0;
 const LIST_PUSH: u32 = 0x004e_d8c0;
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const LIST_DTOR: u32 = 0x004a_1a30;
 const MT_SYSTEM: u32 = 0x0120_0088;
 /// The profiler scope's source file name.
 pub(super) const SOURCE_FILE_NAME: u32 = 0x0108_29c4;
@@ -705,7 +704,11 @@ fn sort_and_accumulate(e: &mut Engine, this: u32, target: u32, root_child: u32) 
             scene::frame::culling_process_destruct(e, Ptr::new(culler))
         );
         for list in [list_c, list_b, list_a] {
-            e.call(LIST_DTOR, &args![list]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_1a30,
+                crate::cell_refs::operations::bgsdecalmanager_destruct(e, crate::word_as(list))
+            );
         }
     });
 }
@@ -741,7 +744,11 @@ fn extra_pass(e: &mut Engine, this: u32, world_target: u32, second: bool) {
         let list = typed_call!(FAMILY, 0x0087_46b0, held_781c(e));
         e.call(ACCUMULATE_SCENE, &args![list, middle, target]);
     } else {
-        let middle = e.call(0x005b_ac50, &args![]).u32();
+        let middle = typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_ac50,
+            crate::scripts::operations::ni_pointer_read_global_slot_splatter_scene(e)
+        );
         let list = typed_call!(FAMILY, 0x0087_4690, held_7840(e));
         e.call(ACCUMULATE_SCENE, &args![list, middle, target]);
     }

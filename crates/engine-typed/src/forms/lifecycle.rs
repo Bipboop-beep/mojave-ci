@@ -519,7 +519,11 @@ pub fn bgs_destructible_object_form_construct(e: &mut Engine, this: Ptr) -> Ptr 
 pub fn bgs_destructible_object_form_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_a6a0;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0047_8690, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_8690,
+        crate::forms::operations::bgsdestructibleobjectform_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004781b0
@@ -978,9 +982,14 @@ pub fn scene_info_data_struct_query_memset(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn ni_t_map_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_4: u32 = 4;
     const TEXTURE_MAP_BUCKETS: u32 = 0x25;
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x004a_95d0,
-        &args![this.addr() + OFFSET_4, TEXTURE_MAP_BUCKETS],
+        crate::forms::operations::bgssceneinfo_construct(
+            e,
+            crate::word_as(this.addr() + OFFSET_4),
+            crate::word_as(TEXTURE_MAP_BUCKETS)
+        )
     );
     this
 }
@@ -1011,7 +1020,11 @@ pub fn bgssceneinfo_destruct_2(e: &mut Engine, this: Ptr) {
 pub fn bgssceneinfo_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const SCENE_DATA_ARRAY_VTABLE: u32 = 0x0101_edac;
     e.mem.set_u32(this.addr(), SCENE_DATA_ARRAY_VTABLE);
-    e.call(0x004a_9e00, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_9e00,
+        crate::forms::operations::bgssceneinfo_construct_4(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -1280,7 +1293,11 @@ pub fn destruct_9(e: &mut Engine, this: Ptr) {
 // Typed from 004de530
 pub fn ini_pref_setting_collection_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const INI_PREF_SETTING_COLLECTION_VTABLE: u32 = 0x0102_2744;
-    e.call(0x0044_f600, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f600,
+        crate::cell_refs::operations::modelloader_construct_17(e, crate::word_as(this))
+    );
     e.mem
         .set_u32(this.addr(), INI_PREF_SETTING_COLLECTION_VTABLE);
     this
@@ -1509,7 +1526,11 @@ pub fn bgsplaceablewater_bgsplaceablewater(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + OFFSET_30, VTABLE_2);
     e.call(0x0040_19f0, &args![base + OFFSET_48]);
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    e.call(0x004f_c2e0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_c2e0,
+        crate::forms::operations::bgsplaceablewater_construct(e, crate::word_as(this))
+    );
     this
 }
 
@@ -1521,7 +1542,11 @@ pub fn bgsplaceablewater_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_30, VTABLE_2);
-    e.call(0x0048_9070, &args![base + OFFSET_30]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(base + OFFSET_30))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0050_e9f0,
@@ -2225,7 +2250,11 @@ pub fn create_form_of_type_construct_7(e: &mut Engine, this: Ptr) -> Ptr {
     );
     e.mem.set_u32(base, VTABLE);
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    e.call(0x0050_50d0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_50d0,
+        crate::forms::operations::initialize_data_construct(e, crate::word_as(this))
+    );
     this
 }
 
@@ -2255,7 +2284,11 @@ pub fn teseffectshader_construct(e: &mut Engine, this: Ptr) -> Ptr {
         crate::forms::tesform::construct(e, crate::word_as(this))
     );
     e.mem.set_u32(base, VTABLE);
-    e.call(0x0050_64d0, &args![base + OFFSET_18]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_64d0,
+        crate::forms::operations::teseffectshader_construct(e, crate::word_as(base + OFFSET_18))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_e270,
@@ -2272,7 +2305,11 @@ pub fn teseffectshader_construct(e: &mut Engine, this: Ptr) -> Ptr {
         crate::forms::component_parts::texture_construct(e, crate::word_as(base + OFFSET_164))
     );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    e.call(0x0050_5db0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_5db0,
+        crate::forms::operations::initialize_data_invoke_data(e, crate::word_as(this))
+    );
     this
 }
 
@@ -2578,7 +2615,11 @@ pub fn destruct_13(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_30, VTABLE_2);
-    e.call(0x0048_9070, &args![base + OFFSET_30]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(base + OFFSET_30))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0050_e9f0,
@@ -2717,7 +2758,14 @@ pub fn destruct_15(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_30, VTABLE_2);
     e.mem.set_u32(base + FIELD_4C, VTABLE_3);
-    e.call(0x0048_a490, &args![base + FIELD_4C]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a490,
+        crate::forms::operations::tes_model_texture_swap_destruct(
+            e,
+            crate::word_as(base + FIELD_4C)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_76d0,
@@ -2833,7 +2881,14 @@ pub fn tes_lev_creature_destruct(e: &mut Engine, this: Ptr) {
         .set_u32(base.wrapping_add(OFFSET_30), LEV_CREATURE_LIST_VTABLE);
     e.mem
         .set_u32(base.wrapping_add(FIELD_4C), LEV_CREATURE_MODEL_VTABLE);
-    e.call(0x0048_a490, &args![base.wrapping_add(FIELD_4C)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a490,
+        crate::forms::operations::tes_model_texture_swap_destruct(
+            e,
+            crate::word_as(base.wrapping_add(FIELD_4C))
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_76d0,
@@ -3192,7 +3247,14 @@ pub fn tes_object_acti_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(base + OFFSET_68)
         )
     );
-    e.call(0x0048_a490, &args![base + FIELD_3C]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a490,
+        crate::forms::operations::tes_model_texture_swap_destruct(
+            e,
+            crate::word_as(base + FIELD_3C)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,
@@ -3284,7 +3346,14 @@ pub fn destruct_17(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(at))
     );
-    e.call(0x0048_a490, &args![at + OFFSET_18]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a490,
+        crate::forms::operations::tes_model_texture_swap_destruct(
+            e,
+            crate::word_as(at + OFFSET_18)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_3630,
@@ -4031,7 +4100,11 @@ pub fn tes_object_imod_save(e: &mut Engine, this: Ptr) {
         )
     );
     e.call(0x0048_cca0, &args![base + SCRIPT]);
-    e.call(0x0048_2cb0, &args![base + DESCRIPTION]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2cb0,
+        crate::forms::operations::tes_description_save(e, crate::word_as(base + DESCRIPTION))
+    );
     e.call(0x0047_7f20, &args![base + DESTRUCTIBLE]);
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4928,7 +5001,14 @@ pub fn create_form_of_type_construct_24(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_3370,
         crate::forms::tesform::construct(e, crate::word_as(this))
     );
-    e.call(0x0058_1fd0, &args![base + OFFSET_18]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_1fd0,
+        crate::forms::operations::base_form_component_construct_2(
+            e,
+            crate::word_as(base + OFFSET_18)
+        )
+    );
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_18, VTABLE_2);
     e.call(
@@ -4970,13 +5050,21 @@ pub fn tes_form_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_18, VTABLE_2);
-    e.call(0x0058_1be0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_1be0,
+        crate::forms::operations::tes_weather_clear_data(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007b_9000,
         crate::interface::roulette_menu::fn_007b9000(e, crate::word_as(base + FIELD_1F8))
     );
-    e.call(0x0048_9070, &args![base + FIELD_C8]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(base + FIELD_C8))
+    );
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_5fce,
@@ -5103,7 +5191,11 @@ pub fn get_b_is_interior(e: &mut Engine, this: Ptr) -> u8 {
 // Typed from 0058b3f0
 pub fn ni_form_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const NI_FORM_ARRAY_VTABLE: u32 = 0x0103_26fc;
-    e.call(0x0047_01d0, &args![this, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_01d0,
+        crate::forms::operations::construct_form_array(e, crate::word_as(this), 0u32, 1u32)
+    );
     e.mem.set_u32(this.addr(), NI_FORM_ARRAY_VTABLE);
     this
 }
@@ -5116,7 +5208,16 @@ pub fn construct_12(e: &mut Engine, this: Ptr) -> Ptr {
         0x0058_b3f0,
         crate::forms::lifecycle::ni_form_array_construct(e, crate::word_as(this))
     );
-    e.call(0x0058_bc30, &args![this.addr() + MEMBER, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_bc30,
+        crate::forms::operations::ni_t_array_construct(
+            e,
+            crate::word_as(this.addr() + MEMBER),
+            0u32,
+            1u32
+        )
+    );
     this
 }
 
@@ -5301,7 +5402,11 @@ pub fn tes_form_destruct_2(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(base + DECAL_DATA))
     );
-    e.call(0x0048_9070, &args![base + OFFSET_18]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(base + OFFSET_18))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_3630,
@@ -6351,8 +6456,16 @@ pub fn create_form_of_type_construct_30(e: &mut Engine, this: Ptr) -> Ptr {
     );
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_18, VTABLE_2);
-    e.call(0x005e_d760, &args![base + OFFSET_40]);
-    e.call(0x005e_d850, &args![base + OFFSET_90]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_d760,
+        crate::forms::operations::construct_6(e, crate::word_as(base + OFFSET_40))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_d850,
+        crate::forms::operations::construct_7(e, crate::word_as(base + OFFSET_90))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005e_d910,
@@ -6363,7 +6476,11 @@ pub fn create_form_of_type_construct_30(e: &mut Engine, this: Ptr) -> Ptr {
         0x005e_d980,
         crate::forms::lifecycle::construct_14(e, crate::word_as(base + FIELD_F4))
     );
-    e.call(0x005e_d9f0, &args![base + OFFSET_118]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_d9f0,
+        crate::forms::operations::construct_8(e, crate::word_as(base + OFFSET_118))
+    );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
     e.call(0x005e_dd00, &args![this]);
     this
@@ -6375,7 +6492,11 @@ pub fn construct_13(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_14: u32 = 0x14;
     e.mem.set_u8(this.addr(), 0);
     e.call(0x005e_ede0, &args![this.addr() + OFFSET_4]);
-    e.call(0x005e_f1a0, &args![this.addr() + OFFSET_14]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_f1a0,
+        crate::forms::operations::bgsragdoll_construct(e, crate::word_as(this.addr() + OFFSET_14))
+    );
     this
 }
 
@@ -6385,7 +6506,14 @@ pub fn construct_14(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_14: u32 = 0x14;
     e.mem.set_u8(this.addr(), 0);
     e.call(0x005e_ede0, &args![this.addr() + OFFSET_4]);
-    e.call(0x005e_f380, &args![this.addr() + OFFSET_14]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_f380,
+        crate::forms::operations::bgsragdoll_construct_2(
+            e,
+            crate::word_as(this.addr() + OFFSET_14)
+        )
+    );
     this
 }
 
@@ -6958,7 +7086,11 @@ pub fn tes_hair_destruct(e: &mut Engine, this: Ptr) {
         0x0048_e2e0,
         crate::forms::component_parts::texture_destruct(e, crate::word_as(base + FIELD_3C))
     );
-    e.call(0x0048_9070, &args![base + OFFSET_24]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(base + OFFSET_24))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,
@@ -7113,7 +7245,7 @@ pub fn idle_anim_root_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 00600ad0
 pub fn ni_t_string_map_copy_construct(e: &mut Engine, this: Ptr, size: u32, copy: u8) -> Ptr {
     const ROOT_MAP_VTABLE: u32 = 0x0104_a040;
-    e.call(0x0060_0fd0, &args![this, size, u32::from(copy)]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_0fd0, crate::forms::operations::ni_t_string_template_map_copy_construct(e, crate::word_as(this), crate::word_as(size), crate::word_as(u32::from(copy))); words this, size, u32::from(copy));
     e.mem.set_u32(this.addr(), ROOT_MAP_VTABLE);
     this
 }
@@ -7855,7 +7987,15 @@ pub fn weather_entry_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn changes_map_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const HASH_SIZE: u32 = 0x13af;
     const CHANGES_MAP_VTABLE: u32 = 0x0108_04a8;
-    e.call(0x0086_3360, &args![this, HASH_SIZE]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_3360,
+        crate::forms::operations::tessaveloadgame_destruct(
+            e,
+            crate::word_as(this),
+            crate::word_as(HASH_SIZE)
+        )
+    );
     e.mem.set_u32(this.addr(), CHANGES_MAP_VTABLE);
     this
 }
@@ -7864,7 +8004,15 @@ pub fn changes_map_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn tessaveloadgame_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const HASH_SIZE: u32 = 0x25;
     const INTERIOR_MAP_VTABLE: u32 = 0x0108_0514;
-    e.call(0x0086_3390, &args![this, HASH_SIZE]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_3390,
+        crate::forms::operations::tessaveloadgame_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(HASH_SIZE)
+        )
+    );
     e.mem.set_u32(this.addr(), INTERIOR_MAP_VTABLE);
     this
 }
@@ -7873,7 +8021,15 @@ pub fn tessaveloadgame_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn tessaveloadgame_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const HASH_SIZE: u32 = 0x25;
     const EXTERIOR_MAP_VTABLE: u32 = 0x0108_0534;
-    e.call(0x0086_33c0, &args![this, HASH_SIZE]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_33c0,
+        crate::forms::operations::tessaveloadgame_construct_3(
+            e,
+            crate::word_as(this),
+            crate::word_as(HASH_SIZE)
+        )
+    );
     e.mem.set_u32(this.addr(), EXTERIOR_MAP_VTABLE);
     this
 }
@@ -7882,7 +8038,15 @@ pub fn tessaveloadgame_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn tessaveloadgame_construct_3(e: &mut Engine, this: Ptr) -> Ptr {
     const HASH_SIZE: u32 = 0x25;
     const NUMERIC_ID_MAP_VTABLE: u32 = 0x0108_0554;
-    e.call(0x0086_33f0, &args![this, HASH_SIZE]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_33f0,
+        crate::forms::operations::tessaveloadgame_construct_4(
+            e,
+            crate::word_as(this),
+            crate::word_as(HASH_SIZE)
+        )
+    );
     e.mem.set_u32(this.addr(), NUMERIC_ID_MAP_VTABLE);
     this
 }
@@ -8035,7 +8199,16 @@ pub fn tessaveloadgame_destruct(e: &mut Engine, this: Ptr) {
 pub fn tessaveloadgame_query_array_add_at(e: &mut Engine, this: Ptr, item: u32) -> u32 {
     const M_UI_SIZE: u32 = 0xc;
     let size = e.mem.u32(this.addr() + M_UI_SIZE);
-    e.call(0x0086_4240, &args![this, size, item]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_4240,
+        crate::dispatch::operations::set_at_grow_query_array_set_at(
+            e,
+            crate::word_as(this),
+            crate::word_as(size),
+            crate::word_as(item)
+        )
+    )
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

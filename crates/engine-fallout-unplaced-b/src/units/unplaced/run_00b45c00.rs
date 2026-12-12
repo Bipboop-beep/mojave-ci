@@ -1634,7 +1634,7 @@ pub fn fn_00b46390(
     e.mem.set_u32(state + DS_LEVEL, level as u32);
     e.mem.set_u32(state + DS_STRATEGY, strategy as u32);
     e.mem.set_u8(state + DS_METHOD, method as u8);
-    fn_00b46880(e, stream)
+    e.call(0x00b4_6880, &engine_core::args![stream]).i32()
 }
 
 // Translated from 00b466b0 (decompiled, FalloutNV.exe 1.4.0.525)

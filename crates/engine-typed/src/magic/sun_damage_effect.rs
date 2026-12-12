@@ -71,8 +71,6 @@ const ACTIVE_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_4f80;
 /// The save game object (`011de45c`), its version byte (`008df040`, +0x80) and its raw write
 /// (`008579b0`) and read (`008579e0`) (thiscall, two words: address, size).
 const SAVE_GAME: u32 = 0x011d_e45c;
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const SAVE_READ: u32 = 0x0085_79e0;
 /// The save version from which `fGlowEffect` is saved.
 const VERSION_GLOW: i32 = 0x71;
 
@@ -628,9 +626,15 @@ pub fn sun_save_game(e: &mut Engine, this: Ptr, argument: u32) {
     );
     if save_version(e) >= VERSION_GLOW {
         let sun_save_game: u32 = e.global(SAVE_GAME);
-        e.call(
-            SAVE_WRITE,
-            &args![sun_save_game, this.addr() + GLOW_EFFECT, 4u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(sun_save_game),
+                crate::word_as(this.addr() + GLOW_EFFECT),
+                4u32
+            )
         );
     }
 }
@@ -648,9 +652,15 @@ pub fn sun_load_game(e: &mut Engine, this: Ptr, argument: u32) {
     );
     if save_version(e) >= VERSION_GLOW {
         let sun_save_game: u32 = e.global(SAVE_GAME);
-        e.call(
-            SAVE_READ,
-            &args![sun_save_game, this.addr() + GLOW_EFFECT, 4u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(sun_save_game),
+                crate::word_as(this.addr() + GLOW_EFFECT),
+                4u32
+            )
         );
     }
 }

@@ -40,10 +40,7 @@ const WARN: u32 = 0x005b_5e40;
 /// `BSStringT` constructor, characters and destructor (`004037b0`, `00559450`, `004037d0`).
 /// The `TESFile` reading functions: form type, `TESForm::LoadForm`, chunk type, chunk size,
 /// chunk data (`RET 8`), chunk data (`RET 4`), next chunk, byte order.
-const FILE_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK: u32 = 0x0047_26b0;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_CHUNK_VALUE: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// Chunk words.
 const CHUNK_OBND: u32 = 0x444e_424f;
@@ -62,7 +59,6 @@ const ARRAY_SET_SIZE: u32 = 0x0086_4280;
 /// The child's virtual slot that duplicates it (`RET 8`: the byte and the map).
 const SLOT_DUPLICATE: u32 = 0x40;
 /// `0058b6c0` (`ECX` = path, `RET 4`): removes the child at an index.
-const REMOVE_CHILD_AT: u32 = 0x0058_b6c0;
 /// The path's data byte (+0x28) and child array (+0x2C).
 const DATA_OFFSET: u32 = 0x28;
 const CHILDREN_OFFSET: u32 = 0x2c;
@@ -337,7 +333,12 @@ pub fn fn_0058a650(e: &mut Engine, this: Ptr) {
 /// The `/GS` cookie check (`00ec408c`) of its frame is not translated.
 pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
-    if e.call(FILE_FORM_TYPE, &args![file]).u32() != 0x5c {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != 0x5c
+    {
         return false;
     }
     if base
@@ -369,7 +370,11 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
     );
     loop {
-        let chunk = e.call(FILE_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -463,7 +468,15 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_SNAM => {
                 e.with_stack(8, |e, words| {
                     e.mem.set_u32(words.addr(), 0);
-                    e.call(FILE_CHUNK_VALUE, &args![file, words]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(words)
+                        )
+                    );
                     let shot = e.mem.u32(words.addr());
                     e.mem.set_u32(words.addr() + 4, shot);
                     e.call(0x0090_5820, &args![base + 0x20, words.addr() + 4]);
@@ -1115,7 +1128,11 @@ pub fn fn_0058b730(e: &mut Engine, this: Ptr, child: u32) {
             crate::word_as(child)
         )
     );
-    e.call(REMOVE_CHILD_AT, &args![this, index]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0058_b6c0,
+        crate::forms::operations::invoke_setter(e, crate::word_as(this), crate::word_as(index))
+    );
 }
 
 /// This unit's functions, by exe address.

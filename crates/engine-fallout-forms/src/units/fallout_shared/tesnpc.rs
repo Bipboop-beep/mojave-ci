@@ -527,7 +527,7 @@ pub fn tesnpc_init_item(e: &mut Engine, this: Ptr<TESNPC>) {
     let height = e.get(this, TESNPC::fHeight) as f64;
     let zero: f64 = e.global(ZERO_DOUBLE);
     if height == zero {
-        let race_height = tesnpc_get_race_height(e, this);
+        let race_height = e.call(0x0060_41d0, &engine_core::args![this]).f32();
         e.set(this, TESNPC::fHeight, race_height);
     }
     e.call(0x0048_4ab0, &args![this, 1u32]);
@@ -3944,7 +3944,7 @@ pub fn fn_00609220(e: &mut Engine, this: Ptr<TESNPC>, buffer: Ptr) {
         changed |= 0x1b;
     }
     let mut follows_race = false;
-    let race_height = tesnpc_get_race_height(e, this);
+    let race_height = e.call(0x0060_41d0, &engine_core::args![this]).f32();
     if e.get(this, TESNPC::fHeight) == race_height {
         follows_race = true;
     }
@@ -3971,7 +3971,7 @@ pub fn fn_00609220(e: &mut Engine, this: Ptr<TESNPC>, buffer: Ptr) {
         e.set(this, TESNPC::pOriginalRace, Ptr::new(original));
     }
     if follows_race {
-        let height = tesnpc_get_race_height(e, this);
+        let height = e.call(0x0060_41d0, &engine_core::args![this]).f32();
         e.set(this, TESNPC::fHeight, height);
     }
     if change_flag_set(e, 0x0042_8110, buffer, 0x800) {
@@ -4156,7 +4156,7 @@ pub fn fn_006099f0(e: &mut Engine, this: Ptr<TESNPC>, buffer: Ptr) {
     let mut changed: u8 = 0;
     e.call(0x009d_ace0, &args![this, buffer]);
     let mut follows_race = false;
-    let race_height = tesnpc_get_race_height(e, this);
+    let race_height = e.call(0x0060_41d0, &engine_core::args![this]).f32();
     if e.get(this, TESNPC::fHeight) == race_height {
         follows_race = true;
     }
@@ -4170,7 +4170,7 @@ pub fn fn_006099f0(e: &mut Engine, this: Ptr<TESNPC>, buffer: Ptr) {
         changed |= 0x1b;
     }
     if follows_race {
-        let height = tesnpc_get_race_height(e, this);
+        let height = e.call(0x0060_41d0, &engine_core::args![this]).f32();
         e.set(this, TESNPC::fHeight, height);
     }
     if change_flag_set(e, 0x0042_ce30, buffer, 0x800)
@@ -5687,7 +5687,7 @@ pub fn fn_0060b240(e: &mut Engine, this: Ptr<TESNPC>, race: Ptr, actor: Ptr) {
     if race.addr() == current {
         return;
     }
-    let race_height = tesnpc_get_race_height(e, this);
+    let race_height = e.call(0x0060_41d0, &engine_core::args![this]).f32();
     let follows_race = f64::from(e.get(this, TESNPC::fHeight)) == f64::from(race_height);
     if e.get(this, TESNPC::pOriginalRace).addr() == race.addr() {
         e.call(SET_WORD_AT_4, &args![base + COMPONENT_RACE, race]);
@@ -5701,7 +5701,7 @@ pub fn fn_0060b240(e: &mut Engine, this: Ptr<TESNPC>, race: Ptr, actor: Ptr) {
         }
     }
     if follows_race {
-        let height = tesnpc_get_race_height(e, this);
+        let height = e.call(0x0060_41d0, &engine_core::args![this]).f32();
         e.set(this, TESNPC::fHeight, height);
     }
     if !actor.is_null() {
@@ -5843,10 +5843,20 @@ pub fn fn_0060b4d0(
         }
         let buffer = e.call(VECTOR_ALLOCATE, &args![base + 8, capacity]).u32();
         let first = e.get(this, Fr2Matrix::first);
-        let cursor = fn_0060bb40(e, this, first, where_pointer, buffer);
-        let cursor = fn_0060b8a0(e, this, cursor, count, value);
+        let cursor = e
+            .call(
+                0x0060_bb40,
+                &engine_core::args![this, first, where_pointer, buffer],
+            )
+            .u32();
+        let cursor = e
+            .call(0x0060_b8a0, &engine_core::args![this, cursor, count, value])
+            .u32();
         let last = e.get(this, Fr2Matrix::last);
-        fn_0060bb40(e, this, where_pointer, last, cursor);
+        e.call(
+            0x0060_bb40,
+            &engine_core::args![this, where_pointer, last, cursor],
+        );
         let new_size = e.call(VECTOR_SIZE, &args![this]).u32().wrapping_add(count);
         let old_first = e.get(this, Fr2Matrix::first);
         if old_first != 0 {
@@ -5883,17 +5893,27 @@ pub fn fn_0060b4d0(
         e.mem.set_u32(slot, copy);
         if tail < count {
             let last = e.get(this, Fr2Matrix::last);
-            fn_0060bb40(
-                e,
-                this,
-                where_pointer,
-                last,
-                where_pointer.wrapping_add(count.wrapping_mul(4)),
+            e.call(
+                0x0060_bb40,
+                &engine_core::args![
+                    this,
+                    where_pointer,
+                    last,
+                    where_pointer.wrapping_add(count.wrapping_mul(4))
+                ],
             );
             let last = e.get(this, Fr2Matrix::last);
             let existing =
                 (e.get(this, Fr2Matrix::last).wrapping_sub(where_pointer) as i32 >> 2) as u32;
-            fn_0060b8a0(e, this, last, count.wrapping_sub(existing), Ptr::new(slot));
+            e.call(
+                0x0060_b8a0,
+                &engine_core::args![
+                    this,
+                    last,
+                    count.wrapping_sub(existing),
+                    Ptr::<()>::new(slot)
+                ],
+            );
             let new_last = e
                 .get(this, Fr2Matrix::last)
                 .wrapping_add(count.wrapping_mul(4));
@@ -5908,7 +5928,12 @@ pub fn fn_0060b4d0(
             let last = e.get(this, Fr2Matrix::last);
             let old_tail_start = last.wrapping_sub(count.wrapping_mul(4));
             let destination = e.get(this, Fr2Matrix::last);
-            let new_last = fn_0060bb40(e, this, old_tail_start, last, destination);
+            let new_last = e
+                .call(
+                    0x0060_bb40,
+                    &engine_core::args![this, old_tail_start, last, destination],
+                )
+                .u32();
             e.set(this, Fr2Matrix::last, new_last);
             fn_0060bba0(e, where_pointer, old_tail_start, last);
             fn_0060bb70(
@@ -5931,7 +5956,7 @@ pub fn fn_0060b820(e: &mut Engine, this: Ptr, out: Ptr, count: u32) -> Ptr {
     e.with_stack(8, |e, copy| {
         e.mem.set_u32(copy.addr(), proxy);
         e.mem.set_u32(copy.addr() + 4, position);
-        let moved = fn_0060b8e0(e, copy, count);
+        let moved: Ptr = e.call(0x0060_b8e0, &engine_core::args![copy, count]).ptr();
         let moved_proxy = e.mem.u32(moved.addr());
         let moved_position = e.mem.u32(moved.addr() + 4);
         e.mem.set_u32(out.addr(), moved_proxy);

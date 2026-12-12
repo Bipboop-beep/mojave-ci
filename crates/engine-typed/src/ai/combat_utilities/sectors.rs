@@ -22,12 +22,9 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
 const POINT_CROSS: u32 = 0x004b_3800;
-const COMBAT_PLAN_CONTAINS_ACTION: u32 = 0x0098_1940;
 const WEAPON_IS_RANGED: u32 = 0x004c_0c30;
-const WORLD_LOCATION_IS_LOADED: u32 = 0x0052_7a00;
 const EXPLOSION_DANGER_REACH: u32 = 0x0064_79a0;
 const ENTRY_CONSTRUCT: u32 = 0x006d_5320;
-const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 const MAKE_LINE: u32 = 0x004b_3890;
 const MAKE_TRI_POINT: u32 = 0x004b_29b0;
 
@@ -443,10 +440,15 @@ pub fn combat_utilities_is_actor_using_melee(e: &mut Engine, actor: Ptr) -> bool
     if controller == 0 {
         return false;
     }
-    e.call(COMBAT_PLAN_CONTAINS_ACTION, &args![controller, 7u32])
-        .bool()
-        || e.call(COMBAT_PLAN_CONTAINS_ACTION, &args![controller, 8u32])
-            .bool()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0098_1940,
+        crate::ai::operations::combat_plan_contains_action(e, crate::word_as(controller), 7u32)
+    ) || typed_call!(
+        crate::ai::FAMILY,
+        0x0098_1940,
+        crate::ai::operations::combat_plan_contains_action(e, crate::word_as(controller), 8u32)
+    )
 }
 
 // Typed from 009a96c0
@@ -472,7 +474,14 @@ pub fn combat_utilities_can_actor_exist_in_space(
         cell_refs::FAMILY,
         0x0056_53d0,
         cell_refs::refr_animation::get_ref_persists(e, reference.addr())
-    ) || e.call(WORLD_LOCATION_IS_LOADED, &args![location]).bool()
+    ) || typed_call!(
+        crate::forms::FAMILY,
+        0x0052_7a00,
+        crate::forms::operations::bgs_world_location_is_location_loaded(
+            e,
+            crate::word_as(location)
+        )
+    )
 }
 
 // Typed from 009a9720
@@ -715,11 +724,8 @@ pub fn assign_melee_attack_sectors(e: &mut Engine, target: Ptr, actor: Ptr) -> b
                 0
             };
             if controller != 0
-                && (e
-                    .call(COMBAT_PLAN_CONTAINS_ACTION, &args![controller, 7u32])
-                    .bool()
-                    || e.call(COMBAT_PLAN_CONTAINS_ACTION, &args![controller, 8u32])
-                        .bool())
+                && (typed_call!(crate::ai::FAMILY, 0x0098_1940, crate::ai::operations::combat_plan_contains_action(e, crate::word_as(controller), 7u32))
+                    || typed_call!(crate::ai::FAMILY, 0x0098_1940, crate::ai::operations::combat_plan_contains_action(e, crate::word_as(controller), 8u32)))
             {
                 let entry = entries.wrapping_add(recorded.wrapping_mul(0x18));
                 e.mem.set_u32(entry, controller);
@@ -732,7 +738,7 @@ pub fn assign_melee_attack_sectors(e: &mut Engine, target: Ptr, actor: Ptr) -> b
 
                 let offset =
                     point_subtract(e, entry.wrapping_add(4), local(0x654), target_position);
-                let angle_rad = e.call(GET_Z_ANGLE_FROM_VECTOR, &args![offset]).f64();
+                let angle_rad = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(offset)); registers offset).f64();
                 let to_degrees = f64::from_bits(e.mem.u64(DOUBLE_RADIANS_TO_DEGREES));
                 let angle_deg_bits = x87_store32(x87_mul(angle_rad, to_degrees));
                 e.mem.set_u32(entry.wrapping_add(0x10), angle_deg_bits);

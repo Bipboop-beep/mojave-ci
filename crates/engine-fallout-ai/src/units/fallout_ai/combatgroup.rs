@@ -1396,13 +1396,13 @@ pub fn combat_group_add_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Pt
     if actor.is_null() {
         return false;
     }
-    if combat_group_is_target(e, this, actor) {
+    if e.call(0x0098_65b0, &engine_core::args![this, actor]).bool() {
         return true;
     }
     if !combat_group_can_add_target(e, this, actor) {
         return false;
     }
-    if combat_group_is_member(e, this, actor) {
+    if e.call(0x0098_6a80, &engine_core::args![this, actor]).bool() {
         log_actor_message(e, actor, 0x0108_d5a8);
         return false;
     }
@@ -1589,13 +1589,13 @@ pub fn combat_group_add_member(e: &mut Engine, this: Ptr<CombatGroup>, actor: Pt
     if actor.is_null() {
         return false;
     }
-    if combat_group_is_member(e, this, actor) {
+    if e.call(0x0098_6a80, &engine_core::args![this, actor]).bool() {
         return true;
     }
     if !combat_group_can_add_member(e, this, actor) {
         return false;
     }
-    if combat_group_is_target(e, this, actor) {
+    if e.call(0x0098_65b0, &engine_core::args![this, actor]).bool() {
         log_actor_message(e, actor, 0x0108_d600);
         return false;
     }
@@ -2214,7 +2214,7 @@ pub fn combat_group_merge_group(
         let actor = e.get(member, CombatMember::pActor);
         if combat_group_add_member(e, this, actor) {
             e.vcall(actor.addr(), 0x3fc, &args![this]);
-            let mine = fn_009865f0(e, this, actor);
+            let mine: Ptr = e.call(0x0098_65f0, &engine_core::args![this, actor]).ptr();
             if !mine.is_null() {
                 e.call(0x0098_5980, &engine_core::args![mine, member]);
             }
@@ -2232,7 +2232,7 @@ pub fn combat_group_merge_group(
             .ptr::<CombatTarget>();
         let actor = e.get(target, CombatTarget::pActor);
         if combat_group_add_target(e, this, actor) {
-            let mine = fn_009865d0(e, this, actor);
+            let mine = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
             if !mine.is_null() {
                 fn_00985520(e, mine, target);
             }
@@ -2334,7 +2334,7 @@ pub fn fn_00989090(e: &mut Engine, this: Ptr<CombatGroup>, result: Ptr, actor: P
 /// the actor is a target and the location's space (`0084e3a0`, the word at
 /// +0x0c) is not null.
 pub fn fn_009890e0(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr, out: Ptr) -> bool {
-    let target = fn_009865d0(e, this, actor);
+    let target: Ptr = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
     if target.is_null() {
         return false;
     }
@@ -2417,7 +2417,7 @@ pub fn fn_00989230(e: &mut Engine, this: Ptr<CombatGroup>, _unused_1: u32, actor
     if actor.is_null() {
         return;
     }
-    let target = fn_009865d0(e, this, actor);
+    let target: Ptr = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
     if target.is_null() {
         return;
     }
@@ -3262,7 +3262,12 @@ pub fn fn_0098a580(e: &mut Engine, this: Ptr<CombatGroup>) {
     if chosen == e.global::<u32>(PLAYER) || target == 0 {
         return;
     }
-    let entry = fn_009865d0(e, this, Ptr::new(target));
+    let entry: Ptr = e
+        .call(
+            0x0098_65d0,
+            &engine_core::args![this, Ptr::<()>::new(target)],
+        )
+        .ptr();
     let manager = e.global::<u32>(DIALOGUE_MANAGER);
     let mut seen = false;
     if !entry.is_null() {

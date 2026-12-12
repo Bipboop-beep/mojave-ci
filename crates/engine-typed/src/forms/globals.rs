@@ -39,9 +39,6 @@ const STRING_SET: u32 = 0x0040_37f0;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The form type and chunk helpers of the record reader and writer, and the file's chunk
 /// operations (its type, next chunk, chunk data, data sized, size and swapped-words byte).
-const FILE_GET_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
-const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// The file's actual chunk size (+0x25C): the one-line body `00401660`, done here in place.
@@ -230,7 +227,12 @@ pub fn save(e: &mut Engine, this: Ptr) {
 /// and every chunk: `EDID` (a stack buffer of the chunk's size to slot 0x134), `OBND` (slot 0xE0),
 /// `FNAM` (one byte into the type) and `FLTV` (the value). True.
 pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if e.call(FILE_GET_TYPE, &args![file]).u32() != FORM_TYPE_GLOBAL {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != FORM_TYPE_GLOBAL
+    {
         return false;
     }
     let base = this.addr();
@@ -245,7 +247,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         tesform::load_form(e, base, file.addr())
     );
     loop {
-        let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -268,7 +274,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             // FLTV
             0x5654_4c46 => {
-                e.call(FILE_CHUNK_DATA, &args![file, base + VALUE]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_27f0,
+                    crate::forms::operations::tes_file_get_chunk_data(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(base + VALUE)
+                    )
+                );
             }
             _ => {}
         }

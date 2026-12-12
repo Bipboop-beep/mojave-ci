@@ -3172,7 +3172,7 @@ fn do_click_switch_target(e: &mut Engine, this: Ptr<VatsMenu>, handle: u32, forw
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    fn_007f3bd0(e, 0);
+    e.call(0x007f_3bd0, &engine_core::args![0u8]);
     let reference = e.global::<u32>(TARGET_REFERENCE);
     let target = vats_menu_get_vats_target(e, this, reference);
     let target_node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
@@ -7203,7 +7203,7 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                     break false;
                 }
                 if target != 0 {
-                    fn_007f3bd0(e, 0);
+                    e.call(0x007f_3bd0, &engine_core::args![0u8]);
                     vats_menu_update_chance_to_hit(e, this);
                     let reference = node_reference(e, target);
                     e.set_global::<u32>(TARGET_REFERENCE, reference);

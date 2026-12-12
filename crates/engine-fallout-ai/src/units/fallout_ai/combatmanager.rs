@@ -1428,18 +1428,20 @@ pub fn fn_00992720(
         );
         (e.mem.u32(c), e.mem.u32(c + 4), e.mem.u32(c + 0xc))
     });
-    let reaction = Ptr::new(e.call(0x008a_7f80, &args![actor]).u32());
-    if own != 0 && !fn_009928a0(e, reaction) {
+    let reaction: Ptr = Ptr::new(e.call(0x008a_7f80, &args![actor]).u32());
+    if own != 0 && !e.call(0x0099_28a0, &engine_core::args![reaction]).bool() {
         return false;
     }
-    if same_group != 0 && !fn_009928e0(e, reaction) {
+    if same_group != 0 && !e.call(0x0099_28e0, &engine_core::args![reaction]).bool() {
         return false;
     }
     if other != 0 {
         let holder = actor.addr().wrapping_add(0xa4);
         let caught = e.vcall(holder, 8, &args![3u32]).i32();
         let limit = e.call(0x0043_d4d0, &args![LIMIT_OBJECT_011CE3CC]).u32();
-        if caught >= e.mem.u32(limit) as i32 && !fn_00992900(e, reaction) {
+        if caught >= e.mem.u32(limit) as i32
+            && !e.call(0x0099_2900, &engine_core::args![reaction]).bool()
+        {
             return false;
         }
     }
@@ -1516,7 +1518,11 @@ pub fn combat_manager_init_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let old = e.mem.u32(me.wrapping_add(0x10));
     let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
     let map = if block != 0 {
-        fn_00993820(e, Ptr::new(block), 0x25).addr()
+        e.call(
+            0x0099_3820,
+            &engine_core::args![Ptr::<()>::new(block), 0x25u32],
+        )
+        .u32()
     } else {
         0
     };

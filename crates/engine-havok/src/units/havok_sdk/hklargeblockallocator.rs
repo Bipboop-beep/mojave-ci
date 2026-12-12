@@ -663,7 +663,9 @@ pub fn hk_large_block_allocator_alloc(e: &mut Engine, this: Ptr, size: u32) -> u
         if rounded < 0x100 {
             rounded = 0x100;
         }
-        let found = hk_large_block_allocator_underscore_alloc(e, this, rounded);
+        let found = e
+            .call(0x00dd_8480, &engine_core::args![this, rounded])
+            .u32();
         if found != 0 {
             return found;
         }
@@ -686,7 +688,9 @@ pub fn hk_large_block_allocator_alloc(e: &mut Engine, this: Ptr, size: u32) -> u
                 return 0;
             }
             e.vcall(fallback, 4, &args![rounded]);
-            let found = hk_large_block_allocator_underscore_alloc(e, this, rounded);
+            let found = e
+                .call(0x00dd_8480, &engine_core::args![this, rounded])
+                .u32();
             if found != 0 {
                 return found;
             }
@@ -712,7 +716,9 @@ pub fn hk_large_block_allocator_alloc(e: &mut Engine, this: Ptr, size: u32) -> u
                 return 0;
             }
             e.vcall(fallback, 4, &args![rounded]);
-            let found = hk_large_block_allocator_underscore_alloc(e, this, rounded);
+            let found = e
+                .call(0x00dd_8480, &engine_core::args![this, rounded])
+                .u32();
             if found != 0 {
                 return found;
             }

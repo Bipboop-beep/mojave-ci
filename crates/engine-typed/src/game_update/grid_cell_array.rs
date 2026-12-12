@@ -42,7 +42,6 @@ const CELL_GET_LAND: u32 = 0x0054_6fb0;
 const CELL_FUNCTION_5535F0: u32 = 0x0055_35f0;
 const LAND_INIT_DISTANT_TEXTURE_BLENDING: u32 = 0x0054_00e0;
 const LAND_FUNCTION_53FA40: u32 = 0x0053_fa40;
-const CELL_FUNCTION_554960: u32 = 0x0055_4960;
 const CELL_FUNCTION_5549D0: u32 = 0x0055_49d0;
 
 /// The grid's side, through its getter as the exe reads it.
@@ -380,7 +379,7 @@ pub fn fn_004bad40(e: &mut Engine, this: u32) {
             let cell = cell_in(e, slot);
             if cell != 0 && typed_call!(FAMILY, 0x0045_0ff0, super::cells::cell_is_loaded(e, cell))
             {
-                e.call(CELL_FUNCTION_554960, &args![cell, argument]);
+                typed_call!(crate::cell_refs::FAMILY, 0x0055_4960, crate::cell_refs::operations::tesobjectcell_get3_d(e, crate::word_as(cell), crate::word_as(argument)); words cell, argument);
             }
             y += 1;
         }

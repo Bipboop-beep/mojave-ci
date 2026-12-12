@@ -37,10 +37,7 @@ const MASTER_PARTICLE_SYSTEM_COUNT: u32 = 0x011c_8054;
 /// chunk's size (`00401660`), the chunk's data into a buffer (`004727f0`, one word) or with a size
 /// (`00472890`, two words), whether the file needs its words swapped (`00401680`), and the `u16`
 /// the texture-swap chunk passes on (`00403570`).
-const FILE_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 
 /// The chunk types the record reader handles (four characters, little-endian).
@@ -138,7 +135,12 @@ pub fn bgs_addon_node_init_item(e: &mut Engine, this: Ptr) {
 ///
 /// The `/GS` stack cookie check (`00ec408c`) is not translated.
 pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    let form_type = e.call(FILE_FORM_TYPE, &args![file]).u8();
+    let form_type = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8();
     if form_type != 0x58 {
         return false;
     }
@@ -148,7 +150,11 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
     );
     loop {
-        let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -177,7 +183,15 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 });
             }
             CHUNK_DATA => {
-                e.call(FILE_CHUNK_DATA, &args![file, this.addr() + INDEX]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_27f0,
+                    crate::forms::operations::tes_file_get_chunk_data(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(this.addr() + INDEX)
+                    )
+                );
             }
             CHUNK_OBND => {
                 e.vcall(this.addr(), 0xe0, &args![file]);
@@ -246,7 +260,15 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_SNAM => {
                 let id = e.with_stack(4, |e, slot| {
-                    e.call(FILE_CHUNK_DATA, &args![file, slot]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(slot)
+                        )
+                    );
                     e.mem.u32(slot.addr())
                 });
                 e.mem.set_u32(this.addr() + SOUND, id);

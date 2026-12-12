@@ -52,9 +52,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00a7_4410;
 /// The alpha property: its constructor (`004391c0`, 0x1C bytes) and setters
 /// (`0049ed90` with 1, `00439340` with 6, `00439390` with 0).
-const ALPHA_PROPERTY_CONSTRUCTOR: u32 = 0x0043_91c0;
-const ALPHA_SET_BLEND: u32 = 0x0043_9340;
-const ALPHA_SET_TEST: u32 = 0x0043_9390;
 /// `NiAVObject::AttachProperty` (`00439410`) and `GetProperty` (`00a59d30`).
 const ATTACH_PROPERTY: u32 = 0x0043_9410;
 /// `BSShaderData::BSShaderData` (`00baf3c0`) and `BSShaderData::Convert`
@@ -558,7 +555,7 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
         let alpha = if block == 0 {
             0
         } else {
-            e.call(ALPHA_PROPERTY_CONSTRUCTOR, &args![block]).u32()
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_91c0, crate::cell_refs::operations::ni_alpha_property_construct(e, crate::word_as(block))).addr()
         };
         e.with_stack(4, |e, held| {
             typed_call!(
@@ -573,9 +570,9 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
                 crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 1u8)
             );
             let property = pointer_get(e, held.addr());
-            e.call(ALPHA_SET_BLEND, &args![property, 6u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_9340, crate::cell_refs::operations::ni_alpha_property_set_field_1(e, crate::word_as(property), crate::word_as(6u32)); words property, 6u32);
             let property = pointer_get(e, held.addr());
-            e.call(ALPHA_SET_TEST, &args![property, 0u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_9390, crate::cell_refs::operations::ni_alpha_property_set_field_5(e, crate::word_as(property), crate::word_as(0u32)); words property, 0u32);
             let property = pointer_get(e, held.addr());
             typed_call!(
                 FAMILY,

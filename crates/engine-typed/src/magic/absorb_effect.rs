@@ -57,9 +57,7 @@ const FROM_EULER_ANGLES_ZYX: u32 = 0x00a5_9780;
 const SET_ROTATE: u32 = 0x0043_fa80;
 const BSX_FLAGS_CONSTRUCT: u32 = 0x00c4_2f70;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
-const FLAGS_SET_519230: u32 = 0x0051_9230;
 const CELL_NODE: u32 = 0x0054_97a0;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const BOLT_SET_821620: u32 = 0x0082_1620;
 const BOLT_SET_507780: u32 = 0x0050_7780;
 const BOLT_SET_5077A0: u32 = 0x0050_77a0;
@@ -513,7 +511,11 @@ fn take_spine(e: &mut Engine, this: Ptr, actor: u32, other: u32, offset: u32, st
         0x0066_b0d0,
         crate::scene::helpers::pointer_assign(e, crate::word_as(target), crate::word_as(spine))
     );
-    e.call(FIXED_STRING_DESTRUCT, &args![string]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_81b0,
+        crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(string))
+    );
     if engine_core::abi::RetVal::into_ret(typed_call!(
         crate::scene::FAMILY,
         0x0082_2510,
@@ -614,7 +616,7 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
         let node = member(e, this, 0x4c);
         e.call(ADD_EXTRA_DATA, &args![node, name, flags]);
     }
-    e.call(FLAGS_SET_519230, &args![flags, 1u32, 1u32]);
+    typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), 1u32, 1u8); words flags, 1u32, 1u32);
     let target = if e.call(TARGET_OF, &args![this]).u32() != 0 {
         let target = e.call(TARGET_OF, &args![this]).u32();
         e.vcall(target, 4, &[]).u32()

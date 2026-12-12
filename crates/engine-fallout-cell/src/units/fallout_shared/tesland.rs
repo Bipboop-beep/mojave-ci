@@ -5855,7 +5855,9 @@ pub fn fn_0053db20(e: &mut Engine, this: Ptr<TESObjectLAND>) -> bool {
                         continue;
                     }
                     for quadrant in 0..4u32 {
-                        let normals = fn_0053df00(e, Ptr::new(land));
+                        let normals = e
+                            .call(0x0053_df00, &engine_core::args![Ptr::<()>::new(land)])
+                            .u32();
                         let source = e.mem.u32(normals + 4 * quadrant);
                         let target = saved.addr() + neighbour * 0x3630 + quadrant * 0xd8c;
                         e.call(MEMORY_COPY, &args![target, source, 0xd8cu32]);
@@ -5889,7 +5891,9 @@ pub fn fn_0053db20(e: &mut Engine, this: Ptr<TESObjectLAND>) -> bool {
                         continue;
                     }
                     for quadrant in 0..4u32 {
-                        let normals = fn_0053df00(e, Ptr::new(land));
+                        let normals = e
+                            .call(0x0053_df00, &engine_core::args![Ptr::<()>::new(land)])
+                            .u32();
                         let target = e.mem.u32(normals + 4 * quadrant);
                         let source = saved.addr() + neighbour * 0x3630 + quadrant * 0xd8c;
                         e.call(MEMORY_COPY, &args![target, source, 0xd8cu32]);

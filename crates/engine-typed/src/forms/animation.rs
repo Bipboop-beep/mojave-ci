@@ -41,7 +41,6 @@ const LIST_APPEND: u32 = 0x0090_5820;
 const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 /// A file's current chunk type (`TESFile::GetTESChunk`), and its
 /// data (`TESFile::GetChunkData`: buffer, maximum size, 0 for none).
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 /// The chunk of the KF file names ("KFFZ").
 const CHUNK_KF_FILE_NAMES: u32 = 0x5a46_464b;
@@ -125,7 +124,12 @@ pub fn load_names(e: &mut Engine, this: u32, component: u32, file: u32) {
     if file == 0 || component == 0 {
         return;
     }
-    if e.call(FILE_CHUNK_TYPE, &args![file]).u32() != CHUNK_KF_FILE_NAMES {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) != CHUNK_KF_FILE_NAMES
+    {
         return;
     }
     let size = super::form_components::chunk_size(e, file);

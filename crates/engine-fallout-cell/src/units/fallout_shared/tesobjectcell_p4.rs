@@ -613,7 +613,7 @@ pub fn fn_005599a0(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<
 /// PDB): runs `fn_005596e0`, then frees the map when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn fn_005599d0(e: &mut Engine, this: Ptr<BSScrapMap>, flags: u32) -> Ptr<BSScrapMap> {
-    fn_005596e0(e, this);
+    e.call(0x0055_96e0, &engine_core::args![this]);
     free_if_requested(e, this.cast(), flags);
     this
 }
@@ -839,7 +839,7 @@ pub fn fn_00559e50(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// destructor` (Xbox PDB): runs the destructor `fn_00559f90`, then frees the
 /// map when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00559e80(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_00559f90(e, this);
+    e.call(0x0055_9f90, &engine_core::args![this]);
     free_if_requested(e, this.cast(), flags);
     this
 }

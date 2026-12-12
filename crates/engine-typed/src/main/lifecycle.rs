@@ -103,7 +103,11 @@ pub fn cbsa_reader_destruct(e: &mut Engine, this: Ptr) {
         .set_u32(this.addr().wrapping_add(FIELD_C), VTABLE_AT_C);
     e.mem
         .set_u32(this.addr().wrapping_add(OFFSET_10), VTABLE_AT_10);
-    e.call(0x009f_dc10, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_dc10,
+        crate::dispatch::operations::c_async_reader_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00837500
@@ -144,7 +148,11 @@ pub fn bgs_reconstruct_forms_map_destruct(e: &mut Engine, this: Ptr) {
     const FORMS_MAP_VTABLE: u32 = 0x0107_e930;
     e.mem.set_u32(this.addr(), FORMS_MAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
-    e.call(0x0084_4470, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_4470,
+        crate::ai::operations::ni_t_map_base_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00843170
@@ -306,9 +314,15 @@ pub fn seen_data_save_game(e: &mut Engine, this: Ptr, _unused_1: u32) {
     const OFFSET_4: u32 = 4;
     const ARGUMENT_3: u32 = 0x20;
     let game = e.mem.u32(TES_SAVE_LOAD_GAME);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0085_79b0,
-        &args![game, this.addr().wrapping_add(OFFSET_4), ARGUMENT_3],
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(game),
+            crate::word_as(this.addr().wrapping_add(OFFSET_4)),
+            crate::word_as(ARGUMENT_3)
+        )
     );
 }
 
@@ -318,9 +332,15 @@ pub fn seen_data_load_game(e: &mut Engine, this: Ptr, _unused_1: u32) {
     const OFFSET_4: u32 = 4;
     const ARGUMENT_3: u32 = 0x20;
     let game = e.mem.u32(TES_SAVE_LOAD_GAME);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0085_79e0,
-        &args![game, this.addr().wrapping_add(OFFSET_4), ARGUMENT_3],
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(game),
+            crate::word_as(this.addr().wrapping_add(OFFSET_4)),
+            crate::word_as(ARGUMENT_3)
+        )
     );
 }
 

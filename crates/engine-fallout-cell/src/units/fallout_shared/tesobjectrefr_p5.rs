@@ -424,7 +424,10 @@ pub fn fn_00576d50(e: &mut Engine, _unused_0: Ptr, node: Ptr) {
     }
     let havok_transform = e.mem.alloc(72);
     e.call(0x0056_ded0, &args![havok_transform]);
-    fn_00577070(e, Ptr::new(havok_transform));
+    e.call(
+        0x0057_7070,
+        &engine_core::args![Ptr::<()>::new(havok_transform)],
+    );
     e.call(0x0056_df80, &args![havok_transform, copy]);
 
     let collision = e.call(0x0043_b610, &args![node]).u32();
@@ -442,7 +445,9 @@ pub fn fn_00576d50(e: &mut Engine, _unused_0: Ptr, node: Ptr) {
         } else if e.call(IS_KIND_OF, &args![0x0126_82dcu32, shape]).bool() {
             second_kind = e.call(0x0062_0b80, &args![shape]).u32();
         } else if e.call(IS_KIND_OF, &args![0x0126_82d0u32, shape]).bool() {
-            let inner = fn_00577190(e, Ptr::new(shape));
+            let inner = e
+                .call(0x0057_7190, &engine_core::args![Ptr::<()>::new(shape)])
+                .u32();
             if inner != 0 && e.call(IS_KIND_OF, &args![0x0126_82e8u32, inner]).bool() {
                 first_kind = e.call(0x0062_0b80, &args![inner]).u32();
             } else if inner != 0 && e.call(IS_KIND_OF, &args![0x0126_82dcu32, inner]).bool() {
@@ -714,7 +719,10 @@ fn position_changed(e: &mut Engine, node: Ptr, node_owner: u32, refr: u32, scrat
                 let velocity = bhk_rigid_body_gethk_max_linear_velocity(e, Ptr::new(body));
                 let scaled = (velocity as f64 * e.global::<f64>(VELOCITY_SCALE)) as f32;
                 if scaled as f64 > e.global::<f64>(VELOCITY_LIMIT) {
-                    fn_00577c40(e, Ptr::new(body), scaled);
+                    e.call(
+                        0x0057_7c40,
+                        &engine_core::args![Ptr::<()>::new(body), scaled],
+                    );
                 } else {
                     e.vcall(node.addr(), 0xb0, &args![4u32, 0u32, 0u32]);
                     e.call(0x0057_3ed0, &args![node, 0u32]);
@@ -918,7 +926,9 @@ pub fn bhk_rigid_body_gethk_max_linear_velocity(e: &mut Engine, this: Ptr) -> f3
         let rigid = e.call(0x0046_0140, &args![info]).u32();
         fn_00577bf0(e, Ptr::new(rigid + 0xac))
     } else {
-        let velocity = fn_00577c10(e, Ptr::new(object));
+        let velocity = e
+            .call(0x0057_7c10, &engine_core::args![Ptr::<()>::new(object)])
+            .f32();
         let temporary = e.mem.alloc(4);
         let byte_cell = fn_00577bd0(e, Ptr::new(temporary), velocity);
         let result = fn_00577bf0(e, Ptr::new(byte_cell));
@@ -2843,7 +2853,7 @@ pub fn fn_00579ac0(e: &mut Engine, this: Ptr, start: u8) {
         }
     }
     if e.call(0x0043_fcd0, &args![me]).u32() != 0 {
-        tes_object_refr_update_addon_node_sounds(e, this, start);
+        e.call(0x0057_a3c0, &engine_core::args![this, start]);
     }
 }
 
@@ -3359,7 +3369,7 @@ pub fn tes_object_refr_remove_from_all_water(e: &mut Engine, this: Ptr, flag: u8
                     while e.mem.u32(at) != 0 {
                         e.call(0x006b_7f20, &args![zones, at, at + 4, at + 8]);
                         let key = e.mem.u32(at + 4);
-                        fn_0057b700(e, Ptr::new(key), me);
+                        e.call(0x0057_b700, &engine_core::args![Ptr::<()>::new(key), me]);
                         let height = e.mem.f32(key + 0x18);
                         let zone_id =
                             typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, key + 4));
@@ -3939,7 +3949,7 @@ pub fn ni_t_pointer_map_refr_bool_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0057c8d0(e, this);
+    e.call(0x0057_c8d0, &engine_core::args![this]);
     free_if_flagged(e, this, flags);
     this
 }
@@ -3953,7 +3963,7 @@ pub fn ni_t_pointer_map_uint_bool_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0057c9d0(e, this);
+    e.call(0x0057_c9d0, &engine_core::args![this]);
     free_if_flagged(e, this, flags);
     this
 }

@@ -546,10 +546,8 @@ const TABLE_MESH_ONE: u32 = 0x0107_09c0;
 const TABLE_MESH_TWO: u32 = 0x0107_0988;
 const TABLE_MESH_THREE: u32 = 0x0107_0950;
 const SHADOW_SUFFIX: u32 = 0x0107_0944;
-const CULLER_MAKE: u32 = 0x008d_80e0;
 const CULLER_BEGIN: u32 = 0x00c4_f270;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
-const TEXTURE: u32 = 0x007f_d640;
 const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const CULLER_END: u32 = 0x00c4_f2d0;
 
@@ -755,7 +753,15 @@ fn draw_table(e: &mut Engine) {
         0x0045_c670,
         crate::game_update::readers::world_root(e)
     );
-    let culler = e.call(CULLER_MAKE, &args![object]).u32();
+    let culler = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_80e0,
+        crate::ai::operations::dialogue_package_get_target_of_conversation(
+            e,
+            crate::word_as(object)
+        )
+    )
+    .addr();
     e.call(CULLER_BEGIN, &args![culler, 1u32]);
     let camera = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, CAMERA_HOLDER));
     let value = x87_quiet_bits(e.global::<u32>(CAMERA_VALUE));
@@ -769,7 +775,11 @@ fn draw_table(e: &mut Engine) {
         )
     );
     let manager = e.mem.u32(MANAGER_SINGLETON);
-    let texture = e.call(TEXTURE, &args![manager]).u32();
+    let texture = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_d640,
+        crate::interface::operations::ni_pointer_get_offset(e, crate::word_as(manager))
+    );
     // The local `NiPointer` at `EBP - 0x20`.
     e.with_stack(4, |e, pointer| {
         engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(pointer), crate::word_as(texture)));
@@ -810,7 +820,6 @@ const PLAY_BET_LABELS: [u32; 5] = [
 ];
 /// The random index (`00944460`, cdecl: the low and high bounds), `abs` (`00ec7d40`,
 /// cdecl) and the card destructor (`00914ae0`).
-const RANDOM_INDEX: u32 = 0x0094_4460;
 /// A hand list's empty test (`008256d0`, a `bool`), its adds: `00726c60` and
 /// `005ae3d0` (`RET 4`, the address of the item word) and `00905820` (`RET 4`).
 const LIST_ADD_EMPTY: u32 = 0x0072_6c60;
@@ -973,7 +982,16 @@ pub fn fn_00739090(e: &mut Engine, this: Ptr, hand: u32, luck: u8, dealer: u8) -
         if !lucky {
             let remaining = e.mem.u32(base + 0xda0);
             e.mem.set_u32(base + 0xda0, remaining.wrapping_sub(1));
-            let index = e.call(RANDOM_INDEX, &args![0u32, remaining]).u32();
+            let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0094_4460,
+                crate::ai::operations::playercharacter_query_in_order(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(remaining)
+                )
+            ))
+            .u32();
             e.mem.set_u32(chosen, index);
         } else {
             let current = typed_call!(super::FAMILY, 0x00738ff0, fn_00738ff0(e, this, hand));
@@ -990,7 +1008,16 @@ pub fn fn_00739090(e: &mut Engine, this: Ptr, hand: u32, luck: u8, dealer: u8) -
             let mut i = 0i32;
             while i < e.mem.i32(count) {
                 let remaining = e.mem.u32(base + 0xda0);
-                let index = e.call(RANDOM_INDEX, &args![0u32, remaining]).u32();
+                let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0094_4460,
+                    crate::ai::operations::playercharacter_query_in_order(
+                        e,
+                        crate::word_as(0u32),
+                        crate::word_as(remaining)
+                    )
+                ))
+                .u32();
                 e.mem
                     .set_u32(picks.wrapping_add((i as u32).wrapping_mul(4)), index);
                 i += 1;
@@ -2029,7 +2056,6 @@ pub fn black_jack_menu_set_bet_chips(e: &mut Engine, this: Ptr) {
 const CAMERA_OBJECT_NAME: u32 = 0x0107_0ba0;
 const DECK_OBJECT_NAME: u32 = 0x0107_0a3c;
 const CONTROLLER_RTTI: u32 = 0x011f_36ac;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const SEQUENCE: u32 = 0x0047_a520;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 /// The camera maker `007c2180` (`thiscall`), `NiAVObject::GetWorldBound` (`0043d450`)
@@ -2266,7 +2292,11 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 let controller = e.mem.u32(base + set.controller);
                 let sequence = e.call(SEQUENCE, &args![controller, fixed]).u32();
                 e.mem.set_u32(base + offset, sequence);
-                e.call(FIXED_STRING_DESTRUCT, &args![string]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_81b0,
+                    crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(string))
+                );
                 string -= 4;
             }
             let controller = e.mem.u32(base + set.controller);
@@ -3325,11 +3355,9 @@ const GAIN_FORMAT: u32 = 0x0107_0d8c;
 /// the casino's quest (`00504e40`) and `0060c9c0` (`RET 4`) on it.
 const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_GIVE: u32 = 0x0048_21a0;
-const CONTAINER_DESTRUCT: u32 = 0x0048_1680;
 /// `MiscStatManager::Increment` (`004d5c60`, cdecl), `_ftol2` (`00ec62c0`, `ST0`), 0.51
 /// (`01070d18`), 0.5 (`01011588`) and 0.25 (`010290b0`), `double`s; the hand list's
 /// clear (`00470470`); `"%s %d %s%s"` (`01070d0c`) and `"%s"` (`01019f08`).
-const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 const ROUNDING_0_51: u32 = 0x0107_0d18;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const QUARTER_DOUBLE: u32 = 0x0102_90b0;
@@ -4260,7 +4288,11 @@ fn scaled_winnings(e: &mut Engine, bet: i32, ratio: u32, rounding: u32) -> i32 {
 /// State 12 of `DoIdle`: settles the bets.
 fn idle_settle(e: &mut Engine, this: Ptr, ebp: u32) {
     let base = this.addr();
-    e.call(MISC_STAT_INCREMENT, &args![0x29u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_5c60,
+        crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x29u32))
+    );
     let list = e.mem.u32(base + 0xd94);
     let mut hand = typed_call!(super::FAMILY, 0x00738ff0, fn_00738ff0(e, this, list));
     let list = e.mem.u32(base + 0xd90);
@@ -4653,7 +4685,11 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
                 crate::magic::lifecycle::destruct(e, crate::word_as(text))
             );
         }
-        e.call(CONTAINER_DESTRUCT, &args![container]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1680,
+            crate::forms::operations::tescontainer_destruct(e, crate::word_as(container))
+        );
     }
     if e.mem.u8(base + 0x80) != 0 {
         let casino = e.global::<u32>(CASINO);

@@ -38,7 +38,6 @@ const HANDLE_BY_ID: u32 = 0x00ad_73b0;
 const HANDLE_SET_NODE: u32 = 0x00ad_8f20;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const HANDLE_SET_3D: u32 = 0x00ad_8830;
-const FIXED_STRING_FREE: u32 = 0x0043_81b0;
 /// The tail's checks: a sequence's word, a time and something else.
 const AFTER_KEYS: u32 = 0x0059_bb30;
 
@@ -194,7 +193,11 @@ fn find_node(e: &mut Engine, actor: Ptr, name: u32, fixed: u32) -> u32 {
         )
         .addr();
         let node = e.vcall(object, 0x9c, &args![handle]).u32();
-        e.call(FIXED_STRING_FREE, &args![fixed]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed))
+        );
         node
     } else {
         let object = e.vcall(actor.addr(), ACTOR_NODE, &args![]).u32();

@@ -1352,7 +1352,7 @@ pub fn fn_0045d970(e: &mut Engine, this: Ptr<TESDataHandler>) {
     if !barter_container.is_null() {
         e.call(INVENTORY_CHANGES_DELETE, &args![barter_container, 1u32]);
     }
-    fn_0045dfa0(e, this);
+    e.call(0x0045_dfa0, &engine_core::args![this]);
     let object_list = e.get(this, TESDataHandler::pObjectList);
     if !object_list.is_null() {
         e.call(0x0045_df10, &engine_core::args![object_list, 1u32]);
@@ -1694,7 +1694,7 @@ fn report_leaked_forms(e: &mut Engine, all_forms: u32) {
                 continue;
             }
             if e.call(FORM_GET_TYPE, &args![form]).u32() == 3 {
-                fn_00460110(e, Ptr::new(form));
+                e.call(0x0046_0110, &engine_core::args![Ptr::<()>::new(form)]);
                 e.vcall(form, FORM_VTABLE_SLOT_128, &args![0u32, 1u32]);
                 continue;
             }
@@ -2435,7 +2435,10 @@ pub fn fn_004614e0(e: &mut Engine, this: Ptr<TESDataHandler>) {
                 ],
             )
             .u32();
-        if npc != 0 && fn_00461560(e, Ptr::new(npc + 0x30)) {
+        if npc != 0
+            && e.call(0x0046_1560, &engine_core::args![Ptr::<()>::new(npc + 0x30)])
+                .bool()
+        {
             e.call(NPC_INIT_VALUES, &args![npc, 0u32]);
         }
         object = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, object));
@@ -5173,7 +5176,7 @@ fn load_nav_mesh(e: &mut Engine, file: Ptr, form: u32) -> bool {
             e.call(NAV_MESH_CONSTRUCT, &args![memory]).u32()
         };
         e.with_stack(4, |e, pointer| {
-            fn_00464fc0(e, pointer, nav_mesh);
+            e.call(0x0046_4fc0, &engine_core::args![pointer, nav_mesh]);
             let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
             e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(mesh), file]);
             let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));

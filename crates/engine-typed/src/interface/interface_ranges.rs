@@ -640,7 +640,6 @@ pub fn fn_007060d0(e: &mut Engine, this: Ptr) {
 // ---------------------------------------------------------------------------------------------------
 
 const SETTING_VTABLE: u32 = 0x0102_2738;
-const COLLECTION: u32 = 0x004d_e490;
 /// Slot of a settings collection's vtable that adds a setting.
 const COLLECTION_ADD_SLOT: u32 = 0x4;
 
@@ -657,7 +656,12 @@ pub fn fn_00709f00(e: &mut Engine, this: Ptr, name: u32, value: u8) -> Ptr {
         )
     );
     e.mem.set_u32(this.addr(), SETTING_VTABLE);
-    let collection = e.call(COLLECTION, &args![]).u32();
+    let collection = typed_call!(
+        crate::forms::FAMILY,
+        0x004d_e490,
+        crate::forms::operations::ini_pref_setting_collection_read_global(e)
+    )
+    .addr();
     e.vcall(collection, COLLECTION_ADD_SLOT, &args![this]);
     this
 }
@@ -908,7 +912,6 @@ pub fn fn_00754b40(e: &mut Engine, this: Ptr) -> Ptr {
 
 /// `006ffe10` (`thiscall`) and `AnimatingText::ResetBuffer` (`00759f20`, `RET 4`).
 const ANIMATING_INIT: u32 = 0x006f_fe10;
-const ANIMATING_TEXT_RESET_BUFFER: u32 = 0x0075_9f20;
 
 // Typed from 00759eb0
 /// Unnamed (`thiscall`, `RET 4`; an `AnimatingText` constructor by its last call): the `BSString`
@@ -917,7 +920,15 @@ const ANIMATING_TEXT_RESET_BUFFER: u32 = 0x0075_9f20;
 pub fn fn_00759eb0(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
     crate::interface::interface_cpp::in_place::empty_string(e, this.addr());
     e.call(ANIMATING_INIT, &args![this]);
-    e.call(ANIMATING_TEXT_RESET_BUFFER, &args![this, value]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0075_9f20,
+        crate::interface::operations::animating_text_reset_buffer(
+            e,
+            crate::word_as(this),
+            crate::word_as(value)
+        )
+    );
     this
 }
 
@@ -928,7 +939,6 @@ pub fn fn_00759eb0(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
 /// `CreditsMenu`'s vtable (`0107235c`), the constructor of the object at +0x60 (`00761470`), the
 /// color constant `011a9be0` (four words) and the static `011d9474`.
 const CREDITS_MENU_VTABLE: u32 = 0x0107_235c;
-const CREDITS_FIELD_CONSTRUCT: u32 = 0x0076_1470;
 const COLOR_CONSTANT: u32 = 0x011a_9be0;
 const CREDITS_STATIC: u32 = 0x011d_9474;
 
@@ -957,7 +967,14 @@ pub fn fn_0075f070(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(zero)
         )
     );
-    e.call(CREDITS_FIELD_CONSTRUCT, &args![base.wrapping_add(0x60)]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0076_1470,
+        crate::interface::operations::creditsmenu_construct(
+            e,
+            crate::word_as(base.wrapping_add(0x60))
+        )
+    );
     for offset in [0x28u32, 0x34, 0x38, 0x3c] {
         e.mem.set_u32(base.wrapping_add(offset), 0);
     }

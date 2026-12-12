@@ -255,7 +255,8 @@ const ALLOCATE_00401000: u32 = 0x0040_1000;
 pub fn fn_004a4f80(e: &mut Engine, size: Ptr, word: u32) -> u32 {
     let block = e.call(ALLOCATE_00401000, &args![0x34u32]).u32();
     let plane = if block != 0 {
-        fn_004a5280(e, Ptr::new(block)).addr()
+        e.call(0x004a_5280, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };
@@ -280,7 +281,8 @@ pub fn fn_004a4f80(e: &mut Engine, size: Ptr, word: u32) -> u32 {
 pub fn fn_004a5040(e: &mut Engine, size: Ptr, word: u32) -> u32 {
     let block = e.call(ALLOCATE_00401000, &args![0x4cu32]).u32();
     let shape = if block != 0 {
-        fn_004a6370(e, Ptr::new(block)).addr()
+        e.call(0x004a_6370, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };
@@ -840,7 +842,8 @@ pub fn fn_004a5100(e: &mut Engine, radius: f32, word: u32) -> u32 {
     let sphere = if block == 0 {
         0
     } else {
-        fn_004a7150(e, Ptr::new(block)).addr()
+        e.call(0x004a_7150, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     };
     e.vcall(sphere, 8, &args![word]);
     bgs_primitive_sphere_set_radius(
@@ -1013,7 +1016,10 @@ pub fn bgs_primitive_plane_set_radii(e: &mut Engine, this: Ptr, size: Ptr) {
             f32::from_bits(reloaded(radius)),
         );
         let geometry = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x24));
-        fn_004a5200(e, Ptr::new(geometry), Ptr::new(bound));
+        e.call(
+            0x004a_5200,
+            &engine_core::args![Ptr::<()>::new(geometry), Ptr::<()>::new(bound)],
+        );
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x2c));
         e.call(NODE_SET_00A59C60, &args![node, point]);
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x2c));
@@ -1118,7 +1124,10 @@ pub fn bs_occlusion_plane_q_debug_geom_shape_size(_e: &mut Engine, _this: Ptr) -
 /// `fn_004a61f0`) at the origin with the plane's width and depth and the
 /// identity rotation; null when the allocation fails.
 pub fn bgs_primitive_plane_make_portal(e: &mut Engine, this: Ptr) -> u32 {
-    make_plane_object(e, this, 0x108, fn_004a61f0)
+    make_plane_object(e, this, 0x108, |e, block, center, size, rotation| {
+        e.call(0x004a_61f0, &args![block, center, size, rotation])
+            .ptr()
+    })
 }
 
 // Translated from 004a61f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1600,7 +1609,10 @@ pub fn bgs_primitive_sphere_set_radius(e: &mut Engine, this: Ptr, radius: f32) {
             f32::from_bits(reloaded(radius)),
         );
         let geometry = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x24));
-        fn_004a5200(e, Ptr::new(geometry), Ptr::new(bound));
+        e.call(
+            0x004a_5200,
+            &engine_core::args![Ptr::<()>::new(geometry), Ptr::<()>::new(bound)],
+        );
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x2c));
         e.call(NODE_SET_00A59C60, &args![node, point]);
         let geometry = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x24));

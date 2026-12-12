@@ -9,10 +9,9 @@
 
 use super::FAMILY;
 use engine_core::ptr::Ptr;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `HitData::HitData` (`009b4d90`, Xbox PDB): `ECX` only.
-const HIT_DATA_CONSTRUCT: u32 = 0x009b_4d90;
 
 // Typed from 009ca4a0
 /// Unnamed in the engine map (`ECX` only): the constructor; initializes the fields
@@ -51,7 +50,12 @@ pub fn initialize(e: &mut Engine, this: Ptr) {
     )
     .addr();
     let hit_data = if block != 0 {
-        e.call(HIT_DATA_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            super::FAMILY,
+            0x009b_4d90,
+            super::operations::hit_data_constructor(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };

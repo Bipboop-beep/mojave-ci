@@ -1117,7 +1117,9 @@ fn advance(e: &mut Engine, this: Ptr) -> bool {
             // The exe leaves `Speak` here.
             return true;
         }
-        if fn_009ef510(e, this) != 0 && e.mem.u8(field(this, DO_NOT_CONTROL_TARGET_MOVEMENT)) == 0 {
+        if e.call(0x009e_f510, &engine_core::args![this]).u8() != 0
+            && e.mem.u8(field(this, DO_NOT_CONTROL_TARGET_MOVEMENT)) == 0
+        {
             let target = e.mem.u32(field(this, TARGET_ACTOR));
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, target));
             e.vcall(process, 0x644, &args![1u32]);

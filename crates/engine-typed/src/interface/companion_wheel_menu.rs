@@ -126,7 +126,6 @@ const GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 /// call because the crash and leak fixes replace it.
 const DO_USE_STIM: u32 = 0x0075_6490;
 /// `ItemChange::GetFullName` (engine map, `004be2d0`).
-const ITEM_GET_FULL_NAME: u32 = 0x004b_e2d0;
 /// The bounded formatter (`00406d00`, `cdecl`: buffer, size, format, ...).
 const FORMAT_STRING: u32 = 0x0040_6d00;
 /// `TESTopic::GetMatchingInfo` (`0061a720`, two words), `TESTopicInfo::GetResultScript`
@@ -1210,7 +1209,7 @@ pub fn companion_wheel_menu_set_button_context_text(
                 let companion = e.mem.u32(base + 0x68);
                 let item = e.vcall(companion, 0x3bc, &args![6u32]).u32();
                 if item != 0 {
-                    let name = e.call(ITEM_GET_FULL_NAME, &args![item]).u32();
+                    let name = typed_call!(crate::forms::FAMILY, 0x004b_e2d0, crate::forms::operations::item_change_get_full_name(e, crate::word_as(item)));
                     e.call(FORMAT_STRING, &args![buffer, 0x104u32, NAME_FORMAT, name]);
                 }
             }

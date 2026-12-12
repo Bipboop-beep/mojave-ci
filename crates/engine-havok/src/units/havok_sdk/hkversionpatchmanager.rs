@@ -620,7 +620,10 @@ pub fn fn_00dba4d0(e: &mut Engine, this: Ptr, item: Ptr) {
         loop {
             if key < e.mem.i32(entry + 8) {
                 let allocator = router_allocator(e);
-                fn_00dba340(e, this, allocator, index, item.addr());
+                e.call(
+                    0x00db_a340,
+                    &engine_core::args![this, allocator, index, item.addr()],
+                );
                 return;
             }
             index += 1;

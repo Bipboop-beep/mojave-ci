@@ -48,7 +48,6 @@ const LOCATION_SET_TRIANGLE: u32 = 0x006d_d4d0;
 /// `ECX` = location, stack (position): `PathingLocation::SetLocation` (Xbox PDB).
 const LOCATION_SET_POSITION: u32 = 0x006d_d460;
 /// `cdecl (min, max)`, `float` in `ST0`: a random number in the range.
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
 /// `ECX` = navmesh, stack (point, radius, out): whether it finds a point near `point` and stores
 /// it in `out`.
 const NAVMESH_PROBE_A: u32 = 0x0069_7c10;
@@ -369,14 +368,30 @@ fn find_point_on_nav_mesh<R: Real>(
             has_navmesh = false;
         }
         if !has_navmesh {
-            let x = e.call(RANDOM_FLOAT, &args![-radius, radius]).f32();
+            let x = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6b70,
+                crate::forms::operations::random_float(
+                    e,
+                    crate::word_as(-radius),
+                    crate::word_as(radius)
+                )
+            );
             e.mem.set_f32(at(-0x40), x);
             let remaining =
                 float(real::<R>(radius) * real::<R>(radius) - real::<R>(x) * real::<R>(x));
             e.mem.set_f32(at(-0x7c), remaining);
             let limit = typed_call!(FAMILY, 0x0040_19b0, super::point::root(e, remaining));
             e.mem.set_f32(at(-0x44), limit);
-            let y = e.call(RANDOM_FLOAT, &args![-limit, limit]).f32();
+            let y = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6b70,
+                crate::forms::operations::random_float(
+                    e,
+                    crate::word_as(-limit),
+                    crate::word_as(limit)
+                )
+            );
             e.mem.set_f32(at(-0x44), y);
             let offset = typed_call!(
                 leaf::FAMILY,

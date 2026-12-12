@@ -1617,7 +1617,7 @@ fn create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mode: i32, by_race: b
                         0x0107_5a6c,
                     ],
                 );
-                race_sex_menu_make_preset_head_list(e, this);
+                e.call(0x007a_f610, &engine_core::args![this]);
                 2
             }
             _ => {
@@ -1642,7 +1642,7 @@ fn create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mode: i32, by_race: b
                         0x0107_5a9c,
                     ],
                 );
-                race_sex_menu_make_preset_head_list(e, this);
+                e.call(0x007a_f610, &engine_core::args![this]);
                 0
             }
         };
@@ -4814,7 +4814,7 @@ pub fn menu_option_list_add_slider_option(
         fraction = 1.0;
     }
     let option = menu_option_list_add_menu_option(e, this, caption, SLIDER_TEMPLATE, id, 0);
-    menu_option_set_range(e, option, min, max);
+    e.call(0x007b_3890, &engine_core::args![option, min, max]);
     menu_option_set_value(e, option, value);
     let count = max.wrapping_sub(min).wrapping_add(1);
     let scaled = (count as f64 * fraction as f64) as f32;
@@ -5628,7 +5628,7 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
 /// the dragged option.
 pub fn race_sex_menu_choose_default_preset(e: &mut Engine, this: Ptr<RaceSexMenu>) {
     let base = this.addr();
-    race_sex_menu_make_preset_head_list(e, this);
+    e.call(0x007a_f610, &engine_core::args![this]);
     let list = e.mem.u32(base + 0x30);
     let option = fn_007b4210(e, Ptr::new(list), 0x18);
     e.mem.set_u32(base + 0xc4, option);

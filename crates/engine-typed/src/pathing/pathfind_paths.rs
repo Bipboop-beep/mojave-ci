@@ -67,15 +67,11 @@ const LOW_PATH_SEARCH_RUN: u32 = 0x006b_8c50;
 /// `ECX` = low-path search: destructor.
 const LOW_PATH_SEARCH_DESTRUCT: u32 = 0x006b_8420;
 /// `ECX` = array of navmesh info pointers: constructor.
-const INFO_ARRAY_CONSTRUCT: u32 = 0x005e_0510;
 /// `ECX` = info array: destructor.
-const INFO_ARRAY_DESTRUCT: u32 = 0x005e_0540;
 /// `ECX` = info array, stack (address of the pointer): appends it.
 const INFO_ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `ECX` = array of reference pointers: constructor.
-const REFERENCE_ARRAY_CONSTRUCT: u32 = 0x005e_04c0;
 /// `ECX` = reference array: destructor.
-const REFERENCE_ARRAY_DESTRUCT: u32 = 0x005e_04f0;
 /// `ECX` = location: the word at +0x10 (its navmesh info, `0044edb0`).
 const LOCATION_NAVMESH_INFO_FIELD: u32 = 0x0044_edb0;
 /// `ECX` = navmesh info: the second value the low path records.
@@ -97,7 +93,6 @@ const POINT3_NORMALIZE: u32 = 0x004a_0c10;
 /// `ECX` = point, stack (other): `NiPoint3::operator==` (exact `float` comparison, `0043_90c0`).
 const POINT3_EQUALS: u32 = 0x0043_90c0;
 /// `ECX` = point, stack (other): `NiPoint3::operator!=` (`00439090`).
-const POINT3_NOT_EQUALS: u32 = 0x0043_9090;
 /// `ECX` = request: the address of its `Origin` location (+0x0C).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 /// `cdecl (navmesh list)`: fills the list.
@@ -354,9 +349,23 @@ pub fn pathing_build_low_path(
                 super::search::info_search_new(e, Ptr::<AStarSearch>::new(search))
             );
             let infos = at(-0x4184);
-            e.call(INFO_ARRAY_CONSTRUCT, &args![infos]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005e_0510,
+                crate::scripts::operations::tesscriptfunctions_construct_7(
+                    e,
+                    crate::word_as(infos)
+                )
+            );
             let references = at(-0x4174);
-            e.call(REFERENCE_ARRAY_CONSTRUCT, &args![references]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005e_04c0,
+                crate::scripts::operations::tesscriptfunctions_construct_6(
+                    e,
+                    crate::word_as(references)
+                )
+            );
             let to_info = e.call(LOCATION_NAVMESH_INFO_FIELD, &args![to]).u32();
             let to_position = e
                 .call(LOCATION_COPY_POSITION, &args![to, at(-0x41bc)])
@@ -434,13 +443,35 @@ pub fn pathing_build_low_path(
                     .call(LOCATION_COPY_POSITION, &args![to, at(-0x41e0)])
                     .u32();
                 copy_words(e, path.addr() + 0x2c, position, 3);
-                e.call(REFERENCE_ARRAY_DESTRUCT, &args![references]);
-                e.call(INFO_ARRAY_DESTRUCT, &args![infos]);
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005e_04f0,
+                    crate::scripts::operations::bs_simple_array_destruct(
+                        e,
+                        crate::word_as(references)
+                    )
+                );
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005e_0540,
+                    crate::scripts::operations::bs_simple_array_destruct_2(
+                        e,
+                        crate::word_as(infos)
+                    )
+                );
                 e.call(LOW_PATH_SEARCH_DESTRUCT, &args![search]);
                 return true;
             }
-            e.call(REFERENCE_ARRAY_DESTRUCT, &args![references]);
-            e.call(INFO_ARRAY_DESTRUCT, &args![infos]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005e_04f0,
+                crate::scripts::operations::bs_simple_array_destruct(e, crate::word_as(references))
+            );
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005e_0540,
+                crate::scripts::operations::bs_simple_array_destruct_2(e, crate::word_as(infos))
+            );
             e.call(LOW_PATH_SEARCH_DESTRUCT, &args![search]);
         }
         let search = at(-0x20c4);
@@ -683,7 +714,11 @@ pub fn fn_006d5490(
         );
         e.call(NAVMESH_LIST_FILL, &args![list]);
         let infos = at(-0x21c8);
-        e.call(INFO_ARRAY_CONSTRUCT, &args![infos]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005e_0510,
+            crate::scripts::operations::tesscriptfunctions_construct_7(e, crate::word_as(infos))
+        );
         let mut index = 0u32;
         loop {
             let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list));
@@ -707,7 +742,11 @@ pub fn fn_006d5490(
         }
         let wants_length = out_length.addr() != 0;
         let release_lists = |e: &mut Engine| {
-            e.call(INFO_ARRAY_DESTRUCT, &args![infos]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005e_0540,
+                crate::scripts::operations::bs_simple_array_destruct_2(e, crate::word_as(infos))
+            );
             typed_call!(
                 extra_data::FAMILY,
                 0x0042_f830,
@@ -870,7 +909,11 @@ pub fn fn_006d5490(
                 0x0042_fa40,
                 extra_data::arrays::navmesh_ptr_drop(e, from_holder)
             );
-            e.call(INFO_ARRAY_DESTRUCT, &args![infos]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005e_0540,
+                crate::scripts::operations::bs_simple_array_destruct_2(e, crate::word_as(infos))
+            );
             typed_call!(
                 extra_data::FAMILY,
                 0x0042_f830,
@@ -1615,9 +1658,15 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                         super::point::length_squared(e, Ptr::<NiPoint3>::new(at(-0x140)))
                     );
                     e.mem.set_f32(at(-0xb8), key);
-                    if e.call(POINT3_NOT_EQUALS, &args![at(-0x128), ZERO_VECTOR])
-                        .bool()
-                    {
+                    if typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_9090,
+                        crate::cell_refs::operations::multi_bound_marker_data_differs(
+                            e,
+                            crate::word_as(at(-0x128)),
+                            crate::word_as(ZERO_VECTOR)
+                        )
+                    ) {
                         let dot = typed_call!(
                             leaf::FAMILY,
                             0x004b_6190,
@@ -1630,10 +1679,15 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                             adjust_cover_key::<f64>(e, ebp, dot);
                         }
                     }
-                } else if e
-                    .call(POINT3_NOT_EQUALS, &args![at(-0x128), ZERO_VECTOR])
-                    .bool()
-                {
+                } else if typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_9090,
+                    crate::cell_refs::operations::multi_bound_marker_data_differs(
+                        e,
+                        crate::word_as(at(-0x128)),
+                        crate::word_as(ZERO_VECTOR)
+                    )
+                ) {
                     let dot = typed_call!(
                         leaf::FAMILY,
                         0x004b_6190,

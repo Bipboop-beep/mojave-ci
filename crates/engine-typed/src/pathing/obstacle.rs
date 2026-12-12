@@ -39,7 +39,6 @@ const ADD_PROCESSED_TASK: u32 = 0x006c_4f70;
 /// `00464fc0(&holder, mesh)` building a holder for a new mesh.
 const NAV_MESH_SIZE: u32 = 0x108;
 const NAV_MESH_CONSTRUCTOR: u32 = 0x0068_eb80;
-const HOLDER_FROM_MESH: u32 = 0x0046_4fc0;
 /// `006942e0` on the source navmesh with the new navmesh's holder address.
 const MESH_PREPARE_COPY: u32 = 0x0069_42e0;
 /// Navmesh methods `006c8170` applies, called on the new navmesh: `AddObstacle` (`698f40`, element
@@ -501,7 +500,16 @@ pub fn process(e: &mut Engine, this: Ptr) {
                 0
             };
             e.with_stack(4, |e, holder| {
-                let built = e.call(HOLDER_FROM_MESH, &args![holder, mesh]).u32();
+                let built = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_4fc0,
+                    crate::forms::operations::tesdatahandler_query(
+                        e,
+                        crate::word_as(holder),
+                        crate::word_as(mesh)
+                    )
+                )
+                .addr();
                 typed_call!(
                     crate::extra_data::FAMILY,
                     0x0042_f4c0,

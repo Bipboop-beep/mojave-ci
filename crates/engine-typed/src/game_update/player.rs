@@ -442,7 +442,11 @@ fn add_regenerated_round(e: &mut Engine, weapon_form: u32) {
                 0u8
             )
         );
-        e.call(0x0048_1680, &args![object]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1680,
+            crate::forms::operations::tescontainer_destruct(e, crate::word_as(object))
+        );
     });
 }
 
@@ -723,7 +727,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 slow_mo_running = true;
             } else {
                 let setting = e.mem.u32(this.wrapping_add(F_KILL_CAMERA_SETTING)) as i32;
-                e.call(0x0093_e770, &args![this, setting as u32, 0u32]);
+                typed_call!(crate::ai::FAMILY, 0x0093_e770, crate::ai::operations::playercharacter_update_game_timer(e, crate::word_as(this), crate::word_as(setting as u32), false); words this, setting as u32, 0u32);
             }
         } else {
             refresh_animation_speed(e, this, 1.0, true);
@@ -1345,7 +1349,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         } {
             // The player's view is switched by the process; refresh both views.
             if e.mem.u32(this.wrapping_add(F_GRAB_SPRING)) != 0 {
-                e.call(0x0095_f6a0, &args![this]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_f6a0,
+                    crate::ai::operations::playercharacter_query_2(e, crate::word_as(this))
+                );
             }
             e.call(0x0094_81d0, &args![this]);
             for _ in 0..2 {
@@ -1435,7 +1443,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     ) != 0
                         && e.vcall(this, 0x214, &args![]).u32() == 4
                     {
-                        e.call(0x0093_a6f0, &args![this, 0u32]);
+                        typed_call!(crate::ai::FAMILY, 0x0093_a6f0, crate::ai::operations::playercharacter_update_b_ai_controlled_from_pos(e, crate::word_as(this), 0u8); words this, 0u32);
                         let process = process_of(e, this);
                         e.vcall(process, 0x214, &args![]);
                     } else if e.vcall(this, 0x22c, &args![0u32]).bool()
@@ -1443,7 +1451,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     {
                         let process = process_of(e, this);
                         e.vcall(process, 0x214, &args![]);
-                        e.call(0x0093_a5f0, &args![this, 0u32]);
+                        typed_call!(crate::ai::FAMILY, 0x0093_a5f0, crate::ai::operations::playercharacter_update_b_ai_controlled_to_pos(e, crate::word_as(this), 0u8); words this, 0u32);
                         e.mem.set_f32(CONTROLLED_TIME, 0.0f32);
                     }
                     typed_call!(
@@ -1483,7 +1491,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     reset = e.vcall(process, 0x27c, &args![]).u32() == 0;
                 }
                 if reset {
-                    e.call(0x0093_a5f0, &args![this, 0u32]);
+                    typed_call!(crate::ai::FAMILY, 0x0093_a5f0, crate::ai::operations::playercharacter_update_b_ai_controlled_to_pos(e, crate::word_as(this), 0u8); words this, 0u32);
                     let process = process_of(e, this);
                     e.vcall(process, 0x214, &args![]);
                     e.mem.set_f32(CONTROLLED_TIME, 0.0f32);
@@ -1500,7 +1508,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 let counter: f32 = e.mem.f32(CONTROLLED_TIME);
                 e.mem.set_f32(CONTROLLED_TIME, counter + delta);
                 if e.vcall(this, 0x214, &args![]).u32() == 0 {
-                    e.call(0x0093_a6f0, &args![this, 0u32]);
+                    typed_call!(crate::ai::FAMILY, 0x0093_a6f0, crate::ai::operations::playercharacter_update_b_ai_controlled_from_pos(e, crate::word_as(this), 0u8); words this, 0u32);
                     let process = process_of(e, this);
                     e.vcall(process, 0x214, &args![]);
                     e.mem.set_f32(CONTROLLED_TIME, 0.0f32);
@@ -3095,17 +3103,35 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             }
                         } else if !blocking {
                             let controller = e.call(0x0093_06d0, &args![this]).u32();
-                            if e.call(0x0094_4400, &args![controller]).bool() {
+                            if typed_call!(
+                                crate::ai::FAMILY,
+                                0x0094_4400,
+                                crate::ai::operations::playercharacter_test_argument(
+                                    e,
+                                    crate::word_as(controller)
+                                )
+                            ) {
                                 e.vcall(this, 0x254, &args![]);
                             }
                         }
                     } else {
                         let controller = e.call(0x0093_06d0, &args![this]).u32();
-                        if e.call(0x0094_4400, &args![controller]).bool() {
+                        if typed_call!(
+                            crate::ai::FAMILY,
+                            0x0094_4400,
+                            crate::ai::operations::playercharacter_test_argument(
+                                e,
+                                crate::word_as(controller)
+                            )
+                        ) {
                             e.vcall(this, 0x254, &args![]);
                         }
                     }
-                    e.call(0x0095_f6a0, &args![this]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x0095_f6a0,
+                        crate::ai::operations::playercharacter_query_2(e, crate::word_as(this))
+                    );
                     moved_flag = true;
                 }
             }
@@ -3938,7 +3964,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 );
                 let angle = f32::from_bits(x87_store32(x87_add(step, x87_m32(angle))));
                 e.mem.set_f32(ORBIT_ANGLE, angle);
-                let wave = e.call(0x004e_44b0, &args![angle]).f64();
+                let wave = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle)); registers angle).f64();
                 let amplitude = setting(e, ORBIT_AMPLITUDE);
                 let heading = x87_mul(x87_mul(x87_load32(amplitude.to_bits()), wave), orbit_scale);
                 e.mem.set_u32(ORBIT_HEADING, x87_store32(heading));
@@ -4148,7 +4174,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 0x0070_50d0,
                 interface::interface_cpp::interface_in_dialog(e)
             ) != 0)
-            && !e.call(0x004a_4040, &args![]).bool()
+            && !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_4040,
+                crate::cell_refs::operations::interface_manager_read_global(e)
+            )
         {
             let reputation = e.mem.u32(this.wrapping_add(F_REPUTATION_UPDATE));
             e.call(0x0061_55f0, &args![reputation]);
@@ -4378,8 +4408,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                         });
                                         let now =
                                             typed_call!(FAMILY, 0x0045_7fe0, readers::ticks(e));
-                                        let wait =
-                                            e.call(0x0094_4460, &args![0x5dcu32, 0x7d0u32]).u32();
+                                        let wait = engine_core::abi::RetVal::into_ret(typed_call!(
+                                            crate::ai::FAMILY,
+                                            0x0094_4460,
+                                            crate::ai::operations::playercharacter_query_in_order(
+                                                e,
+                                                crate::word_as(0x5dcu32),
+                                                crate::word_as(0x7d0u32)
+                                            )
+                                        ))
+                                        .u32();
                                         e.mem.set_u32(ALERT_SOUND_TIME, now.wrapping_add(wait));
                                     }
                                 }

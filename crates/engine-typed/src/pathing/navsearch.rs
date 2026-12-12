@@ -28,7 +28,6 @@ const NODE_ARRAY_SETUP: u32 = 0x009a_3d00;
 const SCALE: u32 = 0x011d_7054;
 const QUARTER: u32 = 0x0102_90b0;
 /// `004e4430` (`cdecl`, one float, `ST0`): rounding up.
-const ROUND_UP: u32 = 0x004e_4430;
 const POV_NODE_ARRAY_NEW: u32 = 0x006b_35c0;
 const POV_LINK_ARRAY_NEW: u32 = 0x006b_3610;
 const EDGE_VERT_ARRAY_NEW: u32 = 0x006b_36e0;
@@ -174,7 +173,7 @@ pub fn quantize_scaled(e: &mut Engine, value: f32, down: bool, nearest: bool) ->
         if x87_load32(fraction) < quarter {
             truncate(x87_load32(low))
         } else {
-            let high = e.call(ROUND_UP, &args![scaled]).f64();
+            let high = typed_call!(crate::cell_refs::FAMILY, 0x004e_4430, crate::cell_refs::operations::teswater_query(e, crate::word_as(scaled)); registers scaled).f64();
             truncate(high)
         }
     } else if down {
@@ -185,7 +184,7 @@ pub fn quantize_scaled(e: &mut Engine, value: f32, down: bool, nearest: bool) ->
         ));
         truncate(low)
     } else {
-        let high = e.call(ROUND_UP, &args![scaled]).f64();
+        let high = typed_call!(crate::cell_refs::FAMILY, 0x004e_4430, crate::cell_refs::operations::teswater_query(e, crate::word_as(scaled)); registers scaled).f64();
         truncate(high)
     };
     if result > 0xf {

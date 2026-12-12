@@ -62,7 +62,6 @@ const NORMAL_MAP_SUFFIX: u32 = 0x0101_f6b8;
 /// `BSShaderManager::GetModifiedTextureFilename` (`cdecl(out, name, suffix, flag)`).
 const MODIFIED_TEXTURE_NAME: u32 = 0x00b4_f5e0;
 /// `BSShaderTextureSet`'s constructor and its `SetTexture(index, name)` slot.
-const TEXTURE_SET_CONSTRUCT: u32 = 0x0051_d0d0;
 const SET_TEXTURE: u32 = 0x94;
 /// The `TES` object's pointer, `TES::CreateTextureImage` and
 /// `TESObjectTREE::GetBillboardTextureFilename`.
@@ -78,7 +77,6 @@ const COLLISION_FOLDER: u32 = 0x0106_6818;
 const COLLISION_EXTENSION: u32 = 0x0106_6810;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
 const STREAM_OBJECT: u32 = 0x0043_b200;
-const STREAM_DESTRUCT: u32 = 0x0043_d090;
 /// `NiAVObject`'s RTTI, an object's collision object and its rigid body.
 const AV_OBJECT_RTTI: u32 = 0x011f_4280;
 const COLLISION_BODY: u32 = 0x006f_a820;
@@ -339,7 +337,15 @@ fn text_length(e: &mut Engine, text: u32) -> u32 {
 /// Gives `slot` a new `BSShaderTextureSet`.
 fn new_texture_set(e: &mut Engine, slot: u32) {
     let set = new_object(e, 0x38, |e, block| {
-        e.call(TEXTURE_SET_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0051_d0d0,
+            crate::forms::operations::bs_shader_texture_set_bs_shader_texture_set(
+                e,
+                crate::word_as(block)
+            )
+        )
+        .addr()
     });
     assign(e, slot, set);
 }
@@ -676,7 +682,11 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
                 assign(e, body, made);
             }
         }
-        e.call(STREAM_DESTRUCT, &args![stream]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_d090,
+            crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(stream))
+        );
     });
 }
 
@@ -748,11 +758,16 @@ pub fn create_alpha_property(e: &mut Engine) -> Ptr {
     let property = if block == 0 {
         0
     } else {
-        e.call(ALPHA_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_91c0,
+            crate::cell_refs::operations::ni_alpha_property_construct(e, crate::word_as(block))
+        )
+        .addr()
     };
     set_alpha_blending(e, property, 0);
     set_alpha_testing(e, property, 1);
-    e.call(ALPHA_SET_TEST_MODE, &args![property, TEST_GREATER]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_93e0, crate::cell_refs::operations::ni_alpha_property_set_field_10(e, crate::word_as(property), crate::word_as(TEST_GREATER)); words property, TEST_GREATER);
     set_test_reference(e, property);
     Ptr::new(property)
 }

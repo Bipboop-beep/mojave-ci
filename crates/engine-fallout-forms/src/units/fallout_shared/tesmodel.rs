@@ -351,7 +351,14 @@ pub fn tes_texture_list_load_from_buffer(
     name: u32,
 ) {
     let source = fn_004898f0(e, 1);
-    if source == 0 || !fn_004898a0(e, Ptr::new(source + 0x160)) {
+    if source == 0
+        || !e
+            .call(
+                0x0048_98a0,
+                &engine_core::args![Ptr::<()>::new(source + 0x160)],
+            )
+            .bool()
+    {
         return;
     }
     let setting = e.call(SETTING_VALUE, &args![LOAD_SETTING]).u32();

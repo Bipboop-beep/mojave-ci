@@ -111,16 +111,9 @@ const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
 const PICK_SET_FILTER: u32 = 0x004a_3f70;
 const PICK_RECORD_NORMAL: u32 = 0x004a_3970;
-const RAY_COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
-const RAY_COLLECTOR_DESTROY: u32 = 0x004a_3bc0;
 const TES_CELL_AT_POINT: u32 = 0x0045_19d0;
 const REFERENCE_FORM_TEST: u32 = 0x004a_1060;
-const DECAL_COLOR_WORD: u32 = 0x004a_4220;
-const DECAL_FIELD_BYTE_A: u32 = 0x004a_4100;
 const DECAL_FIELD_FLOAT_A: u32 = 0x004a_41c0;
-const DECAL_FIELD_BYTE_B: u32 = 0x004a_41e0;
-const DECAL_FIELD_BYTE_C: u32 = 0x004a_4180;
-const DECAL_FIELD_BYTE_D: u32 = 0x004a_4140;
 const DECAL_FIELD_FLOAT_B: u32 = 0x004a_40e0;
 const DECAL_FIELD_FLOAT_D: u32 = 0x0059_8040;
 
@@ -1023,7 +1016,11 @@ fn second_hit_decal(
     e.call(PICK_SET_START, &args![pick, point]);
     e.call(PICK_SET_END, &args![pick, ray_end]);
     let collector = f.at(0x700);
-    e.call(RAY_COLLECTOR_CONSTRUCT, &args![collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a70,
+        crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(collector))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3fb0,
@@ -1100,7 +1097,11 @@ fn second_hit_decal(
         }
         index += 1;
     }
-    e.call(RAY_COLLECTOR_DESTROY, &args![collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3bc0,
+        crate::cell_refs::operations::bgsdecalmanager_destruct_2(e, crate::word_as(collector))
+    );
 }
 
 /// The node's parent (`009611e0`).
@@ -1142,15 +1143,19 @@ fn put_second_decal(
     e.mem.set_u8(record + 0x70, random_byte);
     e.mem.set_u32(record + 0x28, found);
     e.mem.set_u32(record + 0x30, hit_sound);
-    let byte = e.call(DECAL_FIELD_BYTE_A, &args![entry]).u8();
+    let byte = typed_call!(crate::cell_refs::FAMILY, 0x004a_4100, crate::cell_refs::operations::test_offset(e, crate::word_as(entry)); registers entry).u8();
     e.mem.set_u8(record + 0x73, byte);
     let value = call_float(e, DECAL_FIELD_FLOAT_A, &args![entry]);
     e.mem.set_f32(record + 0x4c, value);
-    let byte = e.call(DECAL_FIELD_BYTE_B, &args![entry]).u8();
+    let byte = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_41e0,
+        crate::cell_refs::operations::query_offset_3(e, crate::word_as(entry)); registers entry)
+    .u8();
     e.mem.set_u8(record + 0x76, byte);
-    let byte = e.call(DECAL_FIELD_BYTE_C, &args![entry]).u8();
+    let byte = typed_call!(crate::cell_refs::FAMILY, 0x004a_4180, crate::cell_refs::operations::test_offset_3(e, crate::word_as(entry)); registers entry).u8();
     e.mem.set_u8(record + 0x74, byte);
-    let byte = e.call(DECAL_FIELD_BYTE_D, &args![entry]).u8();
+    let byte = typed_call!(crate::cell_refs::FAMILY, 0x004a_4140, crate::cell_refs::operations::test_offset_2(e, crate::word_as(entry)); registers entry).u8();
     e.mem.set_u8(record + 0x75, byte);
     let value = call_float(e, DECAL_FIELD_FLOAT_B, &args![entry]);
     e.mem.set_f32(record + 0x54, value);
@@ -1160,7 +1165,11 @@ fn put_second_decal(
     e.mem.set_f32(record + 0x5c, value);
     let divisor: f64 = e.global(COLOR_BYTE_DIVISOR);
     let colour = |e: &mut Engine, shift: u32| {
-        let word = e.call(DECAL_COLOR_WORD, &args![entry]).u32();
+        let word = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_4220,
+            crate::cell_refs::operations::bgs_save_form_buffer_get_form(e, crate::word_as(entry))
+        );
         x87_store32(x87_div(f64::from((word >> shift) & 0xff), divisor))
     };
     let red = colour(e, 16);

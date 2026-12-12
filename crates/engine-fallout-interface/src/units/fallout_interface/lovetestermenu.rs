@@ -2017,7 +2017,7 @@ pub fn love_tester_menu_init_machine(e: &mut Engine, this: Ptr) {
         love_tester_menu_load_button_and_text_images(e, Ptr::new(this));
         let instance = menu(e);
         love_tester_menu_refresh_page(e, Ptr::new(instance));
-        love_tester_menu_next_page(e);
+        e.call(0x0079_5c60, &[]);
     });
 }
 

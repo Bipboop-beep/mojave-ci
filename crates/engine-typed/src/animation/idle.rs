@@ -19,9 +19,6 @@ use engine_core::{args, typed_call, Engine};
 /// pointer helpers of the KF model and the vector of add-on objects, and the two-byte strings.
 const VTABLE_ANIM_IDLE: u32 = 0x0101_dcd8;
 /// `KFModel`'s `NiPointer` helpers (`0044afe0`, `0044b070`, `0044b030`).
-const KF_MODEL_POINTER_INIT: u32 = 0x0044_afe0;
-const KF_MODEL_POINTER_SET: u32 = 0x0044_b070;
-const KF_MODEL_POINTER_RELEASE: u32 = 0x0044_b030;
 /// `NiPointer`'s constructor from a pointer (`00633c90`, this family's) and set (`0066b0d0`,
 /// the scene family's).
 /// `BSFixedString`'s constructor, destructor and format (`004037b0`, `004037d0`, `00406f60`),
@@ -79,9 +76,14 @@ pub fn anim_idle_constructor(
     let a = this.addr();
     ref_object_construct(e, this.cast());
     e.mem.set_u32(a, VTABLE_ANIM_IDLE);
-    e.call(
-        KF_MODEL_POINTER_INIT,
-        &args![a + AnimIdle::spKFModel.off, 0u32],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_afe0,
+        crate::cell_refs::operations::modelloader_construct_14(
+            e,
+            crate::word_as(a + AnimIdle::spKFModel.off),
+            engine_core::Ptr::new(0)
+        )
     );
     typed_call!(
         FAMILY,
@@ -150,15 +152,25 @@ pub fn anim_idle_constructor(
                     &args![loader, text, a, 0u32, actor],
                 )
                 .u32();
-            e.call(
-                KF_MODEL_POINTER_SET,
-                &args![a + AnimIdle::spKFModel.off, kf],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_b070,
+                crate::cell_refs::operations::modelloader_initialize(
+                    e,
+                    crate::word_as(a + AnimIdle::spKFModel.off),
+                    crate::word_as(kf)
+                )
             );
         } else {
             let kf = e.call(MODEL_LOADER_LOAD_KF, &args![loader, text]).u32();
-            e.call(
-                KF_MODEL_POINTER_SET,
-                &args![a + AnimIdle::spKFModel.off, kf],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_b070,
+                crate::cell_refs::operations::modelloader_initialize(
+                    e,
+                    crate::word_as(a + AnimIdle::spKFModel.off),
+                    crate::word_as(kf)
+                )
             );
         }
         if pointer_get(e, a + AnimIdle::spKFModel.off) != 0 {
@@ -256,9 +268,13 @@ pub fn anim_idle_destruct(e: &mut Engine, this: Ptr<AnimIdle>) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, Ptr::new(a + AnimIdle::pSeq.off))
     );
-    e.call(
-        KF_MODEL_POINTER_RELEASE,
-        &args![a + AnimIdle::spKFModel.off],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_b030,
+        crate::cell_refs::operations::modelloader_destruct_8(
+            e,
+            crate::word_as(a + AnimIdle::spKFModel.off)
+        )
     );
     ref_object_drop(e, this.cast());
 }
@@ -464,9 +480,14 @@ pub fn idle_detach(e: &mut Engine, idle: Ptr<AnimIdle>) {
 pub fn anim_idle_loaded(e: &mut Engine, this: Ptr<AnimIdle>, kf_model: Ptr) {
     with_scope_guard(e, 0x1101, |e| {
         let a = this.addr();
-        e.call(
-            KF_MODEL_POINTER_SET,
-            &args![a + AnimIdle::spKFModel.off, kf_model],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_b070,
+            crate::cell_refs::operations::modelloader_initialize(
+                e,
+                crate::word_as(a + AnimIdle::spKFModel.off),
+                crate::word_as(kf_model)
+            )
         );
         if kf_model.is_null() {
             e.set(this, AnimIdle::eFlags, 0u32);

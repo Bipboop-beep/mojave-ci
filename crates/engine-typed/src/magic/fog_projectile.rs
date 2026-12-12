@@ -20,10 +20,8 @@ const TARGET_LIST: u32 = 0xc8;
 /// `00438170` (`thiscall`, one word: a C string): constructs a string at `this` from it, and
 /// `004381b0` (`thiscall`) destroys it.
 const STRING_CONSTRUCT: u32 = 0x0043_8170;
-const STRING_DESTROY: u32 = 0x0043_81b0;
 /// `"MagicAreaDisplay"` (`0107a898`).
 const MAGIC_AREA_DISPLAY: u32 = 0x0107_a898;
-const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 /// The setting at `011d15e0` whose float value scales the area.
 const AREA_SETTING: u32 = 0x011d_15e0;
 /// `BSTestObjects::CreateSphere` (`00c56680`; `cdecl`, four words).
@@ -162,7 +160,11 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
                 .call(STRING_CONSTRUCT, &args![first_name, MAGIC_AREA_DISPLAY])
                 .u32();
             let found = e.vcall(object, SLOT_9C, &args![name]).u32() != 0;
-            e.call(STRING_DESTROY, &args![first_name]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(first_name))
+            );
             found
         };
         if has_display {
@@ -178,7 +180,11 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
             crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(this))
         )
         .addr();
-        let area = e.call(EFFECT_ITEM_GET_AREA, &args![dominant]).i32();
+        let area = engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_4420,
+            crate::magic::operations::effect_item_get_area(e, crate::word_as(dominant))
+        );
         let area = f64::from(area);
         let value = engine_core::typed_call!(
             crate::game_update::FAMILY,
@@ -199,7 +205,11 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
             .call(STRING_CONSTRUCT, &args![second_name, MAGIC_AREA_DISPLAY])
             .u32();
         e.call(SET_NAME, &args![sphere, name]);
-        e.call(STRING_DESTROY, &args![second_name]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(second_name))
+        );
         engine_core::typed_call!(
             crate::animation::FAMILY,
             0x0044_0460,

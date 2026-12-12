@@ -224,9 +224,12 @@ pub fn fn_0082f3c0(
 ) -> u32 {
     let base = this.addr();
     e.with_stack(4, |e, guard| {
-        fn_0082f520(e, guard, base.wrapping_add(0x10c));
+        e.call(
+            0x0082_f520,
+            &engine_core::args![guard, base.wrapping_add(0x10c)],
+        );
         if !stream_ready(e, base) {
-            fn_0082f550(e, guard);
+            e.call(0x0082_f550, &engine_core::args![guard]);
             return 1;
         }
         let position = e.mem.u32(base.wrapping_add(0x130));
@@ -258,7 +261,7 @@ pub fn fn_0082f3c0(
             .wrapping_add(u32::from(carry));
         e.mem.set_u32(base.wrapping_add(0x130), low);
         e.mem.set_u32(base.wrapping_add(0x134), high);
-        fn_0082f550(e, guard);
+        e.call(0x0082_f550, &engine_core::args![guard]);
         0
     })
 }

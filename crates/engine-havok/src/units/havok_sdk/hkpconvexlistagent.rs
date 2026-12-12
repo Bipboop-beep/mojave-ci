@@ -1229,13 +1229,9 @@ pub fn hkp_symmetric_agent_linear_cast_convex_list_get_penetrations(
         e.mem.set_u32(wrapper + 8, collector);
         e.mem.set_u8(wrapper + 4, 0);
         e.mem.set_u32(wrapper, WRAPPED_PENETRATION_VTABLE);
-        hkp_convex_list_agent_get_penetrations(
-            e,
-            _unused_this,
-            second,
-            first,
-            third,
-            Ptr::new(wrapper),
+        e.call(
+            0x00d3_3c80,
+            &engine_core::args![_unused_this, second, first, third, Ptr::<()>::new(wrapper)],
         );
     });
 }
@@ -1259,13 +1255,9 @@ pub fn hkp_symmetric_agent_linear_cast_convex_list_get_closest_points(
         e.mem.set_u32(wrapper + 8, collector);
         e.mem.set_u32(wrapper + 4, far);
         e.mem.set_u32(wrapper, WRAPPED_CLOSEST_VTABLE);
-        hkp_convex_list_agent_get_closest_points(
-            e,
-            _unused_this,
-            second,
-            first,
-            third,
-            Ptr::new(wrapper),
+        e.call(
+            0x00d3_3b70,
+            &engine_core::args![_unused_this, second, first, third, Ptr::<()>::new(wrapper)],
         );
     });
 }
@@ -1287,14 +1279,16 @@ pub fn hkp_symmetric_agent_convex_list_linear_cast(
     e.with_stack(0xd8, |e, frame| {
         let frame = frame.addr();
         let start = build_cast_collectors(e, frame, input.addr(), cast_collector, start_collector);
-        hkp_convex_list_agent_linear_cast(
-            e,
-            this.addr(),
-            second,
-            first,
-            Ptr::new(frame + 0x68),
-            frame + 8,
-            start,
+        e.call(
+            0x00d3_3da0,
+            &engine_core::args![
+                this.addr(),
+                second,
+                first,
+                Ptr::<()>::new(frame + 0x68),
+                frame + 8,
+                start
+            ],
         );
     });
 }

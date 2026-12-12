@@ -31,8 +31,6 @@ const EDITOR_ID: u32 = 0x0103_2da4;
 const JG_SEAM: u32 = 0x0058_d7bc;
 /// `TESFile`'s form type (`00472660`), chunk (`004726b0`), sized data (`00472890`) and next
 /// chunk (`004726f0`).
-const GET_TES_FORM: u32 = 0x0047_2660;
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `00401680` (`ECX` = file): whether the file's data needs its byte order swapped.
@@ -168,7 +166,13 @@ pub fn save(e: &mut Engine, this: Ptr) {
 /// otherwise the form loaded, flag 8 cleared, the `DATA` chunk reading the 0x22 default object ids
 /// (each word byte-swapped when the file needs it), flag 8 cleared again and true.
 pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if e.call(GET_TES_FORM, &args![file]).u32() & 0xff != 0x64 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) & 0xff
+        != 0x64
+    {
         return false;
     }
     let base = this.addr();
@@ -183,7 +187,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         tesform::set_flag_8(e, this.addr(), false)
     );
     loop {
-        let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }

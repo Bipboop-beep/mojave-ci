@@ -352,7 +352,6 @@ const RUN_ON_REFERENCE: u32 = 0x18;
 const PARAMS: u32 = 0xc;
 const ITEM_SIZE: u32 = 0x1c;
 /// `TESFile::GetTESChunk` (`004726b0`) and the `CTDA` chunk tag.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const CHUNK_CTDA: u32 = 0x4144_5443;
 /// The list append (`00905820`, `ECX` = head node, one stack word: the address of the item
 /// pointer).
@@ -386,7 +385,12 @@ pub fn condition_load(e: &mut Engine, this: Ptr, file: Ptr) {
     if file.is_null() {
         return;
     }
-    if e.call(GET_TES_CHUNK, &args![file]).u32() != CHUNK_CTDA {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) != CHUNK_CTDA
+    {
         return;
     }
     let memory = typed_call!(
@@ -991,7 +995,13 @@ pub fn condition_item_save(e: &mut Engine, this: Ptr) {
 /// round. Then, with or without a file, flag bit 1 becomes `eObject` 1 and flag bit 3
 /// `eObject` 2 (`00600ab0`), each bit cleared.
 pub fn condition_item_load(e: &mut Engine, this: Ptr, file: Ptr) {
-    if !file.is_null() && e.call(0x0047_26b0, &args![file]).u32() == CHUNK_CTDA {
+    if !file.is_null()
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        ) == CHUNK_CTDA
+    {
         e.call(0x0047_2890, &args![file, this, ITEM_SIZE]);
         if typed_call!(
             crate::forms::FAMILY,

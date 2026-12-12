@@ -176,7 +176,11 @@ pub fn card_destruct(e: &mut Engine, this: Ptr) {
         0x0040_2c40,
         crate::dispatch::forward::forward_texture_destruct(e, crate::word_as(base + 0x5c))
     );
-    e.call(0x0048_a490, &args![base + 0x3c]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a490,
+        crate::forms::operations::tes_model_texture_swap_destruct(e, crate::word_as(base + 0x3c))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,

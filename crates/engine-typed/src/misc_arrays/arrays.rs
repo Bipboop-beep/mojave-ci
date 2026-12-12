@@ -63,7 +63,6 @@ const IO_MANAGER_CLOSE: u32 = 0x00c3_e340;
 /// The object at `011c3b3c` and its call `00449030`.
 const SOUND_SYSTEM: u32 = 0x011c_3b3c;
 const AUDIO_SYSTEM_UPDATE: u32 = 0x00b0_1130;
-const LOADING_MENU_STEP: u32 = 0x0078_d050;
 const INTERFACE_UPDATE: u32 = 0x0070_ad30;
 
 // Typed from 0086a020
@@ -471,7 +470,11 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
         crate::game_update::readers::audio(e)
     );
     e.vcall(audio, 8, &args![]);
-    e.call(LOADING_MENU_STEP, &args![]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0078_d050,
+        crate::interface::operations::loadingmenu_initialize_globals(e)
+    );
     e.call(INTERFACE_UPDATE, &args![]);
     let tasklets = typed_call!(
         crate::archives::FAMILY,

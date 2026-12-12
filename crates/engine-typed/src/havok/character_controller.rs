@@ -347,7 +347,6 @@ pub fn bhk_character_proxy_check_support(e: &mut Engine, this: Ptr, first: u32, 
 
 /// `hkpCharacterProxy::integrateWithCollectors` (`00cafbd0`), the point collector's
 /// `handleCollisions` (`00cd32b0`) and destructor (`00cd3490`).
-const INTEGRATE_WITH_COLLECTORS: u32 = 0x00ca_fbd0;
 
 // Typed from 00c6cf30
 pub fn bhk_character_proxy_integrate(e: &mut Engine, this: Ptr, step_info: u32) {
@@ -363,10 +362,7 @@ pub fn bhk_character_proxy_integrate(e: &mut Engine, this: Ptr, step_info: u32) 
             e.with_stack(0x3dc, |e, collector| {
                 typed_call!(crate::havok::FAMILY, 0x00cd_3410, crate::havok::character_point_collector::bhk_character_point_collector_ctor(e, crate::word_as(collector), crate::word_as(owner)));
                 let world = e.vcall(this.addr(), 0x94, &args![]).u32();
-                e.call(
-                    INTEGRATE_WITH_COLLECTORS,
-                    &args![proxy, step_info, world.wrapping_add(0x10), collector, owner],
-                );
+                typed_call!(crate::havok::FAMILY, 0x00ca_fbd0, crate::havok::operations::hkp_character_proxy_integrate_with_collectors(e, crate::word_as(proxy), crate::word_as(step_info), crate::word_as(world.wrapping_add(0x10)), crate::word_as(collector), crate::word_as(owner)));
                 typed_call!(crate::havok::FAMILY, 0x00cd_32b0, crate::havok::character_point_collector::bhk_character_point_collector_handle_collisions(e, crate::word_as(owner)));
                 typed_call!(crate::havok::FAMILY, 0x00cd_3490, crate::havok::character_point_collector::bhk_character_point_collector_dtor(e, crate::word_as(collector)));
             });

@@ -41,7 +41,6 @@ const EXTENT_BASE: u32 = 0x0101_e704;
 /// Rigid-body cinfo (`bhkRigidBodyCinfo`, 0xE0 bytes in the Xbox PDB): constructor, destructor,
 /// and the setters `Create` calls.
 const CINFO_CONSTRUCT: u32 = 0x00c8_f510;
-const CINFO_DESTRUCT: u32 = 0x0056_d730;
 const CINFO_SET_FIRST_FLOAT: u32 = 0x0050_7610;
 const CINFO_SET_SECOND_FLOAT: u32 = 0x0050_76c0;
 /// The word `Create` passes as the second argument of `SetAVObject`.
@@ -62,7 +61,6 @@ const LIST_SET_AT: u32 = 0x0062_28e0;
 /// `00621480`: what the owner lookup returns for the first body's +0x94 value.
 const OWNER_LOOKUP: u32 = 0x0062_1480;
 /// `bhkBvTreeShape::FindShapeCollection` target.
-const FIND_SHAPE_COLLECTION: u32 = 0x0057_7190;
 
 // Typed from 00621d90
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
@@ -361,7 +359,11 @@ pub fn cell_mopp_create(
                 crate::dispatch::refs::release_held(e, crate::word_as(shape_pointer))
             );
         }
-        e.call(CINFO_DESTRUCT, &args![cinfo]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_d730,
+            crate::cell_refs::operations::tesobjectrefr_invoke(e, crate::word_as(cinfo))
+        );
     });
     true
 }
@@ -429,7 +431,11 @@ pub fn bv_tree_shape_get_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 
 // Typed from 006223d0
 pub fn bv_tree_shape_find_shape_collection(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(FIND_SHAPE_COLLECTION, &args![this]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_7190,
+        crate::cell_refs::operations::tesobjectrefr_query_in_order(e, crate::word_as(this))
+    )
 }
 
 // Typed from 006223f0

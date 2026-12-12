@@ -363,12 +363,9 @@ const GET_DISMEMBERED: u32 = 0x0057_3090;
 /// `index` (`RET 4`).
 /// The table of limb node names (`0x01196d6c`, one word per part).
 const LIMB_NAMES: u32 = 0x0119_6d6c;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 /// `004ad050` / `004ad240` (unnamed, `bipedanim`): `thiscall`, one float (`RET 4`);
 /// construct and set the cloning-process local. `004ad270` destroys it
 /// (`NiCloningProcess::~NiCloningProcess`, engine map).
-const CLONING_CONSTRUCT: u32 = 0x004a_d050;
-const CLONING_DESTRUCT: u32 = 0x004a_d270;
 /// `NiObject::Clone` (`00a5d2c0`, Xbox PDB): `thiscall`, one word (`RET 4`).
 const CLONE: u32 = 0x00a5_d2c0;
 const ATTACH_TO_SKELETON: u32 = 0x004a_de40;
@@ -396,8 +393,6 @@ const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
-const COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
-const COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
 /// `GetAVObjectForCollidable` (`004b5820`, Xbox PDB): `cdecl`, one word.
 const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
 const HINGE_CREATE_DATA: u32 = 0x00cb_dcb0;
@@ -422,10 +417,7 @@ const DEBUG_LINE: u32 = 0x004b_3890;
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
 const TES: u32 = 0x011d_ea10;
 /// `004b59f0` / `004b5a80` (unnamed, `globalfunc`): `cdecl`, one word each.
-const COLLIDABLE_OBJECT: u32 = 0x004b_59f0;
-const OBJECT_BODY: u32 = 0x004b_5a80;
 /// `00517630` (unnamed): `thiscall`; the body's motion type.
-const MOTION_TYPE: u32 = 0x0051_7630;
 /// `00cbe240` (unnamed, `hkphingeconstraintdata`): `thiscall`, four words (`RET 0x10`).
 const HINGE_SET_FRAMES: u32 = 0x00cb_e240;
 /// `004b5120` (unnamed, `globalfunc`): the base constructor (`ECX` only).
@@ -1022,7 +1014,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
             0
         };
         if name_constructed {
-            e.call(FIXED_STRING_DESTRUCT, &args![at(0x50)]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(at(0x50))));
         }
         let scale = x87_store32(f64::from(typed_call!(super::FAMILY, 0x008d_01e0, super::run_008cfbc0::speed(e, crate::word_as(limb)))));
         if limb == 0 {
@@ -1030,7 +1022,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
             return CutEnd::Done;
         }
         let cloning = at(0x80);
-        e.call(CLONING_CONSTRUCT, &args![cloning, 1.0f32.to_bits()]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004a_d050, crate::cell_refs::operations::bipedanim_query_argument(e, crate::word_as(cloning), crate::word_as(1.0f32.to_bits())));
         typed_call!(crate::cell_refs::FAMILY, 0x004a_d240, crate::cell_refs::methods::bipedanim_initialize_m_f_scale_z(e, crate::word_as(cloning), crate::word_as(1.0f32.to_bits())));
         let clone = e.call(CLONE, &args![limb, cloning]).u32();
         let part = e.mem.u32(impact + 0x24);
@@ -1159,7 +1151,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
                 e.call(HOLDER_SET_SECOND, &args![PROJECTILE_HOLDER, 0u32]);
             }
         }
-        e.call(CLONING_DESTRUCT, &args![cloning]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004a_d270, crate::cell_refs::operations::ni_cloning_process_destructor(e, crate::word_as(cloning)));
         CutEnd::Done
     })
 }
@@ -1224,7 +1216,11 @@ fn hinge_and_test(
     .addr();
     e.call(RAY_SET_END, &args![ray, end]);
     let collector = at(0x620);
-    e.call(COLLECTOR_CONSTRUCT, &args![collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a70,
+        crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(collector))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3fb0,
@@ -1272,7 +1268,11 @@ fn hinge_and_test(
             hit_object = e.call(AV_OBJECT_FOR_COLLIDABLE, &args![collidable]).u32();
         }
     }
-    e.call(COLLECTOR_DESTRUCT, &args![collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3bc0,
+        crate::cell_refs::operations::bgsdecalmanager_destruct_2(e, crate::word_as(collector))
+    );
     if hit_object == 0 {
         return false;
     }
@@ -1469,7 +1469,11 @@ fn hinge_and_test(
     e.call(RAY_SET_START, &args![ray, position]);
     e.call(RAY_SET_END, &args![ray, end]);
     let collector = at(0xc00);
-    e.call(COLLECTOR_CONSTRUCT, &args![collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a70,
+        crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(collector))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3fb0,
@@ -1591,8 +1595,16 @@ fn hinge_and_test(
         let collidable = e.mem.u32(copy + 0x50);
         let av_object = e.call(AV_OBJECT_FOR_COLLIDABLE, &args![collidable]).u32();
         let collidable = e.mem.u32(copy + 0x50);
-        let object = e.call(COLLIDABLE_OBJECT, &args![collidable]).u32();
-        let body = e.call(OBJECT_BODY, &args![object]).u32();
+        let object = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_59f0,
+            crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(collidable))
+        );
+        let body = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5a80,
+            crate::forms::operations::globalfunc_query_3(e, crate::word_as(object))
+        );
         let reference = typed_call!(
             crate::scene::FAMILY,
             0x0056_f930,
@@ -1619,8 +1631,16 @@ fn hinge_and_test(
         };
         let mut sticks = false;
         if body != 0 && matches!(layer, 1 | 2 | 9 | 0x11 | 0xd | 0x14) {
-            sticks = e.call(MOTION_TYPE, &args![body]).u32() == 5
-                || e.call(MOTION_TYPE, &args![body]).u32() == 4;
+            sticks = typed_call!(
+                crate::forms::FAMILY,
+                0x0051_7630,
+                crate::forms::operations::query_object_proxy(e, crate::word_as(body))
+            ) == 5
+                || typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_7630,
+                    crate::forms::operations::query_object_proxy(e, crate::word_as(body))
+                ) == 4;
         }
         if sticks {
             stuck = true;
@@ -1629,7 +1649,11 @@ fn hinge_and_test(
         }
         index = index.wrapping_add(1);
     }
-    e.call(COLLECTOR_DESTRUCT, &args![collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3bc0,
+        crate::cell_refs::operations::bgsdecalmanager_destruct_2(e, crate::word_as(collector))
+    );
     typed_call!(
         super::FAMILY,
         0x009b_a610,

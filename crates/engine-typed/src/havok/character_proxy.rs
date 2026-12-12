@@ -24,7 +24,6 @@ use super::FAMILY;
 const COPY_INFO_TO_PROXY: u32 = 0x00ca_c9a0;
 /// `hkpCharacterProxy` base constructor (`00cada70`, takes the cinfo) and destructor
 /// (`00cadb00`).
-const HKP_CHARACTER_PROXY_CONSTRUCT: u32 = 0x00ca_da70;
 const HKP_CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_db00;
 /// `hkpEntity` / `hkpPhantom` listener removal (`00c9c670`, `00d07c10`): the listener
 /// is the single stack argument.
@@ -133,7 +132,15 @@ pub fn ahkp_character_proxy_construct(
     this: Ptr<AhkpCharacterProxy>,
     cinfo: Ptr,
 ) -> Ptr<AhkpCharacterProxy> {
-    e.call(HKP_CHARACTER_PROXY_CONSTRUCT, &args![this, cinfo]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_da70,
+        crate::havok::operations::hkpcharacterproxy_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(cinfo)
+        )
+    );
     let zero = e.global::<f32>(ZERO);
     let one = e.global::<f32>(ONE);
     e.set(this, AhkpCharacterProxy::vtable, PROXY_VTABLE);

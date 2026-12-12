@@ -1891,7 +1891,9 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
         return found;
     }
     let adapter_index = fn_004dc210(e) as u32;
-    let adapter = fn_004dcdb0(e, adapter_index);
+    let adapter = e
+        .call(0x004d_cdb0, &engine_core::args![adapter_index])
+        .u32();
     if adapter == 0 {
         e.call(0x004d_c330, &engine_core::args![MESSAGE_BAD_ADAPTER]);
         return found;
@@ -1899,7 +1901,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     let adapter = Ptr::new(adapter);
     found = e.call(FULL_SCREEN_MODE, &[]).u8();
     if found == 0 {
-        found = fn_004dcd30(e, adapter, 1);
+        found = e.call(0x004d_cd30, &engine_core::args![adapter, 1u32]).u8();
         if found == 0 {
             e.call(0x004d_c330, &engine_core::args![MESSAGE_NO_WINDOWED]);
         }

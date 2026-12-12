@@ -163,14 +163,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if !e.call(0x00a3_6fd0, &args![this, other]).bool() {
         return false;
     }
-    !e.call(
+    !engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         0x0043_9090,
-        &args![
-            this.addr().wrapping_add(POINT_VALUE),
-            other.addr().wrapping_add(POINT_VALUE)
-        ],
+        crate::cell_refs::operations::multi_bound_marker_data_differs(
+            e,
+            crate::word_as(this.addr().wrapping_add(POINT_VALUE)),
+            crate::word_as(other.addr().wrapping_add(POINT_VALUE))
+        )
     )
-    .bool()
 }
 
 // Typed from 00a55ef0

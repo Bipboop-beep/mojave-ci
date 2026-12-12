@@ -72,7 +72,6 @@ const SETTING_OF_8D3290: u32 = 0x011c_d0fc;
 const CALC_HAND_TO_HAND_DAMAGE: u32 = 0x0064_6310;
 /// `SpectatorPackage::SpectatorPackage`.
 const SPECTATOR_PACKAGE_CONSTRUCT: u32 = 0x009f_72f0;
-const NAME_DESTRUCT: u32 = 0x0043_81b0;
 /// The three animation globals the update makes its objects from.
 const ANIMATION_WORDS: [u32; 3] = [0x011c_6240, 0x011c_6244, 0x011c_6248];
 
@@ -1395,7 +1394,11 @@ pub fn update(e: &mut Engine, this: Ptr, delta: f32) {
                     }
                 }
             }
-            e.call(NAME_DESTRUCT, &args![name]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+            );
         });
     }
 }

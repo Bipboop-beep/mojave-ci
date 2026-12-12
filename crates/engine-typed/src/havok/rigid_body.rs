@@ -37,14 +37,12 @@ const ENTITY_FIRE_SHAPE_SET: u32 = 0x00cf_fcf0;
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
 const SHAPE_KEY_LEVEL_LIMIT: u32 = 0x00d2_1960;
-const STREAM_WRITE_TEXT: u32 = 0x00cc_01c0;
 /// The error reporter object the constructor reports through (a pointer at `01268360`).
 const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The assertion text and the file name the constructor reports with line 0x149.
 const ASSERT_MESSAGE: u32 = 0x010c_78d0;
 const ASSERT_FILE: u32 = 0x010c_78b0;
 /// `hkStringPtr::operator=` (`00cb0c10`, `this`, `(string)`).
-const STRING_ASSIGN: u32 = 0x00cb_0c10;
 /// The constant address `getAabb` (shape slot 0x1C) takes as its first argument.
 const SHAPE_TRANSFORM: u32 = 0x0126_8370;
 /// Floats and doubles of the exe's data read below.
@@ -902,7 +900,15 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
                             0x200u32
                         )
                     );
-                    e.call(STREAM_WRITE_TEXT, &args![stream, ASSERT_MESSAGE]);
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00cc_01c0,
+                        crate::havok::operations::hkostream_query_offset(
+                            e,
+                            crate::word_as(stream),
+                            crate::word_as(ASSERT_MESSAGE)
+                        )
+                    );
                     let reporter = e.mem.u32(ERROR_REPORTER);
                     e.vcall(
                         reporter,
@@ -1010,7 +1016,15 @@ pub fn rigid_body_clone(e: &mut Engine, this: Ptr) -> Ptr {
         rigid_body_copy_properties(e, Ptr::new(new), this)
     );
     let name = e.mem.u32(t.wrapping_add(0x74)) & 0xffff_fffe;
-    e.call(STRING_ASSIGN, &args![new.wrapping_add(0x74), name]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c10,
+        crate::havok::operations::hk_string_ptr_operator_assign(
+            e,
+            crate::word_as(new.wrapping_add(0x74)),
+            crate::word_as(name)
+        )
+    );
     let word = e.mem.u32(t.wrapping_add(0xc));
     e.mem.set_u32(new.wrapping_add(0xc), word);
     let property = e.mem.u32(t.wrapping_add(0xa0));

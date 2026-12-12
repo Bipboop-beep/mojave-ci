@@ -53,7 +53,6 @@ const TRAIT_STRING: i32 = 0xfc4;
 
 /// The calls no family types (the strings, the inventory changes, the models, the menu buttons).
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const STRING_APPEND: u32 = 0x0040_4820;
 const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const CHECK_MENU_BUTTON: u32 = 0x0071_7a40;
@@ -65,15 +64,12 @@ const HOTKEY_ENTRY: u32 = 0x004b_f4b0;
 const HOTKEY_ENTRIES: u32 = 0x004b_f660;
 const REMOVE_HOTKEY_ITEM: u32 = 0x004b_f330;
 const SET_HOTKEY_ITEM: u32 = 0x004b_f800;
-const ITEM_FULL_NAME: u32 = 0x004b_e2d0;
 const ITEM_GET_WORN: u32 = 0x004b_ddd0;
 const GET_EQUIP_TYPE_ICON_FILENAME: u32 = 0x0047_9540;
 const GET_BIPED_MODEL: u32 = 0x0048_1090;
 const MODEL_LOAD_FILE: u32 = 0x0044_7080;
-const FORM_IS_USABLE: u32 = 0x004c_0bf0;
 const QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
 const QUEUE_UNEQUIP_OBJECT: u32 = 0x0088_c790;
-const UPDATE_PLAYER_3D: u32 = 0x0095_0030;
 const MESSAGE_SETTING: u32 = 0x011d_2af0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
@@ -315,7 +311,15 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                     let icon = e
                         .call(GET_EQUIP_TYPE_ICON_FILENAME, &args![equip_type])
                         .u32();
-                    e.call(STRING_APPEND, &args![text, icon]);
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_4820,
+                        crate::magic::operations::bs_string_append(
+                            e,
+                            crate::word_as(text),
+                            crate::word_as(icon)
+                        )
+                    );
                     let path = e.mem.u32(text);
                     let icon_trait = e.call(TEXT_TO_TRAIT, &args![HOTKEY_ICON_NAME]).i32();
                     set_string(e, tile, icon_trait, path);
@@ -324,13 +328,27 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                     let count = e.mem.u32(entry.wrapping_add(4)) as i32;
                     if count > 1 {
                         let count = e.mem.u32(entry.wrapping_add(4));
-                        let name = e.call(ITEM_FULL_NAME, &args![entry]).u32();
+                        let name = typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_e2d0,
+                            crate::forms::operations::item_change_get_full_name(
+                                e,
+                                crate::word_as(entry)
+                            )
+                        );
                         e.call(
                             STRING_FORMAT,
                             &args![text, NAME_AND_COUNT_FORMAT, name, count],
                         );
                     } else {
-                        let name = e.call(ITEM_FULL_NAME, &args![entry]).u32();
+                        let name = typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_e2d0,
+                            crate::forms::operations::item_change_get_full_name(
+                                e,
+                                crate::word_as(entry)
+                            )
+                        );
                         typed_call!(
                             crate::extra_data::FAMILY,
                             0x0043_8390,
@@ -584,7 +602,11 @@ pub fn fn_00701e80(e: &mut Engine, this: Ptr) {
         let form = e.mem.u32(entry.wrapping_add(8));
         if u32::from(e.mem.u8(form.wrapping_add(4))) == 0x28 {
             let form = e.mem.u32(entry.wrapping_add(8));
-            if e.call(FORM_IS_USABLE, &args![form]).bool() {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x004c_0bf0,
+                crate::forms::operations::inventorychanges_test_in_order(e, crate::word_as(form))
+            ) {
                 counted = true;
             }
         }
@@ -645,7 +667,11 @@ pub fn fn_00701e80(e: &mut Engine, this: Ptr) {
         queue,
         &args![player, object, count, extra, 0u32, 0u32, 1u32],
     );
-    e.call(UPDATE_PLAYER_3D, &args![player]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0095_0030,
+        crate::ai::operations::player_character_update_player_3d(e, crate::word_as(player))
+    );
     let acquire = e.mem.u32(player.wrapping_add(0x68));
     e.vcall(acquire, 0x580, &args![1u32, 0u32, 0u32]);
     let player: u32 = e.global(PLAYER);

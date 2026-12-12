@@ -750,7 +750,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
         };
         let hit = first_hit(e, caster);
         let collidable = e.mem.u32(hit + 0x48);
-        let body_object = e.call(0x004b_59f0, &args![collidable]).u32();
+        let body_object = typed_call!(crate::forms::FAMILY, 0x004b_59f0, crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(collidable)));
         let hit_actor = if hit_ref != 0 && e.vcall(hit_ref, 0x100, &[]).bool() {
             hit_ref
         } else {
@@ -836,7 +836,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
         }
         let damage = f32::from_bits(x87_quiet_bits(damage));
         if body_object != 0 {
-            let body_ref = e.call(0x004b_5a80, &args![body_object]).u32();
+            let body_ref = typed_call!(crate::forms::FAMILY, 0x004b_5a80, crate::forms::operations::globalfunc_query_3(e, crate::word_as(body_object)));
             let mut humanoid_effect = true;
             same_word(e, point_a);
             same_word(e, point_b);
@@ -1082,9 +1082,9 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 copy_point(e, decal_direction, normal);
                 normalize(e, decal_direction);
                 copy_point(e, decal_origin, contact);
-                let high = stored(e.call(0x004a_40c0, &args![impact]).f64());
-                let low = stored(e.call(0x004a_40a0, &args![impact]).f64());
-                let size = stored(e.call(0x0047_6b70, &args![low, high]).f64());
+                let high = stored(typed_call!(crate::cell_refs::FAMILY, 0x004a_40c0, crate::cell_refs::operations::query_offset_2(e, crate::word_as(impact)); registers impact).f64());
+                let low = stored(typed_call!(crate::cell_refs::FAMILY, 0x004a_40a0, crate::cell_refs::operations::query_offset(e, crate::word_as(impact)); registers impact).f64());
+                let size = stored(typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, crate::word_as(low), crate::word_as(high)); registers low, high).f64());
                 let decal = e.call(0x0062_2a70, &args![size, 1u32]).u32();
                 e.call(0x0062_33c0, &args![decal, 0u32]);
                 typed_call!(
@@ -1136,9 +1136,9 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     );
                     let count = collected(e, collector);
                     let count = if count & 0x8000_0000 == 0 { count } else { 0 };
-                    let random_angle = stored(e.call(0x004a_4240, &[]).f64());
+                    let random_angle = stored(typed_call!(crate::cell_refs::FAMILY, 0x004a_4240, crate::cell_refs::operations::query_elapsed_time_owner(e); registers ).f64());
                     let range_end = f32::from_bits(quiet_at(e, DECAL_VARIANT_RANGE));
-                    let drawn = stored(e.call(0x0047_6b70, &args![0.0f32, range_end]).f64());
+                    let drawn = stored(typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, 0.0f32, crate::word_as(range_end)); registers 0.0f32, range_end).f64());
                     let drawn = super::decal_random_floor(e, drawn);
                     let whole =
                         typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, drawn));
@@ -1237,26 +1237,26 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         e.mem.set_u32(decal_info + 0x30, effect);
                         e.mem.set_u32(decal_info + 0x44, random_angle.to_bits());
                         e.mem.set_u8(decal_info + 0x70, variant);
-                        let byte = e.call(0x004a_4140, &args![impact]).u8();
+                        let byte = typed_call!(crate::cell_refs::FAMILY, 0x004a_4140, crate::cell_refs::operations::test_offset_2(e, crate::word_as(impact)); registers impact).u8();
                         e.mem.set_u8(decal_info + 0x75, byte);
-                        let byte = e.call(0x004a_4180, &args![impact]).u8();
+                        let byte = typed_call!(crate::cell_refs::FAMILY, 0x004a_4180, crate::cell_refs::operations::test_offset_3(e, crate::word_as(impact)); registers impact).u8();
                         e.mem.set_u8(decal_info + 0x74, byte);
-                        let byte = e.call(0x004a_4100, &args![impact]).u8();
+                        let byte = typed_call!(crate::cell_refs::FAMILY, 0x004a_4100, crate::cell_refs::operations::test_offset(e, crate::word_as(impact)); registers impact).u8();
                         e.mem.set_u8(decal_info + 0x73, byte);
-                        let value = e.call(0x004a_41c0, &args![impact]).f64();
+                        let value = typed_call!(crate::cell_refs::FAMILY, 0x004a_41c0, crate::cell_refs::operations::virtual_actor_path_handler_query_offset(e, crate::word_as(impact)); registers impact).f64();
                         e.mem.set_u32(decal_info + 0x4c, x87_store32(value));
-                        let byte = e.call(0x004a_41e0, &args![impact]).u8();
+                        let byte = typed_call!(crate::cell_refs::FAMILY, 0x004a_41e0, crate::cell_refs::operations::query_offset_3(e, crate::word_as(impact)); registers impact).u8();
                         e.mem.set_u8(decal_info + 0x76, byte);
-                        let value = e.call(0x004a_40e0, &args![impact]).f64();
+                        let value = typed_call!(crate::cell_refs::FAMILY, 0x004a_40e0, crate::cell_refs::operations::tes_actor_base_data_query_offset(e, crate::word_as(impact)); registers impact).f64();
                         e.mem.set_u32(decal_info + 0x54, x87_store32(value));
                         let value = f64::from(super::decal_float_at_38(e, impact));
                         e.mem.set_u32(decal_info + 0x58, x87_store32(value));
                         let divisor = double_at(e, COLOR_CHANNEL_MAX);
-                        let packed = e.call(0x004a_4220, &args![impact]).u32();
+                        let packed = typed_call!(crate::cell_refs::FAMILY, 0x004a_4220, crate::cell_refs::operations::bgs_save_form_buffer_get_form(e, crate::word_as(impact)));
                         let red = stored(x87_div(f64::from((packed >> 16) & 0xff), divisor));
-                        let packed = e.call(0x004a_4220, &args![impact]).u32();
+                        let packed = typed_call!(crate::cell_refs::FAMILY, 0x004a_4220, crate::cell_refs::operations::bgs_save_form_buffer_get_form(e, crate::word_as(impact)));
                         let green = stored(x87_div(f64::from((packed >> 8) & 0xff), divisor));
-                        let packed = e.call(0x004a_4220, &args![impact]).u32();
+                        let packed = typed_call!(crate::cell_refs::FAMILY, 0x004a_4220, crate::cell_refs::operations::bgs_save_form_buffer_get_form(e, crate::word_as(impact)));
                         let blue = stored(x87_div(f64::from(packed & 0xff), divisor));
                         let tint = typed_call!(
                             leaf::FAMILY,
@@ -1383,7 +1383,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     )) == 0x28;
                 }
                 if applies {
-                    if e.call(0x0051_7670, &args![body_object]).i32() < 4 {
+                    if engine_core::abi::RetVal::into_ret(typed_call!(crate::forms::FAMILY, 0x0051_7670, crate::forms::operations::query_plus_e0(e, crate::word_as(body_object)))).i32() < 4 {
                         let attacker = e.vcall(actor, 0x168, &[]).u32();
                         e.vcall(hit_ref, 0x164, &args![attacker]);
                     }
@@ -1416,11 +1416,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             // No physics body: an actor that was hit takes the damage directly.
             let hit = first_hit(e, caster);
             let collidable = e.mem.u32(hit + 0x48);
-            let owner_body = e.call(0x004b_5950, &args![collidable]).u32();
+            let owner_body = typed_call!(crate::forms::FAMILY, 0x004b_5950, crate::forms::operations::globalfunc_query_limit(e, crate::word_as(collidable)));
             let other = if owner_body == 0 {
                 0
             } else {
-                e.call(0x004b_5a80, &args![owner_body]).u32()
+                typed_call!(crate::forms::FAMILY, 0x004b_5a80, crate::forms::operations::globalfunc_query_3(e, crate::word_as(owner_body)))
             };
             if hit_actor != 0
                 && !e.vcall(hit_ref, 0x22c, &args![0u32]).bool()

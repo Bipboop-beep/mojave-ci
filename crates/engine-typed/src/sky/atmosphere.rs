@@ -17,11 +17,8 @@ const ATMOSPHERE_VTABLE: u32 = 0x0104_eb68;
 const SKY_QUAD_FLAG: u32 = 0x011f_941e;
 /// `00b899a0` (`cdecl`: the address of the `NiPointer` that receives the sky quad).
 const MAKE_SKY_QUAD: u32 = 0x00b8_99a0;
-const STREAM_DESTRUCT: u32 = 0x0043_d090;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
 const STREAM_SIZE: u32 = 0x5d4;
-const MODEL_CONSTRUCT: u32 = 0x0043_aaf0;
-const MODEL_DESTRUCT: u32 = 0x0043_ab70;
 const MODEL_SIZE: u32 = 0x1c;
 const NODE_RTTI: u32 = 0x011f_4a40;
 /// `"Meshes\\Sky\\Atmosphere.nif"`, `"Cannot load the atmosphere model."` and the message
@@ -202,10 +199,7 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         .u8();
     if loaded != 0 {
         let model = e.mem.alloc(MODEL_SIZE);
-        e.call(
-            MODEL_CONSTRUCT,
-            &args![model, ATMOSPHERE_PATH, stream, 0u32, 0u32],
-        );
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_aaf0, crate::cell_refs::operations::model_model(e, crate::word_as(model), crate::word_as(ATMOSPHERE_PATH), crate::word_as(stream), 0u8, 0u8); words model, ATMOSPHERE_PATH, stream, 0u32, 0u32);
         typed_call!(
             crate::dispatch::FAMILY,
             0x0043_b230,
@@ -235,9 +229,17 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         }
         if found == 0 {
             e.call(PRINT_MESSAGE, &args![CANNOT_LOAD_MESSAGE]);
-            e.call(MODEL_DESTRUCT, &args![model]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_ab70,
+                crate::cell_refs::operations::model_destructor(e, crate::word_as(model))
+            );
             e.mem.free(model);
-            e.call(STREAM_DESTRUCT, &args![stream]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_d090,
+                crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(stream))
+            );
             e.mem.free(stream);
             return;
         }
@@ -251,12 +253,20 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         let root = pointer_get(e, base + 4);
         let mesh = pointer_get(e, base + 8);
         e.vcall(root, 0xdc, &args![mesh, 1u32]);
-        e.call(MODEL_DESTRUCT, &args![model]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_ab70,
+            crate::cell_refs::operations::model_destructor(e, crate::word_as(model))
+        );
         e.mem.free(model);
     }
     pointer_set(e, base + 0xc, fog);
     e.call(SET_FOG_PROPERTY, &args![0u32, fog]);
-    e.call(STREAM_DESTRUCT, &args![stream]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_d090,
+        crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(stream))
+    );
     e.mem.free(stream);
 }
 

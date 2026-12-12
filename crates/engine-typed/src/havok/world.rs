@@ -29,7 +29,6 @@ const ADD_ENTITY: u32 = 0x00c9_a460;
 /// `hkpRigidBody`'s broad-phase update after a warp, `hkpMotionState`'s warp and `hkQuaternion`'s
 /// rotation set-up (`hkQuaternion::set`).
 const WARP_TO: u32 = 0x00cf_1f80;
-const QUATERNION_SET: u32 = 0x00cb_26e0;
 /// The C runtime's `memcpy`, `_CIsin`, `_CIcos` and `_CIsqrt` (a double in `ST0`).
 const MEMCPY: u32 = 0x00ec_44d0;
 const SINE: u32 = 0x00ec_a0a0;
@@ -274,7 +273,15 @@ pub fn set_axis_angle(e: &mut Engine, this: Ptr, axis: Ptr, angle: f32) {
 /// (`hkQuaternion::set`, +0x10), the translation (+0) and a unit scale (+0x20).
 pub fn qs_from_transform(e: &mut Engine, this: Ptr, transform: Ptr) {
     let at = this.addr();
-    e.call(QUATERNION_SET, &args![at.wrapping_add(0x10), transform]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_26e0,
+        crate::havok::operations::hk_quaternion_set(
+            e,
+            crate::word_as(at.wrapping_add(0x10)),
+            crate::word_as(transform)
+        )
+    );
     for k in (0..16).step_by(4) {
         let w = e.mem.u32(transform.addr().wrapping_add(0x30 + k));
         e.mem.set_u32(at.wrapping_add(k), w);

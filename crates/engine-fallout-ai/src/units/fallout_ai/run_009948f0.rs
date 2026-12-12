@@ -363,7 +363,9 @@ pub fn fn_00994f10(
         let nodes = frame.addr() + 0x4;
         let links = frame.addr() + 0x18;
         e.mem.set_u32(start_slot, start);
-        let key = fn_009950a0(e, this, start_slot);
+        let key = e
+            .call(0x0099_50a0, &engine_core::args![this, start_slot])
+            .u32();
         e.call(
             START_SEARCH,
             &args![this, key, start_slot, 0.0f32.to_bits()],

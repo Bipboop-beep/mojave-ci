@@ -72,7 +72,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
 const AUDIO_TIME: u32 = 0x0063_d040;
 /// A random number in a range (cdecl: low, high).
-const RANDOM_RANGE: u32 = 0x0094_4460;
 /// A setting's value address (`ECX` = the setting).
 const SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 /// `TESDataHandler::GetSound_ov2` (`this`, editor id).
@@ -982,7 +981,16 @@ pub fn fn_00832cb0(e: &mut Engine, reference: u32, other: u32) -> u32 {
     e.mem.set_u32(state + STATE_CONVO, 0);
     e.mem.set_u32(state + STATE_NEXT_CONVO, 0);
     let now = audio_time(e);
-    let back = e.call(RANDOM_RANGE, &args![0u32, 0x7530u32]).u32();
+    let back = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0094_4460,
+        crate::ai::operations::playercharacter_query_in_order(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(0x7530u32)
+        )
+    ))
+    .u32();
     e.mem
         .set_u32(state + STATE_ITEM_START, now.wrapping_sub(back));
     e.mem.set_u32(state + STATE_ITEM_DURATION, 1);

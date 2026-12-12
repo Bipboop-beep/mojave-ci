@@ -27,8 +27,6 @@ const VATS_GLOBAL: u32 = 0x011f_21b8;
 const COPY_POINT_MODEL: u32 = 0x004a_3970;
 /// `004b5950` / `004b5a80` (unnamed, `globalfunc`): `cdecl`, one word each; a collidable's
 /// object and its havok body.
-const COLLIDABLE_OBJECT: u32 = 0x004b_5950;
-const OBJECT_BODY: u32 = 0x004b_5a80;
 /// `Script::SetActionFlag` (`005ac750`, Xbox PDB): `cdecl`, three words.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `0043b300` (unnamed): `cdecl` (an `NiRTTI`, an object); whether the object is of that
@@ -45,8 +43,6 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
-const COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
-const COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
 /// `1000.0` (`float`, `0x01013974`): the ray's length.
 const RAY_LENGTH: u32 = 0x0101_3974;
 
@@ -189,9 +185,17 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
         e.call(COPY_POINT_MODEL, &args![normal, source]);
         let mut first = e.mem.u32(hit.wrapping_add(0x48));
         let second = e.mem.u32(hit.wrapping_add(0x4c));
-        let object = e.call(COLLIDABLE_OBJECT, &args![first]).u32();
+        let object = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5950,
+            crate::forms::operations::globalfunc_query_limit(e, crate::word_as(first))
+        );
         let body = if object != 0 {
-            e.call(OBJECT_BODY, &args![object]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004b_5a80,
+                crate::forms::operations::globalfunc_query_3(e, crate::word_as(object))
+            )
         } else {
             0
         };
@@ -375,7 +379,14 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                     e.call(RAY_SET_START, &args![ray, start]);
                     e.call(RAY_SET_END, &args![ray, end]);
                     let collector = at(0x4f0);
-                    e.call(COLLECTOR_CONSTRUCT, &args![collector]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_3a70,
+                        crate::cell_refs::operations::bgsdecalmanager_construct(
+                            e,
+                            crate::word_as(collector)
+                        )
+                    );
                     typed_call!(
                         crate::cell_refs::FAMILY,
                         0x004a_3fb0,
@@ -481,7 +492,14 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                             }
                         }
                     }
-                    e.call(COLLECTOR_DESTRUCT, &args![collector]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_3bc0,
+                        crate::cell_refs::operations::bgsdecalmanager_destruct_2(
+                            e,
+                            crate::word_as(collector)
+                        )
+                    );
                 }
             }
         }

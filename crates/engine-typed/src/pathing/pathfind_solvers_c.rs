@@ -62,7 +62,17 @@ fn scope_leave(e: &mut Engine, timer: u32) {
 fn add_cell_navmeshes(e: &mut Engine, list: Ptr, navmeshes: u32, scratch: u32) {
     let mut index = 0u32;
     while index < e.call(0x0062_0b80, &args![navmeshes]).u32() {
-        let holder = e.call(0x0046_4f60, &args![navmeshes, scratch, index]).u32();
+        let holder = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4f60,
+            crate::forms::operations::nav_mesh_array_get_nav_mesh_by_index(
+                e,
+                crate::word_as(navmeshes),
+                crate::word_as(scratch),
+                crate::word_as(index)
+            )
+        )
+        .addr();
         e.call(0x0042_f850, &args![list, holder]);
         e.call(0x0042_fa40, &args![scratch]);
         index += 1;
@@ -326,10 +336,18 @@ pub fn random_point_near_origin(e: &mut Engine, request: Ptr, out: Ptr) {
     if e.call(0x006d_34d0, &args![request, out]).bool() {
         return;
     }
-    let angle = e.call(0x004a_4240, &args![]).f32();
+    let angle = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4240,
+        crate::cell_refs::operations::query_elapsed_time_owner(e)
+    );
     let maximum = e.call(0x006d_2c40, &args![request]).f32();
     let minimum = e.call(0x006d_2c20, &args![request]).f32();
-    let radius = e.call(0x0047_6b70, &args![minimum, maximum]).f32();
+    let radius = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b70,
+        crate::forms::operations::random_float(e, crate::word_as(minimum), crate::word_as(maximum))
+    );
     let y_scale = e.call(0x004e_44d0, &args![angle]).f64();
     let y = if float_precision() {
         scaled_radius::<f32>(y_scale, radius)

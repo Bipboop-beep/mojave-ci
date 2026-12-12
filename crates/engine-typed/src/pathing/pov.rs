@@ -15,8 +15,6 @@ const NEAR_ZERO: u32 = 0x0101_6978;
 
 /// Callees.
 const ARC_INSIDE: u32 = 0x006a_06f0;
-const SINE: u32 = 0x004e_4470;
-const COSINE: u32 = 0x004e_44b0;
 const DECAL_VERTEX_NEW: u32 = 0x0062_40d0;
 const VECTOR_CONSTRUCT: u32 = 0x0040_1050;
 const ARC_NEW: u32 = 0x0058_8c50;
@@ -174,9 +172,9 @@ pub(crate) fn sphere_new_plain(
 /// `Angle::Angle` (`thiscall(this, angle)`): its sine (`004e4470`) and cosine (`004e44b0`), each
 /// stored to a float.
 pub fn angle_new(e: &mut Engine, this: Ptr<Point2>, angle: f32) -> Ptr<Point2> {
-    let s = to_float(e.call(SINE, &args![angle]).f64());
+    let s = to_float(typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(angle)); registers angle).f64());
     e.set(this, Point2::x, s);
-    let c = to_float(e.call(COSINE, &args![angle]).f64());
+    let c = to_float(typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle)); registers angle).f64());
     e.set(this, Point2::y, c);
     this
 }

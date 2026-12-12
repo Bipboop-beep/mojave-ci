@@ -969,9 +969,9 @@ pub fn move_group(
         let leader_word = base.wrapping_add(0x30);
         let reference_word = base.wrapping_add(0x34);
         copy_point(e, position.addr(), pos);
-        let sine = e.call(0x004e_4470, &args![pushed(angle)]).f64();
+        let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
         let first = x87_store32(-sine);
-        let cosine = e.call(0x004e_44b0, &args![pushed(angle)]).f64();
+        let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
         let second = x87_store32(-cosine);
         typed_call!(
             leaf::FAMILY,
@@ -1365,7 +1365,15 @@ pub fn start_search_package(
         e.mem.set_u32(at, place_x);
         e.mem.set_u32(at.wrapping_add(4), place_y);
         e.mem.set_u32(at.wrapping_add(8), place_z);
-        e.call(0x0043_9090, &args![at, ZERO_POINT]).bool()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9090,
+            crate::cell_refs::operations::multi_bound_marker_data_differs(
+                e,
+                crate::word_as(at),
+                crate::word_as(ZERO_POINT)
+            )
+        )
     });
     if different {
         typed_call!(

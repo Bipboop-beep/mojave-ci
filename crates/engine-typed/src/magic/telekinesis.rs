@@ -18,9 +18,6 @@ const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const TYPE_MAGIC_PROJECTILE: u32 = 0x011a_0e88;
 /// `004b5950`, `004b59f0` and `004b5a80` (`cdecl`, one word).
-const CONTACT_TEST: u32 = 0x004b_5950;
-const CONTACT_OBJECT: u32 = 0x004b_59f0;
-const CONTACT_OBJECT_FROM: u32 = 0x004b_5a80;
 /// The player (`011dea3c`) and `0089f4e0` on it (`thiscall`: its word +0x638).
 const PLAYER: u32 = 0x011d_ea3c;
 const DRAW_SPELL_CONTACT: u32 = 0x011d_baa4;
@@ -42,7 +39,6 @@ const MARKER_SIZE: u32 = 0x0101_712c;
 const MARKER_TIME: u32 = 0x0101_b268;
 /// `009185e0` (`thiscall`: the word at +0x94) and `MagicCaster::GetCasterAsActor`
 /// (`00815410`).
-const WORD_AT_94: u32 = 0x0091_85e0;
 /// `1.0f` and `0.0f` as `FLD1` / `FLDZ` push them.
 const ONE_BITS: u32 = 0x3f80_0000;
 const ZERO_BITS: u32 = 0;
@@ -207,7 +203,12 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
         0
     };
     let second = e.mem.u32(contact.wrapping_add(0x48));
-    if e.call(CONTACT_TEST, &args![second]).u32() != 0 {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5950,
+        crate::forms::operations::globalfunc_query_limit(e, crate::word_as(second))
+    ) != 0
+    {
         if actor == 0 {
             return;
         }
@@ -309,7 +310,11 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
                 )
             );
         }
-        let target = e.call(WORD_AT_94, &args![caster]).u32();
+        let target = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0091_85e0,
+            crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(caster))
+        );
         if hit != 0 {
             e.vcall(hit, 0x100, &[]);
         }
@@ -324,9 +329,17 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
             );
         }
         let second = e.mem.u32(contact.wrapping_add(0x48));
-        let found = e.call(CONTACT_OBJECT, &args![second]).u32();
+        let found = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_59f0,
+            crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(second))
+        );
         let source = if found != 0 {
-            e.call(CONTACT_OBJECT_FROM, &args![found]).u32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_5a80,
+                crate::forms::operations::globalfunc_query_3(e, crate::word_as(found))
+            )
         } else {
             0
         };

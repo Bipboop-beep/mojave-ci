@@ -105,7 +105,6 @@ const WALK_BEST_ROOM: u32 = 0x0118_b6f4;
 const ORIGIN: u32 = 0x011f_426c;
 const LIST_ADD: u32 = 0x0055_97d0;
 const LIST_CLEAR: u32 = 0x0055_9c30;
-const LIST_DESTRUCT: u32 = 0x0055_9810;
 /// The world space's own walk (`thiscall(world, point_a, limit_a, point_b, limit_b, callback,
 /// context)`).
 const WORLD_SPACE_WALK: u32 = 0x0058_85f0;
@@ -124,7 +123,6 @@ const BASE_DESTRUCTION: u32 = 0x0047_5400;
 const DESTRUCTION_APPLY: u32 = 0x0047_7090;
 const SET_LOCATION: u32 = 0x0057_5830;
 const SET_ROTATION: u32 = 0x0057_5700;
-const REFERENCE_LOCK: u32 = 0x0056_9250;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 /// The form types the reattach check treats apart: containers, the actor bases' range, the type
 /// 0x1d forms that may be reset and the type 0x26 ones that are emptied.
@@ -150,8 +148,6 @@ const SITE_CLEAR_ASH_PILES: u32 = 0x0054_e4e1;
 const MARKER_FORM: u32 = 0x011c_3f40;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const REFERENCE_SIZE: u32 = 0x68;
-const REFERENCE_CONSTRUCT: u32 = 0x0055_a2f0;
-const SET_BASE_FORM: u32 = 0x0057_5690;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The marker's take of the cell's items: the test of a type 0x1e form, the container's test of a
 /// type (`cdecl(type)`), the take (`thiscall(target, item, count, 0, 0)`) and the pick-up mark.
@@ -627,7 +623,11 @@ fn walk_through(e: &mut Engine, door: u32, ranges: Ranges, callback: u32, contex
 // Typed from 0054da00
 /// The container of visited cells or doors destroyed (`thiscall(this)`, `00559810`).
 pub fn visited_cells_drop(e: &mut Engine, this: u32) {
-    e.call(LIST_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_9810,
+        crate::cell_refs::operations::tesobjectcell_destruct_2(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0054da20
@@ -983,7 +983,11 @@ fn reset_object(e: &mut Engine, item: u32) {
                     0x0042_cde0,
                     extra_data::classes::list_at_is_empty(e, changes)
                 ) {
-                    e.call(REFERENCE_LOCK, &args![item]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_9250,
+                        crate::cell_refs::operations::tes_object_refr_lock(e, crate::word_as(item))
+                    );
                 }
             }
         }
@@ -1274,13 +1278,29 @@ pub fn new_marker_reference(e: &mut Engine, this: u32, source: u32) -> u32 {
         )
         .addr();
         let reference = if memory != 0 {
-            e.call(REFERENCE_CONSTRUCT, &args![memory]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_a2f0,
+                crate::cell_refs::operations::tes_object_refr_tes_object_refr(
+                    e,
+                    crate::word_as(memory)
+                )
+            )
+            .addr()
         } else {
             0
         };
         e.call(SET_LOCATION, &args![reference, at]);
         let marker = e.global::<u32>(MARKER_FORM);
-        e.call(SET_BASE_FORM, &args![reference, marker]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5690,
+            crate::cell_refs::operations::tes_object_refr_set_object_reference(
+                e,
+                crate::word_as(reference),
+                crate::word_as(marker)
+            )
+        );
         let player = e.global::<u32>(PLAYER_POINTER);
         let owner = base_form(e, player);
         typed_call!(

@@ -840,7 +840,7 @@ pub fn hk_job_queue_add_job_ov2(e: &mut Engine, this: Ptr, job: Ptr, flag: u32) 
     e.with_stack(JOB_BYTES, |e, copy| {
         let size = u32::from(e.mem.u16(job.addr() + 4));
         e.call(MEM_COPY, &args![copy, job, size]);
-        hk_job_queue_add_job(e, this, copy, flag);
+        e.call(0x00d0_4b50, &engine_core::args![this, copy, flag]);
     });
 }
 
@@ -1011,7 +1011,9 @@ pub fn fn_00d05190(e: &mut Engine, this: Ptr, job_out: Ptr, no_wait: u32) -> u32
 /// closing record.
 pub fn hk_job_queue_process_all_jobs(e: &mut Engine, this: Ptr) -> u32 {
     e.with_stack(JOB_BYTES, |e, job| {
-        let mut result = fn_00d05190(e, this, job, 0);
+        let mut result = e
+            .call(0x00d0_5190, &engine_core::args![this, job, 0u32])
+            .u32();
         loop {
             if result != 0 {
                 return result;

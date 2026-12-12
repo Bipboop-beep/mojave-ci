@@ -91,8 +91,6 @@ const SAVE_LOAD_SAVE_ENTRY: u32 = 0x88;
 const SAVE_LOAD_LOAD_ENTRY: u32 = 0x84;
 const SAVE_LOAD_VERSION: u32 = 0x80;
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-const SAVE_BYTES: u32 = 0x0085_79b0;
-const LOAD_BYTES: u32 = 0x0085_79e0;
 /// The save version from which the form's own flags are saved.
 const FORM_FLAGS_VERSION: u8 = 0x6d;
 /// The boolean setting that turns on the save size reports (its value at +4).
@@ -130,7 +128,6 @@ const TYPE_TES_OBJECT_ARMO: u32 = 0x0118_3a34;
 const CALC_WEAPON_DAMAGE: u32 = 0x0064_4ce0;
 const CLOTHING_RATING: u32 = 0x0064_7cf0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
-const ARMOR_BASE_RATING: u32 = 0x004b_e060;
 const KEY_DESIRABILITY: u32 = 0x0101_6410;
 /// The value the global picks over the default for the player (`005f0f80`).
 const PLAYER_VALUE: u32 = 0x011c_aff0;
@@ -627,7 +624,7 @@ pub fn get_desirability(e: &mut Engine, this: u32, form: u32) -> f32 {
                     )
                 ) != 0
             {
-                let base = e.call(ARMOR_BASE_RATING, &args![armor]).f64();
+                let base = typed_call!(crate::forms::FAMILY, 0x004b_e060, crate::forms::operations::inventorychanges_query(e, crate::word_as(armor)); registers armor).f64();
                 let truncated = u32::from_ne_bytes(fistp_chop(base).to_ne_bytes()) & 0xffff;
                 let rating = e
                     .call(CALC_ARMOR_RATING, &args![truncated, 1.0f32.to_bits()])
@@ -823,9 +820,27 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32) {
         let start = e.mem.u32(at(save_load, SAVE_LOAD_POSITION));
         if uses_blocks(e, save_load) {
             e.mem.set_u32(tag_slot, TAG_KOLB);
-            e.call(SAVE_BYTES, &args![save_load, tag_slot, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(tag_slot),
+                    4u32
+                )
+            );
             placeholder = e.mem.u32(at(save_load, SAVE_LOAD_POSITION));
-            e.call(SAVE_BYTES, &args![save_load, size_slot, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(size_slot),
+                    2u32
+                )
+            );
         }
         if e.mem.u8(at(save_load, SAVE_LOAD_VERSION)) >= FORM_FLAGS_VERSION {
             typed_call!(FAMILY, 0x0048_4c20, tesform::save_flags(e, this, flags));
@@ -950,14 +965,32 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, second: u32) {
         e.mem.set_u16(size_slot, 0);
         let mut block_start = 0u32;
         if uses_blocks(e, save_load) {
-            e.call(LOAD_BYTES, &args![save_load, tag_slot, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(tag_slot),
+                    4u32
+                )
+            );
             if e.mem.u32(tag_slot) != TAG_KOLB {
                 let (entry, form) = load_entry_form(e, save_load);
                 let texts = (TEXT_TAG_FORM, TEXT_TAG_PLAIN);
                 warn_load(e, save_load, entry, form, texts, None, 0x254);
             }
             block_start = e.mem.u32(at(save_load, SAVE_LOAD_POSITION));
-            e.call(LOAD_BYTES, &args![save_load, size_slot, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(size_slot),
+                    2u32
+                )
+            );
         }
         if e.mem.u8(at(save_load, SAVE_LOAD_VERSION)) >= FORM_FLAGS_VERSION {
             typed_call!(

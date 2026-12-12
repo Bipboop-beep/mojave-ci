@@ -793,7 +793,10 @@ pub fn hkp_symmetric_agent_linear_cast_height_field_agent_get_penetrations(
     collector: u32,
 ) {
     with_flip_body_collector(e, collector, |e, flip| {
-        hkp_height_field_agent_get_penetrations(e, this, body_b, body_a, input, Ptr::new(flip));
+        e.call(
+            0x00d3_2150,
+            &engine_core::args![this, body_b, body_a, input, Ptr::<()>::new(flip)],
+        );
     });
 }
 
@@ -811,7 +814,10 @@ pub fn hkp_symmetric_agent_linear_cast_height_field_agent_get_closest_points(
     collector: u32,
 ) {
     with_flip_collector(e, collector, |e, flip| {
-        hkp_height_field_agent_get_closest_points(e, this, body_b, body_a, input, Ptr::new(flip));
+        e.call(
+            0x00d3_2170,
+            &engine_core::args![this, body_b, body_a, input, Ptr::<()>::new(flip)],
+        );
     });
 }
 
@@ -834,14 +840,9 @@ pub fn hkp_symmetric_agent_height_field_agent_linear_cast(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            hkp_height_field_agent_linear_cast(
-                e,
-                this,
-                body_b,
-                body_a,
-                Ptr::new(copy),
-                first,
-                second,
+            e.call(
+                0x00d3_2030,
+                &engine_core::args![this, body_b, body_a, Ptr::<()>::new(copy), first, second],
             );
         },
     );

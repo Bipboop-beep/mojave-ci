@@ -1919,7 +1919,7 @@ pub fn level_up_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
         0xc => {
             let perks = Ptr::new(base + PERKS_LIST);
             if fn_007877a0(e, perks, tile) {
-                fn_00787780(e, perks, tile);
+                e.call(0x0078_7780, &engine_core::args![perks, tile]);
                 level_up_menu_apply_perk_effects(e, this, tile);
             } else {
                 let alpha_trait = e.mem.u32(UT_TEXT_ALPHA);
@@ -1927,7 +1927,7 @@ pub fn level_up_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 let full: f64 = e.global(FULL_ALPHA_DOUBLE);
                 if alpha == full {
                     fn_00787850(e, perks, 1);
-                    fn_00787760(e, perks, tile);
+                    e.call(0x0078_7760, &engine_core::args![perks, tile]);
                     level_up_menu_apply_perk_effects(e, this, tile);
                 }
             }
@@ -2642,7 +2642,7 @@ pub fn fn_00787850(e: &mut Engine, this: Ptr<ListBox>, unfiltered: u8) {
         if !skip {
             let item = node_item(e, node);
             let tile = e.mem.u32(item);
-            fn_00787c20(e, this, tile);
+            e.call(0x0078_7c20, &engine_core::args![this, tile]);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

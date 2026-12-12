@@ -253,7 +253,11 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
     )
     .addr();
     let target_node = e.call(0x004b_5820, &args![collidable]).u32();
-    let target = e.call(0x004b_5a80, &args![world_object]).u32();
+    let target = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, crate::word_as(world_object))
+    );
     let target_type = if target == 0 {
         0
     } else {
@@ -361,7 +365,12 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
             crate::scene::walk::update(e, crate::word_as(object_3d), crate::word_as(update))
         );
     });
-    if e.call(0x0051_7630, &args![target]).u32() == 5 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0051_7630,
+        crate::forms::operations::query_object_proxy(e, crate::word_as(target))
+    ) == 5
+    {
         e.call(0x00c6_a350, &args![object_3d, 5u32, 1u32, 0u32, 1u32]);
     } else {
         e.call(0x00c6_a350, &args![object_3d, 4u32, 1u32, 0u32, 1u32]);

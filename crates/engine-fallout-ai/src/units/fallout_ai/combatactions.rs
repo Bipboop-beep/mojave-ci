@@ -1087,7 +1087,7 @@ pub fn combat_action_move_and_switch_to_melee_execute(
     controller: u32,
     word: u32,
 ) {
-    combat_action_move_execute(e, this, controller, word);
+    e.call(0x0097_bca0, &engine_core::args![this, controller, word]);
     let state = controller_state(e, controller);
     let weapon = fn_0097c150(e, Ptr::new(state), 2);
     let procedure = new_procedure(e, 0x18, SWITCH_WEAPON, &[weapon]);

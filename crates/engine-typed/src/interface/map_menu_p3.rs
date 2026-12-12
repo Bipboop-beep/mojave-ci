@@ -285,7 +285,6 @@ const CONTROLS_TEST_A: u32 = 0x00a2_3a50;
 const CONTROLS_TEST_B: u32 = 0x00a2_4660;
 const SET_MESSAGE_CALLBACK: u32 = 0x0070_f690;
 const SET_PLAYER_MAP_MARKER: u32 = 0x0095_2e60;
-const REQUEST_POSITION_PLAYER: u32 = 0x0093_be30;
 const ALLOCATE: u32 = 0x0040_1000;
 const BS_STRISTR: u32 = 0x004b_75a0;
 const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
@@ -293,7 +292,6 @@ const ADJUST_FOR_NORTH_ROTATION: u32 = 0x0055_5b10;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
 const OBJECTIVE_TARGETS: u32 = 0x007d_6bb0;
 const FONT_CALCULATE_STRING_DIMENSIONS: u32 = 0x00a1_b020;
-const ROUND_FLOAT: u32 = 0x004e_4430;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
 const TEXT_COMPARE: u32 = 0x00ec_7750;
 const POINT2_SCALE: u32 = 0x006a_d180;
@@ -316,16 +314,12 @@ const WORLD_BUILD_MAP_MARKER_LIST: u32 = 0x0058_82a0;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
 const REFR_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
-const MARKER_GET_VISIBLE: u32 = 0x0043_8ed0;
-const MARKER_GET_TRAVEL_LOC: u32 = 0x0043_8ef0;
-const MARKER_NAME: u32 = 0x0043_8eb0;
 const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
 const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const REFR_GET_INTERIOR: u32 = 0x0057_5d10;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
 const REFERENCE_SKIPPED_B: u32 = 0x0057_b4b0;
-const DOOR_SKIPPED: u32 = 0x0051_7fd0;
 const CELL_GET_SEEN_VALUE: u32 = 0x0055_6870;
 const REFERENCE_TELEPORT: u32 = 0x0056_8e50;
 const CHILD_LIST_REMOVE: u32 = 0x0057_c730;
@@ -340,7 +334,6 @@ const STATION_NAME: u32 = 0x0055_d520;
 const TEXT_COMPARE_NAMES: u32 = 0x0040_4dc0;
 const SPRINTF: u32 = 0x00ec_623a;
 const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-const FLOAT_POWER: u32 = 0x0068_5d20;
 const ATAN2: u32 = 0x004b_5550;
 
 // ---- Helpers --------------------------------------------------------------------------------
@@ -1154,7 +1147,15 @@ pub fn fn_00798a00(e: &mut Engine) {
     let marker = field(e, singleton(e), FAST_TRAVEL_MARKER);
     e.mem.set_u32(request.wrapping_add(0x30), marker);
     let player = e.mem.u32(PLAYER);
-    e.call(REQUEST_POSITION_PLAYER, &args![player, request]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0093_be30,
+        crate::ai::operations::player_character_request_position_player(
+            e,
+            crate::word_as(player),
+            crate::word_as(request)
+        )
+    );
     let menu = singleton(e);
     e.mem.set_u32(menu.wrapping_add(FAST_TRAVEL_MARKER), 0);
 }
@@ -1539,7 +1540,7 @@ fn set_text_scrollbar(e: &mut Engine, data_text: u32, scrollbar: u32, delta: u32
         );
         let overflow = x87_store32(f64::from(overflow));
         let steps = x87_quiet_bits(x87_store32(x87_div(x87_load32(overflow), x87_m32(delta))));
-        let rounded = e.call(ROUND_FLOAT, &args![steps]).f64();
+        let rounded = typed_call!(crate::cell_refs::FAMILY, 0x004e_4430, crate::cell_refs::operations::teswater_query(e, crate::word_as(steps)); registers steps).f64();
         let one: f64 = e.global(ONE_DOUBLE);
         let items = x87_quiet_bits(x87_store32(x87_add(rounded, one)));
         let number_of_items = trait_by_name(e, NUMBER_OF_ITEMS_TEXT);
@@ -2385,7 +2386,11 @@ fn marker_data(e: &mut Engine, marker: u32) -> u32 {
 #[inline]
 fn marker_name(e: &mut Engine, marker: u32) -> u32 {
     let data = marker_data(e, marker);
-    e.call(MARKER_NAME, &args![data]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_8eb0,
+        crate::cell_refs::operations::mapmarkerdata_query(e, crate::word_as(data))
+    )
 }
 
 /// One marker of `UpdateWorldMap`'s list: a visible marker (not of flag 0x800, `00440da0` in place)
@@ -2401,8 +2406,11 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
         space = world_parent(e, space);
     }
     let data = marker_data(e, marker);
-    if !e.call(MARKER_GET_VISIBLE, &args![data]).bool()
-        || e.mem.u32(marker.wrapping_add(8)) & 0x800 != 0
+    if !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_8ed0,
+        crate::cell_refs::operations::map_marker_data_get_visible(e, crate::word_as(data))
+    ) || e.mem.u32(marker.wrapping_add(8)) & 0x800 != 0
     {
         return;
     }
@@ -2460,7 +2468,11 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
     let id = static_id(e, TRAIT_Y);
     set_float(e, tile, id, x87_quiet_bits(map_y));
     let data = marker_data(e, marker);
-    if e.call(MARKER_GET_TRAVEL_LOC, &args![data]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_8ef0,
+        crate::cell_refs::operations::map_marker_data_get_travel_loc(e, crate::word_as(data))
+    ) {
         let data = marker_data(e, marker);
         let kind = typed_call!(
             crate::forms::FAMILY,
@@ -2636,7 +2648,11 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
         crate::forms::fields::test_bit_23_at_8(e, crate::word_as(reference))
     ) || e.call(REFERENCE_SKIPPED_B, &args![reference]).bool()
         || door == 0
-        || e.call(DOOR_SKIPPED, &args![door]).bool()
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0051_7fd0,
+            crate::forms::operations::tesobjectdoor_get_bool_2(e, crate::word_as(door))
+        )
     {
         return;
     }
@@ -3495,12 +3511,12 @@ fn join_waypoints(e: &mut Engine, list: u32, id: u32, scale: (u32, u32)) {
             x87_sub(x87_load32(bx), x87_m32(ax)),
             x87_m32(scale.0),
         ));
-        let square_x = e.call(FLOAT_POWER, &args![x87_quiet_bits(dx), 2u32]).f64();
+        let square_x = typed_call!(crate::magic::FAMILY, 0x0068_5d20, crate::magic::operations::bstempeffectgeometrydecal_query(e, crate::word_as(x87_quiet_bits(dx)), crate::word_as(2u32)); registers x87_quiet_bits(dx), 2u32).f64();
         let dy = x87_store32(x87_mul(
             x87_sub(x87_load32(by), x87_m32(ay)),
             x87_m32(scale.1),
         ));
-        let square_y = e.call(FLOAT_POWER, &args![x87_quiet_bits(dy), 2u32]).f64();
+        let square_y = typed_call!(crate::magic::FAMILY, 0x0068_5d20, crate::magic::operations::bstempeffectgeometrydecal_query(e, crate::word_as(x87_quiet_bits(dy)), crate::word_as(2u32)); registers x87_quiet_bits(dy), 2u32).f64();
         let sum = x87_quiet_bits(x87_store32(x87_add(square_y, square_x)));
         let length = typed_call!(
             pathing::FAMILY,
@@ -3532,8 +3548,6 @@ const HEIGHT_OFFSET_DOUBLE: u32 = 0x0102_0758;
 const RENDER_STATE: u32 = 0x011f_f3a8;
 const RENDER_STATE_SOURCE: u32 = 0x011a_9bd0;
 const RENDER_FLAG: u32 = 0x011f_f103;
-const SYSTEM_COLOR_MANAGER_GET_INSTANCE: u32 = 0x0071_8b60;
-const SYSTEM_COLOR_MANAGER_GET_COLOR: u32 = 0x0071_9060;
 const WORLD_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
 const OBJECT_SET_FLAG: u32 = 0x0045_0f90;
 const CELL_GET_INT_SEEN_SECTION: u32 = 0x0055_6ef0;
@@ -3561,7 +3575,6 @@ const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
 const AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-const ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
 const ALPHA_PROPERTY_SETS: [(u32, u32); 2] = [(0x0043_9340, 6), (0x0043_9390, 0)];
 const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// A node's virtual slot that attaches a child (+0xdc), an object's name slot (+0x130), a texture
@@ -3703,8 +3716,22 @@ fn local_map_step(e: &mut Engine, save: u8, position: u32) {
         0x0041_4430,
         extra_data::records::color_new(e, color, 0.0, 0.0, 0.0, 0.0)
     );
-    let manager = e.call(SYSTEM_COLOR_MANAGER_GET_INSTANCE, &args![]).u32();
-    e.call(SYSTEM_COLOR_MANAGER_GET_COLOR, &args![manager, 4u32, color]);
+    let manager = typed_call!(
+        crate::interface::FAMILY,
+        0x0071_8b60,
+        crate::interface::operations::system_color_manager_get_instance(e)
+    )
+    .addr();
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_9060,
+        crate::interface::operations::system_color_manager_get_color(
+            e,
+            crate::word_as(manager),
+            4u32,
+            crate::word_as(color)
+        )
+    );
     let mut terrain_flag = 1u8;
     if player_world_space(e) != 0 && terrain_object(e) != 0 {
         let object = terrain_object(e);
@@ -4109,7 +4136,12 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
         crate::crt::ni_file::allocate(e, 0x1cu32)
     );
     let alpha = if memory != 0 {
-        e.call(ALPHA_PROPERTY_CONSTRUCT, &args![memory]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_91c0,
+            crate::cell_refs::operations::ni_alpha_property_construct(e, crate::word_as(memory))
+        )
+        .addr()
     } else {
         0
     };

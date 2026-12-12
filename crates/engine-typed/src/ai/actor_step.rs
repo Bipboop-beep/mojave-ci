@@ -2202,7 +2202,6 @@ pub fn update_flashes(e: &mut Engine, this: Ptr, delta: f32) {
 /// `Actor::GetFireNode`'s callees: the player's current 3D (`00950be0`), `Actor::GetCurrentWeapon`
 /// (`008a1710`), the weapon's fire node (`00525700`) and the node found by name (`004aae30`) with
 /// the name "ProjectileNode" (`0102cb10`).
-const PLAYER_CURRENT_3D: u32 = 0x0095_0be0;
 const PROJECTILE_NODE_NAME: u32 = 0x0102_cb10;
 
 // Typed from 008be0a0
@@ -2226,7 +2225,11 @@ pub fn actor_fire_node(e: &mut Engine, this: Ptr) -> u32 {
     }
     let player = e.mem.u32(PLAYER);
     let scene = if actor == player {
-        e.call(PLAYER_CURRENT_3D, &args![player]).u32()
+        typed_call!(
+            FAMILY,
+            0x0095_0be0,
+            super::operations::player_character_get_current_3d(e, crate::word_as(player))
+        )
     } else {
         actor_frame::reference_3d(e, actor)
     };

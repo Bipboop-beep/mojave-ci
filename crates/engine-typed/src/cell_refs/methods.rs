@@ -45,7 +45,15 @@ pub fn extra_multi_bound_data_compare(e: &mut Engine, this: Ptr, other: Ptr) -> 
     }
     let other_bound = Ptr::<()>::new(e.mem.u32(cast.byte_add(P_BOUND).addr()));
     let bound = Ptr::<()>::new(e.mem.u32(this.byte_add(P_BOUND).addr()));
-    e.call(0x0043_9060, &args![bound, other_bound]).bool()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9060,
+        crate::cell_refs::operations::multi_bound_marker_data_compare(
+            e,
+            crate::word_as(bound),
+            crate::word_as(other_bound)
+        )
+    )
 }
 
 // Typed from 00435de0
@@ -259,7 +267,7 @@ pub fn door_teleport_data_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool
     }
     let theirs = e.call(0x0071_7e50, &args![other]).u32();
     let mine = e.call(0x0071_7e50, &args![this]).u32();
-    if e.call(0x0043_9090, &args![mine, theirs]).u8() != 0 {
+    if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9090, crate::cell_refs::operations::multi_bound_marker_data_differs(e, crate::word_as(mine), crate::word_as(theirs)); registers mine, theirs).u8() != 0 {
         return true;
     }
     let theirs = engine_core::typed_call!(
@@ -274,7 +282,7 @@ pub fn door_teleport_data_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool
         crate::dispatch::refs::at_10(e, crate::word_as(this))
     )
     .addr();
-    if e.call(0x0043_9090, &args![mine, theirs]).u8() != 0 {
+    if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9090, crate::cell_refs::operations::multi_bound_marker_data_differs(e, crate::word_as(mine), crate::word_as(theirs)); registers mine, theirs).u8() != 0 {
         return true;
     }
     e.mem.u8(this.byte_add(C_FLAGS).addr()) != e.mem.u8(other.byte_add(C_FLAGS).addr())
@@ -672,7 +680,11 @@ pub fn queued_file_destruct_2(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(this.byte_add(SP_CLONED3_D)))
     );
-    e.call(0x0040_c110, &args![this.byte_add(SP_MODEL)]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_c110,
+        crate::magic::operations::invoke_2(e, crate::word_as(this.byte_add(SP_MODEL)))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_cbf0,
@@ -706,7 +718,15 @@ pub fn modelloader_construct_2(
     const E_FILE_INDEX: u32 = 0x34;
     e.call(0x00c3_ce60, &args![this, context]);
     e.mem.set_u32(this.addr(), QUEUED_FILE_LOAD_VTABLE);
-    e.call(0x0044_b0c0, &args![this.byte_add(SP_LOADED_FILE), 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_b0c0,
+        crate::cell_refs::operations::modelloader_construct_15(
+            e,
+            crate::word_as(this.byte_add(SP_LOADED_FILE)),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u32(this.byte_add(E_FILE_INDEX).addr(), file_kind);
     e.call(0x00c3_cee0, &args![this, name]);
     let kind = e.mem.u32(this.byte_add(E_FILE_INDEX).addr());
@@ -722,7 +742,14 @@ pub fn modelloader_construct_2(
 // Typed from 00441d20
 pub fn modelloader_destruct_2(e: &mut Engine, this: Ptr) {
     const SP_LOADED_FILE: u32 = 0x30;
-    e.call(0x0044_b160, &args![this.byte_add(SP_LOADED_FILE)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_b160,
+        crate::cell_refs::operations::modelloader_destruct_9(
+            e,
+            crate::word_as(this.byte_add(SP_LOADED_FILE))
+        )
+    );
     e.call(0x00c3_cea0, &args![this]);
 }
 
@@ -735,9 +762,25 @@ pub fn queued_file_entry_construct(e: &mut Engine, this: Ptr, file: Ptr, context
     e.call(0x00c3_ce60, &args![this, context]);
     e.mem.set_u32(this.addr(), QUEUED_FILE_LOAD_VTABLE);
     let file_slot = this.byte_add(SP_LOADED_FILE);
-    e.call(0x0044_b0c0, &args![file_slot, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_b0c0,
+        crate::cell_refs::operations::modelloader_construct_15(
+            e,
+            crate::word_as(file_slot),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u32(this.byte_add(E_FILE_INDEX).addr(), VALUE);
-    e.call(0x0044_b220, &args![file_slot, file]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_b220,
+        crate::cell_refs::operations::modelloader_initialize_2(
+            e,
+            crate::word_as(file_slot),
+            crate::word_as(file)
+        )
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_9150,
@@ -1742,7 +1785,12 @@ pub fn bgs_decal_emitter_update_decal_manager_instance(
         e.mem
             .set_u32(placement.byte_add(OBJECT_48).addr(), this.addr());
     }
-    let manager = e.call(0x0049_fef0, &args![]).ptr::<()>();
+    let manager = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_fef0,
+        crate::cell_refs::operations::initialize_globals(e)
+    ))
+    .ptr::<()>();
     e.call(
         0x004a_10d0,
         &args![manager, placement, decal_type, u32::from(force)],
@@ -1940,7 +1988,13 @@ pub fn bipedanim_add_addon_nodes(
         crate::scene::extra::get_extra_data(e, crate::word_as(file), crate::word_as(key))
     )
     .addr();
-    if (extra != 0) && e.call(0x0044_8a40, &args![extra]).bool() {
+    if (extra != 0)
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_8a40,
+            crate::cell_refs::operations::modelloader_test_argument(e, crate::word_as(extra))
+        )
+    {
         e.call(0x0057_7e20, &args![node]);
     }
 }
@@ -2071,7 +2125,11 @@ pub fn lip_synch_anim_load_from_file(e: &mut Engine, path: Ptr) -> u32 {
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, path)
     );
-    e.call(0x004d_52f0, &args![text]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_52f0,
+        crate::cell_refs::operations::lip_synch_anim_load_from_file(e, crate::word_as(text))
+    )
 }
 
 // Typed from 004d9da0
@@ -2418,7 +2476,12 @@ pub fn renderer_construct_2(e: &mut Engine, this: Ptr, name: u32, value: u32) ->
         )
     );
     e.mem.set_u32(this.addr(), INTERFACE_SETTING_VTABLE);
-    let collection = e.call(0x004d_e490, &args![]).u32();
+    let collection = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_e490,
+        crate::forms::operations::ini_pref_setting_collection_read_global(e)
+    )
+    .addr();
     e.vcall(collection, SLOT, &args![this]);
     this
 }
@@ -2894,7 +2957,11 @@ pub fn tesobjectcell_invoke_cell_update_reference_flags(e: &mut Engine, this: Pt
 
 // Typed from 005533c0
 pub fn tesobjectcell_invoke_holder_get_world(e: &mut Engine, this: Ptr) {
-    let world = e.call(0x0054_1c80, &args![this]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_1c80,
+        crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(this))
+    );
     if world != 0 {
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -3158,7 +3225,14 @@ pub fn tesobjectrefr_invoke_slot(e: &mut Engine, refr: Ptr, object: Ptr) {
                 crate::word_as(lod)
             )
         );
-        e.call(0x0047_6ab0, &args![target]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_6ab0,
+            crate::forms::operations::bgsdestructibleobjectform_update_offset(
+                e,
+                crate::word_as(target)
+            )
+        );
     }
 }
 
@@ -3387,7 +3461,12 @@ pub fn tes_object_refr_has_addon_flags(e: &mut Engine, object: u32) -> bool {
         crate::scene::extra::get_extra_data(e, crate::word_as(object), crate::word_as(kind))
     )
     .addr();
-    (entry != 0) && e.call(0x0044_8a40, &args![entry]).bool()
+    (entry != 0)
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_8a40,
+            crate::cell_refs::operations::modelloader_test_argument(e, crate::word_as(entry))
+        )
 }
 
 // Typed from 00578920

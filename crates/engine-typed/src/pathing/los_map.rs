@@ -195,7 +195,6 @@ const UINT_ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `00a5ecb0` (`thiscall`, `RET 4`): the `NiNode` constructor (child count).
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 /// `004391c0` (`thiscall`): the constructor of the first property (0x1C bytes).
-const FIRST_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
 /// `00633c90` (`thiscall`, `RET 4`): an `NiPointer` from a pointer; `0045cec0`: its destructor.
 const NI_POINTER_FROM: u32 = 0x0063_3c90;
 const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
@@ -526,7 +525,12 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
         crate::crt::ni_file::allocate(e, 0x1cu32)
     );
     let property = if block != 0 {
-        e.call(FIRST_PROPERTY_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_91c0,
+            crate::cell_refs::operations::ni_alpha_property_construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };

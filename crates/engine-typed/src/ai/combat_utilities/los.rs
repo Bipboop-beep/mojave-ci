@@ -10,16 +10,12 @@ use engine_core::x87::{
 };
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-const RAY_COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
-const RAY_COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
 const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_DATA_SET_START: u32 = 0x004a_3da0;
 const PICK_DATA_SET_END: u32 = 0x004a_3eb0;
 const PICK_DATA_SET_FILTER: u32 = 0x004a_3f70;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const ASIN: u32 = 0x004b_54c0;
-const COS_4E4470: u32 = 0x004e_4470;
-const SIN_4E44B0: u32 = 0x004e_44b0;
 const CELL_PICK: u32 = 0x0055_3ee0;
 const COLLECTOR_BASE_CONSTRUCT: u32 = 0x0062_a220;
 const COLLECTOR_INIT: u32 = 0x0062_a3b0;
@@ -189,7 +185,7 @@ pub fn calculate_projectile_los(
         e.mem.set_u32(local(0x34), 0);
         let collector = local(0x360);
         let pick = local(0x410);
-        e.call(RAY_COLLECTOR_CONSTRUCT, &args![collector]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004a_3a70, crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(collector)));
         e.call(PICK_DATA_CONSTRUCT, &args![pick]);
         e.call(PICK_DATA_SET_FILTER, &args![pick, e.mem.u32(filter)]);
         typed_call!(
@@ -277,12 +273,12 @@ pub fn calculate_projectile_los(
             let step = x87_div(x87_m32(e.mem.u32(local(0x44c))), f64::from(count));
             e.mem.set_u32(local(0x464), x87_store32(step));
             let yaw_arg = f32::from_bits(x87_quiet_bits(e.mem.u32(local(0x450))));
-            let sin_yaw = e.call(SIN_4E44B0, &args![yaw_arg]).f64();
+            let sin_yaw = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(yaw_arg)); registers yaw_arg).f64();
             e.mem.set_u32(
                 local(0x468),
                 x87_store32(x87_mul(sin_yaw, x87_m32(e.mem.u32(local(0x464))))),
             );
-            let cos_yaw = e.call(COS_4E4470, &args![yaw_arg]).f64();
+            let cos_yaw = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(yaw_arg)); registers yaw_arg).f64();
             e.mem.set_u32(
                 local(0x46c),
                 x87_store32(x87_mul(cos_yaw, x87_m32(e.mem.u32(local(0x464))))),
@@ -295,7 +291,7 @@ pub fn calculate_projectile_los(
             );
             e.mem
                 .set_u32(local(0x470), x87_quiet_bits(tan_pitch.to_bits()));
-            let cos_pitch = e.call(COS_4E4470, &args![pitch_arg]).f32();
+            let cos_pitch = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(pitch_arg)));
             e.mem
                 .set_u32(local(0x474), x87_quiet_bits(cos_pitch.to_bits()));
             let two = f64::from_bits(e.mem.u64(DOUBLE_TWO));
@@ -417,7 +413,7 @@ pub fn calculate_projectile_los(
             0x0048_3710,
             dispatch::refs::nothing_1(e, NO_OP_OBJECT)
         );
-        e.call(RAY_COLLECTOR_DESTRUCT, &args![collector]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004a_3bc0, crate::cell_refs::operations::bgsdecalmanager_destruct_2(e, crate::word_as(collector)));
         result
     })
 }

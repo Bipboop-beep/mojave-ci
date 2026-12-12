@@ -1431,7 +1431,7 @@ fn swap_in_replacement_model(
             0
         };
         if collision != 0 {
-            fn_00476ab0(e, Ptr::new(collision));
+            e.call(0x0047_6ab0, &engine_core::args![Ptr::<()>::new(collision)]);
         }
         if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, nodes)) != 0 {
             let new_nodes = e.mem.alloc(0x10);
@@ -1524,11 +1524,17 @@ fn create_explosion_near_bound(e: &mut Engine, reference: Ptr, holder: u32, expl
     let vector = e.mem.alloc(12);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vector));
     let minus_one: f32 = e.global(MINUS_ONE);
-    let x = random_float(e, minus_one, 1.0);
+    let x = e
+        .call(0x0047_6b70, &engine_core::args![minus_one, 1.0f32])
+        .f32();
     e.mem.set_f32(vector, x);
-    let y = random_float(e, minus_one, 1.0);
+    let y = e
+        .call(0x0047_6b70, &engine_core::args![minus_one, 1.0f32])
+        .f32();
     e.mem.set_f32(vector + 4, y);
-    let z = random_float(e, minus_one, 0.0);
+    let z = e
+        .call(0x0047_6b70, &engine_core::args![minus_one, 0.0f32])
+        .f32();
     e.mem.set_f32(vector + 8, z);
     let radius = e.call(0x0084_d030, &args![bound]).f32();
     e.call(0x0043_9180, &args![vector, radius]);
@@ -1875,7 +1881,7 @@ pub fn fn_00477d10(e: &mut Engine, reference: Ptr) {
                     0
                 };
                 if collision != 0 {
-                    fn_00476ab0(e, Ptr::new(collision));
+                    e.call(0x0047_6ab0, &engine_core::args![Ptr::<()>::new(collision)]);
                 }
                 e.call(0x00c6_a270, &args![root, 1u32, 1u32, 0u32]);
             }
@@ -2048,7 +2054,7 @@ pub fn bgs_destructible_object_form_load_chunk(
         return;
     }
     let chunk = e.call(0x0047_26b0, &args![file]).u32();
-    fn_00478600(e, this);
+    e.call(0x0047_8600, &engine_core::args![this]);
     let data: Ptr<DestructibleObjectData> = Ptr::new(typed_call!(
         leaf::FAMILY,
         0x0072_6070,
@@ -2085,7 +2091,7 @@ pub fn bgs_destructible_object_form_load_chunk(
             let name = e.vcall(form, 0x130, &args![]).u32();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
             e.call(LOG_MESSAGE, &args![0x0101_a6c8u32, id, name]);
-            fn_00478690(e, this);
+            e.call(0x0047_8690, &engine_core::args![this]);
         }
         e.mem.free(header);
     }
@@ -2255,7 +2261,7 @@ pub fn fn_004786e0(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>, other: 
         leaf::word_at_4(e, cast)
     ));
     if source.is_null() {
-        fn_00478690(e, this);
+        e.call(0x0047_8690, &engine_core::args![this]);
         return;
     }
     if e.get(this, BGSDestructibleObjectForm::pData).is_null() {

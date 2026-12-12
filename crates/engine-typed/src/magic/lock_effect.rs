@@ -24,8 +24,6 @@ const TYPE_NON_ACTOR_MAGIC_TARGET: u32 = 0x0118_444c;
 /// (`005789b0`) and `Lock` (`00569250`) (engine map names; `thiscall`, no stack words).
 const GET_LOCK: u32 = 0x0056_9160;
 const ADD_LOCK: u32 = 0x0056_90a0;
-const ADD_LOCK_CHANGE: u32 = 0x0057_89b0;
-const LOCK: u32 = 0x0056_9250;
 
 /// The reference of a `NonActorMagicTarget`: its `MagicTarget` part (+0xC) slot +4
 /// (`GetTargetStatsObject`).
@@ -112,9 +110,17 @@ pub fn lock_effect_start(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(lock.wrapping_add(4), 0);
     e.mem.set_u8(lock.wrapping_add(8), 2);
     let reference = target_reference(e, target);
-    e.call(ADD_LOCK_CHANGE, &args![reference]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_89b0,
+        crate::cell_refs::operations::tes_object_refr_add_lock_change(e, crate::word_as(reference))
+    );
     let reference = target_reference(e, target);
-    e.call(LOCK, &args![reference]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9250,
+        crate::cell_refs::operations::tes_object_refr_lock(e, crate::word_as(reference))
+    );
 }
 
 /// This unit's native functions, by exe address.

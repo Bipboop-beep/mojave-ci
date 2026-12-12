@@ -6,7 +6,12 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 pub fn invoke_check(e: &mut Engine, this: Ptr, first: u32, texture: u32, third: u32, flag: u8) {
     const FIELD_129: u32 = 0x129;
     const FIELD_2B4: u32 = 0x2b4;
-    if e.call(0x0070_9d00, &args![]).bool() {
+    if (engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_9d00,
+        crate::interface::interface_cpp_p3::fn_00709d00(e)
+    ) != 0)
+    {
         return;
     }
     let at = this.addr();
@@ -33,13 +38,28 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     const ARGUMENT_4: u32 = 0x0080_2860;
     let at = this.addr();
     e.mem.set_u32(at, 1);
-    e.call(0x0080_2b20, &args![Ptr::<()>::new(at + FIELD_4), ARGUMENT]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0080_2b20,
+        crate::dispatch::lifecycle::construct_2(
+            e,
+            crate::word_as(Ptr::<()>::new(at + FIELD_4)),
+            crate::word_as(ARGUMENT)
+        )
+    );
     e.mem.set_u32(at + FIELD_14, 0);
     e.mem.set_u32(at + FIELD_18, 0);
     e.mem.set_u32(at + FIELD_1C, 0);
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x0040_1050,
-        &args![at + FIELD_20, ARGUMENT_2, ARGUMENT_3, ARGUMENT_4],
+        crate::dispatch::math::construct_array(
+            e,
+            crate::word_as(at + FIELD_20),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
     );
     this
 }
@@ -66,11 +86,20 @@ pub fn initialize_globals(e: &mut Engine) {
     if e.mem.u32(TABLE_GLOBAL) != 0 {
         return;
     }
-    let block = e.call(0x0040_1000, &args![ARGUMENT]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(ARGUMENT))
+    )
+    .addr();
     let table = if block != 0 {
-        e.call(0x0080_27d0, &args![Ptr::<()>::new(block)])
-            .ptr::<()>()
-            .addr()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_27d0,
+            crate::dispatch::operations::construct(e, crate::word_as(Ptr::<()>::new(block)))
+        ))
+        .ptr::<()>()
+        .addr()
     } else {
         0u32
     };
@@ -81,24 +110,44 @@ pub fn initialize_globals(e: &mut Engine) {
 pub fn bs_scrap_array_destruct(e: &mut Engine, this: Ptr) {
     const SCRAP_ARRAY_VTABLE: u32 = 0x0107_ed3c;
     e.mem.set_u32(this.addr(), SCRAP_ARRAY_VTABLE);
-    e.call(0x0084_54f0, &args![this, 1u32]);
-    e.call(0x0084_4fa0, &args![this]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4fa0,
+        crate::dispatch::lifecycle::bs_simple_array_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0084fd70
 pub fn destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0084_fe50, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_fe50,
+        crate::dispatch::lifecycle::bs_string_t_destruct(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 00864130
 pub fn destruct_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0086_4100, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_4100,
+        crate::dispatch::lifecycle::destruct_6(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -120,7 +169,11 @@ pub fn clear(e: &mut Engine, this: Ptr) {
     const ARGUMENT: u32 = 0x48;
     const ARGUMENT_2: u32 = 0x28;
     const ARGUMENT_3: u32 = 0x20;
-    e.call(0x00ec_61c0, &args![this, 0u32, ARGUMENT]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(e, crate::word_as(this), 0u32, crate::word_as(ARGUMENT))
+    );
     e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_2), 1);
     e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_3), 1);
 }
@@ -168,19 +221,37 @@ pub fn co_task_mem_free_update_co_task_mem_free(e: &mut Engine, media_type: Ptr)
 
 // Typed from 009f9c60
 pub fn destruct_3(e: &mut Engine, this: Ptr) {
-    e.call(0x009f_9c20, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9c20,
+        crate::dispatch::operations::co_task_mem_free_update_co_task_mem_free(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 009f9c70
 pub fn construct_2(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x009f_9a30, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9a30,
+        crate::dispatch::operations::clear(e, crate::word_as(this))
+    );
     this
 }
 
 // Typed from 009f9cb0
 pub fn co_task_mem_free_invoke_co_task_mem_free(e: &mut Engine, media_type: Ptr) {
     if !media_type.is_null() {
-        e.call(0x009f_9c20, &args![media_type]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_9c20,
+            crate::dispatch::operations::co_task_mem_free_update_co_task_mem_free(
+                e,
+                crate::word_as(media_type)
+            )
+        );
         e.call(0x00fd_f45c, &args![media_type]);
     }
 }
@@ -193,7 +264,11 @@ pub fn query(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 
 // Typed from 009f9d30
 pub fn query_2(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
-    e.call(0x009f_9d10, &args![this, source]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9d10,
+        crate::dispatch::operations::query(e, crate::word_as(this), crate::word_as(source))
+    );
     this
 }
 
@@ -293,7 +368,11 @@ pub fn interlocked_decrement_query_interlocked_decrement(e: &mut Engine, this: P
 // Typed from 009fa090
 pub fn c_enum_pins_query_argument(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x18;
-    e.call(0x009f_a0d0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_a0d0,
+        crate::dispatch::operations::c_enum_pins_get_u32(e, crate::word_as(this))
+    );
     e.call(
         0x009f_d140,
         &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT))],
@@ -363,12 +442,24 @@ pub fn destruct_4(e: &mut Engine, this: Ptr) {
     const ARGUMENT: u32 = 0x14;
     const ARGUMENT_2: u32 = 0x34;
     let name = e.mem.u32(this.addr().wrapping_add(ARGUMENT));
-    e.call(0x0040_1030, &args![name]);
-    e.call(
-        0x009f_9c60,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_2))],
+    engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(name))
     );
-    e.call(0x009f_ce80, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9c60,
+        crate::dispatch::operations::destruct_3(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_2)))
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_ce80,
+        crate::dispatch::methods::interlocked_decrement_destruct(e)
+    );
 }
 
 // Typed from 009fa330
@@ -443,7 +534,14 @@ pub fn c_media_sample_destruct(e: &mut Engine, this: Ptr) {
         .set_u32(this.addr().wrapping_add(0), MEDIA_SAMPLE_VTABLE);
     let media_type = e.mem.u32(this.addr().wrapping_add(ARGUMENT));
     if media_type != 0 {
-        e.call(0x009f_9cb0, &args![Ptr::<()>::new(media_type)]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_9cb0,
+            crate::dispatch::operations::co_task_mem_free_invoke_co_task_mem_free(
+                e,
+                crate::word_as(Ptr::<()>::new(media_type))
+            )
+        );
     }
 }
 
@@ -624,7 +722,14 @@ pub fn c_media_sample_update_argument(e: &mut Engine, this: Ptr, media_type: Ptr
     const MASK_2: u32 = 8;
     let held = e.mem.u32(this.addr().wrapping_add(ARGUMENT));
     if held != 0 {
-        e.call(0x009f_9cb0, &args![Ptr::<()>::new(held)]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_9cb0,
+            crate::dispatch::operations::co_task_mem_free_invoke_co_task_mem_free(
+                e,
+                crate::word_as(Ptr::<()>::new(held))
+            )
+        );
         e.mem.set_u32(this.addr().wrapping_add(ARGUMENT), 0);
     }
     if media_type.is_null() {
@@ -662,7 +767,11 @@ pub fn c_mem_allocator_destruct(e: &mut Engine, this: Ptr) {
         0x00fd_f058,
         &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_3))],
     );
-    e.call(0x009f_ce80, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_ce80,
+        crate::dispatch::methods::interlocked_decrement_destruct(e)
+    );
 }
 
 // Typed from 009fae70
@@ -715,7 +824,11 @@ pub fn c_mem_allocator_destruct_2(e: &mut Engine, this: Ptr) {
         &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT))],
     );
     e.call(0x009f_b170, &args![this]);
-    e.call(0x009f_abb0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_abb0,
+        crate::dispatch::operations::c_mem_allocator_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 009fb550
@@ -724,20 +837,32 @@ pub fn destruct_5(e: &mut Engine, this: Ptr) {
     const ARGUMENT_2: u32 = 0x18;
     const SLOT: u32 = 8;
     let name = e.mem.u32(this.addr().wrapping_add(ARGUMENT));
-    e.call(0x0040_1030, &args![name]);
+    engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1030,
+        crate::draw_f::memory::operator_delete(e, crate::word_as(name))
+    );
     let held = e.mem.u32(this.addr().wrapping_add(ARGUMENT_2));
     if held != 0 {
         e.vcall(held, SLOT, &args![]);
         e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_2), 0);
     }
-    e.call(0x009f_ce80, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_ce80,
+        crate::dispatch::methods::interlocked_decrement_destruct(e)
+    );
 }
 
 // Typed from 009fbb30
 pub fn c_enum_pins_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(0x009f_9f70, &args![this]);
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -773,7 +898,11 @@ pub fn c_enum_pins_get_u32_2(e: &mut Engine, this: Ptr, count: u32) -> u32 {
 pub fn c_enum_media_types_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(0x009f_a100, &args![this]);
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -782,23 +911,47 @@ pub fn c_enum_media_types_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr
 pub fn query_wide_string_duplicate(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     const ARGUMENT: u32 = 8;
     let name = e.mem.u32(this.addr().wrapping_add(ARGUMENT));
-    e.call(0x009f_d0a0, &args![name, out]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_d0a0,
+        crate::dispatch::methods::e_pointer_update_co_task_mem_alloc(
+            e,
+            crate::word_as(name),
+            crate::word_as(out)
+        )
+    )
 }
 
 // Typed from 009fc460
 pub fn c_media_sample_destruct_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x009f_a560, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_a560,
+        crate::dispatch::operations::c_media_sample_destruct(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
 
 // Typed from 009fc580
 pub fn c_mem_allocator_destruct_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x009f_b1c0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_b1c0,
+        crate::dispatch::operations::c_mem_allocator_destruct_2(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -864,7 +1017,15 @@ pub fn construct_3(e: &mut Engine, this: Ptr, name: Ptr, outer: Ptr) -> Ptr {
     const ARGUMENT: u32 = 4;
     const ARGUMENT_2: u32 = 8;
     let base = Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT));
-    e.call(0x009f_ce60, &args![base, name.addr()]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_ce60,
+        crate::dispatch::lifecycle::interlocked_increment_construct(
+            e,
+            crate::word_as(base),
+            name.addr()
+        )
+    );
     let outer = if outer.is_null() { this } else { outer };
     e.mem
         .set_u32(this.addr().wrapping_add(ARGUMENT), outer.addr());
@@ -884,7 +1045,15 @@ pub fn e_pointer_update_e_pointer_2(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr
         .u32()
         != 0
     {
-        e.call(0x009f_ceb0, &args![this, out]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_ceb0,
+            crate::dispatch::methods::e_pointer_get_e_pointer(
+                e,
+                crate::word_as(this),
+                crate::word_as(out)
+            )
+        );
         return 0;
     }
     e.mem.set_u32(out.addr(), 0);
@@ -989,9 +1158,13 @@ pub fn c_async_output_pin_destruct(e: &mut Engine, this: Ptr) {
         this.addr().wrapping_add(ARGUMENT_3),
         ASYNC_OUTPUT_PIN_VTABLE_18,
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_a1f0,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT))],
+        crate::dispatch::operations::destruct_4(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT)))
+        )
     );
 }
 
@@ -1061,12 +1234,15 @@ pub fn e_pointer_update_e_pointer_3(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr
         != 0
     {
         e.mem.set_u32(this.addr().wrapping_add(ARGUMENT), 1);
-        return e
-            .call(
-                0x009f_ceb0,
-                &args![Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT_2)), out],
+        return engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_ceb0,
+            crate::dispatch::methods::e_pointer_get_e_pointer(
+                e,
+                crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT_2))),
+                crate::word_as(out)
             )
-            .u32();
+        );
     }
     e.call(0x009f_a260, &args![this, id, out]).u32()
 }
@@ -1097,9 +1273,14 @@ pub fn e_invalidarg_query_e_invalidarg(
     if owner == 0 {
         return E_UNEXPECTED;
     }
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_9d30,
-        &args![media_type, Ptr::<()>::new(owner.wrapping_add(STEP))],
+        crate::dispatch::operations::query_2(
+            e,
+            crate::word_as(media_type),
+            crate::word_as(Ptr::<()>::new(owner.wrapping_add(STEP)))
+        )
     );
     0
 }
@@ -1165,13 +1346,21 @@ pub fn c_async_reader_destruct(e: &mut Engine, this: Ptr) {
         .set_u32(this.addr().wrapping_add(ARGUMENT), ASYNC_READER_VTABLE_C);
     e.mem
         .set_u32(this.addr().wrapping_add(ARGUMENT_2), ASYNC_READER_VTABLE_10);
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_9c60,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_3))],
+        crate::dispatch::operations::destruct_3(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_3)))
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d3c0,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_4))],
+        crate::dispatch::operations::c_async_output_pin_destruct(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_4)))
+        )
     );
     e.call(
         0x009f_e870,
@@ -1181,7 +1370,11 @@ pub fn c_async_reader_destruct(e: &mut Engine, this: Ptr) {
         0x00fd_f058,
         &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_6))],
     );
-    e.call(0x009f_b550, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_b550,
+        crate::dispatch::operations::destruct_5(e, crate::word_as(this))
+    );
 }
 
 // Typed from 009fdcb0
@@ -1199,81 +1392,109 @@ pub fn get_slot(e: &mut Engine, this: Ptr, index: u32) -> Ptr {
 // Typed from 009fdce0
 pub fn query_argument_6(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x14;
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d3f0,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT)), id, out],
+        crate::dispatch::operations::get_u32_4(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT))),
+            crate::word_as(id),
+            crate::word_as(out)
+        )
     )
-    .u32()
 }
 
 // Typed from 009fdcf0
 pub fn c_async_output_pin_query_argument(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x18;
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d3f0,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT)), id, out],
+        crate::dispatch::operations::get_u32_4(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT))),
+            crate::word_as(id),
+            crate::word_as(out)
+        )
     )
-    .u32()
 }
 
 // Typed from 009fdd00
 pub fn c_async_output_pin_query_argument_2(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x14;
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_dbd0,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT))],
+        crate::dispatch::operations::query_argument_5(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT)))
+        )
     )
-    .u32()
 }
 
 // Typed from 009fdd10
 pub fn query_argument_7(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x14;
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d430,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT))],
+        crate::dispatch::operations::get_u32_6(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT)))
+        )
     )
-    .u32()
 }
 
 // Typed from 009fdd20
 pub fn c_async_output_pin_query_argument_3(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x18;
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d430,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT))],
+        crate::dispatch::operations::get_u32_6(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT)))
+        )
     )
-    .u32()
 }
 
 // Typed from 009fdd30
 pub fn c_async_output_pin_query_argument_4(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x14;
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_dbb0,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT))],
+        crate::dispatch::operations::query_argument_4(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT)))
+        )
     )
-    .u32()
 }
 
 // Typed from 009fdd40
 pub fn query_argument_8(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x14;
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d410,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT))],
+        crate::dispatch::operations::get_u32_5(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT)))
+        )
     )
-    .u32()
 }
 
 // Typed from 009fdd60
 pub fn c_async_output_pin_query_argument_5(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x18;
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d410,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT))],
+        crate::dispatch::operations::get_u32_5(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT)))
+        )
     )
-    .u32()
 }
 
 // Typed from 009fdd70
@@ -1331,9 +1552,17 @@ pub fn c_async_output_pin_construct(
 
 // Typed from 009fddd0
 pub fn c_async_output_pin_destruct_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x009f_d3c0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_d3c0,
+        crate::dispatch::operations::c_async_output_pin_destruct(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1370,29 +1599,47 @@ pub fn c_async_reader_construct(
         .set_u32(this.addr().wrapping_add(ARGUMENT_3), ASYNC_READER_VTABLE_10);
     e.call(0x00fd_f054, &args![section]);
     let reader = Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_4));
-    e.call(0x009f_e1d0, &args![reader, stream]);
-    e.call(
-        0x009f_dd70,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_5)),
-            status,
-            this,
-            reader,
-            section
-        ],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_e1d0,
+        crate::dispatch::operations::construct_5(e, crate::word_as(reader), crate::word_as(stream))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_dd70,
+        crate::dispatch::operations::c_async_output_pin_construct(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_5))),
+            crate::word_as(status),
+            crate::word_as(this),
+            crate::word_as(reader),
+            crate::word_as(section)
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_9c70,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_6))],
+        crate::dispatch::operations::construct_2(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_6)))
+        )
     );
     this
 }
 
 // Typed from 009fdeb0
 pub fn c_async_reader_destruct_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x009f_dc10, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_dc10,
+        crate::dispatch::operations::c_async_reader_destruct(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1435,31 +1682,61 @@ pub fn construct_5(e: &mut Engine, this: Ptr, stream: Ptr) -> Ptr {
         &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_2))],
     );
     e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_3), 0);
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d120,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_4)), 0u32],
+        crate::dispatch::operations::construct_4(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_4))),
+            0u32
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d120,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_5)), 0u32],
+        crate::dispatch::operations::construct_4(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_5))),
+            0u32
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_cfc0,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_6)), 1u32],
+        crate::dispatch::lifecycle::construct_5(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_6))),
+            1u32
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_cfc0,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_7)), 1u32],
+        crate::dispatch::lifecycle::construct_5(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_7))),
+            1u32
+        )
     );
     e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_8), 0);
     e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_9), 0);
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_cfc0,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_10)), 0u32],
+        crate::dispatch::lifecycle::construct_5(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_10))),
+            0u32
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_cfc0,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_11)), 1u32],
+        crate::dispatch::lifecycle::construct_5(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_11))),
+            1u32
+        )
     );
     e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_12), 0);
     this
@@ -1551,7 +1828,11 @@ pub fn memory_manager_initialize_globals(e: &mut Engine) {
 // Typed from 00a982d0
 pub fn ni_persistent_src_texture_renderer_data_query_argument(e: &mut Engine) -> u32 {
     const ARGUMENT: u32 = 0x94;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
+    );
     if block == 0 {
         return 0;
     }
@@ -1577,7 +1858,16 @@ pub fn ni_global_constant_entry_construct(e: &mut Engine, this: Ptr, size: u32, 
     }
     if !source.is_null() {
         let buffer = e.mem.u32(data);
-        e.call(0x00ec_44d0, &args![buffer, source, size]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(source),
+                crate::word_as(size)
+            )
+        );
     }
 }
 
@@ -1630,13 +1920,31 @@ pub fn update_data_checksum(e: &mut Engine, stream: u32, dictionary: u32, length
     if length > size {
         let window = e.mem.u32(state + STATE_WINDOW);
         let from = dictionary.wrapping_add(length).wrapping_sub(size);
-        e.call(0x00ec_44d0, &args![window, from, size]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(
+                e,
+                crate::word_as(window),
+                crate::word_as(from),
+                crate::word_as(size)
+            )
+        );
         let size = e.mem.u32(state + STATE_WINDOW_SIZE);
         e.mem.set_u32(state + STATE_WINDOW_FILL, size);
     } else {
         let window = e.mem.u32(state + STATE_WINDOW);
         let to = window.wrapping_add(size).wrapping_sub(length);
-        e.call(0x00ec_44d0, &args![to, dictionary, length]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(
+                e,
+                crate::word_as(to),
+                crate::word_as(dictionary),
+                crate::word_as(length)
+            )
+        );
         e.mem.set_u32(state + STATE_WINDOW_FILL, length);
     }
     e.mem.set_u32(state + STATE_HAVE_DICTIONARY, 1);
@@ -1724,9 +2032,18 @@ pub fn query_5(e: &mut Engine, destination: u32, size: u32, source: u32, length:
 // Typed from 00ba86f0
 pub fn create_clone_query_ni_allocate(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     const OBJECT_SIZE: u32 = 0x104;
-    let block = e.call(0x00aa_13e0, &args![OBJECT_SIZE]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(OBJECT_SIZE))
+    );
     let clone = if block != 0 {
-        e.call(0x00ba_8630, &args![Ptr::<()>::new(block)]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ba_8630,
+            crate::dispatch::lifecycle::ni_rtti_construct(e, crate::word_as(Ptr::<()>::new(block)))
+        )
+        .addr()
     } else {
         0u32
     };
@@ -1737,7 +2054,11 @@ pub fn create_clone_query_ni_allocate(e: &mut Engine, this: Ptr, process: u32) -
 // Typed from 00bc38c0
 pub fn volumetric_fog_shader_property_query_ni_allocate(e: &mut Engine) -> u32 {
     const FOG_SIZE: u32 = 0x70;
-    let block = e.call(0x00aa_13e0, &args![FOG_SIZE]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(FOG_SIZE))
+    );
     if block == 0 {
         return 0;
     }
@@ -1751,7 +2072,11 @@ pub fn hair_shader_property_destruct(e: &mut Engine, this: Ptr, flags: u32) -> P
     const HAIR_SIZE: u32 = 0x180;
     e.call(0x00bc_39f0, &args![this]);
     if (flags & 1) != 0 {
-        e.call(0x00aa_1460, &args![this, HAIR_SIZE]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), crate::word_as(HAIR_SIZE))
+        );
     }
     this
 }
@@ -1764,8 +2089,24 @@ pub fn attach_point_pair_ctor(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr
     e.mem.set_u32(this.addr(), empty);
     let empty = e.mem.u32(FIXED_STRING_EMPTY);
     e.mem.set_u32(this.addr() + FIELD_4, empty);
-    e.call(0x00c6_4da0, &args![this, first]);
-    e.call(0x00c6_4dc0, &args![this, second]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c6_4da0,
+        crate::dispatch::forward::attach_point_pair_set_first(
+            e,
+            crate::word_as(this),
+            crate::word_as(first)
+        )
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c6_4dc0,
+        crate::dispatch::forward::attach_point_pair_set_second(
+            e,
+            crate::word_as(this),
+            crate::word_as(second)
+        )
+    );
     this
 }
 
@@ -1779,7 +2120,7 @@ pub fn bs_attach_points_ctor(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(0x00a7_b440, &args![this, name]);
     e.mem.set_u32(this.addr(), ATTACH_POINTS_VTABLE);
     let array = this.addr() + ATTACH_POINTS_ARRAY;
-    e.call(0x00c6_5760, &args![Ptr::<()>::new(array), 0u16, 1u16]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00c6_5760, crate::dispatch::methods::attach_point_array_ctor(e, crate::word_as(Ptr::<()>::new(array)), crate::word_as(0u16), crate::word_as(1u16)); words Ptr::<()>::new(array), 0u16, 1u16);
     e.mem.set_u32(array, ARRAY_VTABLE);
     this
 }
@@ -1788,11 +2129,22 @@ pub fn bs_attach_points_ctor(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bs_attach_points_create_object(e: &mut Engine) -> Ptr {
     const ARGUMENT: u32 = 0x1c;
     const CREATE_OBJECT_RECORD: u32 = 0x011f_49e0;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
+    );
     let object = if block != 0 {
-        e.call(0x00c6_4de0, &args![Ptr::<()>::new(block)])
-            .ptr::<()>()
-            .addr()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c6_4de0,
+            crate::dispatch::operations::bs_attach_points_ctor(
+                e,
+                crate::word_as(Ptr::<()>::new(block))
+            )
+        ))
+        .ptr::<()>()
+        .addr()
     } else {
         0u32
     };
@@ -1805,7 +2157,11 @@ pub fn bs_attach_points_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> 
     const ARGUMENT: u32 = 0x1c;
     e.call(0x00c6_4e70, &args![this]);
     if (flags & 1) != 0 {
-        e.call(0x00aa_1460, &args![this, ARGUMENT]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, crate::word_as(this), crate::word_as(ARGUMENT))
+        );
     }
     this
 }
@@ -1813,7 +2169,11 @@ pub fn bs_attach_points_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> 
 // Typed from 00cbc5e0
 pub fn bhk_liquid_action_create(e: &mut Engine) -> Ptr {
     const ARGUMENT: u32 = 0x40;
-    let block = e.call(0x00aa_13e0, &args![ARGUMENT]).u32();
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
+    );
     if block != 0 {
         e.call(0x00cb_c550, &args![Ptr::<()>::new(block)])
             .ptr::<()>()
@@ -1826,7 +2186,15 @@ pub fn bhk_liquid_action_create(e: &mut Engine) -> Ptr {
 pub fn destruct_6(e: &mut Engine, block: Ptr, argument: u32) {
     const VTABLE: u32 = 0x010c_e740;
     if block.addr() != 0 {
-        e.call(0x00d2_c7e0, &args![block, argument]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00d2_c7e0,
+            crate::dispatch::lifecycle::hkp_action_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(argument)
+            )
+        );
         e.mem.set_u32(block.addr(), VTABLE);
     }
 }
@@ -1843,7 +2211,11 @@ pub fn invoke(e: &mut Engine, this: Ptr, allocator: Ptr, index: u32, source: Ptr
 pub fn fac_node_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(0x00ec_3451, &args![this]);
     if ((flags.to_le_bytes()[0]) & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -1855,9 +2227,18 @@ pub fn facet_register(e: &mut Engine, facet: u32) {
     const ARGUMENT_2: u32 = 8;
     const FIELD_4: u32 = 4;
     if e.mem.u32(FACET_LIST) == 0 {
-        e.call(0x00ec_3437, &args![ARGUMENT]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_3437,
+            crate::dispatch::methods::at_module_exit(e, crate::word_as(ARGUMENT))
+        );
     }
-    let node = e.call(0x0040_1000, &args![ARGUMENT_2]).u32();
+    let node = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, crate::word_as(ARGUMENT_2))
+    )
+    .addr();
     if node != 0 {
         let head = e.mem.u32(FACET_LIST);
         e.mem.set_u32(node, head);
@@ -1885,15 +2266,29 @@ pub fn catch_guard_handler(
     const FIELD_14: u32 = 0x14;
     let node = guard.addr();
     let cookie = e.mem.u32(node + FIELD_8) ^ node;
-    e.call(0x00ec_408c, &args![cookie]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_408c,
+        crate::dispatch::methods::security_check_cookie(e, crate::word_as(cookie))
+    );
     let frame = e.mem.u32(node + FIELD_10);
     let info = e.mem.u32(node + FIELD_C);
     let level = e.mem.u32(node + FIELD_14);
-    e.call(
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
         0x00ec_eeb8,
-        &args![record, frame, context, 0u32, info, level, node, 0u32],
+        crate::crt::cxxframe::internal_cxx_frame_handler(
+            e,
+            crate::word_as(record),
+            crate::word_as(frame),
+            crate::word_as(context),
+            0u32,
+            crate::word_as(info),
+            crate::word_as(level),
+            crate::word_as(node),
+            0u32
+        )
     )
-    .u32()
 }
 
 // Typed from 00ec8244

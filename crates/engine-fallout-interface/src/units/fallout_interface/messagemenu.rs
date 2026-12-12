@@ -831,7 +831,10 @@ fn parse_button_text(e: &mut Engine, entry: Ptr<MessageMenuEntry>, work: u32, ke
             &args![entry.at(MessageMenuEntry::strHotkeys), key_text],
         );
         e.call(STD_STRING_DESTROY, &args![key]);
-        fn_007aaf80(e, work, amp, 1, EMPTY_STRING);
+        e.call(
+            0x007a_af80,
+            &engine_core::args![work, amp, 1u32, EMPTY_STRING],
+        );
     }
     let current = e.call(STD_STRING_C_STR, &args![work]).u32();
     if e.call(COMPARE_C_STRINGS, &args![current, SPACE_STRING])
@@ -1767,7 +1770,10 @@ fn parse_activation_text(e: &mut Engine, entry: Ptr<MessageMenuEntry>, work: u32
             &args![entry.at(MessageMenuEntry::strHotkeys), key_text],
         );
         e.call(STD_STRING_DESTROY, &args![key]);
-        fn_007aaf80(e, work, amp, 1, EMPTY_STRING);
+        e.call(
+            0x007a_af80,
+            &engine_core::args![work, amp, 1u32, EMPTY_STRING],
+        );
     }
     let current = e.call(STD_STRING_C_STR, &args![work]).u32();
     if e.call(COMPARE_C_STRINGS, &args![current, SPACE_STRING])

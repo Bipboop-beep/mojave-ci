@@ -1192,13 +1192,24 @@ pub fn set_enum_names_variadic(e: &mut Engine, words: &[u32]) -> Ret {
 pub fn actor_value_info_load(e: &mut Engine, this: u32, file: u32) -> bool {
     let base = this;
     let component = |offset: u32| if base != 0 { base + offset } else { 0 };
-    if e.call(0x0047_2660, &args![file]).u8() != 0x59 {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8()
+        != 0x59
+    {
         return false;
     }
     typed_call!(FAMILY, 0x0048_5110, tesform::load_form(e, this, file));
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, this, false));
     loop {
-        let chunk = e.call(0x0047_26b0, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -1287,7 +1298,11 @@ pub fn actor_value_info_save(e: &mut Engine, this: u32) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(at(base, FULL_NAME)))
     );
-    e.call(0x0048_2cb0, &args![at(base, DESCRIPTION)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2cb0,
+        crate::forms::operations::tes_description_save(e, crate::word_as(at(base, DESCRIPTION)))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_e370,

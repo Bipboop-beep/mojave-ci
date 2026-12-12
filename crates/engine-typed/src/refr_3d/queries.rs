@@ -580,7 +580,15 @@ pub fn fn_00572b60(e: &mut Engine, this: Ptr, x: u32, y: u32, z: u32) {
             e.mem.set_u32(vector.addr(), x);
             e.mem.set_u32(vector.addr() + 4, y);
             e.mem.set_u32(vector.addr() + 8, z);
-            e.call(0x0043_9090, &args![vector, 0x011f_426cu32]).bool()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9090,
+                crate::cell_refs::operations::multi_bound_marker_data_differs(
+                    e,
+                    crate::word_as(vector),
+                    engine_core::Ptr::new(0x011f_426c)
+                )
+            )
         });
         let (px, py, pz) = if given {
             (x, y, z)

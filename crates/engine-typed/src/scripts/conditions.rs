@@ -136,7 +136,6 @@ const STRING_COMPARE_N_NO_CASE: u32 = 0x00ec_7ec0;
 /// Number of characters of a cell's name to compare.
 const CELL_GET_NAME_LENGTH: u32 = 0x0047_4cb0;
 /// `[this + 0x94]`: the voice type of a voice-source form.
-const FORM_GET_VOICE_TYPE: u32 = 0x0091_85e0;
 
 /// `GetInCell`'s cache: the last reference, cell and result (`float`).
 const IN_CELL_CACHE_REFERENCE: u32 = 0x011c_aaf4;
@@ -3080,7 +3079,11 @@ pub fn script_get_is_voice_type_condition_function(
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
                     .into_ret()
                     .ptr::<()>();
-                found = e.call(FORM_GET_VOICE_TYPE, &args![base]).u32();
+                found = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0091_85e0,
+                    crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(base))
+                );
             } else if base_type > 0x29 && base_type <= FORM_TYPE_CREATURE as i32 {
                 // The component at +0x30 of the NPC_ / CREA base form.
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
@@ -3161,8 +3164,6 @@ const COLLISION_GET_FACE_UP: u32 = 0x00c6_b7b0;
 const COLLISION_GET_LEFT_UP: u32 = 0x00c6_b860;
 const EXTRA_DATA_CAST: u32 = 0x0065_3270;
 const EXTRA_DATA_LIST_GET_LEV_CREA_ORIGINAL_BASE: u32 = 0x0042_16f0;
-const FLAMES_EXTRA_DATA_TEST: u32 = 0x0044_8a40;
-const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 const MAGIC_TARGET_GET_USAGE_MONITOR_MAGNITUDE: u32 = 0x0082_2eb0;
 const NODE_FIND_BY_NAME: u32 = 0x004a_ae30;
@@ -4140,7 +4141,7 @@ pub fn script_get_heading_angle_condition_function(
                     crate::word_as(own_position)
                 )
             );
-            to_float(e.call(GET_Z_ANGLE_FROM_VECTOR, &args![offset]).f64())
+            to_float(typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(offset)); registers offset).f64())
         });
         let facing = e
             .vcall(mobile.addr(), VSLOT_MOBILE_Z_ANGLE, &args![0u32])
@@ -4951,7 +4952,14 @@ pub fn script_can_have_flames_condition_function(
             let converted = e
                 .call(EXTRA_DATA_CAST, &args![FLAMES_EXTRA_DATA_TYPE, extra])
                 .ptr::<()>();
-            let can = e.call(FLAMES_EXTRA_DATA_TEST, &args![converted]).bool();
+            let can = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_8a40,
+                crate::cell_refs::operations::modelloader_test_argument(
+                    e,
+                    crate::word_as(converted)
+                )
+            );
             set_result(e, result, if can { 1.0 } else { 0.0 });
         }
     }

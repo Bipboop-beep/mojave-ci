@@ -213,7 +213,14 @@ pub fn ray(
         let output = local(0xf0);
         let transform = local(0x130);
         e.call(0x0063_2ca0, &args![input]);
-        e.call(0x004a_3d20, &args![output]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3d20,
+            crate::cell_refs::operations::hkp_shape_ray_cast_output_construct(
+                e,
+                crate::word_as(output)
+            )
+        );
         e.call(0x0056_ded0, &args![transform]);
         let mut own_transform = true;
         if typed_call!(

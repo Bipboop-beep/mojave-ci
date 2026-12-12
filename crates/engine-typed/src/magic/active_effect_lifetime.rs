@@ -21,8 +21,6 @@ const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 /// `EffectItem::GetMagnitude` and `EffectItem::GetDuration` (Xbox PDB names of `00404390` and
 /// `004044d0`), integers.
-const EFFECT_ITEM_MAGNITUDE: u32 = 0x0040_4390;
-const EFFECT_ITEM_DURATION: u32 = 0x0040_44d0;
 
 // Typed from 00803d30
 pub fn construct(
@@ -51,10 +49,18 @@ pub fn construct(
     e.set(this, ActiveEffect::bStarted, 0);
     e.set(this, ActiveEffect::bFinished, 0);
     e.set(this, ActiveEffect::bDone, 0);
-    let magnitude = e.call(EFFECT_ITEM_MAGNITUDE, &args![effect]).i32();
+    let magnitude = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4390,
+        crate::magic::operations::effect_item_get_magnitude(e, crate::word_as(effect))
+    );
     let magnitude = f32::from_bits(x87_store32(f64::from(magnitude)));
     e.set(this, ActiveEffect::fMagnitude, magnitude);
-    let duration = e.call(EFFECT_ITEM_DURATION, &args![effect]).i32();
+    let duration = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_44d0,
+        crate::magic::operations::effect_item_get_duration(e, crate::word_as(effect))
+    );
     let duration = f32::from_bits(x87_store32(f64::from(duration)));
     e.set(this, ActiveEffect::fDuration, duration);
     e.set(this, ActiveEffect::pTarget, 0);

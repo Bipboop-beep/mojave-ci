@@ -75,11 +75,8 @@ const FORM_TYPE_LAND: u32 = 0x42;
 /// `TESFile`'s calls: whether it is a master (`GetMaster`'s flag), `SetOffset(offset)`,
 /// `NextForm(1)`, the skip of a group, the current form's type, `FindForm(form)` and the file a
 /// thread may read (`(file)`).
-const FILE_IS_MASTER: u32 = 0x0047_1c20;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const FILE_NEXT_FORM: u32 = 0x0047_2150;
-const FILE_SKIP_GROUP: u32 = 0x0047_3660;
-const FILE_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
 const FILE_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 /// `cdecl(form id, file)`: whether the file asks for the form.
@@ -88,7 +85,6 @@ const FILE_FORM_WANTED: u32 = 0x0047_3ff0;
 const WORLD_SPACE_FIND_CELL_IN_FILE: u32 = 0x0058_54f0;
 /// `TESObjectCELL::IsFormCellChild` (Xbox PDB) `cdecl(record)`, and the cdecl test of a form type
 /// the cell holds under it.
-const IS_FORM_CELL_CHILD: u32 = 0x0055_4810;
 const CELL_CHILD_TYPE_TEST: u32 = 0x0055_48a0;
 const CELL_SLOT_AFTER_TEMP_DATA: u32 = 0x88;
 /// The cell's state from which a file that cannot be read does not fail the load.
@@ -127,7 +123,6 @@ const MOVE_TO_EDITOR_LOCATION: u32 = 0x0056_1ef0;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
 /// The array's element into a `NiPointer` `(array, pointer, index)` and the pointer's object.
-const NAV_MESH_ARRAY_GET: u32 = 0x0046_4f60;
 /// The profile scope around the nav meshes' walk: its kind, mode, source file and line.
 const SCOPE_KIND: u32 = 0x2e;
 const SCOPE_MODE: u8 = 1;
@@ -148,7 +143,6 @@ const SLOT_BASE_10: u32 = 0x10;
 const SLOT_REFERENCE_22C: u32 = 0x22c;
 const SLOT_SET_3D: u32 = 0x1cc;
 /// `TESObjectREFR::SetObjectReference` (Xbox PDB) `(reference, base form)`.
-const SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
 /// The base form's `TESActorBaseData` (+0x30).
 const ACTOR_BASE_DATA: u32 = 0x30;
 
@@ -192,7 +186,11 @@ fn next_record(e: &mut Engine, file: u32) -> u32 {
 /// Whether the file is a master (`00471c20`).
 #[inline]
 fn is_master(e: &mut Engine, file: u32) -> bool {
-    e.call(FILE_IS_MASTER, &args![file]).bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_1c20,
+        crate::forms::operations::tes_file_get_master(e, crate::word_as(file))
+    )
 }
 
 /// Whether the file's master list is empty (`008256d0` on the list at +0x3ec).
@@ -213,7 +211,11 @@ pub(super) fn form_id(e: &mut Engine, form: u32) -> u32 {
 
 #[inline]
 fn is_cell_child(e: &mut Engine, record: u32) -> bool {
-    e.call(IS_FORM_CELL_CHILD, &args![record]).bool()
+    (typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_4810,
+        crate::cell_refs::operations::tes_object_cell_is_form_cell_child(e, crate::word_as(record))
+    ) != 0)
 }
 
 /// Whether the cell is interior (`00425fd0`).
@@ -317,7 +319,12 @@ pub fn find_in_master_file(e: &mut Engine, this: u32, file: u32) -> bool {
             e.call(WORLD_SPACE_FIND_CELL_IN_FILE, &args![world, file, x, y]);
         }
     }
-    if e.call(FILE_FORM_TYPE, &args![file]).u32() != FORM_TYPE_CELL {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != FORM_TYPE_CELL
+    {
         return false;
     }
     let found = record_form_id(e, file);
@@ -460,7 +467,11 @@ pub fn load_temp_data_from_file(e: &mut Engine, this: u32, file: u32) -> bool {
             return false;
         }
         if e.mem.u32(record.wrapping_add(GROUP_TYPE)) == GROUP_PERSISTENT_CHILDREN {
-            e.call(FILE_SKIP_GROUP, &args![file]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_3660,
+                crate::forms::operations::tesfile_test_form_header_size(e, crate::word_as(file))
+            );
             record = record_of(file);
             if !is_cell_child(e, record) {
                 return true;
@@ -747,9 +758,17 @@ fn unload_nav_meshes(e: &mut Engine, nav_meshes: u32) {
             )
         {
             let file = e.with_stack(WORD, |e, element| {
-                let slot = e
-                    .call(NAV_MESH_ARRAY_GET, &args![nav_meshes, element, index])
-                    .u32();
+                let slot = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_4f60,
+                    crate::forms::operations::nav_mesh_array_get_nav_mesh_by_index(
+                        e,
+                        crate::word_as(nav_meshes),
+                        crate::word_as(element),
+                        crate::word_as(index)
+                    )
+                )
+                .addr();
                 let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
                 let file = get_file(e, nav_mesh, ANY_FILE);
                 typed_call!(
@@ -761,7 +780,16 @@ fn unload_nav_meshes(e: &mut Engine, nav_meshes: u32) {
             });
             if file == 0 || is_master(e, file) {
                 e.with_stack(WORD, |e, element| {
-                    e.call(NAV_MESH_ARRAY_GET, &args![nav_meshes, element, index]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0046_4f60,
+                        crate::forms::operations::nav_mesh_array_get_nav_mesh_by_index(
+                            e,
+                            crate::word_as(nav_meshes),
+                            crate::word_as(element),
+                            crate::word_as(index)
+                        )
+                    );
                     let nav_mesh = typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0045_8b50,
@@ -847,7 +875,15 @@ pub fn restore_leveled_bases(e: &mut Engine, this: u32, _unused: u32) {
                 continue;
             }
             e.vcall(reference, SLOT_SET_3D, &args![0u32, 0u32]);
-            e.call(SET_OBJECT_REFERENCE, &args![reference, original]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5690,
+                crate::cell_refs::operations::tes_object_refr_set_object_reference(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(original)
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0056_b020,
@@ -939,7 +975,11 @@ pub fn find_land_data_in_file(e: &mut Engine, file: u32) -> bool {
         return false;
     }
     if e.mem.u32(record.wrapping_add(GROUP_TYPE)) == GROUP_PERSISTENT_CHILDREN {
-        e.call(FILE_SKIP_GROUP, &args![file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_3660,
+            crate::forms::operations::tesfile_test_form_header_size(e, crate::word_as(file))
+        );
         if !is_cell_child(e, record_of(file)) {
             return false;
         }
@@ -949,11 +989,20 @@ pub fn find_land_data_in_file(e: &mut Engine, file: u32) -> bool {
     }
     next_form(e, file);
     loop {
-        let kind = e.call(FILE_FORM_TYPE, &args![file]).u32();
+        let kind = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2660,
+            crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+        );
         if !e.call(CELL_CHILD_TYPE_TEST, &args![kind]).bool() {
             return false;
         }
-        if e.call(FILE_FORM_TYPE, &args![file]).u32() == FORM_TYPE_LAND {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2660,
+            crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+        ) == FORM_TYPE_LAND
+        {
             return true;
         }
         next_form(e, file);

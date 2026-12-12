@@ -50,7 +50,6 @@ const PIXEL_FORMAT_RGB24: u32 = 0x011a_a2e8;
 /// `NiSourceTexture::Create` from pixel data, and the default `FormatPrefs`.
 const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const FORMAT_PREFERENCES: u32 = 0x011a_9598;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 /// `NiObjectNET::SetName`.
 const SET_NAME: u32 = 0x00a5_b950;
 
@@ -667,7 +666,11 @@ fn tree_for(
             )
             .addr();
             e.call(SET_NAME, &args![tree, name_at]);
-            e.call(FIXED_STRING_DESTRUCT, &args![name]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+            );
         });
     }
     typed_call!(
@@ -797,7 +800,11 @@ fn make_white_canopy_shadow(e: &mut Engine) {
             .u32();
         let slot = canopy_shadow_slot(e);
         assign(e, slot, texture);
-        e.call(FIXED_STRING_DESTRUCT, &args![name]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+        );
     });
 }
 

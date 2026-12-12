@@ -328,7 +328,6 @@ const SPEED: u32 = 0x98;
 /// The forward axis vector at `011a9478` (0, 1, 0 in the file's data).
 const FORWARD_AXIS: u32 = 0x011a_9478;
 /// `00439090` (`thiscall(a, b)`): whether the vector at `a` passes its test against `b`.
-const VECTOR_TEST: u32 = 0x0043_9090;
 /// The frame timer object `0084d030` reads (`011f6394`).
 const FRAME_TIMER: u32 = 0x011f_6394;
 
@@ -517,11 +516,27 @@ pub fn fall(e: &mut Engine, this: Ptr, collidee: Ptr) {
 pub fn bounce(e: &mut Engine, this: Ptr, point: Ptr, normal: Ptr) {
     let at = this.addr();
     if e.mem.u32(at + COLLISION) != 0 {
-        if e.call(VECTOR_TEST, &args![normal, ZERO_POINT]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9090,
+            crate::cell_refs::operations::multi_bound_marker_data_differs(
+                e,
+                crate::word_as(normal),
+                crate::word_as(ZERO_POINT)
+            )
+        ) {
             let record = e.mem.u32(at + COLLISION);
             copy_words(e, record + COLLISION_NORMAL, normal.addr(), 3);
         }
-        if e.call(VECTOR_TEST, &args![point, ZERO_POINT]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9090,
+            crate::cell_refs::operations::multi_bound_marker_data_differs(
+                e,
+                crate::word_as(point),
+                crate::word_as(ZERO_POINT)
+            )
+        ) {
             let record = e.mem.u32(at + COLLISION);
             copy_words(e, record + COLLISION_POINT, point.addr(), 3);
         }
@@ -1236,7 +1251,11 @@ pub fn hit_fall(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
         0x0062_0b80,
         crate::dispatch::scene::word_8(e, crate::word_as(body))
     );
-    let object = e.call(0x004b_5a20, &args![owner]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a20,
+        crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(owner))
+    );
     if object != 0 {
         typed_call!(crate::cell_refs::FAMILY, 0x0057_3ed0, crate::cell_refs::methods::tesobjectrefr_invoke_argument(e, crate::word_as(object), 1u8); words object, 1u32);
     }
@@ -1334,7 +1353,6 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
 
 const BLEND: u32 = 0x0064_6660;
 const SPHERE_SHAPE: u32 = 0x0056_e950;
-const CONTROLLER_ALLOC: u32 = 0x0055_3300;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const OBJECT_WAKE: u32 = 0x00b6_b910;
@@ -1510,7 +1528,11 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
                 0x0081_0570,
                 crate::magic::magic_ball_projectile::fn_00810570(e, crate::word_as(info), 6u32)
             );
-            let block = e.call(CONTROLLER_ALLOC, &args![0x660u32]).u32();
+            let block = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_3300,
+                crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 0x660u32)
+            );
             let controller: u32 = if block == 0 {
                 0
             } else {
@@ -2032,7 +2054,6 @@ fn follow_collidee(e: &mut Engine, this: Ptr, node: u32) {
 /// `float` 24.0 at `0104e0e8`; `TES` (`011dea10`); `00457880` (`TES`'s material kind at a
 /// point) and `008cfad0` (the hit sound).
 const FLOAT_TWENTY_FOUR: u32 = 0x0104_e0e8;
-const GET_ITEM_A: u32 = 0x009e_e040;
 
 // Typed from 008cc740
 /// The arrow hits the ground or a static at `point` (surface `normal`): a new record of type 2
@@ -2136,8 +2157,26 @@ pub fn hit_ground_record(e: &mut Engine, this: Ptr, point: Ptr, normal: Ptr) {
             let item = typed_call!(FAMILY, 0x008c_dd90, word_at_a8(e, this));
             cast_on_hit(e, this, if item == 0 { 0 } else { item + 0x18 });
         }
-        if e.call(GET_ITEM_A, &args![this]).u32() != 0 {
-            let item = e.call(GET_ITEM_A, &args![this]).u32();
+        if typed_call!(
+            super::FAMILY,
+            0x009e_e040,
+            super::operations::dialogue_package_get_actor_started_conversation(
+                e,
+                crate::word_as(this)
+            )
+        )
+        .addr()
+            != 0
+        {
+            let item = typed_call!(
+                super::FAMILY,
+                0x009e_e040,
+                super::operations::dialogue_package_get_actor_started_conversation(
+                    e,
+                    crate::word_as(this)
+                )
+            )
+            .addr();
             cast_on_hit(e, this, if item == 0 { 0 } else { item + 0x30 });
         }
         if typed_call!(
@@ -2198,7 +2237,6 @@ const ORIENTATION: u32 = 0x0043_9f50;
 const PICK_CONSTRUCT: u32 = 0x0062_40d0;
 const PICK_BLOCKED: u32 = 0x00c7_ff40;
 const PICK_ALIVE: u32 = 0x00c8_06b0;
-const OBJECT_OWNER: u32 = 0x004b_5a20;
 const MATERIAL_KIND_OF: u32 = 0x0062_05a0;
 const IMPULSE: u32 = 0x0064_66e0;
 const RELEASE_FORCE: u32 = 0x00cb_9650;
@@ -2527,7 +2565,11 @@ fn actor_hit(
                 0x004a_e750,
                 crate::dispatch::scene::character_proxy(e, crate::word_as(body))
             );
-            let owner = e.call(OBJECT_OWNER, &args![object]).u32();
+            let owner = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_5a20,
+                crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(object))
+            );
             if owner != 0 {
                 bone = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, owner));
                 let depth = x87_quiet_bits(e.mem.u32(FLOAT_EIGHTEEN));

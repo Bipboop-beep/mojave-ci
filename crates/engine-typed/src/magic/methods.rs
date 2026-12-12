@@ -174,7 +174,11 @@ pub fn effect_item_is_usage_monitor_effect(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 004047f0
 pub fn effectitem_query_in_order(e: &mut Engine, output: Ptr, source: Ptr) -> Ptr {
-    e.call(0x0040_3970, &args![output]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3970,
+        crate::magic::operations::update_in_order(e, crate::word_as(output))
+    );
     let chars = Ptr::<()>::new(engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0055_9450,
@@ -203,7 +207,11 @@ pub fn effectitem_query_offset(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 00404a70
 pub fn effectitem_read_global(e: &mut Engine) -> Ptr {
     const GLOBAL: u32 = 0x011c_8048;
-    e.call(0x0040_4a80, &args![]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4a80,
+        crate::magic::operations::effectitem_initialize_globals(e)
+    );
     Ptr::<()>::new(e.mem.u32(GLOBAL))
 }
 
@@ -1184,14 +1192,26 @@ pub fn magic_hit_effect_save_game(e: &mut Engine, this: Ptr, _unused_1: u32, _un
     const STEP_3: u32 = 8;
     let base = this.addr();
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0085_79b0,
-        &args![manager, base.wrapping_add(STEP), ARGUMENT],
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(manager),
+            crate::word_as(base.wrapping_add(STEP)),
+            crate::word_as(ARGUMENT)
+        )
     );
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0085_79b0,
-        &args![manager, base.wrapping_add(STEP_2), 1u32],
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(manager),
+            crate::word_as(base.wrapping_add(STEP_2)),
+            1u32
+        )
     );
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
     if engine_core::typed_call!(
@@ -1201,9 +1221,15 @@ pub fn magic_hit_effect_save_game(e: &mut Engine, this: Ptr, _unused_1: u32, _un
     ) >= LIMIT
     {
         let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0085_79b0,
-            &args![manager, base.wrapping_add(STEP_3), ARGUMENT],
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(manager),
+                crate::word_as(base.wrapping_add(STEP_3)),
+                crate::word_as(ARGUMENT)
+            )
         );
     }
 }
@@ -1220,14 +1246,26 @@ pub fn magic_hit_effect_load_game(e: &mut Engine, this: Ptr, effect: u32, target
     const P_TARGET: u32 = 0x1c;
     let base = this.addr();
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0085_79e0,
-        &args![manager, base.wrapping_add(STEP), ARGUMENT],
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(manager),
+            crate::word_as(base.wrapping_add(STEP)),
+            crate::word_as(ARGUMENT)
+        )
     );
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0085_79e0,
-        &args![manager, base.wrapping_add(STEP_2), 1u32],
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(manager),
+            crate::word_as(base.wrapping_add(STEP_2)),
+            1u32
+        )
     );
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
     if engine_core::typed_call!(
@@ -1237,9 +1275,15 @@ pub fn magic_hit_effect_load_game(e: &mut Engine, this: Ptr, effect: u32, target
     ) >= LIMIT
     {
         let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0085_79e0,
-            &args![manager, base.wrapping_add(STEP_3), ARGUMENT],
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(manager),
+                crate::word_as(base.wrapping_add(STEP_3)),
+                crate::word_as(ARGUMENT)
+            )
         );
     }
     e.mem.set_u32(this.byte_add(P_EFFECT).addr(), effect);
@@ -1357,7 +1401,11 @@ pub fn magic_model_hit_effect_destructor(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(base + FIELD_30))
     );
-    e.call(0x0081_b7b0, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_b7b0,
+        crate::magic::operations::magic_hit_effect_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0081d5a0
@@ -1828,7 +1876,15 @@ pub fn reanimateeffect_query_quaternion_set(e: &mut Engine, this: Ptr, source: u
         0x0068_15c0,
         engine_core::typed::leaf::same_word(e, this)
     );
-    e.call(0x00cb_26e0, &args![this, source]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_26e0,
+        crate::havok::operations::hk_quaternion_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
     this
 }
 
@@ -1915,7 +1971,15 @@ pub fn value_and_conditions_effect_copy_data(e: &mut Engine, this: Ptr, other: u
     const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
     const TYPE_VALUE_AND_CONDITIONS_EFFECT: u32 = 0x011a_13d0;
     const E_TARGET_BODY_PART: u32 = 0x4c;
-    e.call(0x0082_bbe0, &args![this, other]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_bbe0,
+        crate::magic::operations::value_modifier_effect_copy_data(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    );
     let target = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,

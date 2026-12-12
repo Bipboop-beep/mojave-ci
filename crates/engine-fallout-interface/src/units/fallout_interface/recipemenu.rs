@@ -998,7 +998,7 @@ pub fn list_box_tes_recipe_filter(e: &mut Engine, this: Ptr<ListBox>, filter: u3
         e.set(this, ListBox::pHighlightedItem, Ptr::new(tile));
     }
     if e.get(this, ListBox::pHighlightedItem).is_null() && remembered >= 0 {
-        let tile = fn_0072ba50(e, this);
+        let tile = e.call(0x0072_ba50, &engine_core::args![this]).u32();
         e.set(this, ListBox::pHighlightedItem, Ptr::new(tile));
     }
     list_box_tes_recipe_update_highlight_box_pos(e, this);
@@ -1914,7 +1914,7 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         }
         8 => {
             e.set_global(INGREDIENTS_FOCUSED_011D8EA5, 0u8);
-            recipe_menu_close(e);
+            e.call(0x0072_7430, &[]);
         }
         _ => {}
     }
@@ -2648,7 +2648,7 @@ pub fn fn_007284f0(e: &mut Engine, count: i32) {
     {
         return;
     }
-    recipe_menu_close(e);
+    e.call(0x0072_7430, &[]);
 }
 
 /// The message `fn_007284f0` shows for an output given (`0x728933` to `0x7289FC`): "`name`
@@ -2728,7 +2728,7 @@ const ALPHA_TOTAL_0101E568: u32 = 0x0101_e568;
 /// down at or above the upper limit and up at or below the lower one.
 pub fn recipe_menu_do_idle(e: &mut Engine, _this: Ptr) {
     if e.global::<u8>(REFRESH_011D8EA4) == 1 {
-        fn_00728a30(e, 1);
+        e.call(0x0072_8a30, &engine_core::args![1u8]);
     }
     if e.global::<u8>(FADING_0119FBF0) == 0 {
         return;

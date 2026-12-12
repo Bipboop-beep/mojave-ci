@@ -930,8 +930,14 @@ pub fn biped_anim_remove_all_parts(e: &mut Engine, this: Ptr<BipedAnim>) {
     e.call(0x004a_aef0, &engine_core::args![Ptr::<()>::new(loader)]);
     e.call(LOCK_ENTER, &args![PART_LOCK, 0u32]);
     for slot in 0..SLOT_COUNT {
-        fn_004aaff0(e, this, slot, 1, Ptr::NULL);
-        fn_004ab020(e, this, buffered(this, slot), 1, Ptr::NULL);
+        e.call(
+            0x004a_aff0,
+            &engine_core::args![this, slot, 1u8, Ptr::<()>::NULL],
+        );
+        e.call(
+            0x004a_b020,
+            &engine_core::args![this, buffered(this, slot), 1u8, Ptr::<()>::NULL],
+        );
     }
     e.call(LOCK_LEAVE, &args![PART_LOCK]);
     let loader = e.global::<u32>(MODEL_LOADER);
@@ -978,7 +984,10 @@ pub fn fn_004aaf90(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr) {
     }
     for slot in 0..SLOT_COUNT {
         if e.get(object(this, slot), BipedObject::pParent) == form {
-            fn_004aaff0(e, this, slot, 1, Ptr::NULL);
+            e.call(
+                0x004a_aff0,
+                &engine_core::args![this, slot, 1u8, Ptr::<()>::NULL],
+            );
         }
     }
 }
@@ -1176,7 +1185,10 @@ pub fn fn_004ab400(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, flags: u8) {
     {
         return;
     }
-    fn_004aaff0(e, this, WEAPON_SLOT, 1, Ptr::NULL);
+    e.call(
+        0x004a_aff0,
+        &engine_core::args![this, WEAPON_SLOT, 1u8, Ptr::<()>::NULL],
+    );
     let mut model = e.call(FORM_MODEL, &args![form, flags, 1u32]).ptr::<()>();
     let on_player_biped = this.addr() == player_biped(e, 1) || this.addr() == player_biped(e, 0);
     if on_player_biped {
@@ -1234,11 +1246,17 @@ pub fn biped_anim_remove_biped_weapon(e: &mut Engine, this: Ptr<BipedAnim>) {
     if !buffered_form.is_null() {
         for slot in 0..SLOT_COUNT {
             if e.get(buffered(this, slot), BipedObject::pParent) == buffered_form {
-                fn_004ab020(e, this, buffered(this, slot), 1, Ptr::NULL);
+                e.call(
+                    0x004a_b020,
+                    &engine_core::args![this, buffered(this, slot), 1u8, Ptr::<()>::NULL],
+                );
             }
         }
     }
-    fn_004aaff0(e, this, WEAPON_SLOT, 1, Ptr::NULL);
+    e.call(
+        0x004a_aff0,
+        &engine_core::args![this, WEAPON_SLOT, 1u8, Ptr::<()>::NULL],
+    );
     let requester = e.get(this, BipedAnim::m_pRequester);
     if e.vcall(requester.addr(), 0x100, &[]).bool() {
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, requester));
@@ -1361,7 +1379,10 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
                 if !current.is_null()
                     && !dynamic_cast(e, current, TYPE_TES_FORM, TYPE_TES_RACE).is_null()
                 {
-                    fn_004aaff0(e, this, index, 1, Ptr::NULL);
+                    e.call(
+                        0x004a_aff0,
+                        &engine_core::args![this, index, 1u8, Ptr::<()>::NULL],
+                    );
                 } else {
                     fn_004aaf90(e, this, current);
                 }
@@ -1380,7 +1401,10 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
             }
         }
     } else if !race.is_null() {
-        fn_004aaff0(e, this, slot, 1, Ptr::NULL);
+        e.call(
+            0x004a_aff0,
+            &engine_core::args![this, slot, 1u8, Ptr::<()>::NULL],
+        );
         if replace_item {
             item = e.call(FN_004AFA20, &args![this, slot, buffer]).ptr();
         }
@@ -1629,7 +1653,10 @@ fn load_parts_step(
         return;
     }
     if !e.get(previous, BipedObject::pPartClone).is_null() {
-        fn_004ab020(e, this, previous, 1, Ptr::NULL);
+        e.call(
+            0x004a_b020,
+            &engine_core::args![this, previous, 1u8, Ptr::<()>::NULL],
+        );
     } else {
         memset(e, previous.addr(), 0, 0x10);
     }
@@ -1716,7 +1743,7 @@ fn load_part(
         )
         .ptr::<()>();
     let cloning = stack_alloc(e, 0x1c);
-    fn_004ad050(e, cloning, 1.0);
+    e.call(0x004a_d050, &engine_core::args![cloning, 1.0f32]);
     let handle = stack_alloc(e, 4);
     ni_pointer_new(e, handle, Ptr::NULL);
     let copy = if e.call(HAS_MORPHER_CONTROLLER, &args![file]).bool() {
@@ -1818,7 +1845,7 @@ fn load_part(
     }
     ni_pointer_release(e, handle);
     stack_free(e, handle);
-    ni_cloning_process_destructor(e, cloning.cast());
+    e.call(0x004a_d270, &engine_core::args![cloning.cast::<()>()]);
     stack_free(e, cloning);
 }
 
@@ -2590,7 +2617,7 @@ pub fn biped_anim_attach_to_skeleton(
         }
     }
     e.call(0x004a_dd70, &engine_core::args![as_node]);
-    fn_004ade20(e, moved);
+    e.call(0x004a_de20, &engine_core::args![moved]);
     stack_free(e, moved);
 }
 
@@ -2844,7 +2871,7 @@ pub fn biped_anim_clone_helmet(
         return Ptr::NULL;
     }
     let cloning = stack_alloc(e, 0x1c);
-    fn_004ad050(e, cloning, 1.0);
+    e.call(0x004a_d050, &engine_core::args![cloning, 1.0f32]);
     let handle = stack_alloc(e, 4);
     ni_pointer_new(e, handle, Ptr::NULL);
     let copy = if e.call(HAS_MORPHER_CONTROLLER, &args![file]).bool() {
@@ -2880,7 +2907,7 @@ pub fn biped_anim_clone_helmet(
     }
     ni_pointer_release(e, handle);
     stack_free(e, handle);
-    ni_cloning_process_destructor(e, cloning.cast());
+    e.call(0x004a_d270, &engine_core::args![cloning.cast::<()>()]);
     stack_free(e, cloning);
     result
 }
@@ -3047,7 +3074,7 @@ pub fn biped_anim_load_and_attach_add_on(
         )
         .ptr::<()>();
     let cloning = stack_alloc(e, 0x1c);
-    fn_004ad050(e, cloning, 1.0);
+    e.call(0x004a_d050, &engine_core::args![cloning, 1.0f32]);
     let handle = stack_alloc(e, 4);
     ni_pointer_new(e, handle, Ptr::NULL);
     let copy = if e.call(HAS_MORPHER_CONTROLLER, &args![file]).bool() {
@@ -3136,7 +3163,7 @@ pub fn biped_anim_load_and_attach_add_on(
     stack_free(e, held);
     ni_pointer_release(e, handle);
     stack_free(e, handle);
-    ni_cloning_process_destructor(e, cloning.cast());
+    e.call(0x004a_d270, &engine_core::args![cloning.cast::<()>()]);
     stack_free(e, cloning);
     copy
 }

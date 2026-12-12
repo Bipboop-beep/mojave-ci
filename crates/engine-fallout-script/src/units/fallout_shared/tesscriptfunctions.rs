@@ -4007,7 +4007,10 @@ pub fn fn_005b9ef0(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let manager = e.call(GET_IMAGE_SPACE_MANAGER, &args![]).u32();
-    fn_005b9f50(e, Ptr::new(manager), f32::from_bits(value));
+    e.call(
+        0x005b_9f50,
+        &engine_core::args![Ptr::<()>::new(manager), f32::from_bits(value)],
+    );
     true
 }
 
@@ -4604,9 +4607,9 @@ fn scene_graph_add(e: &mut Engine, window: u32, object: u32, title: u32) {
 /// of the game: the interface and the 3D object interface scenes, then the
 /// object of `FN_00450B80(1)` (when set) under `menu_title`.
 fn add_interface_scenes(e: &mut Engine, window: u32, menu_title: u32) {
-    let object = fn_005bac60(e);
+    let object = e.call(0x005b_ac60, &[]).u32();
     scene_graph_add(e, window, object, TITLE_INTERFACE);
-    let object = fn_005bac70(e);
+    let object = e.call(0x005b_ac70, &[]).u32();
     scene_graph_add(e, window, object, TITLE_INTERFACE_3D_OBJECT);
     if e.call(FN_00450B80, &args![1u32]).u32() != 0 {
         let object = e.call(FN_00450B80, &args![1u32]).u32();
@@ -4616,8 +4619,8 @@ fn add_interface_scenes(e: &mut Engine, window: u32, menu_title: u32) {
 
 /// Adds the splatter scene to a scene graph window when it exists.
 fn add_splatter_scene(e: &mut Engine, window: u32) {
-    if fn_005bac20(e) {
-        let object = fn_005bac50(e);
+    if e.call(0x005b_ac20, &[]).bool() {
+        let object = e.call(0x005b_ac50, &[]).u32();
         scene_graph_add(e, window, object, TITLE_SPLATTER_SCENE);
     }
 }

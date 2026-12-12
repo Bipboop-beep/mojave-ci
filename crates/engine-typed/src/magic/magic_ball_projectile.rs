@@ -62,21 +62,17 @@ const TOTAL_PART: u32 = 0x0040_4010;
 const PLAYER: u32 = 0x011d_ea3c;
 /// `009185e0` (`thiscall`): the projectile's magic caster; its slot +0x2C answers the
 /// caster's reference.
-const PROJECTILE_CASTER: u32 = 0x0091_85e0;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// The save/load manager (`011de45c`), its version byte (`008df040`), its word save
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
-const SAVE_WORD: u32 = 0x0085_79b0;
-const LOAD_WORD: u32 = 0x0085_79e0;
 const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 /// The matrix from Euler angles (`00a59660`, `RET 0xC`).
 const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 /// `BSUtilities::ProcessSelectiveUpdate` (`00c4b500`, `cdecl`, one word).
 const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const CONTROLLER_MANAGERS: u32 = 0x011f_36ac;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const FIND_SEQUENCE: u32 = 0x0047_a520;
 const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
 /// `"SpecialIdle_Projectile"`, `"SpecialIdle_AreaEffect"` and `"AreaEffect"`.
@@ -99,14 +95,10 @@ const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 /// (`0081bf80`, `RET 8`), the update `0081c320` (`RET 4`), `MagicLight::Fade` (`0081c470`,
 /// `RET 8`), `MagicLight::Transfer` (`0081c4a0`, `RET 4`), `00621b00` (`ST0`) and `00621b20`
 /// (`RET 4`, a `float`).
-const MAGIC_LIGHT_DESTRUCTOR: u32 = 0x0081_c240;
-const MAGIC_LIGHT_CONSTRUCTOR: u32 = 0x0081_bf80;
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
-const MAGIC_LIGHT_TRANSFER: u32 = 0x0081_c4a0;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
 const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
-const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 /// The controller's `0057b1d0` (`RET 4`, a `float`), `00621ad0` (its world),
 /// `bhkCharacterController::SetWorld` (`00c70c90`, `RET 4`), `SetNiObject` (`00c6d7a0`,
@@ -125,7 +117,6 @@ const OBJECT_SET_FILTER: u32 = 0x0062_6cb0;
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
 /// `005532a0` (`thiscall`, `RET 0x10`): sets a four-float vector.
 const VECTOR4_SET: u32 = 0x0055_32a0;
-const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 /// `TESObjectREFR::SetLocationOnReference` (`00575830`, `RET 4`, a point's address).
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const TRANSFORM_APPLY: u32 = 0x004b_4500;
@@ -147,10 +138,19 @@ fn proxy_of(e: &mut Engine, this: Ptr) -> u32 {
 
 /// The projectile caster's reference: null without a caster, otherwise its slot +0x2C.
 pub(super) fn caster_reference(e: &mut Engine, this: Ptr) -> u32 {
-    if e.call(PROJECTILE_CASTER, &args![this]).u32() == 0 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x0091_85e0,
+        crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(this))
+    ) == 0
+    {
         return 0;
     }
-    let caster = e.call(PROJECTILE_CASTER, &args![this]).u32();
+    let caster = typed_call!(
+        crate::ai::FAMILY,
+        0x0091_85e0,
+        crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(this))
+    );
     e.vcall(caster, 0x2c, &[]).u32()
 }
 
@@ -215,7 +215,11 @@ pub(super) fn find_sequence(e: &mut Engine, manager: u32, text: u32) -> u32 {
         )
         .addr();
         let sequence = e.call(FIND_SEQUENCE, &args![manager, name_pointer]).u32();
-        e.call(FIXED_STRING_DESTRUCT, &args![name]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+        );
         sequence
     })
 }
@@ -456,7 +460,15 @@ pub fn magic_ball_projectile_constructor(
     e.call(CELL_ADD_REFERENCE, &args![cell, this, 0u32]);
     restart_flight_sound(e, this);
     if light != 0 {
-        e.call(MAGIC_LIGHT_TRANSFER, &args![light, this]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_c4a0,
+            crate::magic::operations::magic_light_transfer(
+                e,
+                crate::word_as(light),
+                crate::word_as(this)
+            )
+        );
         e.mem.set_u32(base.wrapping_add(0xc0), light);
     }
     e.call(CHECK_SHOT_BEHIND_WALL, &args![this]);
@@ -540,7 +552,11 @@ pub fn fn_0080fc90(e: &mut Engine, value: f32) {
 
 // Typed from 0080fcc0
 pub fn fn_0080fcc0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(MAGIC_LIGHT_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_c240,
+        crate::magic::operations::magiclight_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -818,7 +834,11 @@ fn build_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32 {
         typed_call!(FAMILY, 0x0081_0590, fn_00810590(e, info, 7, layer));
     }
     typed_call!(FAMILY, 0x0081_0570, fn_00810570(e, info, 6));
-    let block = e.call(ALLOCATE_CONTROLLER, &args![0x660u32]).u32();
+    let block = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3300,
+        crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 0x660u32)
+    );
     let made = if block != 0 {
         typed_call!(
             crate::magic::FAMILY,
@@ -1197,7 +1217,11 @@ pub fn fn_00810aa0(
         crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(this))
     )
     .addr();
-    let area = e.call(EFFECT_ITEM_GET_AREA, &args![item]).i32();
+    let area = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4420,
+        crate::magic::operations::effect_item_get_area(e, crate::word_as(item))
+    );
     let scale_value = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -1299,7 +1323,11 @@ pub fn fn_00810aa0(
                 )
                 .addr();
                 let child = e.vcall(node, 0x9c, &args![name_pointer]).u32();
-                e.call(FIXED_STRING_DESTRUCT, &args![name]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_81b0,
+                    crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+                );
                 child
             });
             if child != 0 {
@@ -1375,7 +1403,11 @@ pub fn fn_00810aa0(
             crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
         );
         let kind = typed_call!(FAMILY, 0x0081_0fd0, fn_00810fd0(e, this));
-        let caster = e.call(PROJECTILE_CASTER, &args![this]).u32();
+        let caster = typed_call!(
+            crate::ai::FAMILY,
+            0x0091_85e0,
+            crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(this))
+        );
         typed_call!(
             crate::magic::FAMILY,
             0x0081_7160,
@@ -1573,7 +1605,16 @@ pub fn fn_00811110(e: &mut Engine, this: Ptr, buffer: u32) {
         );
     }
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    e.call(SAVE_WORD, &args![manager, base.wrapping_add(0xac), 4u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(manager),
+            crate::word_as(base.wrapping_add(0xac)),
+            4u32
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_4ce0,
@@ -1650,7 +1691,16 @@ pub fn fn_008111e0(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
         );
     }
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    e.call(LOAD_WORD, &args![manager, base.wrapping_add(0xac), 4u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(manager),
+            crate::word_as(base.wrapping_add(0xac)),
+            4u32
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_4d00,
@@ -1775,8 +1825,7 @@ pub fn magic_ball_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
             )
             .addr();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, light_form));
-            e.call(MAGIC_LIGHT_CONSTRUCTOR, &args![block, id, node])
-                .u32()
+            typed_call!(crate::magic::FAMILY, 0x0081_bf80, crate::magic::operations::magic_light_magic_light(e, crate::word_as(block), crate::word_as(id), crate::word_as(node))).addr()
         } else {
             0
         };
@@ -1830,12 +1879,25 @@ pub fn magic_ball_projectile_finish_init_load_game(
         crate::ai::mobile_object::char_controller(e, crate::word_as(this))
     );
     if controller != 0 {
-        let has_reference = e.call(PROJECTILE_CASTER, &args![this]).u32() != 0 && {
-            let caster = e.call(PROJECTILE_CASTER, &args![this]).u32();
-            e.vcall(caster, 0x2c, &[]).u32() != 0
-        };
+        let has_reference = typed_call!(
+            crate::ai::FAMILY,
+            0x0091_85e0,
+            crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(this))
+        ) != 0
+            && {
+                let caster = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0091_85e0,
+                    crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(this))
+                );
+                e.vcall(caster, 0x2c, &[]).u32() != 0
+            };
         let group = if has_reference {
-            let caster = e.call(PROJECTILE_CASTER, &args![this]).u32();
+            let caster = typed_call!(
+                crate::ai::FAMILY,
+                0x0091_85e0,
+                crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(this))
+            );
             let reference = e.vcall(caster, 0x2c, &[]).u32();
             let actor = if e.vcall(reference, 0x100, &[]).bool() {
                 reference

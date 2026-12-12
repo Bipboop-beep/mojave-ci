@@ -39,7 +39,6 @@ const TIMER_SCOPE_DESTROY: u32 = 0x0040_4ee0;
 const TIMER_SCOPE_KIND: u32 = 0x2d;
 const PATHFIND_SOURCE_FILE_NAME: u32 = 0x0106_cb70;
 /// `ECX` = the base solver's member at +0x14: destructor.
-const BASE_SOLVER_MEMBER_DESTRUCT: u32 = 0x005e_0540;
 
 /// Copies `count` words from `source` to `destination`.
 fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
@@ -229,5 +228,12 @@ pub fn fn_006d0b80(e: &mut Engine, this: Ptr) {
         0x0042_f830,
         crate::extra_data::arrays::navmesh_array_drop(e, this.addr() + 0x24)
     );
-    e.call(BASE_SOLVER_MEMBER_DESTRUCT, &args![this.addr() + 0x14]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0540,
+        crate::scripts::operations::bs_simple_array_destruct_2(
+            e,
+            crate::word_as(this.addr() + 0x14)
+        )
+    );
 }

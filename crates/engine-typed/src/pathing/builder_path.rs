@@ -24,7 +24,6 @@ const SOLUTION_LAST_CURRENT_NODE: u32 = 0x006b_05a0;
 const VIRTUAL_NODE_DOOR: u32 = 0x0055_b980;
 const REQUEST_BYTE_9B: u32 = 0x006a_9560;
 const SOLUTION_CURRENT_NODE_COUNT: u32 = 0x008b_6800;
-const REFERENCE_LINKED_DOOR_POSITION: u32 = 0x0056_8fa0;
 const LOCATION_SET_POSITION: u32 = 0x006d_d460;
 const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
@@ -535,7 +534,14 @@ pub fn build_segment(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u
 pub fn set_teleport_door(e: &mut Engine, this: u32, door: u32) {
     e.mem.set_u32(this + 0x38, door);
     let door = e.mem.u32(this + 0x38);
-    let position = e.call(REFERENCE_LINKED_DOOR_POSITION, &args![door]).u32();
+    let position = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8fa0,
+        crate::cell_refs::operations::tes_object_refr_get_linked_door_teleport_position(
+            e,
+            crate::word_as(door)
+        )
+    );
     e.call(LOCATION_SET_POSITION, &args![this + 4, position]);
     let flags = e.mem.u32(this);
     e.mem.set_u32(this, flags | 3);

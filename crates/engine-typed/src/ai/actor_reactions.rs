@@ -854,8 +854,24 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
         if package == e.mem.u32(player.wrapping_add(0x208)) {
             e.mem.set_u32(player.wrapping_add(0x208), 0);
         }
-        let starter = e.call(0x009e_e040, &args![package]).u32();
-        let target = e.call(0x008d_80e0, &args![package]).u32();
+        let starter = typed_call!(
+            FAMILY,
+            0x009e_e040,
+            super::operations::dialogue_package_get_actor_started_conversation(
+                e,
+                crate::word_as(package)
+            )
+        )
+        .addr();
+        let target = typed_call!(
+            FAMILY,
+            0x008d_80e0,
+            super::operations::dialogue_package_get_target_of_conversation(
+                e,
+                crate::word_as(package)
+            )
+        )
+        .addr();
         let reference = typed_call!(
             magic::FAMILY,
             0x0040_36b0,
@@ -916,7 +932,11 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
         if e.call(0x00ad_8ce0, &args![package.wrapping_add(0x80)])
             .bool()
         {
-            e.call(0x009e_f530, &args![package]);
+            typed_call!(
+                FAMILY,
+                0x009e_f530,
+                super::operations::dialoguepackage_invoke_talking_actor(e, crate::word_as(package))
+            );
         }
         for speaker in [starter, target] {
             if speaker != 0 && e.vcall(speaker, 0x100, &args![]).bool() {

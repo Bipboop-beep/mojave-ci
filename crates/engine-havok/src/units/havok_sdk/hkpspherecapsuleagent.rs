@@ -295,13 +295,9 @@ pub fn hkp_symmetric_agent_linear_cast_sphere_capsule_agent_get_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        hkp_sphere_capsule_agent_get_penetrations(
-            e,
-            this,
-            body_b,
-            body_a,
-            input.addr(),
-            Ptr::new(flip),
+        e.call(
+            0x00d3_e510,
+            &engine_core::args![this, body_b, body_a, input.addr(), Ptr::<()>::new(flip)],
         );
     });
 }

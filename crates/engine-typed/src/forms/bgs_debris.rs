@@ -13,9 +13,7 @@ use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `TESFile::GetTESForm`: the record type byte.
-const GET_TES_FORM: u32 = 0x0047_2660;
 /// `TESFile::GetTESChunk`: 0 at the end.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
 /// Moves to the next chunk; false when there is none.
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData_ov3`: buffer and size.
@@ -52,7 +50,14 @@ const CHUNK_MODT: u32 = 0x5444_4f4d;
 /// Returns true. The exe's stack cookie is not part of the body.
 pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
-    if e.call(GET_TES_FORM, &args![file]).u8() as u32 != FORM_TYPE_DEBRIS_RECORD {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8() as u32
+        != FORM_TYPE_DEBRIS_RECORD
+    {
         return false;
     }
     e.vcall(base, 0x18, &args![]);
@@ -64,7 +69,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, base, false));
     let mut last = 0u32;
     loop {
-        let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }

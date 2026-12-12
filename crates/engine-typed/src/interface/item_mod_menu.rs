@@ -53,7 +53,6 @@ const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
 const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
-const ITEM_GET_FULL_NAME: u32 = 0x004b_e2d0;
 const ITEM_GET_ICON_ONE: u32 = 0x004b_e200;
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const WEAPON_MOD: u32 = 0x004b_d570;
@@ -76,7 +75,6 @@ const ITEM_SET_IS_MODDING: u32 = 0x004b_db40;
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 const SIMPLE_LIST_REMOVE: u32 = 0x0090_5330;
 /// `MiscStatManager::Increment` (cdecl).
-const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 /// The health rounding `00476b20` (cdecl float) and the damage rounding `004bd510`
 /// (value, step).
 const ROUND_TO_MULTIPLE: u32 = 0x004b_d510;
@@ -85,7 +83,6 @@ const HEALTH_ROUND: u32 = 0x0047_6b20;
 /// value `004be060` of an object.
 const CALC_WEAPON_DAMAGE: u32 = 0x0064_50f0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
-const ARMOR_VALUE: u32 = 0x004b_e060;
 const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 const SHOW_TUTORIAL: u32 = 0x0071_8630;
 /// The `100.0` double.
@@ -575,7 +572,11 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
             );
         }
         if fitted {
-            e.call(MISC_STAT_INCREMENT, &args![0x21u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004d_5c60,
+                crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x21u32))
+            );
         }
         fitted
     })
@@ -693,7 +694,11 @@ pub fn item_mod_menu_do_gamepad_up_event(
 /// Adds `item` to the mod list with its full name and sets the entry's trait `011d9f4c` to 1;
 /// answers the entry.
 fn add_mod_entry(e: &mut Engine, item: u32) -> u32 {
-    let name = e.call(ITEM_GET_FULL_NAME, &args![item]).u32();
+    let name = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e2d0,
+        crate::forms::operations::item_change_get_full_name(e, crate::word_as(item))
+    );
     let list = me(e) + MOD_LIST;
     let entry = e
         .call(LIST_ADD_ITEM, &args![list, item, name, 0u32, 0u32])
@@ -939,7 +944,7 @@ pub fn item_mod_menu_init_item_mod_menu(e: &mut Engine, item: u32, flag: u8) {
         let tile = e.mem.u32(me(e) + 0x3c);
         set_string(e, tile, title as i32, text);
         let object = word_at_8(e, mod_item(e));
-        let armor = e.call(ARMOR_VALUE, &args![object]).f64();
+        let armor = typed_call!(crate::forms::FAMILY, 0x004b_e060, crate::forms::operations::inventorychanges_query(e, crate::word_as(object)); registers object).f64();
         let armor = ftol(e, armor);
         // 007848f1: the cdecl `00646360` takes (armour, ratio); its second word is the
         // ratio pushed at 007848d2 (ADD ESP,4 pops only the first, the slot is reused

@@ -9,9 +9,7 @@ use engine_core::{args, typed_call, Engine};
 /// The file reader: chunk type (`004726b0`), chunk size (`00401660`), chunk data (`00472890`),
 /// a dword (`004727f0`), next chunk (`004726f0`), byte-swap flag (`00401680`) and the record's
 /// offset (`00467bb0`).
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_GET_CHUNK_DWORD: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const CURRENT_SCRIPT_VARIABLE: u32 = 0x011c_b8ec;
 /// The `SCRIPT_REFERENCED_OBJECT` constructor (`00500910`), the word at +0x44 / +0x4c getters
@@ -63,14 +61,12 @@ const PLAYER_ADD_QUEST_STAGE_ITEM: u32 = 0x0095_28c0;
 /// The calendar (`011de7b8`) and its year (`00867c60`), month (`00867d20`) and day
 /// (`00867d60`) getters; the date constructor (`004b0fc0`: day, month, year).
 const CALENDAR: u32 = 0x011d_e7b8;
-const DATE_CONSTRUCT: u32 = 0x004b_0fc0;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 /// `TESForm::GetThreadSafeFile` (`004739b0`), `TESFile::SetOffset` (`004723a0`), the file's
 /// record type (`00472660`), the form type (`00401170`) and the form type table
 /// (`01187000`).
 const FILE_THREAD_SAFE: u32 = 0x0047_39b0;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
-const FILE_FORM_TYPE: u32 = 0x0047_2660;
 const FORM_TYPE_TABLE: u32 = 0x0118_7000;
 /// The log-entry cache: the item and its text (`011cb86c`, `011cb8a0`).
 const LOG_ENTRY_ITEM: u32 = 0x011c_b86c;
@@ -92,7 +88,11 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         return false;
     }
     let script = this.addr() + RESULT_SCRIPT;
-    match e.call(FILE_CHUNK_TYPE, &args![file]).u32() {
+    match typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) {
         CHUNK_SCHR => {
             let header = typed_call!(
                 FAMILY,
@@ -152,7 +152,12 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             });
         }
         CHUNK_SLSD | CHUNK_SCVR => {
-            if e.call(FILE_CHUNK_TYPE, &args![file]).u32() == CHUNK_SLSD {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26b0,
+                crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+            ) == CHUNK_SLSD
+            {
                 let memory = typed_call!(
                     crate::crt::FAMILY,
                     0x0040_1000,
@@ -217,9 +222,22 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
         return false;
     }
-    if e.call(FILE_CHUNK_TYPE, &args![file]).u32() == CHUNK_NAM0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) == CHUNK_NAM0
+    {
         let next = e.with_stack(4, |e, value| {
-            e.call(FILE_GET_CHUNK_DWORD, &args![file, value]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_27f0,
+                crate::forms::operations::tes_file_get_chunk_data(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(value)
+                )
+            );
             e.mem.u32(value.addr())
         });
         e.mem.set_u32(this.addr() + NEXT_QUEST, next);
@@ -252,7 +270,15 @@ fn load_referenced_object(e: &mut Engine, this: Ptr, file: Ptr, field: u32) {
     e.with_stack(8, |e, frame| {
         let (cell, value) = (frame.addr(), frame.addr() + 4);
         e.mem.set_u32(cell, object);
-        e.call(FILE_GET_CHUNK_DWORD, &args![file, value]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(value)
+            )
+        );
         let word = e.mem.u32(value);
         e.mem.set_u32(object + field, word);
         let list = typed_call!(
@@ -433,8 +459,18 @@ pub fn stage_item_set_done(e: &mut Engine, this: Ptr, force: u8) {
         .u8();
         // MOVSX CX,AL; MOVZX EDX,CX: the day byte sign-extended to 16 bits.
         let day = u32::from(i16::from(day as i8) as u16);
-        e.call(DATE_CONSTRUCT, &args![memory, day, month, year])
-            .u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_0fc0,
+            crate::forms::operations::construct_2(
+                e,
+                crate::word_as(memory),
+                crate::word_as(day),
+                crate::word_as(month),
+                crate::word_as(year)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -571,7 +607,11 @@ pub fn stage_item_get_log_entry(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
         if e.call(FILE_SET_OFFSET, &args![file, offset]).u32() & 0xff == 0 {
             return 0;
         }
-        let record = e.call(FILE_FORM_TYPE, &args![file]).u32() & 0xff;
+        let record = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2660,
+            crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+        ) & 0xff;
         let quest_type = u32::from(typed_call!(
             crate::dispatch::FAMILY,
             0x0040_1170,
@@ -586,7 +626,11 @@ pub fn stage_item_get_log_entry(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
         let mut marked = false;
         let mut index = 0u8;
         loop {
-            let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+            let chunk = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26b0,
+                crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+            );
             if chunk == 0 {
                 break;
             }

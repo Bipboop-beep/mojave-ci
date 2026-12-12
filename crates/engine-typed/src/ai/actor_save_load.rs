@@ -133,13 +133,11 @@ const NEW_PROCESS_SIZE: u32 = 0xb4;
 /// and the light.
 const EFFECT_ITEM: u32 = 0x0040_a300;
 const CLONE_3D: u32 = 0x0081_e440;
-const NEW_LIGHT: u32 = 0x0081_bf80;
 const NEW_LIGHT_SIZE: u32 = 0x1c;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_REANIMATE_EFFECT: u32 = 0x011a_146c;
 /// The reference's change step after a load buffer, and the change flag clear.
 const REFERENCE_BUFFER_STEP: u32 = 0x0056_2140;
-const CLEAR_CHANGE_FLAGS: u32 = 0x0056_21f0;
 /// The type descriptors the forms are cast from (`TESForm`) and to (`TESActorBase`, `SpellItem`,
 /// `MobileObject`; `Actor` is [`base_process::TYPE_ACTOR`]).
 const TYPE_FORM: u32 = 0x0118_3028;
@@ -1285,7 +1283,17 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
         )
         .addr();
         let id = form_id(e, world);
-        e.call(NEW_LIGHT, &args![block, id, object]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0081_bf80,
+            crate::magic::operations::magic_light_magic_light(
+                e,
+                crate::word_as(block),
+                crate::word_as(id),
+                crate::word_as(object)
+            )
+        )
+        .addr()
     };
     typed_call!(
         FAMILY,
@@ -1363,6 +1371,14 @@ pub fn clear_change_flag_without_animation(e: &mut Engine, this: Ptr, buffer: u3
     if e.mem.u32(buffer.wrapping_add(CHANGE_FLAGS)) & ANIMATION_CHANGED != 0
         && e.vcall(this.addr(), 0x1e4, &[]).u32() == 0
     {
-        e.call(CLEAR_CHANGE_FLAGS, &args![buffer, ANIMATION_CHANGED]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_21f0,
+            crate::cell_refs::operations::tesobjectrefr_invoke_offset(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(ANIMATION_CHANGED)
+            )
+        );
     }
 }

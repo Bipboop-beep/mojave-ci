@@ -199,7 +199,12 @@ pub fn hkx_vertex_buffer_copy_vertex(
                         e.mem.set_u32(slot, seen.wrapping_add(1));
                         let mine =
                             hkx_vertex_buffer_get_vertex_data_ptr(e, this, Ptr::new(element));
-                        let theirs = fn_00e3e020(e, other, Ptr::new(found));
+                        let theirs = e
+                            .call(
+                                0x00e3_e020,
+                                &engine_core::args![other, Ptr::<()>::new(found)],
+                            )
+                            .u32();
                         let size = match e.mem.u16(element + 4) {
                             1..=4 => 4,
                             5 => 8,

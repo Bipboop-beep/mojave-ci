@@ -75,7 +75,6 @@ const PROFILE_INTERIOR_HALF_WIDTH: u32 = 0x0101_3d84;
 const PROFILE_POINT_SEARCH_RADIUS: u32 = 0x0101_3970;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const PROFILE_MISMATCH_MESSAGE: u32 = 0x0106_cbd0;
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const PATHING_CHECK_LINE_OF_SIGHT: u32 = 0x006d_7350;
 const PATHING_CHECK_LINE_OF_SIGHT_OV2: u32 = 0x006d_7490;
 const PATHING_FIND_POINT_ON_NAV_MESH: u32 = 0x006d_7110;
@@ -2897,14 +2896,30 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
         } else {
             let mut index = 0u32;
             while index < count {
-                let x = e.call(RANDOM_FLOAT, &args![min_x, max_x]).f32();
+                let x = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_6b70,
+                    crate::forms::operations::random_float(
+                        e,
+                        crate::word_as(min_x),
+                        crate::word_as(max_x)
+                    )
+                );
                 let element = typed_call!(
                     FAMILY,
                     0x006a_1440,
                     super::navmesh::entry_12(e, p(points).cast(), index)
                 );
                 e.mem.set_f32(element, x);
-                let y = e.call(RANDOM_FLOAT, &args![min_y, max_y]).f32();
+                let y = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_6b70,
+                    crate::forms::operations::random_float(
+                        e,
+                        crate::word_as(min_y),
+                        crate::word_as(max_y)
+                    )
+                );
                 let element = typed_call!(
                     FAMILY,
                     0x006a_1440,

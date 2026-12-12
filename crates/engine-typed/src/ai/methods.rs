@@ -603,7 +603,11 @@ pub fn construct(e: &mut Engine, this: u32) {
     )
     .addr();
     let held = if block != 0 {
-        e.call(0x008d_5590, &args![block]).u32()
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x008d_5590,
+            super::operations::construct(e, crate::word_as(block))
+        )
     } else {
         0u32
     };
@@ -733,8 +737,17 @@ pub fn falloutcharacterprogression_update_player_level(e: &mut Engine, this: Ptr
         0x0097_5ea0,
         super::process_lists::fn_00975ea0(e, crate::word_as(PROCESS_LISTS_OBJECT))
     );
-    if e.call(0x00a2_5920, &args![]).u32() != 0 {
-        let menu = e.call(0x00a2_5920, &args![]).u32();
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_5920,
+        crate::dispatch::operations::initialize_globals_3(e)
+    ) != 0
+    {
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_5920,
+            crate::dispatch::operations::initialize_globals_3(e)
+        );
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007d_0bb0,
@@ -1128,7 +1141,11 @@ pub fn high_process_setup_new_package(e: &mut Engine, this: Ptr) {
     const B_WEAPON_ALERT_DRAWN: u32 = 0x349;
     const FIELD_194: u32 = 0x194;
     const B_FINISHING_COMBAT_PACKAGE: u32 = 0x3e0;
-    e.call(0x0091_5400, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0091_5400,
+        super::operations::middle_high_process_setup_new_package(e, crate::word_as(this))
+    );
     e.mem.set_u8(this.byte_add(B_ACTIVATE_ANIM).addr(), 0);
     e.mem.set_i16(this.byte_add(S_SHOTS_FIRED).addr(), 0);
     e.mem.set_i16(this.byte_add(S_SHOTS_TO_FIRE).addr(), -1);
@@ -1718,7 +1735,15 @@ pub fn high_process_set_animation(e: &mut Engine, this: Ptr, animation: Ptr) {
     {
         e.vcall(this.addr(), SLOT, &args![-1, 0u32]);
     }
-    e.call(0x0091_fe80, &args![this, animation]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0091_fe80,
+        super::operations::middle_high_process_set_animation(
+            e,
+            crate::word_as(this),
+            crate::word_as(animation)
+        )
+    );
 }
 
 // Typed from 009052c0
@@ -2249,7 +2274,17 @@ pub fn middle_high_process_process_patrol_init(
     const SLOT_3: u32 = 0x858;
     let p = this.addr();
     let package = e.vcall(p, SLOT, &args![]).u32();
-    if !e.call(0x009f_2ba0, &args![data, actor, package]).bool() {
+    if !(engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_2ba0,
+        super::operations::patrol_actor_package_data_init(
+            e,
+            crate::word_as(data),
+            crate::word_as(actor),
+            crate::word_as(package)
+        )
+    ) != 0)
+    {
         e.vcall(p, SLOT_2, &args![u32::MAX]);
         return false;
     }
@@ -2277,7 +2312,11 @@ pub fn middlehighprocess_get_offset_2(e: &mut Engine, this: u32) -> u32 {
 pub fn middlehighprocess_invoke_cell_release(e: &mut Engine, this: u32) {
     let held = e.mem.u32(this);
     if held != 0 {
-        e.call(0x004b_0ef0, &args![held]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_0ef0,
+            crate::forms::operations::interlocked_decrement_invoke_step(e, crate::word_as(held))
+        );
     }
 }
 
@@ -2286,7 +2325,14 @@ pub fn middlehighprocess_update_cell_release(e: &mut Engine, this: u32, value: u
     if e.mem.u32(this) != value {
         let held = e.mem.u32(this);
         if held != 0 {
-            e.call(0x004b_0ef0, &args![held]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_0ef0,
+                crate::forms::operations::interlocked_decrement_invoke_step(
+                    e,
+                    crate::word_as(held)
+                )
+            );
         }
         e.mem.set_u32(this, value);
         let held = e.mem.u32(this);
@@ -2306,7 +2352,14 @@ pub fn middlehighprocess_update_cell_release_2(e: &mut Engine, this: u32, source
     if e.mem.u32(this) != e.mem.u32(source) {
         let held = e.mem.u32(this);
         if held != 0 {
-            e.call(0x004b_0ef0, &args![held]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_0ef0,
+                crate::forms::operations::interlocked_decrement_invoke_step(
+                    e,
+                    crate::word_as(held)
+                )
+            );
         }
         let value = e.mem.u32(source);
         e.mem.set_u32(this, value);
@@ -3257,7 +3310,11 @@ pub fn combatcontroller_update_after_target_change(e: &mut Engine, this: Ptr) {
     {
         let state = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_STATE).addr()));
         engine_core::typed_call!(super::FAMILY, 0x0097_f450, super::fields::combatcontroller_write_u8_at_77(e, crate::word_as(state), crate::word_as(1u8)); words state, 1u8);
-        e.call(0x0097_f200, &args![this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0097_f200,
+            super::operations::call_member_offset(e, crate::word_as(this))
+        );
     }
 }
 
@@ -3353,7 +3410,11 @@ pub fn combat_controller_is_actora_combat_target(e: &mut Engine, this: Ptr, acto
         return false;
     }
     let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
-    e.call(0x0098_65b0, &args![group, actor]).bool()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_65b0,
+        super::operations::combat_group_is_target(e, crate::word_as(group), crate::word_as(actor))
+    )
 }
 
 // Typed from 009804d0
@@ -3445,8 +3506,15 @@ pub fn combat_controller_is_fleeing(e: &mut Engine, this: Ptr) -> bool {
     const ARGUMENT: u32 = 0x15;
     const E_LOW_STATE: u32 = 0x144;
     const LIMIT: u32 = 5;
-    e.call(0x0098_1940, &args![this, ARGUMENT]).bool()
-        || (e.mem.u32(this.byte_add(E_LOW_STATE).addr()) == LIMIT)
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_1940,
+        super::operations::combat_plan_contains_action(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT)
+        )
+    ) || (e.mem.u32(this.byte_add(E_LOW_STATE).addr()) == LIMIT)
 }
 
 // Typed from 00982b20
@@ -4730,8 +4798,24 @@ pub fn load_game(e: &mut Engine, this: Ptr, buffer: u32) {
             crate::word_as(ARGUMENT)
         )
     );
-    e.call(0x0052_7ba0, &args![t + DESTINATION, buffer]);
-    e.call(0x0052_7ba0, &args![t + CURRENT_DESTINATION, buffer]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_7ba0,
+        crate::forms::operations::bgs_world_location_load_game(
+            e,
+            crate::word_as(t + DESTINATION),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_7ba0,
+        crate::forms::operations::bgs_world_location_load_game(
+            e,
+            crate::word_as(t + CURRENT_DESTINATION),
+            crate::word_as(buffer)
+        )
+    );
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0086_4980,
@@ -4822,7 +4906,11 @@ pub fn combat_procedure_search_shutdown(e: &mut Engine, this: Ptr) {
     const LIMIT_3: u32 = 2;
     const SEARCH_DOOR: u32 = 0x3c;
     let me = this.addr();
-    let attacker = e.call(0x0099_6de0, &args![this]).u32();
+    let attacker = engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_6de0,
+        super::operations::combat_procedure_get_attacker(e, crate::word_as(this))
+    );
     let controller = e.mem.u32(me + FIELD_4);
     let group = engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4854,7 +4942,11 @@ pub fn combat_procedure_search_shutdown(e: &mut Engine, this: Ptr) {
         0x008b_3ab0,
         super::actor_pathing::stop_moving(e, crate::word_as(attacker))
     );
-    e.call(0x0099_6e40, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_6e40,
+        super::operations::combat_procedure_clear_move_mode(e, crate::word_as(this))
+    );
     let state = e.mem.u32(me + SEARCH_STATE);
     if (state == LIMIT) || (e.mem.u32(me + SEARCH_STATE) == LIMIT_2) {
         engine_core::typed_call!(
@@ -4867,7 +4959,15 @@ pub fn combat_procedure_search_shutdown(e: &mut Engine, this: Ptr) {
         && (e.mem.u32(me + SEARCH_DOOR) != 0)
     {
         let door = e.mem.u32(me + SEARCH_DOOR);
-        e.call(0x0098_c780, &args![group, door]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_c780,
+            super::operations::combat_group_unreserve_search_door(
+                e,
+                crate::word_as(group),
+                crate::word_as(door)
+            )
+        );
     }
 }
 
@@ -4896,7 +4996,11 @@ pub fn combat_procedure_use_combat_item_update(e: &mut Engine, this: Ptr) {
     const LIMIT: u32 = 0x2f;
     const UNHANDLED_FORM_TYPE_FORMAT: u32 = 0x0109_2190;
     let me = this.addr();
-    let attacker = e.call(0x0099_6de0, &args![this]).u32();
+    let attacker = engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_6de0,
+        super::operations::combat_procedure_get_attacker(e, crate::word_as(this))
+    );
     let controller = e.mem.u32(me + FIELD_4);
     let state = engine_core::typed_call!(
         crate::cell_refs::FAMILY,

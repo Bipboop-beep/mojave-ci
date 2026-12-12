@@ -1013,7 +1013,10 @@ pub fn fn_008624e0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, reference: Ptr) {
 fn read_from_singleton(e: &mut Engine, size: u32) -> u32 {
     let block = e.mem.alloc(size);
     let game = game_singleton(e);
-    fn_008579e0(e, game, Ptr::new(block), size);
+    e.call(
+        0x0085_79e0,
+        &engine_core::args![game, Ptr::<()>::new(block), size],
+    );
     block
 }
 
@@ -1103,7 +1106,10 @@ fn detached_cell_entry(
             && e.mem.u8(header + 3) >= CELL_RECORD_MIN_VERSION
         {
             let cell = e.mem.alloc(4);
-            fn_008579e0(e, this, Ptr::new(cell), 4);
+            e.call(
+                0x0085_79e0,
+                &engine_core::args![this, Ptr::<()>::new(cell), 4u32],
+            );
             detach_time = e.mem.u32(cell);
             e.mem.free(cell);
         }
@@ -1185,14 +1191,20 @@ fn pass_two_entry(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cells: Ptr, key: u
         let buffer = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change));
         e.set(this, TESSaveLoadGame::m_pBuffer, Ptr::new(buffer));
         let game = game_singleton(e);
-        fn_008579e0(e, game, Ptr::new(header), 4);
+        e.call(
+            0x0085_79e0,
+            &engine_core::args![game, Ptr::<()>::new(header), 4u32],
+        );
         form_type = e.mem.u8(header + 2) as u32;
         if REFERENCE_TYPES.contains(&(form_type as u8)) {
             if flags & CHANGE_FLAGS_LOCATION != 0 {
                 let data: Ptr<ReferenceData> = Ptr::new(e.mem.alloc(ReferenceData::SIZE));
                 e.call(0x0085_72f0, &engine_core::args![data]);
                 let game = game_singleton(e);
-                fn_008579e0(e, game, data.cast(), REFERENCE_DATA_BYTES);
+                e.call(
+                    0x0085_79e0,
+                    &engine_core::args![game, data.cast::<()>(), REFERENCE_DATA_BYTES],
+                );
                 location = e.get(data, ReferenceData::iLocationID);
                 let loc_x = e.get(data, ReferenceData::LocX);
                 x = (e.call(FLOAT_TO_INTEGER, &args![loc_x as f64]).i32() >> 12) as u32;
@@ -1275,12 +1287,17 @@ fn pass_two_entry(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cells: Ptr, key: u
             e.mem.set_u16(header, size);
             let new_buffer = tes_save_load_game_create_buffer(e, this, size as u32 + 4);
             let game = game_singleton(e);
-            fn_008579b0(e, game, Ptr::new(header), 4);
-            fn_008579b0(
-                e,
-                this,
-                Ptr::new(old_buffer + REFERENCE_DATA_BYTES + 4),
-                size as u32,
+            e.call(
+                0x0085_79b0,
+                &engine_core::args![game, Ptr::<()>::new(header), 4u32],
+            );
+            e.call(
+                0x0085_79b0,
+                &engine_core::args![
+                    this,
+                    Ptr::<()>::new(old_buffer + REFERENCE_DATA_BYTES + 4),
+                    size as u32
+                ],
             );
             delete(e, old_buffer);
             e.call(CHANGE_DATA_SET_BUFFER, &args![change, new_buffer]);

@@ -138,7 +138,10 @@ pub fn fn_00519040(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
             let name = e.call(BSX_NAME, &[]).u32();
             e.call(ADD_EXTRA_DATA, &args![node, name, flags]);
         }
-        fn_00519230(e, Ptr::new(flags), 1, 1);
+        e.call(
+            0x0051_9230,
+            &engine_core::args![Ptr::<()>::new(flags), 1u32, 1u8],
+        );
     } else if controller != 0 {
         e.call(REMOVE_CONTROLLER, &args![node, controller]);
     }

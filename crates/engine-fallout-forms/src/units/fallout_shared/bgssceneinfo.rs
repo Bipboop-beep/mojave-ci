@@ -327,18 +327,18 @@ fn reference_form_id(e: &mut Engine, reference: u32) -> u32 {
 /// `n` (`u16`), 12 bytes each if `0049ec60` is non-zero, 16 if `004a8050`,
 /// 12 if `004a8030`, 8 if `004a8070`.
 fn geometry_memory_estimate(e: &mut Engine, data: Ptr) -> u32 {
-    let count = fn_004a8090(e, data) & 0xffff;
+    let count = e.call(0x004a_8090, &engine_core::args![data]).u32() & 0xffff;
     let mut total = 0u32;
     if e.call(0x0049_ec60, &args![data]).u32() != 0 {
         total = total.wrapping_add(count.wrapping_mul(12));
     }
-    if fn_004a8050(e, data) != 0 {
+    if e.call(0x004a_8050, &engine_core::args![data]).u32() != 0 {
         total = total.wrapping_add(count << 4);
     }
-    if fn_004a8030(e, data) != 0 {
+    if e.call(0x004a_8030, &engine_core::args![data]).u32() != 0 {
         total = total.wrapping_add(count.wrapping_mul(12));
     }
-    if fn_004a8070(e, data) != 0 {
+    if e.call(0x004a_8070, &engine_core::args![data]).u32() != 0 {
         total = total.wrapping_add(count.wrapping_mul(8));
     }
     total
@@ -434,7 +434,10 @@ pub fn fn_004a7d20(e: &mut Engine, this: Ptr<BGSSceneInfo>, cell: u32) {
     let cell_list = e.call(0x005a_8080, &args![holder]).u32();
 
     let cell_map = Ptr::<NiTMap>::new(e.mem.alloc(0x10));
-    fn_004a9600(e, cell_map, TEMPORARY_MAP_BUCKETS);
+    e.call(
+        0x004a_9600,
+        &engine_core::args![cell_map, TEMPORARY_MAP_BUCKETS],
+    );
     let reference_map = e.mem.alloc(0x10);
     e.call(
         REFERENCE_FLAG_MAP_CONSTRUCT,
@@ -837,7 +840,13 @@ pub fn bgs_scene_info_collect_scene_data_recursive(
             let actor_object = e.call(0x0065_3270, &args![TYPE_ACTOR_OBJECT, node]).u32();
             if actor_object != 0 {
                 bump(e, data, SceneInfoDataStruct::counter_14, 1);
-                let value = u32::from(fn_004a8ab0(e, Ptr::new(actor_object)));
+                let value = u32::from(
+                    e.call(
+                        0x004a_8ab0,
+                        &engine_core::args![Ptr::<()>::new(actor_object)],
+                    )
+                    .u16(),
+                );
                 bump(e, data, SceneInfoDataStruct::counter_10, value);
             }
         }
@@ -1325,7 +1334,7 @@ pub fn ni_t_map_ni_texture_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004a9cc0(e, this);
+    e.call(0x004a_9cc0, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1450,7 +1459,7 @@ pub fn ni_t_map_tes_actor_base_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004a9f60(e, this);
+    e.call(0x004a_9f60, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1514,7 +1523,7 @@ pub fn ni_t_map_int_int_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004aa0f0(e, this);
+    e.call(0x004a_a0f0, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1578,7 +1587,7 @@ pub fn ni_t_map_shadow_scene_light_p_int_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004aa280(e, this);
+    e.call(0x004a_a280, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }

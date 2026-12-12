@@ -144,11 +144,8 @@ const PROPERTY_SET_MODE: u32 = 0x0043_9360;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
 const WORLD_SPACE_FIND_LAND_DATA: u32 = 0x0058_5ee0;
-const FILE_GET_TES_FORM: u32 = 0x0047_2660;
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_GET_ACTIVE: u32 = 0x0047_1d60;
 const FILE_GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
@@ -158,8 +155,6 @@ const LAND_SET_VERTEX_OPACITY: u32 = 0x0053_a8a0;
 const LAND_FLUSH_WARNINGS: u32 = 0x0053_a940;
 const LAND_QUADRANT_EXTENTS: u32 = 0x0053_f390;
 const LAND_BUILD_FOLLOW_UPS: [u32; 3] = [0x0053_bc10, 0x0053_aeb0, 0x0053_9960];
-const GEOMETRY_GET_NORMALS: u32 = 0x004a_8030;
-const GEOMETRY_GET_COLORS: u32 = 0x004a_8050;
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
 const GEOMETRY_DATA_BEGIN: u32 = 0x00a6_7360;
 const GEOMETRY_DATA_LOCK_POSITIONS: u32 = 0x00a6_75b0;
@@ -171,7 +166,6 @@ const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1c40;
 const GEOMETRY_DATA_SET_CONSISTENCY: u32 = 0x00a6_7050;
 const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
 const OBJECT_SET_NAME: u32 = 0x00a5_b950;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const RENDERER_QUEUE_SLOT: u32 = 0xec;
 const RENDERER_AFTER_QUEUE: u32 = 0x00e7_4120;
 const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
@@ -195,7 +189,6 @@ const ADDITIONAL_GEOMETRY_DATA_RTTI: u32 = 0x011f_4a30;
 const PACKED_ADDITIONAL_GEOMETRY_DATA_RTTI: u32 = 0x011f_4aac;
 const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
 const ADDITIONAL_GEOMETRY_DATA_DESTRUCT: u32 = 0x00a7_3080;
-const MEMBER_CONSTRUCT: u32 = 0x0054_0830;
 const MEMBER_CONSTRUCT_AGAIN: u32 = 0x005e_03d0;
 
 const HAVOK_BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
@@ -203,7 +196,6 @@ const HAVOK_REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e378;
 const HAVOK_MOPP_CODE_VTABLE: u32 = 0x0102_e368;
 const MOPP_MEMBER_CONSTRUCT_A: u32 = 0x0062_40d0;
 const MOPP_ARRAY_SET_SIZE: u32 = 0x0054_0750;
-const MOPP_ARRAY_DESTRUCT: u32 = 0x0054_08e0;
 
 const PHYSICS_OBJECT_ADD_BODY: u32 = 0x0053_80d0;
 const NODE_DETACH_SLOT: u32 = 0xf0;
@@ -1093,8 +1085,20 @@ pub fn fn_00534390(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
                 crate::dispatch::scene::child(e, crate::word_as(mesh), 0u32)
             )
             .addr();
-            if e.call(GEOMETRY_GET_NORMALS, &args![geometry]).u32() != 0 {
-                let normals = e.call(GEOMETRY_GET_NORMALS, &args![geometry]).u32();
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x004a_8030,
+                crate::forms::operations::bgssceneinfo_query_offset(e, crate::word_as(geometry))
+            ) != 0
+            {
+                let normals = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004a_8030,
+                    crate::forms::operations::bgssceneinfo_query_offset(
+                        e,
+                        crate::word_as(geometry)
+                    )
+                );
                 copy_words(e, normals.wrapping_add(offset), out, 3);
                 found = true;
             } else {
@@ -1193,8 +1197,17 @@ pub fn fn_005345c0(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
                 crate::dispatch::scene::child(e, crate::word_as(mesh), 0u32)
             )
             .addr();
-            if e.call(GEOMETRY_GET_NORMALS, &args![geometry]).u32() != 0 {
-                let colors = e.call(GEOMETRY_GET_COLORS, &args![geometry]).u32();
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x004a_8030,
+                crate::forms::operations::bgssceneinfo_query_offset(e, crate::word_as(geometry))
+            ) != 0
+            {
+                let colors = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004a_8050,
+                    crate::forms::operations::bgssceneinfo_get_offset(e, crate::word_as(geometry))
+                );
                 copy_words(e, colors.wrapping_add((index as u32) << 4), out, 4);
                 found = true;
             } else {
@@ -1877,7 +1890,14 @@ fn read_mopp_chunk(e: &mut Engine, this: u32, file: u32) {
 /// `TESObjectLAND::Load` (Xbox PDB): loads the land record from `file`.
 pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
     scoped(e, 0x2c2, |e| {
-        if e.call(FILE_GET_TES_FORM, &args![file]).u8() != b'B' {
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2660,
+            crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+        ))
+        .u8()
+            != b'B'
+        {
             return false;
         }
         typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
@@ -1887,7 +1907,11 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
             crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
         );
         let mut state = ChunkState::new();
-        let active = e.call(FILE_GET_ACTIVE, &args![file]).bool();
+        let active = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_1d60,
+            crate::forms::operations::tes_file_get_active(e, crate::word_as(file))
+        );
         let load_geometry = (active
             || (typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1899,7 +1923,11 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
             typed_call!(FAMILY, 0x0053_9500, fn_00539500(e, this, 0));
         }
         loop {
-            let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
+            let chunk = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26b0,
+                crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+            );
             match chunk {
                 CHUNK_DATA => {
                     let from_world_space = typed_call!(FAMILY, 0x0053_4140, fn_00534140(e, this));
@@ -2156,7 +2184,15 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         if !e.call(FILE_FIND_FORM, &args![file, this]).bool() {
             failed = true;
         }
-        if !failed && e.call(FILE_GET_TES_FORM, &args![file]).u8() != b'B' {
+        if !failed
+            && engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::forms::FAMILY,
+                0x0047_2660,
+                crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+            ))
+            .u8()
+                != b'B'
+        {
             failed = true;
         }
         offset = if failed {
@@ -2236,7 +2272,11 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
     let mut got_heights = false;
     let mut got_normals = false;
     loop {
-        let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         match chunk {
             CHUNK_DATA => {
                 if typed_call!(FAMILY, 0x0053_4140, fn_00534140(e, this)) {
@@ -2613,7 +2653,11 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
             )
             .addr();
             e.call(OBJECT_SET_NAME, &args![strips, handle]);
-            e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed))
+            );
         });
     });
     strips
@@ -3053,10 +3097,7 @@ pub fn ni_additional_geometry_data_ni_additional_geometry_data(
 ) -> u32 {
     e.call(NI_OBJECT_CONSTRUCT, &args![this]);
     e.mem.set_u32(this, ADDITIONAL_GEOMETRY_DATA_VTABLE);
-    e.call(
-        MEMBER_CONSTRUCT,
-        &args![this.wrapping_add(0x1c), 0u32, 1u32],
-    );
+    typed_call!(crate::cell_refs::FAMILY, 0x0054_0830, crate::cell_refs::operations::tesland_construct_3(e, crate::word_as(this.wrapping_add(0x1c)), crate::word_as(0u32), crate::word_as(1u32)); words this.wrapping_add(0x1c), 0u32, 1u32);
     e.mem.set_u32(this.wrapping_add(8), 0);
     e.mem.set_u16(this.wrapping_add(0xc), value);
     e.mem.set_u32(this.wrapping_add(0x10), 0);
@@ -3762,7 +3803,14 @@ pub fn hkp_mopp_code_scalar_deleting_destructor(e: &mut Engine, this: u32, flags
 /// Destructor of the Havok MOPP code object.
 pub fn fn_00538fb0(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, HAVOK_MOPP_CODE_VTABLE);
-    e.call(MOPP_ARRAY_DESTRUCT, &args![this.wrapping_add(0x20)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_08e0,
+        crate::cell_refs::operations::tesland_destruct_2(
+            e,
+            crate::word_as(this.wrapping_add(0x20))
+        )
+    );
     typed_call!(FAMILY, 0x0053_8e10, fn_00538e10(e, this));
 }
 

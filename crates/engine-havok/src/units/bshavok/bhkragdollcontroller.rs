@@ -5625,7 +5625,7 @@ pub fn bhk_ragdoll_controller_copy_pose_to_3d_rec(
             for index in 0..13 {
                 record.push(e.mem.u32(found + 0x34 + 4 * index));
             }
-            let slot = fn_00c7a730(e, transforms);
+            let slot = e.call(0x00c7_a730, &engine_core::args![transforms]).u32();
             let element = e
                 .mem
                 .u32(transforms.addr() + 4)

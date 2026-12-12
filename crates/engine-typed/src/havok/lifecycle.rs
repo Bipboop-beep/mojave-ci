@@ -270,7 +270,11 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) -> Ptr {
         )
     );
     e.mem.set_u32(base + OFFSET_8, 1);
-    e.call(0x00cf_6d30, &args![base + OFFSET_10]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_6d30,
+        crate::havok::operations::initialize_offset(e, crate::word_as(base + OFFSET_10))
+    );
     e.mem.set_u32(base + FIELD_C, 0);
     this
 }
@@ -1169,7 +1173,15 @@ pub fn physics_system_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this_addr + FIELD_2C, 0);
     e.mem.set_u32(this_addr + OFFSET_30, 0);
     e.mem.set_u32(this_addr + OFFSET_34, DONT_DEALLOCATE);
-    e.call(0x00cb_0b80, &args![this_addr + NAME, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0b80,
+        crate::havok::operations::hk_string_ptr_hk_string_ptr_ov2(
+            e,
+            crate::word_as(this_addr + NAME),
+            engine_core::Ptr::new(0)
+        )
+    );
     e.mem.set_u32(this_addr + FIELD_3C, 0);
     e.mem.set_u8(this_addr + OFFSET_40, 1);
     this
@@ -3168,8 +3180,16 @@ pub fn initialize_field_14(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 // Typed from 00dfb490
 pub fn hk_memory_resource_handle_external_link_cleanup_loaded_object(e: &mut Engine, object: Ptr) {
     const OFFSET_4: u32 = 4;
-    e.call(0x00cb_0c00, &args![object.addr() + OFFSET_4]);
-    e.call(0x00cb_0c00, &args![object]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c00,
+        crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(object.addr() + OFFSET_4))
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c00,
+        crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(object))
+    );
 }
 
 // Typed from 00dfc850
@@ -3211,8 +3231,12 @@ pub fn hk_array_construct(e: &mut Engine, this: Ptr, extra: u32) -> Ptr {
 // Typed from 00dfdab0
 pub fn query_field_4(e: &mut Engine, object: Ptr) -> u32 {
     const OFFSET_4: u32 = 4;
-    e.call(0x00cb_0c00, &args![object.byte_add(OFFSET_4)]);
-    e.call(0x00cb_0c00, &args![object]).u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c00,
+        crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(object.byte_add(OFFSET_4)))
+    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c00, crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(object)); registers object).u32()
 }
 
 // Typed from 00dff8d0
@@ -3523,7 +3547,15 @@ pub fn hk_memory_resource_container_constructor(e: &mut Engine, this: Ptr, name:
     const OFFSET_24: u32 = 0x24;
     e.mem.set_u16(this.addr() + OFFSET_6, 1);
     e.mem.set_u32(this.addr(), MEMORY_CONTAINER_VTABLE);
-    e.call(0x00cb_0b80, &args![this.addr() + OFFSET_8, name]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0b80,
+        crate::havok::operations::hk_string_ptr_hk_string_ptr_ov2(
+            e,
+            crate::word_as(this.addr() + OFFSET_8),
+            crate::word_as(name)
+        )
+    );
     e.mem.set_u32(this.addr() + FIELD_C, 0);
     e.mem.set_u32(this.addr() + OFFSET_10, 0);
     e.mem.set_u32(this.addr() + OFFSET_14, 0);
@@ -3690,7 +3722,15 @@ pub fn hkp_first_person_gun_constructor(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(me + OFFSET_6, 1);
     e.mem.set_u32(me, VTABLE);
     e.mem.set_u8(me + OFFSET_8, 0);
-    e.call(0x00cb_0b80, &args![me + FIELD_C, DEFAULT_NAME]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0b80,
+        crate::havok::operations::hk_string_ptr_hk_string_ptr_ov2(
+            e,
+            crate::word_as(me + FIELD_C),
+            crate::word_as(DEFAULT_NAME)
+        )
+    );
     e.mem.set_u8(me + OFFSET_10, VALUE);
     e.mem.set_u32(me + OFFSET_14, 0);
     e.mem.set_u32(me + OFFSET_18, 0);

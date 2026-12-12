@@ -87,7 +87,6 @@ const TYPE_BGS_RAGDOLL: u32 = 0x0118_614c;
 const TYPE_BGS_BODY_PART_DATA: u32 = 0x0118_61bc;
 
 /// `TESModel` destructor body (`thiscall`, `00489070`).
-const MODEL_DESTRUCTOR: u32 = 0x0048_9070;
 /// `__RTDynamicCast(object, 0, source type, target type, 0)`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The message function the loaders call (`cdecl`, format and words; its body returns 0 in this
@@ -103,15 +102,12 @@ const FORM_LOAD_OBJECT_BOUND_SLOT: u32 = 0xe0;
 const FORM_SLOT_128: u32 = 0x128;
 const FORM_SET_ALTERED_SLOT: u32 = 0xc8;
 /// `TESFile::GetTESForm` (Xbox PDB): the form type of the record being read.
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
 /// `TESFile::GetTESChunk` (Xbox PDB): the current chunk's code, 0 at the end.
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 /// Moves to the next chunk (`AL`: true while there is one), `thiscall`.
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData_ov3` (Xbox PDB): `thiscall` (file, buffer, size).
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 /// `TESFile::GetChunkData` (Xbox PDB): `thiscall` (file, pointer to a word).
-const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
 /// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// A per-thread warning counter (`cdecl`, no arguments: the word at `+0x2B8` of the thread's TLS
@@ -122,7 +118,6 @@ const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 /// Appends the word at the pointer to a list (`thiscall` (list, pointer), `005ae3d0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// `thiscall` on an object: a pointer derived from it (`0043fad0`).
-const OBJECT_DERIVED_POINTER: u32 = 0x0043_fad0;
 /// The `index`-th child getters of the limb functions (`thiscall` (container, index), `0043b4a0`
 /// for hiding, `0045bc00` for showing) and the child count (`thiscall`, `0043b480`).
 const CHILD_AT_FOR_HIDE: u32 = 0x0043_b4a0;
@@ -252,7 +247,11 @@ pub fn fn_005e4bc0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(object + MODEL, MODEL_VTABLE);
     e.mem.set_u32(object + 0x30, PRELOADABLE_VTABLE);
     typed_call!(FAMILY, 0x005e_4c70, fn_005e4c70(e, this));
-    e.call(MODEL_DESTRUCTOR, &args![object + MODEL]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(object + MODEL))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_3630,
@@ -336,7 +335,12 @@ pub fn bgs_body_part_data_init_item(e: &mut Engine, this: Ptr) {
 /// translated. The `alloca` buffer for `EDID` is a heap block here.
 pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let object = this.addr();
-    if e.call(FILE_GET_FORM_TYPE, &args![file]).u32() != FORM_TYPE_BODY_PART_DATA {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != FORM_TYPE_BODY_PART_DATA
+    {
         return false;
     }
     typed_call!(
@@ -345,7 +349,11 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
     );
     loop {
-        let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -393,7 +401,11 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     }
                     return false;
                 }
-                let next = e.call(FILE_GET_CHUNK, &args![file]).u32();
+                let next = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_26b0,
+                    crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+                );
                 if matches!(next, CHUNK_BPNN | CHUNK_RAGA | CHUNK_PNAM | CHUNK_BPTN) {
                     let (name, id) = name_and_id(e, this);
                     e.call(PRINT_MESSAGE, &args![MESSAGE_TOO_FAR, name, id]);
@@ -422,7 +434,15 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_RAGA => {
                 let ragdoll = e.with_stack(4, |e, slot| {
-                    e.call(FILE_GET_CHUNK_WORD, &args![file, slot]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(slot)
+                        )
+                    );
                     e.mem.u32(slot.addr())
                 });
                 e.mem.set_u32(at(object, RAGDOLL), ragdoll);
@@ -723,7 +743,15 @@ fn for_skin_instances(
             )
         };
         let inner = if geometry != 0 {
-            e.call(OBJECT_DERIVED_POINTER, &args![geometry]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fad0,
+                crate::cell_refs::operations::ni_pointer_address_of_offset(
+                    e,
+                    crate::word_as(geometry)
+                )
+            )
+            .addr()
         } else {
             0
         };

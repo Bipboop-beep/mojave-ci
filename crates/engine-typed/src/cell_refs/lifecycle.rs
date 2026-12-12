@@ -1074,7 +1074,11 @@ pub fn exteriorcellloader_construct(e: &mut Engine, this: Ptr, loader: Ptr, data
     const TASK_VTABLE: u32 = 0x0102_d028;
     const OFFSET_18: u32 = 0x18;
     const FIELD_1C: u32 = 0x1c;
-    e.call(0x0044_0540, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_0540,
+        crate::cell_refs::operations::io_task_construct(e, crate::word_as(this), 0u32)
+    );
     e.mem.set_u32(this.addr(), TASK_VTABLE);
     e.mem.set_u32(this.addr() + OFFSET_18, loader.addr());
     e.mem.set_u32(this.addr() + FIELD_1C, data.addr());
@@ -1234,7 +1238,15 @@ pub fn check_within_multi_bound_task_check_within_multi_bound_task(
     const FIELD_1C: u32 = 0x1c;
     const OFFSET_20: u32 = 0x20;
     const OFFSET_24: u32 = 0x24;
-    e.call(0x0044_0540, &args![this, ARGUMENT_2]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_0540,
+        crate::cell_refs::operations::io_task_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT_2)
+        )
+    );
     e.mem
         .set_u32(this.addr(), CHECK_WITHIN_MULTI_BOUND_TASK_VTABLE);
     e.mem.set_u32(this.addr() + OFFSET_18, reference.addr());
@@ -1362,7 +1374,7 @@ pub fn tesobjectcell_clear(e: &mut Engine, this: Ptr) {
     const FIELD_B4: u32 = 0xb4;
     e.mem.set_f32(this.addr() + FIELD_B8, 0.0);
     e.mem.set_f32(this.addr() + FIELD_B4, 0.0);
-    e.call(0x0047_6ae0, &args![this, 0u32]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6ae0, crate::forms::operations::bgsdestructibleobjectform_invoke(e, crate::word_as(this), 0u8); words this, 0u32);
 }
 
 // Typed from 00554590
@@ -1584,7 +1596,11 @@ pub fn tesobjectrefr_query(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 0056e090
 pub fn tesobjectrefr_query_2(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0056_e0b0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_e0b0,
+        crate::cell_refs::operations::tesobjectrefr_query_offset(e, crate::word_as(this))
+    );
     this
 }
 

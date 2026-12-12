@@ -7717,7 +7717,9 @@ pub fn high_process_process_guard(e: &mut Engine, this: Ptr, actor: u32) {
         e.vcall(base, 0x350, &args![actor, steps, 1u32]);
     }
     match typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, state)) {
-        0 => fn_00902640(e, this, actor, state),
+        0 => {
+            e.call(0x0090_2640, &engine_core::args![this, actor, state]);
+        }
         1 => fn_009026c0(e, this, actor, state, inside as u8),
         2 => high_process_process_guard_wait_to_attack(e, this, actor, state),
         _ => {}
@@ -7856,7 +7858,7 @@ pub fn fn_009026c0(e: &mut Engine, this: Ptr, actor: u32, state: u32, inside: u8
             e.call(0x008b_b520, &args![actor, x, y, z, 0u32]);
         }
         e.call(0x009f_2970, &args![state, found]);
-        high_process_process_guard_warn(e, this, actor, state);
+        e.call(0x0090_2bd0, &engine_core::args![this, actor, state]);
         e.call(0x006e_cd40, &args![state, 2u32]);
         return;
     }
@@ -7973,7 +7975,7 @@ pub fn high_process_process_guard_wait_to_attack(
     let guard = e.vcall(base, 0x128, &args![]).u32();
     if guard == 0 {
         e.call(0x006e_cd40, &args![state, 0u32]);
-        fn_00902640(e, this, actor, state);
+        e.call(0x0090_2640, &engine_core::args![this, actor, state]);
         return;
     }
     if target == 0
@@ -7984,7 +7986,7 @@ pub fn high_process_process_guard_wait_to_attack(
         || e.call(REFERENCE_TEST_00437BD0, &args![target]).bool()
     {
         e.call(0x006e_cd40, &args![state, 0u32]);
-        fn_00902640(e, this, actor, state);
+        e.call(0x0090_2640, &engine_core::args![this, actor, state]);
         return;
     }
     let package = e.vcall(base, 0x27c, &args![]).u32();
@@ -8102,7 +8104,7 @@ pub fn high_process_process_guard_wait_to_attack(
             e.call(0x006e_cd40, &args![state, 0u32]);
         }
     } else if warn {
-        high_process_process_guard_warn(e, this, actor, state);
+        e.call(0x0090_2bd0, &engine_core::args![this, actor, state]);
     }
 }
 

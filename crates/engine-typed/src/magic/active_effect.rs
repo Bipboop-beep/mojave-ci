@@ -122,9 +122,7 @@ const HUNDRED: u32 = 0x0101_7a40;
 /// The `TESSaveLoadGame` pointer (`011de45c`).
 const SAVE_LOAD_GAME_POINTER: u32 = 0x011d_e45c;
 /// `008579b0` (thiscall on the save-load game: address, size): writes bytes.
-const SAVE_BYTES: u32 = 0x0085_79b0;
 /// `008579e0` (thiscall on the save-load game: address, size): reads bytes.
-const LOAD_BYTES: u32 = 0x0085_79e0;
 /// `TESSaveLoadGame::SaveNumericID` (`00857a10`, address, size).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 /// `TESSaveLoadGame::LoadNumericID` (`00857aa0`, address, size).
@@ -179,13 +177,31 @@ pub(super) fn save_version(e: &mut Engine) -> u8 {
 /// `008579b0` on the save-load game: writes `size` bytes at `address`.
 pub(super) fn save_bytes(e: &mut Engine, address: u32, size: u32) {
     let game = save_load_game(e);
-    e.call(SAVE_BYTES, &args![game, address, size]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(game),
+            crate::word_as(address),
+            crate::word_as(size)
+        )
+    );
 }
 
 /// `008579e0` on the save-load game: reads `size` bytes to `address`.
 pub(super) fn load_bytes(e: &mut Engine, address: u32, size: u32) {
     let game = save_load_game(e);
-    e.call(LOAD_BYTES, &args![game, address, size]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(game),
+            crate::word_as(address),
+            crate::word_as(size)
+        )
+    );
 }
 
 /// `00825c00` on the save-load game (its word at +0x14).

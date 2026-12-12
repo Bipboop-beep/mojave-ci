@@ -64,7 +64,7 @@ pub fn fn_00403be0(e: &mut Engine, this: Ptr<EffectItem>, setting: u32) {
     e.mem.set_u32(this.addr() + 8, 0);
     e.mem.set_u32(this.addr(), 0);
     let setting = e.get(this, EffectItem::pEffectSetting);
-    let actor_value = if fn_00403c60(e, setting) {
+    let actor_value = if e.call(0x0040_3c60, &engine_core::args![setting]).bool() {
         let setting = e.get(this, EffectItem::pEffectSetting);
         e.call(WORD_AT_9C, &args![setting]).u32()
     } else {

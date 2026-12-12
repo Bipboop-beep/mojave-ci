@@ -498,9 +498,9 @@ pub fn magic_shader_hit_effect_destructor(e: &mut Engine, this: Ptr<MagicShaderH
         });
     }
     e.call(NI_POINTER_DESTRUCT_0045CEC0, &args![tex_effect_data]);
-    bs_simple_array_ni_av_object_destructor(e, Ptr::new(objects));
+    e.call(0x0082_25b0, &engine_core::args![Ptr::<()>::new(objects)]);
     e.call(NI_POINTER_DESTRUCT_0045CEC0, &args![particle_node]);
-    bs_simple_array_particle_shader_property_destructor(e, Ptr::new(particles));
+    e.call(0x0082_2560, &engine_core::args![Ptr::<()>::new(particles)]);
     e.call(MAGIC_HIT_EFFECT_DESTRUCTOR, &args![this]);
 }
 

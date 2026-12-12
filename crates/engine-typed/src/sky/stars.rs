@@ -18,7 +18,6 @@ const STRING_FORMAT: u32 = 0x0040_6f60;
 const PATH_FORMAT: u32 = 0x0104_f208;
 const PATH_PART_A: u32 = 0x0101_dccc;
 const PATH_PART_B: u32 = 0x0101_3444;
-const STREAM_DESTROY: u32 = 0x0043_d090;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
 const STREAM_OBJECT: u32 = 0x0043_b200;
 /// `IS_KIND_OF` and the node type `LoadGeometry` checks against; the message printed when
@@ -27,8 +26,6 @@ const NODE_TYPE: u32 = 0x011f_4428;
 const LOAD_FAILED_MESSAGE: u32 = 0x0104_f1e8;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `Model::Model`, `Model::~Model` and the model's root.
-const MODEL_CONSTRUCT: u32 = 0x0043_aaf0;
-const MODEL_DESTROY: u32 = 0x0043_ab70;
 /// The root's vtable slots: detach a child (+0xE8, one word) and attach a child (+0xDC,
 /// child and 1).
 const NODE_SLOT_DETACH_CHILD: u32 = 0xe8;
@@ -51,7 +48,6 @@ const VISIBLE_ALPHA: u32 = 0x0101_2060;
 const CHILD_SLOT_GEOMETRY: u32 = 0x18;
 /// `thiscall (point, other)`: a comparison of two points (the negation of `004390c0`'s
 /// answer).
-const POINTS_DIFFER: u32 = 0x0043_9090;
 const CALENDAR: u32 = 0x011d_e7b8;
 /// The `double` 24.0 (hours per day) and the `double` factor of the rotation.
 const HOURS_PER_DAY: u32 = 0x0103_56d8;
@@ -202,10 +198,7 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
                 e.with_stack(0x10, |e, model| {
                     let text =
                         typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, path.addr()));
-                    e.call(
-                        MODEL_CONSTRUCT,
-                        &args![model.addr(), text, stream.addr(), 1u32, 0u32],
-                    );
+                    typed_call!(crate::cell_refs::FAMILY, 0x0043_aaf0, crate::cell_refs::operations::model_model(e, crate::word_as(model.addr()), crate::word_as(text), crate::word_as(stream.addr()), 1u8, 0u8); words model.addr(), text, stream.addr(), 1u32, 0u32);
                     let root = root_node(e, base);
                     typed_call!(
                         crate::sky::FAMILY,
@@ -245,10 +238,10 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
                         0x00a5_a040,
                         crate::scene::properties::update_properties(e, crate::word_as(node))
                     );
-                    e.call(MODEL_DESTROY, &args![model.addr()]);
+                    typed_call!(crate::cell_refs::FAMILY, 0x0043_ab70, crate::cell_refs::operations::model_destructor(e, crate::word_as(model.addr())));
                 });
             }
-            e.call(STREAM_DESTROY, &args![stream.addr()]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_d090, crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(stream.addr())));
         });
         typed_call!(
             crate::magic::FAMILY,
@@ -438,9 +431,15 @@ fn update_children(e: &mut Engine, base: u32, position: u32) {
             if geometry != 0 {
                 let property = matching_property(e, geometry);
                 if property != 0 {
-                    if e.call(POINTS_DIFFER, &args![LAST_POSITION, position])
-                        .bool()
-                    {
+                    if typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_9090,
+                        crate::cell_refs::operations::multi_bound_marker_data_differs(
+                            e,
+                            crate::word_as(LAST_POSITION),
+                            crate::word_as(position)
+                        )
+                    ) {
                         for word in 0..3 {
                             let value = x87_quiet_bits(e.mem.u32(position + 4 * word));
                             e.mem.set_u32(property + 0x60 + 4 * word, value);

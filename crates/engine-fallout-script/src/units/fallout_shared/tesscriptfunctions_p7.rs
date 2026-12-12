@@ -1234,7 +1234,7 @@ pub fn fn_005d8920(e: &mut Engine) -> bool {
 /// never read, so only the two lookups are kept.
 pub fn fn_005d8930(e: &mut Engine) -> bool {
     e.with_stack(8, |e, functor| {
-        fn_005d8af0(e, functor);
+        e.call(0x005d_8af0, &engine_core::args![functor]);
         e.call(PROCESS_LISTS_VISIT, &args![PROCESS_LISTS, functor]);
     });
     let player_object = player(e);

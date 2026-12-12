@@ -48,7 +48,6 @@ const WIDE_CHAR_TO_MULTI_BYTE: u32 = 0x00fd_f170;
 const FREE: u32 = 0x00ec_d291;
 const MALLOC_CRT: u32 = 0x00ed_0cdf;
 const MBTOW_ENVIRON: u32 = 0x00ee_63c3;
-const ENV_NAME_COMPARE: u32 = 0x00ee_63a9;
 /// `__ptlocinfo` and `__globallocalestatus`.
 const PTLOCINFO: u32 = 0x011c_23f8;
 const GLOBAL_LOCALE_STATUS: u32 = 0x011c_2310;
@@ -334,7 +333,18 @@ pub fn getenv_helper_nolock(e: &mut Engine, name: Ptr) -> u32 {
         }
         if typed_call!(FAMILY, 0x00ec_6130, string::strlen(e, entry)) > length
             && e.mem.u8(entry.wrapping_add(length)) == b'='
-            && e.call(ENV_NAME_COMPARE, &args![entry, name, length]).u32() == 0
+            && engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ee_63a9,
+                crate::dispatch::operations::mbsnbicoll(
+                    e,
+                    crate::word_as(entry),
+                    crate::word_as(name),
+                    crate::word_as(length)
+                )
+            ))
+            .u32()
+                == 0
         {
             return entry.wrapping_add(length).wrapping_add(1);
         }

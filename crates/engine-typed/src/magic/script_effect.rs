@@ -46,8 +46,6 @@ const ACTIVE_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_4f80;
 /// The save game object's write (`008579b0`) and read (`008579e0`) of raw bytes (thiscall, two
 /// words: address, size), and its skip (`00857bd0`, one word: a byte count added to its
 /// position at +0x14).
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const SAVE_READ: u32 = 0x0085_79e0;
 
 /// The save game object's version byte, as the exe compares it (`MOVZX`, signed `CMP`).
 fn save_version(e: &mut Engine) -> i32 {
@@ -388,7 +386,16 @@ pub fn script_save_game(e: &mut Engine, this: Ptr, argument: u32) {
                 e.mem.set_u16(size.addr(), locals_size);
             }
             let script_save_game: u32 = e.global(SAVE_GAME);
-            e.call(SAVE_WRITE, &args![script_save_game, size, 2u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(script_save_game),
+                    crate::word_as(size),
+                    2u32
+                )
+            );
         }
         if save_version(e) < VERSION_SIZED_LOCALS {
             e.mem.set_u16(size.addr(), 1);
@@ -420,7 +427,16 @@ pub fn script_load_game(e: &mut Engine, this: Ptr, argument: u32) {
         e.mem.set_u16(size.addr(), 0);
         if save_version(e) >= VERSION_SIZED_LOCALS {
             let script_save_game: u32 = e.global(SAVE_GAME);
-            e.call(SAVE_READ, &args![script_save_game, size, 2u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(script_save_game),
+                    crate::word_as(size),
+                    2u32
+                )
+            );
         }
         if save_version(e) < VERSION_SIZED_LOCALS {
             e.mem.set_u16(size.addr(), 1);

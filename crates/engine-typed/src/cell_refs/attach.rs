@@ -59,7 +59,6 @@ const FORM_FLAG_20: u32 = 0x20;
 /// A model's root node (a counted pointer at +0xc).
 const MODEL_NODE: u32 = 0xc;
 /// `ModelLoader::LoadAddonNodes` (`(loader, reference, node)`).
-const LOAD_ADDON_NODES: u32 = 0x0044_89b0;
 /// The loader's map of queued references (+8), its slot 0x14 and the lock-free family's removal it
 /// holds for the loader's map.
 const QUEUED_MAP: u32 = 8;
@@ -146,7 +145,16 @@ pub fn attach(e: &mut Engine, this: u32) {
                     let node = held(e, model.wrapping_add(MODEL_NODE));
                     let reference = task_reference(e, this);
                     let loader = e.global::<u32>(MODEL_LOADER_POINTER);
-                    e.call(LOAD_ADDON_NODES, &args![loader, reference, node]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_89b0,
+                        crate::cell_refs::operations::model_loader_load_addon_nodes(
+                            e,
+                            crate::word_as(loader),
+                            crate::word_as(reference),
+                            crate::word_as(node)
+                        )
+                    );
                 }
                 let cell = parent_cell(e, task_reference(e, this));
                 let reference = task_reference(e, this);

@@ -112,7 +112,7 @@ pub fn fn_00983130(e: &mut Engine, this: Ptr) {
         }
     }
     e.call(POINTER_DESTRUCT, &args![pointer]);
-    fn_00983820(e, this);
+    e.call(0x0098_3820, &engine_core::args![this]);
 }
 
 // Translated from 00983670 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -562,7 +562,8 @@ fn location_for(e: &mut Engine, this: Ptr, second: u32) -> u32 {
         if !e.call(MAP_GET_AT, &args![this, key, out]).bool() {
             let block = e.call(OPERATOR_NEW, &args![0x1cu32]).u32();
             let location = if block != 0 {
-                fn_00983380(e, Ptr::new(block)).addr()
+                e.call(0x0098_3380, &engine_core::args![Ptr::<()>::new(block)])
+                    .u32()
             } else {
                 0
             };

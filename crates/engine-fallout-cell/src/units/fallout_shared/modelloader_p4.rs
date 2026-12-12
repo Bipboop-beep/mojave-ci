@@ -1219,7 +1219,8 @@ pub fn fn_0044f560(e: &mut Engine) -> Ptr {
 pub fn fn_0044f570(e: &mut Engine) {
     if e.global::<u32>(SETTINGS_INSTANCE) == 0 {
         let instance = allocate_and_construct(e, SETTINGS_INSTANCE_SIZE, |e, block| {
-            fn_0044f600(e, Ptr::new(block)).addr()
+            e.call(0x0044_f600, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         });
         e.set_global(SETTINGS_INSTANCE, instance);
     }

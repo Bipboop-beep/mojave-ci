@@ -101,7 +101,6 @@ const CAN_UNLOCK: u32 = 0x0050_2450;
 /// `006c9900`: the request's actor.
 const REQUEST_ACTOR: u32 = 0x006c_9900;
 /// `TESObjectDOOR::IsMinimalUse` (`00518000`).
-const IS_MINIMAL_USE: u32 = 0x0051_8000;
 /// The cost factor (float, `01016410`) of a minimal-use door.
 const DOOR_COST: u32 = 0x0101_6410;
 /// `00403e20`: the address of a setting's value; the setting at `011d6ef0`.
@@ -530,7 +529,7 @@ fn los_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: u
                 return;
             }
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, lock));
-            if e.call(IS_MINIMAL_USE, &args![form]).u8() != 0 {
+            if typed_call!(crate::forms::FAMILY, 0x0051_8000, crate::forms::operations::tes_object_door_is_minimal_use(e, crate::word_as(form)); registers form).u8() != 0 {
                 let factor = x87_quiet_bits(e.global::<u32>(DOOR_COST));
                 e.mem.set_u32(ebp - 0x48, factor);
             }

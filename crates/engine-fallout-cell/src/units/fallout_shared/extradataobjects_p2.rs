@@ -2617,7 +2617,7 @@ pub fn extra_securitron_face_apply_face(e: &mut Engine, this: Ptr<ExtraSecuritro
     }
     e.with_stack(0x228, |e, frame| {
         let base = frame.addr();
-        let name = Ptr::new(base);
+        let name: Ptr = Ptr::new(base);
         let first = base + 4;
         let second = base + 0xc;
         let path = base + 0x14;
@@ -2630,7 +2630,7 @@ pub fn extra_securitron_face_apply_face(e: &mut Engine, this: Ptr<ExtraSecuritro
             )
             .ptr();
         let screen: Ptr = e.vcall(root.addr(), 0x9c, &args![name_text]).ptr();
-        fixed_string_destruct(e, name);
+        e.call(0x0043_81b0, &engine_core::args![name]);
         if screen.is_null() {
             return;
         }

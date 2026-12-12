@@ -245,7 +245,11 @@ fn contact_event(e: &mut Engine, actor: u32, contact: u32) {
             0x004a_e750,
             dispatch::scene::character_proxy(e, Ptr::new(proxy))
         );
-        e.call(0x004b_5a20, &args![object]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5a20,
+            crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(object))
+        )
     } else {
         0
     };
@@ -330,7 +334,12 @@ fn contact_event(e: &mut Engine, actor: u32, contact: u32) {
     }
     let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x64)).addr();
     let hit_data = if block != 0 {
-        e.call(0x009b_4d90, &args![block]).u32()
+        typed_call!(
+            FAMILY,
+            0x009b_4d90,
+            super::operations::hit_data_constructor(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -407,7 +416,11 @@ pub fn condition_modified(
                 0x008a_7d50,
                 actor_ammo::trigger_pain(e, Ptr::new(actor), 1u8, 0u8)
             );
-            e.call(0x004d_5c60, &args![0x1eu32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004d_5c60,
+                crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x1eu32))
+            );
         }
     } else if falls && (limb || index == 0x1f) {
         if index == 0x1f && crippled {
@@ -1618,7 +1631,11 @@ pub fn apply_constr_template(e: &mut Engine, this: Ptr, node: u32) -> bool {
             scene::extra::get_extra_data(e, Ptr::new(node), Ptr::new(built))
         )
         .addr();
-        e.call(0x0043_81b0, &args![handle]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(handle))
+        );
         extra
     });
     let scale = typed_call!(

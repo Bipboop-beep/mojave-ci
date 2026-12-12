@@ -97,16 +97,12 @@ const FLAGS_WITHOUT_ITEM: u32 = 0x0018_0000;
 const FLAG_PAIR_HIGH: u32 = 0x0200_0000;
 const FLAG_PAIR_LOW: u32 = 0x0400_0000;
 
-const DESCRIPTION_SAVE: u32 = 0x0048_2cb0;
 const MODEL_SAVE: u32 = 0x0048_91d0;
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
 const MODEL_LOAD: u32 = 0x0048_92d0;
 /// `TESFile`: the form's type (`GetTESForm`), the chunk's signature (`GetTESChunk`), four bytes of
 /// chunk data (`GetChunkData`), sized chunk data (`GetChunkData_ov3`), the next chunk (bool), the
 /// chunk's size and whether the file needs an endian swap.
-const GET_TES_FORM: u32 = 0x0047_2660;
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of
@@ -126,7 +122,6 @@ const LIST_COUNT: u32 = 0x005a_e380;
 pub(super) const TEST_DATA_FLAGS: u32 = 0x0058_cba0;
 /// The full name copied into a string (`004046b0(form, out)`), the string's destructor, the string
 /// setter, and the two comparisons `StrCmp` picks from (`cdecl(text, other)`).
-const GET_FULL_NAME_COPY: u32 = 0x0040_46b0;
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const COMPARE_CASE_SENSITIVE: u32 = 0x0040_8b20;
 /// The effect flag test `00403e60(effect, mask)` and the archetype getter.
@@ -279,7 +274,14 @@ pub fn save(e: &mut Engine, this: Ptr<EffectSetting>) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(this.byte_add(FULL_NAME)))
     );
-    e.call(DESCRIPTION_SAVE, &args![this.byte_add(DESCRIPTION)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2cb0,
+        crate::forms::operations::tes_description_save(
+            e,
+            crate::word_as(this.byte_add(DESCRIPTION))
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_e370,
@@ -381,7 +383,15 @@ fn load_counter_effect(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) {
     e.with_stack(8, |e, locals| {
         let id_at = locals;
         let effect_at = locals.byte_add(4);
-        e.call(GET_CHUNK_DATA, &args![file, id_at]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(id_at)
+            )
+        );
         if (typed_call!(
             crate::forms::FAMILY,
             0x0040_1680,
@@ -422,7 +432,12 @@ fn load_counter_effect(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) {
 /// needs it, flag 0x200000 cleared), `DESC`, `OBND` (slot 0xe0), `ICON`, `MODL` or `MODT`, and
 /// `FULL` (the components' loaders, each given the component or null). True.
 pub fn load(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) -> bool {
-    if e.call(GET_TES_FORM, &args![file]).u32() != FORM_TYPE {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != FORM_TYPE
+    {
         return false;
     }
     typed_call!(
@@ -431,7 +446,11 @@ pub fn load(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) -> bool {
         forms::tesform::load_form(e, this.addr(), file.addr())
     );
     loop {
-        let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -749,7 +768,18 @@ pub fn counter_effect_count(e: &mut Engine, this: Ptr<EffectSetting>) -> i32 {
 /// (`004037d0`), and when they differ the name set on the `TESFullName` component (`00489100`).
 pub fn set_full_name(e: &mut Engine, this: Ptr<EffectSetting>, name: Ptr) {
     let differs = e.with_stack(8, |e, copy| {
-        let returned = Ptr::new(e.call(GET_FULL_NAME_COPY, &args![this, copy]).u32());
+        let returned = Ptr::new(
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_46b0,
+                crate::magic::operations::effectitem_query_offset(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(copy)
+                )
+            )
+            .addr(),
+        );
         let result = typed_call!(FAMILY, 0x0040_8a80, str_cmp(e, returned, name, true));
         typed_call!(
             crate::magic::FAMILY,

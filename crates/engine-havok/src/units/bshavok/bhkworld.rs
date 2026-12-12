@@ -1540,7 +1540,7 @@ pub fn fn_00c67f20(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(node + 4, 0);
             let node = e.mem.u32(this.addr() + 4);
             if node != 0 {
-                fn_00c68ae0(e, Ptr::new(node));
+                e.call(0x00c6_8ae0, &engine_core::args![Ptr::<()>::new(node)]);
                 e.call(HEAP_FREE, &args![HEAP_SINGLETON, node]);
             }
             e.mem.set_u32(this.addr() + 4, next);
@@ -1942,7 +1942,7 @@ pub fn fn_00c68a00(e: &mut Engine, this: Ptr<BhkWorld>, partial: u8) {
 
 /// The four flushes callers run when a removal batch is full.
 fn flush_full_removal_batches(e: &mut Engine, this: Ptr<BhkWorld>) {
-    fn_00c68a00(e, this, 1);
+    e.call(0x00c6_8a00, &engine_core::args![this, 1u8]);
 }
 
 // Translated from 00c68a40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2228,7 +2228,7 @@ pub fn fn_00c68f00(e: &mut Engine, this: Ptr<BhkWorld>, partial: u8) {
     if level != 0 {
         e.set(this, BhkWorld::iBatchRemove, level - 1);
         if level - 1 == 0 {
-            fn_00c68a00(e, this, partial);
+            e.call(0x00c6_8a00, &engine_core::args![this, partial]);
         }
     } else if e.get(this, BhkWorld::iEntityRemoveBatchCount) != 0 && partial == 0 {
         fn_00c679a0(e, this);
@@ -2261,7 +2261,7 @@ pub fn bs_simple_list_ni_pointer_bhk_action_remove(e: &mut Engine, this: Ptr, it
                     e.mem.set_u32(this.addr() + 4, after);
                     e.call(0x00c6_63d0, &args![this, second]);
                     e.mem.set_u32(second + 4, 0);
-                    fn_00c68ae0(e, Ptr::new(second));
+                    e.call(0x00c6_8ae0, &engine_core::args![Ptr::<()>::new(second)]);
                     e.call(HEAP_FREE, &args![HEAP_SINGLETON, second]);
                 } else {
                     let head = e.mem.u32(this.addr());
@@ -2277,7 +2277,7 @@ pub fn bs_simple_list_ni_pointer_bhk_action_remove(e: &mut Engine, this: Ptr, it
                 let after = e.mem.u32(node + 4);
                 e.mem.set_u32(previous + 4, after);
                 e.mem.set_u32(node + 4, 0);
-                fn_00c68ae0(e, Ptr::new(node));
+                e.call(0x00c6_8ae0, &engine_core::args![Ptr::<()>::new(node)]);
                 e.call(HEAP_FREE, &args![HEAP_SINGLETON, node]);
             }
             return;
@@ -3489,7 +3489,10 @@ pub fn fn_00c6aca0(e: &mut Engine, this: Ptr<BhkWorld>) {
     e.set(this, BhkWorld::entityListenerCount, 0);
     fn_00c67f20(e, Ptr::new(base + 0x90));
     leave_scope(e, scope);
-    fn_00c68ae0(e, Ptr::new(base + 0x90));
+    e.call(
+        0x00c6_8ae0,
+        &engine_core::args![Ptr::<()>::new(base + 0x90)],
+    );
     let router = e.call(MEMORY_ROUTER, &[]).u32();
     let allocator = e.mem.u32(router + 0x10);
     e.set(this, BhkWorld::debugColorCount, 0);
@@ -3591,7 +3594,7 @@ pub fn bhk_world_update(e: &mut Engine, this: Ptr<BhkWorld>) -> bool {
         }
         let length = e.global::<f32>(GLOBAL_STEP_LENGTH);
         bhk_world_set_solver_value(e, this, length);
-        bhk_world_update_debugger(e, this);
+        e.call(0x00c6_8de0, &engine_core::args![this]);
         stepped = true;
     }
     if e.get(this, BhkWorld::iEntityRemoveBatchCount) != 0 {

@@ -81,7 +81,6 @@ const BUILD_PATH: u32 = 0x0099_6ae0;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 const CLAMP: u32 = 0x0053_30e0;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
-const DOOR_IS_MINIMAL_USE: u32 = 0x0051_8000;
 const DOOR_TEST: u32 = 0x0057_b4b0;
 const DOOR_TELEPORT: u32 = 0x0056_8e50;
 const INFO_TEST: u32 = 0x0068_f320;
@@ -765,7 +764,11 @@ fn add_door_connection(
         }
     }
     let door_base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, door));
-    if e.call(DOOR_IS_MINIMAL_USE, &args![door_base]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0051_8000,
+        crate::forms::operations::tes_object_door_is_minimal_use(e, crate::word_as(door_base))
+    ) {
         penalty = x87_quiet_bits(e.global::<u32>(DOOR_PENALTY));
     }
     if e.mem.u32(base.wrapping_add(DOOR_LOCK_DISPOSITION)) == 2

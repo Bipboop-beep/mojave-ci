@@ -28,14 +28,11 @@ const DEFAULT_POINT: u32 = 0x011f_426c;
 /// The player reference pointer.
 const PLAYER: u32 = 0x011d_ea3c;
 
-const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 const AREA_FACTOR: u32 = 0x011d_15e0;
 const ZERO: u32 = 0x0101_2060;
 const HALF: u32 = 0x0101_1588;
 const TWO: u32 = 0x0101_1590;
 const THREE_QUARTERS: u32 = 0x0101_de30;
-const EFFECT_ITEM_GET_MAGNITUDE: u32 = 0x0040_4390;
-const EFFECT_ITEM_GET_DURATION: u32 = 0x0040_44d0;
 const GET_MAGIC_EFFECT_COST: u32 = 0x0064_90b0;
 const EXPLOSION_FORCE: u32 = 0x0064_9300;
 const FORCE_LIMIT_SETTING: u32 = 0x011d_1884;
@@ -47,18 +44,14 @@ const FORCE_SCALE_SETTING: u32 = 0x011d_1b8c;
 /// `bhkAabbPhantom::bhkAabbPhantom` (`0056e550`, `RET 4`) and its destructor (`00c9f530`),
 /// `bhkWorldObject::Add` (`00c85810`, `RET 4`), `bhkPhantom::Remove` (`00c9f420`), the
 /// proxy list's entry (`00629ab0`, `RET 4`) and its reference (`004b59f0`, `cdecl`).
-const PHANTOM_INFO_CONSTRUCT: u32 = 0x0056_e4e0;
-const PHANTOM_INFO_DESTRUCT: u32 = 0x0056_d730;
 const FILTER_INFO: u32 = 0x0062_2290;
 const AABB_PHANTOM_CONSTRUCT: u32 = 0x0056_e550;
-const ENTRY_REFERENCE: u32 = 0x004b_59f0;
 
 /// `CheckWillKill`'s callees.
 const EFFECT_LIST_IS_HOSTILE: u32 = 0x0040_5d80;
 const ACTOR_HEALTH: u32 = 0x0056_8ad0;
 const FOUR: u32 = 0x0101_e570;
 const ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
-const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 
 /// `006310c0` (`thiscall`): a body's position; `00458620` (`cdecl`): a point copy;
 /// `NiPoint3::UnitizeGetLength` (`00457910`, `ST0`); `004a51b0` (`RET 4`): a component's
@@ -172,7 +165,15 @@ pub fn magic_caster_check_will_kill(e: &mut Engine, this: Ptr, target: u32, spel
             } else {
                 let effect_item =
                     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, effect));
-                e.call(EFFECT_ITEM_ACTOR_VALUE, &args![effect_item]).u32()
+                engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_3ea0,
+                    crate::magic::operations::effectitem_query_i_actor_value(
+                        e,
+                        crate::word_as(effect_item)
+                    )
+                ))
+                .u32()
             };
             if value == 0x10
                 && typed_call!(
@@ -261,7 +262,11 @@ pub fn magic_caster_do_explosion(
     ) {
         return;
     }
-    let area = e.call(EFFECT_ITEM_GET_AREA, &args![effect]).i32();
+    let area = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4420,
+        crate::magic::operations::effect_item_get_area(e, crate::word_as(effect))
+    );
     let radius = x87_store32(x87_mul(
         x87_mul(setting_load(e, AREA_FACTOR), f64::from(area)),
         x87_m32(scale.to_bits()),
@@ -272,17 +277,30 @@ pub fn magic_caster_do_explosion(
     }
     let is_target =
         u32::from(typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, effect)) == 2);
-    let magnitude = e.call(EFFECT_ITEM_GET_MAGNITUDE, &args![effect]).i32();
+    let magnitude = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4390,
+        crate::magic::operations::effect_item_get_magnitude(e, crate::word_as(effect))
+    );
     let magnitude = ftol(
         e,
         x87_mul(f64::from(magnitude), x87_m32(effectiveness.to_bits())),
     );
-    let duration = e.call(EFFECT_ITEM_GET_DURATION, &args![effect]).i32();
+    let duration = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_44d0,
+        crate::magic::operations::effect_item_get_duration(e, crate::word_as(effect))
+    );
     let duration = ftol(
         e,
         x87_mul(f64::from(duration), x87_m32(effectiveness.to_bits())),
     );
-    let area_words = e.call(EFFECT_ITEM_GET_AREA, &args![effect]).u32();
+    let area_words = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4420,
+        crate::magic::operations::effect_item_get_area(e, crate::word_as(effect))
+    ))
+    .u32();
     let setting = typed_call!(
         crate::scene::FAMILY,
         0x0082_5c00,
@@ -306,7 +324,11 @@ pub fn magic_caster_do_explosion(
         let point = at(0xf0);
         put_point(e, point, [x, y, z]);
         let info = at(0x80);
-        e.call(PHANTOM_INFO_CONSTRUCT, &args![info]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e4e0,
+            crate::cell_refs::operations::tesobjectrefr_construct_3(e, crate::word_as(info))
+        );
         let negative = x87_store32(-x87_load32(half));
         let corner = typed_call!(
             leaf::FAMILY,
@@ -387,7 +409,11 @@ pub fn magic_caster_do_explosion(
             )
             .addr();
             let item = e.mem.u32(entry);
-            let body = e.call(ENTRY_REFERENCE, &args![item]).u32();
+            let body = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_59f0,
+                crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(item))
+            );
             if body != 0 {
                 typed_call!(
                     FAMILY,
@@ -430,7 +456,11 @@ pub fn magic_caster_do_explosion(
             0x00c9_f530,
             crate::havok::phantom::bhk_aabb_phantom_destructor(e, crate::word_as(phantom))
         );
-        e.call(PHANTOM_INFO_DESTRUCT, &args![info]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_d730,
+            crate::cell_refs::operations::tesobjectrefr_invoke(e, crate::word_as(info))
+        );
     });
 }
 
@@ -510,7 +540,11 @@ pub fn fn_00818110(e: &mut Engine, this: Ptr) -> u32 {
 /// something at `distance`, the three other words given; lowered to the setting at
 /// `011d1884`.
 fn explosion_force(e: &mut Engine, effect: u32, cost: f32, distance: u32, rest: [u32; 3]) -> u32 {
-    let area = e.call(EFFECT_ITEM_GET_AREA, &args![effect]).i32();
+    let area = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4420,
+        crate::magic::operations::effect_item_get_area(e, crate::word_as(effect))
+    );
     let factor = setting_load(e, AREA_FACTOR);
     let area = ftol(e, x87_mul(factor, f64::from(area)));
     let cost = ftol(e, x87_load32(cost.to_bits()));

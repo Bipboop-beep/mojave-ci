@@ -75,7 +75,6 @@ const FORM_TYPE: u32 = 4;
 const FORM_LEVELED_LIST: u32 = 0x30;
 /// `TESContainer`: its constructor, destructor, add (form, count, extra), the counts' multiply and
 /// the merge of another one; 0xc bytes on the stack.
-const CONTAINER_DESTRUCT: u32 = 0x0048_1680;
 const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_MULTIPLY: u32 = 0x0048_2040;
 const CONTAINER_MERGE: u32 = 0x0048_1fd0;
@@ -659,7 +658,11 @@ pub fn add_to_container(
             e.call(CONTAINER_MULTIPLY, &args![temporary, u32::from(count)]);
         }
         e.call(CONTAINER_MERGE, &args![container, temporary]);
-        e.call(CONTAINER_DESTRUCT, &args![temporary]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1680,
+            crate::forms::operations::tescontainer_destruct(e, crate::word_as(temporary))
+        );
     });
 }
 

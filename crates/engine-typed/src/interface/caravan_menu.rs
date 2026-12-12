@@ -64,7 +64,6 @@ const CARD_LIST_ADD: u32 = 0x005a_e3d0;
 /// `Controls::ClearUserActions` (`this` only).
 const CONTROLS_CLEAR_USER_ACTIONS: u32 = 0x00a2_53d0;
 /// The word at +0xb4 of a card (`008d80e0`, `this` only).
-const CARD_WORD_B4: u32 = 0x008d_80e0;
 /// Sets an object's local translation (`this`, x, y, z): `004bc1f0`.
 const SET_LOCAL_TRANSLATE: u32 = 0x004b_c1f0;
 /// The lift of a selected track's cards (`float` 3.0 at `01017718`).
@@ -85,12 +84,10 @@ const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 /// `NiObject::Clone_ov2` (`this` only).
 const OBJECT_CLONE: u32 = 0x00a5_d680;
 /// A random integer in `[low, high)` (cdecl: low, high): `00944460`.
-const RANDOM_RANGE: u32 = 0x0094_4460;
 /// `NiControllerManager`'s RTTI record (`011f36ac`).
 const CONTROLLER_MANAGER_RTTI: u32 = 0x011f_36ac;
 /// Makes an `NiFixedString` in a stack slot (`this` = slot, text): `00438170`.
 /// Releases an `NiFixedString` stack slot (`this` = slot): `004381b0`.
-const FIXED_STRING_RELEASE: u32 = 0x0043_81b0;
 /// The controller manager's sequence by name (`this`, name slot): `0047a520`.
 const GET_SEQUENCE: u32 = 0x0047_a520;
 /// Activates a sequence (`this` = manager, sequence, 0, 0, 1.0, 0.0, 0): `0047aab0`.
@@ -109,7 +106,6 @@ const ALT_PLACE: u32 = 0x0107_1ac0;
 /// `iAnte` (Xbox PDB): the bet.
 const ANTE: u32 = 0xae8;
 /// `IncrementPCMiscStat` (cdecl, one word).
-const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 /// `BSAudio::GetSoundHandleByName` (`this`, handle slot, name, flags).
 const SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 /// `BSSoundHandle::Play` (`this`, one word): `00ad8830`.
@@ -138,7 +134,6 @@ const CAPS_FORM_ID: u32 = 0xf;
 /// `004821a0` set actor, `00481680` destroy).
 const ENTRY_FILL: u32 = 0x0048_18e0;
 const ENTRY_SET_ACTOR: u32 = 0x0048_21a0;
-const ENTRY_DESTROY: u32 = 0x0048_1680;
 /// `ItemChange` construction and destruction (`004bc550`, `004bc5f0`).
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
@@ -1059,11 +1054,29 @@ pub fn fn_0074f600(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, row: u32)
         return 0;
     }
     let first = array_element(e, array, 0);
-    let mut value = e.call(CARD_WORD_B4, &args![first]).i32();
+    let mut value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_80e0,
+        crate::ai::operations::dialogue_package_get_target_of_conversation(
+            e,
+            crate::word_as(first)
+        )
+    ))
+    .i32();
     let mut index = 1i32;
     while index < size {
         let card = array_element(e, array, index as u32);
-        if e.call(CARD_WORD_B4, &args![card]).u32() == 0xe {
+        if engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_80e0,
+            crate::ai::operations::dialogue_package_get_target_of_conversation(
+                e,
+                crate::word_as(card)
+            )
+        )
+        .addr()
+            == 0xe
+        {
             value = value.wrapping_shl(1);
         }
         index += 1;
@@ -1081,7 +1094,17 @@ pub fn fn_00752cb0(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, value: i3
             break;
         }
         let card = array_element(e, array, 0);
-        if e.call(CARD_WORD_B4, &args![card]).i32() == value {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_80e0,
+            crate::ai::operations::dialogue_package_get_target_of_conversation(
+                e,
+                crate::word_as(card)
+            )
+        ))
+        .i32()
+            == value
+        {
             count += 1;
         }
         row += 1;
@@ -1106,7 +1129,15 @@ pub fn fn_00752d40(e: &mut Engine, this: Ptr<CaravanMenu>, track: u32, suit: u32
         )) == suit
         {
             let card = array_element(e, array, 0);
-            let value = e.call(CARD_WORD_B4, &args![card]).u32();
+            let value = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_80e0,
+                crate::ai::operations::dialogue_package_get_target_of_conversation(
+                    e,
+                    crate::word_as(card)
+                )
+            )
+            .addr();
             sum = value.wrapping_add(sum);
         }
         row += 1;
@@ -1279,7 +1310,12 @@ fn track_info(menu: u32, track: u32) -> u32 {
 /// The word +0xb4 of element `index` of a card array (`008d80e0`).
 fn card_b4(e: &mut Engine, array: u32, index: u32) -> u32 {
     let card = array_element(e, array, index);
-    e.call(CARD_WORD_B4, &args![card]).u32()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_80e0,
+        crate::ai::operations::dialogue_package_get_target_of_conversation(e, crate::word_as(card))
+    )
+    .addr()
 }
 
 /// The word +0xb8 of element `index` of a card array (`004036b0`).
@@ -1453,7 +1489,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                 let item = e.mem.u32(data);
                 let handler = e.global::<u32>(DATA_HANDLER);
                 e.call(REMOVE_BARTER_ITEM, &args![handler, item, count, owner]);
-                e.call(ENTRY_DESTROY, &args![entry]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_1680,
+                    crate::forms::operations::tescontainer_destruct(e, crate::word_as(entry))
+                );
             });
         });
         if remaining != 0 {
@@ -1507,7 +1547,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     actor_remove_item(e, challenger, caps, rest);
                 }
                 e.call(ITEM_CHANGE_DESTRUCT, &args![change]);
-                e.call(ENTRY_DESTROY, &args![entry]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_1680,
+                    crate::forms::operations::tescontainer_destruct(e, crate::word_as(entry))
+                );
             });
         }
     } else {
@@ -1530,7 +1574,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                 e.call(ENTRY_SET_ACTOR, &args![entry, challenger, 0u32]);
                 let player = e.global::<u32>(PLAYER);
                 actor_remove_item(e, player, form, count as u32);
-                e.call(ENTRY_DESTROY, &args![entry]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_1680,
+                    crate::forms::operations::tescontainer_destruct(e, crate::word_as(entry))
+                );
             });
         });
         if remaining != 0 {
@@ -1573,7 +1621,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                 );
                 let player = e.global::<u32>(PLAYER);
                 actor_remove_item(e, player, caps, count);
-                e.call(ENTRY_DESTROY, &args![entry]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_1680,
+                    crate::forms::operations::tescontainer_destruct(e, crate::word_as(entry))
+                );
             });
         }
     }
@@ -1627,7 +1679,11 @@ pub fn caravan_menu_prepare_results_menu(e: &mut Engine, this: Ptr<CaravanMenu>)
                 fn_00740ef0(e, Ptr::new(e.global::<u32>(PLAYER)), ante)
             );
         }
-        e.call(MISC_STAT_INCREMENT, &args![0x25u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_5c60,
+            crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x25u32))
+        );
         play_sound(e, WIN_SOUND);
     } else {
         let losses = typed_call!(
@@ -1652,7 +1708,11 @@ pub fn caravan_menu_prepare_results_menu(e: &mut Engine, this: Ptr<CaravanMenu>)
             0x0074_0ed0,
             fn_00740ed0(e, Ptr::new(e.global::<u32>(PLAYER)), lost)
         );
-        e.call(MISC_STAT_INCREMENT, &args![0x26u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_5c60,
+            crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x26u32))
+        );
         play_sound(e, LOSE_SOUND);
     }
     let results = tile(e, this, 3);
@@ -2072,9 +2132,16 @@ fn load_new_money(
     .u32();
     let source = word_at(e, this.addr(), geometry.wrapping_add(kind.wrapping_mul(4)));
     let clone = e.call(OBJECT_CLONE, &args![source]).u32();
-    let choice = e
-        .call(RANDOM_RANGE, &args![0u32, super::word(names.len())])
-        .u32();
+    let choice = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0094_4460,
+        crate::ai::operations::playercharacter_query_in_order(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(super::word(names.len()))
+        )
+    ))
+    .u32();
     let manager = typed_call!(
         scene::FAMILY,
         0x00a5_c570,
@@ -2100,7 +2167,14 @@ fn load_new_money(
                     let sequence = e
                         .call(GET_SEQUENCE, &args![manager.addr(), name_slot])
                         .u32();
-                    e.call(FIXED_STRING_RELEASE, &args![fixed]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_81b0,
+                        crate::cell_refs::operations::fixed_string_destruct(
+                            e,
+                            crate::word_as(fixed)
+                        )
+                    );
                     sequence
                 });
                 e.mem.set_u32(sequence_slot, sequence);
@@ -3018,7 +3092,6 @@ const FORFEIT_NO_SETTING: u32 = 0x011d_3684;
 /// `CaravanMenu::CancelConfirmFunc`, the message box callback.
 const CANCEL_CONFIRM_CALLBACK: u32 = 0x0074_a270;
 /// `InterfaceManager::ClearMenuButton` (cdecl, one word).
-const CLEAR_MENU_BUTTON: u32 = 0x0071_7de0;
 /// The address of a form's texture name (`0050d100`: `this + 0x9c`).
 const TEXTURE_NAME_ADDRESS: u32 = 0x0050_d100;
 /// The format and prefix the texture path is built with (`%s%s`, `Textures\`).
@@ -3168,7 +3241,14 @@ pub fn caravan_menu_do_gamepad_up_event(
         _ => {}
     }
     super::interface_cpp::in_place::manager(e);
-    e.call(CLEAR_MENU_BUTTON, &args![0xau32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7de0,
+        crate::interface::operations::interface_manager_clear_menu_button(
+            e,
+            crate::word_as(0xau32)
+        )
+    );
     true
 }
 
@@ -3802,7 +3882,16 @@ fn place_money(
             break;
         }
         let count = array_size(e, menu + free);
-        let pick = e.call(RANDOM_RANGE, &args![0u32, count]).u32();
+        let pick = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0094_4460,
+            crate::ai::operations::playercharacter_query_in_order(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(count)
+            )
+        ))
+        .u32();
         let number = array_element(e, menu + free, pick);
         engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -3887,12 +3976,24 @@ pub fn caravan_menu_update_betting_ui(
         .unwrap_or(BETTING_TIERS.len() - 1);
     let tier = &BETTING_TIERS[tier];
     while amount > 0 && bills < 9 && coins < 0x2a {
-        let bill_roll = e
-            .call(RANDOM_RANGE, &args![0u32, 9i32.wrapping_sub(bills)])
-            .i32();
-        let coin_roll = e
-            .call(RANDOM_RANGE, &args![0u32, 0x2ai32.wrapping_sub(coins)])
-            .i32();
+        let bill_roll = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0094_4460,
+            crate::ai::operations::playercharacter_query_in_order(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(9i32.wrapping_sub(bills))
+            )
+        );
+        let coin_roll = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0094_4460,
+            crate::ai::operations::playercharacter_query_in_order(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(0x2ai32.wrapping_sub(coins))
+            )
+        );
         let takes_bill = match tier.lowest_bill {
             // FCOMPP; TEST AH,5; JP: a bill when the coin roll is below.
             Some(_) => {
@@ -3902,7 +4003,15 @@ pub fn caravan_menu_update_betting_ui(
         };
         if takes_bill {
             let kind = match tier.lowest_bill {
-                Some(lowest) => e.call(RANDOM_RANGE, &args![lowest, 3u32]).i32(),
+                Some(lowest) => engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0094_4460,
+                    crate::ai::operations::playercharacter_query_in_order(
+                        e,
+                        crate::word_as(lowest),
+                        crate::word_as(3u32)
+                    )
+                ),
                 None => 2,
             };
             let target = if tier.on_singleton { me(e) } else { this };
@@ -3923,7 +4032,15 @@ pub fn caravan_menu_update_betting_ui(
             amount = amount.wrapping_sub(value);
             bills += 1;
         } else {
-            let roll = e.call(RANDOM_RANGE, &args![0u32, 0x64u32]).i32();
+            let roll = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0094_4460,
+                crate::ai::operations::playercharacter_query_in_order(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(0x64u32)
+                )
+            );
             let (high, low) = tier.coin_thresholds;
             let mut kind = if roll >= high {
                 2
@@ -3931,7 +4048,15 @@ pub fn caravan_menu_update_betting_ui(
                 i32::from(roll >= low)
             };
             if tier.reroll_coin {
-                kind = e.call(RANDOM_RANGE, &args![0u32, 2u32]).i32();
+                kind = engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0094_4460,
+                    crate::ai::operations::playercharacter_query_in_order(
+                        e,
+                        crate::word_as(0u32),
+                        crate::word_as(2u32)
+                    )
+                );
             }
             let target = if tier.on_singleton { me(e) } else { this };
             typed_call!(super::FAMILY, 0x0074_fc00, fn_0074fc00(e, target, kind));
@@ -4453,11 +4578,9 @@ const AVAILABLE_SHADOW_FORMAT: u32 = 0x0107_19dc;
 const DECK_SHADOW_WIDE_FORMAT: u32 = 0x0107_19c8;
 const AVAILABLE_SHADOW_WIDE_FORMAT: u32 = 0x0107_19b0;
 
-const CULLING_SCENE: u32 = 0x008d_80e0;
 const SCENE_BEGIN: u32 = 0x00c4_f270;
 const SCENE_RESET: u32 = 0x00c4_f2d0;
 const RENDER_FLOAT: u32 = 0x0103_0ff4;
-const RENDERED_MENU: u32 = 0x007f_d640;
 const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 
 /// The selection slot name in a track grid (`Select%i_0%i:0`) and the sounds of a valid and an
@@ -4553,7 +4676,11 @@ fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
         )
         .addr();
         let sequence = e.call(GET_SEQUENCE, &args![manager, slot]).u32();
-        e.call(FIXED_STRING_RELEASE, &args![fixed]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed))
+        );
         sequence
     })
 }
@@ -5392,7 +5519,15 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
         0x0045_c670,
         game_update::readers::world_root(e)
     );
-    let scene = e.call(CULLING_SCENE, &args![holder]).u32();
+    let scene = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_80e0,
+        crate::ai::operations::dialogue_package_get_target_of_conversation(
+            e,
+            crate::word_as(holder)
+        )
+    )
+    .addr();
     e.call(SCENE_BEGIN, &args![scene, 1u32]);
     let caravan_camera = typed_call!(
         leaf::FAMILY,
@@ -5411,7 +5546,7 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
     );
     e.with_stack(4, |e, node| {
         let global = super::interface_cpp::in_place::manager(e);
-        let rendered = e.call(RENDERED_MENU, &args![global]).u32();
+        let rendered = engine_core::typed_call!(crate::interface::FAMILY, 0x007f_d640, crate::interface::operations::ni_pointer_get_offset(e, crate::word_as(global)));
         typed_call!(
             animation::FAMILY,
             0x0063_3c90,

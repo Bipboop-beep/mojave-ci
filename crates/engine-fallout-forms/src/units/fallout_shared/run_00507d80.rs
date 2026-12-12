@@ -137,7 +137,12 @@ pub fn fn_00507e30(
     let span = x87_quiet(span);
 
     let old = x87_quiet(e.mem.f32(s + 0x38));
-    let blended = fn_00508090(e, this, old, step, time, active);
+    let blended = e
+        .call(
+            0x0050_8090,
+            &engine_core::args![this, old, step, time, active],
+        )
+        .f32();
     e.mem.set_f32(s + 0x38, blended);
     for i in 0..4 {
         let w = e.mem.u32(s + 0x2c + 4 * i);
@@ -152,7 +157,12 @@ pub fn fn_00507e30(
     clamp_unit(e, s + 0x18);
 
     let old = x87_quiet(e.mem.f32(s + 0x48));
-    let blended = fn_00508140(e, this, old, step, time, active);
+    let blended = e
+        .call(
+            0x0050_8140,
+            &engine_core::args![this, old, step, time, active],
+        )
+        .f32();
     e.mem.set_f32(s + 0x48, blended);
     for i in 0..4 {
         let w = e.mem.u32(s + 0x3c + 4 * i);

@@ -178,11 +178,31 @@ pub fn smoother_dtor_d220(e: &mut Engine, this: Ptr) {
     release_elements(e, base, 0x90, false);
     release_array(e, base + 0x90);
     e.call(LOCATION_SCRAP_DTOR_BODY, &args![base + 0xa4]);
-    e.call(PATH_EDGE_SCRAP_DTOR_BODY, &args![base + 0x90]);
-    e.call(BOUNDS_EDGE_SCRAP_DTOR_BODY, &args![base + 0x7c]);
-    e.call(BOUNDS_EDGE_SCRAP_DTOR_BODY, &args![base + 0x68]);
-    e.call(UNIQUE_VERT_SCRAP_DTOR_BODY, &args![base + 0x54]);
-    e.call(UNIQUE_VERT_SCRAP_DTOR_BODY, &args![base + 0x40]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006f_25d0,
+        crate::ai::operations::bs_simple_array_destruct(e, crate::word_as(base + 0x90))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006f_2810,
+        crate::ai::operations::bs_simple_array_destruct_3(e, crate::word_as(base + 0x7c))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006f_2810,
+        crate::ai::operations::bs_simple_array_destruct_3(e, crate::word_as(base + 0x68))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006f_26f0,
+        crate::ai::operations::bs_simple_array_destruct_2(e, crate::word_as(base + 0x54))
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006f_26f0,
+        crate::ai::operations::bs_simple_array_destruct_2(e, crate::word_as(base + 0x40))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0098_2610,

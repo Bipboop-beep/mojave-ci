@@ -28,7 +28,6 @@ const ANGLE_TABLE_SECOND: u32 = 0x011f_4ae0;
 const NI_OBJECT_CONSTRUCTOR: u32 = 0x00a5_d3a0;
 const ADDITIONAL_GEOMETRY_DATA_VTABLE: u32 = 0x0102_e274;
 /// `00540830` (`RET 8`) and `005e03d0` on the member at +0x1c.
-const ARRAY_INIT: u32 = 0x0054_0830;
 const MEMBER_INIT: u32 = 0x005e_03d0;
 /// The random helpers' doubles: divisor (`01029790`), factor (`01011590`) and addend (`0101a6b0`).
 const RANDOM_DIVISOR: u32 = 0x0102_9790;
@@ -45,7 +44,6 @@ const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const MODEL_LOADER_FIND_MODEL: u32 = 0x0044_72a0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const SNOW_MODEL_PATH: u32 = 0x0104_ed9c;
-const LOCAL_DESTRUCT: u32 = 0x0040_c110;
 /// A model's virtual slot +0x14 (its path), the model's virtual slot +0xa4 (the local),
 /// a node's children (`00453470` count, `0043b4a0` child) and `UpdateProperties`.
 const SLOT_MODEL_PATH: u32 = 0x14;
@@ -240,7 +238,7 @@ pub fn additional_geometry_data_construct(
     let base = this.addr();
     e.call(NI_OBJECT_CONSTRUCTOR, &args![base]);
     e.mem.set_u32(base, ADDITIONAL_GEOMETRY_DATA_VTABLE);
-    e.call(ARRAY_INIT, &args![base + 0x1c, 0u32, 1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0054_0830, crate::cell_refs::operations::tesland_construct_3(e, crate::word_as(base + 0x1c), crate::word_as(0u32), crate::word_as(1u32)); words base + 0x1c, 0u32, 1u32);
     e.mem.set_u32(base + 8, 0);
     e.mem.set_u16(base + 0xc, kind as u16);
     e.mem.set_u32(base + 0x10, count);
@@ -832,7 +830,11 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
                                 )
                             );
                         }
-                        e.call(LOCAL_DESTRUCT, &args![local.addr()]);
+                        typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_c110,
+                            crate::magic::operations::invoke_2(e, crate::word_as(local.addr()))
+                        );
                     });
                     done = true;
                 }
@@ -969,7 +971,6 @@ const CHILD_POINT_PLUS: u32 = 0x0043_9e90;
 const CHILD_TRANSFORM_POINT: u32 = 0x0052_4c40;
 const CHILD_TRANSFORM_ROTATE: u32 = 0x004b_4500;
 const CHILD_TRANSFORM_PRODUCT: u32 = 0x0062_c250;
-const CHILD_SHAPE_SET_BOUND: u32 = 0x004a_5200;
 const CHILD_CLAMP_LOW: u32 = 0x0040_ebd0;
 const CHILD_CLAMP_HIGH: u32 = 0x0040_4010;
 const CHILD_HALF: u32 = 0x0101_1588;
@@ -2244,7 +2245,15 @@ fn build_child_particles(
         0x0063_97f0,
         store_point(e, Ptr::new(bound), 0.0, 0.0, 0.0)
     );
-    e.call(CHILD_SHAPE_SET_BOUND, &args![shape, bound]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_5200,
+        crate::cell_refs::operations::bgsprimitive_query_offset(
+            e,
+            crate::word_as(shape),
+            crate::word_as(bound)
+        )
+    );
     let mut kind = 1u32;
     let object = typed_call!(
         crate::ai::FAMILY,

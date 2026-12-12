@@ -85,7 +85,6 @@ const INFO_NAV_MESH: u32 = 0x0069_0860;
 /// `TESForm::GetFile` (`00484e60`; `thiscall`, `RET 4`: the index).
 const FORM_GET_FILE: u32 = 0x0048_4e60;
 /// `TESFile::GetMaster` (`00471c20`; `ECX` only): bit 0 of the word at +0x3E8.
-const FILE_GET_MASTER: u32 = 0x0047_1c20;
 /// `00484020` (`thiscall`, `RET 4`, `tesform`): the comparison `006b6910` falls back on.
 const FORM_COMPARE: u32 = 0x0048_4020;
 /// `0047c850` (`ECX` only): returns 0 in AL.
@@ -715,7 +714,7 @@ pub fn delete_nav_mesh_info(e: &mut Engine, this: Ptr, key: u32) {
         if e.call(INFO_NAV_MESH, &args![info, mesh]).u8() != 0 {
             let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mesh));
             let file = e.call(FORM_GET_FILE, &args![nav_mesh, 0u32]).u32();
-            if file != 0 && e.call(FILE_GET_MASTER, &args![file]).u8() != 0 {
+            if file != 0 && typed_call!(crate::forms::FAMILY, 0x0047_1c20, crate::forms::operations::tes_file_get_master(e, crate::word_as(file)); registers file).u8() != 0 {
                 master = true;
             }
         }

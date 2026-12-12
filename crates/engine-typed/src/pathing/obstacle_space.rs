@@ -39,7 +39,6 @@ const MATRIX_TRANSPOSE: u32 = 0x0047_68c0;
 const MATRIX_SET_COLUMN: u32 = 0x0047_69c0;
 const MATRIX_GET_COLUMN: u32 = 0x0043_9f50;
 const POINT_TIMES_MATRIX: u32 = 0x004b_3ae0;
-const FLOAT_REMAINDER: u32 = 0x004b_1500;
 const FLOAT_MIN: u32 = 0x0040_ebd0;
 const FLOAT_MAX: u32 = 0x0040_4010;
 const CLOCK_OBJECT: u32 = 0x011f_6394;
@@ -580,7 +579,15 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
             // x, then y: a coordinate near a cell border is pushed past it.
             for (axis, difference, result) in [(0u32, 0x390u32, 0x39cu32), (1, 0x3a8, 0x3b4)] {
                 let coordinate = e.mem.f32(world + 4 * axis);
-                let remainder = e.call(FLOAT_REMAINDER, &args![coordinate, cell_size]).f32();
+                let remainder = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_1500,
+                    crate::forms::operations::globalfunc_query(
+                        e,
+                        crate::word_as(coordinate),
+                        crate::word_as(cell_size)
+                    )
+                );
                 if float_abs(e, remainder) < edge {
                     let pushed = (f64::from(edge) + f64::from(edge) + f64::from(coordinate)) as f32;
                     e.mem.set_f32(world + 4 * axis, pushed);

@@ -381,7 +381,7 @@ pub fn fn_004ff150(e: &mut Engine, reference: Ptr) {
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
         .into_ret()
         .ptr::<()>();
-    if bgs_talking_activator_is_radio_station(e, form) {
+    if e.call(0x004f_ede0, &engine_core::args![form]).bool() {
         e.with_stack(4, |e, item| {
             e.mem.set_u32(item.addr(), reference.addr());
             e.call(LIST_ADD, &args![RADIO_STATION_LIST, item]);

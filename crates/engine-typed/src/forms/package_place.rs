@@ -92,7 +92,6 @@ const CELL_GRID_Y: u32 = 0x0054_4c60;
 const LOCATION_RESOLVE_REFERENCE: u32 = 0x0067_f2a0;
 const LOCATION_TEST_SUBJECT: u32 = 0x0067_f220;
 const HAS_LINKED_DOOR: u32 = 0x0056_8e50;
-const LINKED_DOOR_POSITION: u32 = 0x0056_8fa0;
 /// The loader's warning (a fix may replace it), `sprintf`, the actor's eye level, the data
 /// handler's walk of the references near a point, the follower calls, the reference-of-form test,
 /// the player's two follower tests and the on-screen message (xNVSE may replace it).
@@ -1303,7 +1302,14 @@ fn actor_at_target(e: &mut Engine, [this, actor, point, gap]: [u32; 4], extra: i
     let target_at = position(e, target);
     store_point(e, point, target_at);
     if e.call(HAS_LINKED_DOOR, &args![target]).u32() != 0 {
-        let address = e.call(LINKED_DOOR_POSITION, &args![target]).u32();
+        let address = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8fa0,
+            crate::cell_refs::operations::tes_object_refr_get_linked_door_teleport_position(
+                e,
+                crate::word_as(target)
+            )
+        );
         let door = point_at(e, address);
         store_point(e, point, door);
     }

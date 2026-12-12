@@ -310,8 +310,6 @@ pub fn growth_size(_e: &mut Engine, size: u32) -> u32 {
 const HELD_INTERFACE_OBJECT: u32 = 0x011f_5b04;
 const BUSY: u32 = 0x1b0;
 /// `00714900` (no arguments) and `00714960` (`cdecl`, one word).
-const HELD_OBJECT_FINISH: u32 = 0x0071_4900;
-const HELD_OBJECT_START: u32 = 0x0071_4960;
 
 // Typed from 00a819e0
 /// When the object at `011f5b04` exists, runs its virtual slot `+0x9c`, then, when the
@@ -339,7 +337,11 @@ pub fn start_interface_object(e: &mut Engine) {
         return;
     }
     e.mem.set_u8(object + BUSY, 1);
-    e.call(HELD_OBJECT_START, &args![0xffff_ffffu32]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_4960,
+        crate::interface::operations::interfacemanager_query_worker_object(e, 0xffff_ffffu32)
+    );
 }
 
 // Typed from 00a81a40
@@ -394,7 +396,11 @@ pub fn flush_interface_object(e: &mut Engine) {
     if pending {
         e.vcall(object, 0xa0, &args![1u32, object + 0x19c, 0u32, 0u32]);
     } else {
-        e.call(HELD_OBJECT_FINISH, &args![]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_4900,
+            crate::interface::operations::interfacemanager_read_global(e)
+        );
     }
     let object = e.mem.u32(HELD_INTERFACE_OBJECT);
     e.mem.set_u8(object.wrapping_add(BUSY), 0);
@@ -542,7 +548,6 @@ const SHUTDOWN_NAMES: [u32; 73] = [
     0x0109_ef84,
 ];
 /// The last call of the shutdown, reached with a `JMP`.
-const SHUTDOWN_LAST_STEP: u32 = 0x00a5_b660;
 
 // Typed from 00a8a280
 /// The NiMain module's shutdown (no arguments): when `011f5b80` is set, clears it, passes
@@ -593,7 +598,11 @@ pub fn shutdown_module(e: &mut Engine) {
     );
     typed_call!(FAMILY, 0x00a8_a200, free_first_chain(e));
     typed_call!(FAMILY, 0x00a8_a240, free_second_chain(e));
-    e.call(SHUTDOWN_LAST_STEP, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_b660,
+        crate::dispatch::operations::memory_manager_initialize_globals(e)
+    );
 }
 
 // Typed from 00a8a670

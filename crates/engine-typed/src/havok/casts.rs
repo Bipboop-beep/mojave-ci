@@ -405,8 +405,6 @@ pub fn world_cast_ray(e: &mut Engine, this: Ptr, input: u32, collector: u32) {
 }
 
 /// The all-hits collector's constructor and destructor (`004a3a70`, `004a3bc0`).
-const ALL_HITS_CONSTRUCT: u32 = 0x004a_3a70;
-const ALL_HITS_DESTRUCT: u32 = 0x004a_3bc0;
 
 // Typed from 00ca1c50
 /// `bhkRagdollPenetrationUtil::castRay` (`thiscall(this, &result, phantom, &from, &to, &point,
@@ -433,7 +431,11 @@ pub fn ragdoll_cast_ray(
             let r = ray.addr();
             e.mem.set_u8(r.wrapping_add(0x20), 0);
             e.mem.set_u32(r.wrapping_add(0x24), 0);
-            e.call(ALL_HITS_CONSTRUCT, &args![hits]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3a70,
+                crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(hits))
+            );
             e.mem.set_f32(hits.wrapping_add(4), 1.0);
             let group = e.mem.u32(this.addr().wrapping_add(0x14));
             let filter = (group << 16) | 0x1d;
@@ -481,7 +483,11 @@ pub fn ragdoll_cast_ray(
                 }
             }
             e.mem.set_u8(result.addr(), u8::from(found));
-            e.call(ALL_HITS_DESTRUCT, &args![hits]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3bc0,
+                crate::cell_refs::operations::bgsdecalmanager_destruct_2(e, crate::word_as(hits))
+            );
             result
         })
     })

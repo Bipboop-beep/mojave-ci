@@ -1071,7 +1071,11 @@ fn prepare_ray(e: &mut Engine, actor: u32, frame: RayFrame, from: u32, to: u32) 
     );
     let filter = e.mem.u32(frame.filter);
     e.call(0x004a_3f70, &args![frame.ray, filter]);
-    e.call(0x004a_3a70, &args![frame.collector]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a70,
+        crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(frame.collector))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3fb0,
@@ -1142,7 +1146,11 @@ fn ray_hit_objects(e: &mut Engine, ray: u32, index: i32, result: u32) -> (u32, u
         scene::helpers::reference_for_3d(e, object)
     );
     let collidable = e.mem.u32(result.wrapping_add(0x50));
-    let second = e.call(0x004b_59f0, &args![collidable]).u32();
+    let second = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_59f0,
+        crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(collidable))
+    );
     (object, reference, second)
 }
 
@@ -1268,7 +1276,14 @@ pub fn vats_area_free(e: &mut Engine, this: Ptr, _unused: u32, heading_offset: f
             );
             debug_line(e, colour, start, to.addr());
         }
-        e.call(0x004a_3bc0, &args![frame.collector]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3bc0,
+            crate::cell_refs::operations::bgsdecalmanager_destruct_2(
+                e,
+                crate::word_as(frame.collector)
+            )
+        );
         distance
     })
 }
@@ -1380,7 +1395,14 @@ pub fn vats_target_visible(e: &mut Engine, this: Ptr, target: Ptr, heading_offse
                 let step_length = setting_float(e, 0x011d_09e8);
                 visible = narrow(wide(step_length) * f64::from(step + 1));
             }
-            e.call(0x004a_3bc0, &args![frame.collector]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3bc0,
+                crate::cell_refs::operations::bgsdecalmanager_destruct_2(
+                    e,
+                    crate::word_as(frame.collector)
+                )
+            );
             step += 1;
         }
         visible

@@ -47,9 +47,7 @@ const INDEX_TOO_LARGE_MESSAGE: u32 = 0x0107_dc20;
 /// (`TESSaveLoadGame::SaveNumericID`: address, size), `008579e0` (read: address, size) and
 /// `00857aa0` (`TESSaveLoadGame::LoadNumericID`: address, size).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const LOAD_READ: u32 = 0x0085_79e0;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The type descriptors the casts use: the source `01183028` and the targets for `pInfo`
 /// (`01184738`), `pTopic` (`01184720`), `pQuest` (`01186500`) and `pSpeaker` (`011841cc`).
@@ -381,7 +379,16 @@ pub fn dialogue_item_save_game_ov1(e: &mut Engine, this: Ptr<DialogueItem>) {
         e.mem.set_u8(count_at, 0);
         let place = save_position(e);
         let saver = save_load(e);
-        e.call(SAVE_WRITE, &args![saver, count_at, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(saver),
+                crate::word_as(count_at),
+                1u32
+            )
+        );
         let mut node = this.addr();
         while node != 0 && !list_is_empty(e, node) {
             let response = node_item(e, node);
@@ -409,7 +416,16 @@ pub fn dialogue_item_save_game_ov1(e: &mut Engine, this: Ptr<DialogueItem>) {
             e.mem.set_u8(index_at, index as u8);
         }
         let saver = save_load(e);
-        e.call(SAVE_WRITE, &args![saver, index_at, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(saver),
+                crate::word_as(index_at),
+                1u32
+            )
+        );
         for field in [
             DialogueItem::pInfo,
             DialogueItem::pTopic,
@@ -446,7 +462,16 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
         let response_at = locals.addr() + 4;
         let id_at = locals.addr() + 8;
         let loader = save_load(e);
-        e.call(LOAD_READ, &args![loader, count_at, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(loader),
+                crate::word_as(count_at),
+                1u32
+            )
+        );
         let mut index = 0u32;
         while index < u32::from(e.mem.u8(count_at)) {
             let block = typed_call!(
@@ -478,7 +503,16 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
             index = index.wrapping_add(1);
         }
         let loader = save_load(e);
-        e.call(LOAD_READ, &args![loader, index_at, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(loader),
+                crate::word_as(index_at),
+                1u32
+            )
+        );
         let current = e.mem.u8(index_at) as i8;
         if current == -1 {
             e.set(this, DialogueItem::pCurrentResponse, 0);

@@ -105,7 +105,7 @@ pub fn fn_0097efe0(e: &mut Engine, this: Ptr, target: u32, state: u32) {
     let at = this.addr();
     if state == 0 {
         e.mem.set_u8(at + 0xe4, 0);
-        fn_0097f200(e, this);
+        e.call(0x0097_f200, &engine_core::args![this]);
         let object = e.mem.u32(at + 0x9c);
         let held = e.call(0x0066_2a80, &args![object]).u8() != 0;
         let actor = e.mem.u32(at + 0xbc);

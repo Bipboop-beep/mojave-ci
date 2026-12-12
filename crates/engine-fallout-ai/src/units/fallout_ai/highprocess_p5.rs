@@ -1871,7 +1871,10 @@ pub fn bst_common_ll_message_queue_actor_pathing_message_do_try_pop(
     let free_list = e.mem.u32(base + 8);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), node);
-        bst_free_list_actor_pathing_message_deallocate(e, Ptr::new(free_list), slot);
+        e.call(
+            0x0090_59c0,
+            &engine_core::args![Ptr::<()>::new(free_list), slot],
+        );
     });
     true
 }

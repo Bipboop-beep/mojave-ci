@@ -20,19 +20,31 @@ pub fn setting_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32)
 
 // Typed from 004049d0
 pub fn setting_t_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0040_4a00, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4a00,
+        crate::magic::operations::effectitem_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00404b40
 pub fn effectitem_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0040_4b70, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4b70,
+        crate::magic::operations::game_setting_collection_invoke(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00404ca0
 pub fn effectitem_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0040_4c00, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4c00,
+        crate::magic::operations::effectitem_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -48,7 +60,11 @@ pub fn setting_collection_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
 
 // Typed from 00405200
 pub fn effectitem_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0040_4da0, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4da0,
+        crate::magic::operations::effectitem_destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -64,7 +80,11 @@ pub fn ni_t_map_base_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, fla
 
 // Typed from 004053d0
 pub fn ni_t_map_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0040_5310, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_5310,
+        crate::magic::operations::effectitem_destruct_4(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -137,7 +157,11 @@ pub fn ni_task_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32)
 
 // Typed from 006826a0
 pub fn run_scalar_deleting_destructor_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0068_26f0, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_26f0,
+        crate::magic::operations::destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -159,7 +183,11 @@ pub fn bs_temp_effect_debris_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x24;
-    e.call(0x0068_2f40, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_2f40,
+        crate::magic::operations::bs_temp_effect_debris_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -169,7 +197,11 @@ pub fn bstempeffectdebris_scalar_deleting_destructor_1(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0068_3740, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_3740,
+        crate::magic::operations::bstempeffectdebris_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -227,7 +259,11 @@ pub fn bs_temp_effect_particle_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x74;
-    e.call(0x0068_9720, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_9720,
+        crate::magic::operations::bs_temp_effect_particle_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -279,7 +315,11 @@ pub fn bstempeffectsimpledecal_scalar_deleting_destructor_1(
 // Typed from 0081b6d0
 pub fn magic_hit_effect_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const OBJECT_BYTES: u32 = 0x28;
-    e.call(0x0081_b7b0, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_b7b0,
+        crate::magic::operations::magic_hit_effect_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 

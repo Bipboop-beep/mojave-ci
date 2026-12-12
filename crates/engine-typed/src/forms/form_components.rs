@@ -23,7 +23,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `TESFile::GetTESChunk` (Xbox PDB) and `TESFile::GetChunkData` (buffer, maximum size, 0 for
 /// none).
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 /// The chunk `FULL`.
 const CHUNK_FULL: u32 = 0x4c4c_5546;
@@ -75,7 +74,12 @@ pub fn load_full_name(e: &mut Engine, component: u32, file: u32) {
     if file == 0 || component == 0 {
         return;
     }
-    if e.call(FILE_CHUNK_TYPE, &args![file]).u32() != CHUNK_FULL {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) != CHUNK_FULL
+    {
         return;
     }
     if chunk_size(e, file) == 0 {

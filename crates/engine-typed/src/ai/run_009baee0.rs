@@ -26,7 +26,6 @@ const CLONE: u32 = 0x00a5_d680;
 /// `0062bc10` (`cdecl`, one word; engine map `TESHavokUtilities::RemoveHavokFromSceneGraph`).
 const REMOVE_HAVOK: u32 = 0x0062_bc10;
 /// `009bb7f0` (`thiscall`, no stack word; unit `fallout/ai/combat/muzzleflash`).
-const AFTER_POSITION: u32 = 0x009b_b7f0;
 /// `00a6d2d0` (`cdecl`, one word; engine map `NiTimeController::StartAnimations`).
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 /// The game time `float` (`011c3c08`) and the `double` subtracted from it (`01090008`).
@@ -107,7 +106,11 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
         0x009b_b240,
         super::actor_step::flash_position_3d(e, crate::word_as(this), crate::word_as(placement))
     );
-    e.call(AFTER_POSITION, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x009b_b7f0,
+        super::operations::muzzleflash_call_member_projectile_light(e, crate::word_as(this))
+    );
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
     e.call(START_ANIMATIONS, &args![node]);
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));

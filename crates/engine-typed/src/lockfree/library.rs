@@ -394,7 +394,6 @@ pub fn move_elements(
 }
 
 const INI_SETTING_VTABLE: u32 = 0x0101_7720;
-const INI_SETTINGS: u32 = 0x0044_f560;
 const COLLECTION_ADD_SLOT: u32 = 4;
 
 // Typed from 0044f440
@@ -415,7 +414,12 @@ pub fn construct_float_ini_setting(e: &mut Engine, this: Ptr, name: u32, value: 
         )
     );
     e.mem.set_u32(this.addr(), INI_SETTING_VTABLE);
-    let collection = e.call(INI_SETTINGS, &[]).u32();
+    let collection = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f560,
+        crate::cell_refs::operations::modelloader_read_global_5(e)
+    )
+    .addr();
     e.vcall(collection, COLLECTION_ADD_SLOT, &args![this]);
     this
 }

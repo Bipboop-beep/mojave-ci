@@ -60,7 +60,7 @@ pub fn fn_004a4810(e: &mut Engine, this: Ptr) {
         e.call(0x004a_4840, &engine_core::args![local, this.addr()])
             .u32()
     });
-    fn_004a4990(e, this, allocator);
+    e.call(0x004a_4990, &engine_core::args![this, allocator]);
 }
 
 // Translated from 004a4840 (decompiled, FalloutNV.exe 1.4.0.525)

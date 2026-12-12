@@ -48,8 +48,6 @@ const RENDERER_SETTING_VTABLE: u32 = 0x0101_84fc;
 const RENDERER_COLLECTION_VTABLE: u32 = 0x0101_8508;
 const SETTING_DESTRUCT: u32 = 0x0040_4950;
 /// The INI setting collection's singleton getter and constructor.
-const INI_COLLECTION_INSTANCE: u32 = 0x0044_f560;
-const INI_COLLECTION_CONSTRUCT: u32 = 0x0044_f600;
 const RENDERER_COLLECTION_INSTANCE: u32 = 0x011f_35a4;
 const RENDERER_COLLECTION_SIZE: u32 = 0x114;
 /// A collection's slots that add (+4) and remove (+8) a setting.
@@ -232,7 +230,12 @@ pub fn free_node(e: &mut Engine, _this: Ptr, node: Ptr) {
 
 /// Hands a new setting to the INI setting collection's slot +4.
 fn add_to_ini_collection(e: &mut Engine, setting: Ptr) {
-    let collection = e.call(INI_COLLECTION_INSTANCE, &[]).u32();
+    let collection = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f560,
+        crate::cell_refs::operations::modelloader_read_global_5(e)
+    )
+    .addr();
     e.vcall(collection, COLLECTION_ADD_SLOT, &args![setting]);
 }
 
@@ -350,7 +353,11 @@ pub fn make_renderer_collection(e: &mut Engine) {
 // Typed from 0045d220
 /// `RendererSettingCollection`'s constructor (`thiscall`): answers `this`.
 pub fn renderer_collection_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(INI_COLLECTION_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f600,
+        crate::cell_refs::operations::modelloader_construct_17(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), RENDERER_COLLECTION_VTABLE);
     this
 }

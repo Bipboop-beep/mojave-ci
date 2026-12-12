@@ -277,7 +277,11 @@ pub fn initialize_globals(e: &mut Engine) {
     const SAVE_LOAD_OBJECT: u32 = 0x011d_e134;
     let object = e.mem.u32(SAVE_LOAD_OBJECT);
     if object != 0 {
-        e.call(0x0084_fd70, &args![object, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_fd70,
+            crate::dispatch::operations::destruct(e, crate::word_as(object), 1u32)
+        );
     }
     e.mem.set_u32(SAVE_LOAD_OBJECT, 0);
 }

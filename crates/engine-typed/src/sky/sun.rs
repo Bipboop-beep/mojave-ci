@@ -171,7 +171,6 @@ const NI_ALLOC_BUFFER: u32 = 0x00aa_1070;
 /// (`0051cf00`, `0051d000`) and `NiDirectionalLight`'s constructor (`00a75c20`).
 const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const BILLBOARD_CONSTRUCT: u32 = 0x0051_cf00;
-const BILLBOARD_SET_MODE: u32 = 0x0051_d000;
 const LIGHT_CONSTRUCT: u32 = 0x00a7_5c20;
 const LIGHT_SET_COLOR_A: u32 = 0x004b_c280;
 /// The `NiColor` the light's colours start as (`011a9b7c`).
@@ -435,7 +434,7 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
         crate::animation::anim_object::node_set_flag(e, crate::word_as(node), 1u8)
     );
     let node = pointer_get(e, base + 8);
-    e.call(BILLBOARD_SET_MODE, &args![node, 2u32]);
+    typed_call!(crate::forms::FAMILY, 0x0051_d000, crate::forms::operations::tesobjecttree_invoke_argument_3(e, crate::word_as(node), crate::word_as(2u32)); words node, 2u32);
     let node = pointer_get(e, base + 8);
     let shape = pointer_get(e, base + 0x10);
     e.vcall(node, 0xdc, &args![shape, 1u32]);
@@ -466,7 +465,7 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
         crate::animation::anim_object::node_set_flag(e, crate::word_as(node), 1u8)
     );
     let node = pointer_get(e, base + 0xc);
-    e.call(BILLBOARD_SET_MODE, &args![node, 2u32]);
+    typed_call!(crate::forms::FAMILY, 0x0051_d000, crate::forms::operations::tesobjecttree_invoke_argument_3(e, crate::word_as(node), crate::word_as(2u32)); words node, 2u32);
     let scale = x87_quiet_bits(e.mem.u32(base + 0x20));
     let node = pointer_get(e, base + 0xc);
     typed_call!(

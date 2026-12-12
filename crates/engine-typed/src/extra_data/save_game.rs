@@ -26,8 +26,6 @@ const POSITION: u32 = 0x14;
 const VERSION: u32 = 0x80;
 const LOADING_RECORD: u32 = 0x84;
 /// The stream's write and read of bytes, and its numeric ids (`thiscall(save, at, 4)`).
-const STREAM_WRITE: u32 = 0x0085_79b0;
-const STREAM_READ: u32 = 0x0085_79e0;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The debug switches setting, whose value byte (+4) turns the size messages on.
@@ -89,7 +87,6 @@ const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
 const WORLD_PERSISTENT_CELL: u32 = 0x005f_36f0;
 const REFERENCE_SET_SCALE: u32 = 0x0056_7490;
-const LOAD_PACKAGE: u32 = 0x0085_a240;
 /// The sequence names of save versions 0x15 and 0x16 (0x24 bytes each, 0xf5 of them).
 const SEQUENCE_NAMES: u32 = 0x0119_77d8;
 /// The local the last finished sequence's name is read into.
@@ -148,7 +145,16 @@ fn node_empty(e: &Engine, node: u32) -> bool {
 /// `size` bytes at `at` written to the stream.
 fn write(e: &mut Engine, at: u32, size: u32) {
     let save = save_load(e);
-    e.call(STREAM_WRITE, &args![save, at, size]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(save),
+            crate::word_as(at),
+            crate::word_as(size)
+        )
+    );
 }
 
 /// The low `size` bytes of `value` written from a local.
@@ -171,7 +177,16 @@ fn write_id(e: &mut Engine, id: u32) {
 /// `size` bytes of the stream read to `at`.
 fn read(e: &mut Engine, at: u32, size: u32) {
     let save = save_load(e);
-    e.call(STREAM_READ, &args![save, at, size]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(save),
+            crate::word_as(at),
+            crate::word_as(size)
+        )
+    );
 }
 
 /// `size` bytes of the stream read into a local and answered.
@@ -661,7 +676,7 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32, reference:
                 if version(e) >= 0x40 && is_created(id) {
                     let package_type = read_value(e, 1);
                     let save = save_load(e);
-                    package = e.call(LOAD_PACKAGE, &args![save, id, package_type]).u32();
+                    package = typed_call!(crate::forms::FAMILY, 0x0085_a240, crate::forms::operations::tessaveloadgame_query_create_form_of_type(e, crate::word_as(save), crate::word_as(id), crate::word_as(package_type)); words save, id, package_type).addr();
                     e.vcall(package, 0x154, &args![]);
                 }
                 if package == 0 {

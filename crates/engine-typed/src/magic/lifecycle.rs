@@ -5,7 +5,11 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 // Typed from 00402bc0
 pub fn tes_bound_object_destruct(e: &mut Engine, this: Ptr) {
     const OFFSET_30: u32 = 0x30;
-    e.call(0x0040_a140, &args![this.byte_add(OFFSET_30)]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_a140,
+        crate::magic::operations::destruct(e, crate::word_as(this.byte_add(OFFSET_30)))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0050_e9f0,
@@ -112,7 +116,11 @@ pub fn alchemy_item_data_invoke_swap_word_endian(e: &mut Engine, this: Ptr) {
 
 // Typed from 004037b0
 pub fn calendar_get_date_string(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0040_3970, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3970,
+        crate::magic::operations::update_in_order(e, crate::word_as(this))
+    );
     this
 }
 
@@ -160,7 +168,11 @@ pub fn effect_item_destruct(e: &mut Engine, this: Ptr) {
 pub fn effectitem_test_p_effect_setting(e: &mut Engine, this: Ptr) -> bool {
     const P_EFFECT_SETTING: u32 = 0x14;
     let setting = Ptr::<()>::new(e.mem.u32(this.addr() + P_EFFECT_SETTING));
-    e.call(0x0040_3c60, &args![setting]).bool()
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3c60,
+        crate::magic::operations::test_word_at_98(e, crate::word_as(setting))
+    )
 }
 
 // Typed from 00404650
@@ -372,7 +384,14 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) {
         0x0040_2c40,
         crate::dispatch::forward::forward_texture_destruct(e, crate::word_as(base + FIELD_6C))
     );
-    e.call(0x0048_a490, &args![base + FIELD_4C]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a490,
+        crate::forms::operations::tes_model_texture_swap_destruct(
+            e,
+            crate::word_as(base + FIELD_4C)
+        )
+    );
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_2bc0,
@@ -411,7 +430,11 @@ pub fn magicitem_initialize_globals_preloaded_count_2(e: &mut Engine) {
 
 // Typed from 0040c0e0
 pub fn construct(e: &mut Engine, this: Ptr, text: u32) -> Ptr {
-    e.call(0x0040_3970, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3970,
+        crate::magic::operations::update_in_order(e, crate::word_as(this))
+    );
     e.call(0x0040_37f0, &args![this, text, 0u32]);
     this
 }
@@ -497,7 +520,11 @@ pub fn bstecreatetask_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00682510
 pub fn query_constructor_body(e: &mut Engine, this: Ptr, argument: u32) -> Ptr {
-    e.call(0x0068_2530, &args![this, argument]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_2530,
+        crate::magic::operations::construct_2(e, crate::word_as(this), crate::word_as(argument))
+    );
     this
 }
 
@@ -615,7 +642,11 @@ pub fn bstempeffectdebris_set_field_21(e: &mut Engine, this: Ptr, force_delete: 
 // Typed from 006836f0
 pub fn bstempeffectdebris_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x0106_9948;
-    e.call(0x0068_3760, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_3760,
+        crate::magic::operations::bstempeffectdebris_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -731,9 +762,15 @@ pub fn value_and_conditions_effect_load_game(e: &mut Engine, this: Ptr, word: u3
         )
     );
     let game = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0085_79e0,
-        &args![game, this.addr() + FIELD_4C, ARGUMENT_3],
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(game),
+            crate::word_as(this.addr() + FIELD_4C),
+            crate::word_as(ARGUMENT_3)
+        )
     );
 }
 
@@ -978,9 +1015,15 @@ pub fn value_and_conditions_effect_save_game_ov2(e: &mut Engine, this: Ptr, word
         )
     );
     let game = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0085_79b0,
-        &args![game, this.addr() + FIELD_4C, ARGUMENT_3],
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(game),
+            crate::word_as(this.addr() + FIELD_4C),
+            crate::word_as(ARGUMENT_3)
+        )
     );
 }
 

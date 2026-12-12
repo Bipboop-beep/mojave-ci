@@ -1036,7 +1036,6 @@ const CLEAR_COLOUR: u32 = 0x011a_9bd0;
 const CLEAR_TARGET: u32 = 0x00b6_b8d0;
 const STATE_OBJECT: u32 = 0x011f_9508;
 const RENDERER_STEP: u32 = 0x00b6_b790;
-const PASS_LIST_DESTRUCT: u32 = 0x004e_ba90;
 const DEPTH_VALUE: u32 = 0x0101_62c0;
 const DEPTH_VALUE_SET: u32 = 0x0120_03c4;
 const RENDER_MANAGER: u32 = 0x011f_91ac;
@@ -1249,7 +1248,11 @@ fn depth_pass(e: &mut Engine, this: Ptr<ShadowSceneLight>) {
         );
         let renderer = e.global::<u32>(RENDERER);
         give_back_map(e, renderer, map);
-        e.call(PASS_LIST_DESTRUCT, &args![list]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_ba90,
+            crate::cell_refs::operations::teswater_destruct(e, crate::word_as(list))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x00ba_3a00,

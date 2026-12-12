@@ -539,7 +539,8 @@ pub fn fn_00500000(e: &mut Engine, this: Ptr<BGSTerminal>, file: Ptr) -> bool {
                         e.call(0x0047_2890, &args![file, buffer, 0u32]);
                         let block = e.call(ALLOCATE, &args![0x78u32]).u32();
                         let new_item = if block != 0 {
-                            fn_00500960(e, Ptr::new(block)).addr()
+                            e.call(0x0050_0960, &engine_core::args![Ptr::<()>::new(block)])
+                                .u32()
                         } else {
                             0
                         };
@@ -1107,7 +1108,8 @@ pub fn fn_00500cb0(e: &mut Engine, this: Ptr<BGSTerminal>, other: Ptr) {
         let mine = if memory == 0 {
             0
         } else {
-            fn_00500960(e, Ptr::new(memory)).addr()
+            e.call(0x0050_0960, &engine_core::args![Ptr::<()>::new(memory)])
+                .u32()
         };
         e.call(STRING_COPY, &args![mine, theirs]);
         e.call(STRING_COPY, &args![mine.wrapping_add(8), theirs + 8]);

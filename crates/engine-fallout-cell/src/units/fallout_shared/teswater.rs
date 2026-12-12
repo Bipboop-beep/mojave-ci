@@ -2558,7 +2558,6 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
 /// the time step (`this` is the form).
 type ScrollCoefficient = fn(&mut Engine, Ptr<TESWaterForm>) -> f32;
 /// `sinf` / `cosf` as `fn_004e44b0` / `fn_004e4470`.
-type TrigFunction = fn(&mut Engine, f32) -> f32;
 
 /// The scrolling and noise render of `fn_004e3d60`, for the first reference
 /// of a water form in an update: scrolls the form's three texture rows by
@@ -2582,22 +2581,17 @@ fn scroll_and_render_noise(
     let speed0: ScrollCoefficient = |e, form| float_getter(e, 0x0064_47d0, form.addr());
     let speed1: ScrollCoefficient = |e, form| float_getter(e, 0x004e_4620, form.addr());
     let speed2: ScrollCoefficient = |e, form| float_getter(e, 0x0064_47f0, form.addr());
-    let rows: [(
-        Field<TESWaterForm, f32>,
-        f32,
-        TrigFunction,
-        ScrollCoefficient,
-    ); 6] = [
-        (TESWaterForm::fTexScroll0R, direction0, fn_004e44b0, speed0),
-        (TESWaterForm::fTexScroll0G, direction0, fn_004e4470, speed0),
-        (TESWaterForm::fTexScroll1R, direction1, fn_004e44b0, speed1),
-        (TESWaterForm::fTexScroll1G, direction1, fn_004e4470, speed1),
-        (TESWaterForm::fTexScroll2R, direction2, fn_004e44b0, speed2),
-        (TESWaterForm::fTexScroll2G, direction2, fn_004e4470, speed2),
+    let rows: [(Field<TESWaterForm, f32>, f32, u32, ScrollCoefficient); 6] = [
+        (TESWaterForm::fTexScroll0R, direction0, 0x004e_44b0, speed0),
+        (TESWaterForm::fTexScroll0G, direction0, 0x004e_4470, speed0),
+        (TESWaterForm::fTexScroll1R, direction1, 0x004e_44b0, speed1),
+        (TESWaterForm::fTexScroll1G, direction1, 0x004e_4470, speed1),
+        (TESWaterForm::fTexScroll2R, direction2, 0x004e_44b0, speed2),
+        (TESWaterForm::fTexScroll2G, direction2, 0x004e_4470, speed2),
     ];
     for (field, direction, trig, speed) in rows {
         let angle = (direction as f64 * to_radians) as f32;
-        let trig_value = trig(e, angle) as f64;
+        let trig_value = e.call(trig, &args![angle]).f32() as f64;
         let speed_value = speed(e, water_form) as f64;
         let old = e.get(water_form, field);
         let new = ((speed_value * time_step as f64) * trig_value + old as f64) as f32;
@@ -2664,7 +2658,7 @@ fn scroll_and_render_noise(
 fn publish_height_scale(e: &mut Engine, value: f32, destination: u32) {
     let hundred: f64 = e.global(ONE_HUNDRED);
     let scaled = (value as f64 / hundred) as f32;
-    let rounded = fn_004e4430(e, scaled);
+    let rounded = e.call(0x004e_4430, &engine_core::args![scaled]).f32();
     let combined = e.call(FLOAT_MAX, &args![1.0f32, rounded]).f32();
     e.set_global(destination, combined);
 }
@@ -4939,7 +4933,7 @@ fn set_silhouette_color(e: &mut Engine, sorter_slot: u32) {
     let sky_color = e.call(0x004e_a950, &engine_core::args![sky]).u32();
     let color: Vec<f32> = (0..3).map(|i| e.mem.f32(sky_color + 4 * i)).collect();
     let table_entry = e.call(RENDER_TABLE_ENTRY, &args![0u32]).u32();
-    let holder = fn_004ea980(e, table_entry);
+    let holder = e.call(0x004e_a980, &engine_core::args![table_entry]).u32();
     let factor_address = e.call(COLOR_FACTOR_ADDRESS, &args![holder]).u32();
     let factor: Vec<f32> = (0..3).map(|i| e.mem.f32(factor_address + 4 * i)).collect();
     e.with_stack(0x10, |e, value| {
@@ -5092,7 +5086,12 @@ pub fn fn_004e8160(
     _unused_2: u32,
     size: f32,
 ) -> u32 {
-    let data = fn_004e7730(e, this, size, 0x200, 1, true, true);
+    let data = e
+        .call(
+            0x004e_7730,
+            &engine_core::args![this, size, 0x200u32, 1u32, true, true],
+        )
+        .u32();
     let shape = fn_004e7680(e, this.addr(), data);
     e.with_stack(0x0c, |e, origin| {
         typed_call!(
@@ -6263,16 +6262,16 @@ fn setup_group_reflections(
                         e.call(TERRAIN_STEP_FIRST, &[]);
                         if base_form != 0 && fn_004ea8d0(e, base_form) && !terrain_a_added {
                             terrain_a_added = true;
-                            add_terrain_object(e, terrain, fn_004ea9a0, static_objects);
+                            add_terrain_object(e, terrain, 0x004e_a9a0, static_objects);
                         }
                         e.call(TERRAIN_STEP_SECOND, &[]);
                         if base_form != 0 && fn_004ea8f0(e, base_form) && !terrain_b_added {
                             terrain_b_added = true;
-                            add_terrain_object(e, terrain, fn_004ea9c0, static_objects);
+                            add_terrain_object(e, terrain, 0x004e_a9c0, static_objects);
                         }
                         if base_form != 0 && fn_004ea910(e, base_form) && !terrain_c_added {
                             terrain_c_added = true;
-                            add_terrain_object(e, terrain, fn_004ea9e0, static_objects);
+                            add_terrain_object(e, terrain, 0x004e_a9e0, static_objects);
                         }
                     }
                 }
@@ -6379,19 +6378,14 @@ fn setup_group_reflections(
 /// `fn_004ea9c0` or `fn_004ea9e0` on the terrain manager) to `list`, when
 /// the current cell is not an interior, there is a world space and the
 /// result is not null.
-fn add_terrain_object(
-    e: &mut Engine,
-    terrain: u32,
-    accessor: fn(&mut Engine, u32) -> u32,
-    list: u32,
-) {
+fn add_terrain_object(e: &mut Engine, terrain: u32, accessor: u32, list: u32) {
     if in_interior(e) || current_world_space(e) == 0 {
         return;
     }
-    if accessor(e, terrain) == 0 {
+    if e.call(accessor, &args![terrain]).u32() == 0 {
         return;
     }
-    let object = accessor(e, terrain);
+    let object = e.call(accessor, &args![terrain]).u32();
     list_add_head(e, list, object);
 }
 
@@ -6595,10 +6589,10 @@ fn setup_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: u3
                 let terrain_ready = e.call(TERRAIN_READY, &[]).bool();
                 if !in_interior(e) && terrain_ready {
                     e.call(TERRAIN_STEP_FIRST, &[]);
-                    add_terrain_object(e, terrain, fn_004ea9a0, static_objects);
+                    add_terrain_object(e, terrain, 0x004e_a9a0, static_objects);
                     e.call(TERRAIN_STEP_SECOND, &[]);
-                    add_terrain_object(e, terrain, fn_004ea9c0, static_objects);
-                    add_terrain_object(e, terrain, fn_004ea9e0, static_objects);
+                    add_terrain_object(e, terrain, 0x004e_a9c0, static_objects);
+                    add_terrain_object(e, terrain, 0x004e_a9e0, static_objects);
                 }
             }
         }
@@ -6994,7 +6988,7 @@ fn blur_world_reflection(e: &mut Engine, scratch: u32) {
         RETURN_RENDERED_TEXTURE,
         &args![texture_manager, blur_texture],
     );
-    fn_004eba90(e, param);
+    e.call(0x004e_ba90, &engine_core::args![param]);
     e.call(IMAGE_SPACE_TEXTURE_DESTRUCT, &args![texture_holder]);
 }
 

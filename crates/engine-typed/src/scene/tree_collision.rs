@@ -34,17 +34,13 @@ const BOX_SHAPE_CONSTRUCT: u32 = 0x0056_e610;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 /// The constructors of the shape infos' bases; the convex one sets the default convex radius.
 const SHAPE_INFO_CONSTRUCT: u32 = 0x004b_5020;
-const CONVEX_INFO_CONSTRUCT: u32 = 0x0056_e8d0;
 /// `hkTransform`'s constructor and identity.
-const TRANSFORM_CONSTRUCT: u32 = 0x0056_e270;
-const TRANSFORM_SET_IDENTITY: u32 = 0x0056_e120;
 /// `hkVector4`'s constructors, its set, and a copy lane by lane.
 const VECTOR_CONSTRUCT: u32 = 0x004b_4fa0;
 const VECTOR_CONSTRUCT_FROM: u32 = 0x0055_32a0;
 const VECTOR_SET: u32 = 0x004b_4ff0;
 const VECTOR_COPY_LANES: u32 = 0x004b_4db0;
 /// Whether a boolean setting has a value.
-const SETTING_IS: u32 = 0x0050_e620;
 /// The game's warning (`cdecl(message)`).
 const WARN: u32 = 0x005b_5e40;
 
@@ -244,8 +240,16 @@ pub fn construct_transform_info(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(SHAPE_INFO_CONSTRUCT, &args![this]);
     e.mem.set_u32(this.addr() + TRANSFORM_INFO_CHILD, 0);
     let transform = this.addr() + TRANSFORM_INFO_TRANSFORM;
-    e.call(TRANSFORM_CONSTRUCT, &args![transform]);
-    e.call(TRANSFORM_SET_IDENTITY, &args![transform]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_e270,
+        crate::cell_refs::operations::tesobjectrefr_query_offset_3(e, crate::word_as(transform))
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_e120,
+        crate::cell_refs::operations::tesobjectrefr_invoke_offset_2(e, crate::word_as(transform))
+    );
     this
 }
 
@@ -287,7 +291,11 @@ pub fn delete_transform_shape(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 0066d650
 /// `bhkCapsuleShapeCinfo`'s constructor (`thiscall(this)`): the second end at `x` 1.
 pub fn construct_capsule_info(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(CONVEX_INFO_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_e8d0,
+        crate::cell_refs::operations::tesobjectrefr_initialize(e, crate::word_as(this))
+    );
     let [first, second] = CAPSULE_INFO_ENDS.map(|end| this.addr() + end);
     e.call(VECTOR_CONSTRUCT, &args![first]);
     e.call(VECTOR_CONSTRUCT, &args![second]);
@@ -475,7 +483,8 @@ pub fn make_havok_leaves(
     tree: Ptr<CSpeedTreeRT>,
     scale: f32,
 ) {
-    if !e.call(SETTING_IS, &args![TREE_TOPS, 1u32]).bool() {
+    if !typed_call!(crate::forms::FAMILY, 0x0050_e620, crate::forms::operations::test_3(e, crate::word_as(TREE_TOPS), 1u8); words TREE_TOPS, 1u32)
+    {
         return;
     }
     let count = typed_call!(

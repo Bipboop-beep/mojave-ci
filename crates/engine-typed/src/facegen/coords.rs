@@ -46,11 +46,9 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// (`thiscall`: rows, columns).
 const MATRIX_ROWS: u32 = 0x0096_11e0;
 const MATRIX_COLUMNS: u32 = 0x0044_1110;
-const MATRIX_RESIZE: u32 = 0x0060_b340;
 /// `FR2MatrixVTC<float>::operator=` (`thiscall`: the source), which the copy calls by address.
 const MATRIX_ASSIGN: u32 = 0x0065_81e0;
 /// The storage's resize in the assignment (`thiscall`: the count) and `memcpy` (cdecl).
-const STORAGE_RESIZE: u32 = 0x0060_b3f0;
 const MEMCPY: u32 = 0x0040_1460;
 /// The float vector's clear (`thiscall`).
 const VECTOR_CLEAR: u32 = 0x0044_a0a0;
@@ -118,10 +116,28 @@ pub fn sum_coordinates(
             let rows = e.call(MATRIX_ROWS, &args![from]).u32();
             let columns = e.call(MATRIX_COLUMNS, &args![from]).u32();
             if rows == 0 || columns == 0 {
-                e.call(MATRIX_RESIZE, &args![to, 0u32, 0u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0060_b340,
+                    crate::forms::operations::tesnpc_update_nrows(
+                        e,
+                        crate::word_as(to),
+                        0u32,
+                        0u32
+                    )
+                );
                 continue;
             }
-            e.call(MATRIX_RESIZE, &args![to, rows, columns]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0060_b340,
+                crate::forms::operations::tesnpc_update_nrows(
+                    e,
+                    crate::word_as(to),
+                    crate::word_as(rows),
+                    crate::word_as(columns)
+                )
+            );
             if row == 1 && copy_row_1 != 0 {
                 assign(e, to, from);
                 limit_matrix(e, to, rows, limit);
@@ -155,12 +171,30 @@ pub fn copy_coordinates(e: &mut Engine, source: u32, destination: u32, first: u8
             {
                 let columns = e.call(MATRIX_COLUMNS, &args![from]).u32();
                 let rows = e.call(MATRIX_ROWS, &args![from]).u32();
-                e.call(MATRIX_RESIZE, &args![to, rows, columns]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0060_b340,
+                    crate::forms::operations::tesnpc_update_nrows(
+                        e,
+                        crate::word_as(to),
+                        crate::word_as(rows),
+                        crate::word_as(columns)
+                    )
+                );
                 if (first != 0 && row == 0) || (second != 0 && row == 1) || first == second {
                     e.call(MATRIX_ASSIGN, &args![to, from]);
                 }
             } else {
-                e.call(MATRIX_RESIZE, &args![to, 0u32, 0u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0060_b340,
+                    crate::forms::operations::tesnpc_update_nrows(
+                        e,
+                        crate::word_as(to),
+                        0u32,
+                        0u32
+                    )
+                );
             }
         }
     }
@@ -182,7 +216,11 @@ fn assign(e: &mut Engine, this: u32, source: u32) {
         .mem
         .u32(this.wrapping_add(ROWS))
         .wrapping_mul(e.mem.u32(this.wrapping_add(COLUMNS)));
-    e.call(STORAGE_RESIZE, &args![this, count]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b3f0,
+        crate::forms::operations::tesnpc_invoke(e, crate::word_as(this), crate::word_as(count))
+    );
     let bytes = e
         .mem
         .u32(this.wrapping_add(ROWS))
@@ -454,14 +492,30 @@ pub fn init_coordinates(e: &mut Engine, block: u32) {
     if block == 0 {
         return;
     }
-    e.call(MATRIX_RESIZE, &args![block, 0x32u32, 1u32]);
-    e.call(
-        MATRIX_RESIZE,
-        &args![block.wrapping_add(0x20), 0x1eu32, 1u32],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b340,
+        crate::forms::operations::tesnpc_update_nrows(e, crate::word_as(block), 0x32u32, 1u32)
     );
-    e.call(
-        MATRIX_RESIZE,
-        &args![block.wrapping_add(0x40), 0x32u32, 1u32],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b340,
+        crate::forms::operations::tesnpc_update_nrows(
+            e,
+            crate::word_as(block.wrapping_add(0x20)),
+            0x1eu32,
+            1u32
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b340,
+        crate::forms::operations::tesnpc_update_nrows(
+            e,
+            crate::word_as(block.wrapping_add(0x40)),
+            0x32u32,
+            1u32
+        )
     );
 }
 
@@ -753,10 +807,28 @@ pub fn difference(e: &mut Engine, first: u32, second: u32, result: u32, flag: u8
             let rows = e.call(MATRIX_ROWS, &args![a]).u32();
             let columns = e.call(MATRIX_COLUMNS, &args![a]).u32();
             if rows == 0 || columns == 0 {
-                e.call(MATRIX_RESIZE, &args![out, 0u32, 0u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0060_b340,
+                    crate::forms::operations::tesnpc_update_nrows(
+                        e,
+                        crate::word_as(out),
+                        0u32,
+                        0u32
+                    )
+                );
                 continue;
             }
-            e.call(MATRIX_RESIZE, &args![out, rows, columns]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0060_b340,
+                crate::forms::operations::tesnpc_update_nrows(
+                    e,
+                    crate::word_as(out),
+                    crate::word_as(rows),
+                    crate::word_as(columns)
+                )
+            );
             if row == 1 && flag != 0 {
                 e.call(MATRIX_ASSIGN, &args![out, a]);
                 continue;

@@ -40,10 +40,7 @@ const SETTING_OBJECT: u32 = 0x011c_b81c;
 /// The file reader: record type (`00472660`), chunk type (`004726b0`), chunk size
 /// (`00401660`), chunk data (`00472890`), a dword (`004727f0`), next chunk (`004726f0`) and
 /// the byte-swap flag (`00401680`).
-const FILE_RECORD_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_GET_CHUNK_DWORD: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// The stage item list of a stage (`00717e50`), the item's script (`0048d150`) and the script's
 /// header (`00500940`, `this + 0x18`).
@@ -401,7 +398,14 @@ pub fn quest_swap_delay(e: &mut Engine, data: Ptr) {
 /// cases do not advance. A `QSDT` chunk with no current stage does not advance either, as in
 /// the exe, and so never ends.
 pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if e.call(FILE_RECORD_TYPE, &args![file]).u8() != FORM_TYPE_QUEST {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8()
+        != FORM_TYPE_QUEST
+    {
         return false;
     }
     let base = this.addr();
@@ -425,7 +429,11 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     );
     let mut stage_item_index: u8 = 0;
     loop {
-        let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -451,7 +459,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 let value = e.mem.alloc(4);
                 buffers.push(value);
                 e.mem.set_u32(value, 0);
-                e.call(FILE_GET_CHUNK_DWORD, &args![file, value]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_27f0,
+                    crate::forms::operations::tes_file_get_chunk_data(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(value)
+                    )
+                );
                 let script = e.mem.u32(value);
                 typed_call!(
                     crate::ai::FAMILY,
@@ -949,7 +965,12 @@ pub fn quest_stage_load_data(e: &mut Engine, this: Ptr, file: Ptr) {
     if file.is_null() {
         return;
     }
-    if e.call(FILE_CHUNK_TYPE, &args![file]).u32() != CHUNK_INDX {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) != CHUNK_INDX
+    {
         return;
     }
     if typed_call!(

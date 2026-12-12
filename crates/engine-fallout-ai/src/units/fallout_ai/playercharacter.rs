@@ -6411,8 +6411,8 @@ pub fn player_character_construct(
         }
         let seed = e.call(0x0061_b9d0, &args![0u32]).u32();
         e.set(this, PlayerCharacter::iCharacterSeed, seed);
-        fn_0093a5f0(e, this, 0);
-        fn_0093a6f0(e, this, 0);
+        e.call(0x0093_a5f0, &engine_core::args![this, 0u8]);
+        e.call(0x0093_a6f0, &engine_core::args![this, 0u8]);
         e.set(this, PlayerCharacter::bInBorderContainedCell, false);
         e.set(this, PlayerCharacter::bReturnToLastKnownGoodPosition, false);
         set_zero_vector(e, member(this, PlayerCharacter::LastKnownGoodPosition));
@@ -8906,20 +8906,24 @@ fn attack_input(e: &mut Engine, this: Ptr<PlayerCharacter>, input: u32, flags: u
             }
         } else if !blocked {
             let controller = e.call(0x0093_06d0, &args![this]).u32();
-            if fn_00944400(e, Ptr::new(controller)) {
+            if e.call(0x0094_4400, &engine_core::args![Ptr::<()>::new(controller)])
+                .bool()
+            {
                 moving = e.vcall(this.addr(), 0x254, &args![]).u32() != 0;
             }
         }
     } else {
         let controller = e.call(0x0093_06d0, &args![this]).u32();
-        if fn_00944400(e, Ptr::new(controller)) {
+        if e.call(0x0094_4400, &engine_core::args![Ptr::<()>::new(controller)])
+            .bool()
+        {
             moving = e.vcall(this.addr(), 0x254, &args![]).u32() != 0;
         }
     }
     e.call(0x0095_f6a0, &args![this]);
     if can_start && moving {
         let controller = e.call(0x0093_06d0, &args![this]).u32();
-        fn_00944400(e, Ptr::new(controller));
+        e.call(0x0094_4400, &engine_core::args![Ptr::<()>::new(controller)]);
     }
 }
 

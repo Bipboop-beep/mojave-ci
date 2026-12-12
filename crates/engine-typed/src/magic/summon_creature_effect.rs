@@ -92,7 +92,6 @@ const QUERY_LIFT: u32 = 0x0102_0758;
 /// (`00c9eba0`, four words), `00621210` (one word), `005609f0`, `bhkPhantom::Remove`
 /// (`00c9f420`), the destructors (`006211b0`, `00c9eec0`, `0056ea90`).
 const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
-const PHANTOM_INFO_SET: u32 = 0x0056_e120;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 const COLLECTOR_RESULT: u32 = 0x0062_1210;
 /// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`): a float in `ST0`.
@@ -116,15 +115,12 @@ const CREATE_REFERENCE: u32 = 0x0046_98a0;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const REFERENCE_NAME: u32 = 0x0055_d520;
-const SETTING_NAME: u32 = 0x0040_46b0;
 const PRINT: u32 = 0x005b_5e40;
 /// The save game object (`011de45c`), `TESSaveLoadGame::SaveNumericID` and `::LoadNumericID`
 /// (engine map, `00857a10`, `00857aa0`), its raw write (`008579b0`) and read (`008579e0`).
 const SAVE_GAME: u32 = 0x011d_e45c;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const SAVE_READ: u32 = 0x0085_79e0;
 /// The magic target's vtable slot +8 (no stack words): its effect list.
 const SLOT_ACTIVE_EFFECT_LIST: u32 = 0x8;
 /// The float the oldest search starts from (`01015f5c`).
@@ -776,7 +772,14 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
             crate::dispatch::scene::character_proxy(e, crate::word_as(shape))
         );
         e.mem.set_u32(local(0x9c), havok_shape);
-        e.call(PHANTOM_INFO_SET, &args![local(0x80)]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e120,
+            crate::cell_refs::operations::tesobjectrefr_invoke_offset_2(
+                e,
+                crate::word_as(local(0x80))
+            )
+        );
         e.call(PHANTOM_CONSTRUCT, &args![phantom, info]);
         if engine_core::typed_call!(
             crate::ai_queries::FAMILY,
@@ -1093,7 +1096,16 @@ fn print_setting_name(e: &mut Engine, this: Ptr, format: u32) {
             0x007d_f1d0,
             crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
         );
-        let string = e.call(SETTING_NAME, &args![setting, text]).u32();
+        let string = engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_46b0,
+            crate::magic::operations::effectitem_query_offset(
+                e,
+                crate::word_as(setting),
+                crate::word_as(text)
+            )
+        )
+        .addr();
         let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
         e.call(PRINT, &args![format, name]);
         engine_core::typed_call!(
@@ -1148,14 +1160,50 @@ pub fn summon_save_game(e: &mut Engine, this: Ptr, argument: u32) {
         e.call(SAVE_NUMERIC_ID, &args![save, id, 4u32]);
     });
     let save = save_game(e);
-    e.call(SAVE_WRITE, &args![save, base + TARGET_SET, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(save),
+            crate::word_as(base + TARGET_SET),
+            1u32
+        )
+    );
     if e.mem.u32(base + SUMMONED_CREATURE) == 0 {
         let save = save_game(e);
-        e.call(SAVE_WRITE, &args![save, base + APPEAR_TIME, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save),
+                crate::word_as(base + APPEAR_TIME),
+                4u32
+            )
+        );
         let save = save_game(e);
-        e.call(SAVE_WRITE, &args![save, base + APPEAR_LOCATION, 0xcu32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save),
+                crate::word_as(base + APPEAR_LOCATION),
+                0xcu32
+            )
+        );
         let save = save_game(e);
-        e.call(SAVE_WRITE, &args![save, base + APPEAR_ROTATION, 0xcu32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save),
+                crate::word_as(base + APPEAR_ROTATION),
+                0xcu32
+            )
+        );
     }
 }
 
@@ -1177,14 +1225,50 @@ pub fn summon_load_game(e: &mut Engine, this: Ptr, argument: u32) {
         let creature = e.mem.u32(id.addr());
         e.mem.set_u32(base + SUMMONED_CREATURE, creature);
         let save = save_game(e);
-        e.call(SAVE_READ, &args![save, base + TARGET_SET, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save),
+                crate::word_as(base + TARGET_SET),
+                1u32
+            )
+        );
         if creature == 0 && answer == 0 {
             let save = save_game(e);
-            e.call(SAVE_READ, &args![save, base + APPEAR_TIME, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(base + APPEAR_TIME),
+                    4u32
+                )
+            );
             let save = save_game(e);
-            e.call(SAVE_READ, &args![save, base + APPEAR_LOCATION, 0xcu32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(base + APPEAR_LOCATION),
+                    0xcu32
+                )
+            );
             let save = save_game(e);
-            e.call(SAVE_READ, &args![save, base + APPEAR_ROTATION, 0xcu32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(base + APPEAR_ROTATION),
+                    0xcu32
+                )
+            );
             e.mem.set_u8(base + PLACEMENT, 0);
         } else {
             e.mem.set_u8(base + PLACEMENT, 1);

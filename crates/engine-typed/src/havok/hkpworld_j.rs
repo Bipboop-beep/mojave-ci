@@ -73,7 +73,6 @@ const REMOVE_PHANTOM: u32 = 0x00c9_2c70;
 const REMOVE_ENTITY: u32 = 0x00c9_1620;
 const REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
 const FIRE_WORLD_REMOVE_ALL: u32 = 0x00d0_0f30;
-const AABB_TREE_QUERY: u32 = 0x00d1_d4a0;
 const KD_TREE_QUERY: u32 = 0x00d1_b850;
 const DELETING_DESTRUCTOR: u32 = 0x00c9_82e0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -549,7 +548,16 @@ pub fn get_closest_points(e: &mut Engine, this: Ptr, collidable: u32, query: u32
                 e.mem.set_u32(array, f.wrapping_add(0x60));
                 e.mem.set_u32(array.wrapping_add(4), 0);
                 e.mem.set_u32(array.wrapping_add(8), 0x8000_0080);
-                e.call(AABB_TREE_QUERY, &args![aabb_tree, bounds, array]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00d1_d4a0,
+                    crate::havok::operations::hkaabbtreequeryutils_query(
+                        e,
+                        crate::word_as(aabb_tree),
+                        crate::word_as(bounds),
+                        crate::word_as(array)
+                    )
+                );
                 profile_record(e, PROFILE_CLOSEST_AABB_TREE_NARROW);
                 let first_type = e.mem.u32(e.mem.u32(collidable).wrapping_add(0xc));
                 closest_points_over_array(

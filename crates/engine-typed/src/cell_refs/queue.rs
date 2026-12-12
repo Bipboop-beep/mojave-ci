@@ -95,10 +95,6 @@ const LINE_CREATURE: u32 = 0xc72;
 /// a creature (0x2b, `TESCreature`) and `QueuedReference` (the vtables they install: `01016d7c`,
 /// `01016c5c`, `01016cec`, `01016d34`, `01016ba4`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-const TASK_PLAYER: u32 = 0x0044_1b20;
-const TASK_TREE: u32 = 0x0044_0e50;
-const TASK_CHARACTER: u32 = 0x0044_1440;
-const TASK_CREATURE: u32 = 0x0044_1920;
 const FORM_TYPE_TREE: u8 = 0x25;
 const FORM_TYPE_NPC: u8 = 0x2a;
 const FORM_TYPE_CREATURE: u8 = 0x2b;
@@ -258,7 +254,16 @@ fn build_task(e: &mut Engine, holder: u32, reference: u32, priority: u32) {
     if reference == e.global::<u32>(PLAYER_POINTER) {
         in_context(e, CONTEXT_PLAYER, LINE_PLAYER, |e| {
             build(e, holder, SIZE_LARGE, |e, block| {
-                e.call(TASK_PLAYER, &args![block, priority]).u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_1b20,
+                    crate::cell_refs::operations::modelloader_construct_12(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(priority)
+                    )
+                )
+                .addr()
             });
         });
         return;
@@ -266,18 +271,46 @@ fn build_task(e: &mut Engine, holder: u32, reference: u32, priority: u32) {
     let base = base_form(e, reference);
     match e.mem.u8(base.wrapping_add(4)) {
         FORM_TYPE_TREE => build(e, holder, SIZE_SMALL, |e, block| {
-            e.call(TASK_TREE, &args![block, reference, priority]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_0e50,
+                crate::cell_refs::operations::modelloader_construct_8(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(reference),
+                    crate::word_as(priority)
+                )
+            )
+            .addr()
         }),
         FORM_TYPE_NPC => in_context(e, CONTEXT_ACTOR, LINE_NPC, |e| {
             build(e, holder, SIZE_LARGE, |e, block| {
-                e.call(TASK_CHARACTER, &args![block, reference, priority])
-                    .u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_1440,
+                    crate::cell_refs::operations::modelloader_construct_10(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(reference),
+                        crate::word_as(priority)
+                    )
+                )
+                .addr()
             });
         }),
         FORM_TYPE_CREATURE => in_context(e, CONTEXT_ACTOR, LINE_CREATURE, |e| {
             build(e, holder, SIZE_SMALL, |e, block| {
-                e.call(TASK_CREATURE, &args![block, reference, priority])
-                    .u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_1920,
+                    crate::cell_refs::operations::modelloader_construct_11(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(reference),
+                        crate::word_as(priority)
+                    )
+                )
+                .addr()
             });
         }),
         _ => build(e, holder, SIZE_SMALL, |e, block| {

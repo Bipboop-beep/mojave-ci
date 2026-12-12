@@ -4376,7 +4376,10 @@ pub fn bhk_rigid_body_get_rotation(e: &mut Engine, this: Ptr, result: Ptr) {
     e.with_stack(0x18, |e, quaternion| {
         e.call(QUATERNION_CONSTRUCT, &args![quaternion]);
         let rotation = e.vcall(this.addr(), 0xd8, &args![quaternion]).u32();
-        fn_00560c80(e, result, Ptr::new(rotation));
+        e.call(
+            0x0056_0c80,
+            &engine_core::args![result, Ptr::<()>::new(rotation)],
+        );
     });
 }
 
@@ -5564,7 +5567,7 @@ pub fn fn_00562140(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     if fn_00563530(e, this) {
         return;
     }
-    fn_005621f0(e, buffer, 0x1000_0000);
+    e.call(0x0056_21f0, &engine_core::args![buffer, 0x1000_0000u32]);
 }
 
 // Translated from 005621d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6072,7 +6075,14 @@ pub fn fn_00563120(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             count.wrapping_add(1),
         );
     }
-    if e.call(BODY_MOTION_KIND, &args![body]).u32() == 4 && !fn_005631e0(e, Ptr::new(body), 0x200) {
+    if e.call(BODY_MOTION_KIND, &args![body]).u32() == 4
+        && !e
+            .call(
+                0x0056_31e0,
+                &engine_core::args![Ptr::<()>::new(body), 0x200u32],
+            )
+            .bool()
+    {
         let count = e.get(state, BGSHavokSaveData::iKeyFramedBoneCount);
         e.set(
             state,
@@ -6134,7 +6144,11 @@ pub fn fn_00563220(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             if active {
                 bits |= 1;
             }
-            if e.call(BODY_MOTION_KIND, &args![body]).u32() == 4 && !fn_005631e0(e, body, 0x200) {
+            if e.call(BODY_MOTION_KIND, &args![body]).u32() == 4
+                && !e
+                    .call(0x0056_31e0, &engine_core::args![body, 0x200u32])
+                    .bool()
+            {
                 bits |= 2;
             }
             e.mem.set_u8(kind.addr(), bits);

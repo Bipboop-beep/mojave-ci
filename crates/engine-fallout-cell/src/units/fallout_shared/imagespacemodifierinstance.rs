@@ -437,7 +437,7 @@ pub fn image_space_modifier_instance_form_scalar_deleting_destructor(
     this: Ptr<Form>,
     flags: u32,
 ) -> Ptr<Form> {
-    fn_00529690(e, this);
+    e.call(0x0052_9690, &engine_core::args![this]);
     delete_if_requested(e, this.addr(), flags, 0x30);
     this
 }
@@ -782,7 +782,7 @@ pub fn image_space_modifier_instance_dof_scalar_deleting_destructor(
     this: Ptr<Dof>,
     flags: u32,
 ) -> Ptr<Dof> {
-    fn_0052a650(e, this.cast());
+    e.call(0x0052_a650, &engine_core::args![this.cast::<()>()]);
     delete_if_requested(e, this.addr(), flags, 0x30);
     this
 }
@@ -923,7 +923,7 @@ pub fn image_space_modifier_instance_rb_scalar_deleting_destructor(
     this: Ptr<RadialBlur>,
     flags: u32,
 ) -> Ptr<RadialBlur> {
-    fn_0052a650(e, this.cast());
+    e.call(0x0052_a650, &engine_core::args![this.cast::<()>()]);
     delete_if_requested(e, this.addr(), flags, 0x38);
     this
 }
@@ -1078,7 +1078,7 @@ pub fn image_space_modifier_instance_drb_scalar_deleting_destructor(
     this: Ptr<DepthRadialBlur>,
     flags: u32,
 ) -> Ptr<DepthRadialBlur> {
-    fn_0052a650(e, this.cast());
+    e.call(0x0052_a650, &engine_core::args![this.cast::<()>()]);
     delete_if_requested(e, this.addr(), flags, 0x44);
     this
 }
@@ -1211,7 +1211,7 @@ pub fn temp_ctor(
 /// the engine map): destroys the object and frees its 0x20 bytes when bit 0
 /// of `flags` is set.
 pub fn fn_0052a8f0(e: &mut Engine, this: Ptr<Temp>, flags: u32) -> Ptr<Temp> {
-    fn_0052a040(e, this);
+    e.call(0x0052_a040, &engine_core::args![this]);
     delete_if_requested(e, this.addr(), flags, 0x20);
     this
 }

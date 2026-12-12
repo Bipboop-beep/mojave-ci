@@ -256,7 +256,10 @@ pub fn fn_004a3c20(e: &mut Engine, this: Ptr<BhkPickData>) -> Ptr<BhkPickData> {
         0x004a_3cc0,
         &engine_core::args![this.at(BhkPickData::input)],
     );
-    fn_004a3d00(e, this.at(BhkPickData::output));
+    e.call(
+        0x004a_3d00,
+        &engine_core::args![this.at(BhkPickData::output)],
+    );
     let default_length = e.call(DEFAULT_LENGTH_VECTOR, &args![]).ptr::<()>();
     let length = this.at(BhkPickData::hkLength).cast();
     fn_004a3c90(e, length, default_length);
@@ -329,7 +332,7 @@ pub fn fn_004a3eb0(e: &mut Engine, this: Ptr<BhkPickData>, input: Ptr) {
     e.with_stack(16, |e, temp| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, temp));
         let converted = fn_004a3e00(e, temp, input);
-        fn_004a3f40(e, this, converted);
+        e.call(0x004a_3f40, &engine_core::args![this, converted]);
     });
 }
 

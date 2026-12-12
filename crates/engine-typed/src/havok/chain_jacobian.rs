@@ -15,13 +15,11 @@ use super::sdk;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet;
-use engine_core::{args, Engine};
+use engine_core::Engine;
 
 /// `00cd5530` (cdecl, `(destination, a, b)`): the product of two 3-row matrices, row `i` of
 /// the destination being `b[i].x * a[0] + b[i].y * a[1] + b[i].z * a[2]`.
-const MULTIPLY_ROWS: u32 = 0x00cd_5530;
 /// `00cd55a0` (cdecl, one argument): inverts the symmetric 3-row matrix it is given.
-const PREPARE_ROWS: u32 = 0x00cd_55a0;
 /// The float the diagonal of each block is kept above (`2^-23`).
 const EPSILON: u32 = 0x0104_da4c;
 /// The double added to the first word of the output header (`2^-23`).
@@ -129,9 +127,15 @@ fn build_blocks(
                 ];
                 sdk::store4(e, output + 0x10 * row as u32, lanes);
             }
-            e.call(
-                MULTIPLY_ROWS,
-                &args![first_product, output, carried_product],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_5530,
+                crate::havok::operations::hk_matrix3_set_mul_mat3_mat3(
+                    e,
+                    crate::word_as(first_product),
+                    crate::word_as(output),
+                    crate::word_as(carried_product)
+                )
             );
             for (row, lanes) in q.iter().enumerate() {
                 let offset = 0x10 * row as u32;
@@ -144,10 +148,20 @@ fn build_blocks(
                 e.mem
                     .set_f32(output + at, if value > epsilon { value } else { epsilon });
             }
-            e.call(PREPARE_ROWS, &args![output + 0x30]);
-            e.call(
-                MULTIPLY_ROWS,
-                &args![output + 0x60, output + 0x30, carry_matrix],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_55a0,
+                crate::havok::operations::hkmatrix3_invoke(e, crate::word_as(output + 0x30))
+            );
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_5530,
+                crate::havok::operations::hk_matrix3_set_mul_mat3_mat3(
+                    e,
+                    crate::word_as(output + 0x60),
+                    crate::word_as(output + 0x30),
+                    crate::word_as(carry_matrix)
+                )
             );
             carry = [0, 0x10, 0x20].map(|offset| sdk::load4(e, carry_matrix + offset));
             for offset in [0, 0x10, 0x20] {

@@ -112,18 +112,14 @@ const ANGLE_SCALE: u32 = 0x0107_34f8;
 const PROCESS_OF: u32 = 0x008d_6f30;
 const PROCESS_HEADING: u32 = 0x0055_5ad0;
 const PLAYER_MARKERS: u32 = 0x0094_8030;
-const MARKER_TRAVEL: u32 = 0x0043_8ef0;
-const MARKER_VISIBLE: u32 = 0x0043_8ed0;
 const MARKER_SET_VISIBLE: u32 = 0x0044_de40;
 const MARKER_SET_TRAVEL: u32 = 0x0044_de80;
-const MARKER_NAME: u32 = 0x0043_8eb0;
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const SETTING_STRING: u32 = 0x0040_3df0;
 const DISCOVERED_TITLE: u32 = 0x011d_2208;
 const DISCOVERED_SOUND: u32 = 0x0106_f370;
 const SHOW_MESSAGE: u32 = 0x0076_b960;
 const EVENT: u32 = 0x005f_5950;
-const STAT_INCREMENT: u32 = 0x004d_5c60;
 const MARKER_HELPER: u32 = 0x0077_2aa0;
 const CLAMP: u32 = 0x0040_ebd0;
 const TILE_MENU: u32 = 0x00a0_3c90;
@@ -600,7 +596,14 @@ pub fn update_compass(
         if f64::from(distance) > exact(landmark_range) {
             continue;
         }
-        let travel = e.call(MARKER_TRAVEL, &args![e.mem.u32(record)]).u8() != 0;
+        let travel = u8::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8ef0,
+            crate::cell_refs::operations::map_marker_data_get_travel_loc(
+                e,
+                crate::word_as(e.mem.u32(record))
+            )
+        )) != 0;
         let radius = e
             .call(REFERENCE_RADIUS, &args![e.mem.u32(record + 4)])
             .f32();
@@ -608,7 +611,7 @@ pub fn update_compass(
         let mut changed = false;
         if distance < radius_squared {
             let data = e.mem.u32(record);
-            if e.call(MARKER_VISIBLE, &args![data]).u8() == 0 {
+            if typed_call!(crate::cell_refs::FAMILY, 0x0043_8ed0, crate::cell_refs::operations::map_marker_data_get_visible(e, crate::word_as(data)); registers data).u8() == 0 {
                 changed = true;
                 e.call(MARKER_SET_VISIBLE, &args![data, 1u32]);
                 let reference = e.mem.u32(record + 4);
@@ -633,7 +636,11 @@ pub fn update_compass(
                 };
                 let location = match jip_name {
                     Some(name) => name,
-                    None => e.call(MARKER_NAME, &args![data]).u32(),
+                    None => typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_8eb0,
+                        crate::cell_refs::operations::mapmarkerdata_query(e, crate::word_as(data))
+                    ),
                 };
                 let title = e.call(SETTING_STRING, &args![DISCOVERED_TITLE]).u32();
                 e.call(
@@ -645,7 +652,11 @@ pub fn update_compass(
                     EVENT,
                     &args![4u32, 1u32, reference, reference, 0u32, 0u32, 0u32],
                 );
-                e.call(STAT_INCREMENT, &args![1u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004d_5c60,
+                    crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(1u32))
+                );
                 if e.hook_users(engine_core::extend::Hook::LocationDiscover) != 0 {
                     let reference = e.mem.u32(record + 4);
                     e.site(JIP_LOCATION_DISCOVERED, &[reference]);

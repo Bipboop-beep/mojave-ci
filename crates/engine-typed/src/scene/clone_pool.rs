@@ -14,8 +14,6 @@ const CLONE_POOL_SOURCE_FILE_NAME: u32 = 0x0101_fca0;
 /// destructor (`004ad270`), `NiObject::Clone` (`00a5d2c0`) and the pool's add of a clone
 /// (`00631540`).
 const POOLS_ADD: u32 = 0x005a_e3d0;
-const CLONING_PROCESS_CONSTRUCT: u32 = 0x004a_d050;
-const CLONING_PROCESS_DESTROY: u32 = 0x004a_d270;
 const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 const POOL_ADD_CLONE: u32 = 0x0063_1540;
 /// The pool member's clear (`004ee920`).
@@ -103,7 +101,15 @@ pub fn make_clones(e: &mut Engine, this: Ptr, object: Ptr, count: u32) {
         }
         let mut index = 0u32;
         while index < count {
-            e.call(CLONING_PROCESS_CONSTRUCT, &args![process, 1.0f32.to_bits()]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_d050,
+                crate::cell_refs::operations::bipedanim_query_argument(
+                    e,
+                    crate::word_as(process),
+                    crate::word_as(1.0f32.to_bits())
+                )
+            );
             let clone = e.call(NI_OBJECT_CLONE, &args![object, process]).u32();
             typed_call!(
                 animation::FAMILY,
@@ -117,7 +123,14 @@ pub fn make_clones(e: &mut Engine, this: Ptr, object: Ptr, count: u32) {
                 0x0045_cec0,
                 dispatch::refs::release_held(e, Ptr::new(pointer))
             );
-            e.call(CLONING_PROCESS_DESTROY, &args![process]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_d270,
+                crate::cell_refs::operations::ni_cloning_process_destructor(
+                    e,
+                    crate::word_as(process)
+                )
+            );
             index = index.wrapping_add(1);
         }
         typed_call!(

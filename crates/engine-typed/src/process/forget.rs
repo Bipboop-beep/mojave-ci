@@ -420,7 +420,16 @@ fn forget_in_array_actor(e: &mut Engine, high: u32, list: u32, target: u32, flag
                         )
                     );
                 } else if package_type(e, package) == 0x1c
-                    && e.call(0x008d_80e0, &args![package]).u32() == target
+                    && typed_call!(
+                        crate::ai::FAMILY,
+                        0x008d_80e0,
+                        crate::ai::operations::dialogue_package_get_target_of_conversation(
+                            e,
+                            crate::word_as(package)
+                        )
+                    )
+                    .addr()
+                        == target
                 {
                     e.vcall(high, 0x288, &[]);
                 }

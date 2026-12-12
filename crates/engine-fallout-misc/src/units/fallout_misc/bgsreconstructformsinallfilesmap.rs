@@ -217,7 +217,7 @@ pub fn fn_008435a0(e: &mut Engine, this: Ptr) {
         }
     });
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00843240(e, this.byte_add(0x10));
+    e.call(0x0084_3240, &engine_core::args![this.byte_add(0x10)]);
     e.mem.set_u32(this.addr() + 0x30, 0);
 }
 
@@ -240,7 +240,7 @@ pub fn fn_008439e0(e: &mut Engine, this: Ptr) {
     let tls_owner = Ptr::new(e.global::<u32>(0x011d_df38));
     fn_00843c10(e, tls_owner, true);
     let reserve = e.mem.u32(this.addr() + 0x30);
-    fn_00843be0(e, arrays, reserve);
+    e.call(0x0084_3be0, &engine_core::args![arrays, reserve]);
     let setting_owner = e.global::<u32>(0x011c_3f2c);
     let saved = e.call(0x0045_16b0, &args![setting_owner]).u8();
     let setting_owner = e.global::<u32>(0x011c_3f2c);
@@ -677,22 +677,28 @@ fn member_or_new(
 }
 
 fn make_forms_map(e: &mut Engine, block: u32) -> u32 {
-    bgs_reconstruct_forms_map_constructor(e, Ptr::new(block)).addr()
+    e.call(0x0084_1190, &engine_core::args![Ptr::<()>::new(block)])
+        .u32()
 }
 fn make_cells_map(e: &mut Engine, block: u32) -> u32 {
-    fn_00841340(e, Ptr::new(block)).addr()
+    e.call(0x0084_1340, &engine_core::args![Ptr::<()>::new(block)])
+        .u32()
 }
 fn make_sub_blocks_map(e: &mut Engine, block: u32) -> u32 {
-    fn_008416c0(e, Ptr::new(block)).addr()
+    e.call(0x0084_16c0, &engine_core::args![Ptr::<()>::new(block)])
+        .u32()
 }
 fn make_interior_blocks_map(e: &mut Engine, block: u32) -> u32 {
-    bgs_reconstruct_cell_blocks_map_constructor(e, Ptr::new(block), 0).addr()
+    e.call(0x0084_19f0, &engine_core::args![Ptr::<()>::new(block), 0u8])
+        .u32()
 }
 fn make_exterior_blocks_map(e: &mut Engine, block: u32) -> u32 {
-    bgs_reconstruct_cell_blocks_map_constructor(e, Ptr::new(block), 1).addr()
+    e.call(0x0084_19f0, &engine_core::args![Ptr::<()>::new(block), 1u8])
+        .u32()
 }
 fn make_world_spaces_map(e: &mut Engine, block: u32) -> u32 {
-    fn_00841ea0(e, Ptr::new(block)).addr()
+    e.call(0x0084_1ea0, &engine_core::args![Ptr::<()>::new(block)])
+        .u32()
 }
 
 /// Walks the map (`004b9ba0`, `006b7f20` with a cleared key and value) and runs vtable slot
@@ -1589,7 +1595,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
         e.set_global(RECONSTRUCT_CELL, 0u32);
         let optimized = e.call(FILE_GET_OPTIMIZED, &args![file]).u8() != 0;
         let mut done = 0u32;
-        fn_00843190(e, Ptr::new(offsets));
+        e.call(0x0084_3190, &engine_core::args![Ptr::<()>::new(offsets)]);
         let mut index = 0u32;
         let mut end = 0u32;
         while e.mem.u32(header) != 0 && done < e.mem.u32(t + 0x18) {
@@ -1757,7 +1763,10 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                                 let forms = e.mem.u32(forms_at);
                                 let flags = e.call(WORD_GETTER_0044EDB0, &args![forms]).u32();
                                 e.call(FORM_DATA_MAKE, &args![cell_data, cell, flags]);
-                                fn_00843270(e, Ptr::new(arrays), cell_data);
+                                e.call(
+                                    0x0084_3270,
+                                    &engine_core::args![Ptr::<()>::new(arrays), cell_data],
+                                );
                             } else {
                                 e.call(SAVE_GAME_WARNING, &args![CELL_NOT_RECONSTRUCTED, cell_id]);
                             }
@@ -1826,7 +1835,10 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                         e.mem.set_u32(record, form);
                     }
                     if e.mem.u32(record) != 0 {
-                        fn_00843270(e, Ptr::new(arrays), record);
+                        e.call(
+                            0x0084_3270,
+                            &engine_core::args![Ptr::<()>::new(arrays), record],
+                        );
                     } else {
                         let tag = e.mem.u32(header);
                         let kind = e.call(FORM_TYPE_FROM_TAG, &args![tag]).u32();

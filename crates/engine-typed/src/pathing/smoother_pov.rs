@@ -1507,10 +1507,7 @@ const SEGMENT_ANGLE: u32 = 0x0069_85c0;
 const POINT_DISTANCE: u32 = 0x006b_9b10;
 const ALLOW_INCOMPLETE: u32 = 0x006a_9560;
 const NODE_FIELD: u32 = 0x005d_8a70;
-const ANGLE_OF: u32 = 0x004b_13c0;
 const WRAP_ANGLE: u32 = 0x004e_44f0;
-const COS: u32 = 0x004e_4470;
-const SIN: u32 = 0x004e_44b0;
 const LENGTH_2D: u32 = 0x0058_9850;
 const CLAMP: u32 = 0x0053_30e0;
 const ROOT: u32 = 0x0040_19b0;
@@ -1769,7 +1766,7 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         let node = e.call(LAST_NODE, &args![solution]).u32();
         let point = e.call(NODE_FIELD, &args![node]).u32();
         copy3(e, l.at(0xd8), point);
-        let heading_to = e.call(ANGLE_OF, &args![l.at(0xd8)]).f64() as f32;
+        let heading_to = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(l.at(0xd8))); registers l.at(0xd8)).f64() as f32;
         let request = e.mem.u32(s + REQUEST);
         let heading = f64::from(typed_call!(
             crate::forms::FAMILY,
@@ -1788,9 +1785,9 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         }
         let reach = e.call(LENGTH_2D, &args![l.at(0xd8)]).f64() as f32;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0xec)));
-        let cos = e.call(COS, &args![x87_quiet(heading)]).f64();
+        let cos = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(x87_quiet(heading))); registers x87_quiet(heading)).f64();
         e.mem.set_f32(l.at(0xec), (cos * f64::from(reach)) as f32);
-        let sin = e.call(SIN, &args![x87_quiet(heading)]).f64();
+        let sin = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(x87_quiet(heading))); registers x87_quiet(heading)).f64();
         e.mem.set_f32(l.at(0xe8), (sin * f64::from(reach)) as f32);
         e.mem.set_f32(l.at(0xe4), 0.0);
         let solution = e.mem.u32(s + SOLUTION);

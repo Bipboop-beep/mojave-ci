@@ -132,7 +132,6 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
-const BODY_OWNER: u32 = 0x004b_5a20;
 const NODE_DETACH: u32 = 0x0045_0f90;
 const BODY_DEACTIVATE: u32 = 0x00c6_a0b0;
 const BODY_SET_MOTION: u32 = 0x00c6_a350;
@@ -187,7 +186,11 @@ fn body_reference_word(e: &mut Engine, body: u32) -> u32 {
         0x004a_e750,
         dispatch::scene::character_proxy(e, Ptr::new(body))
     );
-    match e.call(BODY_OWNER, &args![proxy]).u32() {
+    match typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a20,
+        crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(proxy))
+    ) {
         0 => 0,
         owner => e.mem.u32(owner.wrapping_add(8)),
     }

@@ -955,7 +955,7 @@ pub fn fn_00a251e0(e: &mut Engine, this: Ptr<Controls>, slot: i32) -> bool {
         e.set(this, Controls::rebinding_slot, slot);
     }
     let key = e.with_stack(4, |e, out| {
-        fn_00a237f0(e, this, out);
+        e.call(0x00a2_37f0, &engine_core::args![this, out]);
         e.mem.u32(out.addr())
     });
     if key != 0 {

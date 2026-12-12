@@ -25,13 +25,11 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 /// `BGSBodyPart`'s vtable.
 const BODY_PART_VTABLE: u32 = 0x0104_5404;
 /// `TESModel`'s destructor (`(model)`).
-const MODEL_DESTRUCT: u32 = 0x0048_9070;
 /// `BSStringT<char>`'s destructor (`(string)`).
 /// `BSStringT<char>`'s setter `(string, text, 0)`.
 const STRING_SET: u32 = 0x0040_37f0;
 
 /// `TESFile::GetTESChunk` (Xbox PDB): the current chunk's tag.
-const CHUNK_TAG: u32 = 0x0047_26b0;
 /// `TESFile::GetChunkData` (Xbox PDB, `_ov3`): `(file, buffer, size)`.
 const CHUNK_DATA: u32 = 0x0047_2890;
 /// Moves to the next chunk; `false` at the end of the record.
@@ -56,7 +54,6 @@ const MODEL_LOADER: u32 = 0x011c_3b3c;
 const QUEUE_MODEL: u32 = 0x0044_3d30;
 
 /// The first word of a geometry (its skin instance).
-const SKIN_INSTANCE: u32 = 0x0043_fad0;
 /// Cast to `BSDismemberSkinInstance` (cdecl `(rtti, object)`, null for a null object).
 const DYNAMIC_CAST: u32 = 0x0065_3270;
 /// `BSDismemberSkinInstance`'s `NiRTTI`.
@@ -130,7 +127,11 @@ pub fn fn_005e3c60(e: &mut Engine, this: Ptr) {
         0x0051_b950,
         crate::forms::fallout_shared::destroy_member_30(e, crate::word_as(base + 0x44))
     );
-    e.call(MODEL_DESTRUCT, &args![base + 0x2c]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(base + 0x2c))
+    );
     for offset in [0x24, 0x1c, 0x14, 0xc, 4] {
         typed_call!(
             crate::magic::FAMILY,
@@ -180,7 +181,11 @@ fn next_chunk(e: &mut Engine, file: Ptr) -> bool {
 }
 
 fn chunk_tag(e: &mut Engine, file: Ptr) -> u32 {
-    e.call(CHUNK_TAG, &args![file]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    )
 }
 
 fn form_version(e: &mut Engine, file: Ptr) -> u32 {
@@ -417,7 +422,12 @@ fn set_limb(e: &mut Engine, part: u32, object: Ptr, part_enabled: u8, cap_enable
         }
     } else if e.vcall(object.addr(), 0x18, &args![]).u32() != 0 {
         let geometry = e.vcall(object.addr(), 0x18, &args![]).u32();
-        let skin = e.call(SKIN_INSTANCE, &args![geometry]).u32();
+        let skin = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fad0,
+            crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(geometry))
+        )
+        .addr();
         let dismember = e
             .call(DYNAMIC_CAST, &args![DISMEMBER_SKIN_RTTI, skin])
             .u32();

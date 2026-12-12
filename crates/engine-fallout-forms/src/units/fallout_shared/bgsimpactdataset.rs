@@ -800,7 +800,11 @@ pub fn fn_0058f740(e: &mut Engine, this: Ptr, material: u32, old: u32, new: u32)
         let map = if block == 0 {
             0
         } else {
-            fn_0058f820(e, Ptr::new(block), 0x25).addr()
+            e.call(
+                0x0058_f820,
+                &engine_core::args![Ptr::<()>::new(block), 0x25u32],
+            )
+            .u32()
         };
         e.mem.set_u32(slot, map);
     }

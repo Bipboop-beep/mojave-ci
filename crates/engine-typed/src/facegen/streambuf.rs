@@ -34,7 +34,6 @@ const LOCALE_INIT: u32 = 0x00ec_36a6;
 /// `_Locinfo_ctor(this, name)` and `_Locinfo_dtor(this)` (cdecl).
 const LOCINFO_CTOR: u32 = 0x00ec_3740;
 /// A new facet's registration for destruction at exit (cdecl: the facet).
-const FACET_REGISTER: u32 = 0x00ec_3599;
 /// `bad_cast(message)` (thiscall), its message, its throw information and `_CxxThrowException`.
 const BAD_CAST_CTOR: u32 = 0x00ec_79c4;
 const MESSAGE_BAD_CAST: u32 = 0x010a_31b4;
@@ -1714,7 +1713,11 @@ fn use_facet(
                     facet = made;
                     e.set_global(cached, made);
                     typed_call!(super::FAMILY, 0x00ac_e790, facet_incref(e, Ptr::new(made)));
-                    e.call(FACET_REGISTER, &args![made]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00ec_3599,
+                        crate::dispatch::operations::facet_register(e, crate::word_as(made))
+                    );
                 }
             }
         }

@@ -127,9 +127,13 @@ pub fn builder_new(
         0x006c_8dd0,
         water_filter_new(e, this.at(PathBuilder::water_filter).cast())
     );
-    e.call(
-        INFOS_CONSTRUCT,
-        &args![this.at(PathBuilder::detailed_infos)],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0510,
+        crate::scripts::operations::tesscriptfunctions_construct_7(
+            e,
+            crate::word_as(this.at(PathBuilder::detailed_infos))
+        )
     );
     typed_call!(
         crate::extra_data::FAMILY,

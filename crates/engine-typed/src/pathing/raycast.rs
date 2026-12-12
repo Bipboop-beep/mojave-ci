@@ -122,7 +122,6 @@ const PLACEMENT: u32 = 0x006e_6da0;
 const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_DATA_SET_FILTER: u32 = 0x004a_3f70;
 const COLLECTOR_CONSTRUCT: u32 = 0x0062_a220;
-const WORLD_INNER: u32 = 0x0054_1c80;
 const PICK_RESULT_RESET: u32 = 0x0062_a2b0;
 const COLLECTOR_RESET: u32 = 0x0062_a290;
 const PICK_DATA_SET_FROM: u32 = 0x004a_3da0;
@@ -719,7 +718,11 @@ pub fn build_cache(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
                 crate::word_as(world)
             )
         );
-        let inner = e.call(WORLD_INNER, &args![world]).u32();
+        let inner = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_1c80,
+            crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(world))
+        );
         let object = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::ai::FAMILY,
             0x0062_86d0,
@@ -733,7 +736,11 @@ pub fn build_cache(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
             super::search::thread_heap_alloc(e, size, 0)
         );
         e.set(this, PathingSearchRayCast::cache, Ptr::new(cache));
-        let inner = e.call(WORLD_INNER, &args![world]).u32();
+        let inner = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_1c80,
+            crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(world))
+        );
         let object = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::ai::FAMILY,
             0x0062_86d0,

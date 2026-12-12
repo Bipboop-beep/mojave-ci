@@ -981,7 +981,12 @@ pub fn weapon_object_create_weapon_object(
         if collision != 0 {
             let block = e.call(HEAP_ALLOCATE, &args![0x2cu32]).u32();
             if block != 0 {
-                result = weapon_object_weapon_object(e, block, first, root, node, collision, last);
+                result = e
+                    .call(
+                        0x00c8_94d0,
+                        &engine_core::args![block, first, root, node, collision, last],
+                    )
+                    .u32();
             }
         }
     }

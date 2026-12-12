@@ -46,7 +46,6 @@ const DUMP_WORD: u32 = 0x011f_4500;
 const FILE_FINDER: u32 = 0x011f_81dc;
 const FILE_FINDER_EXIST: u32 = 0x00af_e0d0;
 /// The interior cell's and the grid's members `00456a60` and `00456aa0` dispatch to.
-const CELL_QUERY: u32 = 0x0055_4910;
 const CELL_TOGGLE_SETTING: u32 = 0x0055_49d0;
 /// The byte settings `00456aa0` toggles and `00456c90` stores; a byte setting's value is at +4
 /// (`00408d60`).
@@ -266,7 +265,7 @@ pub fn file_finder_exist(e: &mut Engine, path: u32, second: u32, third: u32, fou
 pub fn cell_or_grid_query(e: &mut Engine, this: Ptr) -> u32 {
     let cell = interior_cell(e, this.addr());
     if cell != 0 {
-        e.call(CELL_QUERY, &args![cell]).u32()
+        typed_call!(crate::cell_refs::FAMILY, 0x0055_4910, crate::cell_refs::operations::tesobjectcell_query_cell_havok_world(e, crate::word_as(cell)); registers cell).u32()
     } else {
         let grid = tes_grid(e, this.addr());
         typed_call!(

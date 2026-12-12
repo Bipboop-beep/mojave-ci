@@ -832,7 +832,7 @@ pub fn fn_00552dc0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 let size: f32 = e.global(BROAD_PHASE_SIZE);
                 e.call(CINFO_SET_BROAD_PHASE_SIZE, &args![cinfo, size]);
                 e.mem.set_f32(cinfo.addr() + 0x54, 1.0);
-                let raw = fn_00553300(e, 0xa0);
+                let raw = e.call(0x0055_3300, &engine_core::args![0xa0u32]).u32();
                 let world = if raw == 0 {
                     Ptr::NULL
                 } else {
@@ -845,14 +845,17 @@ pub fn fn_00552dc0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 } else {
                     e.call(BROAD_PHASE_CONSTRUCT, &args![block]).u32()
                 };
-                fn_00553480(e, world, if broad_phase == 0 { 0 } else { broad_phase + 8 });
+                e.call(
+                    0x0055_3480,
+                    &engine_core::args![world, if broad_phase == 0 { 0 } else { broad_phase + 8 }],
+                );
                 let block = e.call(OPERATOR_NEW, &args![0x28u32]).u32();
                 let filter = if block == 0 {
                     0
                 } else {
                     e.call(FILTER_CONSTRUCT, &args![block]).u32()
                 };
-                fn_005534f0(e, world, filter);
+                e.call(0x0055_34f0, &engine_core::args![world, filter]);
                 if e.call(HAS_WATER_TEST, &args![this]).bool() {
                     let block = e.call(OPERATOR_NEW, &args![0x40u32]).u32();
                     let water = if block == 0 {
@@ -864,7 +867,7 @@ pub fn fn_00552dc0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     e.call(WORLD_SET_GRAVITY_SCALE, &args![world, water]);
                 }
                 let setting = e.call(SCENE_HAVOK_SETTING, &[]).u32();
-                fn_00553440(e, world, setting);
+                e.call(0x0055_3440, &engine_core::args![world, setting]);
                 let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
                 let listener = if block == 0 {
                     0
@@ -902,7 +905,7 @@ pub fn fn_00552dc0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     WORLD_SET_VISUAL_DEBUGGER_ENABLED,
                     &args![world, !suppressed],
                 );
-                fn_00553520(e, cinfo);
+                e.call(0x0055_3520, &engine_core::args![cinfo]);
             });
         });
     }
@@ -1889,7 +1892,7 @@ pub fn fn_00554010(e: &mut Engine, centre: Ptr) -> Ptr {
                     e.mem.set_f32(component, scaled);
                 }
             }
-            let raw = fn_00553300(e, 0xd0);
+            let raw = e.call(0x0055_3300, &engine_core::args![0xd0u32]).u32();
             let world: Ptr = if raw == 0 {
                 Ptr::NULL
             } else {
@@ -1912,7 +1915,10 @@ pub fn fn_00554010(e: &mut Engine, centre: Ptr) -> Ptr {
             } else {
                 e.call(BROAD_PHASE_CONSTRUCT, &args![block]).u32()
             };
-            fn_00553480(e, world, if broad_phase == 0 { 0 } else { broad_phase + 8 });
+            e.call(
+                0x0055_3480,
+                &engine_core::args![world, if broad_phase == 0 { 0 } else { broad_phase + 8 }],
+            );
             let water_listener = e.call(WATER_LISTENER_GET, &[]).u32();
             e.call(WORLD_SET_GRAVITY_SCALE, &args![world, water_listener]);
             let block = e.call(OPERATOR_NEW, &args![0x28u32]).u32();
@@ -1921,9 +1927,9 @@ pub fn fn_00554010(e: &mut Engine, centre: Ptr) -> Ptr {
             } else {
                 e.call(FILTER_CONSTRUCT, &args![block]).u32()
             };
-            fn_005534f0(e, world, filter);
+            e.call(0x0055_34f0, &engine_core::args![world, filter]);
             let setting = e.call(SCENE_HAVOK_SETTING, &[]).u32();
-            fn_00553440(e, world, setting);
+            e.call(0x0055_3440, &engine_core::args![world, setting]);
             let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
             let listener = if block == 0 {
                 0
@@ -1953,7 +1959,7 @@ pub fn fn_00554010(e: &mut Engine, centre: Ptr) -> Ptr {
                 &args![world, !suppressed],
             );
             e.call(WORLD_SET_VISUAL_DEBUGGER, &args![world, 0u32]);
-            fn_00553520(e, cinfo);
+            e.call(0x0055_3520, &engine_core::args![cinfo]);
             world
         })
     })
@@ -3721,7 +3727,7 @@ pub fn fn_00558430(e: &mut Engine, cell: Ptr, position: Ptr, rotation: Ptr, conf
         let frame_object: u32 = e.global(RENDER_FRAME_OBJECT);
         e.call(RENDER_FRAME_STEP, &args![frame_object]);
         e.mem.set_u32(shared_word.addr(), 0);
-        fn_00558690(e, record);
+        e.call(0x0055_8690, &engine_core::args![record]);
         let finished = e.call(TICK_COUNT, &[]).u32();
         e.mem
             .set_u32(record.addr() + 0x10, finished.wrapping_sub(started));
@@ -3846,7 +3852,7 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
         let centre = frame.byte_add(0x60);
         let position = frame.byte_add(0x6c);
         let mut passed = true;
-        fn_00557da0(e, default_config);
+        e.call(0x0055_7da0, &engine_core::args![default_config]);
         let config = if config.is_null() {
             default_config.cast()
         } else {

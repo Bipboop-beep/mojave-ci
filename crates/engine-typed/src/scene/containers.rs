@@ -38,7 +38,6 @@ const POINT_ARRAY_VTABLE: u32 = 0x0101_e114;
 const MALLOC_ALLOCATE: u32 = 0x0096_afc0;
 const NEW_ALLOCATE: u32 = 0x005e_0ba0;
 /// `NiTLargeArray::SetAtGrow` (`thiscall(index, item address)`).
-const LARGE_ARRAY_SET_AT_GROW: u32 = 0x0086_4240;
 /// The large array of words: its block (+4), its size (+0xc) and its count of non-null words
 /// (+0x10).
 const WORDS_BLOCK: u32 = 0x4;
@@ -51,7 +50,6 @@ const NODE_ALLOCATOR: u32 = 8;
 /// The node's value.
 const NODE_VALUE: u32 = 8;
 /// `BSSimpleArray`'s set-up (`thiscall(this, 0, 0)`).
-const SIMPLE_ARRAY_SET_UP: u32 = 0x0049_f990;
 /// The character proxy's lock, an empty body in this build (`thiscall(this)`).
 const PROXY_LOCK: u32 = 0x00a2_9680;
 /// `SetAt`'s function-local empty `NiPointer`, its guard word (bit 0: made) and the empty
@@ -324,8 +322,16 @@ pub fn words_add(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
         index += 1;
     }
     let size = e.mem.u32(at + WORDS_SIZE);
-    e.call(LARGE_ARRAY_SET_AT_GROW, &args![this, size, item])
-        .u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_4240,
+        crate::dispatch::operations::set_at_grow_query_array_set_at(
+            e,
+            crate::word_as(this),
+            crate::word_as(size),
+            crate::word_as(item)
+        )
+    )
 }
 
 // Typed from 00486b80
@@ -378,7 +384,11 @@ pub fn list_add_head(e: &mut Engine, this: Ptr, item: Ptr) {
 /// buffer (`0049f990`).
 pub fn point_array_new(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), POINT_ARRAY_VTABLE);
-    e.call(SIMPLE_ARRAY_SET_UP, &args![this, 0u32, 0u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0049_f990,
+        crate::forms::operations::update_offset(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 

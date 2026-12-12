@@ -12,12 +12,9 @@ use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `TESFile::GetTESForm`: the record type byte.
-const GET_TES_FORM: u32 = 0x0047_2660;
 /// `TESFile::GetTESChunk`, `NextChunk`, the chunk size and the chunk data reader.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_DATA: u32 = 0x0047_2890;
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
 /// `TESModel::LoadModelChunk`.
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
@@ -65,7 +62,12 @@ pub fn add_extra_part(e: &mut Engine, this: Ptr, part: u32) {
 /// The exe's stack cookie is not part of the body.
 pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let part = this.addr();
-    if e.call(GET_TES_FORM, &args![file]).u32() != FORM_TYPE_HEAD_PART {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != FORM_TYPE_HEAD_PART
+    {
         return false;
     }
     typed_call!(
@@ -74,7 +76,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         tesform::load_form(e, part, file.addr())
     );
     loop {
-        let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -142,7 +148,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_HNAM => {
                 let id = e.with_stack(4, |e, id| {
-                    e.call(GET_CHUNK_WORD, &args![file, id]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(id)
+                        )
+                    );
                     e.mem.u32(id.addr())
                 });
                 typed_call!(FAMILY, 0x005e_7790, add_extra_part(e, this, id));

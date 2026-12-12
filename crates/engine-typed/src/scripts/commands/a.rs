@@ -33,9 +33,7 @@ const STORE_WHOLE_NUMBER: u32 = 0x005a_4340;
 /// `TESObjectREFR::GetMapMarkerData` (Xbox PDB), `thiscall`.
 const GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 /// `MapMarkerData::GetVisible` (Xbox PDB), `thiscall`.
-const MAP_MARKER_GET_VISIBLE: u32 = 0x0043_8ed0;
 /// `MapMarkerData::GetTravelLoc` (Xbox PDB), `thiscall`.
-const MAP_MARKER_GET_TRAVEL_LOC: u32 = 0x0043_8ef0;
 /// `MapMarkerData::SetVisible` (Xbox PDB), `thiscall` (`bool`).
 const MAP_MARKER_SET_VISIBLE: u32 = 0x0044_de40;
 /// `MapMarkerData::SetTravelLoc` (Xbox PDB), `thiscall` (`bool`).
@@ -168,7 +166,11 @@ pub fn script_show_map(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut changed = false;
     if marker != 0 && e.call(GET_MAP_MARKER_DATA, &args![marker]).u32() != 0 {
         let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
-        if !e.call(MAP_MARKER_GET_VISIBLE, &args![data]).bool() {
+        if !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8ed0,
+            crate::cell_refs::operations::map_marker_data_get_visible(e, crate::word_as(data))
+        ) {
             changed = true;
         }
         let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
@@ -176,7 +178,14 @@ pub fn script_show_map(e: &mut Engine, a: ScriptArgs) -> bool {
         e.vcall(marker, 0x48, &args![0x8000_0000u32]);
         if travel != 0 {
             let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
-            if !e.call(MAP_MARKER_GET_TRAVEL_LOC, &args![data]).bool() {
+            if !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8ef0,
+                crate::cell_refs::operations::map_marker_data_get_travel_loc(
+                    e,
+                    crate::word_as(data)
+                )
+            ) {
                 changed = true;
             }
             let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();

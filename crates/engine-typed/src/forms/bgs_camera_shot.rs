@@ -63,10 +63,7 @@ const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TES_FORM_DESCRIPTOR: u32 = 0x0118_3028;
 const CAMERA_SHOT_DESCRIPTOR: u32 = 0x0118_6334;
 /// The file's form type, chunk, next chunk, chunk size, word data, sized data and swap test.
-const FILE_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 
 const CHUNK_EDID: u32 = 0x4449_4445;
@@ -95,7 +92,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
             crate::dispatch::refs::release_held(e, crate::word_as(base + member))
         );
     }
-    e.call(0x0048_9070, &args![base + MODEL]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(base + MODEL))
+    );
     typed_call!(FAMILY, 0x0048_3630, tesform::destructor(e, base));
 }
 
@@ -125,7 +126,12 @@ pub fn data_defaults(e: &mut Engine, this: Ptr) {
 ///
 /// The exe's stack cookie is not part of the body.
 pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if e.call(FILE_FORM_TYPE, &args![file]).u32() != 0x5b {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != 0x5b
+    {
         return false;
     }
     let base = this.addr();
@@ -135,7 +141,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         tesform::load_form(e, base, file.addr())
     );
     loop {
-        let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -241,7 +251,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_MNAM => {
                 let id = e.with_stack(4, |e, slot| {
-                    e.call(FILE_CHUNK_DATA, &args![file, slot]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(slot)
+                        )
+                    );
                     e.mem.u32(slot.addr())
                 });
                 typed_call!(

@@ -112,7 +112,14 @@ fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: 
         crate::dispatch::scene::character_proxy(e, crate::word_as(sphere))
     );
     e.mem.set_u32(info.wrapping_add(4), shape);
-    e.call(0x0056_e120, &args![info.wrapping_add(0x20)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_e120,
+        crate::cell_refs::operations::tesobjectrefr_invoke_offset_2(
+            e,
+            crate::word_as(info.wrapping_add(0x20))
+        )
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,

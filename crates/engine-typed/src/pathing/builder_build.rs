@@ -30,7 +30,6 @@ const FIRST_LINK_ELEMENT: u32 = 0x006a_1420;
 const LOCATION_RESOLVE: u32 = 0x006d_e250;
 const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const NODE_LOCATION: u32 = 0x0071_7e50;
-const REFERENCE_LINKED_DOOR_POSITION: u32 = 0x0056_8fa0;
 const REFERENCE_GET_POSITION_OWNER: u32 = 0x0056_8e50;
 const ARRAY_PUSH_WORD: u32 = 0x007c_b2e0;
 const VIRTUAL_NODE_SLOT: u32 = 0x006e_8f40;
@@ -150,7 +149,14 @@ fn add_door_nodes(
     position: u32,
     point: u32,
 ) {
-    let linked = e.call(REFERENCE_LINKED_DOOR_POSITION, &args![door]).u32();
+    let linked = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8fa0,
+        crate::cell_refs::operations::tes_object_refr_get_linked_door_teleport_position(
+            e,
+            crate::word_as(door)
+        )
+    );
     copy_point(e, position, linked);
     let info = word_element(e, infos, index);
     typed_call!(
@@ -379,7 +385,14 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
         location_point(e, origin, f.at(-0x2120));
         let link = e.call(FIRST_LINK_ELEMENT, &args![doors]).u32();
         let door = e.mem.u32(link);
-        let position = e.call(REFERENCE_LINKED_DOOR_POSITION, &args![door]).u32();
+        let position = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8fa0,
+            crate::cell_refs::operations::tes_object_refr_get_linked_door_teleport_position(
+                e,
+                crate::word_as(door)
+            )
+        );
         copy_point(e, f.at(-0x2114), position);
         let link = e.call(FIRST_LINK_ELEMENT, &args![doors]).u32();
         let door = e.mem.u32(link);
@@ -411,9 +424,14 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
             )
             .addr();
             let next_door = e.mem.u32(next);
-            let position = e
-                .call(REFERENCE_LINKED_DOOR_POSITION, &args![next_door])
-                .u32();
+            let position = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8fa0,
+                crate::cell_refs::operations::tes_object_refr_get_linked_door_teleport_position(
+                    e,
+                    crate::word_as(next_door)
+                )
+            );
             copy_point(e, f.at(-0x2130), position);
             let next = typed_call!(
                 FAMILY,

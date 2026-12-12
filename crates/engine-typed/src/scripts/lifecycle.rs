@@ -235,10 +235,10 @@ pub fn tesscriptfunctions_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
             ELEMENT_DESTRUCT
         ],
     );
-    e.call(0x005e_0370, &args![base + OFFSET_94, 0u32, 1u32]);
-    e.call(0x005e_0430, &args![base + FIELD_A4, 0u32, 1u32]);
-    e.call(0x005e_0490, &args![base + FIELD_B4, 0u32, 1u32]);
-    e.call(0x005e_0310, &args![base + FIELD_C4, 0u32, 1u32]);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_0370, crate::scripts::operations::tesscriptfunctions_construct_3(e, crate::word_as(base + OFFSET_94), crate::word_as(0u32), crate::word_as(1u32)); words base + OFFSET_94, 0u32, 1u32);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_0430, crate::scripts::operations::tesscriptfunctions_construct_4(e, crate::word_as(base + FIELD_A4), crate::word_as(0u32), crate::word_as(1u32)); words base + FIELD_A4, 0u32, 1u32);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_0490, crate::scripts::operations::tesscriptfunctions_construct_5(e, crate::word_as(base + FIELD_B4), crate::word_as(0u32), crate::word_as(1u32)); words base + FIELD_B4, 0u32, 1u32);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_0310, crate::scripts::operations::tesscriptfunctions_construct_2(e, crate::word_as(base + FIELD_C4), crate::word_as(0u32), crate::word_as(1u32)); words base + FIELD_C4, 0u32, 1u32);
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0096_a2d0,

@@ -141,9 +141,6 @@ const SCRIPT_RUN: u32 = 0x005a_c1e0;
 const TELEPORT_DATA: u32 = 0x0056_8e50;
 const IS_AN_OWNER: u32 = 0x0057_85e0;
 const GET_LOCK: u32 = 0x0056_9160;
-const LOCK: u32 = 0x0056_9250;
-const UNLOCK: u32 = 0x0056_92a0;
-const SET_CONNECTED_CELLS_PUBLIC: u32 = 0x0043_a210;
 const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 
 // Typed from 009137b0
@@ -892,9 +889,13 @@ pub fn unlock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
         .bool()
         && e.call(GET_LOCK, &args![door]).u32() != 0
     {
-        e.call(UNLOCK, &args![door]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_92a0,
+            crate::cell_refs::operations::tes_object_refr_un_lock(e, crate::word_as(door))
+        );
         if teleport != 0 {
-            e.call(SET_CONNECTED_CELLS_PUBLIC, &args![teleport, door, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_a210, crate::cell_refs::operations::door_teleport_data_set_connected_cells_public(e, crate::word_as(teleport), crate::word_as(door), 1u8); words teleport, door, 1u32);
         }
     }
     false
@@ -920,10 +921,14 @@ pub fn lock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
         .bool()
         && e.call(GET_LOCK, &args![door]).u32() != 0
     {
-        e.call(LOCK, &args![door]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9250,
+            crate::cell_refs::operations::tes_object_refr_lock(e, crate::word_as(door))
+        );
         let teleport = e.call(TELEPORT_DATA, &args![door]).u32();
         if teleport != 0 {
-            e.call(SET_CONNECTED_CELLS_PUBLIC, &args![teleport, door, 0u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_a210, crate::cell_refs::operations::door_teleport_data_set_connected_cells_public(e, crate::word_as(teleport), crate::word_as(door), 0u8); words teleport, door, 0u32);
         }
     }
     false

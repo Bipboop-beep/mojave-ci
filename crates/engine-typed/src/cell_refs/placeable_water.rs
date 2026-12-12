@@ -54,13 +54,11 @@ const BODY_FLAG: u32 = 1;
 const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
 const BOX_SHAPE_SIZE: u32 = 0x30;
 /// The shape's material (`thiscall(this)`) and its size.
-const MATERIAL_NEW: u32 = 0x0056_d5f0;
 const MATERIAL_SIZE: u32 = 0x10;
 const SHAPE_WRAPPER_SIZE: u32 = 0x1c;
 /// `bhkRigidBodyCinfo`: its constructor and destructor (`thiscall(this)`), its collision filter
 /// info (+0) and shape (+4), and its motion type 5.
 const CINFO_NEW: u32 = 0x00c8_f510;
-const CINFO_DROP: u32 = 0x0056_d730;
 const CINFO_FILTER_INFO: u32 = 0;
 const CINFO_SHAPE: u32 = 4;
 const MOTION_FIXED: u32 = 5;
@@ -89,7 +87,6 @@ const COLLISION_SIZE: u32 = 0x14;
 const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
 const BSX_FLAGS_SIZE: u32 = 0x10;
 const NODE_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
-const BSX_FLAGS_SET: u32 = 0x0051_9230;
 const BSX_FLAG_HAVOK: u32 = 2;
 const BSX_FLAG_ON: u32 = 1;
 /// The collision object's body set (`thiscall(collision, body)`) and the body's node and its owner
@@ -157,7 +154,12 @@ fn cinfo_for(e: &mut Engine, cinfo: u32, shape: u32) {
         havok_members::havok_allocate(e, MATERIAL_SIZE)
     );
     let material = if raw != 0 {
-        e.call(MATERIAL_NEW, &args![raw]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_d5f0,
+            crate::cell_refs::operations::tesobjectrefr_construct(e, crate::word_as(raw))
+        )
+        .addr()
     } else {
         0
     };
@@ -262,7 +264,7 @@ fn water_body(e: &mut Engine, me: u32, cinfo: u32, position: u32, rotation: u32)
         let node = slot_3d(e, me);
         e.call(NODE_ADD_EXTRA_DATA, &args![node, flags]);
     }
-    e.call(BSX_FLAGS_SET, &args![flags, BSX_FLAG_HAVOK, BSX_FLAG_ON]);
+    typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), crate::word_as(BSX_FLAG_HAVOK), crate::word_as(BSX_FLAG_ON)); words flags, BSX_FLAG_HAVOK, BSX_FLAG_ON);
     e.call(COLLISION_SET_BODY, &args![collision, body]);
     let node = slot_3d(e, me);
     typed_call!(
@@ -349,7 +351,11 @@ fn cell_box(e: &mut Engine, ebp: u32, me: u32, world: u32) {
         0x0056_d2c0,
         havok_members::world_add(e, Ptr::new(world), Ptr::new(body))
     );
-    e.call(CINFO_DROP, &args![cinfo]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_d730,
+        crate::cell_refs::operations::tesobjectrefr_invoke(e, crate::word_as(cinfo))
+    );
 }
 
 /// The body around the shape of the reference's own collision object, at the 3D root's local
@@ -415,7 +421,11 @@ fn own_shape(e: &mut Engine, ebp: u32, me: u32, world: u32) {
         0x0056_d2c0,
         havok_members::world_add(e, Ptr::new(world), Ptr::new(body))
     );
-    e.call(CINFO_DROP, &args![cinfo]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_d730,
+        crate::cell_refs::operations::tesobjectrefr_invoke(e, crate::word_as(cinfo))
+    );
 }
 
 // Typed from 0056c8f0

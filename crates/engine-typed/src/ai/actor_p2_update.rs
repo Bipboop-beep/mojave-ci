@@ -125,7 +125,6 @@ const SWIM_BREATH_TIME: u32 = 0x0064_8a10;
 const DAMAGE_RATE: u32 = 0x0064_8a50;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
 const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
-const WEAPON_TEST_0X524B40: u32 = 0x0052_4b40;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
@@ -140,7 +139,6 @@ const SOUND_HANDLE_SET_OBJECT_TO_FOLLOW: u32 = 0x00ad_8f20;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const CLAMP_MIN_4DD150: u32 = 0x004d_d150;
-const RANDOM_ANGLE: u32 = 0x004a_4240;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const CREATE_SPLASH_EFFECT: u32 = 0x0068_9210;
 const PLAY_SPLASH_EFFECTS: u32 = 0x0062_eb50;
@@ -716,18 +714,21 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
         );
         if e.call(SOUND_HANDLE_IS_PLAYING, &args![sound]).bool() {
             e.call(SOUND_HANDLE_STOP, &args![sound]);
-            if e.call(WEAPON_TEST_0X524B40, &args![weapon]).bool()
-                && typed_call!(
-                    crate::animation::FAMILY,
-                    0x0049_1040,
-                    crate::animation::anim_object::current_sequence_of_group(
-                        e,
-                        crate::word_as(animation),
-                        4u32
-                    )
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4b40,
+                crate::forms::operations::tesobjectweap_address_of_data(e, crate::word_as(weapon))
+            ) && typed_call!(
+                crate::animation::FAMILY,
+                0x0049_1040,
+                crate::animation::anim_object::current_sequence_of_group(
+                    e,
+                    crate::word_as(animation),
+                    4u32
                 )
-                .addr()
-                    != 0
+            )
+            .addr()
+                != 0
             {
                 let entry = typed_call!(
                     crate::animation::FAMILY,
@@ -1707,7 +1708,11 @@ fn splash_particles(e: &mut Engine, f: &Frame, at: [u32; 3]) {
     let at_water = [at[0], at[1], water.to_bits()];
     let matrix_words = e.with_stack(0x24, |e, matrix| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-        let angle = e.call(RANDOM_ANGLE, &[]).f32();
+        let angle = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_4240,
+            crate::cell_refs::operations::query_elapsed_time_owner(e)
+        );
         e.call(MATRIX_MAKE_ROTATION, &args![matrix.addr(), angle]);
         let mut words = [0u32; 9];
         for (word, i) in words.iter_mut().zip(0u32..) {

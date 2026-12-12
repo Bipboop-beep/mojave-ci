@@ -414,7 +414,7 @@ pub fn fn_007022c0(e: &mut Engine) {
 /// When the manager is ready: calls `0070a0b0` on it.
 pub fn fn_00702330(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        e.call(0x0070_a0b0, &args![manager]);
+        typed_call!(crate::interface::FAMILY, 0x0070_a0b0, crate::interface::operations::interfacemanager_destruct(e); words manager);
     }
 }
 
@@ -629,7 +629,14 @@ fn movie_playing(e: &mut Engine) -> bool {
 pub fn fn_00702870(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
         if !movie_playing(e) {
-            e.call(0x0071_3f00, &args![manager]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0071_3f00,
+                crate::interface::operations::interfacemanager_update_get_frame_scene_node(
+                    e,
+                    crate::word_as(manager)
+                )
+            );
         }
     }
 }
@@ -1141,7 +1148,11 @@ pub fn interface_hide_menus(e: &mut Engine) {
         }
     }
     typed_call!(super::FAMILY, 0x0070_4f50, fn_00704f50(e));
-    if e.call(0x004a_4040, &[]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4040,
+        crate::cell_refs::operations::interface_manager_read_global(e)
+    ) {
         e.call(START_MENU_CLOSE, &args![1u32]);
     }
     e.call(ENTER_RENDERED_MENU, &args![manager, 0u32]);
@@ -1700,7 +1711,7 @@ pub fn fn_00703fd0(e: &mut Engine) {
 // Typed from 00703fe0
 /// `MessageMenu::DisableMessageMenu` (Xbox PDB) with the byte.
 pub fn fn_00703fe0(e: &mut Engine, value: u8) {
-    e.call(0x007a_a6b0, &args![u32::from(value)]);
+    typed_call!(crate::interface::FAMILY, 0x007a_a6b0, crate::interface::operations::message_menu_disable_message_menu(e, crate::word_as(u32::from(value))); words u32::from(value));
 }
 
 // Typed from 00704000
@@ -2199,7 +2210,7 @@ pub fn fn_00704af0(e: &mut Engine) {
             crate::interface::barter_menu::fn_00730690(e, 1u8)
         );
     } else if visible(e, 0x435) {
-        e.call(0x0072_8a30, &args![1u32]);
+        typed_call!(crate::interface::FAMILY, 0x0072_8a30, crate::interface::operations::recipemenu_update_recipe_menu(e, 1u8); words 1u32);
     } else if visible(e, 0x3f0) {
         typed_call!(super::FAMILY, 0x0070_4bc0, fn_00704bc0(e));
     }
@@ -2250,7 +2261,6 @@ const GLOBAL_TIMER: u32 = 0x011f_6394;
 /// the menu, one word) and `DialogMenu::ServiceStart`.
 const DIALOG_MENU_CREATE: u32 = 0x0076_1a20;
 const DIALOG_SET_PAUSE: u32 = 0x0076_4200;
-const DIALOG_SERVICE_START: u32 = 0x0076_3ff0;
 /// The byte set while a dialog is open (`011d9514`).
 const IN_DIALOG_FLAG: u32 = 0x011d_9514;
 /// `HUDMainMenu::ShowSubtitle` (Xbox PDB) and `00775920`, on the HUD main menu.
@@ -2265,7 +2275,6 @@ const START_MENU_CREATE: u32 = 0x007c_b7d0;
 /// UpdateSleeping` (on the menu) and `SleepWaitMenu::Close` (Xbox PDB).
 const SLEEP_MENU_CREATE: u32 = 0x007b_fc30;
 const SLEEP_UPDATE_SLEEPING: u32 = 0x007c_0580;
-const SLEEP_MENU_CLOSE: u32 = 0x007c_01b0;
 /// `VATSMenu::Create` and `VATSMenu::Close` (Xbox PDB).
 const VATS_MENU_CREATE: u32 = 0x007e_9200;
 const VATS_MENU_CLOSE: u32 = 0x007e_bd50;
@@ -2280,7 +2289,6 @@ const PENDING_RACE_SEX: u32 = 5;
 /// The counter `0043d4d0` finds on `011c3ea4`: its `+4`.
 const MENU_COUNTER: u32 = 0x011c_3ea8;
 /// Methods of the manager the thin wrappers forward to.
-const MANAGER_LAST_MINUTE_UPDATE: u32 = 0x0071_3c70;
 const MANAGER_CALL_A: u32 = 0x0071_33f0;
 const MANAGER_CALL_B: u32 = 0x0071_7e30;
 
@@ -2717,7 +2725,11 @@ pub fn interface_close_sleep_menu(e: &mut Engine) {
         return;
     }
     if menu_cast(e, MENU_SLEEP_WAIT, SLEEP_WAIT_MENU_TYPE) != 0 {
-        e.call(SLEEP_MENU_CLOSE, &[]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007c_01b0,
+            crate::interface::operations::sleep_wait_menu_close(e)
+        );
     }
 }
 
@@ -2808,7 +2820,11 @@ pub fn fn_00705830(e: &mut Engine, first: u32, second: u32, flag: u8) {
 /// `RaceSexMenu::Create(argument)` runs now.
 pub fn interface_create_race_sex_menu(e: &mut Engine, argument: u32) {
     if typed_call!(super::FAMILY, 0x0070_5100, fn_00705100(e)) != 0 {
-        e.call(DIALOG_SERVICE_START, &[]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0076_3ff0,
+            crate::interface::operations::dialog_menu_service_start(e)
+        );
     }
     if e.mem.i32(MENU_COUNTER) > 1 && e.global::<u32>(PENDING_MENU_KIND) == 0 {
         e.set_global::<u32>(PENDING_MENU_KIND, PENDING_RACE_SEX);
@@ -2829,7 +2845,14 @@ pub fn fn_007058c0(e: &mut Engine, this: u32) -> u32 {
 /// it is ready.
 pub fn interface_last_minute_update(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        e.call(MANAGER_LAST_MINUTE_UPDATE, &args![manager]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_3c70,
+            crate::interface::operations::interfacemanager_update_get_setting_value(
+                e,
+                crate::word_as(manager)
+            )
+        );
     }
 }
 

@@ -1365,10 +1365,6 @@ const ACTOR_LINE_OF_SIGHT: u32 = 0x0088_b880;
 
 const REFERENCE_GET_DISTANCE: u32 = 0x0057_23b0;
 
-const CONVERSATION_GET_STARTER: u32 = 0x009e_e040;
-
-const CONVERSATION_GET_TARGET: u32 = 0x008d_80e0;
-
 const FLOAT_MAX: u32 = 0x0101_6970;
 
 const CONVERSATION_DISTANCE: u32 = 0x0108_b468;
@@ -2099,14 +2095,50 @@ pub fn player_character_check_for_closes_conversation(
     let mut closest: f32 = e.global(FLOAT_MAX);
     let current = e.mem.u32(player + 0x208);
     if current != 0 {
-        if e.call(CONVERSATION_GET_STARTER, &args![current]).u32() != 0 {
-            let starter = e.call(CONVERSATION_GET_STARTER, &args![current]).u32();
+        if typed_call!(
+            super::FAMILY,
+            0x009e_e040,
+            super::operations::dialogue_package_get_actor_started_conversation(
+                e,
+                crate::word_as(current)
+            )
+        )
+        .addr()
+            != 0
+        {
+            let starter = typed_call!(
+                super::FAMILY,
+                0x009e_e040,
+                super::operations::dialogue_package_get_actor_started_conversation(
+                    e,
+                    crate::word_as(current)
+                )
+            )
+            .addr();
             closest = e
                 .call(REFERENCE_GET_DISTANCE, &args![starter, player, 0u32, 0u32])
                 .f32();
         }
-        if e.call(CONVERSATION_GET_TARGET, &args![current]).u32() != 0 {
-            let target = e.call(CONVERSATION_GET_TARGET, &args![current]).u32();
+        if typed_call!(
+            super::FAMILY,
+            0x008d_80e0,
+            super::operations::dialogue_package_get_target_of_conversation(
+                e,
+                crate::word_as(current)
+            )
+        )
+        .addr()
+            != 0
+        {
+            let target = typed_call!(
+                super::FAMILY,
+                0x008d_80e0,
+                super::operations::dialogue_package_get_target_of_conversation(
+                    e,
+                    crate::word_as(current)
+                )
+            )
+            .addr();
             let target_distance = e
                 .call(REFERENCE_GET_DISTANCE, &args![target, player, 0u32, 0u32])
                 .f32();
@@ -2620,17 +2652,7 @@ const NODE_GET_POSITION: u32 = 0x0062_bfb0;
 
 const ROTATE_VECTOR: u32 = 0x0052_4c40;
 
-const VECTOR_NOT_EQUAL: u32 = 0x0043_9090;
-
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
-
-const COSINE: u32 = 0x004e_4470;
-
-const SINE: u32 = 0x004e_44b0;
-
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
-
-const VECTOR_HEADING: u32 = 0x004b_13c0;
 
 const ARC_TANGENT: u32 = 0x004b_1460;
 
@@ -2886,10 +2908,15 @@ fn aim_offsets_in_frame(
                 )
                 .u32();
             copy_words(e, difference, vec_v, 3);
-        } else if e
-            .call(VECTOR_NOT_EQUAL, &args![this.addr() + 0xd30, ZERO_VECTOR])
-            .bool()
-        {
+        } else if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9090,
+            crate::cell_refs::operations::multi_bound_marker_data_differs(
+                e,
+                crate::word_as(this.addr() + 0xd30),
+                crate::word_as(ZERO_VECTOR)
+            )
+        ) {
             let root = typed_call!(
                 super::FAMILY,
                 0x0095_0bb0,
@@ -3064,7 +3091,7 @@ fn aim_offsets_in_frame(
             }
             let upper = setting_float(e, VATS_JITTER_UPPER_SETTING);
             let lower = setting_float(e, VATS_JITTER_LOWER_SETTING);
-            let random = e.call(RANDOM_FLOAT, &args![lower, upper]).f64();
+            let random = typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, crate::word_as(lower), crate::word_as(upper)); registers lower, upper).f64();
             let radius = to_float(random * f64::from(radius));
             let length = typed_call!(
                 crate::pathing::FAMILY,
@@ -3080,10 +3107,14 @@ fn aim_offsets_in_frame(
                 crate::pathing::point::root_of(e, crate::word_as(squares))
             );
             let tau: f32 = e.global(TWO_PI_FLOAT);
-            let angle = e.call(RANDOM_FLOAT, &args![0.0f32, tau]).f32();
-            let cosine = e.call(COSINE, &args![angle]).f64();
+            let angle = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6b70,
+                crate::forms::operations::random_float(e, 0.0f32, crate::word_as(tau))
+            );
+            let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(angle)); registers angle).f64();
             jitter_heading = to_float(cosine * (f64::from(radius) / f64::from(hypotenuse)));
-            let sine = e.call(SINE, &args![angle]).f64();
+            let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle)); registers angle).f64();
             jitter_pitch = to_float(sine * (f64::from(radius) / f64::from(hypotenuse)));
         }
     } else {
@@ -3098,8 +3129,15 @@ fn aim_offsets_in_frame(
                 .u32();
             copy_words(e, difference, vec_v, 3);
         } else if aim_node != 0
-            && e.call(VECTOR_NOT_EQUAL, &args![this.addr() + 0xd30, ZERO_VECTOR])
-                .bool()
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9090,
+                crate::cell_refs::operations::multi_bound_marker_data_differs(
+                    e,
+                    crate::word_as(this.addr() + 0xd30),
+                    crate::word_as(ZERO_VECTOR)
+                )
+            )
         {
             let difference = e
                 .call(
@@ -3113,7 +3151,15 @@ fn aim_offsets_in_frame(
     let minimum: f64 = e.global(FLOAT_MIN_DOUBLE);
     let use_angles = actor != 0
         || (f64::from(default_pitch) != minimum && f64::from(default_heading) != minimum);
-    if !e.call(VECTOR_NOT_EQUAL, &args![vec_v, ZERO_VECTOR]).bool() {
+    if !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9090,
+        crate::cell_refs::operations::multi_bound_marker_data_differs(
+            e,
+            crate::word_as(vec_v),
+            crate::word_as(ZERO_VECTOR)
+        )
+    ) {
         return;
     }
     copy_words(e, vec_v, vec_d, 3);
@@ -3186,7 +3232,11 @@ fn aim_offsets_in_frame(
                 find_clear_shot(e, f, actor, vats_action);
             }
             if use_angles {
-                heading_raw = e.call(VECTOR_HEADING, &args![vec_d]).f32();
+                heading_raw = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_13c0,
+                    crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(vec_d))
+                );
                 let reference = aim_pitch(e, actor, vec_v);
                 pitch_raw = to_float(-reference);
             } else {
@@ -3198,7 +3248,11 @@ fn aim_offsets_in_frame(
             }
         } else {
             if use_angles {
-                heading_raw = e.call(VECTOR_HEADING, &args![vec_d]).f32();
+                heading_raw = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_13c0,
+                    crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(vec_d))
+                );
             } else {
                 let ratio = to_float(f64::from(e.mem.f32(vec_d)) / f64::from(direction_y));
                 heading_raw = e.call(ARC_TANGENT, &args![ratio]).f32();
@@ -3276,7 +3330,7 @@ fn aim_offsets_in_frame(
                 MATRIX_READ_COLUMN,
                 &args![WOBBLE_RESULT_MATRIX, 1u32, column],
             );
-            let angle = e.call(VECTOR_HEADING, &args![column]).f64();
+            let angle = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(column)); registers column).f64();
             heading_delta = to_float(angle + f64::from(heading_delta));
             let z = e.mem.f32(f.at(0xffff_ff00));
             let arc = e.call(ARC_SINE, &args![z]).f64();

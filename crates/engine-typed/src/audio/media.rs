@@ -717,11 +717,30 @@ pub fn fn_008304f0(e: &mut Engine) {
 // Typed from 00831e20
 pub fn fn_00831e20(e: &mut Engine, this: Ptr, stream: Ptr, media_type: Ptr, result: Ptr) -> Ptr {
     let this_addr = this.addr();
-    e.call(0x009f_ddf0, &args![this, 0u32, 0u32, stream, result]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_ddf0,
+        crate::dispatch::operations::c_async_reader_construct(
+            e,
+            crate::word_as(this),
+            engine_core::Ptr::new(0),
+            engine_core::Ptr::new(0),
+            crate::word_as(stream),
+            crate::word_as(result)
+        )
+    );
     e.mem.set_u32(this_addr, 0x0107_cdac);
     e.mem.set_u32(this_addr + 0xc, 0x0107_cd6c);
     e.mem.set_u32(this_addr + 0x10, 0x0107_cd54);
-    e.call(0x009f_9d30, &args![this_addr + 0x1a0, media_type]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9d30,
+        crate::dispatch::operations::query_2(
+            e,
+            crate::word_as(this_addr + 0x1a0),
+            crate::word_as(media_type)
+        )
+    );
     this
 }
 
@@ -1287,7 +1306,11 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
     } else {
         e.mem.set_u32(ebp - frame::RESULT, 0);
         let media_type = ebp - frame::MEDIA_TYPE;
-        e.call(0x009f_9c70, &args![media_type]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_9c70,
+            crate::dispatch::operations::construct_2(e, crate::word_as(media_type))
+        );
         copy_guid(e, media_type, 0x0107_cae8);
         if typed_call!(
             crate::forms::FAMILY,
@@ -1378,7 +1401,11 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
                 }
             }
         }
-        e.call(0x009f_9c60, &args![media_type]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_9c60,
+            crate::dispatch::operations::destruct_3(e, crate::word_as(media_type))
+        );
     }
 
     let sub_duration = position_ms(e, ebp, 0x1c);

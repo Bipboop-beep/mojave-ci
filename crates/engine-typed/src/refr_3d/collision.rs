@@ -12,7 +12,11 @@ use super::{
 
 // Typed from 0056ea40
 pub fn fn_0056ea40(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0056_e8d0, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_e8d0,
+        crate::cell_refs::operations::tesobjectrefr_initialize(e, crate::word_as(this))
+    );
     this
 }
 
@@ -31,7 +35,11 @@ pub fn bhk_sphere_shape_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fl
 
 // Typed from 0056ea90
 pub fn fn_0056ea90(e: &mut Engine, this: Ptr) {
-    e.call(0x0056_d730, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_d730,
+        crate::cell_refs::operations::tesobjectrefr_invoke(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0056eab0
@@ -189,7 +197,7 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
         } else {
             0
         };
-        e.call(0x0051_9230, &args![flags, 2u32, 1u32]);
+        typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), 2u32, 1u8); words flags, 2u32, 1u32);
         let node = node_of(e, me);
         e.call(NODE_ADD_EXTRA_DATA, &args![node, flags]);
         // the body
@@ -256,7 +264,11 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
             0
         };
         e.call(0x00c6_b980, &args![collision_object, body]);
-        e.call(0x0056_d730, &args![cinfo]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_d730,
+            crate::cell_refs::operations::tesobjectrefr_invoke(e, crate::word_as(cinfo))
+        );
     });
 }
 
@@ -452,7 +464,7 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         } else {
             0
         };
-        e.call(0x0051_9230, &args![flags, 2u32, 1u32]);
+        typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), 2u32, 1u8); words flags, 2u32, 1u32);
         let node = node_of(e, me);
         e.call(NODE_ADD_EXTRA_DATA, &args![node, flags]);
         e.call(0x00c6_b980, &args![collision_object, body]);
@@ -476,13 +488,21 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
                 crate::word_as(body)
             )
         );
-        e.call(0x0056_d730, &args![cinfo]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_d730,
+            crate::cell_refs::operations::tesobjectrefr_invoke(e, crate::word_as(cinfo))
+        );
     });
 }
 
 // Typed from 0056f690
 pub fn fn_0056f690(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0056_d610, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_d610,
+        crate::cell_refs::operations::tesobjectrefr_construct_2(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), 0x0103_0dc0);
     this
 }

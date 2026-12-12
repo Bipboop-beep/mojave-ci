@@ -105,7 +105,6 @@ const NI_POINT3_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_COLOR_A_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 /// `NiColorA(r, g, b, a)`.
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
-const NI_ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
 const NI_MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 const BS_SHADER_NO_LIGHTING_CONSTRUCT: u32 = 0x00b6_fc90;
@@ -114,7 +113,6 @@ const NI_AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NI_AV_OBJECT_REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const NI_AV_OBJECT_SET_NAME: u32 = 0x00a5_b950;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
-const NI_FIXED_STRING_DESTROY: u32 = 0x0043_81b0;
 const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
 const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const MAKE_TRI_POINT: u32 = 0x004b_29b0;
@@ -130,7 +128,6 @@ const NI_T_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// `BSSimpleArray` helpers: the point array constructor body, the destructor body shared by all
 /// instances, the reallocation, the element construction/destruction of `BSSimpleArray<NiColorA>`
 /// and the point array's destructor.
-const POINT_ARRAY_CONSTRUCT_BODY: u32 = 0x0049_f990;
 const SIMPLE_ARRAY_REALLOCATE: u32 = 0x009f_6540;
 /// The vtables of the classes built here.
 const VTABLE_NAV_MESH_NODE_MAP: u32 = 0x0106_b52c;
@@ -497,7 +494,15 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
         let alpha_property = if memory == 0 {
             0
         } else {
-            e.call(NI_ALPHA_PROPERTY_CONSTRUCT, &args![memory]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_91c0,
+                crate::cell_refs::operations::ni_alpha_property_construct(
+                    e,
+                    crate::word_as(memory)
+                )
+            )
+            .addr()
         };
         pointer_assign(e, this + 0x1e8, alpha_property);
         let alpha_property = deref(e, this + 0x1e8);
@@ -1156,7 +1161,16 @@ pub fn byte_array_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 // Typed from 006a65e0
 pub fn point_array_new(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_POINT_ARRAY);
-    e.call(POINT_ARRAY_CONSTRUCT_BODY, &args![this, count, count]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0049_f990,
+        crate::forms::operations::update_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(count),
+            crate::word_as(count)
+        )
+    );
     this
 }
 
@@ -2467,7 +2481,11 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
     );
     let target = deref(e, frame + F_TRI_SHAPE);
     e.call(NI_AV_OBJECT_SET_NAME, &args![target, frame + F_NAME]);
-    e.call(NI_FIXED_STRING_DESTROY, &args![frame + F_NAME]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_81b0,
+        crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(frame + F_NAME))
+    );
     set_up_shader_property(e, frame + F_SHADER_A, true);
     let material = deref(e, this + TRIANGLE_MATERIALS);
     attach_property(e, frame + F_TRI_SHAPE, material);
@@ -2527,7 +2545,15 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
         let alpha_property = if memory == 0 {
             0
         } else {
-            e.call(NI_ALPHA_PROPERTY_CONSTRUCT, &args![memory]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_91c0,
+                crate::cell_refs::operations::ni_alpha_property_construct(
+                    e,
+                    crate::word_as(memory)
+                )
+            )
+            .addr()
         };
         pointer_construct(e, frame + F_SPHERE_ALPHA, alpha_property);
         let alpha_property = deref(e, frame + F_SPHERE_ALPHA);

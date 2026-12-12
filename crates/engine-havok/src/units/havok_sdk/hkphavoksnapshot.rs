@@ -345,7 +345,12 @@ pub fn hkp_havok_snapshot_save(
         e.mem.set_u32(slot, source);
         e.call(PHYSICS_DATA_CONSTRUCT, &args![data]);
         e.call(PHYSICS_DATA_POPULATE, &args![data, source, extra]);
-        let status = fn_00cc0d30(e, Ptr::new(slot), data, tag, flag, last);
+        let status: Ptr = e
+            .call(
+                0x00cc_0d30,
+                &engine_core::args![Ptr::<()>::new(slot), data, tag, flag, last],
+            )
+            .ptr();
         let status = e.mem.u8(status.addr());
         e.call(PHYSICS_DATA_DESTRUCT, &args![data]);
         e.mem.set_u8(out.addr(), status);

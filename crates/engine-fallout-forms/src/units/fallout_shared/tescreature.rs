@@ -794,7 +794,7 @@ pub fn fn_005f7900(e: &mut Engine, this: Ptr) {
     ] {
         e.mem.set_u32(base + offset, vtable);
     }
-    fn_005f7b80(e, this);
+    e.call(0x005f_7b80, &engine_core::args![this]);
     e.call(0x0048_9ae0, &args![base + 0x114]);
     e.call(0x0047_fdf0, &args![base + 0x10c]);
     fn_005f77b0(e, this);
@@ -1336,7 +1336,7 @@ pub fn tes_creature_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             // CSCR
             0x5243_5343 => {
                 let value = read_word(e, file);
-                fn_005f9140(e, this, value);
+                e.call(0x005f_9140, &engine_core::args![this, value]);
             }
             // ACBS
             0x5342_4341 => {
@@ -1397,7 +1397,7 @@ fn copy_sounds(e: &mut Engine, creature: Ptr, template: Ptr) {
         e.call(0x005f_0640, &args![sounds, from]);
     } else {
         let other = e.call(0x005f_9100, &engine_core::args![template]).u32();
-        fn_005f9140(e, creature, other);
+        e.call(0x005f_9140, &engine_core::args![creature, other]);
     }
 }
 

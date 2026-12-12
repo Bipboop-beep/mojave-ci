@@ -549,7 +549,7 @@ pub fn hk_aabb_tree_aabb_uint_scalar_deleting_destructor(
 ) -> Ptr {
     let me = this.addr();
     e.mem.set_u32(me, WIDE_TREE_VTABLE);
-    hk_aabb_tree_aabb_uint_clear(e, this);
+    e.call(0x00d9_be30, &engine_core::args![this]);
     hk_aabb_tree_aabb_uint_node_manager_destruct(e, Ptr::new(me + 0x1c));
     if flags & 1 != 0 {
         let alloc = allocator(e);
@@ -568,7 +568,7 @@ pub fn hk_aabb_tree_aabb16_scalar_deleting_destructor(
 ) -> Ptr {
     let me = this.addr();
     e.mem.set_u32(me, NARROW_TREE_VTABLE);
-    fn_00d9bed0(e, this);
+    e.call(0x00d9_bed0, &engine_core::args![this]);
     fn_00d9c090(e, Ptr::new(me + 0x1c));
     if flags & 1 != 0 {
         let alloc = allocator(e);
@@ -1127,19 +1127,19 @@ pub fn fn_00d9bb50(e: &mut Engine, this: Ptr, index: u32, parent_out: Ptr) -> u3
 /// word `0x7fff`, root pointer 0) and frees the leaf. Counts one leaf less (`this + 0x18`).
 pub fn fn_00d9c7d0(e: &mut Engine, this: Ptr, index: u32) {
     let me = this.addr();
-    let manager = Ptr::new(me + 0x1c);
+    let manager: Ptr = Ptr::new(me + 0x1c);
     let root = e.mem.u32(me + 0x10);
     if e.mem.u16(root + 0x10) & LEAF_NARROW == 0 {
         let joint = e.with_stack(4, |e, slot| {
             fn_00d9bb50(e, this, index, slot);
             e.mem.u16(slot.addr())
         });
-        fn_00d9c2d0(e, manager, joint);
-        fn_00d9c2d0(e, manager, index as u16);
+        e.call(0x00d9_c2d0, &engine_core::args![manager, joint]);
+        e.call(0x00d9_c2d0, &engine_core::args![manager, index as u16]);
     } else {
         e.mem.set_u16(me + 0x14, NONE_NARROW);
         e.mem.set_u32(me + 0x10, 0);
-        fn_00d9c2d0(e, manager, index as u16);
+        e.call(0x00d9_c2d0, &engine_core::args![manager, index as u16]);
     }
     let count = e.mem.u32(me + 0x18);
     e.mem.set_u32(me + 0x18, count.wrapping_sub(1));

@@ -174,7 +174,7 @@ pub fn fn_0061cb60(e: &mut Engine, this: Ptr, first: u32) {
                 &engine_core::args![Ptr::<()>::new(previous), copy],
             );
         } else {
-            fn_0061cc60(e, this, copy);
+            e.call(0x0061_cc60, &engine_core::args![this, copy]);
         }
         previous = copy;
         source = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, source));
@@ -302,7 +302,7 @@ pub fn tes_topic_info_get_response_list(e: &mut Engine, this: Ptr, list: Ptr) ->
     }
     if list.is_null() {
         e.mem.set_u32(SHARED_RESPONSES_INFO, this.addr());
-        fn_0061d230(e, this);
+        e.call(0x0061_d230, &engine_core::args![this]);
     }
     let file = e.call(GET_FILE, &args![this, ANY_FILE]).u32();
     if file == 0 || e.mem.u32(this.addr() + INFO_FILE_OFFSET) == 0 {
@@ -332,7 +332,7 @@ pub fn tes_topic_info_get_response_list(e: &mut Engine, this: Ptr, list: Ptr) ->
                 };
                 e.call(RESPONSE_LOAD, &args![response, file]);
                 e.call(RESPONSE_INIT_ITEM, &args![response, this]);
-                fn_0061cc60(e, target, response);
+                e.call(0x0061_cc60, &engine_core::args![target, response]);
             }
             CHUNK_NAM1 if response != 0 => {
                 let size = e.call(CHUNK_SIZE, &args![file]).u32();
@@ -854,7 +854,7 @@ pub fn fn_0061ccd0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     e.call(CONDITIONS_CONSTRUCT, &args![base + 0x18]);
     e.call(STRING_CONSTRUCT, &args![base + 0x28]);
     e.call(LIST_CONSTRUCT, &args![base + 0x30]);
-    fn_0061cf40(e, this);
+    e.call(0x0061_cf40, &engine_core::args![this]);
     e.mem.set_u8(base + 0x23, kind as u8);
     if kind == 1 {
         let block = e.call(OPERATOR_NEW, &args![CONVERSATION_SIZE]).u32();
@@ -978,7 +978,7 @@ pub fn tes_topic_info_clear_data(e: &mut Engine, this: Ptr) {
         }
         let conditions = e.call(AT_0X18, &args![this]).u32();
         e.call(CONDITIONS_CLEAR, &args![conditions]);
-        fn_0061d230(e, this);
+        e.call(0x0061_d230, &engine_core::args![this]);
         fn_0061d250(e, this);
         e.with_stack(STACK_SCRIPT_SIZE, |e, script| {
             e.call(SCRIPT_CONSTRUCT, &args![script]);
@@ -2051,7 +2051,7 @@ pub fn fn_0061e330(e: &mut Engine, this: Ptr, form: u32) {
             slot.addr(),
         );
     });
-    fn_0061d230(e, this);
+    e.call(0x0061_d230, &engine_core::args![this]);
     let list = tes_topic_info_get_response_list(e, Ptr::new(source), Ptr::NULL).addr();
     let mut response = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
     while response != 0 {
@@ -2063,7 +2063,7 @@ pub fn fn_0061e330(e: &mut Engine, this: Ptr, form: u32) {
         };
         e.call(RESPONSE_COPY, &args![copy, response]);
         let list = tes_topic_info_get_response_list(e, this, Ptr::NULL).addr();
-        fn_0061cc60(e, Ptr::new(list), copy);
+        e.call(0x0061_cc60, &engine_core::args![Ptr::<()>::new(list), copy]);
         response = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, response));
     }
     let holder = e.call(INFO_TEXT_HOLDER, &args![source]).u32();

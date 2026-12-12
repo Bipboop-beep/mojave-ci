@@ -23,9 +23,7 @@ const FIRST_UPDATE: u32 = 0x5d;
 
 /// `0082bbe0` (named `ValueModifierEffect::CopyData` in the engine map): the base body the
 /// wrapper forwards to; thiscall, `this` plus one stack word (`RET 4`).
-const VALUE_MODIFIER_COPY_DATA: u32 = 0x0082_bbe0;
 /// `004b5a80` (cdecl, one word).
-const OBJECT_REFERENCE: u32 = 0x004b_5a80;
 /// The player (`PlayerCharacter *`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// The save/load singleton (pointer global).
@@ -51,8 +49,6 @@ const SLOT_COPY_DATA: u32 = 0x44;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
-const SAVE_LOAD_READ: u32 = 0x0085_79e0;
 /// `__RTDynamicCast` (CRT), cdecl, and the type descriptors of `TESForm` and `TESObjectREFR`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -113,7 +109,15 @@ fn set_field(e: &mut Engine, this: Ptr, at: u32, value: u32) {
 /// `TelekinesisEffect::CopyData` (Xbox PDB): forwards `this` and the `ActiveEffect` pointer to
 /// the base body `0082bbe0` (`ValueModifierEffect::CopyData`). Returns nothing.
 pub fn tk_copy_data(e: &mut Engine, this: Ptr, target: Ptr) {
-    e.call(VALUE_MODIFIER_COPY_DATA, &args![this, target]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_bbe0,
+        crate::magic::operations::value_modifier_effect_copy_data(
+            e,
+            crate::word_as(this),
+            crate::word_as(target)
+        )
+    );
 }
 
 // Typed from 0082aee0
@@ -138,7 +142,11 @@ pub fn tk_object_word_18(e: &mut Engine, this: Ptr) -> u32 {
 /// `004b5a80` and returns what that returns.
 pub fn tk_object_word_18_passed(e: &mut Engine, this: Ptr) -> u32 {
     let object = typed_call!(FAMILY, 0x0082_aee0, tk_object_word_18(e, this));
-    e.call(OBJECT_REFERENCE, &args![object]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, crate::word_as(object))
+    )
 }
 
 // Typed from 0082a460
@@ -805,7 +813,11 @@ pub fn tk_let_go(e: &mut Engine, this: Ptr) {
     if object == 0 {
         return;
     }
-    let reference = e.call(OBJECT_REFERENCE, &args![object]).u32();
+    let reference = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, crate::word_as(object))
+    );
     if e.mem.u8(this.addr() + THROW) == 0 {
         e.call(0x0056_15d0, &args![reference, 0x011f_426cu32]);
         return;
@@ -948,14 +960,26 @@ pub fn tk_save_game(e: &mut Engine, this: Ptr, word: u32) {
     ) >= 0x40
     {
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        e.call(
-            SAVE_LOAD_WRITE,
-            &args![game, this.addr() + HOLD_DISTANCE, 4u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(game),
+                crate::word_as(this.addr() + HOLD_DISTANCE),
+                4u32
+            )
         );
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        e.call(
-            SAVE_LOAD_WRITE,
-            &args![game, this.addr() + MOVE_VELOCITY, 4u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(game),
+                crate::word_as(this.addr() + MOVE_VELOCITY),
+                4u32
+            )
         );
     }
 }
@@ -985,14 +1009,26 @@ pub fn tk_load_game(e: &mut Engine, this: Ptr, word: u32) {
     ) >= 0x40
     {
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        e.call(
-            SAVE_LOAD_READ,
-            &args![game, this.addr() + HOLD_DISTANCE, 4u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(game),
+                crate::word_as(this.addr() + HOLD_DISTANCE),
+                4u32
+            )
         );
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        e.call(
-            SAVE_LOAD_READ,
-            &args![game, this.addr() + MOVE_VELOCITY, 4u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(game),
+                crate::word_as(this.addr() + MOVE_VELOCITY),
+                4u32
+            )
         );
     }
 }

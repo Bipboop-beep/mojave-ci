@@ -15,7 +15,6 @@ const DECLARATION_CREATE: u32 = 0x00e7_6700;
 const SHADER_CONSTRUCT: u32 = 0x00ba_53f0;
 /// `BSShaderTextureSet`'s constructor (`0051d0d0`), the base `LinkObject` (`00a950c0`) and the base
 /// `RegisterStreamables` (`00a99e40`).
-const TEXTURE_SET_CONSTRUCTOR: u32 = 0x0051_d0d0;
 const BASE_LINK_OBJECT: u32 = 0x00a9_50c0;
 const REGISTER_STREAMABLES: u32 = 0x00a9_9e40;
 
@@ -32,7 +31,15 @@ pub fn texture_set_create_object(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(TEXTURE_SET_CONSTRUCTOR, &args![block]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_d0d0,
+        crate::forms::operations::bs_shader_texture_set_bs_shader_texture_set(
+            e,
+            crate::word_as(block)
+        )
+    )
+    .addr()
 }
 
 // Typed from 00ba8a70

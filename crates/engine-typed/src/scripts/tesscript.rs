@@ -151,9 +151,7 @@ const SAVE_SIZE_LOG_OBJECT: u32 = 0x011d_e4e8;
 const FLAG_BYTE_ADDRESS: u32 = 0x0040_8d60;
 /// `TESSaveLoadGame` methods on the global (`this` first).
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-const STREAM_WRITE: u32 = 0x0085_79b0;
 const STREAM_SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const STREAM_READ: u32 = 0x0085_79e0;
 const STREAM_LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The critical section that guards the pending reference lists and its enter/leave.
 const SCRIPT_REF_LIST_CRITICAL_SECTION: u32 = 0x011c_acf8;
@@ -247,12 +245,30 @@ fn stream_position(e: &mut Engine) -> u32 {
 
 fn stream_write(e: &mut Engine, data: u32, size: u32) {
     let save_load = save_load_game(e);
-    e.call(STREAM_WRITE, &args![save_load, data, size]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(data),
+            crate::word_as(size)
+        )
+    );
 }
 
 fn stream_read(e: &mut Engine, data: u32, size: u32) {
     let save_load = save_load_game(e);
-    e.call(STREAM_READ, &args![save_load, data, size]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79e0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(data),
+            crate::word_as(size)
+        )
+    );
 }
 
 /// Whether the "log the save sizes" byte is set.
@@ -1354,7 +1370,6 @@ const FADE_ENABLED_BYTE: u32 = 0x011a_d7b4;
 /// `0.0` as a double.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// `TESObjectREFR::TESObjectREFR(block)`.
-const REFERENCE_CONSTRUCT: u32 = 0x0055_a2f0;
 
 /// Runs `body` with the pending-reference critical section held
 /// (`004538a0(cs, 0)` ... `004538c0(cs)`).
@@ -1632,7 +1647,14 @@ pub fn script_load_pending_references(e: &mut Engine, buffer: Ptr) {
             for _ in 0..count {
                 let block = new_block(e, 0x68);
                 if block != 0 {
-                    e.call(REFERENCE_CONSTRUCT, &args![block]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0055_a2f0,
+                        crate::cell_refs::operations::tes_object_refr_tes_object_refr(
+                            e,
+                            crate::word_as(block)
+                        )
+                    );
                 }
                 let id = typed_call!(
                     crate::save::FAMILY,
@@ -2427,10 +2449,7 @@ pub fn fn_005ab930(e: &mut Engine, source: u32, destination: u32, _unused_0: u32
 /// chunk's type (`004726b0`, zero at the end), the advance to the next chunk (`004726f0`), the
 /// chunk size (`00401660`), `GetChunkData(&value)` (`004727f0`), `GetChunkData(buffer, size)`
 /// (`00472890`), the big-endian flag (`00401680`) and the file name (`00891170`).
-const FILE_RECORD_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_GET_CHUNK_VALUE: u32 = 0x0047_27f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// Chunk types of a script record, as little-endian words of their four letters.
 const CHUNK_RNAM: u32 = 0x4d41_4e52;
@@ -2448,7 +2467,12 @@ const FORM_TYPE_SCRIPT: u32 = 0x11;
 // Typed from 005ab9f0
 pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
     let mut current_variable = 0u32;
-    if e.call(FILE_RECORD_TYPE, &args![file]).u32() != FORM_TYPE_SCRIPT {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != FORM_TYPE_SCRIPT
+    {
         return false;
     }
     typed_call!(
@@ -2457,7 +2481,11 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
         crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
     );
     loop {
-        let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -2582,7 +2610,15 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
                     0
                 };
                 let value = e.with_stack(4, |e, slot| {
-                    e.call(FILE_GET_CHUNK_VALUE, &args![file, slot]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(slot)
+                        )
+                    );
                     e.mem.u32(slot.addr())
                 });
                 if chunk == CHUNK_SCRO {
@@ -2602,7 +2638,15 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
             }
             CHUNK_RNAM => {
                 e.with_stack(4, |e, slot| {
-                    e.call(FILE_GET_CHUNK_VALUE, &args![file, slot]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
             }
             _ => {}

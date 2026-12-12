@@ -87,8 +87,6 @@ const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const HASH_SLOT: u32 = 0x0099_6840;
 const REALLOC: u32 = 0x009f_6540;
 const TABLE_DTOR: u32 = 0x0048_3710;
-const DOORS_CTOR: u32 = 0x005e_04c0;
-const DOORS_DTOR: u32 = 0x005e_04f0;
 const MAP_DATA: u32 = 0x0058_6400;
 const CURRENT_THREAD: u32 = 0x0040_fc90;
 const LOCATION_POINT: u32 = 0x005c_3420;
@@ -99,7 +97,6 @@ const TELEPORT_DATA: u32 = 0x0056_8e50;
 const TELEPORT_WORLDSPACE: u32 = 0x0043_a320;
 const LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const WORD_AT_20: u32 = 0x007a_f430;
-const MINIMAL_USE: u32 = 0x0051_8000;
 const NODE_HAS_POSITION: u32 = 0x0059_bb30;
 const LINK_POSITION: u32 = 0x0071_7e50;
 const NEIGHBOURS_PUSH: u32 = 0x007c_b2e0;
@@ -585,9 +582,13 @@ pub fn teleport_door_search_new(e: &mut Engine, this: Ptr) -> Ptr {
         0x006d_cbb0,
         super::location::new(e, search.at(TeleportDoorSearch::start_location))
     );
-    e.call(
-        DOORS_CTOR,
-        &args![this.addr() + TeleportDoorSearch::doors.off],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_04c0,
+        crate::scripts::operations::tesscriptfunctions_construct_6(
+            e,
+            crate::word_as(this.addr() + TeleportDoorSearch::doors.off)
+        )
     );
     this
 }
@@ -599,9 +600,13 @@ pub fn teleport_door_search_new(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn teleport_door_search_dtor(e: &mut Engine, this: Ptr) {
     let search = this.cast::<TeleportDoorSearch>();
     e.set(search, TeleportDoorSearch::vtable, SEARCH_VTABLE);
-    e.call(
-        DOORS_DTOR,
-        &args![this.addr() + TeleportDoorSearch::doors.off],
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_04f0,
+        crate::scripts::operations::bs_simple_array_destruct(
+            e,
+            crate::word_as(this.addr() + TeleportDoorSearch::doors.off)
+        )
     );
     typed_call!(
         crate::forms::FAMILY,
@@ -979,8 +984,11 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
                 }
             }
             let base = e.call(WORD_AT_20, &args![door]).u32();
-            if e.call(MINIMAL_USE, &args![base]).bool()
-                && e.get(search, TeleportDoorSearch::lock_mode) != 3
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0051_8000,
+                crate::forms::operations::tes_object_door_is_minimal_use(e, crate::word_as(base))
+            ) && e.get(search, TeleportDoorSearch::lock_mode) != 3
             {
                 penalty = float_global(e, DOOR_PENALTY);
             }

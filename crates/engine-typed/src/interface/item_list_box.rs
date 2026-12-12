@@ -113,11 +113,9 @@ const CAST_HEALTH_FORM: u32 = 0x0118_6c3c;
 const REMOVE_ALL_SLOT: u32 = 0x1c;
 const HEALTH_SLOT: u32 = 0x10;
 /// The sorts' callees: `ItemChange::GetFullName` (thiscall) and the names' compare (cdecl).
-const ITEM_FULL_NAME: u32 = 0x004b_e2d0;
 /// The word setting's vtable and the collection the interface settings are added to (`004de490`,
 /// its add the vtable's `+4`).
 const SETTING_VTABLE: u32 = 0x0102_2738;
-const SETTING_COLLECTION: u32 = 0x004d_e490;
 const COLLECTION_ADD_SLOT: u32 = 4;
 /// The `BSSimpleArray<Tile *>` vtable (RTTI).
 const TILE_ARRAY_VTABLE: u32 = 0x0106_f798;
@@ -667,7 +665,12 @@ pub fn fn_00719c00(e: &mut Engine, this: Ptr, name: u32, value: u32) -> Ptr {
     e.mem.set_u32(at.wrapping_add(8), name);
     e.mem.set_u32(at.wrapping_add(4), value);
     e.mem.set_u32(at, SETTING_VTABLE);
-    let collection = e.call(SETTING_COLLECTION, &[]).u32();
+    let collection = typed_call!(
+        crate::forms::FAMILY,
+        0x004d_e490,
+        crate::forms::operations::ini_pref_setting_collection_read_global(e)
+    )
+    .addr();
     e.vcall(collection, COLLECTION_ADD_SLOT, &args![this]);
     this
 }
@@ -864,8 +867,16 @@ pub fn fn_00719ef0(
 /// A sort's comparison (cdecl, two items): the names' compare (`00469880`) of the two items' full
 /// names (`ItemChange::GetFullName`, the second item's asked first).
 pub fn fn_00719c80(e: &mut Engine, first: u32, second: u32) -> i32 {
-    let second_name = e.call(ITEM_FULL_NAME, &args![second]).u32();
-    let first_name = e.call(ITEM_FULL_NAME, &args![first]).u32();
+    let second_name = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e2d0,
+        crate::forms::operations::item_change_get_full_name(e, crate::word_as(second))
+    );
+    let first_name = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e2d0,
+        crate::forms::operations::item_change_get_full_name(e, crate::word_as(first))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0046_9880,

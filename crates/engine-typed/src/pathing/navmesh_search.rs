@@ -105,9 +105,7 @@ const DOOR_TEST_57B460: u32 = 0x0057_b460;
 /// `00502450(lock, actor lock data, door, &flag)`: `DoorLock::CanActorUnlockDoorLock`.
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 /// `00518000(base form)`: `TESObjectDOOR::IsMinimalUse` (map name).
-const IS_MINIMAL_USE: u32 = 0x0051_8000;
 /// `004b13c0(vector)` (cdecl): `GetZAngleFromVector` (map name), in ST0.
-const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 /// `004e44f0(&value, minimum, maximum)` (cdecl): `BSWrap` (map name).
 const BS_WRAP: u32 = 0x004e_44f0;
 /// `007cb2e0(array, &item)`: appends the word at `item` to the array.
@@ -1350,7 +1348,11 @@ fn connect_edge<R: Real>(
                 }
             }
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, door));
-            if e.call(IS_MINIMAL_USE, &args![base]).bool() {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0051_8000,
+                crate::forms::operations::tes_object_door_is_minimal_use(e, crate::word_as(base))
+            ) {
                 door_cost = float_global(e, HUNDRED);
             }
         }
@@ -1632,8 +1634,8 @@ fn connect_edge<R: Real>(
             super::point::subtract(e, Ptr::new(l.center), Ptr::new(to_goal), goal)
         );
         let start_angle =
-            crate::native::to_float(e.call(GET_Z_ANGLE_FROM_VECTOR, &args![from_goal]).f64());
-        let angle = crate::native::to_float(e.call(GET_Z_ANGLE_FROM_VECTOR, &args![to_goal]).f64());
+            crate::native::to_float(typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(from_goal)); registers from_goal).f64());
+        let angle = crate::native::to_float(typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(to_goal)); registers to_goal).f64());
         let turn_at = l.scratch.wrapping_add(0x78);
         let turn_value = store(load::<R>(angle) - load::<R>(start_angle));
         e.mem.set_f32(turn_at, turn_value);

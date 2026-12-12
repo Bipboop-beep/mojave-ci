@@ -1216,15 +1216,18 @@ pub fn fn_00687d90(
             let block = e.call(NI_ALLOCATE, &args![0x40u32]).u32();
             let instance = if block != 0 {
                 let root = e.call(SKIN_ROOT_0044EDB0, &args![skin]).u32();
-                fn_00688470(
-                    e,
-                    Ptr::new(block),
-                    skin_data,
-                    root,
-                    bones,
-                    partitions,
-                    count,
+                e.call(
+                    0x0068_8470,
+                    &engine_core::args![
+                        Ptr::<()>::new(block),
+                        skin_data,
+                        root,
+                        bones,
+                        partitions,
+                        count
+                    ],
                 )
+                .ptr::<()>()
                 .addr()
             } else {
                 0
@@ -1621,7 +1624,13 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
                 .call(MAX_00404010, &args![x87_store32(0.0), dot.to_bits()])
                 .f64();
             let facing = x87_store32(x87_sub(1.0, larger));
-            let power = f64::from(fn_00685d20(e, f32::from_bits(facing), 10));
+            let power = f64::from(
+                e.call(
+                    0x0068_5d20,
+                    &engine_core::args![f32::from_bits(facing), 10i32],
+                )
+                .f32(),
+            );
             let depth = x87_quiet_bits(e.mem.u32(outer + 8));
             let magnitude = e.call(ABS_00408840, &args![depth]).f64();
             let fade = x87_sub(1.0, x87_div(magnitude, two_fifty_six));
@@ -2277,7 +2286,13 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                 .call(MAX_00404010, &args![x87_store32(0.0), dot.to_bits()])
                 .f64();
             let facing = x87_store32(x87_sub(1.0, larger));
-            let power = f64::from(fn_00685d20(e, f32::from_bits(facing), 10));
+            let power = f64::from(
+                e.call(
+                    0x0068_5d20,
+                    &engine_core::args![f32::from_bits(facing), 10i32],
+                )
+                .f32(),
+            );
             let depth = x87_quiet_bits(e.mem.u32(outer + 8));
             let magnitude = e.call(ABS_00408840, &args![depth]).f64();
             let fade = x87_sub(1.0, x87_div(magnitude, two_fifty_six));

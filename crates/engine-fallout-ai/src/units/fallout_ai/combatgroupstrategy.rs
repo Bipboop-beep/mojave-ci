@@ -188,8 +188,6 @@ fn pushed_float(e: &Engine, addr: u32) -> u32 {
 }
 
 /// A strategy subclass constructor (`this`, type).
-type StrategyConstructor =
-    fn(&mut Engine, Ptr<CombatGroupStrategy>, u32) -> Ptr<CombatGroupStrategy>;
 
 // Translated from 0098fdf0 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translation incomplete: 0098fdf0 - the compiler's exception-unwinding frame (FS:[0]) is not translated
@@ -200,11 +198,11 @@ type StrategyConstructor =
 /// `"COMBAT: Could not create combat group strategy of type %i"` and
 /// returns null.
 pub fn fn_0098fdf0(e: &mut Engine, strategy_type: u32) -> Ptr<CombatGroupStrategy> {
-    let construct: StrategyConstructor = match strategy_type {
-        0 => fn_0098ffe0,
-        1 => fn_00990040,
-        2 => fn_0098ff80,
-        3 => fn_00990010,
+    let construct: u32 = match strategy_type {
+        0 => 0x0098_ffe0,
+        1 => 0x0099_0040,
+        2 => 0x0098_ff80,
+        3 => 0x0099_0010,
         _ => {
             e.call(PRINT_MESSAGE, &args![CREATE_FAILED_FORMAT, strategy_type]);
             return Ptr::NULL;
@@ -214,7 +212,7 @@ pub fn fn_0098fdf0(e: &mut Engine, strategy_type: u32) -> Ptr<CombatGroupStrateg
     if block.is_null() {
         return Ptr::NULL;
     }
-    construct(e, block, strategy_type)
+    e.call(construct, &args![block, strategy_type]).ptr()
 }
 
 // Translated from 0098ff80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -911,7 +909,7 @@ pub fn combat_group_strategy_advance_can_execute(
     {
         return false;
     }
-    if fn_00990540(e, data) <= 0 {
+    if e.call(0x0099_0540, &engine_core::args![data]).i32() <= 0 {
         return false;
     }
     let count = e
@@ -1364,7 +1362,7 @@ mod tests {
 
     #[test]
     fn flank_constructor() {
-        check_constructor(fn_0098ff80, VTABLE_FLANK);
+        check_constructor(0x0098_ff80, VTABLE_FLANK);
     }
 
     #[test]
@@ -1374,17 +1372,17 @@ mod tests {
 
     #[test]
     fn fall_back_constructor() {
-        check_constructor(fn_0098ffe0, VTABLE_FALL_BACK);
+        check_constructor(0x0098_ffe0, VTABLE_FALL_BACK);
     }
 
     #[test]
     fn ambush_constructor() {
-        check_constructor(fn_00990010, VTABLE_AMBUSH);
+        check_constructor(0x0099_0010, VTABLE_AMBUSH);
     }
 
     #[test]
     fn advance_constructor() {
-        check_constructor(fn_00990040, VTABLE_ADVANCE);
+        check_constructor(0x0099_0040, VTABLE_ADVANCE);
     }
 
     #[test]

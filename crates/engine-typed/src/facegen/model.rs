@@ -97,8 +97,6 @@ const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const TES: u32 = 0x011d_ea10;
 const CREATE_DEEP_COPY_SAME_TEXTURES: u32 = 0x0045_7ba0;
-const CLONING_PROCESS_CONSTRUCT: u32 = 0x004a_d050;
-const CLONING_PROCESS_DESTRUCT: u32 = 0x004a_d270;
 const LOAD_FAILED_MESSAGE: u32 = 0x0106_5b50;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// A node's child count and child; an object's name and its text; the text comparison (`cdecl`,
@@ -118,7 +116,6 @@ const SLOT_AS_GEOMETRY: u32 = 0x1c;
 const REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const REMOVE_ALL_CONTROLLERS: u32 = 0x00a5_c050;
 const REMOVE_ALL_EXTRA_DATA: u32 = 0x00a5_bfa0;
-const SKIN_INSTANCE: u32 = 0x0043_fad0;
 const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 const UPDATE: u32 = 0x00a5_9c60;
@@ -630,7 +627,15 @@ fn wanted_child(e: &mut Engine, child: u32, kind: i32, count: u32) -> bool {
 /// loaded model updates its properties and itself (time 0).
 fn load_model(e: &mut Engine, this: Ptr, root: u32, kind: i32, keep_properties: u8) {
     let process = e.mem.alloc(0x20);
-    e.call(CLONING_PROCESS_CONSTRUCT, &args![process, 1.0f32.to_bits()]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_d050,
+        crate::cell_refs::operations::bipedanim_query_argument(
+            e,
+            crate::word_as(process),
+            crate::word_as(1.0f32.to_bits())
+        )
+    );
     let tes = e.mem.u32(TES);
     let copy = e
         .call(CREATE_DEEP_COPY_SAME_TEXTURES, &args![tes, root, process])
@@ -669,7 +674,11 @@ fn load_model(e: &mut Engine, this: Ptr, root: u32, kind: i32, keep_properties: 
             e.call(UPDATE, &args![root, update]);
         });
     }
-    e.call(CLONING_PROCESS_DESTRUCT, &args![process]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_d270,
+        crate::cell_refs::operations::ni_cloning_process_destructor(e, crate::word_as(process))
+    );
     e.mem.free(process);
 }
 
@@ -690,10 +699,22 @@ fn strip_geometry(e: &mut Engine, this: Ptr, keep_properties: u8) {
     let geometry = model_geometry(e, this);
     e.call(REMOVE_ALL_EXTRA_DATA, &args![geometry]);
     let geometry = model_geometry(e, this);
-    if e.call(SKIN_INSTANCE, &args![geometry]).u32() != 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fad0,
+        crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(geometry))
+    )
+    .addr()
+        != 0
+    {
         let geometry = model_geometry(e, this);
         let skinned = model_geometry(e, this);
-        let skin = e.call(SKIN_INSTANCE, &args![skinned]).u32();
+        let skin = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fad0,
+            crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(skinned))
+        )
+        .addr();
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_7730,
@@ -1090,7 +1111,12 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
     let copied = pointer_get(e, data_copy);
     e.vcall(target, SLOT_SET_DATA, &args![copied]);
     let target = pointer_get(e, mesh);
-    let skin = e.call(SKIN_INSTANCE, &args![target]).u32();
+    let skin = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fad0,
+        crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(target))
+    )
+    .addr();
     if skin != 0 && e.call(SKIN_DATA, &args![skin]).u32() != 0 {
         e.call(NI_POINTER_FROM_RAW, &args![deep_skin, 0u32]);
         let skin_data = e.call(SKIN_DATA, &args![skin]).u32();

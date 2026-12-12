@@ -236,7 +236,14 @@ pub fn rag_doll_data_update_reference_from_data(
                     move_root = e.with_stack(0x24, |e, matrix| {
                         let orientation = e.call(GET_ORIENTATION, &args![reference, matrix]).u32();
                         let rotation = e.call(NODE_ROTATION, &args![root]).u32();
-                        fn_004d9ab0(e, Ptr::new(rotation), Ptr::new(orientation))
+                        e.call(
+                            0x004d_9ab0,
+                            &engine_core::args![
+                                Ptr::<()>::new(rotation),
+                                Ptr::<()>::new(orientation)
+                            ],
+                        )
+                        .bool()
                     });
                 }
                 if move_root {
@@ -346,7 +353,7 @@ pub fn fn_004d9dc0(e: &mut Engine, this: Ptr<RagDollData>, node: Ptr, placed: Pt
             e.call(FROM_EULER, &args![matrix, x, y, z]);
             e.call(NODE_SET_ROTATE, &args![node, matrix]);
         });
-        fn_004d9fa0(e, Ptr::new(body), 1);
+        e.call(0x004d_9fa0, &engine_core::args![Ptr::<()>::new(body), 1u8]);
         e.vcall(body, 0xb0, &args![1u32, 0u32, 0u32]);
         let count = e.mem.u32(placed.addr()).wrapping_add(1);
         e.mem.set_u32(placed.addr(), count);

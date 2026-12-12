@@ -215,13 +215,15 @@ pub fn fn_00d59f40(e: &mut Engine, this: Ptr) {
             let allocator = e.mem.u32(router + 0x10);
             let data = e.mem.u32(candidates);
             let remaining = e.mem.u32(candidates + 4);
-            fn_00d5a4c0(
-                e,
-                Ptr::new(target),
-                Ptr::new(allocator),
-                index,
-                Ptr::new(data),
-                remaining,
+            e.call(
+                0x00d5_a4c0,
+                &engine_core::args![
+                    Ptr::<()>::new(target),
+                    Ptr::<()>::new(allocator),
+                    index,
+                    Ptr::<()>::new(data),
+                    remaining
+                ],
             );
         }
         let top = e.mem.u32(saved_top);

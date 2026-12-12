@@ -227,7 +227,7 @@ pub fn bhk_orient_hinged_body_action_create_clone(
 ) -> Ptr<BhkOrientHingedBodyAction> {
     let (word, saved) = enter_context(e);
     e.call(CLONE_LOCK, &args![]);
-    let clone = fn_00cb84f0(e);
+    let clone = e.call(0x00cb_84f0, &[]).ptr();
     e.vcall(this.addr(), 0xc8, &args![clone, process]);
     e.call(CLONE_UNLOCK, &args![]);
     e.mem.set_u32(word, saved);

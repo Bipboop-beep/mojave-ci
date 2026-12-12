@@ -25,8 +25,6 @@ const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
 const COLLECTOR_DESTRUCT: u32 = 0x0062_d4b0;
 const HIT: u32 = 0x0062_e150;
 /// A collidable's phantom and its rigid body (both `cdecl`, null when it is the other).
-const COLLIDABLE_PHANTOM: u32 = 0x004b_5950;
-const COLLIDABLE_BODY: u32 = 0x004b_59f0;
 /// `bhkCharacterController::FindBSReference` (`cdecl(property, object)`).
 /// `hkpRootCdPoint`'s constructor and the collision sound record's.
 const CONTACT_CONSTRUCT: u32 = 0x0062_1c40;
@@ -36,7 +34,6 @@ const PLAY_COLLISION_SOUND: u32 = 0x0083_7550;
 /// Random numbers (`cdecl`): a float in [0, 1), a float in [-1, 1), and an integer between two bounds.
 const RANDOM_FRACTION: u32 = 0x005c_5420;
 const RANDOM_SIGNED: u32 = 0x004d_fea0;
-const RANDOM_INTEGER: u32 = 0x0094_4460;
 /// `hkVector4`'s dot product of three lanes (`thiscall(this, out, other)`), squared length and length
 /// (`thiscall(this, out)`), and its copy. Each answers `out` but the copy.
 const VECTOR_DOT: u32 = 0x0062_b0a0;
@@ -50,7 +47,6 @@ const SPLAT: u32 = 0x0056_1240;
 const SHAPE_MATERIAL: u32 = 0x0062_05a0;
 /// An `hkpRigidBody`'s transform, and its `bhkRigidBody` (`cdecl`).
 const BODY_TRANSFORM: u32 = 0x004b_4f00;
-const BODY_WRAPPER: u32 = 0x004b_5a80;
 /// A collision object's world object.
 const COLLISION_WORLD_OBJECT: u32 = 0x006f_a820;
 /// What the exe calls before and after it reads a `bhkCharacterProxy`'s Havok object (a jump to the
@@ -133,7 +129,15 @@ fn random_float(e: &mut Engine, generator: u32) -> f64 {
 }
 
 fn random_integer(e: &mut Engine, low: u32, high: u32) -> f64 {
-    f64::from(e.call(RANDOM_INTEGER, &args![low, high]).i32())
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0094_4460,
+        crate::ai::operations::playercharacter_query_in_order(
+            e,
+            crate::word_as(low),
+            crate::word_as(high)
+        ); registers low, high)
+    .f64()
 }
 
 // Typed from 0066d7c0
@@ -267,9 +271,17 @@ impl Contact {
 
     fn handle(self, e: &mut Engine, chance: u32) {
         let collidable = self.collidable(e);
-        let phantom = e.call(COLLIDABLE_PHANTOM, &args![collidable]).u32();
+        let phantom = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5950,
+            crate::forms::operations::globalfunc_query_limit(e, crate::word_as(collidable))
+        );
         let collidable = self.collidable(e);
-        let body = e.call(COLLIDABLE_BODY, &args![collidable]).u32();
+        let body = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_59f0,
+            crate::forms::operations::globalfunc_query_in_order(e, crate::word_as(collidable))
+        );
         if phantom != 0 {
             let reference = typed_call!(
                 crate::havok::FAMILY,
@@ -431,7 +443,11 @@ impl Contact {
             let transform = e.call(BODY_TRANSFORM, &args![body]).u32();
             let position = translation(e, transform);
             set_sound_position(e, sound, point, position.addr());
-            e.call(BODY_WRAPPER, &args![body]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004b_5a80,
+                crate::forms::operations::globalfunc_query_3(e, crate::word_as(body))
+            )
         });
     }
 

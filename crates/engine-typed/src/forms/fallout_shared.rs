@@ -156,7 +156,11 @@ pub fn construct_tree(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(at(this, 0x30), 0x0102_bc6c);
     e.mem.set_u32(at(this, 0x48), 0x0102_bc4c);
     e.mem.set_u32(at(this, 0x54), 0x0102_bc38);
-    e.call(0x0047_4790, &args![at(this, 0x5c), 0u32, 1u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_4790,
+        crate::forms::operations::tesfile_construct(e, crate::word_as(at(this, 0x5c)), 0u32, 1u32)
+    );
     typed_call!(
         leaf::FAMILY,
         0x0068_15c0,
@@ -260,7 +264,11 @@ pub fn float_88(e: &mut Engine, this: u32) -> f32 {
 // Typed from 0051b950
 /// Hands `this` to `00489070` (the `TESModelTree` component's destructor).
 pub fn destroy_member_30(e: &mut Engine, this: u32) {
-    e.call(0x0048_9070, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0051b9d0
@@ -276,7 +284,11 @@ pub fn destruct_tree(e: &mut Engine, this: u32) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    e.call(0x0047_3f00, &args![at(this, 0x5c)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_3f00,
+        crate::forms::operations::tesfile_destruct(e, crate::word_as(at(this, 0x5c)))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0047_5380,
@@ -800,10 +812,21 @@ pub fn destruct_weapon(e: &mut Engine, this: u32) {
     const MODELS: [u32; 7] = [0x330, 0x310, 0x2f0, 0x2d0, 0x2b0, 0x290, 0x270];
     const ICONS: [u32; 3] = [0x200, 0x1e8, 0x1d0];
     for offset in MODELS {
-        e.call(0x0048_a490, &args![at(this, offset)]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_a490,
+            crate::forms::operations::tes_model_texture_swap_destruct(
+                e,
+                crate::word_as(at(this, offset))
+            )
+        );
     }
     for offset in ICONS {
-        e.call(0x0048_9070, &args![at(this, offset)]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_9070,
+            crate::forms::operations::tes_model_destruct(e, crate::word_as(at(this, offset)))
+        );
     }
     const PICKUP_PUTDOWN_SOUNDS_OFFSET: u32 = 0xe8;
     typed_call!(
@@ -884,7 +907,14 @@ pub fn destruct_weapon(e: &mut Engine, this: u32) {
         0x0040_2c40,
         crate::dispatch::forward::forward_texture_destruct(e, crate::word_as(at(this, 0x5c)))
     );
-    e.call(0x0048_a490, &args![at(this, 0x3c)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a490,
+        crate::forms::operations::tes_model_texture_swap_destruct(
+            e,
+            crate::word_as(at(this, 0x3c))
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,
@@ -1171,7 +1201,11 @@ pub fn destruct_climate(e: &mut Engine, this: u32) {
         0x0058_2320,
         crate::forms::lifecycle::destruct_18(e, crate::word_as(at(this, 0x30)))
     );
-    e.call(0x0048_9070, &args![at(this, 0x18)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(at(this, 0x18)))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_3630,
@@ -3805,7 +3839,15 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             if chance == 0 {
                 continue;
             }
-            let roll = e.call(0x0094_4460, &args![0u32, 0x7fffu32]).i32();
+            let roll = typed_call!(
+                crate::ai::FAMILY,
+                0x0094_4460,
+                crate::ai::operations::playercharacter_query_in_order(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(0x7fffu32)
+                )
+            );
             if roll >= chance {
                 continue;
             }
@@ -4178,7 +4220,6 @@ pub fn word_source(e: &mut Engine) -> u32 {
 /// The 0x10-byte item constructor `00590b60` (the message unit), its text copy `00501c10` and
 /// comparison `00501c30` (`thiscall`, one word), and its conditions' copy `00680a70` (`thiscall`,
 /// two words) and comparison `00680b70` (`thiscall`, one word) (the condition unit).
-const MSG_ITEM_TEXT_DIFFERS: u32 = 0x0050_1c30;
 const MSG_CONDITIONS_DIFFER: u32 = 0x0068_0b70;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
@@ -4197,10 +4238,7 @@ const MUSIC_TYPE_SOURCE: u32 = 0x0103_3ae0;
 /// (`004726b0`, 0 at the end), the step to the next chunk (`004726f0`, false at the end), the
 /// chunk's size (`00401660`), the chunk's data into a buffer (`004727f0`, one word) or with a size
 /// (`00472890`, two words), and whether the file needs its words swapped (`00401680`).
-const FILE_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 
 const TYPE_SPELL_ITEM: u32 = 0x0118_3060;
@@ -4219,7 +4257,6 @@ const RADIATION_STAGES: u32 = 0x011c_a880;
 const ALLOCATE_POINTERS: u32 = 0x0040_24e0;
 
 /// A random integer in `[low, high]` (`00944460`, `cdecl`, two words).
-const RANDOM_INT: u32 = 0x0094_4460;
 /// The music type's and radiation stage's type descriptors: `.?AVBGSMusicType@@`
 /// (`011840fc`) and `.?AVBGSRadiationStage@@` (`01186180`).
 const TYPE_MUSIC_TYPE: u32 = 0x0118_40fc;
@@ -4525,8 +4562,16 @@ pub fn music_init_item(e: &mut Engine, this: u32) {
         0
     } else {
         let count = e.call(LIST_COUNT, &args![list]).u32();
-        e.call(RANDOM_INT, &args![0u32, count.wrapping_sub(1)])
-            .u32()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0094_4460,
+            crate::ai::operations::playercharacter_query_in_order(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(count.wrapping_sub(1))
+            )
+        ))
+        .u32()
     };
     e.mem.set_u32(at(this, 0x30), index);
     typed_call!(
@@ -4553,7 +4598,11 @@ pub fn music_load(e: &mut Engine, this: u32, file: u32) -> bool {
         crate::forms::tesform::set_flag_8(e, crate::word_as(this), false)
     );
     loop {
-        let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -4561,7 +4610,15 @@ pub fn music_load(e: &mut Engine, this: u32, file: u32) -> bool {
             CHUNK_ANAM => {
                 let value = e.with_stack(4, |e, slot| {
                     e.mem.set_f32(slot.addr(), 0.0);
-                    e.call(FILE_CHUNK_DATA, &args![file, slot.addr()]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(slot.addr())
+                        )
+                    );
                     e.mem.f32(slot.addr())
                 });
                 e.mem.set_f32(at(this, 0x24), x87_quiet(value));
@@ -4739,7 +4796,16 @@ pub fn music_file_to_play(e: &mut Engine, this: u32) -> u32 {
     }
     let mut node = list;
     let count = e.call(LIST_COUNT, &args![list]).u32();
-    let mut index = e.call(RANDOM_INT, &args![0u32, count]).u32();
+    let mut index = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0094_4460,
+        crate::ai::operations::playercharacter_query_in_order(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(count)
+        )
+    ))
+    .u32();
     let last = e.mem.u32(at(this, 0x30));
     if last != 0 && last == index {
         index = 0;
@@ -4878,7 +4944,14 @@ pub fn radiation_stage_init_item(e: &mut Engine, this: u32) {
 /// `+0x18` when the file asks for swapped words), `EDID` (vtable +0x134 with the text) and
 /// `OBND` (vtable +0xE0). Returns true.
 pub fn radiation_stage_load(e: &mut Engine, this: u32, file: u32) -> bool {
-    if e.call(FILE_FORM_TYPE, &args![file]).u8() != 0x5a {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8()
+        != 0x5a
+    {
         return false;
     }
     e.vcall(this, 0x18, &args![]);
@@ -4893,7 +4966,11 @@ pub fn radiation_stage_load(e: &mut Engine, this: u32, file: u32) -> bool {
         crate::forms::tesform::set_flag_8(e, crate::word_as(this), false)
     );
     loop {
-        let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -5290,9 +5367,11 @@ pub fn compare_messages(e: &mut Engine, this: u32, form: u32) -> bool {
         let their_item = e.mem.u32(slot);
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, mine));
         let my_item = e.mem.u32(slot);
-        if e.call(MSG_ITEM_TEXT_DIFFERS, &args![my_item, their_item])
-            .bool()
-        {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1c30,
+            crate::forms::operations::test(e, crate::word_as(my_item), crate::word_as(their_item))
+        ) {
             return true;
         }
         let differs = e

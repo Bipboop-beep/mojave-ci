@@ -159,7 +159,11 @@ pub fn tesscriptfunctions_initialize_globals_flag(e: &mut Engine) {
 pub fn tesscriptfunctions_read_global(e: &mut Engine) -> u32 {
     const DEBUG_TEXT_TABLE: u32 = 0x011d_b800;
     if e.mem.u32(DEBUG_TEXT_TABLE) == 0 {
-        e.call(0x0080_2a90, &args![]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_2a90,
+            crate::dispatch::operations::initialize_globals(e)
+        );
     }
     e.mem.u32(DEBUG_TEXT_TABLE)
 }
@@ -210,7 +214,16 @@ pub fn script_toggle_pathing_info_function(e: &mut Engine) -> bool {
             0x005b_a8d0,
             crate::scripts::methods::tesscriptfunctions_read_global(e)
         );
-        e.call(0x0080_29c0, &args![debug_object, TEXT_PATHING, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_29c0,
+            crate::dispatch::operations::test_offset(
+                e,
+                crate::word_as(debug_object),
+                crate::word_as(TEXT_PATHING),
+                0u32
+            )
+        );
     } else {
         e.mem.set_u8(PATHING_INFO_ON, 0u8);
     }

@@ -351,7 +351,7 @@ pub fn fn_007e66a0(e: &mut Engine, this: Ptr<TextEditMenu>, button: i32, tile: u
     if button == 1 {
         let text = e.call(EDITOR_TEXT, &args![this.addr() + EDITOR]).u32();
         e.call(STRING_ASSIGN, &args![ENTERED_TEXT, text, 0u32]);
-        fn_007e65b0(e);
+        e.call(0x007e_65b0, &[]);
     }
 }
 

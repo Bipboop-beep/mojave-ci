@@ -969,7 +969,7 @@ pub fn fn_00788ab0(e: &mut Engine, this: Ptr<LoadingMenu>, location: u32) {
     let wheel = tile(e, this, SLOT_WHEEL);
     if !e.call(TILE_IS_VISIBLE, &args![wheel]).bool() {
         set_tile_int(e, wheel, 0xfa3, 1);
-        fn_0078a230(e, this);
+        e.call(0x0078_a230, &engine_core::args![this]);
     }
     let player = e.call(PLAYER_GETTER, &args![]).u32();
     let player_tile = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, player));
@@ -1194,7 +1194,7 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
     } else if e.mem.u8(MENU_REPLACED) != 0 || overlay_active(e) {
         fn_0078afa0(e, this, 0);
         decals_begin(e);
-        fn_0078a230(e, this);
+        e.call(0x0078_a230, &engine_core::args![this]);
         decals_end(e);
     } else {
         let location = e.get(this, LoadingMenu::pLocation).addr();
@@ -1224,7 +1224,7 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
             fn_0078aec0(e, this);
         }
         decals_begin(e);
-        fn_0078a230(e, this);
+        e.call(0x0078_a230, &engine_core::args![this]);
         decals_end(e);
     }
     let manager = e.call(DECAL_MANAGER_GETTER, &args![]).u32();
@@ -1462,7 +1462,7 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
     }
     let wheel = tile(e, this, SLOT_WHEEL);
     if e.call(TILE_IS_VISIBLE, &args![wheel]).bool() {
-        fn_0078a230(e, this);
+        e.call(0x0078_a230, &engine_core::args![this]);
     }
     let instance = audio_instance(e);
     e.call(AUDIO_FLUSH, &args![instance, 1u32]);
@@ -2976,7 +2976,7 @@ pub fn loading_menu_show_changes(e: &mut Engine) {
         decals_end(e);
         return;
     }
-    if e.mem.u8(DO_TILE_UPDATE) != 0 && !fn_0078d1f0(e) {
+    if e.mem.u8(DO_TILE_UPDATE) != 0 && !e.call(0x0078_d1f0, &[]).bool() {
         e.call(SECTION_UNLOCK, &args![REDRAW_SECTION]);
         e.call(SECTION_UNLOCK, &args![section]);
         decals_end(e);
@@ -3268,7 +3268,7 @@ pub fn fn_0078d670(e: &mut Engine) {
 /// object (0 without one), its handle word (`00726070`), the progress, the
 /// level and the byte `0078a930` returns.
 pub fn fn_0078d6b0(e: &mut Engine, buffer: u32) {
-    fn_0078d670(e);
+    e.call(0x0078_d670, &[]);
     let owner = e.mem.u32(TIP_TEXT_OWNER);
     let form_id = if owner != 0 {
         e.call(PROCESS_VALUE, &args![owner]).u32()

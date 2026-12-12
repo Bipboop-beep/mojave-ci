@@ -1182,7 +1182,10 @@ pub fn fn_009ae280(e: &mut Engine, this: Ptr) {
             // The original reloads the virtual target and invokes it again.
             let node = e.vcall(this.addr(), 0x1d0, &args![]).ptr::<()>();
             let rotation = e.call(0x0046_1130, &args![node]).ptr::<()>();
-            fn_009ae4a0(e, Ptr::<()>::new(cinfo.addr() + 0x20), rotation);
+            e.call(
+                0x009a_e4a0,
+                &engine_core::args![Ptr::<()>::new(cinfo.addr() + 0x20), rotation],
+            );
         } else {
             e.call(0x0056_e120, &args![cinfo.addr() + 0x20]);
         }
@@ -1535,8 +1538,8 @@ pub fn fn_009b0c50(e: &mut Engine, this: Ptr, impulse: Ptr) {
 pub fn fn_009b0c90(e: &mut Engine, this: Ptr, vector: Ptr) {
     e.with_stack(16, |e, converted| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, converted));
-        let result = e.call(0x004a_3e00, &args![converted, vector]).ptr();
-        fn_009b0cf0(e, this, result);
+        let result: Ptr = e.call(0x004a_3e00, &args![converted, vector]).ptr();
+        e.call(0x009b_0cf0, &engine_core::args![this, result]);
     });
 }
 
@@ -3536,7 +3539,10 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
         };
         let collider_capacity_slot = e.call(0x0043_d4d0, &args![0x011d_10a4u32]).u32();
         let collider_capacity = e.mem.u32(collider_capacity_slot);
-        fn_009b2cb0(e, frame.point(0x28), collider_capacity);
+        e.call(
+            0x009b_2cb0,
+            &engine_core::args![frame.point(0x28), collider_capacity],
+        );
         let collider_capacity_slot = e.call(0x0043_d4d0, &args![0x011d_10a4u32]).u32();
         let collider_capacity = e.mem.u32(collider_capacity_slot);
         let collider_buffer = typed_call!(

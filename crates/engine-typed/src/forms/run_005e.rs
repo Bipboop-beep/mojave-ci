@@ -249,8 +249,15 @@ pub fn script_variable_differs(e: &mut Engine, this: Ptr, other: u32) -> bool {
     if theirs != mine {
         return true;
     }
-    e.call(0x0050_1c30, &args![base + 0x18, other + 0x18])
-        .bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1c30,
+        crate::forms::operations::test(
+            e,
+            crate::word_as(base + 0x18),
+            crate::word_as(other + 0x18)
+        )
+    )
 }
 
 /// The file-lists flag.
@@ -607,7 +614,15 @@ pub fn show_body_part(e: &mut Engine, part: u32, object: u32) {
         };
         index += 1;
         let key = if entry != 0 {
-            e.call(0x0043_fad0, &args![entry]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fad0,
+                crate::cell_refs::operations::ni_pointer_address_of_offset(
+                    e,
+                    crate::word_as(entry)
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -639,7 +654,6 @@ const HEAD_PART_VTABLE: u32 = 0x0104_64b4;
 const HEAD_PART_BASE_VTABLE: u32 = 0x0104_64a0;
 const HEAD_PART_MODEL_VTABLE: u32 = 0x0104_647c;
 /// The type-9 form's component constructors and destructors.
-const HEAD_PART_DESTRUCT_24: u32 = 0x0048_a490;
 /// Sets the form's type (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The list accessors the destructor empties through.
@@ -726,7 +740,11 @@ pub fn head_part_destruct(e: &mut Engine, this: Ptr) {
         0x0046_ffb0,
         crate::scene::containers::list_destruct(e, crate::word_as(base + 0x48))
     );
-    e.call(HEAD_PART_DESTRUCT_24, &args![base + 0x24]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a490,
+        crate::forms::operations::tes_model_texture_swap_destruct(e, crate::word_as(base + 0x24))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,
@@ -744,9 +762,7 @@ const IDLE_MARKER_VTABLE: u32 = 0x0104_664c;
 const IDLE_MARKER_COLLECTION_VTABLE: u32 = 0x0104_6638;
 /// The file's chunk readers: the current chunk's tag, the next chunk, the data and its sized
 /// form, the chunk's size and whether ids need fixing up.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
-const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The form vtable slots the load calls: the editor id read and the bounds load.
 const SET_EDITOR_ID_SLOT: u32 = 0x134;
@@ -890,7 +906,11 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         crate::forms::tesform::set_flag_8(e, crate::word_as(this), false)
     );
     loop {
-        let tag = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let tag = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if tag == 0 {
             break;
         }
@@ -935,7 +955,15 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 } else {
                     e.with_stack(4, |e, word| {
                         e.mem.set_u32(word.addr(), 0);
-                        e.call(GET_CHUNK_DATA, &args![file, word]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_27f0,
+                            crate::forms::operations::tes_file_get_chunk_data(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(word)
+                            )
+                        );
                         let count = e.mem.u8(word.addr());
                         e.mem.set_u8(base.wrapping_add(0x35), count);
                     });
@@ -1019,7 +1047,15 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 }
             }
             CHUNK_IDLT => {
-                e.call(GET_CHUNK_DATA, &args![file, base.wrapping_add(0x3c)]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_27f0,
+                    crate::forms::operations::tes_file_get_chunk_data(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(base.wrapping_add(0x3c))
+                    )
+                );
             }
             CHUNK_PTDT => {
                 e.with_stack(0x20, |e, locals| {
@@ -1260,9 +1296,7 @@ const NOTE_MODEL_VTABLE: u32 = 0x0104_6850;
 const NOTE_FULL_NAME_VTABLE: u32 = 0x0104_683c;
 const NOTE_ICON_VTABLE: u32 = 0x0104_681c;
 const NOTE_SOUNDS_VTABLE: u32 = 0x0104_6808;
-const MODEL_DESTRUCT: u32 = 0x0048_9070;
 const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const SET_NAME: u32 = 0x00a5_b950;
 /// The form vtable slot that answers the name the note's node takes.
 const NAME_SLOT: u32 = 0x130;
@@ -1271,16 +1305,12 @@ const NAME_SLOT: u32 = 0x130;
 const NOTE_SET_TYPE: u32 = 0x005e_8f90;
 const NOTE_DATA_AS_FILE: u32 = 0x005e_9160;
 const NOTE_DATA_AS_DESCRIPTION: u32 = 0x005e_91d0;
-const NOTE_SET_SOUND: u32 = 0x005e_9130;
-const NOTE_SET_SPEAKER: u32 = 0x005e_92d0;
-const NOTE_SET_TOPIC: u32 = 0x005e_9270;
 const SAVE_MODEL: u32 = 0x0048_91d0;
 const SAVE_DESCRIPTION: u32 = 0x0048_2cd0;
 const NOTE_SOUND_DATA: u32 = 0x005e_9100;
 const NOTE_DESCRIPTION_DATA: u32 = 0x005e_91d0;
 const NOTE_FILE_DATA: u32 = 0x005e_9160;
 const NOTE_TOPIC_DATA: u32 = 0x005e_9240;
-const NOTE_SPEAKER_DATA: u32 = 0x005e_92a0;
 /// The note's chunk tags.
 const CHUNK_FULL: u32 = 0x4c4c_5546;
 const CHUNK_MODL: u32 = 0x4c44_4f4d;
@@ -1294,7 +1324,6 @@ const CHUNK_XNAM: u32 = 0x4d41_4e58;
 const CHUNK_SNAM: u32 = 0x4d41_4e53;
 const CHUNK_TNAM: u32 = 0x4d41_4e54;
 /// The form's chunk readers the note's load uses.
-const GET_TES_FORM: u32 = 0x0047_2660;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const LIST_INSERT: u32 = 0x005a_e3d0;
@@ -1302,7 +1331,15 @@ const LIST_INSERT: u32 = 0x005a_e3d0;
 fn read_word(e: &mut Engine, file: Ptr) -> u32 {
     e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), 0);
-        e.call(GET_CHUNK_DATA, &args![file, word]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(word)
+            )
+        );
         e.mem.u32(word.addr())
     })
 }
@@ -1405,7 +1442,11 @@ pub fn note_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(base.wrapping_add(0x48))
         )
     );
-    e.call(MODEL_DESTRUCT, &args![base.wrapping_add(0x30)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(base.wrapping_add(0x30)))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0050_e9f0,
@@ -1441,7 +1482,11 @@ pub fn note_make_fade_node(e: &mut Engine, this: Ptr, _unused_1: u32) -> u32 {
         )
         .addr();
         e.call(SET_NAME, &args![node, string]);
-        e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed))
+        );
     });
     node
 }
@@ -1453,7 +1498,12 @@ pub fn note_make_fade_node(e: &mut Engine, this: Ptr, _unused_1: u32) -> u32 {
 /// quest), `XNAM` (a sound file); other tags by the type: 0 `SNAM` (the sound), 1 `TNAM` (the
 /// description), 2 a texture chunk, 3 `SNAM` (the speaker) or `TNAM` (the topic). Answers true.
 pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if e.call(GET_TES_FORM, &args![file]).u32() != 0x31 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != 0x31
+    {
         return false;
     }
     let base = this.addr();
@@ -1463,7 +1513,11 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
     );
     loop {
-        let tag = e.call(GET_TES_CHUNK, &args![file]).u32();
+        let tag = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if tag == 0 {
             break;
         }
@@ -1572,7 +1626,15 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 0 => {
                     if tag == CHUNK_SNAM {
                         let sound = read_word(e, file);
-                        e.call(NOTE_SET_SOUND, &args![this, sound]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_9130,
+                            crate::forms::operations::bgsnote_update_p_note_data(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(sound)
+                            )
+                        );
                     }
                 }
                 1 => {
@@ -1606,10 +1668,26 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 3 => {
                     if tag == CHUNK_SNAM {
                         let speaker = read_word(e, file);
-                        e.call(NOTE_SET_SPEAKER, &args![this, speaker]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_92d0,
+                            crate::forms::operations::bgsnote_update_limit_2(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(speaker)
+                            )
+                        );
                     } else if tag == CHUNK_TNAM {
                         let topic = read_word(e, file);
-                        e.call(NOTE_SET_TOPIC, &args![this, topic]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_9270,
+                            crate::forms::operations::bgsnote_update_limit(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(topic)
+                            )
+                        );
                     }
                 }
                 _ => {}
@@ -1791,7 +1869,11 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
                     )
                 );
             }
-            let speaker = e.call(NOTE_SPEAKER_DATA, &args![this]).u32();
+            let speaker = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_92a0,
+                crate::forms::operations::bgs_note_get_note_speaker(e, crate::word_as(this))
+            );
             if speaker != 0 {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, speaker));
                 typed_call!(
@@ -2476,8 +2558,6 @@ const VOICE_TYPE_VTABLE: u32 = 0x0104_733c;
 /// The cast `005f02a0` and `005f02f0` do (`01186318`, `.?AVBGSVoiceType@@`).
 const VOICE_TYPE_TYPE: u32 = 0x0118_6318;
 /// The file's form type and chunk readers, and the form's load.
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The chunk tags of a voice type.
@@ -2561,7 +2641,12 @@ pub fn voice_type_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> 
 /// 0x200 bytes) given to vtable slot 0x134, `OBND` to vtable slot 0xE0 with the file, `DNAM`
 /// one byte into +0x18. Answers true.
 pub fn voice_type_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    if e.call(FILE_GET_FORM_TYPE, &args![file]).u32() != 0x5d {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ) != 0x5d
+    {
         return false;
     }
     typed_call!(
@@ -2570,7 +2655,11 @@ pub fn voice_type_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         crate::forms::tesform::load_form(e, crate::word_as(this), crate::word_as(file))
     );
     loop {
-        let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }

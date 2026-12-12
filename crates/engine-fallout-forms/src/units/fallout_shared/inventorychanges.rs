@@ -2979,7 +2979,9 @@ fn split_extra_list(e: &mut Engine, source: u32) -> u32 {
 
 /// Whether `form` is a weapon (type 0x28) of the kinds `fn_004c0bf0` accepts.
 fn is_special_weapon(e: &mut Engine, form: u32) -> bool {
-    form_type_of(e, form) == 0x28 && fn_004c0bf0(e, Ptr::new(form))
+    form_type_of(e, form) == 0x28
+        && e.call(0x004c_0bf0, &engine_core::args![Ptr::<()>::new(form)])
+            .bool()
 }
 
 // Translated from 004bffe0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3465,7 +3467,9 @@ pub fn fn_004c0cf0(
                                     &engine_core::args![Ptr::<()>::new(actor), 0u32],
                                 );
                             }
-                            if fn_004c0bf0(e, Ptr::new(form)) {
+                            if e.call(0x004c_0bf0, &engine_core::args![Ptr::<()>::new(form)])
+                                .bool()
+                            {
                                 special_weapon = true;
                             }
                             if e.call(PREDICATE_008C7AA0, &args![]).bool() {
@@ -3927,7 +3931,10 @@ pub fn fn_004c1c90(
                 }
             } else {
                 let base = reference_base_form(e, reference);
-                if fn_004c0bf0(e, Ptr::new(base)) && !reference_health_is_unset(e, reference) {
+                if e.call(0x004c_0bf0, &engine_core::args![Ptr::<()>::new(base)])
+                    .bool()
+                    && !reference_health_is_unset(e, reference)
+                {
                     log_adding_reference(e, this, ADDING_DAMAGED_THROWING_WEAPON, reference);
                     let base = reference_base_form(e, reference);
                     let health_form = base_health_form(e, base);
@@ -4002,7 +4009,9 @@ pub fn fn_004c1c90(
             let base = reference_base_form(e, reference);
             if form_type_of(e, base) == 0x28 {
                 weapon = reference_base_form(e, reference);
-                special_weapon = fn_004c0bf0(e, Ptr::new(weapon));
+                special_weapon = e
+                    .call(0x004c_0bf0, &engine_core::args![Ptr::<()>::new(weapon)])
+                    .bool();
             }
             let list = reference_extra_list(e, reference);
             // JIP's CopyExtraListHook (G44, `WriteRelCall(0x4C2291, ...)`) runs before the call:
@@ -4012,7 +4021,12 @@ pub fn fn_004c1c90(
             }
             e.call(EXTRA_COPY_LIST_FOR_CONTAINER, &args![created, list, 0u32]);
             let base = reference_base_form(e, reference);
-            if form_type_of(e, base) != 0x29 && (weapon == 0 || !fn_004c0bf0(e, Ptr::new(weapon))) {
+            if form_type_of(e, base) != 0x29
+                && (weapon == 0
+                    || !e
+                        .call(0x004c_0bf0, &engine_core::args![Ptr::<()>::new(weapon)])
+                        .bool())
+            {
                 let scale = e.call(REFERENCE_SCALE, &args![reference]).f32();
                 e.call(EXTRA_SET_SCALE, &args![created, scale]);
             }
@@ -4217,7 +4231,10 @@ pub fn fn_004c29a0(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra
             && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0
         {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
-            if fn_004c0bf0(e, Ptr::new(form)) && e.vcall(process, 0x14c, &args![]).u32() != 0 {
+            if e.call(0x004c_0bf0, &engine_core::args![Ptr::<()>::new(form)])
+                .bool()
+                && e.vcall(process, 0x14c, &args![]).u32() != 0
+            {
                 let kept = e.vcall(process, 0x14c, &args![]).u32();
                 if form == typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, kept)) {
                     special_weapon = true;
@@ -4411,7 +4428,9 @@ pub fn fn_004c3380(e: &mut Engine, this: Ptr<InventoryChanges>, source: u32, del
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, source));
         let mut special_weapon = false;
         if form_type_of(e, form) == 0x28 {
-            special_weapon = fn_004c0bf0(e, Ptr::new(form));
+            special_weapon = e
+                .call(0x004c_0bf0, &engine_core::args![Ptr::<()>::new(form)])
+                .bool();
         }
         let source_list = e.mem.u32(source);
         if source_list != 0
@@ -6528,7 +6547,9 @@ pub fn fn_004c8f30(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32) -> i3
 /// the game pushed before calling `004be060`, which does not take it) and the
 /// armor's damage threshold (`fn_004be180`) is added.
 fn rate_armor(e: &mut Engine, armor: u32, health: f32) -> f32 {
-    let rating = fn_004be060(e, Ptr::new(armor));
+    let rating = e
+        .call(0x004b_e060, &engine_core::args![Ptr::<()>::new(armor)])
+        .f32();
     let whole = truncate_to_i32(rating as f64) as u16;
     let calculated = e
         .call(CALC_ARMOR_RATING, &args![whole as u32, health])

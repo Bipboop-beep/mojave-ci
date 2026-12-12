@@ -81,7 +81,6 @@ const EFFECT_FLAG_20000: u32 = 0x0002_0000;
 /// +0x34 (`008d7dc0`), and the free (`00401030`, cdecl).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-const MAGIC_ITEM_DESTRUCT: u32 = 0x0040_a140;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 pub(super) const FLAGS_HAVE: u32 = 0x0040_e210;
 const FREE: u32 = 0x0040_1030;
@@ -222,9 +221,10 @@ pub fn magic_item_form_new(e: &mut Engine, this: Ptr<EnchantmentItem>) -> Ptr<En
 /// The `MagicItemForm` destructor body (`thiscall`): the `MagicItem` base at +0x18 (`0040a140`),
 /// then `TESForm::~TESForm` (`00483630`).
 pub fn magic_item_form_destroy(e: &mut Engine, this: Ptr<EnchantmentItem>) {
-    e.call(
-        MAGIC_ITEM_DESTRUCT,
-        &args![this.addr().wrapping_add(MAGIC_ITEM)],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_a140,
+        crate::magic::operations::destruct(e, crate::word_as(this.addr().wrapping_add(MAGIC_ITEM)))
     );
     typed_call!(
         forms::FAMILY,

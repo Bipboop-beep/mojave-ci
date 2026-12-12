@@ -107,7 +107,6 @@ const EMPTY_TEXT: u32 = 0x0101_1584;
 
 /// `MiscStatManager::Increment` (`004d5c60`, `cdecl`: the statistic),
 /// `HUDMainMenu::ShowQuestName` (`0077a480`, `cdecl`: the quest).
-const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 const SHOW_QUEST_NAME: u32 = 0x0077_a480;
 
 /// The function-static null `NiPointer` `0060c120` compares with
@@ -685,7 +684,11 @@ pub fn fn_0060ca30(e: &mut Engine, this: Ptr, on: u8) {
         let flags = e.mem.u8(at) | 2;
         e.mem.set_u8(at, flags);
         e.vcall(this.addr(), ADD_CHANGE_SLOT, &args![CHANGE_QUEST_FLAGS]);
-        e.call(MISC_STAT_INCREMENT, &args![0u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004d_5c60,
+            crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0u32))
+        );
         e.call(SHOW_QUEST_NAME, &args![this]);
     } else if on == 0 && e.mem.u8(at) & 2 != 0 {
         let flags = e.mem.u8(at) & 0xfd;
@@ -806,7 +809,15 @@ pub fn fn_0060c950(e: &mut Engine, this: Ptr<TESQuest>, _unused_1: u32) {
         };
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let objective = e.mem.u32(slot);
-        e.call(0x005e_c5d0, &args![objective, state]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005e_c5d0,
+            crate::forms::operations::player_character_update_quest_test(
+                e,
+                crate::word_as(objective),
+                crate::word_as(state)
+            )
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }

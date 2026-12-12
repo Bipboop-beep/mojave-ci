@@ -43,7 +43,6 @@ const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
 /// The Havok transform shape constructor (`00cf5990`, `ECX` = the block, two stack words:
 /// the child, the address of the four transform rows) and `hkReferencedObject::
 /// removeReference` (`00c905b0`).
-const HK_TRANSFORM_CONSTRUCT: u32 = 0x00cf_5990;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const SET_NAME: u32 = 0x00a5_b950;
@@ -368,8 +367,17 @@ pub fn init(e: &mut Engine, this: Ptr, cinfo: u32) {
     let child = e.mem.u32(cinfo + 4);
     let shape = e.with_stack(0x40, |e, rows| {
         copy_bytes(e, rows.addr(), cinfo + 0x10, 0x40);
-        e.call(HK_TRANSFORM_CONSTRUCT, &args![block, child, rows])
-            .u32()
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_5990,
+            crate::havok::operations::hkp_transform_shape_hkp_transform_shape(
+                e,
+                crate::word_as(block),
+                crate::word_as(child),
+                crate::word_as(rows)
+            )
+        )
+        .addr()
     });
     e.vcall(this.addr(), 0x8c, &args![shape]);
     e.call(REMOVE_REFERENCE, &args![shape]);

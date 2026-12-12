@@ -40,7 +40,6 @@ const WORLD_REMOVE: u32 = 0x00c6_8d50;
 /// `hkOstream::hkOstream` (`00cc0500`, `(buffer, size, flag)`), its `operator<<(const char*)`
 /// (`00cc01c0`) and its destructor (`00cc00e0`).
 const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
-const OSTREAM_WRITE_TEXT: u32 = 0x00cc_01c0;
 /// The global with the report sink whose slot `0xC` takes `(1, 0x234f24fc, text, file, line)`.
 const REPORT_SINK: u32 = 0x0126_8360;
 /// Motor classes read and written by the Cinfo: constructors, loaders and savers by motor type
@@ -183,7 +182,15 @@ fn write_error_report(e: &mut Engine) {
         let stream = block.addr();
         let buffer = stream + 0xc;
         e.call(OSTREAM_CONSTRUCT, &args![stream, buffer, 0x200u32, 1u32]);
-        e.call(OSTREAM_WRITE_TEXT, &args![stream, 0x010c_5e30u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cc_01c0,
+            crate::havok::operations::hkostream_query_offset(
+                e,
+                crate::word_as(stream),
+                engine_core::Ptr::new(0x010c_5e30)
+            )
+        );
         let sink = e.global::<u32>(REPORT_SINK);
         e.vcall(
             sink,

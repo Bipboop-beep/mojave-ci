@@ -89,7 +89,6 @@ const SAID_ONCE_ADD: u32 = 0x005a_e3d0;
 const WATER_ZONE_MAP_UPDATE: u32 = 0x0043_7850;
 const WATER_ZONE_MAP_KEY: u32 = 0x004b_9ba0;
 const WATER_ZONE_MAP_LOOKUP: u32 = 0x006b_7f20;
-const PATROL_REF_CAN_BE_USED_BY: u32 = 0x0043_7ab0;
 
 // ---- What the file shares --------------------------------------------------------------------
 
@@ -842,7 +841,7 @@ pub fn set_patrol_ref_in_use(e: &mut Engine, this: u32, user: u32) {
 pub fn patrol_ref_can_be_used_by(e: &mut Engine, this: u32, user: u32) -> bool {
     match first_of_kind(e, this, KIND_PATROL_REF_IN_USE) {
         0 => true,
-        extra => e.call(PATROL_REF_CAN_BE_USED_BY, &args![extra, user]).u8() != 0,
+        extra => typed_call!(crate::cell_refs::FAMILY, 0x0043_7ab0, crate::cell_refs::operations::extra_patrol_ref_in_use_data_get_can_be_used_by(e, crate::word_as(extra), crate::word_as(user)); registers extra, user).u8() != 0,
     }
 }
 

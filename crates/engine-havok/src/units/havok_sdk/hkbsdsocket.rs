@@ -458,7 +458,12 @@ pub fn hk_bsd_socket_poll_for_new_client(e: &mut Engine, this: Ptr) -> Ptr {
         let allocator = e.mem.u32(router + 0x10);
         let object = e.vcall(allocator, 4, &args![0x24u32]).u32();
         e.mem.set_u16(object + 4, 0x24);
-        let client_socket = construct_00da30a0(e, Ptr::new(object), accepted);
+        let client_socket = e
+            .call(
+                0x00da_30a0,
+                &engine_core::args![Ptr::<()>::new(object), accepted],
+            )
+            .ptr();
         e.call(STRING_BUF_DESTRUCT, &args![string_buf]);
         client_socket
     })

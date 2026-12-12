@@ -75,7 +75,6 @@ const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-const SERVICE_START: u32 = 0x0076_3ff0;
 const SERVICE_END: u32 = 0x0076_40a0;
 const GET_TOPIC: u32 = 0x0061_a2d0;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
@@ -112,7 +111,6 @@ const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
 const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
-const ARMOR_RATING: u32 = 0x004b_e060;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
 const ROUND_FLOAT: u32 = 0x004b_d510;
@@ -430,7 +428,11 @@ fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
         0x007b_8b30,
         repair_services_menu_update(e, Ptr::new(menu))
     );
-    e.call(SERVICE_START, &args![]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0076_3ff0,
+        crate::interface::operations::dialog_menu_service_start(e)
+    );
     let language = in_place::setting_text(e, LANGUAGE_SETTING);
     if engine_core::abi::RetVal::into_ret(typed_call!(
         crate::dispatch::FAMILY,
@@ -693,7 +695,7 @@ pub fn repair_services_menu_filter_func(e: &mut Engine, item: u32) -> bool {
         return false;
     }
     let zero: f64 = e.global(ZERO_DOUBLE);
-    let base = e.call(ARMOR_RATING, &args![form]).f64();
+    let base = typed_call!(crate::forms::FAMILY, 0x004b_e060, crate::forms::operations::inventorychanges_query(e, crate::word_as(form)); registers form).f64();
     if !matches!(
         base.partial_cmp(&zero),
         Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
@@ -1085,7 +1087,7 @@ fn show_item_line(e: &mut Engine, this: Ptr, item: u32, fraction: u32, offset: u
         return;
     }
     let form = e.mem.u32(item.wrapping_add(8));
-    let base = e.call(ARMOR_RATING, &args![form]).f64();
+    let base = typed_call!(crate::forms::FAMILY, 0x004b_e060, crate::forms::operations::inventorychanges_query(e, crate::word_as(form)); registers form).f64();
     let base = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,

@@ -280,7 +280,7 @@ pub fn trait_select_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32)
         _tile = tile_at(e, this, id as u32);
     }
     if (0..=0xc).contains(&id) {
-        fn_007e8860(e, this, id);
+        e.call(0x007e_8860, &engine_core::args![this, id]);
     } else if id == 0xe {
         e.call(MANAGER_PLAY_MENU_SOUND, &args![1u32]);
         e.call(0x007e_7de0, &[]);
@@ -392,7 +392,7 @@ pub fn trait_select_menu_do_gamepad(
         8 => {
             let selected = e.mem.i32(base + SELECTED);
             if (0..=0xc).contains(&selected) {
-                fn_007e8860(e, this, selected);
+                e.call(0x007e_8860, &engine_core::args![this, selected]);
             } else if selected == 0xe {
                 let tile = e.mem.u32(base + 0x60);
                 e.vcall(base, 0xc, &args![0xeu32, tile]);

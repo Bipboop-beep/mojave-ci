@@ -29,16 +29,18 @@ const CHUNK_BNAM: u32 = 0x4d41_4e42;
 const CHUNK_MNAM: u32 = 0x4d41_4e4d;
 const CHUNK_NNAM: u32 = 0x4d41_4e4e;
 /// The file's current chunk, the move to the next one, a chunk's word, and the full name's load.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
 
 /// Moves to the next chunk and checks its tag.
 fn next_is(e: &mut Engine, file: u32, tag: u32) -> bool {
     if !e.call(NEXT_CHUNK, &args![file]).bool() {
         return false;
     }
-    e.call(GET_TES_CHUNK, &args![file]).u32() == tag
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) == tag
 }
 
 // Typed from 00589600
@@ -51,7 +53,12 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
     if file == 0 {
         return false;
     }
-    if e.call(GET_TES_CHUNK, &args![file]).u32() != CHUNK_MMRK {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) != CHUNK_MMRK
+    {
         return false;
     }
     e.with_stack(4, |e, word| {
@@ -72,27 +79,56 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
         if !next_is(e, file, CHUNK_CNAM) {
             return false;
         }
-        e.call(GET_CHUNK_WORD, &args![file, word]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(word)
+            )
+        );
         let controller = e.mem.u32(word);
         e.mem.set_u32(this.wrapping_add(CONTROLLER), controller);
         if !next_is(e, file, CHUNK_BNAM) {
             return false;
         }
-        e.call(GET_CHUNK_WORD, &args![file, word]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(word)
+            )
+        );
         let use_controller = u8::from(e.mem.u32(word) == 1);
         e.mem
             .set_u8(this.wrapping_add(USE_CONTROLLER), use_controller);
         if !next_is(e, file, CHUNK_MNAM) {
             return false;
         }
-        e.call(
-            GET_CHUNK_WORD,
-            &args![file, this.wrapping_add(SECOND_LAYER)],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(this.wrapping_add(SECOND_LAYER))
+            )
         );
         if !next_is(e, file, CHUNK_NNAM) {
             return false;
         }
-        e.call(GET_CHUNK_WORD, &args![file, this.wrapping_add(THIRD_LAYER)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(this.wrapping_add(THIRD_LAYER))
+            )
+        );
         true
     })
 }
@@ -146,5 +182,9 @@ pub fn buoy_load(e: &mut Engine, _this: u32, file: u32) -> bool {
     if file == 0 {
         return false;
     }
-    e.call(GET_TES_CHUNK, &args![file]).u32() == CHUNK_MMRK
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    ) == CHUNK_MMRK
 }

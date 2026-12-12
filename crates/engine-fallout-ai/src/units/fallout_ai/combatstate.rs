@@ -709,7 +709,7 @@ pub fn fn_00997600(
 /// pointer, the two unreachable arrays, both cover search informations and
 /// the embedded weapon array.
 pub fn fn_00997aa0(e: &mut Engine, this: Ptr<CombatState>) {
-    fn_0099a2a0(e, this);
+    e.call(0x0099_a2a0, &engine_core::args![this]);
     e.call(CLEAR_COVER_LOCATION, &args![this, 0u32]);
     e.call(CLEAR_SECONDARY_COVER_LOCATION, &args![this, 0u32]);
     e.call(0x009a_0680, &args![this]);
@@ -1616,7 +1616,7 @@ pub fn fn_009993c0(e: &mut Engine, this: Ptr<CombatState>) {
             e.call(GET_WORLD_LOCATION, &args![target, theirs]);
             distance = e.call(0x0052_7a40, &args![mine, theirs]).f32();
         }
-        fn_0099a2a0(e, this);
+        e.call(0x0099_a2a0, &engine_core::args![this]);
         e.set(this, CombatState::bInventoryDirty, 0);
         e.set(this, CombatState::fMaxCombatWeaponDPS, 0.0);
         e.set(this, CombatState::fMaxRangedWeaponDPS, 0.0);

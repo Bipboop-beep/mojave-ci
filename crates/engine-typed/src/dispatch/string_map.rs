@@ -20,7 +20,6 @@ const COPIES_KEYS: u32 = 0x10;
 /// The bucket array's allocator (`cdecl(size)`).
 const ALLOCATE: u32 = 0x00aa_1070;
 /// The map's destructor body (`thiscall`).
-const DESTROY: u32 = 0x0040_5230;
 /// The bit of the deleting destructor's flags that frees the object.
 const DELETE_FLAG: u32 = 1;
 
@@ -40,7 +39,11 @@ pub fn map_new(e: &mut Engine, this: Ptr, buckets: u32, copies_keys: u8) -> Ptr 
 /// The scalar deleting destructor (`thiscall`, `RET 4`): the destructor body, then `operator
 /// delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn map_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(DESTROY, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_5230,
+        crate::magic::operations::effectitem_invoke(e, crate::word_as(this))
+    );
     if flags & DELETE_FLAG != 0 {
         typed_call!(
             draw_f::FAMILY,

@@ -748,7 +748,12 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         crate::main_unit::main_p2::fn_00877950(e)
     );
     e.call(0x005e_0200, &args![key_owner, 0x0108_2990u32]);
-    let object = e.call(0x0044_f560, &args![]).u32();
+    let object = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f560,
+        crate::cell_refs::operations::modelloader_read_global_5(e)
+    )
+    .addr();
     e.call(0x005e_0200, &args![object, path]);
     let source = typed_call!(
         crate::cell_refs::FAMILY,
@@ -776,7 +781,12 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             crate::word_as(ini_name)
         )
     );
-    let object = e.call(0x004d_e490, &args![]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x004d_e490,
+        crate::forms::operations::ini_pref_setting_collection_read_global(e)
+    )
+    .addr();
     e.call(0x005e_0200, &args![object, path]);
     let source = typed_call!(
         crate::cell_refs::FAMILY,
@@ -811,7 +821,12 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     )
     .addr();
     e.call(0x005e_0200, &args![object, path]);
-    let object = e.call(0x004d_e490, &args![]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x004d_e490,
+        crate::forms::operations::ini_pref_setting_collection_read_global(e)
+    )
+    .addr();
     e.call(0x005e_0200, &args![object, path]);
     raise_single_processor_count(e);
 
@@ -1415,7 +1430,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             let main_object = e.global::<u32>(MAIN_OBJECT);
             if !background && e.mem.u8(main_object) != 0 && frame_result >= 0 {
                 // LoadingMenu::ResumeBackgroundThread (Xbox PDB)
-                e.call(0x0078_d020, &args![]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0078_d020,
+                    crate::interface::operations::loading_menu_resume_background_thread(e)
+                );
                 let main_object = e.global::<u32>(MAIN_OBJECT);
                 e.mem.set_u8(main_object, 0);
             }
@@ -1432,7 +1451,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                     );
                     if thread == main_thread {
                         // LoadingMenu::SuspendBackgroundThread (Xbox PDB)
-                        e.call(0x0078_cfc0, &args![]);
+                        typed_call!(
+                            crate::interface::FAMILY,
+                            0x0078_cfc0,
+                            crate::interface::operations::loading_menu_suspend_background_thread(e)
+                        );
                         let main_object = e.global::<u32>(MAIN_OBJECT);
                         e.mem.set_u8(main_object, 1);
                     }
@@ -1475,7 +1498,12 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                 )
                 .addr();
                 e.call(0x00b6_3620, &args![object]);
-                let object = e.call(0x0049_fef0, &args![]).u32();
+                let object = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0049_fef0,
+                    crate::cell_refs::operations::initialize_globals(e)
+                )
+                .addr();
                 e.call(0x004a_4340, &args![object]);
                 let object = typed_call!(
                     crate::interface::FAMILY,
@@ -1619,7 +1647,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     );
     e.vcall(audio, 8, &args![]);
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e));
-    e.call(0x0049_ff80, &args![]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_ff80,
+        crate::cell_refs::operations::initialize_globals_2(e)
+    );
     e.call(0x0062_2bc0, &args![]);
     e.call(0x0062_6f10, &args![]);
     if setting_byte(e, 0x011d_73e4) != 0 {
@@ -1651,7 +1683,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0065_1ab0,
         crate::facegen::manager::shutdown_system(e)
     );
-    e.call(0x0099_0ff0, &args![]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0099_0ff0,
+        crate::ai::operations::destruct(e)
+    );
     let tasklet_manager = typed_call!(
         crate::archives::FAMILY,
         0x00b0_0a00,
@@ -1698,9 +1734,19 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         crate::archives::search_paths::file_cache_singleton(e)
     );
     e.vcall(system, 8, &args![]);
-    let object = e.call(0x004d_e490, &args![]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x004d_e490,
+        crate::forms::operations::ini_pref_setting_collection_read_global(e)
+    )
+    .addr();
     let package = e.call(0x0071_7e50, &args![object]).u32();
-    let object = e.call(0x004d_e490, &args![]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x004d_e490,
+        crate::forms::operations::ini_pref_setting_collection_read_global(e)
+    )
+    .addr();
     e.call(0x005e_01b0, &args![object, package]);
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
@@ -2830,7 +2876,11 @@ fn name_object(e: &mut Engine, text: u32, object: impl FnOnce(&mut Engine) -> u3
         .addr();
         let target = object(e);
         e.call(0x00a5_b950, &args![target, built]);
-        e.call(0x0043_81b0, &args![name]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+        );
     });
 }
 
@@ -3290,7 +3340,15 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
         )
         .u32();
     let player = e.global::<u32>(PLAYER_OBJECT);
-    e.call(0x0057_5690, &args![player, reference]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5690,
+        crate::cell_refs::operations::tes_object_refr_set_object_reference(
+            e,
+            crate::word_as(player),
+            crate::word_as(reference)
+        )
+    );
     let first_bits = e.global::<u32>(0x0101_8bfc);
     e.with_stack(12, |e, buffer| {
         let second_bits = e.global::<u32>(0x0101_8bfc);
@@ -4206,7 +4264,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
     e.call(0x00c3_dbf0, &args![input]);
     if typed_call!(FAMILY, 0x0086_efa0, fn_0086efa0(e)) == 0 {
         if e.call(0x0070_edf0, &args![]).u8() != 0 {
-            e.call(0x0078_cfc0, &args![]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0078_cfc0,
+                crate::interface::operations::loading_menu_suspend_background_thread(e)
+            );
         } else if u8::from(typed_call!(
             crate::interface::FAMILY,
             0x0070_5ea0,
@@ -4420,8 +4482,17 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    let object = e.call(0x0049_fef0, &args![]).u32();
-    e.call(0x0049_fff0, &args![object]);
+    let object = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_fef0,
+        crate::cell_refs::operations::initialize_globals(e)
+    )
+    .addr();
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_fff0,
+        crate::cell_refs::operations::bgs_decal_manager_invoke_in_order(e, crate::word_as(object))
+    );
     let scene_data = typed_call!(
         crate::forms::FAMILY,
         0x0052_4c90,
@@ -5036,7 +5107,7 @@ pub fn main_on_idle_poll_controls(e: &mut Engine, this: Ptr) {
     if is_menu_visible(e, 0x3e9, 0) {
         return;
     }
-    if e.call(0x004a_4040, &args![]).u8() != 0 {
+    if typed_call!(crate::cell_refs::FAMILY, 0x004a_4040, crate::cell_refs::operations::interface_manager_read_global(e); registers ).u8() != 0 {
         return;
     }
     let controls = typed_call!(
@@ -5149,7 +5220,11 @@ pub fn main_update_non_render_safe_ai_tasks(e: &mut Engine, this: Ptr) {
         )) == 0
         && typed_call!(FAMILY, 0x0086_f860, fn_0086f860(e)) == 0
     {
-        let dialog = e.call(0x0076_24d0, &args![]).u32();
+        let dialog = typed_call!(
+            crate::interface::FAMILY,
+            0x0076_24d0,
+            crate::interface::operations::dialogmenu_read_global(e)
+        );
         if dialog != 0 && e.vcall(dialog, 0x100, &args![]).u8() != 0 {
             e.vcall(dialog, 0x404, &args![0.0f32]);
         }

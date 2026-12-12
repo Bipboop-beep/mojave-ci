@@ -65,7 +65,6 @@ const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
 const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
 /// `TESModel`'s destructor body and the counted word array's release.
-const MODEL_DESTRUCT: u32 = 0x0048_9070;
 const COUNTED_WORDS_RELEASE: u32 = 0x0048_9620;
 /// The leveled list's removal of its script-added entries.
 /// The biped model form's icon path (cdecl: form, which).
@@ -214,7 +213,11 @@ pub fn counted_words_destruct(e: &mut Engine, this: u32) -> bool {
 /// `TESModel`'s scalar deleting destructor (`thiscall`, `RET 4`): its destructor body, then the
 /// object freed when `flags` has bit 0. Returns `this`.
 pub fn model_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(MODEL_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(this))
+    );
     if flags & DELETE_FLAG != 0 {
         typed_call!(
             draw_f::FAMILY,

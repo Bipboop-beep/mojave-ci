@@ -983,8 +983,8 @@ pub fn fn_005dc3b0(e: &mut Engine, a: ScriptArgs) -> bool {
     if base as f64 == e.global::<f64>(ONE_DOUBLE) {
         e.mem.set_f64(a.result.addr(), 0.0);
     } else {
-        let numerator = fn_005dc440(e, value) as f64;
-        let denominator = fn_005dc440(e, base) as f64;
+        let numerator = e.call(0x005d_c440, &engine_core::args![value]).f32() as f64;
+        let denominator = e.call(0x005d_c440, &engine_core::args![base]).f32() as f64;
         e.mem.set_f64(a.result.addr(), numerator / denominator);
     }
     true
@@ -1461,7 +1461,7 @@ fn rebuild_head(e: &mut Engine, reference: u32) {
             );
             e.call(NODE_APPLY, &args![node, scratch]);
         });
-        fn_005dd6f0(e, face_gen);
+        e.call(0x005d_d6f0, &engine_core::args![face_gen]);
     });
 }
 

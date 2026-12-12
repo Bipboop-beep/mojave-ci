@@ -237,7 +237,6 @@ pub fn matrix_drop(e: &mut Engine, this: u32) {
 /// The vector's constructor (`00449fd0`), its resize (`0060b3f0`: the count) and its resize with a
 /// value (`0060b410`: the count, the float), all `thiscall`.
 const VECTOR_CONSTRUCT: u32 = 0x0044_9fd0;
-const VECTOR_RESIZE: u32 = 0x0060_b3f0;
 const VECTOR_RESIZE_WITH: u32 = 0x0060_b410;
 const VECTOR_CONSTRUCT_AT: u32 = 0x0060_b8a0;
 const VECTOR_INSERT_N: u32 = 0x0060_b4d0;
@@ -435,7 +434,11 @@ pub fn assign(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
         .mem
         .u32(base.wrapping_add(ROWS))
         .wrapping_mul(e.mem.u32(base.wrapping_add(COLUMNS)));
-    e.call(VECTOR_RESIZE, &args![this, count]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b3f0,
+        crate::forms::operations::tesnpc_invoke(e, crate::word_as(this), crate::word_as(count))
+    );
     let bytes = e
         .mem
         .u32(base.wrapping_add(ROWS))
@@ -614,7 +617,11 @@ pub fn copy_construct(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
         .mem
         .u32(base.wrapping_add(ROWS))
         .wrapping_mul(e.mem.u32(base.wrapping_add(COLUMNS)));
-    e.call(VECTOR_RESIZE, &args![this, count]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b3f0,
+        crate::forms::operations::tesnpc_invoke(e, crate::word_as(this), crate::word_as(count))
+    );
     if typed_call!(super::FAMILY, 0x0066_2820, float_count(e, this)) != 0
         && typed_call!(super::FAMILY, 0x0066_2820, float_count(e, source)) != 0
     {
@@ -643,7 +650,11 @@ pub fn construct(e: &mut Engine, this: Ptr, rows: u32, columns: u32) -> Ptr {
         .mem
         .u32(base.wrapping_add(COLUMNS))
         .wrapping_mul(e.mem.u32(base.wrapping_add(ROWS)));
-    e.call(VECTOR_RESIZE, &args![this, count]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b3f0,
+        crate::forms::operations::tesnpc_invoke(e, crate::word_as(this), crate::word_as(count))
+    );
     this
 }
 

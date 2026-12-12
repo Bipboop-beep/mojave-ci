@@ -16,25 +16,41 @@ pub fn ni_property_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 // Typed from 004392f0
 pub fn ni_alpha_property_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const OBJECT_BYTES: u32 = 0x1c;
-    e.call(0x0043_9320, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9320,
+        crate::cell_refs::operations::ni_alpha_property_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
 // Typed from 0043be30
 pub fn queued_texture_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_bf80, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_bf80,
+        crate::cell_refs::operations::modelloader_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0043c800
 pub fn queued_model_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_c830, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c830,
+        crate::cell_refs::operations::modelloader_destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0043d150
 pub fn bs_stream_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_d090, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_d090,
+        crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -44,7 +60,11 @@ pub fn queued_tree_billboard_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0043_d5b0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_d5b0,
+        crate::cell_refs::operations::queued_texture_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -60,25 +80,41 @@ pub fn modelloader_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags
 
 // Typed from 0043d8c0
 pub fn queued_tree_model_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_d8f0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_d8f0,
+        crate::cell_refs::operations::queued_model_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0043e180
 pub fn modelloader_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_e1b0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_e1b0,
+        crate::cell_refs::operations::queued_file_entry_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0043e600
 pub fn queued_anim_idle_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_e630, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_e630,
+        crate::cell_refs::operations::queued_kf_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0043e8f0
 pub fn modelloader_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_e920, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_e920,
+        crate::cell_refs::operations::modelloader_destruct_4(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -127,31 +163,51 @@ pub fn attach_distant_3d_task_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0044_06b0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_06b0,
+        crate::cell_refs::operations::io_task_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00440e80
 pub fn modelloader_scalar_deleting_destructor_6(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0044_0eb0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_0eb0,
+        crate::cell_refs::operations::modelloader_destruct_5(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 004414c0
 pub fn modelloader_scalar_deleting_destructor_7(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0044_14f0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_14f0,
+        crate::cell_refs::operations::queued_reference_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00441950
 pub fn modelloader_scalar_deleting_destructor_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0044_1980, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_1980,
+        crate::cell_refs::operations::modelloader_destruct_6(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00441b50
 pub fn modelloader_scalar_deleting_destructor_9(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0044_1b80, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_1b80,
+        crate::cell_refs::operations::modelloader_destruct_7(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -171,7 +227,11 @@ pub fn queued_face_gen_file_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0044_2040, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_2040,
+        crate::cell_refs::operations::queued_file_load_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -191,13 +251,21 @@ pub fn background_clone_thread_scalar_deleting_destructor(
 
 // Typed from 004431f0
 pub fn modelloader_scalar_deleting_destructor_10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_ab70, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_ab70,
+        crate::cell_refs::operations::model_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00443240
 pub fn modelloader_scalar_deleting_destructor_11(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_b750, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_b750,
+        crate::cell_refs::operations::modelloader_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -254,7 +322,11 @@ pub fn setting_t_ini_setting_collection_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0044_f4f0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f4f0,
+        crate::cell_refs::operations::modelloader_destruct_11(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -340,7 +412,11 @@ pub fn nested_point3_array_scalar_deleting_destructor(
 
 // Typed from 0049ffc0
 pub fn scalar_deleting_destructor_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0049_fe20, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_fe20,
+        crate::cell_refs::operations::bgs_decal_manager_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -356,7 +432,11 @@ pub fn bgsdecalmanager_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, f
 
 // Typed from 004a3b90
 pub fn bgsdecalmanager_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x004a_3bc0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3bc0,
+        crate::cell_refs::operations::bgsdecalmanager_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -380,7 +460,11 @@ pub fn bs_occlusion_plane_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
 // Typed from 004a62d0
 pub fn bs_portal_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const OBJECT_BYTES: u32 = 0x108;
-    e.call(0x004a_6310, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_6310,
+        crate::cell_refs::operations::ni_pointer_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -391,14 +475,22 @@ pub fn bs_multi_bound_aabb_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x24;
-    e.call(0x004a_7c20, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_7c20,
+        crate::cell_refs::operations::bgsprimitive_invoke(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
 // Typed from 004a7100
 pub fn bs_multi_bound_obb_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const OBJECT_BYTES: u32 = 0x48;
-    e.call(0x004a_7130, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_7130,
+        crate::cell_refs::operations::bgsprimitive_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -419,7 +511,11 @@ pub fn bs_multi_bound_sphere_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x1c;
-    e.call(0x004a_7c20, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_7c20,
+        crate::cell_refs::operations::bgsprimitive_invoke(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -495,7 +591,14 @@ pub fn setting_t_ini_pref_setting_collection_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x004d_e420, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_e420,
+        crate::forms::operations::setting_t_ini_pref_setting_collection_destructor(
+            e,
+            crate::word_as(this)
+        )
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -526,7 +629,11 @@ pub fn image_space_effect_param_scalar_deleting_destructor(
     this: u32,
     flags: u32,
 ) -> u32 {
-    e.call(0x004e_ba90, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_ba90,
+        crate::cell_refs::operations::teswater_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, Ptr::new(this), flags, Storage::Operator).addr()
 }
 
@@ -610,7 +717,11 @@ pub fn exteriorcellloader_scalar_deleting_destructor_2(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0052_7e50, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_7e50,
+        crate::cell_refs::operations::exteriorcellloader_invoke_in_order(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -635,7 +746,11 @@ pub fn ni_t_pointer_map_grass_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0054_09b0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_09b0,
+        crate::cell_refs::operations::tesland_destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

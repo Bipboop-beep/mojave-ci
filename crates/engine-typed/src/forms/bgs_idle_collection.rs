@@ -28,8 +28,6 @@ const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_BGS_IDLE_COLLECTION: u32 = 0x0118_69f8;
 /// `004726b0` (`TESFile::GetTESChunk`), `004727f0` (`GetChunkData`, `RET 4`) and `00472890`
 /// (`GetChunkData` with a size, `RET 8`).
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// `__RTDynamicCast`'s type descriptors for the cast to a `BGSIdleCollection` (`01183028`,
 /// `01186a18`).
@@ -307,7 +305,11 @@ pub fn init_item(e: &mut Engine, this: u32, owner: u32) {
 /// a cleared array of `count * 4` bytes; `IDLA` the form ids when the array is set and the chunk
 /// is exactly `count * 4` bytes, each fixed up when the file says so; `IDLT` the timer.
 pub fn load(e: &mut Engine, this: u32, file: u32) {
-    let tag = e.call(GET_TES_CHUNK, &args![file]).u32();
+    let tag = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    );
     if !typed_call!(FAMILY, 0x0047_9e20, is_own_chunk(e, tag)) {
         return;
     }
@@ -332,7 +334,15 @@ pub fn load(e: &mut Engine, this: u32, file: u32) {
             } else {
                 e.with_stack(4, |e, word| {
                     e.mem.set_u32(word.addr(), 0);
-                    e.call(GET_CHUNK_DATA, &args![file, word]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_27f0,
+                        crate::forms::operations::tes_file_get_chunk_data(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(word)
+                        )
+                    );
                     let count = e.mem.u8(word.addr());
                     e.mem.set_u8(this + C_IDLE_COUNT, count);
                 });
@@ -399,7 +409,15 @@ pub fn load(e: &mut Engine, this: u32, file: u32) {
             }
         }
         CHUNK_IDLT => {
-            e.call(GET_CHUNK_DATA, &args![file, this + F_TIMER]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_27f0,
+                crate::forms::operations::tes_file_get_chunk_data(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(this + F_TIMER)
+                )
+            );
         }
         _ => {}
     }

@@ -83,7 +83,6 @@ const PAIR_LOOKUP: u32 = 0x0097_24e0;
 const OBJECT_OF_KIND: u32 = 0x008c_6ca0;
 const PACKAGE_NEW: u32 = 0x0067_0b90;
 const REGISTER_OBJECT: u32 = 0x0084_aa30;
-const OWNER_SET_BASE: u32 = 0x0057_5690;
 const CREATURE_ACTOR_NEW: u32 = 0x0060_1170;
 const CREATURE_NEW: u32 = 0x005f_7230;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
@@ -1793,7 +1792,15 @@ fn load_leveled_creature(e: &mut Engine, this: u32, buffer: u32, owner: u32, mar
         if is_created(id_of(e, actor_base)) && actor_base != 0 {
             e.vcall(actor_base, 0x10, &args![1u32]);
         }
-        e.call(OWNER_SET_BASE, &args![owner, creature]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5690,
+            crate::cell_refs::operations::tes_object_refr_set_object_reference(
+                e,
+                crate::word_as(owner),
+                crate::word_as(creature)
+            )
+        );
     } else if old_base != 0 && old_template != 0 {
         e.mem.set_u32(extra.wrapping_add(0x0c), old_base);
         e.mem.set_u32(extra.wrapping_add(0x10), old_template);

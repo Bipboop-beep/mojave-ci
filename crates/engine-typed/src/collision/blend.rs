@@ -36,7 +36,6 @@ const ONES_VECTOR: u32 = 0x010e_c7f0;
 /// (`005611c0`), a record from a quaternion (`00cb2d90`), a transform from the record (`00624b10`),
 /// a vector to floats (`00458620`) and the body's update from the blend (`00c8de20`).
 const TRANSFORM_ROTATION_OUT: u32 = 0x0056_dff0;
-const QUATERNION_SET: u32 = 0x00cb_26e0;
 const QUATERNION_SET_SLERP: u32 = 0x00cb_2850;
 const QUATERNION_STEP: u32 = 0x0056_11c0;
 const RECORD_FROM_QUATERNION: u32 = 0x00cb_2d90;
@@ -297,7 +296,15 @@ fn blend_into_node(e: &mut Engine, this: u32, node: u32, hk: u32, flag: bool, so
         }
         e.mem.set_f32(scaled + 0xc, 0.0);
         e.call(TRANSFORM_ROTATION_OUT, &args![buffer, transform]);
-        e.call(QUATERNION_SET, &args![node_quaternion, buffer]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_26e0,
+            crate::havok::operations::hk_quaternion_set(
+                e,
+                crate::word_as(node_quaternion),
+                crate::word_as(buffer)
+            )
+        );
         e.vcall(hk, 0xd4, &args![havok_position]);
         e.vcall(hk, 0xd8, &args![havok_quaternion]);
         let blend = e.mem.f32(this + 0x18);

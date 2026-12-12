@@ -18,7 +18,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `ItemChange::GetFullName` (`004be2d0`).
-const ITEM_CHANGE_GET_FULL_NAME: u32 = 0x004b_e2d0;
 /// `0055d520` (thiscall on the actor, no stack words; unnamed, the reference unit): its
 /// name.
 const ACTOR_NAME: u32 = 0x0055_d520;
@@ -99,7 +98,11 @@ pub fn disintegrate_weapon_effect_start(e: &mut Engine, this: Ptr) {
             0x0049_5460,
             crate::animation::transform::scale_of(e, crate::word_as(this))
         ));
-        let item_name = e.call(ITEM_CHANGE_GET_FULL_NAME, &args![weapon]).u32();
+        let item_name = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_e2d0,
+            crate::forms::operations::item_change_get_full_name(e, crate::word_as(weapon))
+        );
         let actor_name = e.call(ACTOR_NAME, &args![actor]).u32();
         e.call(
             MESSAGE,

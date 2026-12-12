@@ -43,7 +43,6 @@ const RTTI_THIS: u32 = 0x0126_81c0;
 const RTTI_LINKED_FIRST: u32 = 0x0126_82e8;
 const RTTI_LINKED_SECOND: u32 = 0x0126_82dc;
 /// `bhkMoppBvTreeShape::bhkMoppBvTreeShape` (`00cca4e0`, `(this, shape)`, answers `this`).
-const MOPP_TREE_SHAPE_CONSTRUCT: u32 = 0x00cc_a4e0;
 /// The stream call `LoadBinary` makes first (`00a645b0`, `this` = the stream, no argument).
 const STREAM_PREPARE: u32 = 0x00a6_45b0;
 /// The display node `CreateDisplayGeometry` builds: its size, constructor (`00a5ecb0`,
@@ -261,8 +260,16 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
                 crate::crt::ni_file::allocate(e, 0x14u32)
             );
             let wrapper = if block != 0 {
-                e.call(MOPP_TREE_SHAPE_CONSTRUCT, &args![block, linked])
-                    .u32()
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00cc_a4e0,
+                    crate::havok::operations::bhk_mopp_bv_tree_shape_construct(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(linked)
+                    )
+                )
+                .addr()
             } else {
                 0
             };

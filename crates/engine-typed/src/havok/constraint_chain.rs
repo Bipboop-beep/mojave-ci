@@ -39,7 +39,6 @@ const WORLD_REMOVE: u32 = 0x00c6_8d50;
 /// The Havok string stream: constructor (`00cc0500`), string write (`00cc01c0`) and
 /// destructor (`00cc00e0`), and the error reporter object at `01268360` (virtual `+0xc`).
 const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
-const OSTREAM_WRITE_STRING: u32 = 0x00cc_01c0;
 const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The text (`010c5e30`) and the file name (`010d0c28`) of the report, its id and its line.
 const REPORT_TEXT: u32 = 0x010c_5e30;
@@ -411,7 +410,15 @@ fn add_entity(e: &mut Engine, this: Ptr, world: Ptr, entity: u32, wrapper: u32) 
         let stream = frame.addr();
         let buffer = stream + 0xc;
         e.call(OSTREAM_CONSTRUCT, &args![stream, buffer, 0x200u32, 1u32]);
-        e.call(OSTREAM_WRITE_STRING, &args![stream, REPORT_TEXT]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cc_01c0,
+            crate::havok::operations::hkostream_query_offset(
+                e,
+                crate::word_as(stream),
+                crate::word_as(REPORT_TEXT)
+            )
+        );
         let reporter = e.mem.u32(ERROR_REPORTER);
         e.vcall(
             reporter,

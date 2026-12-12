@@ -2338,7 +2338,7 @@ fn click_tab(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32) {
         );
         filter_and_sort(e, base + INVENTORY_LIST, 0x0078_2620);
         inventory_menu_load_page_state(e);
-        fn_00782470(e, 1);
+        e.call(0x0078_2470, &engine_core::args![1u8]);
     }
     if id == 0x18 {
         let tile = tile_at(e, base, 0x74);

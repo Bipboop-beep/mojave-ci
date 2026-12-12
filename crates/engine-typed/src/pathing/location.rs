@@ -48,8 +48,6 @@ const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_COPY_TO: u32 = 0x006e_5330;
 const ARRAY_EMPTY: u32 = 0x0084_54f0;
 const ARRAY_FIND: u32 = 0x0071_9b20;
-const ARRAY_CONSTRUCT: u32 = 0x005e_0510;
-const ARRAY_DESTROY: u32 = 0x005e_0540;
 const POINTER_EQUAL: u32 = 0x009a_3830;
 /// `0076b610(list)`: a test of the candidate list that rules the connectivity check out.
 const LIST_TEST: u32 = 0x0076_b610;
@@ -1268,7 +1266,11 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
     }
     e.with_stack(0x10, |e, copy| {
         let copy = copy.addr();
-        e.call(ARRAY_CONSTRUCT, &args![copy]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005e_0510,
+            crate::scripts::operations::tesscriptfunctions_construct_7(e, crate::word_as(copy))
+        );
         e.call(ARRAY_COPY_TO, &args![list, copy]);
         let mut index: u32 = 0;
         while index < array_count(e, copy) {
@@ -1346,7 +1348,11 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
             e.call(0x006d_cfe0, &args![this, u32::from(reaches_all)]);
             e.call(0x006d_d5a0, &args![this]).u32() != 0
         };
-        e.call(ARRAY_DESTROY, &args![copy]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005e_0540,
+            crate::scripts::operations::bs_simple_array_destruct_2(e, crate::word_as(copy))
+        );
         result
     })
 }
@@ -1805,7 +1811,11 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
 /// (`MemoryManager::GetThreadScrapHeap`) at +0x10 and the set-up call `006b3eb0(0, 0)`. Returns
 /// `this`.
 pub fn scrap_array_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(ARRAY_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0510,
+        crate::scripts::operations::tesscriptfunctions_construct_7(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), SCRAP_ARRAY_VTABLE);
     let manager = e.call(MEMORY_MANAGER, &args![]).u32();
     let heap = e.call(THREAD_SCRAP_HEAP, &args![manager]).u32();

@@ -48,7 +48,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The color comparisons: equal (`004a4cc0`) and differs (`004a4c90`).
 const COLOR_EQUALS: u32 = 0x004a_4cc0;
-const COLOR_DIFFERS: u32 = 0x004a_4c90;
 /// `NiColorKey::GenInterp` (`00a296c0`).
 const COLOR_KEY_GEN_INTERP: u32 = 0x00a2_96c0;
 /// `NiColorA::SaveBinary` (`00a698a0`) and `GetViewerString` (`00a69720`).
@@ -316,7 +315,17 @@ pub fn collapse(e: &mut Engine, this: Ptr) {
                     .wrapping_mul(index)
                     .wrapping_add(keys)
                     .wrapping_add(4);
-                if e.call(COLOR_DIFFERS, &args![key, first]).bool() {
+                if engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_4c90,
+                    crate::cell_refs::operations::bgsprimitive_query(
+                        e,
+                        crate::word_as(key),
+                        crate::word_as(first)
+                    )
+                ))
+                .bool()
+                {
                     return;
                 }
                 index = index.wrapping_add(1);
@@ -478,13 +487,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     }
     let base = this.addr();
     let other = other.addr();
-    if e.call(
-        COLOR_DIFFERS,
-        &args![
-            base.wrapping_add(COLOR_VALUE),
-            other.wrapping_add(COLOR_VALUE)
-        ],
-    )
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4c90,
+        crate::cell_refs::operations::bgsprimitive_query(
+            e,
+            crate::word_as(base.wrapping_add(COLOR_VALUE)),
+            crate::word_as(other.wrapping_add(COLOR_VALUE))
+        )
+    ))
     .bool()
     {
         return false;

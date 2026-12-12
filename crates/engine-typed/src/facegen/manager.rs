@@ -124,16 +124,12 @@ const STATISTICS_COUNT: u32 = 0x0065_7a30;
 const STATISTICS_ENTRY: u32 = 0x0065_7a50;
 const MATRIX_FIRST_DIMENSION: u32 = 0x0096_11e0;
 const MATRIX_SECOND_DIMENSION: u32 = 0x0044_1110;
-const MATRIX_RESIZE: u32 = 0x0060_b340;
 /// The 0x1c-byte object at +0x1198 and its three setters; the pixel data, its format and pixels;
 /// the fill; the pixel data's step; the fixed string, its destructor and text; the source
 /// texture's `Create` and its preferences; the two texture names.
-const OBJECT_CONSTRUCT: u32 = 0x0043_91c0;
-const OBJECT_SET_93E0: u32 = 0x0043_93e0;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
 const FILL: u32 = 0x0040_3d30;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const TEXTURE_PREFERENCES: u32 = 0x011a_9598;
 const FIRST_TEXTURE_NAME: u32 = 0x0106_56cc;
@@ -707,7 +703,11 @@ fn keep_texture(e: &mut Engine, data: u32, name: u32, slot: u32) {
             )
             .u32();
         e.call(POINTER_ASSIGN, &args![slot, texture]);
-        e.call(FIXED_STRING_DESTRUCT, &args![text]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(text))
+        );
     });
 }
 
@@ -752,17 +752,40 @@ pub fn manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
                     if entry != 0 {
                         let first = e.call(MATRIX_FIRST_DIMENSION, &args![entry]).u32();
                         let second = e.call(MATRIX_SECOND_DIMENSION, &args![entry]).u32();
-                        e.call(MATRIX_RESIZE, &args![matrix, second, first]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0060_b340,
+                            crate::forms::operations::tesnpc_update_nrows(
+                                e,
+                                crate::word_as(matrix),
+                                crate::word_as(second),
+                                crate::word_as(first)
+                            )
+                        );
                     }
                 } else {
-                    e.call(MATRIX_RESIZE, &args![matrix, 0u32, 0u32]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0060_b340,
+                        crate::forms::operations::tesnpc_update_nrows(
+                            e,
+                            crate::word_as(matrix),
+                            0u32,
+                            0u32
+                        )
+                    );
                 }
             }
         }
         e.mem.set_u32(base.wrapping_add(MODEL_MAP), 0);
         let block = e.call(ALLOCATE, &args![0x1cu32]).u32();
         let object = if block != 0 {
-            e.call(OBJECT_CONSTRUCT, &args![block]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_91c0,
+                crate::cell_refs::operations::ni_alpha_property_construct(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -775,7 +798,7 @@ pub fn manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
             crate::dispatch::forward::ni_alpha_property_set_flag_9(e, Ptr::new(object), 1)
         );
         let object = pointer_get(e, slot);
-        e.call(OBJECT_SET_93E0, &args![object, 4u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_93e0, crate::cell_refs::operations::ni_alpha_property_set_field_10(e, crate::word_as(object), crate::word_as(4u32)); words object, 4u32);
         let object = pointer_get(e, slot);
         typed_call!(
             crate::ai::FAMILY,

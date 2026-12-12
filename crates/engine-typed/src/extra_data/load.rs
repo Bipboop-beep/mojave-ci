@@ -21,8 +21,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 /// The file's readers (`TESFile`, Xbox PDB): the current chunk's name, its data as one word, its
 /// data into a buffer, the next chunk, the file's name.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA: u32 = 0x0047_2890;
 const SKIP_CHUNK: u32 = 0x0047_26f0;
 const FILE_NAME: u32 = 0x0089_1170;
@@ -136,7 +134,15 @@ const T_XCET: u32 = tag(b"XCET");
 fn file_word(e: &mut Engine, file: u32) -> u32 {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), 0);
-        e.call(GET_CHUNK_WORD, &args![file, local]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(local)
+            )
+        );
         e.mem.u32(local.addr())
     })
 }
@@ -262,7 +268,11 @@ fn member_or_new(
 /// the `XPWR` and `XLTW` chunks out for a form of type 0x23. The compiler's exception-unwinding frame
 /// is not translated.
 pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
-    let chunk = e.call(GET_TES_CHUNK, &args![file]).u32();
+    let chunk = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26b0,
+        crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+    );
     match chunk {
         // One word for a setter.
         T_XACT => {

@@ -18,9 +18,7 @@ const ZONE_TARGET_NODE_REMOVE: u32 = 0x0062_06d0;
 /// `006207a0`: looks one pointer up in the member at the target's +0x10 (`RET 4`).
 const ZONE_TARGET_LIST_FIND: u32 = 0x0062_07a0;
 /// Block allocator (`00553300`), cdecl, one size word.
-const ALLOCATE_BLOCK: u32 = 0x0055_3300;
 /// `0057b730`: looks a key up in the zone entry list that starts at `this + 0x14` (`RET 4`).
-const ZONE_ENTRY_FIND: u32 = 0x0057_b730;
 /// `00620760` (`run_00620230.rs`): sets up the node at `entry + 0x10` (`RET 8`).
 const ZONE_ENTRY_SET: u32 = 0x0062_0760;
 /// `00620230` (`run_00620230.rs`): the scalar deleting destructor of a zone target node (`RET 4`).
@@ -103,10 +101,22 @@ fn zone_entry_add_target_with(
     let mut found = if e.mem.u32(this.addr().wrapping_add(0x14)) == 0 {
         0
     } else {
-        e.call(ZONE_ENTRY_FIND, &args![this, key]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b730,
+            crate::cell_refs::operations::tesobjectrefr_query_offset_5(
+                e,
+                crate::word_as(this),
+                crate::word_as(key)
+            )
+        )
     };
     if found == 0 {
-        let block = e.call(ALLOCATE_BLOCK, &args![0x50u32]).u32();
+        let block = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_3300,
+            crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 0x50u32)
+        );
         let entry = if block == 0 {
             0
         } else if derived {
@@ -242,7 +252,11 @@ pub fn small_entry_create(e: &mut Engine, _this: Ptr, key: u32, second: u32) -> 
 
 // Typed from 00620060
 pub fn create_target_entry(e: &mut Engine, _this: Ptr, key: u32, second: u32) -> u32 {
-    let block = e.call(ALLOCATE_BLOCK, &args![0x50u32]).u32();
+    let block = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3300,
+        crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 0x50u32)
+    );
     if block == 0 {
         0
     } else {

@@ -5,18 +5,21 @@
 //! `OnObstacleLost3D` on the manager with it.
 
 use engine_core::ptr::Ptr;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 use super::FAMILY;
 
 /// Callees.
-const ENTITY_USER_DATA: u32 = 0x004b_5a80;
 
 // Typed from 006c0190
 /// `bhkObstacleDeactivationListener::entityDeactivatedCallback` (Xbox PDB): for an entity with
 /// user data, `006c1c90` on the manager with that data.
 pub fn entity_deactivated(e: &mut Engine, _this: Ptr, entity: u32) {
-    let user_data = e.call(ENTITY_USER_DATA, &args![entity]).u32();
+    let user_data = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, crate::word_as(entity))
+    );
     if user_data != 0 {
         let manager = typed_call!(FAMILY, 0x006c_0720, super::obstacle_manager::instance(e));
         typed_call!(
@@ -31,7 +34,11 @@ pub fn entity_deactivated(e: &mut Engine, _this: Ptr, entity: u32) {
 /// `bhkObstacleDeactivationListener::entityActivatedCallback` (Xbox PDB): for an entity with user
 /// data, `006c1c70` on the manager with that data.
 pub fn entity_activated(e: &mut Engine, _this: Ptr, entity: u32) {
-    let user_data = e.call(ENTITY_USER_DATA, &args![entity]).u32();
+    let user_data = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, crate::word_as(entity))
+    );
     if user_data != 0 {
         let manager = typed_call!(FAMILY, 0x006c_0720, super::obstacle_manager::instance(e));
         typed_call!(
@@ -46,7 +53,11 @@ pub fn entity_activated(e: &mut Engine, _this: Ptr, entity: u32) {
 /// `bhkObstacleRemovalListener::entityRemovedCallback` (Xbox PDB): for an entity with user data,
 /// `OnObstacleLost3D` on the manager with that data.
 pub fn entity_removed(e: &mut Engine, _this: Ptr, entity: u32) {
-    let user_data = e.call(ENTITY_USER_DATA, &args![entity]).u32();
+    let user_data = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, crate::word_as(entity))
+    );
     if user_data != 0 {
         let manager = typed_call!(FAMILY, 0x006c_0720, super::obstacle_manager::instance(e));
         typed_call!(

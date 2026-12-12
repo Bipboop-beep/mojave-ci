@@ -39,7 +39,6 @@ const ABOVE_PASSED: u32 = 0x0101_e6ec;
 
 /// Callees.
 const INFO_TO_MESH: u32 = 0x0068_f2e0;
-const MAKE_HOLDER: u32 = 0x0046_4fc0;
 const HOLDER_ASSIGN: u32 = 0x0042_f4c0;
 const HOLDER_RELEASE: u32 = 0x0042_fa40;
 const WATER_HEIGHT: u32 = 0x0054_7250;
@@ -48,7 +47,6 @@ const IS_FORMLESS: u32 = 0x0068_f320;
 /// The constructors of a navmesh info's members: +0x24 and +0x34 (`0069aee0`), +0x44 (`005e04c0`),
 /// and the zero point in the exe's data copied to +0x10 (`011f426c`).
 const ORDER_ARRAY_CTOR: u32 = 0x0069_aee0;
-const REFERENCE_ARRAY_CTOR: u32 = 0x005e_04c0;
 const ZERO_POINT: u32 = 0x011f_426c;
 const CELL_WORLD_SPACE: u32 = 0x0048_39c0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -401,7 +399,16 @@ pub fn matching_edge_held(
         }
         let mesh = e.mem.u32(mesh_slot.addr());
         e.with_stack(8, |e, temporary| {
-            let held = e.call(MAKE_HOLDER, &args![temporary, mesh]).u32();
+            let held = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_4fc0,
+                crate::forms::operations::tesdatahandler_query(
+                    e,
+                    crate::word_as(temporary),
+                    crate::word_as(mesh)
+                )
+            )
+            .addr();
             e.call(HOLDER_ASSIGN, &args![out_holder, held]);
             e.call(HOLDER_RELEASE, &args![temporary]);
         });
@@ -1110,7 +1117,11 @@ pub fn info_new(e: &mut Engine, this: Ptr<NavMeshInfo>) -> Ptr<NavMeshInfo> {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0x10));
     e.call(ORDER_ARRAY_CTOR, &args![base + 0x24]);
     e.call(ORDER_ARRAY_CTOR, &args![base + 0x34]);
-    e.call(REFERENCE_ARRAY_CTOR, &args![base + 0x44]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_04c0,
+        crate::scripts::operations::tesscriptfunctions_construct_6(e, crate::word_as(base + 0x44))
+    );
     e.set(this, NavMeshInfo::unknown_8, 0);
     e.set(this, NavMeshInfo::vtable, 0);
     e.set(this, NavMeshInfo::cell_id, 0);
@@ -1340,7 +1351,6 @@ const CELL_GET_Y: u32 = 0x0054_4c60;
 const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const CELL_GET_NAV_MESHES: u32 = 0x0070_ec90;
 const NAV_MESH_ARRAY_SIZE: u32 = 0x0062_0b80;
-const NAV_MESH_ARRAY_GET: u32 = 0x0046_4f60;
 const NEIGHBOUR_CHECK: u32 = 0x005d_4a40;
 const POINTER_CONSTRUCT: u32 = 0x0042_fb00;
 const POINTER_DESTRUCT: u32 = 0x0042_fa40;
@@ -2252,7 +2262,17 @@ pub fn check_neighbour_cells(e: &mut Engine, this: Ptr<NavMesh>) -> bool {
             }
             let array = e.call(CELL_GET_NAV_MESHES, &args![neighbour_cell]).u32();
             let rejected = e.with_stack(8, |e, holder| {
-                let held = e.call(NAV_MESH_ARRAY_GET, &args![array, holder, n]).u32();
+                let held = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_4f60,
+                    crate::forms::operations::nav_mesh_array_get_nav_mesh_by_index(
+                        e,
+                        crate::word_as(array),
+                        crate::word_as(holder),
+                        crate::word_as(n)
+                    )
+                )
+                .addr();
                 let neighbour_mesh = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0045_8b50,

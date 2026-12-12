@@ -231,8 +231,6 @@ const TRIGGER_BURST: u32 = 0x007f_b150;
 /// The names' compare (`00404dc0`, cdecl).
 const COMPARE_NAMES: u32 = 0x0040_4dc0;
 /// The effect items: `GetMagnitude` and `GetDuration` (thiscall).
-const EFFECT_GET_MAGNITUDE: u32 = 0x0040_4390;
-const EFFECT_GET_DURATION: u32 = 0x0040_44d0;
 /// The perk list's sort, `UpdatePerks` adds with.
 const PERK_SORT: u32 = 0x007e_04e0;
 /// `AddItem`'s callees: `Tile::GetMenu`, `Menu::RenderTemplate` (thiscall: parent, template, 0),
@@ -1501,7 +1499,12 @@ fn effect_duration(e: &mut Engine, effect: u32) -> u32 {
             return duration;
         }
     }
-    e.call(EFFECT_GET_DURATION, &args![effect]).u32()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::magic::FAMILY,
+        0x0040_44d0,
+        crate::magic::operations::effect_item_get_duration(e, crate::word_as(effect))
+    ))
+    .u32()
 }
 
 // Typed from 007e0b20
@@ -1516,7 +1519,12 @@ pub fn stats_menu_status_data_list_register(e: &mut Engine, this: Ptr, effect: u
     let key = effect_key(e, effect);
     let found = typed_call!(super::FAMILY, 0x007e_0ce0, fn_007e0ce0(e, this, key));
     if found != 0 {
-        let magnitude = e.call(EFFECT_GET_MAGNITUDE, &args![effect]).u32();
+        let magnitude = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::magic::FAMILY,
+            0x0040_4390,
+            crate::magic::operations::effect_item_get_magnitude(e, crate::word_as(effect))
+        ))
+        .u32();
         let total = magnitude.wrapping_add(e.mem.u32(found));
         e.mem.set_u32(found, total);
         return;
@@ -1531,7 +1539,12 @@ pub fn stats_menu_status_data_list_register(e: &mut Engine, this: Ptr, effect: u
     // The key read again, as the exe does after the constructor.
     let key = effect_key(e, effect);
     e.mem.set_u32(block.wrapping_add(0x10), key);
-    let magnitude = e.call(EFFECT_GET_MAGNITUDE, &args![effect]).u32();
+    let magnitude = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4390,
+        crate::magic::operations::effect_item_get_magnitude(e, crate::word_as(effect))
+    ))
+    .u32();
     e.mem.set_u32(block, magnitude);
     // The setting read after the store and again for each flag, and the stored magnitude negated in
     // place, as the exe does (an entry over the effect item would show it).
@@ -1779,7 +1792,6 @@ const BUTTON_SOUND: u32 = 0x0106_f380;
 const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const UPDATE_TILE: u32 = 0x00a0_4640;
 const REPUTATION_TITLE: u32 = 0x0061_6710;
-const ROUND_FLOAT: u32 = 0x004e_4430;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_SPEED_SETTING: u32 = 0x011d_b358;
@@ -1787,7 +1799,6 @@ const KNOB_DISTANCE_SETTING: u32 = 0x011d_b2f0;
 const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const STRING_GROW: u32 = 0x0040_37f0;
-const ENTRY_TEXT: u32 = 0x0040_46b0;
 /// The RTTI type descriptors the casts name: `TESForm`, `TESFullName`, an effect's target.
 const TYPE_FORM: u32 = 0x0118_3028;
 const TYPE_FULL_NAME: u32 = 0x0118_3158;
@@ -1887,7 +1898,7 @@ fn update_description_scroll(e: &mut Engine, text: u32, scroll: u32, scale: f32)
         draw_f::helpers::float_max(e, 0.0, height - child_height)
     );
     let ratio = range / scale;
-    let rounded = e.call(ROUND_FLOAT, &args![ratio]).f64();
+    let rounded = typed_call!(crate::cell_refs::FAMILY, 0x004e_4430, crate::cell_refs::operations::teswater_query(e, crate::word_as(ratio)); registers ratio).f64();
     let first = super::narrow(rounded + constant(e, ONE));
     let id = trait_named(e, SCROLL_FIRST_TEXT);
     tile_set_float(e, scroll, id, first);
@@ -2411,10 +2422,28 @@ pub fn fn_007e0510(e: &mut Engine, first: u32, second: u32) -> i32 {
 /// compared (first, second); the locals destroyed, the first's then the second's.
 pub fn fn_007e0540(e: &mut Engine, first: u32, second: u32) -> i32 {
     e.with_stack(8, |e, second_text| {
-        let made = e.call(ENTRY_TEXT, &args![second, second_text]).u32();
+        let made = typed_call!(
+            crate::magic::FAMILY,
+            0x0040_46b0,
+            crate::magic::operations::effectitem_query_offset(
+                e,
+                crate::word_as(second),
+                crate::word_as(second_text)
+            )
+        )
+        .addr();
         let second_chars = e.mem.u32(made);
         e.with_stack(8, |e, first_text| {
-            let made = e.call(ENTRY_TEXT, &args![first, first_text]).u32();
+            let made = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_46b0,
+                crate::magic::operations::effectitem_query_offset(
+                    e,
+                    crate::word_as(first),
+                    crate::word_as(first_text)
+                )
+            )
+            .addr();
             let first_chars = e.mem.u32(made);
             let result = e
                 .call(COMPARE_NAMES, &args![first_chars, second_chars])
@@ -2876,7 +2905,6 @@ const DEHYDRATION_STAGE: u32 = 0x0040_18b0;
 const SLEEP_STAGE: u32 = 0x0040_2760;
 const HUNGER_STAGE: u32 = 0x0040_2030;
 const TILE_DELETE_CHILDREN: u32 = 0x00a0_4150;
-const STRING_APPEND: u32 = 0x0040_4820;
 const TYPE_WORLD: u32 = 0x0118_3060;
 const USAGE_MONITOR_SETTING: u32 = 0x011c_33f4;
 /// `UpdateActiveEffects`'s texts: the stage template, `"%+d"`, `", "`, `"%s %+d"`; the setting the
@@ -4116,7 +4144,15 @@ fn stage_lines(e: &mut Engine, this: Ptr, text: u32, slot: u32, tile_offset: u32
                 crate::word_as(key)
             )
         );
-        e.call(STRING_APPEND, &args![text, abbreviation]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_4820,
+            crate::magic::operations::bs_string_append(
+                e,
+                crate::word_as(text),
+                crate::word_as(abbreviation)
+            )
+        );
         typed_call!(
             super::FAMILY,
             0x007d_f120,
@@ -4184,7 +4220,16 @@ fn effects_list(e: &mut Engine, this: Ptr, text: u32) {
         let mut entry = first_node(item(e, node).wrapping_add(0x10));
         while entry != 0 && item(e, entry) != 0 {
             let piece = text.wrapping_add(0x10);
-            let result = e.call(ENTRY_TEXT, &args![item(e, entry), piece]).u32();
+            let result = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_46b0,
+                crate::magic::operations::effectitem_query_offset(
+                    e,
+                    crate::word_as(item(e, entry)),
+                    crate::word_as(piece)
+                )
+            )
+            .addr();
             let characters = e.mem.u32(result);
             typed_call!(
                 crate::magic::FAMILY,
@@ -4193,7 +4238,16 @@ fn effects_list(e: &mut Engine, this: Ptr, text: u32) {
             );
             if characters != 0 {
                 let piece = text.wrapping_add(0x18);
-                let result = e.call(ENTRY_TEXT, &args![item(e, entry), piece]).u32();
+                let result = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_46b0,
+                    crate::magic::operations::effectitem_query_offset(
+                        e,
+                        crate::word_as(item(e, entry)),
+                        crate::word_as(piece)
+                    )
+                )
+                .addr();
                 let characters = e.mem.u32(result);
                 e.call(STRING_FORMAT, &args![text, ONE_STRING_FORMAT, characters]);
                 typed_call!(
@@ -4206,7 +4260,15 @@ fn effects_list(e: &mut Engine, this: Ptr, text: u32) {
             entry = next(e, entry);
         }
         if string_length(e, description) != 0 && list_count(e, item(e, node).wrapping_add(8)) != 0 {
-            e.call(STRING_APPEND, &args![description, SEPARATOR_TEXT]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_4820,
+                crate::magic::operations::bs_string_append(
+                    e,
+                    crate::word_as(description),
+                    crate::word_as(SEPARATOR_TEXT)
+                )
+            );
         }
         let mut entry = first_node(item(e, node).wrapping_add(4));
         while entry != 0 && item(e, entry) != 0 {
@@ -4270,7 +4332,15 @@ fn append_entry(e: &mut Engine, description: u32, text: u32, entry: u32) {
         bs_string_operator_add_assign_ov2(e, Ptr::new(description), text)
     );
     if next(e, entry) != 0 {
-        e.call(STRING_APPEND, &args![description, SEPARATOR_TEXT]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_4820,
+            crate::magic::operations::bs_string_append(
+                e,
+                crate::word_as(description),
+                crate::word_as(SEPARATOR_TEXT)
+            )
+        );
     }
 }
 

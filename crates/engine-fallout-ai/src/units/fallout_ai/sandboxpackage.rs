@@ -753,17 +753,18 @@ pub fn sand_box_actor_package_data_should_pick_new_procedure(
         .call(MOBILE_OBJECT_GET_CURRENT_PACKAGE, &args![actor])
         .u32();
     if package != 0 {
-        let package = Ptr::new(package);
+        let package: Ptr = Ptr::new(package);
         let mut changed = false;
-        if e.mem.u8(base + BED) != 0 && !fn_009f4600(e, package) {
+        if e.mem.u8(base + BED) != 0 && !e.call(0x009f_4600, &engine_core::args![package]).bool() {
             e.mem.set_u8(base + BED, 0);
             changed = true;
         }
-        if e.mem.u8(base + FOOD) != 0 && !fn_009f45e0(e, package) {
+        if e.mem.u8(base + FOOD) != 0 && !e.call(0x009f_45e0, &engine_core::args![package]).bool() {
             e.mem.set_u8(base + FOOD, 0);
             changed = true;
         }
-        if e.mem.u8(base + CHAIR) != 0 && !fn_009f4620(e, package) {
+        if e.mem.u8(base + CHAIR) != 0 && !e.call(0x009f_4620, &engine_core::args![package]).bool()
+        {
             e.mem.set_u8(base + CHAIR, 0);
             changed = true;
         }
@@ -1176,15 +1177,15 @@ pub fn sand_box_actor_package_data_scan_world(e: &mut Engine, this: Ptr, actor: 
         );
         package
     });
-    let package = Ptr::new(package);
-    if fn_009f45e0(e, package) {
+    let package: Ptr = Ptr::new(package);
+    if e.call(0x009f_45e0, &engine_core::args![package]).bool() {
         let food = e.call(ACTOR_GET_BEST_FOOD_ITEM, &args![actor]).u32();
         if food != 0 && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, food)) != 0 {
             add_choice(e, base, 0, 2);
             e.mem.set_u8(base + FOOD, 1);
         }
     }
-    if fn_009f5690(e, package) {
+    if e.call(0x009f_5690, &engine_core::args![package]).bool() {
         add_choice(e, base, 0, 3);
     }
 }
@@ -1257,7 +1258,7 @@ pub fn fn_009f5070(e: &mut Engine, reference: Ptr, functor: Ptr) -> bool {
     if package == 0 {
         return false;
     }
-    let package = Ptr::new(package);
+    let package: Ptr = Ptr::new(package);
     if e.call(REFERENCE_TEST_0057B500, &args![reference]).bool() {
         return false;
     }
@@ -1266,7 +1267,9 @@ pub fn fn_009f5070(e: &mut Engine, reference: Ptr, functor: Ptr) -> bool {
     match kind.wrapping_sub(0x1d) {
         // 0x30
         0x13 => {
-            if fn_009f54b0(e, package) && may_use(e, reference, actor) {
+            if e.call(0x009f_54b0, &engine_core::args![package]).bool()
+                && may_use(e, reference, actor)
+            {
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
                 let collection = form + 0x30;
                 e.call(IDLE_COLLECTION_VALUE_0092B440, &args![collection]);
@@ -1302,19 +1305,19 @@ pub fn fn_009f5070(e: &mut Engine, reference: Ptr, functor: Ptr) -> bool {
                 return false;
             }
             let furniture = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-            if fn_009f4600(e, package)
+            if e.call(0x009f_4600, &engine_core::args![package]).bool()
                 && e.call(FURNITURE_CAN_SLEEP_ON, &args![furniture]).bool()
                 && may_use(e, reference, actor)
             {
                 add_choice(e, data, reference, 1);
                 e.mem.set_u8(data + BED, 1);
-            } else if fn_009f4620(e, package)
+            } else if e.call(0x009f_4620, &engine_core::args![package]).bool()
                 && e.call(FURNITURE_CAN_SIT_ON, &args![furniture]).bool()
                 && may_use(e, reference, actor)
             {
                 add_choice(e, data, reference, 0);
                 e.mem.set_u8(data + CHAIR, 1);
-            } else if fn_009f4620(e, package)
+            } else if e.call(0x009f_4620, &engine_core::args![package]).bool()
                 && !e.call(FURNITURE_CAN_SIT_ON, &args![furniture]).bool()
                 && !e.call(FURNITURE_CAN_SLEEP_ON, &args![furniture]).bool()
                 && may_use(e, reference, actor)
@@ -1325,7 +1328,9 @@ pub fn fn_009f5070(e: &mut Engine, reference: Ptr, functor: Ptr) -> bool {
         }
         // 0x1D, 0x2F
         0x00 | 0x12 => {
-            if fn_009f45e0(e, package) && may_use(e, reference, actor) {
+            if e.call(0x009f_45e0, &engine_core::args![package]).bool()
+                && may_use(e, reference, actor)
+            {
                 add_choice(e, data, reference, 2);
                 e.mem.set_u8(data + FOOD, 1);
             }

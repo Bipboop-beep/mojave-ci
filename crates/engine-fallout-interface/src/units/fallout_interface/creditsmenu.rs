@@ -719,7 +719,7 @@ pub fn credits_menu_close(e: &mut Engine) {
         0x0075_f6f0,
         &engine_core::args![Ptr::<()>::new(start), 0x4000_0000u32, 0u8],
     );
-    fn_0075f600(e);
+    e.call(0x0075_f600, &[]);
 }
 
 // Translated from 0075f8c0 (decompiled, FalloutNV.exe 1.4.0.525)

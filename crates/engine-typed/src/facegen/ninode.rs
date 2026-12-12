@@ -130,7 +130,6 @@ const STOP_GROUPING_ALPHAS: u32 = 0x00b6_3090;
 const CHILD_COUNT: u32 = 0x0043_b480;
 const CHILD_AT: u32 = 0x0043_b4a0;
 const SLOT_GEOMETRY: u32 = 0x1c;
-const SKIN_INSTANCE: u32 = 0x0043_fad0;
 const SKIN_DATA: u32 = 0x0055_85e0;
 const BONE_COUNT: u32 = 0x0080_41a0;
 const BONES: u32 = 0x0082_5c00;
@@ -673,7 +672,12 @@ pub fn fix_skin_instances(e: &mut Engine, this: Ptr, root: u32, report: u8) {
         if geometry == 0 {
             continue;
         }
-        let skin = e.call(SKIN_INSTANCE, &args![geometry]).u32();
+        let skin = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fad0,
+            crate::cell_refs::operations::ni_pointer_address_of_offset(e, crate::word_as(geometry))
+        )
+        .addr();
         if skin == 0 || e.call(SKIN_DATA, &args![skin]).u32() == 0 {
             continue;
         }

@@ -28,7 +28,6 @@ const GET_LAST_ERROR: u32 = 0x00fd_f094;
 /// (`00ed0d24`) and `free` (`00ecd291`, overridable), cdecl.
 const STRPBRK: u32 = 0x00ec_bf20;
 const STRRCHR: u32 = 0x00ec_6e30;
-const MBSICMP: u32 = 0x00ec_858a;
 const CALLOC_CRT: u32 = 0x00ed_0d24;
 const FREE: u32 = 0x00ec_d291;
 /// `"?*"`, `"./\"` and the four extensions `__dtoxmode` marks executable (`.exe`, `.cmd`, `.bat`,
@@ -416,7 +415,19 @@ pub fn dtoxmode(e: &mut Engine, attributes: u32, path: Ptr) -> u32 {
     if dot.addr() != 0 {
         let executable = [TEXT_EXE, TEXT_CMD, TEXT_BAT, TEXT_COM]
             .into_iter()
-            .any(|text| e.call(MBSICMP, &args![dot, text]).u32() == 0);
+            .any(|text| {
+                engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ec_858a,
+                    crate::dispatch::operations::mbsicmp(
+                        e,
+                        crate::word_as(dot),
+                        crate::word_as(text)
+                    )
+                ))
+                .u32()
+                    == 0
+            });
         if executable {
             mode |= 0x40;
         }

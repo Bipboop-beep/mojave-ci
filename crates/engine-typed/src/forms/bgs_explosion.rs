@@ -71,7 +71,6 @@ const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_BGS_EXPLOSION: u32 = 0x0118_620c;
 
 /// Destructor bodies of the model, the full name and the bound object.
-const MODEL_DESTRUCTOR: u32 = 0x0048_9070;
 /// Writes the data block's defaults and swaps its byte order.
 const DATA_DEFAULTS: u32 = 0x004f_aa20;
 const DATA_ENDIAN: u32 = 0x004f_aaa0;
@@ -90,12 +89,8 @@ const MODEL_SAVE: u32 = 0x0048_91d0;
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// The file's form type, chunk, next chunk, chunk bytes, chunk word, chunk short, chunk size
 /// and byte-swap test.
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
-const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
-const FILE_GET_CHUNK_SHORT: u32 = 0x0047_2840;
 /// Queues a model for loading.
 const QUEUE_MODEL: u32 = 0x0044_3d30;
 /// `ModelLoader::LoadFile`.
@@ -106,8 +101,6 @@ const IMPACT_DATA_SET_GET: u32 = 0x0058_e9d0;
 /// `TESBoundObject::Clone3D`.
 const BOUND_OBJECT_CLONE3D: u32 = 0x0050_ee50;
 /// The cloning process's constructor and destructor and `NiObject::Clone`.
-const CLONING_PROCESS_CONSTRUCTOR: u32 = 0x004a_d050;
-const CLONING_PROCESS_DESTRUCTOR: u32 = 0x004a_d270;
 const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 /// `NiCloningProcess` is 0x1C bytes on the stack of `Clone3D`.
 const CLONING_PROCESS_SIZE: u32 = 0x1c;
@@ -299,7 +292,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + PRELOADABLE, PRELOADABLE_VTABLE);
     e.mem
         .set_u32(base + IMAGE_SPACE_MODIFIABLE, IMAGE_SPACE_MODIFIABLE_VTABLE);
-    e.call(0x004f_aa00, &args![base + DATA]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_aa00,
+        crate::forms::operations::construct_5(e, crate::word_as(base + DATA))
+    );
     e.call(0x004f_15a0, &args![this, FORM_TYPE_EXPLOSION]);
     typed_call!(FAMILY, 0x004f_ade0, initialize_data(e, this));
     typed_call!(
@@ -345,7 +342,11 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
         object + IMAGE_SPACE_MODIFIABLE,
         IMAGE_SPACE_MODIFIABLE_VTABLE,
     );
-    e.call(MODEL_DESTRUCTOR, &args![object + MODEL]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, crate::word_as(object + MODEL))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,
@@ -402,7 +403,11 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
         let (_, form) = resolve_form(e, this.addr(), sound, TYPE_TES_SOUND);
         typed_call!(FAMILY, 0x004f_b090, set_word_84(e, this, form));
     }
-    let sound = e.call(GET_SOUND2, &args![this]).u32();
+    let sound = typed_call!(
+        crate::ai::FAMILY,
+        0x0091_85e0,
+        crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(this))
+    );
     if sound != 0 {
         let (_, form) = resolve_form(e, this.addr(), sound, TYPE_TES_SOUND);
         typed_call!(
@@ -466,7 +471,15 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
 /// A word chunk read into a zeroed local.
 fn read_word(e: &mut Engine, file: Ptr) -> u32 {
     e.with_stack(4, |e, slot| {
-        e.call(FILE_GET_CHUNK_WORD, &args![file, slot]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_27f0,
+            crate::forms::operations::tes_file_get_chunk_data(
+                e,
+                crate::word_as(file),
+                crate::word_as(slot)
+            )
+        );
         e.mem.u32(slot.addr())
     })
 }
@@ -484,7 +497,14 @@ fn read_word(e: &mut Engine, file: Ptr) -> u32 {
 /// block here.
 pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let object = this.addr();
-    if e.call(FILE_GET_FORM_TYPE, &args![file]).u8() as u32 != FORM_TYPE_EXPLOSION {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8() as u32
+        != FORM_TYPE_EXPLOSION
+    {
         return false;
     }
     e.vcall(object, FORM_CLEAR_DATA_SLOT, &args![]);
@@ -495,7 +515,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     );
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, object, false));
     loop {
-        let chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }
@@ -563,7 +587,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_ANAM | CHUNK_EAMT => {
                 let amount = e.with_stack(4, |e, slot| {
                     e.mem.set_u16(slot.addr(), 0);
-                    e.call(FILE_GET_CHUNK_SHORT, &args![file, slot]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_2840,
+                        crate::forms::operations::tes_file_get_chunk_data_ov2(
+                            e,
+                            crate::word_as(file),
+                            crate::word_as(slot)
+                        )
+                    );
                     e.mem.u16(slot.addr())
                 });
                 typed_call!(
@@ -661,7 +693,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
     );
     let id = id_of(e, this.addr(), GET_SOUND1);
     typed_call!(FAMILY, 0x004f_b090, set_word_84(e, this, id));
-    let sound2 = e.call(GET_SOUND2, &args![this]).u32();
+    let sound2 = typed_call!(
+        crate::ai::FAMILY,
+        0x0091_85e0,
+        crate::ai::operations::middlehighprocess_get_u32(e, crate::word_as(this))
+    );
     let id = id_of(e, this.addr(), GET_SOUND2);
     typed_call!(
         crate::forms::FAMILY,
@@ -965,16 +1001,25 @@ pub fn clone3d(e: &mut Engine, this: Ptr, reference: u32, flag: u8) -> u32 {
         )
         .u32();
     e.with_stack(CLONING_PROCESS_SIZE, |e, process| {
-        e.call(
-            CLONING_PROCESS_CONSTRUCTOR,
-            &args![process, 1.0f32.to_bits()],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d050,
+            crate::cell_refs::operations::bipedanim_query_argument(
+                e,
+                crate::word_as(process),
+                crate::word_as(1.0f32.to_bits())
+            )
         );
         let clone = if model != 0 {
             e.call(NI_OBJECT_CLONE, &args![model, process]).u32()
         } else {
             0
         };
-        e.call(CLONING_PROCESS_DESTRUCTOR, &args![process]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d270,
+            crate::cell_refs::operations::ni_cloning_process_destructor(e, crate::word_as(process))
+        );
         clone
     })
 }

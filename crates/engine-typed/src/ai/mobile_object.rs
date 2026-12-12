@@ -1238,7 +1238,11 @@ fn delete_process_locked(e: &mut Engine, object: u32) {
 /// voice files done and the emotion used; the sound callback unset (0xff) and the rest cleared.
 pub fn constructor(e: &mut Engine, this: Ptr) -> Ptr {
     let object = this.addr();
-    e.call(0x0055_a2f0, &args![object]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_a2f0,
+        crate::cell_refs::operations::tes_object_refr_tes_object_refr(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, MOBILE_OBJECT_VTABLE);
     e.mem.set_u32(at(object, 0x18), MOBILE_OBJECT_VTABLE_18);
     e.mem.set_u32(at(object, 0x6c), 0);
@@ -2182,7 +2186,7 @@ pub fn face_reference(e: &mut Engine, this: Ptr, other: Ptr) {
             pathing::point::subtract(e, Ptr::new(destination), delta.cast(), Ptr::new(origin))
         );
         #[allow(clippy::cast_possible_truncation)]
-        let angle = e.call(0x004b_13c0, &args![delta]).f64() as f32;
+        let angle = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(delta)); registers delta).f64() as f32;
         e.vcall(object, 0x2c4, &args![angle]);
     });
 }
@@ -2405,7 +2409,16 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, flags: u32, input: Ptr) 
                 )
             );
         }
-        if controller != 0 && !e.call(0x005c_0860, &args![controller]).bool() {
+        if controller != 0
+            && !typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_0860,
+                crate::scripts::operations::tesscriptfunctions_test_limit(
+                    e,
+                    crate::word_as(controller)
+                )
+            )
+        {
             let position = typed_call!(
                 dispatch::FAMILY,
                 0x0043_6aa0,

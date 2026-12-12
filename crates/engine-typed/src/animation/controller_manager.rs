@@ -119,7 +119,6 @@ const SEQUENCE_DETACH: u32 = 0x00a3_0880;
 const SEQUENCE_ATTACH_TO_TARGET: u32 = 0x00a3_2c70;
 const SEQUENCE_CONSTRUCT: u32 = 0x00a3_2a10;
 const SEQUENCE_COPY_BLEND_POSE: u32 = 0x00a3_2fa0;
-const SEQUENCE_SET_NAME: u32 = 0x0043_b9f0;
 const STRING_MAP_SET_AT: u32 = 0x00a6_42a0;
 const STRING_MAP_REMOVE_AT: u32 = 0x00e9_1fd0;
 const MAP_GET_NEXT: u32 = 0x00b5_7f20;
@@ -1304,7 +1303,15 @@ pub fn controller_manager_add_sequence(
         }
     }
     if e.mem.u32(name.addr()) != e.global::<u32>(EMPTY_FIXED_STRING) {
-        e.call(SEQUENCE_SET_NAME, &args![sequence, name]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_b9f0,
+            crate::cell_refs::operations::ni_fixed_string_query_offset(
+                e,
+                crate::word_as(sequence),
+                crate::word_as(name)
+            )
+        );
     }
     add_to_sequence_array(e, this, sequence.addr());
     let sequence_name = e.mem.u32(sequence.addr() + SEQUENCE_NAME);

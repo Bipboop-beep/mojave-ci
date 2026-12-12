@@ -1207,7 +1207,10 @@ pub fn fn_007d40a0(e: &mut Engine, this: Ptr<StartMenu>) {
     let container = tile_of(e, this, TILE_SAVE_LOAD_CONTAINER);
     let offset = tile_value(e, container, trait_id);
     let second = float_to_int(e, offset + total);
-    fn_007d4950(e, this, question_mode, second as u32, first as u32, buttons);
+    e.call(
+        0x007d_4950,
+        &engine_core::args![this, question_mode, second as u32, first as u32, buttons],
+    );
 }
 
 // Translated from 007d42b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3474,7 +3477,6 @@ type ListBoxAction = fn(&mut Engine, Ptr<ListBoxLayout>);
 /// A list box's `NumUnfiltered`.
 type ListBoxCount = fn(&mut Engine, Ptr<ListBoxLayout>) -> i32;
 /// A list box's selection function `(list, tile) -> bool`.
-type ListBoxTileAction = fn(&mut Engine, Ptr<ListBoxLayout>, Ptr) -> bool;
 
 /// The trait id of a function-local static: `Tile::AddUserTrait(name, -1)`
 /// the first time (the guard bit is set before the call), the cached id
@@ -3743,12 +3745,7 @@ fn select(
 
 /// `DeselectAll`: runs `deselect` on the tile of every item; with
 /// `skip_filtered` set the items the filter dropped are left alone.
-fn deselect_all(
-    e: &mut Engine,
-    this: Ptr<ListBoxLayout>,
-    skip_filtered: u8,
-    deselect: ListBoxTileAction,
-) {
+fn deselect_all(e: &mut Engine, this: Ptr<ListBoxLayout>, skip_filtered: u8, deselect: u32) {
     let mut node = first_node(this);
     while node != 0 {
         if node_item(e, node) == 0 {
@@ -3760,7 +3757,7 @@ fn deselect_all(
         };
         if !skip {
             let tile = node_tile(e, node);
-            deselect(e, this, Ptr::new(tile));
+            e.call(deselect, &args![this, tile]);
         }
         node = node_next(e, node);
     }
@@ -3980,7 +3977,7 @@ pub fn list_box_option_is_selected(e: &mut Engine, _unused_this: Ptr, tile: Ptr)
 /// the tile of every item; with `skip_filtered` nonzero the items the filter
 /// dropped are left alone.
 pub fn list_box_option_deselect_all(e: &mut Engine, this: Ptr<ListBoxLayout>, skip_filtered: u8) {
-    deselect_all(e, this, skip_filtered, fn_007d8fe0);
+    deselect_all(e, this, skip_filtered, 0x007d_8fe0);
 }
 
 // Translated from 007d7bd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4308,7 +4305,7 @@ pub fn list_box_file_entry_deselect_all(
     this: Ptr<ListBoxLayout>,
     skip_filtered: u8,
 ) {
-    deselect_all(e, this, skip_filtered, fn_007d8d80);
+    deselect_all(e, this, skip_filtered, 0x007d_8d80);
 }
 
 // Translated from 007d8e20 (decompiled, FalloutNV.exe 1.4.0.525)

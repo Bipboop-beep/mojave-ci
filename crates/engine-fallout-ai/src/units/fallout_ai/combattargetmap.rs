@@ -219,7 +219,8 @@ pub fn combat_target_map_add_target_attacker(
         if !e.call(MAP_LOOKUP, &args![this, target, found]).bool() {
             let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
             let data = if block != 0 {
-                fn_009a40c0(e, Ptr::new(block)).addr()
+                e.call(0x009a_40c0, &engine_core::args![Ptr::<()>::new(block)])
+                    .u32()
             } else {
                 0
             };

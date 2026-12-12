@@ -478,7 +478,11 @@ fn rotate_to_player(e: &mut Engine, actor: u32, offset: u32, wrapped: u32) {
             Ptr::new(own)
         )
     );
-    let direction = e.call(0x004b_13c0, &args![offset]).f32();
+    let direction = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_13c0,
+        crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(offset))
+    );
     let angles = typed_call!(
         extra_data::FAMILY,
         0x0043_0830,

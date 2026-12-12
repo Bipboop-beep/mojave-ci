@@ -48,12 +48,9 @@ const RESPONSE_BUILT_SITE: u32 = 0x0083_d413;
 /// `TESTopic::GetOwnerTopic` (engine map, `0061a310`, `cdecl`, one word).
 const GET_OWNER_TOPIC: u32 = 0x0061_a310;
 /// `00616f40` (`thiscall`, five words): fills the voice file name.
-const VOICE_FILE_NAME: u32 = 0x0061_6f40;
 /// The save/load singleton holder (`011de45c`) and its `thiscall` write (`008579b0`) and read
 /// (`008579e0`), both (address, size).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const LOAD_READ: u32 = 0x0085_79e0;
 /// The empty C string (`01011584`).
 const EMPTY_STRING: u32 = 0x0101_1584;
 const IDLE_TYPE: u32 = 0x0118_6a18;
@@ -151,20 +148,44 @@ pub fn fn_0083d490(e: &mut Engine, this: Ptr<DialogueResponse>) {
                 typed_call!(super::FAMILY, 0x0083_d890, fn_0083d890(e, Ptr::new(string))) as u8;
             e.mem.set_u8(length_at.addr(), length);
             let saver = save_load(e);
-            e.call(SAVE_WRITE, &args![saver, length_at, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(saver),
+                    crate::word_as(length_at),
+                    1u32
+                )
+            );
             let length = e.mem.u8(length_at.addr());
             if length != 0 {
                 let chars = word_at_0(e, string);
                 let saver = save_load(e);
-                e.call(SAVE_WRITE, &args![saver, chars, u32::from(length)]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_79b0,
+                    crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                        e,
+                        crate::word_as(saver),
+                        crate::word_as(chars),
+                        u32::from(length)
+                    )
+                );
             }
         }
     });
     for offset in [8u32, 0xc] {
         let saver = save_load(e);
-        e.call(
-            SAVE_WRITE,
-            &args![saver, this.addr().wrapping_add(offset), 4u32],
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(saver),
+                crate::word_as(this.addr().wrapping_add(offset)),
+                4u32
+            )
         );
     }
 }
@@ -184,7 +205,16 @@ pub fn fn_0083d550(e: &mut Engine, this: Ptr<DialogueResponse>) {
         for (k, string) in [0u32, 0x10].into_iter().enumerate() {
             let length_at = lengths + crate::crt::small(k);
             let loader = save_load(e);
-            e.call(LOAD_READ, &args![loader, length_at, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(length_at),
+                    1u32
+                )
+            );
             let length = e.mem.u8(length_at);
             let target = this.addr().wrapping_add(string);
             if length != 0 {
@@ -192,7 +222,16 @@ pub fn fn_0083d550(e: &mut Engine, this: Ptr<DialogueResponse>) {
                 zero_bytes(e, buffer, 0x104);
                 let length = e.mem.u8(length_at);
                 let loader = save_load(e);
-                e.call(LOAD_READ, &args![loader, buffer, u32::from(length)]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_79e0,
+                    crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(buffer),
+                        u32::from(length)
+                    )
+                );
                 e.call(STRING_SET_TEXT, &args![target, buffer, 0u32]);
             } else {
                 e.call(STRING_SET_TEXT, &args![target, EMPTY_STRING, 0u32]);
@@ -201,9 +240,15 @@ pub fn fn_0083d550(e: &mut Engine, this: Ptr<DialogueResponse>) {
     });
     for offset in [8u32, 0xc] {
         let loader = save_load(e);
-        e.call(
-            LOAD_READ,
-            &args![loader, this.addr().wrapping_add(offset), 4u32],
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(loader),
+                crate::word_as(this.addr().wrapping_add(offset)),
+                4u32
+            )
         );
     }
     typed_call!(
@@ -281,9 +326,18 @@ pub fn dialogue_response_constructor(
         let value = word_at_4(e, record);
         e.set(this, DialogueResponse::uiEmotion, value);
         let owner = e.call(GET_OWNER_TOPIC, &args![info]).u32();
-        e.call(
-            VOICE_FILE_NAME,
-            &args![record, speaker, quest, owner, info, voice],
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6f40,
+            crate::forms::operations::tesresponse_test_form_type(
+                e,
+                crate::word_as(record),
+                crate::word_as(speaker),
+                crate::word_as(quest),
+                crate::word_as(owner),
+                crate::word_as(info),
+                crate::word_as(voice)
+            )
         );
         let idle = word_at_20(e, record);
         e.set(this, DialogueResponse::pSpeakerIdle, idle);

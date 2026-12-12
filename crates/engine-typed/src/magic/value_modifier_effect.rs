@@ -11,7 +11,6 @@ use engine_core::prelude::*;
 /// `ValueModifierEffect`'s vtable (RTTI `.?AVValueModifierEffect@@`).
 const VALUE_MODIFIER_EFFECT_VTABLE: u32 = 0x0107_c68c;
 /// The effect item's actor value (`00403ea0`, thiscall on the effect item).
-const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 /// `ValueModifierEffect::eWhichActorValue` (Xbox PDB), +0x48.
 const WHICH_ACTOR_VALUE: u32 = 0x48;
 /// `ActiveEffect::fMagnitude` (Xbox PDB), +0x1C.
@@ -54,7 +53,12 @@ pub fn value_modifier_effect_construct(
         )
         .addr()
     } else {
-        e.call(EFFECT_ITEM_ACTOR_VALUE, &args![effect]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3ea0,
+            crate::magic::operations::effectitem_query_i_actor_value(e, crate::word_as(effect))
+        ))
+        .u32()
     };
     e.mem
         .set_u32(this.addr().wrapping_add(WHICH_ACTOR_VALUE), value);

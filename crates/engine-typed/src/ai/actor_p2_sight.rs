@@ -94,7 +94,6 @@ const VECTOR_COPY: u32 = 0x0055_3fc0;
 const BOX_START: u32 = 0x0062_8950;
 const VECTOR_FROM_FLOAT: u32 = 0x005d_bf20;
 const WORLD_LOCK: u32 = 0x0062_19c0;
-const Z_ANGLE: u32 = 0x004b_13c0;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
@@ -814,7 +813,7 @@ pub fn is_point_in_view_cone(e: &mut Engine, this: Ptr, point: Ptr, cone: f32) -
             0x0043_9ef0,
             pathing::point::subtract(e, point.cast(), Ptr::new(direction), position.cast())
         );
-        let angle = x87_store32(e.call(Z_ANGLE, &args![direction]).f64());
+        let angle = x87_store32(typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(direction)); registers direction).f64());
         let heading = x87_store32(e.vcall(actor, 0x2bc, &args![0u32]).f64());
         let words = args![heading, x87_quiet_bits(angle), direction + 0x10];
         let difference = x87_store32(e.call(ANGLE_DIFFERENCE, &words).f64());

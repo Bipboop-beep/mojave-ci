@@ -168,7 +168,11 @@ fn new_string_list(e: &mut Engine) -> u32 {
     if block == 0 {
         0
     } else {
-        fn_004d9100(e, Ptr::new(block), 0x80, 0x80).addr()
+        e.call(
+            0x004d_9100,
+            &engine_core::args![Ptr::<()>::new(block), 0x80u32, 0x80u32],
+        )
+        .u32()
     }
 }
 
@@ -264,7 +268,10 @@ pub fn fn_004d61b0(
     height: u32,
 ) -> Ptr {
     let base = this.addr();
-    fn_004d8fa0(e, Ptr::new(base + 0x18), 0x25);
+    e.call(
+        0x004d_8fa0,
+        &engine_core::args![Ptr::<()>::new(base + 0x18), 0x25u32],
+    );
     e.mem.set_u32(base, module);
     e.mem.set_u32(base + 0x4, word);
     e.mem.set_u32(base + 0x28, root);
@@ -1101,7 +1108,9 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
         if wrapper != 0 {
             let single = e.call(IS_KIND_OF, &args![0x0126_81b4u32, wrapper]).u32();
             if single != 0 {
-                let inner = fn_004d8630(e, Ptr::new(single));
+                let inner = e
+                    .call(0x004d_8630, &engine_core::args![Ptr::<()>::new(single)])
+                    .u32();
                 fn_004d80b0(e, this, created, inner);
             } else {
                 let several = e.call(IS_KIND_OF, &args![0x0126_81a8u32, wrapper]).u32();
@@ -1110,7 +1119,12 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
                     if count != 0 {
                         let mut index = 0u32;
                         while index < count {
-                            let inner = fn_004d85a0(e, Ptr::new(several), index);
+                            let inner = e
+                                .call(
+                                    0x004d_85a0,
+                                    &engine_core::args![Ptr::<()>::new(several), index],
+                                )
+                                .u32();
                             fn_004d80b0(e, this, created, inner);
                             index += 1;
                         }

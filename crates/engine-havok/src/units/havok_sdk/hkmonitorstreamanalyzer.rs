@@ -3525,7 +3525,16 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                                 let slots = e.mem.u32(local);
                                 let first = e.mem.u32(slots);
                                 let next = e.mem.u32(slots.wrapping_add(other.wrapping_mul(4)));
-                                fn_00e0d280(e, Ptr::new(first), next, other as i32, 0, 0.0);
+                                e.call(
+                                    0x00e0_d280,
+                                    &engine_core::args![
+                                        Ptr::<()>::new(first),
+                                        next,
+                                        other as i32,
+                                        0u32,
+                                        0.0f32
+                                    ],
+                                );
                                 other += 1;
                                 if (other as i32) >= e.mem.i32(local + 4) {
                                     break;

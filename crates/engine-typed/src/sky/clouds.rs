@@ -23,11 +23,8 @@ const NI_POINTER_CONSTRUCT: u32 = 0x0066_94e0;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 /// The `NiColorA` constructor (`00414430`, `thiscall`, four `float`s).
 const COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
-const STREAM_DESTRUCT: u32 = 0x0043_d090;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
 const STREAM_SIZE: u32 = 0x5d4;
-const MODEL_CONSTRUCT: u32 = 0x0043_aaf0;
-const MODEL_DESTRUCT: u32 = 0x0043_ab70;
 const MODEL_SIZE: u32 = 0x1c;
 /// `"Meshes\\Sky\\Clouds.nif"`.
 const CLOUDS_PATH: u32 = 0x0104_ec18;
@@ -45,10 +42,8 @@ const LAYER_OFFSETS: u32 = 0x011f_f8b4;
 const ONE_OVER_255: u32 = 0x0102_31e8;
 /// `BSStringT<char>`: constructor (`004037b0`), destructor (`004037d0`), set (`00438390`),
 /// append (`00404820`).
-const STRING_APPEND: u32 = 0x0040_4820;
 /// `BSShaderManager::GetTexture` (`00b55840`, `cdecl`, five words).
 const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 /// The empty `NiFixedString` (`011f49e0`).
 const EMPTY_FIXED_STRING_OBJECT: u32 = 0x011f_49e0;
 
@@ -194,10 +189,7 @@ pub fn clouds_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     let loaded = e.call(STREAM_LOAD, &args![stream, CLOUDS_PATH, 0u32]).u8();
     if loaded != 0 {
         let model = e.mem.alloc(MODEL_SIZE);
-        e.call(
-            MODEL_CONSTRUCT,
-            &args![model, CLOUDS_PATH, stream, 0u32, 0u32],
-        );
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_aaf0, crate::cell_refs::operations::model_model(e, crate::word_as(model), crate::word_as(CLOUDS_PATH), crate::word_as(stream), 0u8, 0u8); words model, CLOUDS_PATH, stream, 0u32, 0u32);
         let node = typed_call!(
             crate::dispatch::FAMILY,
             0x0043_b230,
@@ -236,10 +228,18 @@ pub fn clouds_initialize(e: &mut Engine, this: Ptr, parent: u32) {
             index += 1;
         }
         typed_call!(FAMILY, 0x0063_40e0, set_layer_count(e, this, count as i32));
-        e.call(MODEL_DESTRUCT, &args![model]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_ab70,
+            crate::cell_refs::operations::model_destructor(e, crate::word_as(model))
+        );
         e.mem.free(model);
     }
-    e.call(STREAM_DESTRUCT, &args![stream]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_d090,
+        crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(stream))
+    );
     e.mem.free(stream);
 }
 
@@ -465,7 +465,11 @@ fn texture_path(e: &mut Engine, string: u32, texture: u32) {
         0x0040_8da0,
         crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
     );
-    e.call(STRING_APPEND, &args![string, more]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4820,
+        crate::magic::operations::bs_string_append(e, crate::word_as(string), crate::word_as(more))
+    );
 }
 
 /// One layer of `Update`'s colour and motion loop (modes 3 and 2).
@@ -649,7 +653,11 @@ fn set_layer_base_map(e: &mut Engine, base: u32, current: u32, layer: i32) {
                 0x0063_4900,
                 file_name_assign(e, Ptr::new(property), name)
             );
-            e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_81b0,
+                crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed))
+            );
             e.mem.free(fixed);
             typed_call!(
                 crate::forms::FAMILY,

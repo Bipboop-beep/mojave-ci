@@ -71,7 +71,6 @@ const LIST_FORM_GET_ITEM_INDEX: u32 = 0x0058_ff60;
 const PROCESS_LISTS_ENTRIES: u32 = 0x0097_1fd0;
 const CREATE_COMBAT_GROUP: u32 = 0x0099_1e80;
 const GROUP_COPY_TARGETS: u32 = 0x0098_6740;
-const GROUP_IS_TARGET: u32 = 0x0098_65b0;
 const GROUP_REMOVE_TARGET: u32 = 0x0098_6500;
 const GROUP_ADD_MEMBER: u32 = 0x0098_67d0;
 const START_DIALOGUE: u32 = 0x0098_39b0;
@@ -542,7 +541,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
         if other == 0 || other == group || other == created {
             continue;
         }
-        if !e.call(GROUP_IS_TARGET, &args![other, this]).bool() {
+        if !typed_call!(
+            super::FAMILY,
+            0x0098_65b0,
+            super::operations::combat_group_is_target(
+                e,
+                crate::word_as(other),
+                crate::word_as(this)
+            )
+        ) {
             continue;
         }
         let mut hostile_free = true;

@@ -1234,7 +1234,17 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
             )
             .addr();
             let radius = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, holder));
-            e.call(0x0081_bf80, &args![memory, radius, item]).u32()
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0081_bf80,
+                crate::magic::operations::magic_light_magic_light(
+                    e,
+                    crate::word_as(memory),
+                    crate::word_as(radius),
+                    crate::word_as(item)
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -1453,7 +1463,11 @@ pub fn target_effect_multiplier(
         );
     if alchemy != 0 && !poison {
         let setting = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, effect));
-        if !e.call(0x0040_4710, &args![setting]).bool() {
+        if !typed_call!(
+            crate::magic::FAMILY,
+            0x0040_4710,
+            crate::magic::operations::effect_item_is_hostile(e, crate::word_as(setting))
+        ) {
             return 1.0;
         }
     }
@@ -1694,7 +1708,12 @@ pub fn effect_added(e: &mut Engine, this: Ptr, effect: Ptr) {
         }
     }
     let setting = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, effect));
-    if e.call(0x0040_4710, &args![setting]).bool() && kind(e) != 4 {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4710,
+        crate::magic::operations::effect_item_is_hostile(e, crate::word_as(setting))
+    ) && kind(e) != 4
+    {
         let part = typed_call!(
             interface::FAMILY,
             0x007d_f1d0,

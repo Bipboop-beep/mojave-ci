@@ -4534,7 +4534,10 @@ pub fn tes_object_refr_clean_up_traps(e: &mut Engine, this: Ptr<TESObjectREFR>) 
         let part = base_form(e, trap_source);
         let listener = if part != 0 { part.wrapping_sub(8) } else { 0 };
         if listener != 0 {
-            fn_00576800(e, Ptr::new(listener), this.addr());
+            e.call(
+                0x0057_6800,
+                &engine_core::args![Ptr::<()>::new(listener), this.addr()],
+            );
             e.call(0x0062_0130, &args![listener, me]);
             e.call(0x0062_de90, &args![listener, me]);
         }

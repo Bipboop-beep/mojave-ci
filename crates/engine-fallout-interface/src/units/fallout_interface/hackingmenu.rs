@@ -513,7 +513,10 @@ pub fn hacking_menu_destructor(e: &mut Engine, this: Ptr<HackingMenu>) {
     // `007190e0` (RET 8).
     e.call(SYSTEM_COLOR_SET_COLOR, &args![colors, 3u32, SAVE_COLOR]);
     e.call(POINTER_LIST_DESTRUCTOR, &args![base + USED_BONUSES]);
-    fn_00765810(e, Ptr::new(base + WORD_LIST));
+    e.call(
+        0x0076_5810,
+        &engine_core::args![Ptr::<()>::new(base + WORD_LIST)],
+    );
     e.call(POINTER_LIST_DESTRUCTOR, &args![base + GUESS_TILES]);
     e.call(POINTER_LIST_DESTRUCTOR, &args![base + LOG_TILES]);
     e.call(
@@ -697,7 +700,7 @@ pub fn fn_0076af90(e: &mut Engine, this: Ptr, result: Ptr, order: Ptr, size: u8)
                 e.mem.set_u8(target.wrapping_add(j as u32), value);
             }
         }
-        fn_0076b090(e, result, grid);
+        e.call(0x0076_b090, &engine_core::args![result, grid]);
         e.call(0x0076_87d0, &engine_core::args![grid]);
     });
     result
@@ -732,7 +735,10 @@ pub fn fn_0076b0c0(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     while i < e.mem.u32(base + 4) {
         let source_row = e.mem.u32(source.addr()).wrapping_add(8 * i);
         let row = e.mem.u32(base).wrapping_add(8 * i);
-        fn_0076b200(e, Ptr::new(row), Ptr::new(source_row));
+        e.call(
+            0x0076_b200,
+            &engine_core::args![Ptr::<()>::new(row), Ptr::<()>::new(source_row)],
+        );
         i += 1;
     }
     this
@@ -1649,7 +1655,7 @@ pub fn hacking_menu_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
         4 => {
             hacking_menu_update_cursor_pos(e, this);
             if e.get(this, HackingMenu::iNumGuesses) != 0 && e.mem.u32(base + 0x24) != 2 {
-                fn_0076a510(e, this);
+                e.call(0x0076_a510, &engine_core::args![this]);
             }
         }
         _ => {}
@@ -2261,7 +2267,7 @@ pub fn hacking_menu_prepare(e: &mut Engine, this: Ptr<HackingMenu>, count: u32) 
         e.with_stack(8, |e, candidates| {
             e.call(WORD_LIST_CONSTRUCTOR, &args![candidates]);
             prepare_words(e, this, count, path, candidates);
-            fn_00765810(e, candidates);
+            e.call(0x0076_5810, &engine_core::args![candidates]);
         });
         e.call(STRING_DESTRUCTOR, &args![path]);
     });
@@ -2292,7 +2298,7 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
     if file == 0 || !e.vcall(file, 0x20, &args![0u32, 0u32]).bool() {
         let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, path));
         e.call(PRINT_MESSAGE, &args![0x12u32, WORD_FILE_MESSAGE, name]);
-        hacking_menu_close(e);
+        e.call(0x0076_6aa0, &[]);
         return;
     }
     e.with_stack(0x20, |e, line| loop {

@@ -43,7 +43,6 @@ const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
 /// The scene's next collision object (`00c802d0`), its flagged byte (`0047b470`) and the
 /// collision object's use-velocity set (`00c80330`).
 const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
-const COLLISION_OBJECT_FLAGGED: u32 = 0x0047_b470;
 const SET_CO_USE_VEL: u32 = 0x00c8_0330;
 
 // Typed from 0049ab40
@@ -484,7 +483,7 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
     let root = pointer_get(e, a + Animation::pAnimRoot.off);
     let collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![root]).u32();
     let flagged = if collision != 0 {
-        e.call(COLLISION_OBJECT_FLAGGED, &args![collision]).u8()
+        typed_call!(crate::forms::FAMILY, 0x0047_b470, crate::forms::operations::test_step(e, crate::word_as(collision)); registers collision).u8()
     } else {
         0
     };

@@ -197,7 +197,11 @@ pub fn fn_00868ce0(e: &mut Engine, this: Ptr) {
 
 // Typed from 00418e00
 pub fn fn_00418e00(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x004a_ae50, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_ae50,
+        crate::cell_refs::operations::bipedanim_invoke(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

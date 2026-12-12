@@ -432,7 +432,6 @@ const SYSTEM_FILE_DESTRUCT: u32 = 0x00b0_0950;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_SECONDS: u32 = 0x0101_62c0;
 /// The settings object and the after-screenshot function.
-const CURRENT_SETTINGS: u32 = 0x004d_e490;
 /// The size of the BMP file and information headers.
 const BMP_HEADER_SIZE: u32 = 0x36;
 /// The screenshot's frame.
@@ -663,7 +662,12 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
                     crate::multibound::getters::setting_value(e, crate::word_as(SCREEN_SHOT_INDEX))
                 );
                 e.mem.set_u32(index_at, index);
-                let settings = e.call(CURRENT_SETTINGS, &args![]).u32();
+                let settings = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004d_e490,
+                    crate::forms::operations::ini_pref_setting_collection_read_global(e)
+                )
+                .addr();
                 typed_call!(
                     crate::main_unit::FAMILY,
                     0x0087_98e0,
@@ -917,7 +921,6 @@ const SCOPE_LINE: u32 = 0x139;
 /// The renderer's description slot and its getter.
 const RENDERER_SLOT_DESCRIPTION: u32 = 0xd4;
 const DESCRIPTION_SIZE: u32 = 0x44;
-const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const RENDER_TARGET_NAME: u32 = 0x0108_3efc;
 /// Creates the render target (nine words).
 const CREATE_RENDER_TARGET: u32 = 0x00b6_b610;
@@ -1190,7 +1193,11 @@ pub fn screenshot_take_save_game_screen_shot(
                 crate::word_as(target)
             )
         );
-        e.call(FIXED_STRING_DESTRUCT, &args![name]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_81b0,
+            crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
+        );
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, smart_pointer)) == 0 {
             return fail(e, MESSAGE_NO_RENDER_TARGET, smart_pointer, scope);
         }

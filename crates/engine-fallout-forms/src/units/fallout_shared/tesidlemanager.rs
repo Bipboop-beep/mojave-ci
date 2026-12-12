@@ -1042,7 +1042,7 @@ pub fn fn_00600d90(e: &mut Engine, this: Ptr) {
             bucket = bucket.wrapping_add(1);
         }
     }
-    fn_00600e50(e, this);
+    e.call(0x0060_0e50, &engine_core::args![this]);
 }
 
 // Translated from 00600e50 (decompiled, FalloutNV.exe 1.4.0.525)

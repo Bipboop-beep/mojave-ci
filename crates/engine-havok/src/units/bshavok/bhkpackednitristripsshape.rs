@@ -413,7 +413,7 @@ pub fn bhk_packed_ni_tri_strips_shape_create_clone(
 ) -> Ptr<BhkPackedNiTriStripsShape> {
     let (word, saved) = enter_context(e);
     e.call(CLONE_LOCK, &args![]);
-    let clone = fn_00ca53b0(e);
+    let clone = e.call(0x00ca_53b0, &[]).ptr();
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
     e.call(CLONE_UNLOCK, &args![]);
     e.mem.set_u32(word, saved);

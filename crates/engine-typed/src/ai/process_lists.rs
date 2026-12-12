@@ -114,7 +114,6 @@ const REACTION_DATA: u32 = 0x90;
 const SPREAD_CAP: u32 = 0x0101_712c;
 const FADER_MANAGER: u32 = 0x011d_8804;
 const FADER_ALPHA: u32 = 0x0070_14e0;
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const REACTION_TEST: u32 = 0x0070_5cf0;
 const CLOSE_SETTING: u32 = 0x011c_cf94;
 const REPORT_SETTING: u32 = 0x011d_13c8;
@@ -843,7 +842,7 @@ fn perceive(e: &mut Engine, actor: u32, index: u32, spread: u32) {
         if alpha > 0.0 || alpha.is_nan() {
             return;
         }
-        let random = stored(e.call(RANDOM_FLOAT, &args![0.0f32, spread]).f64());
+        let random = stored(typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, 0.0f32, crate::word_as(spread)); registers 0.0f32, spread).f64());
         e.vcall(actor, SLOT_2B0, &args![x87_quiet_bits(random.to_bits())]);
         let data = super::actor_steps::base_form(e, actor).wrapping_add(FACTIONS);
         if e.vcall(data, 0x20, &[]).bool() {
@@ -1710,10 +1709,8 @@ pub fn player_flag(e: &mut Engine, this: Ptr) -> u8 {
 /// The embedded members the constructor and destructor set up: the process array, the effect and
 /// list members, the task manager, the lock, the lip manager and the movement semaphore.
 const PROCESS_ARRAY_CONSTRUCT: u32 = 0x0096_a850;
-const PROCESS_ARRAY_DESTRUCT: u32 = 0x0096_a950;
 const ARRAY_ADD_ACTOR: u32 = 0x0096_a970;
 const TASK_MANAGER_CONSTRUCT: u32 = 0x008c_9330;
-const TASK_MANAGER_DESTRUCT: u32 = 0x008c_9430;
 const LIP_MANAGER_DESTRUCT: u32 = 0x0090_5e50;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
@@ -1993,9 +1990,13 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base.wrapping_add(UNNAMED_LIST_102E4))
         )
     );
-    e.call(
-        TASK_MANAGER_DESTRUCT,
-        &args![base.wrapping_add(TASK_MANAGER_AI)],
+    typed_call!(
+        FAMILY,
+        0x008c_9430,
+        super::operations::ai_task_manager_destructor(
+            e,
+            crate::word_as(base.wrapping_add(TASK_MANAGER_AI))
+        )
     );
     typed_call!(
         crate::scene::FAMILY,
@@ -2036,7 +2037,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::dispatch::decal_node::destroy_list(e, crate::word_as(base.wrapping_add(list)))
         );
     }
-    e.call(PROCESS_ARRAY_DESTRUCT, &args![base.wrapping_add(4)]);
+    typed_call!(
+        FAMILY,
+        0x0096_a950,
+        super::operations::invoke_4(e, crate::word_as(base.wrapping_add(4)))
+    );
 }
 
 // Typed from 0096d450
@@ -5598,7 +5603,6 @@ const TYPE_KILL_TARGET_LIGHT: u32 = 0x011a_0e88;
 const TYPE_KILL_TARGET_HEAVY: u32 = 0x011a_28e0;
 /// The save-game stream (a global pointer), its append and its position.
 const SAVE_STREAM: u32 = 0x011d_e45c;
-const STREAM_WRITE: u32 = 0x0085_79b0;
 /// The per-frame clock the save writes, and `MobileObject::IsinDialogue`.
 const SYSTEM_TIME_CLOCK: u32 = 0x011e_0e2c;
 
@@ -6259,7 +6263,16 @@ pub fn fn_00975450(e: &mut Engine, this: Ptr) -> u16 {
 // Typed from 009754f0
 pub fn processlists_save_game(e: &mut Engine, this: Ptr) {
     let stream: u32 = e.global(SAVE_STREAM);
-    e.call(STREAM_WRITE, &args![stream, SYSTEM_TIME_CLOCK, 4u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_79b0,
+        crate::forms::operations::tessaveloadgame_invoke_memcpy(
+            e,
+            crate::word_as(stream),
+            crate::word_as(SYSTEM_TIME_CLOCK),
+            4u32
+        )
+    );
     e.with_stack(4, |e, count_slot| {
         for i in 0..5u32 {
             let mut count: u16 = 0;
@@ -6269,7 +6282,16 @@ pub fn processlists_save_game(e: &mut Engine, this: Ptr) {
                 0x0082_5c00,
                 crate::scene::frame::word_at_14(e, crate::word_as(stream))
             );
-            e.call(STREAM_WRITE, &args![stream, count_slot.addr(), 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(count_slot.addr()),
+                    2u32
+                )
+            );
             let mut node: u32 = e.mem.u32(
                 this.addr()
                     .wrapping_add(GLOBAL_CRIME_LIST_ARRAY)
@@ -6329,14 +6351,29 @@ pub fn processlists_save_temp_effects_list(e: &mut Engine, this: Ptr) {
             0x0082_5c00,
             crate::scene::frame::word_at_14(e, crate::word_as(stream))
         );
-        e.call(STREAM_WRITE, &args![stream, slot.addr(), 2u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(stream),
+                crate::word_as(slot.addr()),
+                2u32
+            )
+        );
         for_each_saved_effect_list(e, this, |e, effect| {
             if e.vcall(effect, 0xa0, &[]).bool() {
                 let kind = e.vcall(effect, 0x9c, &[]).u8();
                 e.mem.set_u8(slot.addr().wrapping_add(2), kind);
-                e.call(
-                    STREAM_WRITE,
-                    &args![stream, slot.addr().wrapping_add(2), 1u32],
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_79b0,
+                    crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                        e,
+                        crate::word_as(stream),
+                        crate::word_as(slot.addr().wrapping_add(2)),
+                        1u32
+                    )
                 );
                 e.vcall(effect, 0xac, &[]);
                 count = count.wrapping_add(1);
@@ -6571,7 +6608,11 @@ pub fn fn_00975c50(e: &mut Engine, this: Ptr, _unused_0: u32) {
         0x004e_e7d0,
         crate::dispatch::decal_node::clear_all_nodes(e)
     );
-    e.call(0x0049_fef0, &[]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_fef0,
+        crate::cell_refs::operations::initialize_globals(e)
+    );
     e.call(0x004a_42a0, &[]);
 }
 

@@ -387,7 +387,12 @@ pub fn category_destruct(e: &mut Engine, this: Ptr) {
 /// is 0x6B; otherwise `LoadForm`, `00484ab0(0)` and each chunk: `EDID`, `OBND`, `FULL` and `DATA`
 /// (one byte at +0x24, then `00483710` on it when the file asks for swapped words). True.
 pub fn category_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
-    let form_type = e.call(0x0047_2660, &args![file]).u8();
+    let form_type = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2660,
+        crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
+    ))
+    .u8();
     if form_type != 0x6b {
         return false;
     }
@@ -399,7 +404,11 @@ pub fn category_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     );
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, base, false));
     loop {
-        let chunk = e.call(0x0047_26b0, &args![file]).u32();
+        let chunk = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        );
         if chunk == 0 {
             break;
         }

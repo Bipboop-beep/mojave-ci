@@ -933,7 +933,10 @@ pub fn copier_destructor(e: &mut Engine, this: Ptr<Copier>) {
     e.set(in_progress, HkArrayBase::m_data, Ptr::NULL);
     e.set(in_progress, HkArrayBase::m_capacityAndFlags, NOT_OWNED);
     let allocator = router_allocator(e, 0x10);
-    fn_00dc3b60(e, this.at(Copier::objects), Ptr::new(allocator));
+    e.call(
+        0x00dc_3b60,
+        &engine_core::args![this.at(Copier::objects), Ptr::<()>::new(allocator)],
+    );
     let allocator = router_allocator(e, 0x10);
     e.call(
         POINTER_MAP_CLEAR_AND_DEALLOCATE,

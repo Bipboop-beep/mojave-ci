@@ -40,8 +40,6 @@ const INDEX_TOO_LARGE_MESSAGE: u32 = 0x0107_daa0;
 /// or loaded (`004fd3c0`), and a byte for the load messages (`008df040`).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const SAVE_LOAD_HAS_BLOCK_HEADERS: u32 = 0x0086_2110;
-const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
-const SAVE_LOAD_READ: u32 = 0x0085_79e0;
 /// The setting (`011de4e8`) whose byte (`00408d60` answers its address)
 /// turns on the save size traces.
 const TRACE_SETTING: u32 = 0x011d_e4e8;
@@ -370,15 +368,15 @@ pub fn fn_0083bc80(e: &mut Engine, this: Ptr<Conversation>) {
         if has_block_headers(e) {
             e.mem.set_u32(header, BLOCK_HEADER);
             let game = save_load(e);
-            e.call(SAVE_LOAD_WRITE, &args![game, header, 4u32]);
+            typed_call!(crate::forms::FAMILY, 0x0085_79b0, crate::forms::operations::tessaveloadgame_invoke_memcpy(e, crate::word_as(game), crate::word_as(header), 4u32));
             size_place = position(e);
             let game = save_load(e);
-            e.call(SAVE_LOAD_WRITE, &args![game, block_size, 2u32]);
+            typed_call!(crate::forms::FAMILY, 0x0085_79b0, crate::forms::operations::tessaveloadgame_invoke_memcpy(e, crate::word_as(game), crate::word_as(block_size), 2u32));
         }
         e.mem.set_u16(count, 0);
         let count_place = position(e);
         let game = save_load(e);
-        e.call(SAVE_LOAD_WRITE, &args![game, count, 2u32]);
+        typed_call!(crate::forms::FAMILY, 0x0085_79b0, crate::forms::operations::tessaveloadgame_invoke_memcpy(e, crate::word_as(game), crate::word_as(count), 2u32));
         let mut node = this.addr();
         while node != 0 && !node_is_empty(e, node) {
             let item = node_item(e, node);
@@ -405,7 +403,7 @@ pub fn fn_0083bc80(e: &mut Engine, this: Ptr<Conversation>) {
             e.mem.set_u16(index, at);
         }
         let game = save_load(e);
-        e.call(SAVE_LOAD_WRITE, &args![game, index, 2u32]);
+        typed_call!(crate::forms::FAMILY, 0x0085_79b0, crate::forms::operations::tessaveloadgame_invoke_memcpy(e, crate::word_as(game), crate::word_as(index), 2u32));
         if tracing(e) {
             let end = position(e);
             let game = save_load(e);
@@ -454,7 +452,16 @@ pub fn conversation_load_game(e: &mut Engine, this: Ptr<Conversation>) {
         let mut start = 0u32;
         if has_block_headers(e) {
             let game = save_load(e);
-            e.call(SAVE_LOAD_READ, &args![game, header, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(game),
+                    crate::word_as(header),
+                    4u32
+                )
+            );
             if e.mem.u32(header) != BLOCK_HEADER {
                 let info = loading_form(e);
                 if info != 0 {
@@ -490,10 +497,28 @@ pub fn conversation_load_game(e: &mut Engine, this: Ptr<Conversation>) {
             }
             start = position(e);
             let game = save_load(e);
-            e.call(SAVE_LOAD_READ, &args![game, block_size, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(game),
+                    crate::word_as(block_size),
+                    2u32
+                )
+            );
         }
         let game = save_load(e);
-        e.call(SAVE_LOAD_READ, &args![game, count, 2u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(game),
+                crate::word_as(count),
+                2u32
+            )
+        );
         let items = u32::from(e.mem.u16(count));
         load_items(e, this, items, slot, &|e, item| {
             typed_call!(
@@ -503,7 +528,16 @@ pub fn conversation_load_game(e: &mut Engine, this: Ptr<Conversation>) {
             );
         });
         let game = save_load(e);
-        e.call(SAVE_LOAD_READ, &args![game, index, 2u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(game),
+                crate::word_as(index),
+                2u32
+            )
+        );
         if e.mem.u16(index) as i16 != -1 {
             let at = u32::from(e.mem.u16(index));
             let item = typed_call!(

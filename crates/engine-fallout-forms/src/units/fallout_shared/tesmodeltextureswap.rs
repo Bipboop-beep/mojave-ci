@@ -575,7 +575,7 @@ pub fn tes_model_texture_swap_swap_textures(e: &mut Engine, this: Ptr, node: u32
     let warnings = e.call(0x0046_e8a0, &args![]).u32();
     e.call(0x0043_b2b0, &args![1u32]);
     e.with_stack(0x10, |e, map| {
-        fn_0048b380(e, map, 0x25);
+        e.call(0x0048_b380, &engine_core::args![map, 0x25u32]);
         let mut list = e.call(SWAP_LIST, &args![this]).u32();
         while list != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
             let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
@@ -606,7 +606,7 @@ pub fn tes_model_texture_swap_swap_textures(e: &mut Engine, this: Ptr, node: u32
             let path = e.vcall(this.addr(), 0x14, &args![]).u32();
             e.call(PRINT_ERROR, &args![0x0101_d1a8u32, path]);
         }
-        fn_0048b460(e, map);
+        e.call(0x0048_b460, &engine_core::args![map]);
     });
 }
 

@@ -106,13 +106,11 @@ const CREATE_MESSAGE_ALT: u32 = 0x004c_69f0;
 const EXTRA_LIST_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const INVENTORY_CHANGES_OF: u32 = 0x004b_f220;
 const BIPED_MODEL_OF: u32 = 0x0048_0db0;
-const FORM_FLAG_TEST: u32 = 0x004c_0bf0;
 const PLAYER_AMMO_SWAP_HELPER: u32 = 0x0094_62c0;
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const BOOK_READ: u32 = 0x0051_5040;
-const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 const POTION_NOTIFY: u32 = 0x005f_5950;
 const PLAYER_POISON_CHOICE: u32 = 0x0095_e6f0;
 const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
@@ -132,7 +130,6 @@ const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
 const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
-const BIPED_CLEAR_SLOT: u32 = 0x004a_aff0;
 const FORM_WEAPON_MOD_KIND: u32 = 0x004b_d880;
 const INVENTORY_APPLY_EQUIP: u32 = 0x004b_ffe0;
 const NPC_INIT_WORN_OBJECT: u32 = 0x0060_61b0;
@@ -419,7 +416,11 @@ fn count_potion_statistic(e: &mut Engine, potion: u32) {
         alchemy_item::addiction_item(e, Ptr::new(potion))
     ) != 0
     {
-        e.call(MISC_STAT_INCREMENT, &args![9u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004d_5c60,
+            crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(9u32))
+        );
         return;
     }
     for (default_object, statistic) in [(0u32, 6u32), (3, 8), (2, 7), (0x15, 0x1a)] {
@@ -433,7 +434,11 @@ fn count_potion_statistic(e: &mut Engine, potion: u32) {
                 )
             )
         {
-            e.call(MISC_STAT_INCREMENT, &args![statistic]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004d_5c60,
+                crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(statistic))
+            );
             return;
         }
     }
@@ -442,7 +447,11 @@ fn count_potion_statistic(e: &mut Engine, potion: u32) {
         0x0040_36d0,
         alchemy_item::is_water(e, Ptr::new(potion))
     ) {
-        e.call(MISC_STAT_INCREMENT, &args![0x13u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004d_5c60,
+            crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x13u32))
+        );
     }
 }
 
@@ -556,7 +565,16 @@ pub fn equip_object(
     let mut equip_step = false;
     match form_type(e, form) {
         WEAPON => {
-            if count > 1 && !e.call(FORM_FLAG_TEST, &args![form]).bool() {
+            if count > 1
+                && !typed_call!(
+                    crate::forms::FAMILY,
+                    0x004c_0bf0,
+                    crate::forms::operations::inventorychanges_test_in_order(
+                        e,
+                        crate::word_as(form)
+                    )
+                )
+            {
                 count = 1;
             }
             if health > zero {
@@ -1492,10 +1510,7 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
                         if e.call(BIPED_FILLS_SLOT, &args![cast, removed_slot, 0u32, 0u32])
                             .bool()
                         {
-                            e.call(
-                                BIPED_CLEAR_SLOT,
-                                &args![biped_data, removed_slot, 1u32, 0u32],
-                            );
+                            typed_call!(crate::cell_refs::FAMILY, 0x004a_aff0, crate::cell_refs::operations::bipedanim_invoke_objects_offset(e, crate::word_as(biped_data), crate::word_as(removed_slot), 1u8, engine_core::Ptr::new(0)); words biped_data, removed_slot, 1u32, 0u32);
                         }
                     }
                 }

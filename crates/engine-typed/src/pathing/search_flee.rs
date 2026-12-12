@@ -103,7 +103,6 @@ const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 /// `006c9900(request)`: the address of the request's lock data.
 const REQUEST_LOCK_DATA: u32 = 0x006c_9900;
 /// `TESObjectDOOR::IsMinimalUse` (`00518000`).
-const IS_MINIMAL_USE: u32 = 0x0051_8000;
 /// The cost of a minimal-use door (`float` `100.0`, `01016410`).
 const MINIMAL_USE_DOOR_COST: u32 = 0x0101_6410;
 /// `00403e20(setting)`: the address of a setting's float; the setting `011d6ef0`.
@@ -421,7 +420,11 @@ fn door_cost(e: &mut Engine, request: Ptr, mesh: u32, triangle: u32, l: &Locals)
         return None;
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, door));
-    if e.call(IS_MINIMAL_USE, &args![base]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0051_8000,
+        crate::forms::operations::tes_object_door_is_minimal_use(e, crate::word_as(base))
+    ) {
         cost = x87_quiet(e.global::<f32>(MINIMAL_USE_DOOR_COST));
     }
     typed_call!(

@@ -45,8 +45,6 @@ const QUEUE_POP: u32 = 0x006c_6030;
 const QUEUE_CLEAR: u32 = 0x006c_6700;
 const SPIN_LOCK_LOCK: u32 = 0x0040_fbf0;
 const SPIN_LOCK_UNLOCK: u32 = 0x0040_fba0;
-const REFERENCE_ARRAY_CTOR: u32 = 0x005e_04c0;
-const REFERENCE_ARRAY_DTOR: u32 = 0x005e_04f0;
 const GET_WORD_AT_8: u32 = 0x0062_0b80;
 const HAVOK_POSITION: u32 = 0x004b_4ec0;
 const HK_VECTOR_COPY: u32 = 0x004a_3c90;
@@ -935,7 +933,11 @@ pub fn handle_queued_refs_to_add(e: &mut Engine, this: Ptr) {
         let array_slot = top - 0x24;
         let reference_slot = top - 0x28;
         let scratch = top - 0xbc;
-        e.call(REFERENCE_ARRAY_CTOR, &args![handled]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005e_04c0,
+            crate::scripts::operations::tesscriptfunctions_construct_6(e, crate::word_as(handled))
+        );
         let queue = manager + QUEUED_REFS_TO_ADD;
         let mut node = queue;
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
@@ -990,7 +992,11 @@ pub fn handle_queued_refs_to_add(e: &mut Engine, this: Ptr) {
             e.call(LIST_REMOVE, &args![queue, element]);
             index += 1;
         }
-        e.call(REFERENCE_ARRAY_DTOR, &args![handled]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005e_04f0,
+            crate::scripts::operations::bs_simple_array_destruct(e, crate::word_as(handled))
+        );
     });
 }
 

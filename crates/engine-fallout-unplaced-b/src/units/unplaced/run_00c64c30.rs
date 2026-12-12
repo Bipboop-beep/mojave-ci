@@ -534,7 +534,11 @@ pub fn bs_attach_points_get_viewer_strings(e: &mut Engine, this: Ptr, list: Ptr)
 pub fn bs_attach_points_add_pair(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
     let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 8u32]).u32();
     let pair = if block != 0 {
-        attach_point_pair_ctor(e, Ptr::new(block), first, second).addr()
+        e.call(
+            0x00c6_4d10,
+            &engine_core::args![Ptr::<()>::new(block), first, second],
+        )
+        .u32()
     } else {
         0
     };

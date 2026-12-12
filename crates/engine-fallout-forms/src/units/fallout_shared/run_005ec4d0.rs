@@ -489,7 +489,7 @@ fn arrays_differ(
     other: u32,
     elements: u32,
     element_at: u32,
-    element_differs: fn(&mut Engine, Ptr, u32) -> bool,
+    element_differs: u32,
     names: u32,
 ) -> bool {
     let mut differs = false;
@@ -517,7 +517,7 @@ fn arrays_differ(
         {
             let theirs = e.call(element_at, &args![other + elements, i]).u32();
             let mine = e.call(element_at, &args![this + elements, i]).u32();
-            differs = element_differs(e, Ptr::new(mine), theirs);
+            differs = e.call(element_differs, &args![mine, theirs]).bool();
             i = i.wrapping_add(1);
         }
     }
@@ -683,7 +683,7 @@ pub fn fn_005ec8f0(e: &mut Engine, this: Ptr, other: u32) -> bool {
 /// the seven `float`s at +4 .. +0x1C.
 pub fn fn_005ec920(e: &mut Engine, this: Ptr, other: u32) -> bool {
     let base = this.addr();
-    if arrays_differ(e, base, other, 0x30, 0x005e_edc0, fn_005ec8f0, 0x20) {
+    if arrays_differ(e, base, other, 0x30, 0x005e_edc0, 0x005e_c8f0, 0x20) {
         return true;
     }
     if e.mem.u8(base) != e.mem.u8(other) {
@@ -749,7 +749,7 @@ pub fn fn_005ece20(e: &mut Engine, this: Ptr, other: u32) -> bool {
 /// at +4, then the byte at +0.
 pub fn fn_005ece50(e: &mut Engine, this: Ptr, other: u32) -> bool {
     let base = this.addr();
-    arrays_differ(e, base, other, 0x14, 0x0069_1750, fn_005ece20, 4)
+    arrays_differ(e, base, other, 0x14, 0x0069_1750, 0x005e_ce20, 4)
         || e.mem.u8(base) != e.mem.u8(other)
 }
 
@@ -799,7 +799,7 @@ pub fn fn_005ed1b0(e: &mut Engine, this: Ptr, other: u32) -> bool {
 /// at +4, then the byte at +0.
 pub fn fn_005ed1e0(e: &mut Engine, this: Ptr, other: u32) -> bool {
     let base = this.addr();
-    arrays_differ(e, base, other, 0x14, 0x0069_ccf0, fn_005ed1b0, 4)
+    arrays_differ(e, base, other, 0x14, 0x0069_ccf0, 0x005e_d1b0, 4)
         || e.mem.u8(base) != e.mem.u8(other)
 }
 

@@ -33,7 +33,6 @@ const MISSING_GLOBAL_MESSAGE: u32 = 0x0101_4100;
 const BIG_ENDIAN: u32 = 0x011c_54ba;
 /// The file's current chunk, a chunk read (the byte order is the byte at +0x299, which
 /// `00401680` reads), the `COED` and `CNTO` swaps and the default test.
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const READ_BYTES: u32 = 0x0047_2890;
 const FILE_BIG_ENDIAN: u32 = 0x299;
 const SWAP_COED: u32 = 0x005a_6b10;
@@ -89,7 +88,13 @@ pub fn construct(e: &mut Engine, this: u32) -> u32 {
 /// (`00401680`), and copied in (the multiplier through the x87's load and store, a signalling
 /// NaN coming out quiet); true then, false otherwise.
 pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
-    if file == 0 || e.call(GET_TES_CHUNK, &args![file]).u32() != SIG_COED {
+    if file == 0
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26b0,
+            crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
+        ) != SIG_COED
+    {
         return false;
     }
     e.with_stack(SIZE, |e, copy| {

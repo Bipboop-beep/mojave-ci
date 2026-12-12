@@ -175,7 +175,13 @@ pub fn fn_009aa3b0(e: &mut Engine, this: Ptr, kind: u32, value: u32) -> bool {
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(slot);
-        if entry != 0 && fn_009aa250(e, Ptr::new(entry), kind, value) {
+        if entry != 0
+            && e.call(
+                0x009a_a250,
+                &engine_core::args![Ptr::<()>::new(entry), kind, value],
+            )
+            .bool()
+        {
             return true;
         }
         node = e.call(NODE_NEXT, &args![node]).u32();

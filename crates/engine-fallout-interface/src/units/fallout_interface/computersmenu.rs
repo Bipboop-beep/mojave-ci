@@ -471,7 +471,10 @@ pub fn computers_menu_computers_menu(e: &mut Engine, this: Ptr) -> Ptr {
     let this = this.addr();
     e.call(MENU_CONSTRUCTOR, &args![this]);
     set_word(e, this, 0, COMPUTERS_MENU_VTABLE);
-    fn_00759f90(e, Ptr::new(this.wrapping_add(0x68)));
+    e.call(
+        0x0075_9f90,
+        &engine_core::args![Ptr::<()>::new(this.wrapping_add(0x68))],
+    );
     e.call(SIMPLE_LIST_CONSTRUCTOR, &args![this.wrapping_add(0x98)]);
     e.call(STRING_CONSTRUCT, &args![this.wrapping_add(0xb4)]);
     e.call(
@@ -485,7 +488,7 @@ pub fn computers_menu_computers_menu(e: &mut Engine, this: Ptr) -> Ptr {
         ],
     );
     e.call(MEMSET, &args![this.wrapping_add(0x28), 0u32, 0x40u32]);
-    let manager = computers_menu_animating_text_manager_get_instance(e);
+    let manager = e.call(0x0075_96d0, &[]).u32();
     set_word(e, this, 0xe8, manager);
     set_word(e, this, 0xec, 0x0075_9030);
     set_word(e, this, 0xf0, 0x0075_90c0);
@@ -543,7 +546,7 @@ pub fn fn_00757a50(e: &mut Engine, this: Ptr) {
     let this = this.addr();
     set_word(e, this, 0, COMPUTERS_MENU_VTABLE);
     e.set_global(MENU_SINGLETON, 0u32);
-    fn_00759780(e);
+    e.call(0x0075_9780, &[]);
     e.call(LIST_REMOVE_ALL_00470470, &args![this.wrapping_add(0x98)]);
     for i in 0..3u32 {
         let handle = this.wrapping_add(i * 0xc).wrapping_add(0xc4);
@@ -564,7 +567,10 @@ pub fn fn_00757a50(e: &mut Engine, this: Ptr) {
     );
     e.call(STRING_DESTROY_004037D0, &args![this.wrapping_add(0xb4)]);
     e.call(LIST_DESTROY_0046FFB0, &args![this.wrapping_add(0x98)]);
-    fn_0075a060(e, Ptr::new(this.wrapping_add(0x68)));
+    e.call(
+        0x0075_a060,
+        &engine_core::args![Ptr::<()>::new(this.wrapping_add(0x68))],
+    );
     e.call(MENU_DESTRUCTOR, &args![this]);
 }
 
@@ -819,7 +825,7 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             .call(LIST_BOX_ITEM_OF, &args![this.wrapping_add(0x68), tile])
             .u32();
         if item == 0 {
-            computers_menu_display_previous_terminal(e, Ptr::new(this));
+            e.call(0x0075_8a80, &engine_core::args![Ptr::<()>::new(this)]);
         } else if word(e, item, 0x70) != 0 {
             e.call(0x0075_83b0, &engine_core::args![Ptr::<()>::new(item), 1u8]);
             let reference = word(e, this, 0xac);
@@ -846,7 +852,9 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 set_word(e, this, 0xa0, time.wrapping_add(seconds.wrapping_mul(1000)));
             }
             if word(e, item, 0x6c) != 0 {
-                if fn_00758350(e, Ptr::new(item)) {
+                if e.call(0x0075_8350, &engine_core::args![Ptr::<()>::new(item)])
+                    .bool()
+                {
                     let note = word(e, item, 0x6c);
                     let player = e.global::<u32>(PLAYER);
                     if !e.call(PLAYER_HAS_NOTE, &args![player, note]).bool() {
@@ -937,7 +945,7 @@ pub fn computers_menu_do_gamepad_up_event(
         set_word(e, this.addr(), 0xbc, 0);
         e.vcall(this.addr(), 0xc, &args![2u32, 0u32]);
     } else {
-        computers_menu_display_previous_terminal(e, this);
+        e.call(0x0075_8a80, &engine_core::args![this]);
     }
     true
 }
@@ -1489,7 +1497,7 @@ pub fn computers_menu_redisplay(e: &mut Engine, tile: u32, item: u32) {
             let visible = get_value(e, tile, TRAIT_VISIBLE);
             let value = get_value(e, tile, TRAIT_0X1004);
             let text = first_word(e, line.addr());
-            let manager = computers_menu_animating_text_manager_get_instance(e);
+            let manager = e.call(0x0075_96d0, &[]).u32();
             computers_menu_animating_text_manager_add_item(
                 e,
                 Ptr::new(manager),

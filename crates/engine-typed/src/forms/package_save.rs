@@ -42,8 +42,6 @@ const SAVING_FORM: u32 = 0x88;
 /// The save size logging flag's object (its byte at +4).
 const SAVE_SIZE_LOG: u32 = 0x011d_e4e8;
 /// The raw save and load (`this` = the save/load object: address, size), the logger.
-const SAVE_BYTES: u32 = 0x0085_79b0;
-const LOAD_BYTES: u32 = 0x0085_79e0;
 const LOG: u32 = 0x005b_5e40;
 /// `PackageLocation`'s save size, old save, old load, after-load step, buffered save, load and
 /// init-load.
@@ -166,11 +164,38 @@ pub fn save_old(e: &mut Engine, this: u32) {
         e.mem.set_u16(length, 0);
         if uses_blocks(e) {
             e.mem.set_u32(tag, BLOCK_TAG);
-            e.call(SAVE_BYTES, &args![save, tag, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(tag),
+                    4u32
+                )
+            );
             block = position(e, save);
-            e.call(SAVE_BYTES, &args![save, length, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(length),
+                    2u32
+                )
+            );
         }
-        e.call(SAVE_BYTES, &args![save, at(this, SAVED_BYTES), 0xcu32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save),
+                crate::word_as(at(this, SAVED_BYTES)),
+                0xcu32
+            )
+        );
         let location = e.mem.u32(at(this, LOCATION));
         let target = e.mem.u32(at(this, TARGET));
         e.mem
@@ -188,7 +213,16 @@ pub fn save_old(e: &mut Engine, this: u32) {
         if target != 0 {
             typed_call!(FAMILY, 0x0068_0590, package_target::save_old(e, target));
         }
-        e.call(SAVE_BYTES, &args![save, at(this, PROCEDURE), 4u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save),
+                crate::word_as(at(this, PROCEDURE)),
+                4u32
+            )
+        );
         if size_logging(e) {
             let end = position(e, save);
             let current = e.mem.u32(at(save, SAVING_FORM));
@@ -262,7 +296,16 @@ pub fn load_old(e: &mut Engine, this: u32) {
         let mut block = 0u32;
         e.mem.set_u16(length, 0);
         if uses_blocks(e) {
-            e.call(LOAD_BYTES, &args![save, tag, 4u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(tag),
+                    4u32
+                )
+            );
             if e.mem.u32(tag) != BLOCK_TAG {
                 let (current, form) = loading_form(e, save);
                 log_load(
@@ -274,9 +317,27 @@ pub fn load_old(e: &mut Engine, this: u32) {
                 );
             }
             block = position(e, save);
-            e.call(LOAD_BYTES, &args![save, length, 2u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79e0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(length),
+                    2u32
+                )
+            );
         }
-        e.call(LOAD_BYTES, &args![save, at(this, SAVED_BYTES), 0xcu32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save),
+                crate::word_as(at(this, SAVED_BYTES)),
+                0xcu32
+            )
+        );
         typed_call!(
             FAMILY,
             0x0048_4d00,
@@ -293,7 +354,16 @@ pub fn load_old(e: &mut Engine, this: u32) {
             e.mem.set_u32(at(this, TARGET), made);
             typed_call!(FAMILY, 0x0068_0640, package_target::load_old(e, made));
         }
-        e.call(LOAD_BYTES, &args![save, at(this, PROCEDURE), 4u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79e0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy_2(
+                e,
+                crate::word_as(save),
+                crate::word_as(at(this, PROCEDURE)),
+                4u32
+            )
+        );
         if uses_blocks(e) {
             let read = position(e, save);
             let (current, form) = loading_form(e, save);

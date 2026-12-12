@@ -104,7 +104,16 @@ pub fn race_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(base + 0x50c))
     );
-    e.call(0x0060_b9e0, &args![base + 0x514, 0x0, 0x1]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b9e0,
+        crate::forms::operations::ni_t_array_construct_2(
+            e,
+            crate::word_as(base + 0x514),
+            crate::word_as(0x0),
+            crate::word_as(0x1)
+        )
+    );
     e.call(0x004f_15a0, &args![this, 0xc]);
     typed_call!(FAMILY, 0x0061_06a0, race_initialize_data(e, this));
     this
