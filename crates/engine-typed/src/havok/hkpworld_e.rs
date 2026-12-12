@@ -571,17 +571,53 @@ pub fn build_physics_systems(e: &mut Engine, this: Ptr, systems: u32) {
     }
     array_push_word(e, systems, system);
     e.with_stack(4, |e, flag| {
-        e.call(0x00c9_2760, &args![flag, this, system]);
+        typed_call!(
+            FAMILY,
+            0x00c9_2760,
+            super::hkpworld_d::active_island_bodies(e, flag, this, Ptr::new(system))
+        );
     });
-    add_island_phantoms(e, this.addr(), system);
-    add_all_island_constraints(e, this.addr(), system);
-    e.call(0x00c9_28c0, &args![this, system]);
+    collect_system_members(e, this, Ptr::new(system));
 }
 
-/// The work of `00c92860` (not registered: it takes the world in a register), done in place:
-/// every island of the world's active and inactive arrays has its constraints added
-/// (`00c927f0`).
-fn add_all_island_constraints(e: &mut Engine, world: u32, system: u32) {
+pub(super) fn collect_system_members(e: &mut Engine, world: Ptr, system: Ptr) {
+    typed_call!(FAMILY, 0x00c9_2950, add_island_phantoms(e, world, system));
+    typed_call!(
+        FAMILY,
+        0x00c9_2860,
+        add_all_island_constraints(e, world, system)
+    );
+    typed_call!(
+        FAMILY,
+        0x00c9_28c0,
+        super::hkpworld_d::all_island_actions(e, world, system)
+    );
+}
+
+// Typed from 00c927c0
+pub fn collect_system_bodies(e: &mut Engine, system: Ptr, world: Ptr) {
+    const FLAG_SPACE: u32 = 8;
+    const ACTIVE: u32 = 0x40;
+    e.with_stack(FLAG_SPACE, |e, flag| {
+        typed_call!(
+            FAMILY,
+            0x00c9_26a0,
+            add_inactive_island_bodies(e, flag, world, system)
+        );
+        let result = typed_call!(
+            FAMILY,
+            0x00c9_2760,
+            super::hkpworld_d::active_island_bodies(e, flag, world, system)
+        );
+        e.mem
+            .set_u8(system.addr() + ACTIVE, e.mem.u8(result.addr()));
+    });
+}
+
+// Typed from 00c92860
+pub fn add_all_island_constraints(e: &mut Engine, world: Ptr, system: Ptr) {
+    const POINTER_BYTES: u32 = 4;
+    let world = world.addr();
     for (islands, size) in [
         (ACTIVE_ISLANDS, ACTIVE_ISLANDS_SIZE),
         (INACTIVE_ISLANDS, INACTIVE_ISLANDS_SIZE),
@@ -590,36 +626,46 @@ fn add_all_island_constraints(e: &mut Engine, world: u32, system: u32) {
         loop {
             let data = e.mem.u32(world + islands);
             let count = e.mem.i32(world + size);
-            if cursor == data.wrapping_add((count as u32).wrapping_mul(4)) {
+            if cursor == data.wrapping_add((count as u32).wrapping_mul(POINTER_BYTES)) {
                 break;
             }
             let island = e.mem.u32(cursor);
-            e.call(0x00c9_27f0, &args![island, system]);
-            cursor = cursor.wrapping_add(4);
+            typed_call!(
+                FAMILY,
+                0x00c9_27f0,
+                add_island_constraints(e, Ptr::new(island), system)
+            );
+            cursor = cursor.wrapping_add(POINTER_BYTES);
         }
     }
 }
 
-/// The work of `00c92950` (not registered: it takes the world in a register), done in place:
-/// asks the broad-phase border (`00c91110`) and adds every phantom of the world (+0x110, size
-/// +0x114) to the system unless the border lists it in its six entries at +0x18.
-fn add_island_phantoms(e: &mut Engine, world: u32, system: u32) {
-    let border = e.call(0x00c9_1110, &args![world]).u32();
+// Typed from 00c92950
+pub fn add_island_phantoms(e: &mut Engine, world: Ptr, system: Ptr) {
+    const BORDER_PHANTOMS: u32 = 0x18;
+    const BORDER_COUNT: u32 = 6;
+    const POINTER_BYTES: u32 = 4;
+    let border = typed_call!(
+        FAMILY,
+        0x00c9_1110,
+        super::hkpworld_a::broad_phase_border(e, world)
+    );
+    let world = world.addr();
     let mut index = 0i32;
     while index < e.mem.i32(world + PHANTOMS_SIZE) {
         let data = e.mem.u32(world + PHANTOMS);
         let phantom = array_entry(e, data, index);
-        let skipped =
-            border != 0 && (0..6).any(|slot| e.mem.u32(border + 0x18 + 4 * slot) == phantom);
+        let skipped = !border.is_null()
+            && (0..BORDER_COUNT).any(|slot| {
+                e.mem
+                    .u32(border.addr() + BORDER_PHANTOMS + POINTER_BYTES * slot)
+                    == phantom
+            });
         if !skipped {
             typed_call!(
                 crate::havok::FAMILY,
                 0x00d0_64f0,
-                crate::havok::components::physics_system_add_phantom(
-                    e,
-                    crate::word_as(system),
-                    crate::word_as(phantom)
-                )
+                crate::havok::components::physics_system_add_phantom(e, system, phantom)
             );
         }
         index += 1;

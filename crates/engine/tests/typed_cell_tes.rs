@@ -6,6 +6,8 @@
 //! objects it follows are allocated with their fields written, and every callee it hands work to
 //! is either a stand-in registered in the setup or a translation that runs as itself.
 
+#[path = "typed_ai/locks.rs"]
+mod locks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -30,6 +32,7 @@ fn map_common(e: &mut Engine) {
         0x0101_2000,
         0x0101_6000,
         0x0101_7000,
+        0x0109_b000,
         0x0118_6000,
         0x0118_9000,
         0x0119_b000,
@@ -392,6 +395,7 @@ fn tes_cancel_exterior_cell_loads_calls_the_loader() {
     .inputs(&[])
     .setup(|e, _| {
         map_common(e);
+        e.register(0x0052_7fc0, nothing);
         let loader = e.mem.alloc(0x20);
         e.set_global(0x011c_9618, loader);
         let this = tes_object(e);
@@ -1113,7 +1117,7 @@ fn fn_00452580_follows_the_position_across_the_grid() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0055_9450])
-    .translation_calls_plainly(&[0x0045_1900, 0x0045_15a0, 0x0045_23c0])
+    .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0])
     .goes_by_address(&[0x008d_8520])
     .goes_by_address(&[
         0x0040_6d90,
@@ -1356,7 +1360,7 @@ fn tes_get_current_cell_finds_the_centre_cell() {
         tes::tes_get_current_cell(Ptr<tes::TES>) -> u32
     ))
     .family(&CELL_REFS)
-    .translation_calls_plainly(&[0x0045_1900, 0x0045_34f0])
+    .translation_calls_plainly(&[0x0045_34f0])
     .goes_by_address(&[0x005f_36f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -1431,7 +1435,6 @@ fn fn_004572e0_reads_the_land_height() {
         tes::fn_004572e0(Ptr<tes::TES>, Ptr, Ptr) -> bool
     ))
     .family(&CELL_REFS)
-    .translation_calls_plainly(&[0x0045_1900, 0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1457,7 +1460,6 @@ fn fn_004573f0_reads_a_land_point() {
         tes::fn_004573f0(Ptr<tes::TES>, Ptr, Ptr, u32) -> bool
     ))
     .family(&CELL_REFS)
-    .translation_calls_plainly(&[0x0045_1900, 0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1482,7 +1484,6 @@ fn fn_00457520_asks_the_land_with_one_output() {
         tes::fn_00457520(Ptr<tes::TES>, Ptr, u32) -> u8
     ))
     .family(&CELL_REFS)
-    .translation_calls_plainly(&[0x0045_1900, 0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1506,7 +1507,6 @@ fn fn_00457620_asks_the_land() {
         tes::fn_00457620(Ptr<tes::TES>, Ptr) -> u32
     ))
     .family(&CELL_REFS)
-    .translation_calls_plainly(&[0x0045_1900, 0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1554,7 +1554,6 @@ fn fn_00457880_reads_the_cached_query_byte() {
         tes::fn_00457880(Ptr<tes::TES>, Ptr) -> u32
     ))
     .family(&CELL_REFS)
-    .translation_calls_plainly(&[0x0045_1900])
     .goes_by_address(&[0x0040_6d90])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1760,7 +1759,12 @@ fn tes_create_texture_image_makes_or_finds_a_texture() {
         map_common(e);
         let this = tes_object(e);
         e.map(CONTROL, 0x1000);
-        let name = e.mem.alloc(0x10);
+        const HEADER: u32 = 8;
+        const NAME_BYTES: u32 = 0x10;
+        locks::install(e);
+        let reference_count = e.mem.alloc(HEADER + NAME_BYTES);
+        e.mem.set_u32(reference_count, 1);
+        let name = reference_count + HEADER;
         let out = e.mem.alloc(8);
         e.mem.set_u32(CONTROL, case.word(0));
         e.register(0x0066_b0d0, |e, a| {
@@ -1871,7 +1875,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
 fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
         .family(&CELL_REFS)
-        .translation_calls_plainly(&[0x0045_1900, 0x0045_1cf0])
+        .translation_calls_plainly(&[0x0045_1cf0])
         .goes_by_address(&[
             0x008d_8520,
             0x0055_9450,

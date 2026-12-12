@@ -2105,18 +2105,12 @@ pub fn hkpworld_initialize(e: &mut Engine, this: Ptr) -> Ptr {
         crate::havok::lifecycle::physics_system_construct(e, crate::word_as(block))
     ))
     .ptr::<()>();
-    e.call(0x00c9_27c0, &args![system, this]);
-    e.call(0x00c9_2950, &args![this, system]);
-    e.call(0x00c9_2860, &args![this, system]);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        0x00c9_28c0,
-        crate::havok::hkpworld_d::all_island_actions(
-            e,
-            crate::word_as(this),
-            crate::word_as(system)
-        )
+        0x00c9_27c0,
+        super::hkpworld_e::collect_system_bodies(e, system, this)
     );
+    super::hkpworld_e::collect_system_members(e, this, system);
     system
 }
 

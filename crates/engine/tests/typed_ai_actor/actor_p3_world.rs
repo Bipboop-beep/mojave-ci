@@ -137,7 +137,7 @@ fn stand_in_byte(e: &mut Engine, args: &[u32]) -> Ret {
 fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
     e.map(0, LOW_END);
     e.map(0x011e_6000, 0x1000);
-    super::mobile_object::interlocked_counts(e);
+    crate::locks::install(e);
     for w in (OBJECTS[0] & !0xfff..OBJECTS_END).step_by(4) {
         e.mem.set_u32(w, word(mix(seed, w), w));
     }
@@ -200,7 +200,7 @@ fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
 /// [`answer_slot`]); the actor under test is [`ACTOR`], its process [`PROCESS`].
 pub fn quiet(e: &mut Engine, at: u32) {
     e.map(0, OBJECTS_END + 0x4000);
-    super::mobile_object::interlocked_counts(e);
+    crate::locks::install(e);
     for f in FLOATS {
         e.map(f, 0x2000);
     }

@@ -9710,6 +9710,109 @@ fn havok_step_multithreaded() {
     .assert_same();
 }
 
+fn populated_system(e: &mut Engine, active: u32, inactive: u32) -> (u32, u32) {
+    const SYSTEM_BYTES: u32 = 0x44;
+    const BODIES: u32 = 8;
+    const PHANTOMS: u32 = 0x2c;
+    const POINTER_BYTES: u32 = 4;
+    const CAPACITY: u32 = 8;
+    agent_world(e);
+    e.register(0x00c9_0510, answer_zero);
+    let system = e.mem.alloc(SYSTEM_BYTES);
+    for field in [BODIES, PHANTOMS] {
+        let data = e.mem.alloc(POINTER_BYTES * CAPACITY);
+        words(e, system + field, &[data, 0, CAPACITY]);
+    }
+    let world = hk_world(e);
+    e.mem.set_u32(world + W_FIXED_ISLAND, 0);
+    for (array, size, count) in [
+        (W_ACTIVE_ISLANDS, W_ACTIVE_SIZE, active),
+        (W_INACTIVE_ISLANDS, W_INACTIVE_SIZE, inactive),
+    ] {
+        let list = e.mem.alloc(POINTER_BYTES * count.max(1));
+        for i in 0..count {
+            let island = hk_island(e, 1);
+            e.mem.set_u32(list + POINTER_BYTES * i, island);
+        }
+        e.mem.set_u32(world + array, list);
+        e.mem.set_u32(world + size, count);
+    }
+    (world, system)
+}
+
+#[test]
+fn havok_collect_system_bodies() {
+    Diff::new(entry!(
+        0x00c9_27c0,
+        hkpworld_e::collect_system_bodies(Ptr, Ptr)
+    ))
+    .hk()
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        let (world, system) = populated_system(e, c.word(0), c.word(1));
+        vec![system, world]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn havok_add_all_island_constraints() {
+    Diff::new(entry!(
+        0x00c9_2860,
+        hkpworld_e::add_all_island_constraints(Ptr, Ptr)
+    ))
+    .hk()
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        let (world, system) = populated_system(e, c.word(0), c.word(1));
+        vec![world, system]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn havok_add_island_phantoms() {
+    const PHANTOM_LIST: u32 = 0x110;
+    const PHANTOM_SIZE: u32 = 0x114;
+    const BORDER_LIST: u32 = 0x18;
+    const BORDER_SLOTS: u32 = 6;
+    const POINTER_BYTES: u32 = 4;
+    Diff::new(entry!(
+        0x00c9_2950,
+        hkpworld_e::add_island_phantoms(Ptr, Ptr)
+    ))
+    .hk()
+    .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
+    .setup(|e, c| {
+        let (world, system) = populated_system(e, 0, 0);
+        let phantoms = [
+            e.mem.alloc(POINTER_BYTES),
+            e.mem.alloc(POINTER_BYTES),
+            e.mem.alloc(POINTER_BYTES),
+        ];
+        let data = block(e, POINTER_BYTES * phantoms.len() as u32, &phantoms);
+        e.mem.set_u32(world + PHANTOM_LIST, data);
+        e.mem.set_u32(world + PHANTOM_SIZE, c.word(0));
+        let border = if c.word(1) == 0 {
+            0
+        } else {
+            let b = e.mem.alloc(BORDER_LIST + POINTER_BYTES * BORDER_SLOTS);
+            e.mem.set_u32(b + BORDER_LIST, phantoms[0]);
+            e.mem.set_u32(
+                b + BORDER_LIST + POINTER_BYTES * (BORDER_SLOTS - 1),
+                phantoms[2],
+            );
+            b
+        };
+        e.mem.set_u32(world + W_BORDER, border);
+        vec![world, system]
+    })
+    .run()
+    .assert_same();
+}
+
 #[test]
 fn havok_build_physics_systems() {
     // The constructed system (none, some); whether the fixed and inactive islands hold bodies.
@@ -9718,7 +9821,6 @@ fn havok_build_physics_systems() {
         hkpworld_e::build_physics_systems(Ptr, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00c9_2950, 0x00c9_2860])
     .inputs(&[Input::Of(&[0, 0x1234]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {

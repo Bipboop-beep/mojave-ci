@@ -2045,13 +2045,14 @@ mod tests {
         e.register(ITEM_ALLOCATOR_DELETE, |_, a| (a[1] + 100).into_ret());
         let map = e.mem.alloc(0x20);
         e.call_log = Some(vec![]);
+        const ALLOCATOR: u32 = 0xc;
         let block = e.call(0x0055_a020, &args![map]).u32();
         let log = e.call_log.take().unwrap();
         assert_ne!(block, 0);
         assert_eq!(
             calls(&log),
             vec![
-                (0x0055_a160, vec![map]),
+                (0x0055_a160, vec![map + ALLOCATOR]),
                 (ALLOCATE, vec![0x14]),
                 (0x0055_a220, vec![block]),
                 (ITEM_ALLOCATOR_CONSTRUCT, vec![block])

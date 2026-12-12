@@ -1559,7 +1559,6 @@ pub fn fn_00c927f0(e: &mut Engine, island: Ptr, system: Ptr) {
 }
 
 // Translated from 00c92860 (decompiled, FalloutNV.exe 1.4.0.525)
-// Translation incomplete: 00c92860 - takes ESI (the world) as a register input, which has no uniform-ABI form; translated as a Rust function with it as the first parameter and not registered.
 /// Unnamed fragment outlined from `00c929e0` (`ESI` = the world, the physics system on the
 /// stack): runs `00c927f0` for every active island (+0x28) and then every inactive island
 /// (+0x34).
@@ -1629,7 +1628,6 @@ pub fn fn_00c928c0(e: &mut Engine, world: Ptr<HkpWorld>, system: Ptr) {
 }
 
 // Translated from 00c92950 (decompiled, FalloutNV.exe 1.4.0.525)
-// Translation incomplete: 00c92950 - takes EDI (the world) as a register input, which has no uniform-ABI form; translated as a Rust function with it as the first parameter and not registered.
 /// Unnamed fragment outlined from `00c929e0` (`EDI` = the world, the physics system on the
 /// stack): adds the world's phantoms (array at +0x110, size +0x114) to the physics system
 /// (`00d064f0`), skipping those equal to one of the six words at +0x18..+0x2c of the broad
@@ -4641,8 +4639,8 @@ pub fn fn_00c93b30(e: &mut Engine, this: Ptr<HkpWorld>, systems: u32) {
     e.with_stack(4, |e, flag| {
         e.call(0x00c9_2760, &args![flag, this, Ptr::<()>::new(system)]);
     });
-    fn_00c92950(e, this, Ptr::new(system));
-    fn_00c92860(e, this, Ptr::new(system));
+    e.call(0x00c9_2950, &args![this, system]);
+    e.call(0x00c9_2860, &args![this, system]);
     e.call(0x00c9_28c0, &args![this, Ptr::<()>::new(system)]);
 }
 
@@ -5653,7 +5651,9 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c9_2760, fn_00c92760(Ptr, Ptr<HkpWorld>, Ptr) -> Ptr),
         entry!(0x00c9_27c0, fn_00c927c0(Ptr, Ptr<HkpWorld>)),
         entry!(0x00c9_27f0, fn_00c927f0(Ptr, Ptr)),
+        entry!(0x00c9_2860, fn_00c92860(Ptr<HkpWorld>, Ptr)),
         entry!(0x00c9_28c0, fn_00c928c0(Ptr<HkpWorld>, Ptr)),
+        entry!(0x00c9_2950, fn_00c92950(Ptr<HkpWorld>, Ptr)),
         entry!(0x00c9_29e0, fn_00c929e0(Ptr<HkpWorld>) -> Ptr),
         entry!(0x00c9_2c70, hkp_world_remove_phantom(Ptr<HkpWorld>, u32)),
         entry!(

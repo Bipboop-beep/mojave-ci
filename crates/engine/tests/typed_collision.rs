@@ -538,6 +538,7 @@ fn collision_ni_to_hk() {
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
         .goes_by_address(&[0x00c8_cce0])
+        .goes_by_address(&[0x0047_b470])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, 1, 2]),
@@ -684,6 +685,7 @@ fn collision_ni_to_hk_jip_fixed_body() {
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
         .goes_by_address(&[0x00c8_cce0])
+        .goes_by_address(&[0x0047_b470])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, INSTALLED, FIXES, FIXES | INSTALLED]),
@@ -708,6 +710,7 @@ fn collision_hk_to_ni() {
     // (whose word +0x18 is 0 or not) or none; floats.
     Diff::new(entry!(0x00c8_1e30, blend::hk_to_ni(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00cb_26e0])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, ONE, HALF, NAN]),
@@ -760,6 +763,7 @@ fn collision_hk_to_ni_reciprocal_source() {
     // amount passed or 1.0); floats.
     Diff::new(entry!(0x00c8_1e30, blend::hk_to_ni(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00cb_26e0])
         .inputs(&inputs(&[&[Input::Of(&[0, TWO, THIRD]), Input::Flag], &P3]))
         .setup(|e, case| {
             stand_ins(e, 0);
@@ -785,6 +789,7 @@ fn collision_update_world_data() {
     // typed hktoNiTransform or a stand-in.
     Diff::new(entry!(0x00c8_17d0, blend::update_world_data(Ptr<_>, u32)))
         .common()
+        .goes_by_address(&[0x00cb_26e0])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, 2, 3]),

@@ -790,6 +790,7 @@ fn audio_00831e20() {
         audio::media::fn_00831e20(Ptr, Ptr, Ptr, Ptr) -> Ptr
     ))
     .media_world()
+    .goes_by_address(&[0x009f_9d30, 0x009f_ddf0])
     .setup(|e, _| {
         world(e);
         for address in [0x009f_ddf0u32, 0x009f_9d30] {
@@ -945,6 +946,7 @@ fn audio_00830b30() {
     .goes_by_address(&[0x0082_f240])
     .goes_by_address(&[0x0040_4d30, 0x004d_d130])
     .goes_by_address(&[0x0044_fae0, 0x0083_1e00])
+    .goes_by_address(&[0x009f_9c60, 0x009f_9c70, 0x009f_9d30, 0x009f_ddf0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);

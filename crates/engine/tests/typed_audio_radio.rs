@@ -607,6 +607,7 @@ fn radio_00832c80() {
 fn radio_00832cb0() {
     Diff::new(entry!(0x00832cb0, audio::radio::fn_00832cb0(u32, u32) -> u32))
         .radio_world()
+        .goes_by_address(&[0x0094_4460])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);

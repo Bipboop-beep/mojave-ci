@@ -2748,6 +2748,7 @@ fn tes_save_game_writes_this_class() {
         .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x0084_e3a0, 0x0040_fbe0])
         .goes_by_address(&[0x0040_8d60, 0x004f_d3e0, 0x0082_5c00])
         .goes_by_address(&[0x0050_d100, 0x008d_f040])
+        .goes_by_address(&[0x0085_79b0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             batch_pages(e);

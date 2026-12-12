@@ -339,6 +339,7 @@ const ADDED: &[&[u8]] = &[b"", b"Data", b"Dat\\", b"x", b"", b"ab\xdc"];
 fn list_add() {
     Diff::new(entry!(0x00af_dda0, search_paths::search_list_add(Ptr, u32)))
         .family(&archives::ARCHIVES)
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             stand_ins(e, case.word(1));
